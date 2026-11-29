@@ -627,7 +627,17 @@ export interface OutgoingFriendRequest {
  */
 export interface XpLine {
   kind:
-    'dart' | 'game' | 'win' | 'ranked' | 'oneEighty' | 'checkout' | 'personalBest' | 'daily' | 'challenge' | 'milestone'
+    | 'dart'
+    | 'game'
+    | 'win'
+    | 'ranked'
+    | 'oneEighty'
+    | 'checkout'
+    | 'personalBest'
+    | 'daily'
+    | 'challenge'
+    | 'milestone'
+    | 'dungeon'
   amount: number
   /**
    * Darts thrown, 180s hit, the streak day of a daily bonus.

@@ -4961,7 +4961,8 @@
             "personalBest",
             "daily",
             "challenge",
-            "milestone"
+            "milestone",
+            "dungeon"
           ]
         },
         "amount": {
@@ -5029,7 +5030,8 @@
                   "personalBest",
                   "daily",
                   "challenge",
-                  "milestone"
+                  "milestone",
+                  "dungeon"
                 ]
               },
               "amount": {
@@ -8709,7 +8711,8 @@
                       "personalBest",
                       "daily",
                       "challenge",
-                      "milestone"
+                      "milestone",
+                      "dungeon"
                     ]
                   },
                   "amount": {

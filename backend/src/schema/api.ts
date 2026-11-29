@@ -4538,6 +4538,8 @@ export interface components {
                 floors: number;
                 cleared: number;
                 gold: number;
+                /** @description What the run pays each hero (shared/dungeon/xp.ts) */
+                xp: number;
                 path: {
                     lane: number;
                     /** @enum {string} */
@@ -7176,7 +7178,7 @@ export interface components {
         };
         XpLine: {
             /** @enum {string} */
-            kind: "dart" | "game" | "win" | "ranked" | "oneEighty" | "checkout" | "personalBest" | "daily" | "challenge" | "milestone";
+            kind: "dart" | "game" | "win" | "ranked" | "oneEighty" | "checkout" | "personalBest" | "daily" | "challenge" | "milestone" | "dungeon";
             amount: number;
             /** @description Darts thrown, 180s hit, the streak day of a daily bonus */
             count?: number;

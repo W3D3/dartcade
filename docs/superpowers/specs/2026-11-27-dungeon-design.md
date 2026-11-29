@@ -242,6 +242,28 @@ map generator an event weight of its own so it can be zero. How a vote is cast (
 a region of the board, or a tap on the screen) is the same open detail as the map vote, see
 [Proposed defaults](#proposed-defaults).
 
+### Run XP (decided 2026-11-29)
+
+A run pays XP once, at its end, to every account that played a hero in it (the Victory, Defeat and
+Summary artboards' `+N XP each`). `xpFor` in `shared/dungeon/xp.ts` works out what the run is worth
+from the run alone; the end screens show that worth, labelled as such, with the daily limit under it
+(`RUN_XP_LIMIT` in `lib/dungeon/view.ts`), because a hero's own payout depends on their day and is paid
+only once the run is finished (after the end screen). The numbers are `DUNGEON_XP` in
+`shared/progression.ts`:
+
+- 35 per room cleared below the boss, 20 per elite beaten, 90 for the boss; times the difficulty (Easy
+  0.6, Medium 1, Hard 1.3, Expert 1.6); rounded to 5. A 9-floor Expert win pays about 650, a 5-floor
+  Easy win 150.
+- A lost run keeps 75% of what its cleared rooms and elites came to (no boss part). A given-up run
+  (aborted) pays nothing.
+- Anti-farming: a run in which the DEV shortcut resolved a room pays nothing (`RunState.dev`); a run
+  with a bot pays nobody; a hero who threw no dart gets nothing; guests have no account to pay. The
+  day's first two paid runs pay in full, the next two half, then none.
+- Paid by `dungeon/service.ts` on the game's end, as a ledger row of kind `dungeon` keyed by the
+  session (a replay or second end pays nothing; an invalidated game takes it back with the game's XP),
+  only where `progression.enabled` is on; pushed as `xp.gained` like a game's XP, so the toast and a
+  level-up show. No challenges or achievements.
+
 ### Rewards
 
 The design does not define fight rewards. Proposed (see [Proposed defaults](#proposed-defaults)): a
@@ -280,8 +302,9 @@ A normal game module, as in the missions and the other multiplayer modes.
 - **`summarize`** must work without a winner (a forfeit) and ranks nobody: the result is
   victory or defeat of the whole party with floors cleared. **`detail`** and **`matchStats`**: floors
   cleared, damage dealt and the best visit per player, artifacts at the end.
-- **Stats.** Proposed: a Dungeons & Darts game counts for no stats, ratings, form, XP, challenges or
-  achievements in v1, like missions (`gameCounts` in `db/counts.ts`).
+- **Stats.** A Dungeons & Darts game counts for no stats, ratings, form, game or dart XP, challenges or
+  achievements, like missions (`gameCounts` in `db/counts.ts`). It pays its own XP at the end of the
+  run (see [Run XP](#run-xp)).
 - **Replay and history.** The details page replays the input log through the reducer like any game
   (the stored `game_details`, see `history/detail.ts`).
 

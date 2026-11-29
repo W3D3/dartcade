@@ -367,7 +367,19 @@ export async function hasPerk(db: Kysely<Database>, userId: string, perkId: stri
   return (await unlockedPerks(db, userId)).includes(perkId)
 }
 
-/** One ledger row an outside source pays: its kind, what paid it and the amount (kind 'admin' or 'tournament'). */
+/** Ledger rows of `kind` (mission, dungeon) the user was paid on their local day `localDate`. */
+export async function paidOn(db: Kysely<Database>, userId: string, kind: string, localDate: string): Promise<number> {
+  const { n } = await db
+    .selectFrom('xp_ledger')
+    .select(sql<number>`count(*)::int`.as('n'))
+    .where('user_id', '=', userId)
+    .where('kind', '=', kind)
+    .where('local_date', '=', localDate)
+    .executeTakeFirstOrThrow()
+  return n
+}
+
+/** One ledger row an outside source pays: its kind, what paid it and the amount (kind 'admin', 'tournament', 'mission' or 'dungeon'). */
 export interface XpCredit {
   kind: string
   sourceId: string

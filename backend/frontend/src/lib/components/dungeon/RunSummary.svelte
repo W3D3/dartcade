@@ -1,11 +1,12 @@
 <script lang="ts">
   // The run summary (Dungeon-Pixel-Summary, -Summary-Phone): the result, the path taken, each hero's
-  // numbers with their artifacts and damage by floor, and the run's best visit. The end screen and the
-  // details page both show it; `actions` holds the end screen's buttons.
+  // numbers with their artifacts and damage by floor, the run's best visit, and what the run is worth
+  // to each hero in XP (before the daily limit). The end screen and the details page both show it;
+  // `actions` holds the end screen's buttons.
   import type { Snippet } from 'svelte'
   import { Crown, Flame } from '@lucide/svelte'
   import type { DungeonSummary } from '$lib/api/game-ws'
-  import { CLASS_COLOR, ROOMS } from '$lib/dungeon/view'
+  import { CLASS_COLOR, ROOMS, RUN_XP_LIMIT } from '$lib/dungeon/view'
   import { fmtClock } from '$lib/missions/view'
   import { isArtifactId } from '$shared/dungeon/content/artifacts'
   import { CLASSES, isClassId } from '$shared/dungeon/content/classes'
@@ -48,6 +49,12 @@
       <h2 class="font-display text-2xl font-bold uppercase text-dg-gold md:text-3xl">Run summary</h2>
       <p class="text-sm text-dg-muted">Act 1 · {DIFFICULTY_LABEL[summary.difficulty]} · {party}</p>
     </div>
+    {#if summary.xp > 0}
+      <p class="flex flex-col sm:items-end sm:text-right" data-testid="run-xp">
+        <span class="text-dg-gold">Run worth {fmt(summary.xp)} XP each</span>
+        <span class="text-sm text-dg-muted">{RUN_XP_LIMIT}</span>
+      </p>
+    {/if}
   </header>
 
   <ul class="grid grid-cols-2 gap-2 p-0 sm:grid-cols-3 xl:grid-cols-6">

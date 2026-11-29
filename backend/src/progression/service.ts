@@ -26,7 +26,7 @@ export type ProgressionDeps = {
   warn: (message: string, details: unknown) => void
 }
 
-const LINE_KINDS = ['game', 'win', 'ranked', 'daily', 'challenge', 'milestone'] as const
+const LINE_KINDS = ['game', 'win', 'ranked', 'daily', 'challenge', 'milestone', 'dungeon'] as const
 
 /** A ledger row as a line of the breakdown. */
 export function xpLine(r: LedgerLine): XpLine {

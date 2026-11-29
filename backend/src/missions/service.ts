@@ -2,8 +2,8 @@
 // rules of missions/rewards.ts, its XP. Missions count for no other stats (db/counts.ts gameCounts).
 import type { Kysely } from 'kysely'
 import type { Database } from '../db/schema.js'
-import { finishedMissionGame, getMission, missionRewardsOn, recordBest, type FinishedMissionGame, type MissionRow } from '../db/missions.js'
-import { creditXp, lockUser, userTimeZone } from '../db/progression.js'
+import { finishedMissionGame, getMission, recordBest, type FinishedMissionGame, type MissionRow } from '../db/missions.js'
+import { creditXp, lockUser, paidOn, userTimeZone } from '../db/progression.js'
 import type { GameEnded, GameEndedConsumer } from '../session/engine.js'
 import { localDate } from '../shared/progression.js'
 import { sameRules } from '../shared/missions/highscores.js'
@@ -40,7 +40,7 @@ export class MissionService implements GameEndedConsumer {
         authorId: mission.ownerUserId,
         visibility: mission.visibility,
         mission: game.mission,
-        paidToday: await missionRewardsOn(trx, userId, day),
+        paidToday: await paidOn(trx, userId, 'mission', day),
       })
       if (!('xp' in reward)) return
       // Keyed by the mission: a later completion of it pays nothing (creditXp gives null)

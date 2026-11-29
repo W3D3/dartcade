@@ -1,9 +1,9 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, type Locator, type Page } from '@playwright/test'
 import { VIEW, addGuest, dart, docPath, entryMode, hostLobby, leaveLobby, endActiveGames, open, shot, startLobbyGame } from './helpers.js'
 
 // Dungeon's in-run screens (behind gamemode.dungeon.enabled, on for admins): a two-hero run played
 // through from the keypad (battle, the resolved visit, the enemy turn, treasure, rest, event, the boss,
-// victory, the boss's entrance and the damage popup), one lost run, the correction popover on the battle screen, and no sideways scrolling.
+// victory with its XP, the summary, the boss's entrance and the damage popup), one lost run, the correction popover on the battle screen, and no sideways scrolling.
 const easy = { gameId: 'dungeon', config: { difficulty: 'easy', floors: 5 } }
 const expert = { gameId: 'dungeon', config: { difficulty: 'expert', floors: 5 } }
 const SCREENS = [
@@ -72,11 +72,11 @@ async function vote(page: Page, seen: Set<string>): Promise<void> {
 }
 
 // A choice screen's button, if it is still there (the next screen may already be on its way)
-async function press(page: Page, name: string): Promise<void> {
-  const button = page.getByRole('button', { name, exact: true }).first()
+async function tap(page: Page, button: Locator): Promise<void> {
   if (await button.isVisible()) await button.click()
   else await page.waitForTimeout(200)
 }
+const press = (page: Page, name: string) => tap(page, page.getByRole('button', { name, exact: true }).first())
 
 // `aim` is each fight's visit; with none, the host's DEV button resolves the fight instead
 async function play(
@@ -142,7 +142,8 @@ async function play(
         await once('enemy-turn', 'battle-enemy-turn')
     } else if (s === 'dungeon-treasure') {
       await once('treasure', 'treasure')
-      await page.locator('button[data-testid="offer"]').first().click()
+      // the seat choosing now: a picked offer is no button
+      await tap(page, page.locator('button[data-testid="offer"]:enabled').first())
     } else if (s === 'dungeon-rest') {
       await once('rest', 'rest')
       const resting = page.getByText(/ throws · Heal/)
@@ -154,7 +155,7 @@ async function play(
       await expect(page.getByText(`${who} throws · Heal`)).toBeHidden()
     } else if (s === 'dungeon-event') {
       await once('event', 'event')
-      await page.locator('[data-testid="decision"] button').first().click()
+      await tap(page, page.getByTestId('decision').first().getByRole('button'))
     } else {
       await next(page)
     }
@@ -179,11 +180,15 @@ for (const [view, name] of VIEWS) {
     // Victory, then Finish; a run the server finished at once goes straight to the summary
     if (await page.getByTestId('dungeon-end').isVisible()) {
       await expect(page.getByRole('heading', { name: 'Victory' })).toBeVisible()
+      // A run played without the DEV shortcut is worth XP to each hero
+      await expect(page.getByText(/^\d+ XP$/)).toBeVisible()
       await shot(page, `dungeon/victory-${name}.png`)
       await next(page)
     }
     await expect(page.getByTestId('dungeon-summary')).toBeVisible()
     await expect(page.getByText('Victory').first()).toBeVisible()
+    await expect(page.getByTestId('run-xp')).toContainText(/Run worth \d+ XP each/)
+    await shot(page, `dungeon/summary-xp-${name}.png`)
     await endActiveGames(page)
     await leaveLobby(page)
     await ctx.close()

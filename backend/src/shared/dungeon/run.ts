@@ -90,6 +90,8 @@ export type RunState = {
   lastReward: { gold: number; cleared: number } | null
   stats: SeatStats[]
   best: BestVisit | null
+  /** A DEV shortcut (devResolveRoom) resolved a room: the run pays no XP. */
+  dev: boolean
 }
 
 // Runs `fn` with the state's generator; returns its result and where the generator stopped
@@ -140,6 +142,7 @@ export function startRun(cfg: DungeonConfig, seats: number, seed: number): RunSt
     lastReward: null,
     stats: perSeat(() => ({ damage: 0, bestVisit: 0, healed: 0, blocked: 0, bestDart: null, damageByFloor: [] })),
     best: null,
+    dev: false,
   }
 }
 
@@ -372,18 +375,19 @@ export function pickTreasure(s: RunState, seat: number, index: number): RunState
 
 /**
  * DEV, until every room has its screen: the room is over as if the party got through it. A fight is
- * won (gold paid, the boss ends the run in victory); treasure, rest and event are skipped.
+ * won (gold paid, the boss ends the run in victory); treasure, rest and event are skipped. The run
+ * pays no XP after it.
  */
 export function devResolveRoom(s: RunState): RunState {
   switch (s.scene.phase) {
     case 'battle': {
       const battle: Battle = { ...s.scene.battle, enemies: s.scene.battle.enemies.map(e => ({ ...e, hp: 0 })) }
-      return winFight({ ...s, visit: [], scene: { phase: 'battle', battle } }, battle.room)
+      return winFight({ ...s, visit: [], dev: true, scene: { phase: 'battle', battle } }, battle.room)
     }
     case 'treasure':
     case 'rest':
     case 'event':
-      return finishRoom({ ...s, visit: [] })
+      return finishRoom({ ...s, visit: [], dev: true })
     default:
       return s
   }

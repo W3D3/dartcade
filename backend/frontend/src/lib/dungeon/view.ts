@@ -10,6 +10,9 @@ import { roomsAbove, type MapRoom } from '$shared/dungeon/map'
 import type { Side } from '$shared/dungeon/hit'
 import type { Sprite } from './sprites'
 
+/** Why a hero may get less than the run's XP (shared/progression.ts dungeonDayFactor): shown wherever the run's worth is. */
+export const RUN_XP_LIMIT = 'The day’s first two runs pay it in full, the next two half, later ones nothing.'
+
 /** The rarity outline and label colours (the artboards'). */
 export const RARITY_COLOR: Record<Rarity, string> = {
   common: '#9aa0aa',

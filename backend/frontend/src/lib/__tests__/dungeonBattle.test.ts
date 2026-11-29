@@ -189,20 +189,40 @@ describe('room screens', () => {
     expect(watching).toContain('waiting for the party')
     expect(watching.match(/<button[^>]*disabled/g)).toHaveLength(3)
   })
-  it('victory shows the deciding visit and waits for Finish', () => {
-    const won = game({ phase: 'ended', outcome: 'victory', winner: 0, battle: null, trace: resolved.trace })
+  const ended = (outcome: 'victory' | 'defeat', xp: number) => ({
+    outcome,
+    difficulty: 'medium' as const,
+    floors: 5,
+    cleared: 5,
+    gold: 0,
+    path: [],
+    heroes: [],
+    best: null,
+    xp,
+  })
+  it('victory shows the XP each hero gets and the deciding visit, and waits for Finish', () => {
+    const won = game({ phase: 'ended', outcome: 'victory', winner: 0, battle: null, trace: resolved.trace, summary: ended('victory', 655) })
     const finish = { ...controls, next: { label: 'Finish', prominent: true, enabled: true } }
     const out = render(RunEndScreen, { props: { game: won, names, ...finish } }).body
     expect(out).toContain('Victory')
+    expect(out).toContain('655 XP')
+    expect(out).toContain('run worth, each hero')
+    expect(out).toContain('the next two half')
     expect(out).toContain('Finish')
     expect(out).toContain('Lena throws S19')
     expect(render(RunEndScreen, { props: { game: won, names, ...finish, viewOnly: true } }).body).not.toContain('Finish')
   })
-  it('defeat says the party fell', () => {
+  it('defeat says the party fell and what XP it keeps', () => {
     const out = render(RunEndScreen, {
-      props: { game: game({ phase: 'ended', outcome: 'defeat', battle: null }), names, ...controls },
+      props: { game: game({ phase: 'ended', outcome: 'defeat', battle: null, summary: ended('defeat', 240) }), names, ...controls },
     }).body
     expect(out).toContain('Defeated')
     expect(out).toContain('The party fell on floor')
+    expect(out).toContain('This run is worth 240 XP to each hero.')
+    expect(out).toContain('the next two half')
+    const unpaid = render(RunEndScreen, {
+      props: { game: game({ phase: 'ended', outcome: 'defeat', battle: null, summary: ended('defeat', 0) }), names, ...controls },
+    }).body
+    expect(unpaid).not.toContain('This run is worth')
   })
 })

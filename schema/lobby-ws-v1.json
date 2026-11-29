@@ -399,7 +399,7 @@
       "properties": {
         "kind": {
           "type": "string",
-          "enum": ["dart", "game", "win", "ranked", "oneEighty", "checkout", "personalBest", "daily", "challenge", "milestone"]
+          "enum": ["dart", "game", "win", "ranked", "oneEighty", "checkout", "personalBest", "daily", "challenge", "milestone", "dungeon"]
         },
         "amount": { "type": "integer", "minimum": 0 },
         "count": { "type": "integer", "minimum": 0, "description": "Darts thrown, 180s hit, the streak day of a daily bonus." },

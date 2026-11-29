@@ -40,6 +40,25 @@ export function dailyGameFactor(gameOfDay: number): number {
 export const MISSION_XP = { easy: 50, medium: 100, hard: 150, expert: 250 } as const
 export const MISSION_REWARDS_PER_DAY = 3
 
+/**
+ * A Dungeon run pays none of the game XP above (no dart XP either): each hero gets this once at the
+ * end of the run (shared/dungeon/xp.ts xpFor). Per room cleared below the boss, per elite beaten and for
+ * the boss; times the difficulty; a lost run keeps `defeat` of it, a given-up run or one a DEV shortcut
+ * touched pays nothing. A long Expert win comes to about 650, a short Easy one 150 (a mission pays 50
+ * to 250, an X01 game about 75 to 175 with its darts). The day's first two paid runs pay in full, the
+ * next two half, then none (dungeonDayFactor).
+ */
+export const DUNGEON_XP = {
+  room: 35,
+  elite: 20,
+  boss: 90,
+  difficulty: { easy: 0.6, medium: 1, hard: 1.3, expert: 1.6 },
+  defeat: 0.75,
+} as const
+
+/** What the day's nth paid Dungeon run (counting from 0) is worth of its XP. */
+export const dungeonDayFactor = (paidToday: number): number => (paidToday < 2 ? 1 : paidToday < 4 ? 0.5 : 0)
+
 /** Games entered by hand or without a bridge: no dart XP, half game XP, this many a day (ranked games are exempt). */
 export const MANUAL_GAMES_PER_DAY = 4
 export const MANUAL_GAME_FACTOR = 0.5
