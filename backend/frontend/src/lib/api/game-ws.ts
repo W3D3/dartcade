@@ -1749,6 +1749,10 @@ export interface DungeonSummary {
   difficulty: 'easy' | 'medium' | 'hard' | 'expert'
   floors: number
   /**
+   * What the run pays each hero (shared/dungeon/xp.ts): 0 until it is won or lost, and for a run a DEV shortcut touched.
+   */
+  xp: number
+  /**
    * Rooms the party finished.
    */
   cleared: number

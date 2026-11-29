@@ -5757,7 +5757,8 @@
                                 "gold",
                                 "path",
                                 "heroes",
-                                "best"
+                                "best",
+                                "xp"
                               ],
                               "additionalProperties": false,
                               "properties": {
@@ -5791,6 +5792,11 @@
                                 "gold": {
                                   "type": "integer",
                                   "minimum": 0
+                                },
+                                "xp": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "description": "What the run pays each hero (shared/dungeon/xp.ts)"
                                 },
                                 "path": {
                                   "type": "array",
@@ -26879,7 +26885,8 @@
                                 "gold",
                                 "path",
                                 "heroes",
-                                "best"
+                                "best",
+                                "xp"
                               ],
                               "additionalProperties": false,
                               "properties": {
@@ -26913,6 +26920,11 @@
                                 "gold": {
                                   "type": "integer",
                                   "minimum": 0
+                                },
+                                "xp": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "description": "What the run pays each hero (shared/dungeon/xp.ts)"
                                 },
                                 "path": {
                                   "type": "array",
@@ -43766,7 +43778,8 @@
                               "personalBest",
                               "daily",
                               "challenge",
-                              "milestone"
+                              "milestone",
+                              "dungeon"
                             ]
                           },
                           "amount": {
@@ -94885,7 +94898,8 @@
               "gold",
               "path",
               "heroes",
-              "best"
+              "best",
+              "xp"
             ],
             "additionalProperties": false,
             "properties": {
@@ -94919,6 +94933,11 @@
               "gold": {
                 "type": "integer",
                 "minimum": 0
+              },
+              "xp": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "What the run pays each hero (shared/dungeon/xp.ts)"
               },
               "path": {
                 "type": "array",
@@ -105595,7 +105614,8 @@
                       "gold",
                       "path",
                       "heroes",
-                      "best"
+                      "best",
+                      "xp"
                     ],
                     "additionalProperties": false,
                     "properties": {
@@ -105629,6 +105649,11 @@
                       "gold": {
                         "type": "integer",
                         "minimum": 0
+                      },
+                      "xp": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "What the run pays each hero (shared/dungeon/xp.ts)"
                       },
                       "path": {
                         "type": "array",
@@ -108355,7 +108380,8 @@
                       "gold",
                       "path",
                       "heroes",
-                      "best"
+                      "best",
+                      "xp"
                     ],
                     "additionalProperties": false,
                     "properties": {
@@ -108389,6 +108415,11 @@
                       "gold": {
                         "type": "integer",
                         "minimum": 0
+                      },
+                      "xp": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "What the run pays each hero (shared/dungeon/xp.ts)"
                       },
                       "path": {
                         "type": "array",
@@ -120547,7 +120578,8 @@
               "personalBest",
               "daily",
               "challenge",
-              "milestone"
+              "milestone",
+              "dungeon"
             ]
           },
           "amount": {
@@ -120596,7 +120628,8 @@
                     "personalBest",
                     "daily",
                     "challenge",
-                    "milestone"
+                    "milestone",
+                    "dungeon"
                   ]
                 },
                 "amount": {
@@ -132989,7 +133022,8 @@
                   "gold",
                   "path",
                   "heroes",
-                  "best"
+                  "best",
+                  "xp"
                 ],
                 "additionalProperties": false,
                 "properties": {
@@ -133023,6 +133057,11 @@
                   "gold": {
                     "type": "integer",
                     "minimum": 0
+                  },
+                  "xp": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "What the run pays each hero (shared/dungeon/xp.ts)"
                   },
                   "path": {
                     "type": "array",

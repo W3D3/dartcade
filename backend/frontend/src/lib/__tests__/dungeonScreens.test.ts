@@ -149,6 +149,7 @@ describe('RunSummary', () => {
       damage: 743,
       enemy: 'dungeonWarden',
     },
+    xp: outcome === 'victory' ? 410 : outcome === 'defeat' ? 160 : 0,
   })
   it('a won run: the result, the totals, the MVP and the best visit', () => {
     const out = render(RunSummary, { props: { summary: summary('victory'), names, darts: [120, 123], timeMs: 41 * 60_000 + 12_000 } }).body
@@ -159,11 +160,13 @@ describe('RunSummary', () => {
     expect(out).toContain('D20 · 660')
     expect(out).toContain('MVP')
     expect(out).toContain('Christoph · S19, S11, D20 · 743 damage to the Dungeon Warden')
+    expect(out).toContain('Run worth 410 XP each')
   })
   it('a lost or given-up run says so, and an unknown time is a dash', () => {
     expect(render(RunSummary, { props: { summary: summary('defeat'), names, darts: [0, 0] } }).body).toContain('Defeat')
     const given = render(RunSummary, { props: { summary: summary(null), names, darts: [0, 0] } }).body
     expect(given).toContain('Given up')
     expect(given).toContain('–')
+    expect(given).not.toContain('Run worth')
   })
 })

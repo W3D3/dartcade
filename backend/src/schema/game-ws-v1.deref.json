@@ -28242,7 +28242,8 @@
                                 "gold",
                                 "path",
                                 "heroes",
-                                "best"
+                                "best",
+                                "xp"
                               ],
                               "additionalProperties": false,
                               "properties": {
@@ -28273,6 +28274,11 @@
                                 "floors": {
                                   "type": "integer",
                                   "minimum": 0
+                                },
+                                "xp": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "description": "What the run pays each hero (shared/dungeon/xp.ts): 0 until it is won or lost, and for a run a DEV shortcut touched."
                                 },
                                 "cleared": {
                                   "type": "integer",
@@ -33966,7 +33972,8 @@
                     "gold",
                     "path",
                     "heroes",
-                    "best"
+                    "best",
+                    "xp"
                   ],
                   "additionalProperties": false,
                   "properties": {
@@ -33997,6 +34004,11 @@
                     "floors": {
                       "type": "integer",
                       "minimum": 0
+                    },
+                    "xp": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "What the run pays each hero (shared/dungeon/xp.ts): 0 until it is won or lost, and for a run a DEV shortcut touched."
                     },
                     "cleared": {
                       "type": "integer",
@@ -36042,7 +36054,8 @@
                             "gold",
                             "path",
                             "heroes",
-                            "best"
+                            "best",
+                            "xp"
                           ],
                           "additionalProperties": false,
                           "properties": {
@@ -36073,6 +36086,11 @@
                             "floors": {
                               "type": "integer",
                               "minimum": 0
+                            },
+                            "xp": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "description": "What the run pays each hero (shared/dungeon/xp.ts): 0 until it is won or lost, and for a run a DEV shortcut touched."
                             },
                             "cleared": {
                               "type": "integer",
@@ -36350,7 +36368,8 @@
         "gold",
         "path",
         "heroes",
-        "best"
+        "best",
+        "xp"
       ],
       "additionalProperties": false,
       "properties": {
@@ -36381,6 +36400,11 @@
         "floors": {
           "type": "integer",
           "minimum": 0
+        },
+        "xp": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "What the run pays each hero (shared/dungeon/xp.ts): 0 until it is won or lost, and for a run a DEV shortcut touched."
         },
         "cleared": {
           "type": "integer",

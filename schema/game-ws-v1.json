@@ -3975,7 +3975,7 @@
     "DungeonSummary": {
       "title": "DungeonSummary",
       "type": "object",
-      "required": ["outcome", "difficulty", "floors", "cleared", "gold", "path", "heroes", "best"],
+      "required": ["outcome", "difficulty", "floors", "cleared", "gold", "path", "heroes", "best", "xp"],
       "additionalProperties": false,
       "properties": {
         "outcome": {
@@ -3997,6 +3997,11 @@
         "floors": {
           "type": "integer",
           "minimum": 0
+        },
+        "xp": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "What the run pays each hero (shared/dungeon/xp.ts): 0 until it is won or lost, and for a run a DEV shortcut touched."
         },
         "cleared": {
           "type": "integer",

@@ -458,15 +458,3 @@ export async function finishedMissionGame(db: Kysely<Database>, sessionId: strin
 
 const FinishedConfig = z.object({ missionId: z.string(), test: z.boolean(), mission: MissionSchema })
 const SeatStats = z.object({ completed: z.number(), timeMs: z.number(), darts: z.number() })
-
-/** Mission rewards the user was paid on their local day `localDate`. */
-export async function missionRewardsOn(db: Kysely<Database>, userId: string, localDate: string): Promise<number> {
-  const { n } = await db
-    .selectFrom('xp_ledger')
-    .select(sql<number>`count(*)::int`.as('n'))
-    .where('user_id', '=', userId)
-    .where('kind', '=', 'mission')
-    .where('local_date', '=', localDate)
-    .executeTakeFirstOrThrow()
-  return n
-}

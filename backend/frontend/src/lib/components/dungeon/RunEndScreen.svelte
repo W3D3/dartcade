@@ -2,14 +2,15 @@
   // The run is over (Dungeon-Pixel-Victory, -Defeat and their phone boards): won when the boss fell, lost
   // when the party did. While the deciding visit waits for Finish: the result, the party (cheering, or
   // fallen before the boss), what the run came to, the visit that decided it, Undo and Finish. Once
-  // finished GameDisplay shows the summary with its buttons. Not on the artboards, which the run's data
-  // doesn't back: XP (a Dungeon run pays none), the run's time and what each hero fell to.
-  import { Crown, CircleDollarSign, Swords } from '@lucide/svelte'
+  // finished GameDisplay shows the summary with its buttons. The XP is what the run is worth to each
+  // hero (summary.xp), before the daily limit: it is paid once the run is finished. Not on the artboards, which the run's data doesn't back: the run's time and what each
+  // hero fell to.
+  import { ArrowUp, Crown, CircleDollarSign } from '@lucide/svelte'
   import type { DungeonGame } from '$lib/api/game-ws'
   import ControlBar from '$lib/components/ControlBar.svelte'
   import type { MatchControls } from '$lib/components/match/types'
   import { traceLines } from '$lib/dungeon/battle'
-  import { classOf } from '$lib/dungeon/view'
+  import { RUN_XP_LIMIT, classOf } from '$lib/dungeon/view'
   import { CLASSES } from '$shared/dungeon/content/classes'
   import { ENEMIES } from '$shared/dungeon/content/enemies'
   import PixelSprite from './PixelSprite.svelte'
@@ -26,7 +27,7 @@
   const won = $derived(game.outcome === 'victory')
   const boss = ENEMIES.dungeonWarden.name
   const log = $derived(won && game.trace ? traceLines(game.trace, names[game.trace.seat] ?? '', []) : [])
-  const total = $derived(game.summary?.heroes.reduce((n, h) => n + h.damage, 0) ?? 0)
+  const xp = $derived(game.summary?.xp ?? 0)
   const bossHp = $derived(game.battle?.room === 'boss' ? game.battle.enemies.reduce((n, e) => n + e.hp, 0) : 0)
   const heroes = $derived(game.heroes.map(h => ({ ...h, classId: classOf(h) })))
   const fmt = (n: number) => n.toLocaleString('en')
@@ -106,7 +107,7 @@
 
   {#if won}
     <ul class="relative flex w-full max-w-[620px] gap-3 p-0">
-      {#each [{ icon: Swords, value: fmt(total), label: 'total damage', tone: 'text-dg-gold' }, { icon: CircleDollarSign, value: fmt(game.gold), label: 'gold left', tone: 'text-dg-gold' }, { icon: Crown, value: 'Act 1', label: 'cleared', tone: 'text-[#ff9a90]' }] as t (t.label)}
+      {#each [{ icon: ArrowUp, value: `${fmt(xp)} XP`, label: 'run worth, each hero', tone: 'text-dg-gold' }, { icon: CircleDollarSign, value: fmt(game.gold), label: 'gold left', tone: 'text-dg-gold' }, { icon: Crown, value: 'Act 1', label: 'cleared', tone: 'text-[#ff9a90]' }] as t (t.label)}
         <li class="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl border border-dg-line bg-dg-panel p-3 md:px-4">
           <t.icon class="size-5 {t.tone}" />
           <span class="font-display text-xl font-bold uppercase md:text-2xl {t.tone}">{t.value}</span>
@@ -114,6 +115,7 @@
         </li>
       {/each}
     </ul>
+    {#if xp > 0}<p class="relative -mt-2 text-sm text-dg-muted md:-mt-4">{RUN_XP_LIMIT}</p>{/if}
     {#if log.length}
       <ol class="relative max-w-2xl text-left font-mono text-sm text-dg-muted" data-testid="trace">
         {#each log as line, i (i)}<li>&gt; {line}</li>{/each}
@@ -131,6 +133,12 @@
         </li>
       {/each}
     </ul>
+    {#if xp > 0}
+      <p class="relative flex flex-col gap-1" data-testid="run-xp">
+        <span class="text-dg-gold">This run is worth {fmt(xp)} XP to each hero.</span>
+        <span class="text-sm text-dg-muted">{RUN_XP_LIMIT}</span>
+      </p>
+    {/if}
     {#if log.length === 0 && game.gold > 0}<p class="relative text-sm text-dg-gold">{fmt(game.gold)} gold left unspent.</p>{/if}
   {/if}
 

@@ -2,6 +2,7 @@
 import type { MapRoom } from './map.js'
 import type { BestVisit, RunState, SeatStats } from './run.js'
 import type { Hero } from './state.js'
+import { xpFor } from './xp.js'
 
 export type RunSummary = {
   outcome: 'victory' | 'defeat' | null
@@ -13,18 +14,23 @@ export type RunSummary = {
   path: MapRoom[]
   heroes: (Pick<Hero, 'seat' | 'classId' | 'hp' | 'maxHp' | 'artifacts'> & SeatStats)[]
   best: BestVisit | null
+  /** What the run pays each hero (xpFor): 0 until it ends. */
+  xp: number
 }
 
 export function runSummary(s: RunState): RunSummary {
+  const outcome = s.scene.phase === 'ended' ? s.scene.outcome : null
+  const path = s.path.flatMap((lane, i) => s.map.floors[i]?.filter(r => r.lane === lane) ?? [])
   return {
-    outcome: s.scene.phase === 'ended' ? s.scene.outcome : null,
+    outcome,
     difficulty: s.cfg.difficulty,
     floors: s.cfg.floors,
     cleared: s.cleared,
     gold: s.gold,
-    path: s.path.flatMap((lane, i) => s.map.floors[i]?.filter(r => r.lane === lane) ?? []),
+    path,
     heroes: s.heroes.map(h => ({ seat: h.seat, classId: h.classId, hp: h.hp, maxHp: h.maxHp, artifacts: h.artifacts, ...s.stats[h.seat] })),
     best: s.best,
+    xp: xpFor({ outcome, difficulty: s.cfg.difficulty, cleared: s.cleared, path, dev: s.dev }),
   }
 }
 

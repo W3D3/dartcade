@@ -34,6 +34,8 @@ import { FriendsService } from './friends/service.js'
 import { MatchmakingService } from './matchmaking/service.js'
 import { TournamentService } from './tournaments/service.js'
 import { MissionService } from './missions/service.js'
+import { DungeonXpService } from './dungeon/service.js'
+import type { XpGainedMessage } from './schema/lobby-ws.js'
 import { seatedGame } from './friends/status.js'
 import { initPhysics3d } from './shared/minigolf/3d/physics3d.js'
 import { closePool, warmPool } from './games/minigolfPool.js'
@@ -75,15 +77,20 @@ await seedDev()
 await bootstrapAdmin(db)
 
 const hub = new LobbyHub()
-const progression = new ProgressionService({
+// A game's XP and a Dungeon run's: paid where progression is on, pushed on /ws/me
+const xpDeps = {
   db,
-  enabled: async userId => flagEnabled('progression.enabled', await loadFlagUser(db, userId)),
-  manualDarts: async userId => flagEnabled('progression.manualDarts', await loadFlagUser(db, userId)),
-  push: (userId, msg) => {
+  enabled: async (userId: string) => flagEnabled('progression.enabled', await loadFlagUser(db, userId)),
+  push: (userId: string, msg: XpGainedMessage) => {
     hub.sendXp(userId, msg)
   },
   warn,
+}
+const progression = new ProgressionService({
+  ...xpDeps,
+  manualDarts: async userId => flagEnabled('progression.manualDarts', await loadFlagUser(db, userId)),
 })
+const dungeonXp = new DungeonXpService(xpDeps)
 const achievements = new AchievementsService({
   db,
   enabled: async userId => flagEnabled('achievements.enabled', await loadFlagUser(db, userId)),
@@ -179,7 +186,7 @@ const engine: SessionEngine = new SessionEngine(
     })
     bigScreen.onGameEnded(ended.sessionId, ended.boardIds, saved)
     // Independent: a lobby that fails to reset must not keep the ratings from moving
-    const consumers: GameEndedConsumer[] = [lobbies, matchmaking, tournaments, missions, friends]
+    const consumers: GameEndedConsumer[] = [lobbies, matchmaking, tournaments, missions, dungeonXp, friends]
     return Promise.allSettled(consumers.map(c => c.onGameEnded(ended))).then(results => {
       for (const r of results)
         if (r.status === 'rejected') warn('game-end hook failed', { sessionId: ended.sessionId, error: String(r.reason) })

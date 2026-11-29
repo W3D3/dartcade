@@ -115,8 +115,8 @@ describe('the module', () => {
   it('summarizes an unfinished run (a forfeit) with every seat sharing the place', () => {
     const s = start(2)
     expect(game.summarize(s, { totalDarts: [2, 1], totalVisits: [2, 1] })).toEqual([
-      { placement: 1, stats: { victory: 0, cleared: 0, damage: 0, bestVisit: 0, dartsThrown: 2 } },
-      { placement: 1, stats: { victory: 0, cleared: 0, damage: 0, bestVisit: 0, dartsThrown: 1 } },
+      { placement: 1, stats: { victory: 0, cleared: 0, damage: 0, bestVisit: 0, dartsThrown: 2, xp: 0 } },
+      { placement: 1, stats: { victory: 0, cleared: 0, damage: 0, bestVisit: 0, dartsThrown: 1, xp: 0 } },
     ])
     expect(game.detail([], s)).toMatchObject({
       mode: 'dungeon',

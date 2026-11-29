@@ -178,8 +178,10 @@ export const dungeonModule: GameModule<RunState, DungeonConfig, DungeonView, 'du
     }
   },
 
-  // Co-op: the party wins or loses together, so every seat shares first place
+  // Co-op: the party wins or loses together, so every seat shares first place; `xp` is what the run
+  // pays each hero (dungeon/service.ts pays it)
   summarize(s: RunState, ctx: SummaryContext): SeatResult[] {
+    const xp = runSummary(s).xp
     return s.heroes.map(h => ({
       placement: 1,
       stats: {
@@ -188,6 +190,7 @@ export const dungeonModule: GameModule<RunState, DungeonConfig, DungeonView, 'du
         damage: s.stats[h.seat].damage,
         bestVisit: s.stats[h.seat].bestVisit,
         dartsThrown: ctx.totalDarts[h.seat] ?? 0,
+        xp,
       },
     }))
   },

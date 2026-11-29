@@ -237,12 +237,13 @@ describe('rooms', () => {
 })
 
 describe('DEV: resolve this room', () => {
-  it('wins a fight with its gold, skips treasure, rest and event, and wins the run at the boss', () => {
+  it('wins a fight with its gold, skips treasure, rest and event, and wins the run at the boss, for no XP', () => {
     let s = devResolveRoom(ready({ floors: 5, difficulty: 'easy' }))
-    expect(s).toMatchObject({ scene: { phase: 'map' }, cleared: 1, gold: 12 })
+    expect(s).toMatchObject({ scene: { phase: 'map' }, cleared: 1, gold: 12, dev: true })
     for (let i = 0; i < 20 && s.scene.phase !== 'ended'; i++) s = s.scene.phase === 'map' ? visit(s, [LEFT]) : devResolveRoom(s)
     expect(s.scene).toEqual({ phase: 'ended', outcome: 'victory' })
     expect(s.cleared).toBe(5)
+    expect(runSummary(s).xp).toBe(0)
     expect(devResolveRoom(s)).toBe(s)
   })
 })
@@ -256,6 +257,9 @@ describe('a whole run', () => {
     expect(summary.path.map(r => r.type).at(-1)).toBe('boss')
     expect(summary.path).toHaveLength(5)
     expect(summary.heroes[0].damageByFloor).toHaveLength(5)
+    // Easy, 5 floors, won with no DEV shortcut: the rooms below the boss, its elites and the boss
+    expect(a.dev).toBe(false)
+    expect(summary.xp).toBeGreaterThanOrEqual(130)
     expect(autoplay(ready({ floors: 5, difficulty: 'easy' }, 1, 42), [D(19), D(19), D(19)])).toEqual(a)
   })
 
