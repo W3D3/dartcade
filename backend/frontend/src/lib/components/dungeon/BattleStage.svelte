@@ -14,7 +14,7 @@
   // enemies on the right, all on one floor. Each hero has a plate (name, class icon, block bar, HP bar)
   // and the thrower a bobbing arrow; each enemy its intent bubble over its head and a plate (name, HP,
   // icon chips for its defences and statuses), the front enemy gold brackets and a gold plate. While
-  // the damage popup plays, `popup` drives the enemies' HP and the damage numbers over them, and each
+  // the damage popup plays, `popup` drives the enemies' HP and the damage numbers that pop up over them (`HitPops`, gone after a second), and each
   // new `cue` fires a pixel effect on a hero or an enemy. `compact` is the phone's: small sprites, the
   // hero plates as a name and bars under each, the enemy plates as cards under the scene. With the
   // popup on a tablet or TV the scene shrinks to a strip (Dungeon-Pixel-Damage), so the popup fits.
@@ -26,6 +26,7 @@
   import { isEnemyId } from '$shared/dungeon/content/enemies'
   import type { FxCue, FxShot } from '$lib/dungeon/fx/effects'
   import FxLayer from './FxLayer.svelte'
+  import HitPops from './HitPops.svelte'
   import HpBar from './HpBar.svelte'
   import PixelSprite from './PixelSprite.svelte'
   import StatusChip from './StatusChip.svelte'
@@ -81,7 +82,6 @@
 </script>
 
 {#snippet enemyPlate(e: (typeof battle.enemies)[number], isFront: boolean)}
-  {@const hits = popup?.hits[e.uid] ?? []}
   <div
     class="flex min-w-0 flex-col gap-1.5 rounded-xl bg-dg-panel px-2.5 py-2 {isFront
       ? 'border-2 border-dg-gold'
@@ -96,11 +96,6 @@
     <HpBar hp={hpOf(e.uid, e.hp)} maxHp={e.maxHp} tall before={before?.[e.uid] ?? null} />
     <div class="flex flex-wrap items-center gap-[5px]">
       {#each enemyChips(e) as c (c.kind)}<StatusChip {...c} small={compact} />{/each}
-      {#if hits.length}
-        <span class="ml-auto font-display text-base font-bold text-dg-gold" title="Damage this visit"
-          >-{hits.reduce((n, h) => n + h, 0)}</span
-        >
-      {/if}
     </div>
   </div>
 {/snippet}
@@ -202,16 +197,7 @@
                 {/if}
               </span>
             {/if}
-            {#if hits.length}
-              <span
-                aria-hidden="true"
-                class="absolute top-0 -left-2 z-10 flex flex-col items-end font-display font-bold text-dg-gold [text-shadow:0_2px_0_#0e0a14]"
-              >
-                {#each hits as n, i (i)}
-                  <span class={i === hits.length - 1 ? (compact ? 'text-2xl' : 'text-3xl') : compact ? 'text-base' : 'text-2xl'}>-{n}</span>
-                {/each}
-              </span>
-            {/if}
+            <HitPops {hits} big={!compact} />
             {#if isFront && !compact}
               <span
                 aria-hidden="true"

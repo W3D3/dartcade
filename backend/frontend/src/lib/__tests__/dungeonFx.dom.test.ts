@@ -49,4 +49,28 @@ describe('the damage popup in the browser', () => {
     void unmount(app)
     target.remove()
   })
+
+  it('pops the damage numbers over the enemy and then removes them, leaving only the HP on the plate', () => {
+    vi.useFakeTimers()
+    const darts = [dart('S19', 19, 1, 19), dart('D20', 20, 2, 40), dart('Miss', 0, 0, 0)]
+    const target = document.createElement('div')
+    const app = mount(BattleScreen, { target, props: fight(game({ visitLocked: true, trace: resolved.trace, currentVisitDarts: darts })) })
+    flushSync()
+    const pops = () => target.querySelectorAll('[data-testid="hit-pops"] .hit-pop').length
+    expect(pops()).toBe(0)
+    // the popup plays to its end: the damage lands as numbers over the enemy
+    let seen = 0
+    for (let i = 0; i < 12; i++) {
+      vi.advanceTimersByTime(700)
+      flushSync()
+      seen = Math.max(seen, pops())
+    }
+    expect(seen).toBeGreaterThan(0)
+    // a second after the last one, nothing is left on the enemy (the plate keeps no "-N" total either)
+    vi.advanceTimersByTime(1100)
+    flushSync()
+    expect(pops()).toBe(0)
+    expect(target.querySelector('[title="Damage this visit"]')).toBeNull()
+    void unmount(app)
+  })
 })
