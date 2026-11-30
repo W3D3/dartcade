@@ -55,6 +55,16 @@ describe('Presence', () => {
     expect(changed).toHaveBeenCalledTimes(1)
   })
 
+  it('counts an account once however many sockets it has, and while it is inside the grace', () => {
+    const p = new Presence(() => {}, 30_000)
+    p.connect('a')
+    p.connect('a')
+    p.connect('b')
+    p.disconnect('b')
+    expect(p.count()).toBe(2)
+    p.close()
+  })
+
   it('ignores a close it never saw open', () => {
     const changed = vi.fn()
     const p = new Presence(changed)

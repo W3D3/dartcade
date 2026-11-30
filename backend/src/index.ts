@@ -16,6 +16,7 @@ import { setAccountCleanup, cleanUpAccount } from './auth/cleanup.js'
 import { buildApp } from './app.js'
 import { log, warn } from './log.js'
 import { every } from './periodic.js'
+import { recordOnline, rollUpOnline, SAMPLE_EVERY_MS } from './db/onlineSamples.js'
 import { LobbyHub } from './lobby/hub.js'
 import { LobbyService } from './lobby/service.js'
 import { bridgeConnections } from './bridge-gw/connections.js'
@@ -288,6 +289,17 @@ const samples =
       })
     : undefined
 if (samples) sweeps.push(['dart sample', () => pruneSamples(db, sampleBytes)])
+// The admin Activity page's Users online: a count a minute, rolled up to hours after two weeks
+timers.push(
+  every(SAMPLE_EVERY_MS, 'online sample', () =>
+    recordOnline(
+      db,
+      { online: friends.onlineCount(), inGame: engine.accountsInGame(), queue: matchmaking.searchList().length },
+      Date.now(),
+    ),
+  ),
+)
+sweeps.push(['online rollup', () => rollUpOnline(db, Date.now())])
 // Lobbies close after minutes without activity (10 with one real user, 20 with several: the
 // lobby.idleMinutes.* flags); one whose unranked game had no event for that long is closed too, its
 // game aborted. So they are swept every minute, apart from the rest

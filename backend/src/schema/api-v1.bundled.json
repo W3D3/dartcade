@@ -3376,6 +3376,74 @@
         }
       }
     },
+    "/api/admin/activity/online": {
+      "get": {
+        "operationId": "getAdminActivityOnline",
+        "summary": "Accounts online over time, min, average and peak per bucket (admin)",
+        "description": "Samples are one count a minute (kept 14 days, then one row per hour for two years), never an account. Buckets are UTC days, weeks from Monday or months, or hours, and only those with samples are listed.",
+        "tags": [
+          "admin"
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "granularity",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "hour",
+                "day",
+                "week",
+                "month"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The series",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminActivityOnline"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
     "/api/admin/activity/drill": {
       "get": {
         "operationId": "getAdminActivityDrill",
@@ -13687,6 +13755,87 @@
             "type": "string",
             "nullable": true,
             "description": "When the image was built (ISO 8601)"
+          }
+        }
+      },
+      "AdminActivityOnline": {
+        "type": "object",
+        "required": [
+          "now",
+          "generatedAt",
+          "buckets",
+          "peak"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "now": {
+            "type": "integer",
+            "description": "Accounts online right now (Invisible ones too)"
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "peak": {
+            "type": "object",
+            "nullable": true,
+            "description": "The busiest sampled moment of the range, null without samples",
+            "required": [
+              "online",
+              "at"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "online": {
+                "type": "integer"
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          },
+          "buckets": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "at",
+                "samples",
+                "onlineMin",
+                "onlineAvg",
+                "onlineMax",
+                "inGameAvg",
+                "inGameMax"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "The bucket's first instant (UTC)"
+                },
+                "samples": {
+                  "type": "integer"
+                },
+                "onlineMin": {
+                  "type": "integer"
+                },
+                "onlineAvg": {
+                  "type": "number"
+                },
+                "onlineMax": {
+                  "type": "integer"
+                },
+                "inGameAvg": {
+                  "type": "number",
+                  "description": "Accounts seated in a running game"
+                },
+                "inGameMax": {
+                  "type": "integer"
+                }
+              }
+            }
           }
         }
       },

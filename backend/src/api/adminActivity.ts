@@ -12,6 +12,7 @@ import {
   type ActivityGameRow,
   type ActivityGamesFilter,
 } from '../db/adminActivityGames.js'
+import { MAX_ONLINE_BUCKETS, onlineBucketCount, onlineSeries } from '../db/onlineSamples.js'
 import type { components } from '../schema/api.js'
 import { fromSpec } from './spec.js'
 import type { Route } from './route.js'
@@ -118,6 +119,19 @@ export function adminActivityApiPlugin(app: FastifyInstance, opts: Opts, done: (
         happeningNow: { tournaments, rankedQueue: l.rankedQueue, openLobbies: l.openLobbies, runningGames: l.runningGames },
         health: { bridges: l.bridges, boardsOnline: l.boardsOnline, manualDartShare },
       }
+    },
+  )
+
+  app.get<Route<'getAdminActivityOnline'>>(
+    '/api/admin/activity/online',
+    { preValidation: [requireAuth, requireAdmin], schema: fromSpec('getAdminActivityOnline') },
+    async (req, reply) => {
+      const { from, to, granularity } = req.query
+      const [start, end] = [new Date(from), new Date(to)]
+      if (!(start < end) || onlineBucketCount(start, end, granularity) > MAX_ONLINE_BUCKETS)
+        return reply.code(400).send({ error: 'invalid range' })
+      const [series, l] = await Promise.all([onlineSeries(db, start, end, granularity), live()])
+      return { now: l.online, generatedAt: new Date(now()).toISOString(), ...series }
     },
   )
 
