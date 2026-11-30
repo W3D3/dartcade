@@ -10,7 +10,7 @@ export const HOURLY_DAYS = 730
 const HOUR_MS = 3_600_000
 const DAY_MS = 86_400_000
 
-export type OnlineCounts = { online: number; inGame: number; queue: number }
+export type OnlineCounts = { online: number; inGame: number }
 
 /** Stores `counts` for the minute `at` is in; a second call in the same minute changes nothing. */
 export async function recordOnline(db: Kysely<Database>, counts: OnlineCounts, at: number): Promise<void> {
@@ -20,7 +20,6 @@ export async function recordOnline(db: Kysely<Database>, counts: OnlineCounts, a
       sampled_at: new Date(Math.floor(at / SAMPLE_EVERY_MS) * SAMPLE_EVERY_MS),
       online: counts.online,
       in_game: counts.inGame,
-      queue: counts.queue,
     })
     .onConflict(oc => oc.column('sampled_at').doNothing())
     .execute()
@@ -31,8 +30,8 @@ export async function rollUpOnline(db: Kysely<Database>, now: number): Promise<v
   const cut = new Date(Math.floor((now - RAW_DAYS * DAY_MS) / HOUR_MS) * HOUR_MS)
   await db.transaction().execute(async trx => {
     await sql`
-      insert into online_hourly (hour, samples, online_min, online_avg, online_max, in_game_avg, in_game_max, queue_max)
-      select date_trunc('hour', sampled_at), count(*), min(online), avg(online), max(online), avg(in_game), max(in_game), max(queue)
+      insert into online_hourly (hour, samples, online_min, online_avg, online_max, in_game_avg, in_game_max)
+      select date_trunc('hour', sampled_at), count(*), min(online), avg(online), max(online), avg(in_game), max(in_game)
       from online_samples where sampled_at < ${cut} group by 1
       on conflict (hour) do nothing`.execute(trx)
     await trx.deleteFrom('online_samples').where('sampled_at', '<', cut).execute()

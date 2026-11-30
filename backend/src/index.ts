@@ -292,11 +292,7 @@ if (samples) sweeps.push(['dart sample', () => pruneSamples(db, sampleBytes)])
 // The admin Activity page's Users online: a count a minute, rolled up to hours after two weeks
 timers.push(
   every(SAMPLE_EVERY_MS, 'online sample', () =>
-    recordOnline(
-      db,
-      { online: friends.onlineCount(), inGame: engine.accountsInGame(), queue: matchmaking.searchList().length },
-      Date.now(),
-    ),
+    recordOnline(db, { online: friends.onlineCount(), inGame: engine.accountsInGame() }, Date.now()),
   ),
 )
 sweeps.push(['online rollup', () => rollUpOnline(db, Date.now())])
