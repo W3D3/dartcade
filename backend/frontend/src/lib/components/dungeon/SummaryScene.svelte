@@ -10,7 +10,7 @@
 </script>
 
 {#if game?.summary}
-  <main class="h-full overflow-y-auto bg-dg-bg p-4 md:p-5">
+  <main class="min-h-0 grow overflow-y-auto bg-dg-bg p-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:p-5">
     <RunSummary summary={game.summary} names={snapshot.players.map(p => p.name)} darts={game.totalDarts} />
   </main>
 {/if}

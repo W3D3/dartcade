@@ -85,6 +85,7 @@ async function play(
   aim: string[],
   until: (s: Screen, seen: Set<string>) => boolean,
   seen = new Set<string>(),
+  probe?: (state: 'battle' | 'popup' | 'rest') => Promise<void>,
 ): Promise<Set<string>> {
   const once = async (key: string, file: string) => {
     if (seen.has(key)) return
@@ -111,11 +112,13 @@ async function play(
       const boss = await page.getByText('Boss', { exact: true }).isVisible()
       await once(boss ? 'boss' : 'battle', boss ? 'boss' : 'battle')
       for (const label of aim) await dart(page, label)
+      await probe?.('battle')
       // The resolved visit plays as the damage popup; the board view keeps each dart's segment lit
       // (a visit that kills the boss ends the run at once: no popup)
       const popup = page.getByTestId('damage-popup')
       const still = (await screen(page)) === 'dungeon-battle'
       if (still) await expect(popup).toBeVisible()
+      if (still) await probe?.('popup')
       if (still && !boss && !seen.has('popup') && name && aim[0] !== 'MISS') {
         // A dart's damage lands as a pixel hit on the stage: caught while it draws
         const stage = page.getByTestId('battle-stage')
@@ -139,18 +142,19 @@ async function play(
         await once('enemy-turn', 'battle-enemy-turn')
     } else if (s === 'dungeon-treasure') {
       await once('treasure', 'treasure')
-      await page.getByTestId('offer').first().click()
+      await page.locator('button[data-testid="offer"]').first().click()
     } else if (s === 'dungeon-rest') {
       await once('rest', 'rest')
       const resting = page.getByText(/ throws · Heal/)
       const who = ((await resting.textContent()) ?? '').split(' throws')[0]
       for (const label of ['S5', 'S5', 'S5']) await dart(page, label)
+      await probe?.('rest')
       await next(page)
       // Wait for the next hero (or the map): a stale rest screen would take a dart the map has no keypad for
       await expect(page.getByText(`${who} throws · Heal`)).toBeHidden()
     } else if (s === 'dungeon-event') {
       await once('event', 'event')
-      await page.getByTestId('decision').first().getByRole('button').click()
+      await page.locator('[data-testid="decision"] button').first().click()
     } else {
       await next(page)
     }
@@ -251,3 +255,91 @@ test('correcting a dart and fitting every width', async ({ browser }) => {
   await leaveLobby(page)
   await ctx.close()
 })
+
+// The owner's phone cut the bottom off: after three darts Undo and Next were out of reach. A screen
+// sat in the page with `h-full` beside the game header, so it ended a header's height below the
+// viewport and its own scrolling never reached it. Every button the player needs must be inside the
+// viewport once scrolled to (the browser's own toolbar is already out of `innerHeight`) and the
+// topmost element at its centre, so nothing (a popup, the DEV button) covers it.
+async function expectReachable(page: Page, name: RegExp, where: string): Promise<void> {
+  const button = page.getByRole('button', { name }).first()
+  // Scrolled the way a player can: the screen's own <main>, centring the button in it. Not
+  // scrollIntoView, which also scrolls the overflow-hidden page that no finger can.
+  const r = await button.evaluate(el => {
+    const main = el.closest('main')
+    if (main)
+      main.scrollTop += el.getBoundingClientRect().top - main.getBoundingClientRect().top - (main.clientHeight - el.clientHeight) / 2
+    const b = el.getBoundingClientRect()
+    const top = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)
+    return {
+      top: b.top,
+      bottom: b.bottom,
+      mainBottom: main?.getBoundingClientRect().bottom ?? 0,
+      height: innerHeight,
+      covered: !top || !(el === top || el.contains(top)),
+    }
+  })
+  expect(r.top, `${where}: ${name} starts inside the viewport`).toBeGreaterThanOrEqual(0)
+  expect(r.bottom, `${where}: ${name} ends inside the viewport (${r.height}px)`).toBeLessThanOrEqual(r.height)
+  // the screen's own scroll area ends inside the viewport (the bug: it ended a header's height below it)
+  expect(r.mainBottom, `${where}: the screen ends inside the viewport`).toBeLessThanOrEqual(r.height)
+  expect(r.covered, `${where}: ${name} is not covered`).toBe(false)
+}
+
+const PHONES = [
+  ['390x844', { width: 390, height: 844 }],
+  ['360x740', { width: 360, height: 740 }],
+  ['320x568', { width: 320, height: 568 }],
+  ['844x390 landscape', { width: 844, height: 390 }],
+] as const
+
+for (const [label, size] of PHONES) {
+  test(`Undo, Next and the keypad stay in reach after three darts and in a rest room (${label})`, async ({ browser }) => {
+    test.setTimeout(600_000)
+    const { ctx, page } = await open(browser, 'admin', VIEW.desktop)
+    // the header's End button is only labelled End at desktop width: clean up there, then play at the phone's size
+    const reset = async () => {
+      await page.setViewportSize({ width: 1280, height: 800 })
+      await endActiveGames(page)
+      await leaveLobby(page)
+      await page.setViewportSize(size)
+    }
+    const reach = async (state: 'battle' | 'popup' | 'rest') => {
+      // The PR's before/after: the bottom of the screen after three darts, scrolled as far as it goes
+      // (DND_SHOT=before names the shot of the old layout)
+      if (label === '390x844' && state === 'battle') {
+        await page.getByTestId('dungeon-battle').evaluate(el => el.scrollTo(0, el.scrollHeight))
+        await shot(page, `dungeon/mobile-bottom-${process.env.DND_SHOT ?? 'after'}-390x844.png`)
+      }
+      await expectReachable(page, /^Undo/, state)
+      await expectReachable(page, /^(Next|Finish)/, state)
+      await expectReachable(page, /^Miss$/, state)
+    }
+    await reset()
+    await startRun(page, 'phone', easy)
+    await play(
+      page,
+      null,
+      ['S20', 'S20', 'S20'],
+      s => s === 'dungeon-battle' && false,
+      new Set(),
+      async state => {
+        await reach(state)
+        if (state === 'popup') throw new Error('done: battle and popup checked')
+      },
+    ).catch(e => {
+      if (!String(e).includes('done: battle and popup checked')) throw e
+    })
+    await reset()
+    // a rest room needs a path past a rest site: fights are resolved with the DEV button, up to three runs
+    const seen = new Set<string>()
+    for (let run = 0; run < 3 && !seen.has('rest'); run++) {
+      await reset()
+      await startRun(page, 'phone', { gameId: 'dungeon', config: { difficulty: 'easy', floors: 9 } })
+      await play(page, null, [], s => seen.has('rest') || s === 'dungeon-end' || s === 'dungeon-summary', seen, reach)
+    }
+    expect(seen.has('rest')).toBe(true)
+    await reset()
+    await ctx.close()
+  })
+}

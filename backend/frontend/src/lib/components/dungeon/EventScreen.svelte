@@ -31,7 +31,7 @@
 
 {#if event}
   <main
-    class="flex h-full flex-col gap-3 overflow-y-auto bg-dg-bg p-3 text-dg-text md:p-5 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)] lg:gap-5 lg:overflow-hidden"
+    class="flex min-h-0 grow flex-col gap-3 overflow-y-auto bg-dg-bg p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-dg-text md:p-5 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)] lg:gap-5 lg:overflow-hidden"
     data-testid="dungeon-event"
   >
     <div class="flex flex-col gap-3.5 lg:min-h-0 lg:overflow-y-auto">

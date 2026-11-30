@@ -83,7 +83,10 @@
   <line x1="0" y1="-1.15" x2="0" y2="1.15" stroke="var(--color-dg-gold)" stroke-width="0.012" stroke-dasharray="0.04 0.03" />
 {/snippet}
 
-<main class="flex h-full flex-col gap-3 overflow-y-auto bg-dg-bg p-3 text-dg-text md:p-5 lg:flex-row" data-testid="dungeon-map">
+<main
+  class="flex min-h-0 grow flex-col gap-3 overflow-y-auto bg-dg-bg p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-dg-text md:p-5 lg:flex-row"
+  data-testid="dungeon-map"
+>
   <div class="flex flex-col gap-2 md:hidden">
     <PartyPanel {game} {names} compact />
     <ArtifactsPanel {game} {names} compact />

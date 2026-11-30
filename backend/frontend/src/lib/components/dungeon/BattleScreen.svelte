@@ -89,7 +89,10 @@
   {/each}
 {/snippet}
 
-<main class="dg-theme flex h-full flex-col gap-3 overflow-y-auto bg-dg-bg p-3 text-dg-text lg:px-5 lg:py-3.5" data-testid="dungeon-battle">
+<main
+  class="dg-theme flex min-h-0 grow flex-col gap-3 overflow-y-auto bg-dg-bg p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-dg-text lg:px-5 lg:py-3.5"
+  data-testid="dungeon-battle"
+>
   {#if intro && front}
     <BossIntro {game} boss={front} {names} onfight={controls.viewOnly ? null : () => (fought = game.cleared)} />
   {:else}
