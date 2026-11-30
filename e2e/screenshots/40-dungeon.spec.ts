@@ -18,7 +18,7 @@ test('the Play page card and the setup form', async ({ browser }) => {
     await page.goto('/#/play')
     const minigolf = page.locator('main').getByRole('button', { name: /^Minigolf:/ })
     await minigolf.scrollIntoViewIfNeeded()
-    const card = page.locator('main').getByRole('button', { name: /^Dungeon:/ })
+    const card = page.locator('main').getByRole('button', { name: /^Dungeons & Darts:/ })
     await expect(card).toBeVisible()
     if (BEFORE) await card.evaluate(el => el.remove())
     await shot(page, `dungeon/play-card-${BEFORE ? 'before' : 'after'}-${name}.png`)
@@ -88,7 +88,7 @@ test('the run summary on the details page', async ({ browser }) => {
     await endActiveGames(page)
     await page.goto('/#/stats/history')
     const href = await page
-      .getByRole('link', { name: /^Dungeon,.*details/ })
+      .getByRole('link', { name: /^Dungeons & Darts,.*details/ })
       .first()
       .getAttribute('href')
     await page.goto(`/${href}`)

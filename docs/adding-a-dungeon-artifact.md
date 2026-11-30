@@ -1,6 +1,6 @@
-# Adding Dungeon content
+# Adding Dungeons & Darts content
 
-Dungeon's content is data in `backend/src/shared/dungeon/content/`. The engine reads it through hooks
+The game's content is data in `backend/src/shared/dungeon/content/`. The engine reads it through hooks
 and never names a piece of content, so new content is an entry in one of these files. The rules are in
 the [game spec](superpowers/specs/2026-11-27-dungeon-design.md) and the numbers in the
 [content catalogue](superpowers/specs/2026-11-27-dungeon-content.md).
@@ -90,7 +90,7 @@ generator draws events with the weight `DUNGEON_RULES.map.weights.event` in `rul
 
 ## Try it in the admin playground
 
-`#/admin/dungeon` (Admin hub, Labs, Dungeon playground) runs the same `resolveVisit` and `enemyTurn` in the
+`#/admin/dungeon` (Admin hub, Labs, Dungeons & Darts playground) runs the same `resolveVisit` and `enemyTurn` in the
 browser with no game, board or database. Its pickers read the registries in `content/` when the page
 renders, so a new artifact, segment item, class or enemy is in the lists as soon as the entry exists: there
 is nothing to register in the playground.

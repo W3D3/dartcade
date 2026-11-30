@@ -10,7 +10,7 @@ describe('ProfileModeStats', () => {
 
   it('headings every mode with its full name, in the order given', () => {
     const out = render(ProfileModeStats, { props: { modes: blocks, self: true } }).body
-    const headings = [...out.matchAll(/<h2[^>]*>([^<]*)<\/h2>/g)].map(m => m[1])
+    const headings = [...out.matchAll(/<h2[^>]*>([^<]*)<\/h2>/g)].map(m => m[1].replaceAll('&amp;', '&'))
     expect(headings).toEqual(ids.map(id => GAME_NAMES[id].title))
     for (const banned of ['ATC', 'P121', 'HiLo', '>CRI<', '>CAT<']) expect(out).not.toContain(banned)
   })
