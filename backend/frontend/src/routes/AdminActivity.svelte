@@ -2,7 +2,7 @@
      running, counted from existing tables and live state; refreshed every 20 s while the tab is visible. -->
 <script lang="ts">
   import LoadingBlock from '$lib/components/LoadingBlock.svelte'
-  import { onDestroy, onMount } from 'svelte'
+  import { onMount } from 'svelte'
   import { push } from 'svelte-spa-router'
   import { RefreshCw } from '@lucide/svelte'
   import Layout from '$lib/components/Layout.svelte'
@@ -12,6 +12,7 @@
   import { Button } from '$lib/components/ui/button/index.js'
   import { currentUser } from '$lib/auth'
   import { hrefs } from '$lib/routes'
+  import { pollWhileVisible } from '$lib/pollWhileVisible'
   import { gameTitle } from '$shared/gameNames'
   import { activityTrail } from '$lib/admin/breadcrumbs'
   import ActivityBars, { type Series } from '$lib/components/admin/ActivityBars.svelte'
@@ -83,24 +84,9 @@
     }
   }
 
-  const REFRESH_MS = 20_000
-  let timer: ReturnType<typeof setInterval> | undefined
-  function schedule(): void {
-    clearInterval(timer)
-    timer = document.hidden ? undefined : setInterval(() => void refresh(), REFRESH_MS)
-  }
-  function onVisibility(): void {
-    if (!document.hidden) void refresh()
-    schedule()
-  }
   onMount(() => {
     void refresh()
-    schedule()
-    document.addEventListener('visibilitychange', onVisibility)
-  })
-  onDestroy(() => {
-    clearInterval(timer)
-    document.removeEventListener('visibilitychange', onVisibility)
+    return pollWhileVisible(() => void refresh(), 20_000)
   })
 
   const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']

@@ -2,11 +2,12 @@
   // The Activity page's Users online card: the number online now, the range's peak and when it was, the
   // average and peak per bucket as a line chart, and under it the numbers behind a clicked point. Reads
   // its own data for the page's range and granularity, again every 30 s while the tab is visible.
-  import { onDestroy, onMount } from 'svelte'
+  import { onMount } from 'svelte'
   import ErrorText from '$lib/components/ErrorText.svelte'
   import LoadingBlock from '$lib/components/LoadingBlock.svelte'
   import OnlineChart from '$lib/components/admin/OnlineChart.svelte'
   import { X } from '@lucide/svelte'
+  import { pollWhileVisible } from '$lib/pollWhileVisible'
   import { bucketName, formatCount, rangeLabel, type Granularity, type Range } from '$lib/admin/activity'
   import { avgText, loadOnline, peakLine, type AdminActivityOnline, type OnlineBucket } from '$lib/admin/activityOnline'
 
@@ -34,24 +35,7 @@
     void refresh()
   })
 
-  const REFRESH_MS = 30_000
-  let timer: ReturnType<typeof setInterval> | undefined
-  const schedule = () => {
-    clearInterval(timer)
-    timer = document.hidden ? undefined : setInterval(() => void refresh(), REFRESH_MS)
-  }
-  const onVisibility = () => {
-    if (!document.hidden) void refresh()
-    schedule()
-  }
-  onMount(() => {
-    schedule()
-    document.addEventListener('visibilitychange', onVisibility)
-  })
-  onDestroy(() => {
-    clearInterval(timer)
-    document.removeEventListener('visibilitychange', onVisibility)
-  })
+  onMount(() => pollWhileVisible(() => void refresh(), 30_000))
 </script>
 
 <section class="card p-4 md:p-5 flex flex-col gap-4" aria-labelledby="act-online">
