@@ -40,6 +40,28 @@ const activity = {
   highlights: { achievementsUnlocked24h: 2140, teamsCreated7d: 8 },
 }
 
+// the daily online counts the card draws: busier at the weekend, a peak a bit above the average
+const online = (empty = false) => ({
+  now: 128,
+  generatedAt: '2026-11-15T19:42:10.000Z',
+  peak: empty ? null : { online: 231, at: '2026-11-14T20:41:00.000Z' },
+  buckets: empty
+    ? []
+    : Array.from({ length: DAYS }, (_, i) => {
+        const avg = wave(70, i)
+        const at = new Date(Date.UTC(2026, 10, 15) - (DAYS - 1 - i) * 86_400_000).toISOString()
+        return {
+          at,
+          samples: 1440,
+          onlineMin: Math.round(avg * 0.2),
+          onlineAvg: avg,
+          onlineMax: Math.round(avg * 1.9),
+          inGameAvg: Math.round(avg * 0.3),
+          inGameMax: Math.round(avg * 0.8),
+        }
+      }),
+})
+
 const drill = (metric: 'signups' | 'games') => ({
   metric,
   total: metric === 'signups' ? 14 : 212,
@@ -65,11 +87,12 @@ for (const [name, view] of [
   test(`the activity page, ${name}`, async ({ browser }) => {
     const { ctx, page } = await open(browser, 'admin', view)
     await page.route('**/api/admin/activity?*', r => r.fulfill({ json: activity }))
+    await page.route('**/api/admin/activity/online?*', r => r.fulfill({ json: online() }))
     await page.route('**/api/admin/activity/drill?*', r =>
       r.fulfill({ json: drill(new URL(r.request().url()).searchParams.get('metric') as 'games') }),
     )
     await page.goto('/#/admin/activity')
-    await expect(page.getByText('Online now')).toBeVisible()
+    await expect(page.getByText('Online now', { exact: true })).toBeVisible()
     await shot(page, `admin-activity/activity-${name}.png`)
     // a click on a bar opens what is behind it under the chart, a click on a heatmap cell the games of that hour
     await page.getByRole('img', { name: /^Games per day by mode/ }).click({ position: { x: 300, y: 120 } })
@@ -77,6 +100,36 @@ for (const [name, view] of [
     await page.getByRole('button', { name: /^Sat 20:00,/ }).click()
     await expect(page.getByRole('region', { name: /^Drill-down: Sat 20:00/ })).toBeVisible()
     await shot(page, `admin-activity/drill-${name}.png`)
+    await ctx.close()
+  })
+}
+
+for (const [name, view] of [
+  ['desktop', VIEW.wide],
+  ['phone', VIEW.phone],
+] as const) {
+  test(`the users online card, ${name}`, async ({ browser }) => {
+    const { ctx, page } = await open(browser, 'admin', view)
+    await page.route('**/api/admin/activity?*', r => r.fulfill({ json: activity }))
+    await page.route('**/api/admin/activity/online?*', r => r.fulfill({ json: online() }))
+    await page.goto('/#/admin/activity')
+    const card = page.getByRole('region', { name: 'Users online' })
+    await expect(card.getByText('online now')).toBeVisible()
+    // a click on a point opens the numbers behind it under the chart
+    await card.getByRole('img', { name: /^Users online per day/ }).click({ position: { x: 200, y: 100 } })
+    await expect(card.getByRole('region', { name: /^Drill-down/ })).toBeVisible()
+    await shot(page, `admin-activity/online-${name}.png`)
+    await ctx.close()
+  })
+
+  test(`the users online card before any sample, ${name}`, async ({ browser }) => {
+    const { ctx, page } = await open(browser, 'admin', view)
+    await page.route('**/api/admin/activity?*', r => r.fulfill({ json: activity }))
+    await page.route('**/api/admin/activity/online?*', r => r.fulfill({ json: online(true) }))
+    await page.goto('/#/admin/activity')
+    const card = page.getByRole('region', { name: 'Users online' })
+    await expect(card.getByText('Collecting data')).toBeVisible()
+    await shot(page, `admin-activity/online-empty-${name}.png`)
     await ctx.close()
   })
 }
