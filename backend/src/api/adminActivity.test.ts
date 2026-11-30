@@ -106,6 +106,50 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('GET /api/admin/activity', { tim
     expect(body.newUsersPerDay.reduce((a: number, b: number) => a + b, 0)).toBe(4)
   })
 
+  describe('online', () => {
+    const q = (extra = '') =>
+      `/online?from=${new Date(NOW - 2 * 86_400_000).toISOString()}&to=${new Date(NOW).toISOString()}&granularity=day${extra}`
+    const getOnline = async (user: string | undefined, query: string) => {
+      const app = createFastify()
+      await app.register(adminActivityApiPlugin, { db, live: () => Promise.resolve(live), now: () => clock })
+      return app.inject({ method: 'GET', url: `/api/admin/activity${query}`, headers: user ? { 'x-user': user } : {} })
+    }
+
+    it('401s signed out and 403s a player or a moderator', async () => {
+      expect((await getOnline(undefined, q())).statusCode).toBe(401)
+      expect((await getOnline('player', q())).statusCode).toBe(403)
+      expect((await getOnline('mod', q())).statusCode).toBe(403)
+    })
+
+    it('answers the buckets with the live number, and 400s an empty or too wide range', async () => {
+      await db
+        .insertInto('online_samples')
+        .values([
+          { sampled_at: new Date(NOW - HOUR), online: 4, in_game: 2, queue: 0 },
+          { sampled_at: new Date(NOW - 2 * HOUR), online: 8, in_game: 1, queue: 0 },
+        ])
+        .execute()
+      const body = (await getOnline('admin', q())).json()
+      expect(body.now).toBe(7)
+      expect(body.buckets).toEqual([
+        {
+          at: new Date(Math.floor(NOW / 86_400_000) * 86_400_000).toISOString(),
+          samples: 2,
+          onlineMin: 4,
+          onlineAvg: 6,
+          onlineMax: 8,
+          inGameAvg: 1.5,
+          inGameMax: 2,
+        },
+      ])
+      expect(body.peak).toEqual({ online: 8, at: new Date(NOW - 2 * HOUR).toISOString() })
+      const swap = `/online?from=${new Date(NOW).toISOString()}&to=${new Date(NOW - HOUR).toISOString()}&granularity=day`
+      expect((await getOnline('admin', swap)).statusCode).toBe(400)
+      const wide = `/online?from=${new Date(NOW - 400 * 86_400_000).toISOString()}&to=${new Date(NOW).toISOString()}&granularity=hour`
+      expect((await getOnline('admin', wide)).statusCode).toBe(400)
+    })
+  })
+
   describe('drill', () => {
     const q = (extra: string) =>
       `/drill?from=${new Date(NOW - 5 * 86_400_000).toISOString()}&to=${new Date(NOW + HOUR).toISOString()}${extra}`

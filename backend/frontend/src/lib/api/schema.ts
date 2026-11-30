@@ -1229,6 +1229,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/activity/online": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Accounts online over time, min, average and peak per bucket (admin)
+         * @description Samples are one count a minute (kept 14 days, then one row per hour for two years), never an account. Buckets are UTC days, weeks from Monday or months, or hours, and only those with samples are listed.
+         */
+        get: operations["getAdminActivityOnline"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/activity/drill": {
         parameters: {
             query?: never;
@@ -4638,6 +4658,32 @@ export interface components {
             commit: string | null;
             /** @description When the image was built (ISO 8601) */
             buildTime: string | null;
+        };
+        AdminActivityOnline: {
+            /** @description Accounts online right now (Invisible ones too) */
+            now: number;
+            /** Format: date-time */
+            generatedAt: string;
+            /** @description The busiest sampled moment of the range, null without samples */
+            peak: {
+                online: number;
+                /** Format: date-time */
+                at: string;
+            } | null;
+            buckets: {
+                /**
+                 * Format: date-time
+                 * @description The bucket's first instant (UTC)
+                 */
+                at: string;
+                samples: number;
+                onlineMin: number;
+                onlineAvg: number;
+                onlineMax: number;
+                /** @description Accounts seated in a running game */
+                inGameAvg: number;
+                inGameMax: number;
+            }[];
         };
         AdminActivityDrill: {
             /** @enum {string} */
@@ -10044,6 +10090,34 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminActivity"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getAdminActivityOnline: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                granularity: "hour" | "day" | "week" | "month";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The series */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminActivityOnline"];
                 };
             };
             400: components["responses"]["BadRequest"];

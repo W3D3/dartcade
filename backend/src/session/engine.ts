@@ -746,6 +746,13 @@ export class SessionEngine {
     return s?.status === 'active' ? s : undefined
   }
 
+  /** Accounts seated in a running game, each once (the admin Activity page's online samples). */
+  accountsInGame(): number {
+    const ids = new Set<string>()
+    for (const s of this.byId.values()) if (s.status === 'active') for (const u of claimedUserIds(s)) ids.add(u)
+    return ids.size
+  }
+
   getAllSessions(): Session[] {
     return Array.from(this.byId.values())
   }

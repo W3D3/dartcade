@@ -320,6 +320,26 @@ export interface FriendActivityTable {
   created_at: Date
 }
 
+/** One minute's counts of accounts online, in a game and in the ranked queue (migration 079). */
+export interface OnlineSamplesTable {
+  sampled_at: Date
+  online: number
+  in_game: number
+  queue: number
+}
+
+/** Raw samples older than the retention, rolled into one row per hour (migration 079). */
+export interface OnlineHourlyTable {
+  hour: Date
+  samples: number
+  online_min: number
+  online_avg: number
+  online_max: number
+  in_game_avg: number
+  in_game_max: number
+  queue_max: number
+}
+
 /** The coach's review of one seat's leg in a coachable X01 game (migration 047, coach/store.ts). */
 export interface CoachLegsTable {
   user_id: string
@@ -840,6 +860,8 @@ export interface Database {
   voice_pack_clips: VoicePackClipsTable
   friendships: FriendshipsTable
   friend_activity: FriendActivityTable
+  online_samples: OnlineSamplesTable
+  online_hourly: OnlineHourlyTable
   ranked_ratings: RankedRatingsTable
   ranked_results: RankedResultsTable
   ranked_adjustments: RankedAdjustmentsTable
