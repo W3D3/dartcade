@@ -25,12 +25,14 @@
   const problems = $derived(checks($state.snapshot(pg.setup), pg.catalogue))
 </script>
 
-<Layout title="Dungeon playground">
+<Layout title="Dungeons &amp; Darts playground">
   {#if $currentUser?.isAdmin}
     <main class="flex min-h-0 grow flex-col gap-4 box-border overflow-y-auto p-4 md:p-[28px_32px]">
       <header class="flex flex-col gap-2">
         <div class="hidden md:block"><Breadcrumb items={dungeonPlaygroundTrail()} /></div>
-        <h1 class="hidden font-display font-bold text-4xl leading-none uppercase tracking-title md:block">Dungeon playground</h1>
+        <h1 class="hidden font-display font-bold text-4xl leading-none uppercase tracking-title md:block">
+          Dungeons &amp; Darts playground
+        </h1>
         <p class="text-sm text-text-muted">
           The same engine as the game, in your browser: no game, no board. Seed {pg.setup.seed}; the same setup and the same log always give
           the same result.

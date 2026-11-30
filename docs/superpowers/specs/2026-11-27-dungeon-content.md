@@ -1,6 +1,6 @@
-# Dungeon: content catalogue
+# Dungeons & Darts: content catalogue
 
-The numbers and effects behind the [Dungeon game spec](2026-11-27-dungeon-design.md): artifacts,
+The numbers and effects behind the [Dungeons & Darts game spec](2026-11-27-dungeon-design.md): artifacts,
 segment items, classes, enemies and the balance tables. This is a snapshot of the live content
 artifact "Dartcade Dungeon: Artifacts, Classes, Enemies" (working draft v4, taken 2026-11-26).
 Christoph keeps editing that artifact, so it wins where the two differ.

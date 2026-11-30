@@ -10,7 +10,8 @@ export const GAME_NAMES = {
   cricket: { title: 'Cricket', short: 'Cricket' },
   mission: { title: 'Mission', short: 'Mission' },
   shanghai: { title: 'Shanghai', short: 'Shanghai' },
-  dungeon: { title: 'Dungeon', short: 'Dungeon' },
+  // Display names only: the id, the flag key `gamemode.dungeon.enabled` and the routes stay `dungeon`.
+  dungeon: { title: 'Dungeons & Darts', short: 'D&D' },
 } as const satisfies Record<string, { title: string; short: string }>
 
 export type GameId = keyof typeof GAME_NAMES
@@ -31,3 +32,6 @@ export const isGameId = (id: string): id is GameId => Object.hasOwn(GAME_NAMES, 
 
 /** A mode's title ("Around the Clock"); the id itself for one this build doesn't know. */
 export const gameTitle = (id: string): string => (isGameId(id) ? GAME_NAMES[id].title : id)
+
+/** A mode's short name ("ATC", "D&D") for chips and tight labels; the id itself for one this build doesn't know. */
+export const gameShort = (id: string): string => (isGameId(id) ? GAME_NAMES[id].short : id)

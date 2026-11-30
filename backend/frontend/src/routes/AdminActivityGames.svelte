@@ -47,7 +47,7 @@
     type Range,
     type GamesFilters,
   } from '$lib/admin/activityGames'
-  import { GAME_NAMES, gameTitle } from '$shared/gameNames'
+  import { GAME_NAMES, gameShort, gameTitle } from '$shared/gameNames'
 
   $effect(() => {
     if ($currentUser && !$currentUser.isAdmin) void push('/')
@@ -209,7 +209,7 @@
           {@render label('Game mode')}
           <div class="flex flex-wrap gap-2" role="group" aria-label="Game mode">
             {#each Object.keys(GAME_NAMES) as id (id)}
-              <Chip selected={filters.modes.includes(id)} onclick={() => toggleMode(id)}>{gameTitle(id)}</Chip>
+              <Chip selected={filters.modes.includes(id)} onclick={() => toggleMode(id)}>{gameShort(id)}</Chip>
             {/each}
           </div>
         </div>

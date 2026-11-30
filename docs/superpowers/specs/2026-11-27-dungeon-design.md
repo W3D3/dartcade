@@ -1,6 +1,6 @@
-# Dungeon
+# Dungeons & Darts
 
-Dungeon is a co-op roguelike for 1 to 4 players on one board. The party climbs a map of fights,
+Dungeons & Darts (D&D for short; the code and the flag say `dungeon`) is a co-op roguelike for 1 to 4 players on one board. The party climbs a map of fights,
 shops and treasures, throws darts to hurt enemies, collects artifacts and segment items that change
 what the board is worth, and tries to beat the boss. Think Slay the Spire and Balatro with a
 dartboard as the input.
@@ -8,7 +8,7 @@ dartboard as the input.
 This spec is written so that an implementer can build the mode from it alone. It covers the rules,
 the server model, the schema and the screens. It does not contain code.
 
-- Game id `dungeon`, name "Dungeon", behind the flag `gamemode.dungeon.enabled` (admins by default).
+- Game id `dungeon`, name "Dungeons & Darts" (short "D&D"), behind the flag `gamemode.dungeon.enabled` (admins by default).
 - Numbers, artifacts, enemies and balance: [Dungeon: content catalogue](2026-11-27-dungeon-content.md).
 - Visual design: the **Dartcade Platform Design** canvas, page `#page-dungeon-pixel` ("Game · Dungeon
   (pixel)"). See [Design reference](#design-reference). Read it with the Artifact tool, as
@@ -280,7 +280,7 @@ A normal game module, as in the missions and the other multiplayer modes.
 - **`summarize`** must work without a winner (a forfeit) and ranks nobody: the result is
   victory or defeat of the whole party with floors cleared. **`detail`** and **`matchStats`**: floors
   cleared, damage dealt and the best visit per player, artifacts at the end.
-- **Stats.** Proposed: a Dungeon game counts for no stats, ratings, form, XP, challenges or
+- **Stats.** Proposed: a Dungeons & Darts game counts for no stats, ratings, form, XP, challenges or
   achievements in v1, like missions (`gameCounts` in `db/counts.ts`).
 - **Replay and history.** The details page replays the input log through the reducer like any game
   (the stored `game_details`, see `history/detail.ts`).
