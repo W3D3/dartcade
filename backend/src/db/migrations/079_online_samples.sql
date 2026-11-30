@@ -3,8 +3,7 @@
 CREATE TABLE online_samples (
   sampled_at TIMESTAMPTZ PRIMARY KEY,
   online INTEGER NOT NULL,
-  in_game INTEGER NOT NULL,
-  queue INTEGER NOT NULL
+  in_game INTEGER NOT NULL
 );
 
 CREATE TABLE online_hourly (
@@ -14,6 +13,5 @@ CREATE TABLE online_hourly (
   online_avg DOUBLE PRECISION NOT NULL,
   online_max INTEGER NOT NULL,
   in_game_avg DOUBLE PRECISION NOT NULL,
-  in_game_max INTEGER NOT NULL,
-  queue_max INTEGER NOT NULL
+  in_game_max INTEGER NOT NULL
 );

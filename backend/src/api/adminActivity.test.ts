@@ -125,8 +125,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('GET /api/admin/activity', { tim
       await db
         .insertInto('online_samples')
         .values([
-          { sampled_at: new Date(NOW - HOUR), online: 4, in_game: 2, queue: 0 },
-          { sampled_at: new Date(NOW - 2 * HOUR), online: 8, in_game: 1, queue: 0 },
+          { sampled_at: new Date(NOW - HOUR), online: 4, in_game: 2 },
+          { sampled_at: new Date(NOW - 2 * HOUR), online: 8, in_game: 1 },
         ])
         .execute()
       const body = (await getOnline('admin', q())).json()

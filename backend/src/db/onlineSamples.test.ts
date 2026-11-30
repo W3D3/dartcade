@@ -23,7 +23,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('online samples', { timeout: 20_
     await db.deleteFrom('online_hourly').execute()
   })
 
-  const counts = (online: number, inGame = 0, queue = 0) => ({ online, inGame, queue })
+  const counts = (online: number, inGame = 0) => ({ online, inGame })
 
   it('keeps one sample per minute', async () => {
     await recordOnline(db, counts(3), NOW)
@@ -36,7 +36,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('online samples', { timeout: 20_
   it('rolls old minutes into hours, keeps recent ones and repeats without change', async () => {
     const old = NOW - (RAW_DAYS + 2) * DAY
     const hour = Math.floor(old / HOUR) * HOUR
-    for (const [i, online] of [2, 6, 4].entries()) await recordOnline(db, counts(online, online * 2, i), hour + i * MIN)
+    for (const [i, online] of [2, 6, 4].entries()) await recordOnline(db, counts(online, online * 2), hour + i * MIN)
     await recordOnline(db, counts(5), NOW - DAY)
     await rollUpOnline(db, NOW)
     const snapshot = async () => ({
@@ -46,7 +46,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('online samples', { timeout: 20_
     const first = await snapshot()
     expect(first.raw).toEqual([5])
     expect(first.hourly).toEqual([
-      { hour: new Date(hour), samples: 3, online_min: 2, online_avg: 4, online_max: 6, in_game_avg: 8, in_game_max: 12, queue_max: 2 },
+      { hour: new Date(hour), samples: 3, online_min: 2, online_avg: 4, online_max: 6, in_game_avg: 8, in_game_max: 12 },
     ])
     await rollUpOnline(db, NOW)
     expect(await snapshot()).toEqual(first)
@@ -64,7 +64,6 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('online samples', { timeout: 20_
           online_max: 1,
           in_game_avg: 0,
           in_game_max: 0,
-          queue_max: 0,
         },
         {
           hour: new Date(NOW - 30 * DAY),
@@ -74,7 +73,6 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('online samples', { timeout: 20_
           online_max: 1,
           in_game_avg: 0,
           in_game_max: 0,
-          queue_max: 0,
         },
       ])
       .execute()
@@ -95,7 +93,6 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('online samples', { timeout: 20_
         online_max: 16,
         in_game_avg: 2,
         in_game_max: 5,
-        queue_max: 1,
       })
       .execute()
     await recordOnline(db, counts(40, 8), day + 5 * HOUR)
