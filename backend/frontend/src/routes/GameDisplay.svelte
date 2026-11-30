@@ -548,6 +548,7 @@
     {:else}
       <GameHeader
         title={bullOff ? 'Bull-off' : view.title}
+        shortTitle={bullOff ? 'Bull-off' : view.shortTitle}
         meta={bullOff ? `Who throws first in ${view.title}` : view.meta(snapshot)}
         showViewToggle={!bullOff &&
           !minigolf &&
@@ -598,7 +599,7 @@
           secondary={unlocksButton ? null : winSecondaryButton}
         />
       {:else if dungeon && dungeonSummary}
-        <main class="h-full overflow-y-auto bg-dg-bg p-4 md:p-5">
+        <main class="min-h-0 grow overflow-y-auto bg-dg-bg p-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:p-5">
           <RunSummary summary={dungeonSummary} names={snapshot.players.map(p => p.name)} darts={dungeon.totalDarts} timeMs={dungeonTime}>
             {#snippet actions()}
               {#if winSecondaryButton}

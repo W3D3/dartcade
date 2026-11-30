@@ -41,7 +41,7 @@
 </script>
 
 <main
-  class="relative flex h-full flex-col items-center justify-center gap-5 overflow-y-auto overflow-x-hidden p-4 text-center text-dg-text md:gap-7 md:p-8 {won
+  class="relative flex min-h-0 grow flex-col items-center justify-center gap-5 overflow-y-auto overflow-x-hidden p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-center text-dg-text md:gap-7 md:p-8 {won
     ? 'bg-[radial-gradient(ellipse_at_50%_45%,#3a2f12_0%,#1a1420_60%,#0e0a14_100%)]'
     : 'bg-[radial-gradient(ellipse_at_50%_40%,#2a1018_0%,#140e18_60%,#0a070e_100%)]'}"
   data-testid="dungeon-end"

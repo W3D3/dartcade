@@ -17,7 +17,7 @@
 </script>
 
 {#if game}
-  <div class="relative h-full">
+  <div class="flex min-h-0 grow flex-col">
     {#if game.phase === 'battle' && game.battle}
       <BattleScreen {game} battle={game.battle} {names} {...throwing} />
     {:else if game.phase === 'treasure'}
@@ -30,10 +30,11 @@
       <RunEndScreen {game} {names} {...props} />
     {/if}
     {#if props.host && !props.viewOnly && game.phase !== 'ended'}
-      <!-- DEV until the run is balanced: walks a run to its end without playing each room -->
+      <!-- DEV until the run is balanced: walks a run to its end without playing each room. In the
+           column under the screen, not over it: laid on the bottom-left it covered Undo on a phone -->
       <button
         type="button"
-        class="absolute bottom-2 left-2 rounded-lg border-2 border-dashed border-dg-hp bg-dg-bg px-3 py-1 font-display text-sm font-bold uppercase text-dg-hp"
+        class="m-1 shrink-0 self-start rounded-lg border-2 border-dashed border-dg-hp bg-dg-bg px-3 py-1 font-display text-sm font-bold uppercase text-dg-hp"
         onclick={() => props.send({ type: 'dungeon_dev_resolve' })}>DEV: resolve this room</button
       >
     {/if}

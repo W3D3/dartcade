@@ -13,6 +13,7 @@
 
   let {
     title,
+    shortTitle = title,
     meta = '',
     boards,
     gameId,
@@ -32,6 +33,8 @@
     onviewmode,
   }: {
     title: string
+    /** The phone header's name: the full one overflows next to its buttons. */
+    shortTitle?: string
     meta?: string
     /** The viewer's own boards currently in use in this game (whoever's seat they're on). */
     boards: Board[]
@@ -77,7 +80,7 @@
     </button>
     <div class="flex flex-col gap-[3px] min-w-0">
       <span class="flex items-center gap-[6px] min-w-0">
-        <h1 class="font-display font-bold text-[20px] leading-none uppercase tracking-section whitespace-nowrap">{title}</h1>
+        <h1 class="font-display font-bold text-[20px] leading-none uppercase tracking-section whitespace-nowrap">{shortTitle}</h1>
         {#if paused}
           <span
             class="h-[18px] px-[6px] shrink-0 inline-flex items-center gap-1 rounded-full bg-surface-paused text-ink-2 text-[10px] font-bold tracking-[0.1em]"

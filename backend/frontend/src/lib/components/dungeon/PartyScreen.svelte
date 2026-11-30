@@ -52,7 +52,10 @@
   }
 </script>
 
-<main class="flex h-full flex-col gap-4 overflow-y-auto bg-dg-bg p-4 text-dg-text md:p-5 lg:flex-row" data-testid="dungeon-party">
+<main
+  class="flex min-h-0 grow flex-col gap-4 overflow-y-auto bg-dg-bg p-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-dg-text md:p-5 lg:flex-row"
+  data-testid="dungeon-party"
+>
   <section class="flex min-w-0 flex-1 flex-col gap-3">
     <header>
       <h2 class="font-display text-2xl font-bold uppercase tracking-wider text-dg-gold md:text-3xl">Choose your hero</h2>
