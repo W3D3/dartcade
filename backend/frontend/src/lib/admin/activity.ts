@@ -81,11 +81,11 @@ export function bucketize(perDay: Record<string, number>[], today: Date, g: Gran
 const fmt = (d: Date, o: Intl.DateTimeFormatOptions) => d.toLocaleDateString('en', { ...o, timeZone: 'UTC' })
 
 /** The short x-axis label of a bucket: "Nov 5" for a day or a week's Monday, "Nov 2026" for a month. */
-export const bucketTick = (b: Bucket, g: Granularity): string =>
+export const bucketTick = (b: Pick<Bucket, 'start'>, g: Granularity): string =>
   g === 'month' ? fmt(b.start, { month: 'short', year: 'numeric' }) : fmt(b.start, { month: 'short', day: 'numeric' })
 
 /** What a tooltip and the drill-down title call a bucket. */
-export function bucketName(b: Bucket, g: Granularity): string {
+export function bucketName(b: Pick<Bucket, 'start'>, g: Granularity): string {
   if (g === 'month') return fmt(b.start, { month: 'long', year: 'numeric' })
   if (g === 'week') return `Week of ${fmt(b.start, { weekday: 'short', day: 'numeric', month: 'short' })}`
   return fmt(b.start, { weekday: 'long', day: 'numeric', month: 'short' })

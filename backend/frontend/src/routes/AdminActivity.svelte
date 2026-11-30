@@ -17,6 +17,7 @@
   import ActivityBars, { type Series } from '$lib/components/admin/ActivityBars.svelte'
   import ActivityDrill from '$lib/components/admin/ActivityDrill.svelte'
   import ActivityHeatmap from '$lib/components/admin/ActivityHeatmap.svelte'
+  import UsersOnline from '$lib/components/admin/UsersOnline.svelte'
   import {
     GRANULARITIES,
     RANGES,
@@ -159,6 +160,8 @@
           </Button>
         </div>
       </header>
+
+      <UsersOnline {days} {granularity} />
 
       {#if loadError}<ErrorText>{loadError}</ErrorText>{/if}
       {#if !activity && !loadError}<LoadingBlock rows={4} label="Loading the activity" onretry={() => void refresh()} />{/if}
