@@ -1,12 +1,14 @@
 <script lang="ts">
   // The visit damage popup (Dungeon-Pixel-Damage, -Damage-Phone; the Fire levels artboard for the
-  // Visit card): one row per dart, BASE × MULT = DAMAGE, with each trigger popping in as a chip and
+  // Visit card, its flames copied into DamageFire): one row per dart, BASE × MULT = DAMAGE, with each trigger popping in as a chip and
   // its box rumbling past a big number; then the after-visit chips and the Final damage card, which
   // burns past half, three quarters and all of the front enemy's HP. It shows `popup`, the trace
   // played so far (lib/dungeon/popup.ts); the screen plays it. `compact` is the phone's.
   import { ArrowUp, Ban, Check, Shield, Sparkles, Swords } from '@lucide/svelte'
   import { chipOf, RUMBLE_OVER, rumble, type Popup } from '$lib/dungeon/popup'
   import type { DungeonTraceStep } from '$lib/api/game-ws'
+  import { reducedMotion } from '$lib/dungeon/fx/effects'
+  import DamageFire from './DamageFire.svelte'
   import PixelSprite from './PixelSprite.svelte'
 
   let { popup, thrower, target, compact = false }: { popup: Popup; thrower: string; target: string; compact?: boolean } = $props()
@@ -28,7 +30,14 @@
     afterVisit: Sparkles,
   } as const
   const fmt = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1))
-  const FIRE_TOP = ['h-0', 'h-4', 'h-8', 'h-12'] as const
+  // The card's border glow at each fire level (the Fire levels artboard)
+  const GLOW = [
+    '',
+    'shadow-[0_0_18px_rgba(255,90,31,0.8)]',
+    'shadow-[0_0_26px_rgba(255,90,31,0.8)]',
+    'shadow-[0_0_34px_rgba(255,90,31,0.8)]',
+  ] as const
+  const still = reducedMotion()
   const RUMBLE = ['', 'motion-safe:animate-rumble-1', 'motion-safe:animate-rumble-2', 'motion-safe:animate-rumble-3'] as const
 </script>
 
@@ -50,6 +59,16 @@
       >
     {/key}
   </div>
+{/snippet}
+
+<!-- The flames behind or over the Final damage card, drawn for the artboard's 260 × 124 card and scaled to the phone's -->
+{#snippet fire(layer: 'back' | 'front')}
+  <span
+    class="pointer-events-none absolute top-0 left-0 h-[124px] w-[260px] origin-top-left {layer === 'back' ? 'z-0' : 'z-3'}"
+    style:transform={compact ? `scale(${160 / 260}, ${96 / 124})` : undefined}
+  >
+    <DamageFire level={popup.fire} {layer} {still} />
+  </span>
 {/snippet}
 
 {#snippet chip(step: DungeonTraceStep)}
@@ -125,42 +144,24 @@
       {/if}
     </div>
     <div class="relative {compact ? 'w-40' : 'w-[260px]'}" data-fire={popup.fire} data-testid="final-damage">
-      {#if popup.fire > 0}
-        <span
-          aria-hidden="true"
-          class="absolute inset-x-1 -top-1 origin-bottom -translate-y-full animate-flicker rounded-t-full bg-[radial-gradient(ellipse_at_50%_100%,#ffd36a_0%,#ff7a2a_35%,rgba(255,60,16,0.5)_60%,transparent_75%)] blur-[1px] motion-reduce:animate-none {FIRE_TOP[
-            popup.fire
-          ]}"
-        ></span>
-      {/if}
+      {#if popup.fire > 0}{@render fire('back')}{/if}
       <div
-        class="relative flex flex-col items-center justify-center gap-1 overflow-hidden rounded-card border-3 border-dg-gold bg-[#2a2010] {compact
+        class="relative z-1 flex flex-col items-center justify-center gap-1 overflow-hidden rounded-card border-3 bg-[#2a2010] transition-[border-color,box-shadow] duration-300 {compact
           ? 'h-24'
-          : 'h-[124px]'} {popup.fire === 3
-          ? 'shadow-[0_0_28px_8px_rgba(255,80,20,0.65)]'
-          : popup.fire === 2
-            ? 'shadow-[0_0_18px_4px_rgba(255,80,20,0.5)]'
-            : popup.fire === 1
-              ? 'shadow-[0_0_10px_2px_rgba(255,80,20,0.4)]'
-              : ''}"
+          : 'h-[124px]'} {popup.fire ? `border-[#ff6a1f] ${GLOW[popup.fire]}` : 'border-dg-gold'}"
       >
-        {#if popup.fire > 0}
-          <span
-            aria-hidden="true"
-            class="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_-10%,rgba(255,90,31,0.8),rgba(255,60,16,0.28)_55%,transparent_85%)]"
-            style:opacity={popup.fire / 3}
-          ></span>
-        {/if}
+        {#if popup.fire > 0}<DamageFire level={popup.fire} layer="wash" {still} />{/if}
         <span class="relative font-display text-base font-bold tracking-wide text-dg-gold uppercase">Final damage</span>
         {#key popup.total}
           <span
-            class="relative font-display leading-none font-bold [text-shadow:0_3px_0_#0e0a14] {compact
-              ? 'text-5xl'
-              : 'text-6xl'} {popup.fire ? 'text-[#ffb347]' : 'text-dg-text'}"
+            class="relative font-display leading-none font-bold {compact ? 'text-5xl' : 'text-6xl'} {popup.fire
+              ? 'text-[#ffb347] [text-shadow:0_3px_0_#0e0a14,0_0_18px_#ff5a1f,0_0_36px_#ff3a10]'
+              : 'text-dg-text [text-shadow:0_3px_0_#0e0a14]'}"
             role="status">{popup.total}</span
           >
         {/key}
       </div>
+      {#if popup.fire > 0}{@render fire('front')}{/if}
     </div>
   </div>
 </div>

@@ -185,8 +185,8 @@ Plays on the trace; the canvas artboards `Dungeon-Pixel-Damage` (tablet/TV) and
   popup never rumbles.
 - **Fire.** The Visit card burns in three levels once the total passes 50%, 75% and 100% of the
   target's HP at the start of the visit: a little, more, and the whole card on fire. Slow build-up,
-  not many small flames. The design thread is still iterating on the look; implement the three tiers
-  and the thresholds, treat the artwork as provisional.
+  not many small flames. The flames are the artboard's own SVG, copied into `DamageFire.svelte`; a
+  level grows in when the total reaches it, and reduced motion gets a still frame.
 - Enemy HP falls dart by dart in the popup as the trace says.
 - On phones the dartboard is hidden while the popup plays. The board lights each dart's segment on
   the tablet/TV version.
@@ -434,7 +434,7 @@ Canvas: https://claude.ai/artifact/2ZyCCfSMhs3PKZzNLzsw23, page `#page-dungeon-p
 | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------ |
 | `Dungeon-Pixel-Battle`, `Dungeon-Pixel-Battle-Phone`                         | Battle: party, two enemies, board, intents, last visit                   | Build                    |
 | `Dungeon-Pixel-Damage`, `Dungeon-Pixel-Damage-Phone`                         | Visit damage popup: three darts then after-visit; rumble, fire; surprise | Build                    |
-| A "Fire levels" artboard (Damage page)                                       | The three fire tiers                                                     | Build (look provisional) |
+| A "Fire levels" artboard (Damage page)                                       | The three fire tiers                                                     | Built from the artboard  |
 | `Dungeon-Pixel-Map`, `Dungeon-Pixel-Map-Phone`                               | Map, party panel, artifact hover popups, left/right vote                 | Build                    |
 | `Dungeon-Pixel-Dart`, `Dungeon-Pixel-Dart-Phone`                             | One dart at a time                                                       | Deprecated, do not build |
 | `Dungeon-Battle`, `Dungeon-Battle-Phone`, `Dungeon-Map`, `Dungeon-Map-Phone` | First, smooth-style take                                                 | Superseded               |
