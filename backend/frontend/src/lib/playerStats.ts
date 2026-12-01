@@ -72,7 +72,7 @@ export function x01Player(
   const dartsLeft = DARTS_PER_VISIT - running.length
   const hint =
     o.suggest && !o.bust && opened && remaining > 0 && dartsLeft > 0
-      ? checkoutHint(remaining, seatRules(game.config, i).outMode, dartsLeft, o.checkout)
+      ? checkoutHint(remaining, seatRules(game.config, i).outMode, dartsLeft, o.checkout, game.config.bullValue)
       : null
   const leg: Visit[] = game.legVisits.filter(v => v.seat === i)
   const last = game.lastVisit.at(i) ?? null

@@ -1,6 +1,6 @@
 // A bot's aim: where it throws at (pickTarget) and where the dart actually lands (throwAt),
 // given its accuracy. See docs/superpowers/specs/2026-10-06-dart-bots-design.md.
-import { checkoutHint } from '../shared/checkout.js'
+import { checkoutHint, type BullValue } from '../shared/checkout.js'
 import { R, SEGS, segAngle, segmentAt, type Segment } from '../shared/board.js'
 import type { Rng } from '../session/rng.js'
 import { SIGMA_JITTER } from '../shared/botLevels.js'
@@ -45,9 +45,15 @@ const DOUBLE_20: Point = pointFor('D20')
  *  treble already counts, so T20 needs no special case). `inOpts` is omitted by calibration and
  *  existing tests, which only ever model straight-in 501 (no opening requirement, so the
  *  distinction never applies to them). */
-export function pickTarget(remaining: number, dartsLeft: number, outMode: OutMode, inOpts?: { opened: boolean; inMode: OutMode }): Point {
+export function pickTarget(
+  remaining: number,
+  dartsLeft: number,
+  outMode: OutMode,
+  inOpts?: { opened: boolean; inMode: OutMode },
+  bullValue?: BullValue,
+): Point {
   if (inOpts && !inOpts.opened && inOpts.inMode === 'double') return DOUBLE_20
-  const hint = checkoutHint(remaining, outMode, dartsLeft)
+  const hint = checkoutHint(remaining, outMode, dartsLeft, undefined, bullValue)
   if (hint) return pointFor(hint[0])
   const setup = outMode === 'double' ? setupAim(setupModel(), remaining, dartsLeft) : null
   return setup?.aim ?? TREBLE_20

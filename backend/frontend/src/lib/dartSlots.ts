@@ -1,6 +1,6 @@
 // The three dart slots under the board: thrown darts, then what to aim at next.
 import { parseLabel } from './dartUtils.js'
-import { checkoutHint, type CheckoutPrefs } from '$shared/checkout.js'
+import { checkoutHint, type BullValue, type CheckoutPrefs } from '$shared/checkout.js'
 import type { Setup } from '$shared/coach/setup.js'
 import { nextTargetIndex } from '$shared/atc.js'
 import { dartMarks } from './cricket/view.js'
@@ -66,6 +66,7 @@ export function x01Slots(o: {
   suggest: boolean
   /** The player's checkout preferences (favourite double). */
   checkout?: CheckoutPrefs
+  bullValue?: BullValue
   /** Replaces the last suggestion's 'Game shot'/'to win the leg' foot, e.g. 121's 'checks out'. */
   finishFoot?: string
   /** The best setup dart for a score no finish is left for: shown in place of a finish route. Double out only. */
@@ -90,7 +91,7 @@ export function x01Slots(o: {
   }
   const dartsLeft = DARTS_PER_VISIT - done.length
   const suggest = o.suggest && o.opened && o.remaining > 0 && dartsLeft > 0
-  const hint = suggest ? checkoutHint(o.remaining, o.outMode, dartsLeft, o.checkout) : null
+  const hint = suggest ? checkoutHint(o.remaining, o.outMode, dartsLeft, o.checkout, o.bullValue) : null
   const setup = suggest && !hint && o.outMode === 'double' ? o.setup?.(o.remaining, dartsLeft) : null
   if (setup) return [...done, ...openSlots(done.length, [{ label: setup.label, foot: setupFoot(setup) }])]
   let rest = o.remaining

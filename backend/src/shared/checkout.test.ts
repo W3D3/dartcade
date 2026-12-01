@@ -336,3 +336,50 @@ describe('canCheckOut', () => {
     expect(checkoutHint(180, 'straight')).toEqual(['T20', 'T20', 'T20'])
   })
 })
+
+describe.each(['25_50', '50_50'] as const)('checkoutHint with bull value %s', bullValue => {
+  const outerBull = bullValue === '25_50'
+  const hint = (n: number, out: 'straight' | 'double' | 'master', darts = 3) => checkoutHint(n, out, darts, undefined, bullValue)
+  // What a dart is worth under this setting; the outer bull ('25') only exists when it scores 25
+  const worth = (label: string) => (label === '25' && !outerBull ? NaN : scoreOf(label))
+
+  for (const out of ['straight', 'double', 'master'] as const) {
+    it(`${out} out: every route adds up, ends on a legal dart and never throws a 25 that does not exist`, () => {
+      for (let n = 1; n <= 180; n++) {
+        for (let darts = 1; darts <= 3; darts++) {
+          const route = hint(n, out, darts)
+          if (!route) continue
+          expect(route.length).toBeLessThanOrEqual(darts)
+          expect(
+            route.reduce((a, l) => a + worth(l), 0),
+            `${n} ${out} ${route.join(' ')}`,
+          ).toBe(n)
+          if (out === 'double') expect(finishesOnADouble(route), `${n} ${route.join(' ')}`).toBe(true)
+        }
+      }
+    })
+
+    it(`${out} out: the same scores can be finished with either bull setting`, () => {
+      for (let n = 1; n <= 181; n++) expect(hint(n, out) !== null, String(n)).toBe(checkoutHint(n, out, 3) !== null)
+    })
+  }
+
+  it('a remaining 25 is a one-dart finish only in straight out with an outer bull that scores 25', () => {
+    expect(hint(25, 'straight', 1)).toEqual(outerBull ? ['25'] : null)
+    expect(hint(25, 'double', 1)).toBeNull()
+    expect(hint(25, 'master', 1)).toBeNull()
+  })
+
+  it('a remaining 50 is the bull in every out mode', () => {
+    expect(hint(50, 'double', 1)).toEqual(['Bull'])
+    expect(hint(50, 'master', 1)).toEqual(['Bull'])
+  })
+})
+
+describe('checkoutHint when the whole bull scores 50', () => {
+  it('replaces the chart routes that set up on the outer bull', () => {
+    expect(checkoutHint(125, 'double', 3)).toEqual(['25', 'T20', 'D20'])
+    expect(checkoutHint(125, 'double', 3, undefined, '50_50')).not.toContain('25')
+    expect(checkoutHint(41, 'double', 3, undefined, '50_50')).toEqual(checkoutHint(41, 'double', 3))
+  })
+})
