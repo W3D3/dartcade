@@ -5,6 +5,7 @@
   import type { IncomingFriendRequest } from '$lib/api/lobby-ws'
   import Avatar from '$lib/components/Avatar.svelte'
   import PersonBadges from '$lib/components/PersonBadges.svelte'
+  import ProfilePopover from '$lib/components/progress/ProfilePopover.svelte'
   import { isPhone } from '$lib/viewport'
   import { Button } from '$lib/components/ui/button/index.js'
   import { incomingMeta } from '$lib/friends/view'
@@ -25,7 +26,9 @@
     <Avatar name={request.from.name} face={{ avatar: request.from.avatar, userId: request.from.id }} size={$isPhone ? 38 : 40} />
     <span class="flex flex-col gap-px md:gap-[2px] min-w-0">
       <span class="flex items-center gap-2 min-w-0 text-[14px] md:text-[15px] font-semibold">
-        <span class="truncate">{request.from.name}</span>
+        <ProfilePopover userId={request.from.id} name={request.from.name}>
+          <span class="truncate">{request.from.name}</span>
+        </ProfilePopover>
         <PersonBadges country={request.from.country} average={request.from.average} />
         <span class="font-mono text-[11px] md:text-[12px] font-normal text-text-dim truncate">{`@${request.from.name}`}</span>
       </span>
