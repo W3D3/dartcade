@@ -3,10 +3,19 @@ name: CI
 on:
   pull_request:
     branches: [main]
-  # Main itself is checked too, so a red main is seen at once. The jobs that need a PR's base
-  # (migrations, visual) run on pull requests only.
+  # Main itself is checked too, so a red main is seen at once. The first run on main happens
+  # after this change merges.
   push:
     branches: [main]
+  # A nightly run of the same checks catches flakiness and dependency drift between merges.
+  schedule:
+    - cron: '17 3 * * *'
+
+# A newer push to a PR cancels its older run. Every run on main (push or nightly) has its own group,
+# because a shared group would still drop a pending run when another one queues behind it.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test-backend:
@@ -81,11 +90,14 @@ jobs:
           [ -z "$(git status --porcelain)" ] || { echo "::error::Run 'npm run gen:api' at the repo root and commit the result"; exit 1; }
 
   check-migrations:
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
       pull-requests: write
+    env:
+      # What the migrations are compared with: the PR's base branch, or main before this push
+      # (a nightly run has no change to compare: it is its own base).
+      BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before || github.sha }}
     services:
       postgres:
         image: postgres:16-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab
@@ -106,13 +118,13 @@ jobs:
           fetch-depth: 0
       - uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
       - name: Shipped migrations are unchanged; new ones are numbered after them
-        run: scripts/check-migrations.sh origin/${{ github.base_ref }}
+        run: scripts/check-migrations.sh "$BASE"
       - run: npm ci
         working-directory: backend
       - name: Upgrading an existing database gives the same schema as a fresh one
         run: |
           mkdir -p "$RUNNER_TEMP/base-migrations"
-          git -C .. archive "origin/${{ github.base_ref }}" backend/src/db/migrations | tar -x -C "$RUNNER_TEMP/base-migrations" --strip-components=4
+          git -C .. archive "$BASE" backend/src/db/migrations | tar -x -C "$RUNNER_TEMP/base-migrations" --strip-components=4
           npx tsx src/db/checkMigrations.ts
         working-directory: backend
         env:
@@ -202,7 +214,6 @@ jobs:
     # Whether the PR touches anything the match screens draw (scripts/ui-changed.sh). test-visual is
     # skipped otherwise: an `if:`-skipped job still satisfies a required check, a workflow-level
     # `paths:` filter would leave it waiting forever.
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     outputs:
       ui: ${{ steps.diff.outputs.ui }}
@@ -212,7 +223,7 @@ jobs:
           fetch-depth: 0
       - id: diff
         env:
-          BASE: ${{ github.event.pull_request.base.sha }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
         run: scripts/ui-changed.sh "$BASE" >> "$GITHUB_OUTPUT"
 
   test-visual:
@@ -221,7 +232,7 @@ jobs:
     # image being updated fails here; `npm run visual:update` in e2e/ rewrites them. A pinned runner,
     # so a new default image can't change the host side under the comparison.
     needs: ui-changed
-    if: needs.ui-changed.outputs.ui == 'true'
+    if: needs.ui-changed.outputs.ui == 'true' || github.event_name == 'schedule'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
