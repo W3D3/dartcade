@@ -16,6 +16,7 @@ describe('the battle log', () => {
     expect(lines[0]).toBe('Lena throws S19. Whetstone Rune +10, Brawler x1.5, Weak x2: 87 damage to Slime, killed.')
     expect(lines.some(l => l.includes('killed'))).toBe(true)
     expect(lines.at(-1)).toBe(`Visit: ${resolved.trace.total} damage.`)
+    expect(lines.join(' ')).not.toMatch(/wasted|overkill/i)
   })
   it('says who the enemies hit and what block took', () => {
     const log = {
@@ -107,6 +108,7 @@ describe('BattleScreen', () => {
     expect(out).toContain('40 to kill')
     expect(out).toContain('Block 5')
     expect(out).toContain('Pin Cushion, common artifact')
+    expect(out).not.toMatch(/wasted|overkill/i)
   })
   it('lights each thrown dart and, once resolved, lists the visit and its damage per dart', () => {
     const darts = [dart('S19', 19, 1, 19), dart('D20', 20, 2, 40), dart('Miss', 0, 0, 0)]
@@ -120,6 +122,7 @@ describe('BattleScreen', () => {
     expect(out).toContain(`Visit: ${resolved.trace.total} damage.`)
     expect(out).toContain(`${resolved.trace.darts[0].damage} dmg`)
     expect(out).not.toContain('to kill')
+    expect(out).not.toMatch(/wasted|overkill/i)
   })
   it('keeps the enemy the visit hit as the target while the popup plays, not the next one the view moved on to', () => {
     const darts = [dart('S19', 19, 1, 19), dart('D20', 20, 2, 40), dart('Miss', 0, 0, 0)]
