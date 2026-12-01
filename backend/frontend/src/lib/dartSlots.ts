@@ -1,7 +1,6 @@
 // The three dart slots under the board: thrown darts, then what to aim at next.
 import { parseLabel } from './dartUtils.js'
-import { checkoutHint, type BullValue, type CheckoutPrefs } from '$shared/checkout.js'
-import type { Setup } from '$shared/coach/setup.js'
+import { checkoutHint, type BullValue, type CheckoutPrefs, type SetupTip } from '$shared/checkout.js'
 import { nextTargetIndex } from '$shared/atc.js'
 import { dartMarks } from './cricket/view.js'
 import { plural } from './fmt.js'
@@ -55,7 +54,7 @@ function openSlots(from: number, suggestions: { label: string; foot: string }[])
 }
 
 /** "Setup · leaves 40": the dart is not a finish, it sets one up */
-const setupFoot = ({ leaves }: Setup): string => (leaves === null ? 'Setup' : `Setup · leaves ${leaves}`)
+const setupFoot = ({ leaves }: SetupTip): string => (leaves === null ? 'Setup' : `Setup · leaves ${leaves}`)
 
 export function x01Slots(o: {
   darts: ThrownDart[]
@@ -69,8 +68,8 @@ export function x01Slots(o: {
   bullValue?: BullValue
   /** Replaces the last suggestion's 'Game shot'/'to win the leg' foot, e.g. 121's 'checks out'. */
   finishFoot?: string
-  /** The best setup dart for a score no finish is left for: shown in place of a finish route. Double out only. */
-  setup?: (left: number, darts: number) => Setup | null
+  /** The best setup dart for a score no finish is left for: shown in place of a finish route. */
+  setup?: (left: number, darts: number) => SetupTip | null
 }): Slot[] {
   const done = o.darts.slice(0, DARTS_PER_VISIT).map((d, i) => {
     const score = d.score ?? 0
@@ -92,7 +91,7 @@ export function x01Slots(o: {
   const dartsLeft = DARTS_PER_VISIT - done.length
   const suggest = o.suggest && o.opened && o.remaining > 0 && dartsLeft > 0
   const hint = suggest ? checkoutHint(o.remaining, o.outMode, dartsLeft, o.checkout, o.bullValue) : null
-  const setup = suggest && !hint && o.outMode === 'double' ? o.setup?.(o.remaining, dartsLeft) : null
+  const setup = suggest && !hint ? o.setup?.(o.remaining, dartsLeft) : null
   if (setup) return [...done, ...openSlots(done.length, [{ label: setup.label, foot: setupFoot(setup) }])]
   let rest = o.remaining
   const suggestions = (hint ?? []).map((label, k, all) => {

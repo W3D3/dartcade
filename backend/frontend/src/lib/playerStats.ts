@@ -1,5 +1,6 @@
 // What a player panel or row shows, computed from the game snapshot.
 import { checkoutHint, type CheckoutPrefs } from '$shared/checkout.js'
+import type { setupFor } from './setupTip.svelte.js'
 import { rulesText, seatRules } from '$shared/handicap'
 import { atcCells, atcDone, atcTargetLabel, type AtcCell } from './atc.js'
 import type { Visit } from './visitHistory.js'
@@ -31,6 +32,8 @@ export type X01PlayerView = {
   opened: boolean
   /** "T19 · D12", or null when no finish is possible (or suggestions are off). */
   canFinish: string | null
+  /** "S18 · leaves 40": the dart to set a finish up when none fits the darts left; null when `canFinish` is set or there is none. */
+  setup: string | null
   avg: string
   legAvg: string
   /** The score of the last finished visit (a bust is 0) by the player's team; a dash before the first. */
@@ -64,16 +67,23 @@ export function legDarts(game: Pick<X01Game, 'legVisits' | 'currentVisitDarts'>,
 export function x01Player(
   game: X01Game,
   i: number,
-  o: { active: boolean; suggest: boolean; checkout?: CheckoutPrefs; bust?: boolean; scoreUpdates?: ScoreUpdates },
+  o: {
+    active: boolean
+    suggest: boolean
+    checkout?: CheckoutPrefs
+    bust?: boolean
+    scoreUpdates?: ScoreUpdates
+    setup?: typeof setupFor
+  },
 ): X01PlayerView {
   const remaining = game.scores.at(i) ?? 0
   const opened = game.opened.at(i) ?? true
   const running = o.active ? game.currentVisitDarts : []
   const dartsLeft = DARTS_PER_VISIT - running.length
-  const hint =
-    o.suggest && !o.bust && opened && remaining > 0 && dartsLeft > 0
-      ? checkoutHint(remaining, seatRules(game.config, i).outMode, dartsLeft, o.checkout, game.config.bullValue)
-      : null
+  const outMode = seatRules(game.config, i).outMode
+  const shows = o.suggest && !o.bust && opened && remaining > 0 && dartsLeft > 0
+  const hint = shows ? checkoutHint(remaining, outMode, dartsLeft, o.checkout, game.config.bullValue) : null
+  const tip = shows && !hint ? o.setup?.(remaining, dartsLeft, outMode, game.config.bullValue) : null
   const leg: Visit[] = game.legVisits.filter(v => v.seat === i)
   const last = game.lastVisit.at(i) ?? null
   const bestLeg = game.bestLeg.at(i) ?? null
@@ -90,6 +100,7 @@ export function x01Player(
       start: game.visitStartScores.at(i) ?? null,
     }),
     canFinish: hint ? hint.join(' · ') : null,
+    setup: tip ? (tip.leaves === null ? tip.label : `${tip.label} · leaves ${tip.leaves}`) : null,
     avg: avgOf(game.pointsScored.at(i) ?? 0, game.dartsThrown.at(i) ?? 0),
     legAvg: avgOf(
       leg.reduce((a, v) => a + v.scored, 0),

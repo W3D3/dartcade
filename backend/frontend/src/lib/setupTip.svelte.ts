@@ -2,6 +2,7 @@
 // the first time a tip is asked for. Until it is here there is no tip; it is $state, so a tip
 // appears where it was read.
 import { loadModel, type CoachModel } from '$shared/coach/model'
+import { setupHint, type BullValue, type SetupTip } from '$shared/checkout'
 import { SETUP_TIER, setupAim, type Setup } from '$shared/coach/setup'
 
 let model = $state.raw<CoachModel | null>(null)
@@ -18,4 +19,9 @@ export function setupTip(left: number, darts: number): Setup | null {
     )
   }
   return model ? setupAim(model, left, darts) : null
+}
+
+/** The tip for any out mode: the coach's for double out, the route's next dart for straight and master. */
+export function setupFor(left: number, darts: number, outMode: 'straight' | 'double' | 'master', bullValue?: BullValue): SetupTip | null {
+  return outMode === 'double' ? setupTip(left, darts) : setupHint(left, outMode, darts, bullValue)
 }
