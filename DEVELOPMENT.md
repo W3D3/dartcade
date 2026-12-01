@@ -192,6 +192,99 @@ How accounts work with it:
   account deletes at once through `DELETE /api/me` (`backend/src/auth/deleteGate.ts`), with the
   same cleanup as any other deletion. Accounts with a password delete as before.
 
+## Telemetry (OpenTelemetry)
+
+The backend can export traces, metrics and logs over OTLP/HTTP to any OpenTelemetry backend,
+for example [bluebox.ai](https://bluebox.ai). It is operator infrastructure telemetry, not user
+analytics: no user, account, board, lobby or session ids, no e-mails, names, IP addresses, tokens,
+bodies or query strings leave the process (see Privacy below). Off by default: with no OTLP endpoint
+set, `instrument.ts` imports nothing else, so there is no SDK, no timer and no network.
+
+### Turning it on
+
+Set an endpoint; everything else is optional. These are the standard variables, so any OTLP backend works.
+
+| Variable                                                        | Meaning                                                                                                        |
+| --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `OTEL_EXPORTER_OTLP_ENDPOINT`                                   | Base URL of the collector (the exporters add `/v1/traces`, `/v1/metrics`, `/v1/logs`). Unset: telemetry is off |
+| `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`, `…_METRICS_…`, `…_LOGS_…` | Per-signal URLs, used as given; any one of them turns telemetry on                                             |
+| `OTEL_EXPORTER_OTLP_HEADERS`                                    | `key=value,key2=value2`, e.g. the ingest token. Never logged                                                   |
+| `OTEL_EXPORTER_OTLP_PROTOCOL`, `OTEL_EXPORTER_OTLP_TIMEOUT`     | `http/protobuf` (default) or `http/json`; gRPC is not bundled. Timeout in ms                                   |
+| `OTEL_SERVICE_NAME`                                             | Default `dartcade-backend`                                                                                     |
+| `OTEL_RESOURCE_ATTRIBUTES`                                      | Extra resource attributes; they win over the defaults below                                                    |
+| `OTEL_TRACES_SAMPLER`, `OTEL_TRACES_SAMPLER_ARG`                | Default `parentbased_traceidratio` with `DARTCADE_OTEL_SAMPLE_RATIO`                                           |
+| `DARTCADE_OTEL_SAMPLE_RATIO`                                    | Share of traces kept, default `0.1`; `1.0` keeps all                                                           |
+| `DEPLOYMENT_ENV`                                                | `deployment.environment`, default `NODE_ENV`                                                                   |
+| `OTEL_SDK_DISABLED=true`                                        | Forces it off even with an endpoint                                                                            |
+| `OTEL_LOG_LEVEL`                                                | SDK diagnostics (`debug` shows every export); silent by default                                                |
+| `OTEL_METRIC_EXPORT_INTERVAL`, `OTEL_BSP_*`, `OTEL_BLRP_*`      | Export intervals and batching, as the SDK reads them                                                           |
+
+Resource attributes: `service.name`, `service.namespace=dartcade`, `service.version` (`APP_VERSION`),
+`deployment.environment`, `vcs.repository.ref.revision` (`APP_COMMIT`), plus the host and process the SDK detects.
+The startup log says `telemetry: on, exporting to <host>` (host only) or nothing at all when it is off.
+The sampler only decides traces: metrics and logs are always exported, and a log inside a sampled-out request keeps its trace id.
+
+**bluebox.ai.** Its public docs (docs.bluebox.ai, read 2026-12-01) say the Setup page (Settings > Setup >
+Instrument your services) shows the endpoint and an ingest token, that `bluebox otlp-endpoint` prints the
+endpoint, that it is set as `OTEL_EXPORTER_OTLP_ENDPOINT`, and that the token is one line,
+`OTEL_EXPORTER_OTLP_HEADERS="Authorization=…"` with a scheme, needing the logs, metrics and traces ingest scopes.
+They do not state the URL shape, whether it takes OTLP/HTTP protobuf, JSON or gRPC, the scheme, required
+resource attributes or limits. Not verified against a live bluebox.ai account: copy both lines from its Setup
+page into `.env`, and if it wants JSON set `OTEL_EXPORTER_OTLP_PROTOCOL=http/json`.
+
+### How it is loaded
+
+`backend/src/telemetry/instrument.ts` runs before the app: `npm start` and the image use
+`node --import ./dist/telemetry/instrument.js dist/index.js`, `npm run dev` uses `tsx watch --import ./src/telemetry/instrument.ts`.
+It registers the ESM hook, starts the SDK (`sdk.ts`) and, on SIGTERM or SIGINT, flushes before the process ends.
+Domain code only uses `@opentelemetry/api` (`telemetry/trace.ts`, `metrics.ts`), which does nothing without the SDK.
+Run the backend some other way and telemetry stays off.
+`@opentelemetry/*` packages are pinned and move together (Renovate): the SDK packages share one release line
+(`sdk-node` 0.301, `sdk-trace`/`sdk-logs`/`sdk-metrics` 3.1, `api` 1.10), keep them in step when bumping.
+An unreachable collector never fails a request: batches are dropped after the exporter's timeout and one warning is logged per outage.
+
+### What is exported
+
+Spans (http requests, Fastify route templates only): `GET /api/games/:id`; `ws /ws/me` (one per socket, lifetime);
+`bridge.message` (each message from a bridge, attribute `message.kind`); `game.finish` (`game.mode`, `game.players`, `game.outcome`,
+around the end-of-game consumers); `lobby.start`; `matchmaking.pair`; `xp.award_game`; `achievements.count_game`; `coach.build_legs`;
+`job <name>` for every periodic job (online sample, sweeps, idle lobby sweep, ranked settle); and pg queries (statement with `$1` placeholders, never values).
+Not traced: `/health`, `/api/version`, `/api/docs`, the SPA's static files, DB queries outside a request or job.
+An exception is recorded on its span and a 5xx sets the error status.
+
+Metrics (`telemetry/metrics.ts`, low cardinality: only game modes, socket kinds, outcomes and sources):
+`dartcade.users.online`, `dartcade.games.active{game.mode}`, `dartcade.games.started{game.mode}`,
+`dartcade.games.finished{game.mode,outcome}`, `dartcade.ws.connections{socket.kind}`, `dartcade.bridge.connections`,
+`dartcade.matchmaking.queue`, `dartcade.xp.granted{source}`, `dartcade.errors{kind}` (`http_5xx`, `warning`);
+the http server duration and active requests, the pg pool (`db.client.connection.*`) and Node runtime metrics (event loop, heap, GC) come from the instrumentations.
+
+Logs: every pino line (level mapped to severity) with `trace_id` and `span_id` when written inside a span.
+
+### Privacy
+
+Everything passes through `telemetry/exporters.ts` and `scrub.ts` just before export: span names are method and route template,
+URL, query, client address, user agent and header attributes are dropped, e-mails and bearer credentials are replaced inside any string,
+and log fields named like a secret (authorization, cookie, token, password, email, ip, url, session, invite code) are redacted at any depth.
+`log.ts` also redacts credentials on stdout. `telemetry/telemetry.test.ts` starts the real app through `--import`, sends a request
+carrying an e-mail, a token, a cookie and an id, and checks the bytes the collector received. A new attribute that could name a person
+belongs in `scrub.ts`, not in a span. If your deployment text (`legal/defaults/privacy.md`) says there is no tracking, add that
+operational telemetry without personal data is sent to your observability provider; the default text is unchanged.
+
+### Looking at it locally
+
+No collector runs by default. To see what is sent, start one yourself (it is not part of the dev stack):
+
+```sh
+docker run --rm -p 4318:4318 ymtdzzz/otel-tui
+OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 DARTCADE_OTEL_SAMPLE_RATIO=1 npm run dev   # in backend/, or add them to .env
+```
+
+### Overhead
+
+Off: one environment check at startup. On: the SDK and instrumentations load at startup (about 0.5 s more on a development machine)
+and add memory for the batch queues; the default 10 % trace sampling keeps volume low, `1.0` suits a short debugging session.
+Metrics export every 60 s.
+
 ## Running backend tests
 
 The DB tests require a live Postgres:
