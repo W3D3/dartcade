@@ -3,6 +3,7 @@
   import type { OutgoingFriendRequest } from '$lib/api/lobby-ws'
   import Avatar from '$lib/components/Avatar.svelte'
   import PersonBadges from '$lib/components/PersonBadges.svelte'
+  import ProfilePopover from '$lib/components/progress/ProfilePopover.svelte'
   import { outgoingMeta } from '$lib/friends/view'
 
   let { request, now, busy, oncancel }: { request: OutgoingFriendRequest; now: Date; busy: boolean; oncancel: () => void } = $props()
@@ -13,7 +14,9 @@
   >
   <span class="flex items-baseline md:items-start md:flex-col gap-[10px] md:gap-px min-w-0 grow">
     <span class="flex items-center gap-2 min-w-0">
-      <span class="font-mono text-[13px] text-text truncate">{`@${request.to.name}`}</span>
+      <ProfilePopover userId={request.to.id} name={request.to.name}>
+        <span class="font-mono text-[13px] text-text truncate">{`@${request.to.name}`}</span>
+      </ProfilePopover>
       <PersonBadges country={request.to.country} average={request.to.average} />
     </span>
     <span class="text-[12px] text-text-dim truncate">{outgoingMeta(request, now)}</span>

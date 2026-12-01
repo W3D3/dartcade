@@ -1,4 +1,5 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, afterEach } from 'vitest'
+import { OpenFeature, TypedInMemoryProvider } from '@openfeature/web-sdk'
 import { render } from 'svelte/server'
 import FriendRow from '../components/friends/FriendRow.svelte'
 import RequestsPanel from '../components/friends/RequestsPanel.svelte'
@@ -156,5 +157,27 @@ describe('FriendsTabs', () => {
     expect(out).toMatch(/aria-selected="true"[^>]*>(<!---->)?Online · 2/)
     expect(out).toMatch(/aria-selected="false"[^>]*>(<!---->)?All · 3/)
     expect(out).toMatch(/id="p" role="tabpanel"/)
+  })
+})
+
+describe('request rows open the profile', () => {
+  const user = { id: 'nina', name: 'nina_darts', avatar: { kind: 'none' as const } }
+  afterEach(() => OpenFeature.clearProviders())
+  it('link both the request for you and the one you sent', async () => {
+    await OpenFeature.setProviderAndWait(
+      new TypedInMemoryProvider({ 'progression.enabled': { variants: { on: true }, defaultVariant: 'on', disabled: false } }),
+    )
+    const out = render(RequestsPanel, {
+      props: {
+        incoming: [{ id: 'f1', from: user, mutualFriends: 0, createdAt: new Date().toISOString() }],
+        outgoing: [{ id: 'f2', to: user, createdAt: new Date().toISOString() }],
+        now: new Date(),
+        emptyText: '',
+        busy: false,
+        onanswer: noop,
+        oncancel: noop,
+      },
+    }).body
+    expect(out.match(/href="#\/profile\/nina"/g)).toHaveLength(2)
   })
 })
