@@ -5,6 +5,9 @@ import { CHECKOUTS } from './checkoutTable.js'
 
 type OutMode = 'straight' | 'double' | 'master'
 
+/** The bull's scoring: the outer bull 25 and the inner 50, or both 50 (then no dart scores 25). */
+export type BullValue = '25_50' | '50_50'
+
 /** A player's checkout preferences (to be set in Settings). */
 export type CheckoutPrefs = {
   /** The double they like to finish on (1–20, or 25 for the bull): where the table offers a route
@@ -20,11 +23,12 @@ export function checkoutHint(
   outMode: OutMode = 'double',
   dartsLeft = 3,
   prefs: CheckoutPrefs = DEFAULT_CHECKOUT_PREFS,
+  bullValue: BullValue = '25_50',
 ): string[] | null {
   // Three darts finish 170 on a double, 180 (T20 T20 T20) when any dart may finish
   if (remaining < 1 || remaining > (outMode === 'double' ? 170 : 180) || dartsLeft < 1) return null
   const n = Math.min(dartsLeft, 3)
-  return outMode === 'double' ? doubleOutHint(remaining, n, prefs) : computedHint(remaining, outMode, n)
+  return outMode === 'double' ? doubleOutHint(remaining, n, prefs, bullValue) : computedHint(remaining, outMode, n, bullValue)
 }
 
 /** Whether `remaining` can be finished in one visit (three darts) under the out mode. */
@@ -38,17 +42,19 @@ const finishingLabel = (d: number) => (d === 25 ? 'Bull' : `D${d}`)
 const directDouble = (remaining: number) =>
   remaining === 50 ? 'Bull' : remaining % 2 === 0 && remaining <= 40 ? `D${remaining / 2}` : null
 
-function doubleOutHint(remaining: number, n: number, prefs: CheckoutPrefs): string[] | null {
+function doubleOutHint(remaining: number, n: number, prefs: CheckoutPrefs, bullValue: BullValue): string[] | null {
   const direct = directDouble(remaining)
   if (n === 1) return direct ? [direct] : null
 
   const entry = remaining in CHECKOUTS ? CHECKOUTS[remaining] : null
   if (entry) {
     // What fits the darts left, and is no longer than the table's first route (the fewest darts)
-    const first = entry.routes[0]
-    const fits = entry.routes.filter(r => r.length <= Math.min(n, first.length))
+    // The chart's outer bull set-ups ('25') don't exist when the whole bull scores 50
+    const routes = bullValue === '50_50' ? entry.routes.filter(r => !r.includes('25')) : entry.routes
+    const first = routes.at(0)
+    const fits = first ? routes.filter(r => r.length <= Math.min(n, first.length)) : []
     const fav = prefs.favouriteDouble === null ? null : finishingLabel(prefs.favouriteDouble)
-    return fits.find(r => r.at(-1) === fav) ?? fits.at(0) ?? computedHint(remaining, 'double', n)
+    return fits.find(r => r.at(-1) === fav) ?? fits.at(0) ?? computedHint(remaining, 'double', n, bullValue)
   }
   // Above 40 and not in the table: no three-dart finish (169, 168, 166, …)
   if (remaining > 40) return null
@@ -64,7 +70,8 @@ function doubleOutHint(remaining: number, n: number, prefs: CheckoutPrefs): stri
 
 // Straight and master out (and a double-out fallback): the easiest finishing dart, after the
 // fewest darts that set it up.
-function computedHint(remaining: number, outMode: OutMode, n: number): string[] | null {
+function computedHint(remaining: number, outMode: OutMode, n: number, bullValue: BullValue): string[] | null {
+  const outerBull = bullValue === '25_50'
   // Valid finishing darts; the easiest dart wins a total (a single before a double before a triple)
   const finishMap = new Map<number, string>()
   const add = (v: number, l: string) => {
@@ -72,7 +79,7 @@ function computedHint(remaining: number, outMode: OutMode, n: number): string[] 
   }
   if (outMode === 'straight') {
     for (let k = 20; k >= 1; k--) add(k, `S${k}`)
-    add(25, '25')
+    if (outerBull) add(25, '25')
   }
   for (let k = 20; k >= 1; k--) add(2 * k, `D${k}`)
   add(50, 'Bull')
@@ -87,7 +94,8 @@ function computedHint(remaining: number, outMode: OutMode, n: number): string[] 
   const scoring: { l: string; v: number }[] = []
   for (let k = 20; k >= 2; k--) scoring.push({ l: `T${k}`, v: 3 * k })
   for (let k = 20; k >= 1; k--) scoring.push({ l: `S${k}`, v: k })
-  scoring.push({ l: '25', v: 25 }, { l: 'Bull', v: 50 })
+  if (outerBull) scoring.push({ l: '25', v: 25 })
+  scoring.push({ l: 'Bull', v: 50 })
 
   // 2-dart finish
   if (n >= 2) {

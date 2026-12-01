@@ -59,7 +59,7 @@ function walk(start: number, opened: boolean, darts: X01Detail['legs'][number]['
     if (!over) {
       if (!open) open = meetsMode(dart, rules.inMode)
       if (open) {
-        target = checkoutHint(left, rules.outMode, 1)?.[0] ?? null
+        target = checkoutHint(left, rules.outMode, 1, undefined, rules.bullValue)?.[0] ?? null
         const next = scoreDart(left, dart, rules.outMode, rules.bullValue)
         over = next === 'bust' || next === 0
         if (next !== 'bust') left = next

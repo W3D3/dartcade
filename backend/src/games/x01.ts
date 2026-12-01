@@ -347,8 +347,8 @@ export const x01Game: GameModule<X01State, X01Config, X01View, 'x01', X01Detail>
         }
 
         const cp = s.currentPlayer
-        // A dart thrown on a one-dart finish is a dart at the double, wherever it lands (see #119 for 25)
-        const attempt = checkoutHint(s.scores[t], outMode, 1) !== null
+        // A dart thrown on a one-dart finish is a dart at the double, wherever it lands
+        const attempt = checkoutHint(s.scores[t], outMode, 1, undefined, s.cfg.bullValue) !== null
         const counted = attempt ? { ...thrown, checkoutAttempts: s.checkoutAttempts.map((a, i) => (i === cp ? a + 1 : a)) } : thrown
 
         const newScore = scoreDart(s.scores[t], dart, outMode, s.cfg.bullValue)
@@ -455,7 +455,7 @@ export const x01Game: GameModule<X01State, X01Config, X01View, 'x01', X01Detail>
     const { inMode, outMode } = seatRules(s.cfg, t)
     const visitOver = s.bustThisVisit || s.scores[t] === 0 || dartsThrown >= DARTS_PER_VISIT || s.winner !== null
     if (visitOver) return 'takeout'
-    return pickTarget(s.scores[t] ?? 0, DARTS_PER_VISIT - dartsThrown, outMode, { opened: s.opened[t] ?? true, inMode })
+    return pickTarget(s.scores[t] ?? 0, DARTS_PER_VISIT - dartsThrown, outMode, { opened: s.opened[t] ?? true, inMode }, s.cfg.bullValue)
   },
 
   getLeg(s: X01State): number {

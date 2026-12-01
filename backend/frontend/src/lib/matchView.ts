@@ -66,6 +66,7 @@ export function matchView(snapshot: Snapshot | null, history: VisitHistory, sett
         opened,
         suggest: settings.checkoutSuggestions && isActive,
         checkout,
+        bullValue: x01.config.bullValue,
         setup: setupTip,
       })
     : atcSlots({

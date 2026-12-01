@@ -1,8 +1,9 @@
 // How a dart scores against what's left: X01's in/out rules, shared by every countdown game (X01, 121).
 import type { Dart } from '../session/types.js'
+import type { BullValue } from '../shared/checkout.js'
 
 export type OutMode = 'straight' | 'double' | 'master'
-export type BullValue = '25_50' | '50_50'
+export type { BullValue }
 
 export function effectiveDartScore(dart: Dart, bullValue: BullValue): number {
   const { number, multiplier } = dart.segment
