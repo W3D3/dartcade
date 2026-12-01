@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { checkoutHint, canCheckOut } from './checkout.js'
+import { checkoutHint, canCheckOut, setupHint, type BullValue } from './checkout.js'
 import { CHECKOUTS } from './checkoutTable.js'
 
 const scoreOf = (label: string): number => {
@@ -381,5 +381,33 @@ describe('checkoutHint when the whole bull scores 50', () => {
     expect(checkoutHint(125, 'double', 3)).toEqual(['25', 'T20', 'D20'])
     expect(checkoutHint(125, 'double', 3, undefined, '50_50')).not.toContain('25')
     expect(checkoutHint(41, 'double', 3, undefined, '50_50')).toEqual(checkoutHint(41, 'double', 3))
+  })
+})
+
+describe.each(['straight', 'master'] as const)('setupHint, %s out', outMode => {
+  it.each<BullValue>(['25_50', '50_50'])('with bull value %s: the first dart of the route, leaving a finish', bullValue => {
+    for (let remaining = 2; remaining <= 180; remaining++)
+      for (const darts of [1, 2, 3]) {
+        const tip = setupHint(remaining, outMode, darts, bullValue)
+        const finish = checkoutHint(remaining, outMode, darts, undefined, bullValue)
+        if (finish) {
+          expect(tip, `${remaining}/${darts}`).toBeNull()
+          continue
+        }
+        const full = checkoutHint(remaining, outMode, 3, undefined, bullValue)
+        if (!full) {
+          expect(tip, `${remaining}/${darts} unfinishable`).toBeNull()
+          continue
+        }
+        expect(tip?.label, `${remaining}/${darts}`).toBe(full[0])
+        expect(tip?.leaves, `${remaining}/${darts}`).toBe(remaining - scoreOf(tip!.label))
+        expect(checkoutHint(tip?.leaves ?? 0, outMode, 3, undefined, bullValue), `${remaining}/${darts} leave`).not.toBeNull()
+      }
+  })
+
+  it('no tip above 180, for no darts, or where a finish fits', () => {
+    expect(setupHint(181, outMode, 1)).toBeNull()
+    expect(setupHint(100, outMode, 0)).toBeNull()
+    expect(setupHint(50, outMode, 1)).toBeNull()
   })
 })

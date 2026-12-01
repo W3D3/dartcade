@@ -31,6 +31,29 @@ export function checkoutHint(
   return outMode === 'double' ? doubleOutHint(remaining, n, prefs, bullValue) : computedHint(remaining, outMode, n, bullValue)
 }
 
+/** A dart to set a finish up: what to hit, and the score it leaves (null: nothing a finish can follow). */
+export type SetupTip = { label: string; leaves: number | null }
+
+/** Straight and master out: the next dart when no finish fits the darts left, taken from the route
+ *  three darts would play, and the score it leaves. Double out has the coach's setup tip (coach/setup.ts). */
+export function setupHint(
+  remaining: number,
+  outMode: 'straight' | 'master',
+  dartsLeft: number,
+  bullValue: BullValue = '25_50',
+): SetupTip | null {
+  if (checkoutHint(remaining, outMode, dartsLeft, undefined, bullValue)) return null
+  const first = checkoutHint(remaining, outMode, 3, undefined, bullValue)?.at(0)
+  if (!first || dartsLeft < 1) return null
+  return { label: first, leaves: remaining - dartScore(first) }
+}
+
+const dartScore = (label: string) => {
+  if (label === 'Bull') return 50
+  if (label === '25') return 25
+  return Number(label.slice(1)) * (label.startsWith('T') ? 3 : label.startsWith('D') ? 2 : 1)
+}
+
 /** Whether `remaining` can be finished in one visit (three darts) under the out mode. */
 export function canCheckOut(remaining: number, outMode: OutMode = 'double'): boolean {
   return checkoutHint(remaining, outMode, 3) !== null
