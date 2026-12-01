@@ -64,6 +64,15 @@ describe('x01Player', () => {
     expect(x01Player(game(), 0, { active: true, suggest: true }).rules).toBeNull()
   })
 
+  it('shows the setup dart where no finish fits the darts left, and none beside a finish', () => {
+    const setup = () => ({ label: 'S18', leaves: 40 })
+    const g = game({ scores: [58, 58], currentVisitDarts: [{ score: 60 }, { score: 60 }] })
+    const p = x01Player(g, 0, { active: true, suggest: true, setup })
+    expect(p).toMatchObject({ canFinish: null, setup: 'S18 · leaves 40' })
+    expect(x01Player(game(), 0, { active: true, suggest: true, setup })).toMatchObject({ canFinish: 'T19 · D12', setup: null })
+    expect(x01Player(g, 0, { active: true, suggest: false, setup }).setup).toBeNull()
+  })
+
   it('the thrower: running visit on the chalkboard, finish with the darts left', () => {
     const p = x01Player(game(), 0, { active: true, suggest: true })
     expect(p).toMatchObject({

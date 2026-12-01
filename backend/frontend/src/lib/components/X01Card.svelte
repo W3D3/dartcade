@@ -55,11 +55,11 @@
   {#if !p.opened}
     <span class="text-[13px] label-caps text-text-muted">Needs to open</span>
   {:else if p.showFinish}
-    {#if p.canFinish}
+    {#if p.canFinish || p.setup}
       <span class="flex items-baseline gap-[10px] min-w-0">
-        <span class="text-[11px] lg:text-[13px] label-caps text-text-muted whitespace-nowrap">Can finish</span>
+        <span class="text-[11px] lg:text-[13px] label-caps text-text-muted whitespace-nowrap">{p.canFinish ? 'Can finish' : 'Setup'}</span>
         <span class="font-display font-bold text-[24px] lg:text-[34px] leading-none truncate {active ? 'text-accent' : 'text-ink-3'}"
-          >{p.canFinish}</span
+          >{p.canFinish ?? p.setup}</span
         >
       </span>
     {:else}

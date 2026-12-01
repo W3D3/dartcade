@@ -134,7 +134,9 @@
   // A ranked team game says who throws after whom this leg
   const order = $derived(isActive && teams.length ? throwOrder(teams) : null)
   // On the big screen the thrower's own card doesn't say "Can finish": the dart slots and the board already show the route
-  const x01Players = $derived(viewOnly && isActive ? x01All.map((p, i) => (i === currentPlayer ? { ...p, canFinish: null } : p)) : x01All)
+  const x01Players = $derived(
+    viewOnly && isActive ? x01All.map((p, i) => (i === currentPlayer ? { ...p, canFinish: null, setup: null } : p)) : x01All,
+  )
   const pillFor = (i: number, rows: boolean) => mv.pillFor(i, rows)
   // Above this many players the portrait cards give way to the phone's one-line rows, so every score fits
   const CARDS_MAX = 4

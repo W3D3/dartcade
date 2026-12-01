@@ -68,13 +68,16 @@
   >
     {#if p.showFinish}
       <span class="flex flex-col gap-1 min-w-0 {stacked}">
-        <span class="text-[12px] label-caps whitespace-nowrap truncate {active ? 'text-text-muted' : 'text-text-dim'}">Can finish</span>
+        <span class="text-[12px] label-caps whitespace-nowrap truncate {active ? 'text-text-muted' : 'text-text-dim'}"
+          >{p.canFinish || !p.setup ? 'Can finish' : 'Setup'}</span
+        >
         {#if !p.opened}
           <span class="text-[14px] text-text-dim truncate">Needs to open</span>
-        {:else if p.canFinish}
+        {:else if p.canFinish || p.setup}
           <span
             class="font-display font-bold leading-none whitespace-nowrap truncate
-                     {active ? 'text-[26px] @5xl:text-[34px] text-accent' : 'text-[20px] @5xl:text-[24px] text-ink-3'}">{p.canFinish}</span
+                     {active ? 'text-[26px] @5xl:text-[34px] text-accent' : 'text-[20px] @5xl:text-[24px] text-ink-3'}"
+            >{p.canFinish ?? p.setup}</span
           >
         {:else}
           <span class="text-[13px] @5xl:text-[14px] text-text-dim truncate">No finish yet</span>

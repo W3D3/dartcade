@@ -65,13 +65,13 @@
 
   {#if !p.opened}
     <span class="text-[13px] label-caps text-text-muted">Needs to open</span>
-  {:else if (portrait || !active) && p.canFinish}
+  {:else if (portrait || !active) && (p.canFinish || p.setup)}
     <span class="flex items-baseline gap-[10px]">
-      <span class="text-[12px] label-caps {active ? 'text-text-muted' : 'text-text-dim'}">Can finish</span>
+      <span class="text-[12px] label-caps {active ? 'text-text-muted' : 'text-text-dim'}">{p.canFinish ? 'Can finish' : 'Setup'}</span>
       <span
         class="font-display font-bold {portrait ? 'text-[28px] lg:text-[34px]' : 'text-[28px]'} leading-none {active
           ? 'text-accent'
-          : 'text-ink-3'}">{p.canFinish}</span
+          : 'text-ink-3'}">{p.canFinish ?? p.setup}</span
       >
     </span>
   {/if}

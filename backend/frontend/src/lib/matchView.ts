@@ -5,7 +5,7 @@ import type { PillKind } from './components/pills.js'
 import { seatRules } from '$shared/handicap'
 import { atcTargetSegment, atcLeaders } from './atc.js'
 import { boardCheckoutTargets, atcSlots, x01Slots } from './dartSlots.js'
-import { setupTip } from './setupTip.svelte.js'
+import { setupFor } from './setupTip.svelte.js'
 import { initial } from './fmt.js'
 import type { GameSettings } from './gameSettings.js'
 import { gameState } from './gameState.js'
@@ -32,7 +32,9 @@ export function matchView(snapshot: Snapshot | null, history: VisitHistory, sett
   const bust = x01?.bustThisVisit === true
   // Checkout preferences: this device's for now; per player once they can be set in Settings
   const checkout = { favouriteDouble: settings.favouriteDouble }
-  const teams = x01 ? x01Teams(x01, players, { suggest: settings.checkoutSuggestions, checkout, scoreUpdates: settings.scoreUpdates }) : []
+  const teams = x01
+    ? x01Teams(x01, players, { suggest: settings.checkoutSuggestions, checkout, scoreUpdates: settings.scoreUpdates, setup: setupFor })
+    : []
 
   // The server names who throws next (null when nobody does)
   const nextPlayer = x01?.nextPlayer ?? atc?.nextPlayer ?? null
@@ -46,6 +48,7 @@ export function matchView(snapshot: Snapshot | null, history: VisitHistory, sett
           checkout,
           bust: i === currentPlayer && bust,
           scoreUpdates: settings.scoreUpdates,
+          setup: setupFor,
         }),
       )
     : []
@@ -67,7 +70,7 @@ export function matchView(snapshot: Snapshot | null, history: VisitHistory, sett
         suggest: settings.checkoutSuggestions && isActive,
         checkout,
         bullValue: x01.config.bullValue,
-        setup: setupTip,
+        setup: (left, darts) => setupFor(left, darts, seatRules(x01.config, currentPlayer).outMode, x01.config.bullValue),
       })
     : atcSlots({
         darts,

@@ -4,6 +4,7 @@ import { avgOf, checkoutRate, legDarts, x01Player } from './playerStats.js'
 import type { Visit } from './visitHistory.js'
 import type { ScoreUpdates } from './heldScore.js'
 import type { CheckoutPrefs } from '$shared/checkout.js'
+import type { setupFor } from './setupTip.svelte.js'
 import type { X01Game } from './api/game-ws'
 import { initial } from './fmt.js'
 
@@ -47,6 +48,7 @@ export type X01TeamView = {
   opened: boolean
   /** "T19 · D12", or null when no finish is possible (or suggestions are off). */
   canFinish: string | null
+  setup: string | null
   /** This leg's 3-dart average over the team's visits. */
   teamAvg: string
   /** The match's 3-dart average over the team's visits. */
@@ -74,7 +76,7 @@ export type X01TeamView = {
 export function x01Teams(
   game: X01Game,
   players: { name: string }[],
-  o: { suggest: boolean; checkout?: CheckoutPrefs; scoreUpdates?: ScoreUpdates },
+  o: { suggest: boolean; checkout?: CheckoutPrefs; scoreUpdates?: ScoreUpdates; setup?: typeof setupFor },
 ): X01TeamView[] {
   const teams = game.teams
   if (!teams) return []
@@ -95,6 +97,7 @@ export function x01Teams(
       checkout: o.checkout,
       bust: active && game.bustThisVisit,
       scoreUpdates: o.scoreUpdates,
+      setup: o.setup,
     })
 
     // This leg's visits by the team's players, in the order they were thrown
@@ -113,6 +116,7 @@ export function x01Teams(
       shown: active ? p.shown : team.score,
       opened: p.opened,
       canFinish: p.canFinish,
+      setup: p.setup,
       teamAvg: avgOf(sum(mine.map(v => v.scored)), sum(mine.map(v => v.darts))),
       matchAvg: avgOf(of(game.pointsScored), of(game.dartsThrown)),
       ...checkoutRate(of(game.checkoutHits), of(game.checkoutAttempts)),

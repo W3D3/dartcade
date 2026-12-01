@@ -37,6 +37,12 @@ describe('x01Slots', () => {
     expect(s[2].aria).toBe('Dart 3: suggested S7, Setup · leaves 40')
   })
 
+  it('tips a setup dart in straight out too: the setup is asked for whatever the out mode', () => {
+    const setup = (left: number, darts: number) => (left === 100 && darts === 1 ? { label: 'T20', leaves: 80 } : null)
+    const s = x01Slots({ ...base, outMode: 'straight', darts: [d('T20', 60), d('T20', 60)], remaining: 100, setup })
+    expect(s[2]).toMatchObject({ kind: 'suggested-next', label: 'T20', foot: 'Setup · leaves 80' })
+  })
+
   it('keeps the finish route when there is one, and shows no setup when suggestions are off', () => {
     const setup = () => ({ aim: aimById('SO7')!, label: 'S7', leaves: 40 })
     expect(x01Slots({ ...base, darts: [d('T20', 60)], remaining: 40, setup })[1].foot).toBe('Game shot')
