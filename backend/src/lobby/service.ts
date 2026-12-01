@@ -1,4 +1,5 @@
 import { warn } from '../log.js'
+import { withSpan } from '../telemetry/trace.js'
 import { ulid } from 'ulid'
 import type { Kysely } from 'kysely'
 import type { Database } from '../db/schema.js'
@@ -951,11 +952,13 @@ export class LobbyService implements GameEndedConsumer {
    * missions API has checked and prepared (a mode with its own start, see OWN_START).
    */
   async startGame(userId: string, lobbyId: string, game: NextGame, force: boolean): Promise<{ sessionId: string }> {
-    return this.enqueue(lobbyId, async () => {
-      const lobby = await this.openAsHost(lobbyId, userId)
-      const personIds = lobby.people.filter(p => p.plays).map(p => p.id)
-      return this.launch(lobby, userId, { ...game, personIds }, force)
-    })
+    return withSpan('lobby.start', { 'game.mode': game.gameId }, () =>
+      this.enqueue(lobbyId, async () => {
+        const lobby = await this.openAsHost(lobbyId, userId)
+        const personIds = lobby.people.filter(p => p.plays).map(p => p.id)
+        return this.launch(lobby, userId, { ...game, personIds }, force)
+      }),
+    )
   }
 
   /** Rematch (the win screen): the last game's line-up plays again; whoever sat it out sits out again. */

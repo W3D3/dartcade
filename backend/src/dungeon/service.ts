@@ -4,6 +4,7 @@
 // /ws/me as a game's XP does. Nobody is paid for a run with a bot in it, nor a hero who threw no dart;
 // guests have no account to pay.
 import type { Kysely } from 'kysely'
+import { xpGranted } from '../telemetry/metrics.js'
 import type { Database } from '../db/schema.js'
 import { finishedDungeonRun } from '../db/dungeonRuns.js'
 import { creditXp, lockUser, paidOn, userTimeZone } from '../db/progression.js'
@@ -33,6 +34,7 @@ export class DungeonXpService implements GameEndedConsumer {
       if (!(await this.deps.enabled(userId))) continue
       const gained = await this.pay(e.sessionId, run.finishedAt, userId, xp)
       if (!gained) continue
+      xpGranted.add(gained.total, { source: 'dungeon' })
       try {
         await this.deps.push(userId, gained)
       } catch (err) {

@@ -3,6 +3,7 @@
 // "this game is counted" mark in one transaction per account. Running it twice for a game changes
 // nothing: the mark is unique per account and game.
 import type { Kysely } from 'kysely'
+import { withSpan } from '../telemetry/trace.js'
 import type { Database } from '../db/schema.js'
 import * as q from '../db/achievements.js'
 import * as xp from '../db/progression.js'
@@ -32,7 +33,11 @@ export class AchievementsService {
   }
 
   /** Counts the game for every account seated in it; where the flag is on it also pays the tiers' XP and pushes what was unlocked. */
-  async countGame(sessionId: string, opts: { backfill?: boolean } = {}): Promise<void> {
+  countGame(sessionId: string, opts: { backfill?: boolean } = {}): Promise<void> {
+    return withSpan('achievements.count_game', { backfill: opts.backfill ?? false }, () => this.count(sessionId, opts))
+  }
+
+  private async count(sessionId: string, opts: { backfill?: boolean }): Promise<void> {
     const game = await xp.getXpGame(this.deps.db, sessionId)
     if (!game || !countsFor(game.gameId)) return
     const userIds = [...new Set(game.seats.flatMap(s => (s.userId !== null && !s.bot ? [s.userId] : [])))]

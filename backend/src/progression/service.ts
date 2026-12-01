@@ -3,6 +3,8 @@
 // one transaction per account, and tells the account's open pages on /ws/me. Running it twice for a
 // game writes nothing new: the ledger is unique per account, reason and game.
 import type { Kysely } from 'kysely'
+import { xpGranted } from '../telemetry/metrics.js'
+import { withSpan } from '../telemetry/trace.js'
 import type { Database } from '../db/schema.js'
 import * as q from '../db/progression.js'
 import type { XpGame, LedgerLine } from '../db/progression.js'
@@ -79,7 +81,11 @@ export class ProgressionService {
   }
 
   /** Pays every account seated in the game what it hasn't been paid yet; pushes what's new. */
-  async awardGame(sessionId: string, opts: { backfill?: boolean } = {}): Promise<void> {
+  awardGame(sessionId: string, opts: { backfill?: boolean } = {}): Promise<void> {
+    return withSpan('xp.award_game', { backfill: opts.backfill ?? false }, () => this.payGame(sessionId, opts))
+  }
+
+  private async payGame(sessionId: string, opts: { backfill?: boolean }): Promise<void> {
     const game = await q.getXpGame(this.deps.db, sessionId)
     if (!game) return
     // One account earns once per game, however many seats it holds
@@ -91,6 +97,7 @@ export class ProgressionService {
       if (!opts.backfill && !(await this.deps.enabled(userId))) continue
       const gained = await this.awardPlayer(game, userId, opts.backfill ?? false, x01)
       if (gained && !opts.backfill) {
+        xpGranted.add(gained.total, { source: 'game' })
         try {
           await this.deps.push(userId, gained)
         } catch (err) {

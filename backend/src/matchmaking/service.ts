@@ -1,4 +1,5 @@
 import { warn } from '../log.js'
+import { withSpan } from '../telemetry/trace.js'
 import { ulid } from 'ulid'
 import type { Kysely } from 'kysely'
 import type { Database } from '../db/schema.js'
@@ -425,21 +426,27 @@ export class MatchmakingService implements GameEndedConsumer {
         }
       }
       for (const [a, b] of findMatches([...this.searches.values()], now)) {
-        // Read before taking the searches out, so a failed lookup doesn't lose them
-        const acceptSeconds = await flagNumber('matchmaking.acceptSeconds', ACCEPT_SECONDS, await loadFlagUser(this.deps.db, a.userIds[0]))
-        this.searches.delete(a.id)
-        this.searches.delete(b.id)
-        const found: Found = {
-          id: ulid(),
-          sides: [a, b],
-          firstTo: matchFirstTo(a, b),
-          range: Math.min(rangeOf(a, now), rangeOf(b, now)),
-          accepted: new Set(),
-          acceptSeconds,
-          expiresAt: now + acceptSeconds * 1000,
-        }
-        this.found.set(found.id, found)
-        this.push([...userIdsOf(a), ...userIdsOf(b), ...this.searchersOf(a.mode)])
+        await withSpan('matchmaking.pair', { 'game.mode': a.mode }, async () => {
+          // Read before taking the searches out, so a failed lookup doesn't lose them
+          const acceptSeconds = await flagNumber(
+            'matchmaking.acceptSeconds',
+            ACCEPT_SECONDS,
+            await loadFlagUser(this.deps.db, a.userIds[0]),
+          )
+          this.searches.delete(a.id)
+          this.searches.delete(b.id)
+          const found: Found = {
+            id: ulid(),
+            sides: [a, b],
+            firstTo: matchFirstTo(a, b),
+            range: Math.min(rangeOf(a, now), rangeOf(b, now)),
+            accepted: new Set(),
+            acceptSeconds,
+            expiresAt: now + acceptSeconds * 1000,
+          }
+          this.found.set(found.id, found)
+          this.push([...userIdsOf(a), ...userIdsOf(b), ...this.searchersOf(a.mode)])
+        })
       }
       // The ranges widen as time passes
       this.push([...this.searches.values()].flatMap(userIdsOf))

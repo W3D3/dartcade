@@ -1,3 +1,4 @@
+import { withSpan } from '../telemetry/trace.js'
 import { log, warn } from '../log.js'
 import type { FastifyInstance, FastifyPluginOptions } from 'fastify'
 import type { SocketStream } from '@fastify/websocket'
@@ -283,154 +284,158 @@ export function handleBridgeConnection(
       return
     }
     eventQueue = eventQueue
-      .then(async () => {
-        if (failed) return
-        const boardDbId = conn.boardDbId
-        if (!boardDbId) return // unauthenticated (socket already closed)
+      .then(() =>
+        withSpan('bridge.message', {}, async span => {
+          if (failed) return
+          const boardDbId = conn.boardDbId
+          if (!boardDbId) return // unauthenticated (socket already closed)
 
-        if (!conn.helloReceived) {
-          const first = MessageKindSchema.safeParse(parsed)
-          if (!first.success || first.data.kind !== 'bridge.hello') {
-            socket.close(BridgeCloseCode.BadHello, 'expected bridge.hello')
+          if (!conn.helloReceived) {
+            const first = MessageKindSchema.safeParse(parsed)
+            if (!first.success || first.data.kind !== 'bridge.hello') {
+              socket.close(BridgeCloseCode.BadHello, 'expected bridge.hello')
+              return
+            }
+            const hello = parseHello(first.data.data)
+            conn.helloReceived = true
+            conn.bmVersion = hello.bmVersion
+            conn.bridgeVersion = hello.bridgeVersion
+            conn.bmUrl = hello.bmUrl
+            conn.bridgeUpdatable = hello.updatable
+            conn.bmUp = hello.bmUp
+            bridgeUpdates.hello(boardDbId, hello.bridgeVersion)
+            if (ownerUserId) opts.onBoardStatus?.(ownerUserId, boardDbId, true)
+            callHook('onBridgeHello', boardDbId, () => opts.onBridgeHello?.(boardDbId))
             return
           }
-          const hello = parseHello(first.data.data)
-          conn.helloReceived = true
-          conn.bmVersion = hello.bmVersion
-          conn.bridgeVersion = hello.bridgeVersion
-          conn.bmUrl = hello.bmUrl
-          conn.bridgeUpdatable = hello.updatable
-          conn.bmUp = hello.bmUp
-          bridgeUpdates.hello(boardDbId, hello.bridgeVersion)
-          if (ownerUserId) opts.onBoardStatus?.(ownerUserId, boardDbId, true)
-          callHook('onBridgeHello', boardDbId, () => opts.onBridgeHello?.(boardDbId))
-          return
-        }
 
-        const ping = PingSchema.safeParse(parsed)
-        if (ping.success) {
-          socket.send(JSON.stringify({ pong: ping.data.ping }))
-          return
-        }
-
-        const earlyKind = MessageKindSchema.safeParse(parsed).data?.kind
-        if (earlyKind === 'camera.still') {
-          takeStill(boardDbId, parsed, stills, opts.onCameraStill, opts.samples)
-          return
-        }
-        if (earlyKind === 'wled.found') {
-          const m = WledFoundMessageSchema.safeParse(parsed)
-          if (m.success) {
-            const { devices, scanned_at: scannedAt, probe_host: probeHost, probe_error: probeError, scan_error: scanError } = m.data.data
-            if (probeHost !== undefined) lights.addProbe(boardDbId, probeHost, devices[0] ?? null, probeError)
-            else lights.setFound(boardDbId, devices, new Date(scannedAt), scanError)
-            callHook('onLightsFound', boardDbId, () => opts.onLightsFound?.(boardDbId, devices))
+          const ping = PingSchema.safeParse(parsed)
+          if (ping.success) {
+            socket.send(JSON.stringify({ pong: ping.data.ping }))
+            return
           }
-          return
-        }
-        if (earlyKind === 'bridge.update.status') {
-          const m = BridgeUpdateStatusMessageSchema.safeParse(parsed)
-          if (!m.success) return
-          bridgeUpdates.report(boardDbId, m.data.data)
-          // The owner's Boards page refetches the board on this push, so it shows the progress
-          if (ownerUserId) opts.onBoardStatus?.(ownerUserId, boardDbId, true)
-          return
-        }
-        if (earlyKind === 'wled.effects') {
-          const m = WledEffectsMessageSchema.safeParse(parsed)
-          if (m.success) {
-            const { device_id: deviceId, ...effects } = m.data.data
-            lights.setEffects(boardDbId, deviceId, effects)
+
+          const earlyKind = MessageKindSchema.safeParse(parsed).data?.kind
+          if (earlyKind === 'camera.still') {
+            takeStill(boardDbId, parsed, stills, opts.onCameraStill, opts.samples)
+            return
           }
-          return
-        }
-        if (earlyKind === 'wled.status') {
-          const m = WledStatusMessageSchema.safeParse(parsed)
-          if (m.success) lights.setStatus(boardDbId, m.data.data.device_id, { reachable: m.data.data.reachable, error: m.data.data.error })
-          return
-        }
-
-        if (earlyKind === 'bigscreen.status') {
-          const m = BigScreenStatusMessageSchema.safeParse(parsed)
-          if (!m.success) return
-          const { startup, ...report } = m.data.data
-          bigScreenState.set(boardDbId, { helper: report.helper, running: report.running })
-          if (ownerUserId) opts.onBoardStatus?.(ownerUserId, boardDbId, true)
-          // Only a helper that has just started opens it, and not over a window it found already open: a window the user closed stays closed until Start
-          if (startup && report.helper && !report.running)
-            callHook('onBigScreenStartup', boardDbId, () => opts.onBigScreenStartup?.(boardDbId))
-          return
-        }
-
-        const env = parseEnvelope(parsed)
-        if (!env) return
-        const { seq, kind, bridge_id: bridgeId, boot_id: bootId, recv_wall: recvWall } = env
-        const hardwareId = env.board_id
-        const data = env.data ?? {}
-
-        if (!conn.hardwareBoardId && hardwareId) {
-          conn.hardwareBoardId = hardwareId
-          await updateBoardHardwareId(db, boardDbId, hardwareId)
-        }
-
-        if (conn.bridgeId === null) {
-          conn.bridgeId = bridgeId
-          conn.bootId = bootId
-        }
-
-        // Acks name the boot: a restarted bridge replays an earlier boot's events, whose seqs
-        // overlap its own
-
-        // Not stored: one idle board sends tens of thousands a day and nothing reads them. Acking
-        // it is safe: events run in order and stop at a failed store, so every earlier one is stored
-        if (TELEMETRY_KINDS.has(kind)) {
-          socket.send(JSON.stringify({ ack: seq, boot_id: bootId }))
-          return
-        }
-
-        // Kept in memory only (a state goes stale the moment it changes), sent by the bridge on change
-        if (kind === 'motion.state') {
-          const motion = MotionStateSchema.safeParse(data)
-          if (motion.success) motionState.set(boardDbId, motion.data, new Date(recvWall).toISOString())
-          socket.send(JSON.stringify({ ack: seq, boot_id: bootId }))
-          return
-        }
-
-        const { inserted, id } = await insertBridgeEvent(db, {
-          bridge_id: bridgeId,
-          boot_id: bootId,
-          seq: BigInt(seq),
-          board_id: hardwareId ?? conn.hardwareBoardId ?? boardDbId,
-          recv_wall: new Date(recvWall),
-          kind,
-          data,
-        })
-
-        socket.send(JSON.stringify({ ack: seq, boot_id: bootId }))
-        if (!inserted) return
-
-        bridgeConnections.recordEvent(boardDbId, { at: recvWall, kind, data })
-        if (kind === 'bm.link') {
-          // shortcut: an unacked bm.link replayed from an earlier boot can briefly show its state; the next one corrects it
-          const link = BmLinkSchema.safeParse(data)
-          if (link.success) {
-            conn.bmUp = link.data.up
-            if (!link.data.up) motionState.clear(boardDbId)
+          if (earlyKind === 'wled.found') {
+            const m = WledFoundMessageSchema.safeParse(parsed)
+            if (m.success) {
+              const { devices, scanned_at: scannedAt, probe_host: probeHost, probe_error: probeError, scan_error: scanError } = m.data.data
+              if (probeHost !== undefined) lights.addProbe(boardDbId, probeHost, devices[0] ?? null, probeError)
+              else lights.setFound(boardDbId, devices, new Date(scannedAt), scanError)
+              callHook('onLightsFound', boardDbId, () => opts.onLightsFound?.(boardDbId, devices))
+            }
+            return
+          }
+          if (earlyKind === 'bridge.update.status') {
+            const m = BridgeUpdateStatusMessageSchema.safeParse(parsed)
+            if (!m.success) return
+            bridgeUpdates.report(boardDbId, m.data.data)
+            // The owner's Boards page refetches the board on this push, so it shows the progress
             if (ownerUserId) opts.onBoardStatus?.(ownerUserId, boardDbId, true)
+            return
           }
-        }
-        if (id !== null) opts.samples?.event(boardDbId, kind, data, id, conn.bmVersion)
+          if (earlyKind === 'wled.effects') {
+            const m = WledEffectsMessageSchema.safeParse(parsed)
+            if (m.success) {
+              const { device_id: deviceId, ...effects } = m.data.data
+              lights.setEffects(boardDbId, deviceId, effects)
+            }
+            return
+          }
+          if (earlyKind === 'wled.status') {
+            const m = WledStatusMessageSchema.safeParse(parsed)
+            if (m.success)
+              lights.setStatus(boardDbId, m.data.data.device_id, { reachable: m.data.data.reachable, error: m.data.data.error })
+            return
+          }
 
-        // Already acked: a failure here (e.g. the game's log write) drops this input, so
-        // name the board and event to keep the dropped dart traceable
-        try {
-          await engine.onBridgeEvent(boardDbId, kind, data, id)
-        } catch (err: unknown) {
-          log.error({ boardDbId, kind, seq, bridgeEventId: id, err }, 'Bridge event not applied to the game')
-          return
-        }
-        callHook('onBoardEvent', boardDbId, () => opts.onBoardEvent?.(boardDbId, kind, data))
-      })
+          if (earlyKind === 'bigscreen.status') {
+            const m = BigScreenStatusMessageSchema.safeParse(parsed)
+            if (!m.success) return
+            const { startup, ...report } = m.data.data
+            bigScreenState.set(boardDbId, { helper: report.helper, running: report.running })
+            if (ownerUserId) opts.onBoardStatus?.(ownerUserId, boardDbId, true)
+            // Only a helper that has just started opens it, and not over a window it found already open: a window the user closed stays closed until Start
+            if (startup && report.helper && !report.running)
+              callHook('onBigScreenStartup', boardDbId, () => opts.onBigScreenStartup?.(boardDbId))
+            return
+          }
+
+          const env = parseEnvelope(parsed)
+          if (!env) return
+          const { seq, kind, bridge_id: bridgeId, boot_id: bootId, recv_wall: recvWall } = env
+          span.setAttribute('message.kind', kind)
+          const hardwareId = env.board_id
+          const data = env.data ?? {}
+
+          if (!conn.hardwareBoardId && hardwareId) {
+            conn.hardwareBoardId = hardwareId
+            await updateBoardHardwareId(db, boardDbId, hardwareId)
+          }
+
+          if (conn.bridgeId === null) {
+            conn.bridgeId = bridgeId
+            conn.bootId = bootId
+          }
+
+          // Acks name the boot: a restarted bridge replays an earlier boot's events, whose seqs
+          // overlap its own
+
+          // Not stored: one idle board sends tens of thousands a day and nothing reads them. Acking
+          // it is safe: events run in order and stop at a failed store, so every earlier one is stored
+          if (TELEMETRY_KINDS.has(kind)) {
+            socket.send(JSON.stringify({ ack: seq, boot_id: bootId }))
+            return
+          }
+
+          // Kept in memory only (a state goes stale the moment it changes), sent by the bridge on change
+          if (kind === 'motion.state') {
+            const motion = MotionStateSchema.safeParse(data)
+            if (motion.success) motionState.set(boardDbId, motion.data, new Date(recvWall).toISOString())
+            socket.send(JSON.stringify({ ack: seq, boot_id: bootId }))
+            return
+          }
+
+          const { inserted, id } = await insertBridgeEvent(db, {
+            bridge_id: bridgeId,
+            boot_id: bootId,
+            seq: BigInt(seq),
+            board_id: hardwareId ?? conn.hardwareBoardId ?? boardDbId,
+            recv_wall: new Date(recvWall),
+            kind,
+            data,
+          })
+
+          socket.send(JSON.stringify({ ack: seq, boot_id: bootId }))
+          if (!inserted) return
+
+          bridgeConnections.recordEvent(boardDbId, { at: recvWall, kind, data })
+          if (kind === 'bm.link') {
+            // shortcut: an unacked bm.link replayed from an earlier boot can briefly show its state; the next one corrects it
+            const link = BmLinkSchema.safeParse(data)
+            if (link.success) {
+              conn.bmUp = link.data.up
+              if (!link.data.up) motionState.clear(boardDbId)
+              if (ownerUserId) opts.onBoardStatus?.(ownerUserId, boardDbId, true)
+            }
+          }
+          if (id !== null) opts.samples?.event(boardDbId, kind, data, id, conn.bmVersion)
+
+          // Already acked: a failure here (e.g. the game's log write) drops this input, so
+          // name the board and event to keep the dropped dart traceable
+          try {
+            await engine.onBridgeEvent(boardDbId, kind, data, id)
+          } catch (err: unknown) {
+            log.error({ boardDbId, kind, seq, bridgeEventId: id, err }, 'Bridge event not applied to the game')
+            return
+          }
+          callHook('onBoardEvent', boardDbId, () => opts.onBoardEvent?.(boardDbId, kind, data))
+        }),
+      )
       .catch((err: unknown) => {
         failed = true
         log.error({ boardDbId: conn.boardDbId, err }, 'Bridge event processing error, closing so the bridge replays it')

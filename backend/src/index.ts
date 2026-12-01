@@ -15,6 +15,8 @@ import { discordConfig, mailConfig } from './auth/index.js'
 import { setAccountCleanup, cleanUpAccount } from './auth/cleanup.js'
 import { buildApp } from './app.js'
 import { log, warn } from './log.js'
+import { gamesFinished, gamesStarted, registerGauges } from './telemetry/metrics.js'
+import { withSpan } from './telemetry/trace.js'
 import { every } from './periodic.js'
 import { recordOnline, rollUpOnline, SAMPLE_EVERY_MS } from './db/onlineSamples.js'
 import { LobbyHub } from './lobby/hub.js'
@@ -187,12 +189,18 @@ const engine: SessionEngine = new SessionEngine(
     bigScreen.onGameEnded(ended.sessionId, ended.boardIds, saved)
     // Independent: a lobby that fails to reset must not keep the ratings from moving
     const consumers: GameEndedConsumer[] = [lobbies, matchmaking, tournaments, missions, dungeonXp, friends]
-    return Promise.allSettled(consumers.map(c => c.onGameEnded(ended))).then(results => {
-      for (const r of results)
-        if (r.status === 'rejected') warn('game-end hook failed', { sessionId: ended.sessionId, error: String(r.reason) })
-    })
+    gamesFinished.add(1, { 'game.mode': ended.gameId, outcome: ended.status })
+    return withSpan('game.finish', { 'game.mode': ended.gameId, 'game.players': ended.results.length, 'game.outcome': ended.status }, () =>
+      Promise.allSettled(consumers.map(c => c.onGameEnded(ended))).then(results => {
+        for (const r of results)
+          if (r.status === 'rejected') warn('game-end hook failed', { sessionId: ended.sessionId, error: String(r.reason) })
+      }),
+    )
   },
-  started => lobbies.onGameStarted(started),
+  started => {
+    gamesStarted.add(1, { 'game.mode': engine.getSession(started.sessionId)?.module.id ?? 'unknown' })
+    return lobbies.onGameStarted(started)
+  },
   {
     connectedUsers: id => browserConnections.connectedUsers(id),
     isBoardOnline: boardId => bridgeConnections.isOnline(boardId),
@@ -347,6 +355,16 @@ app.addHook('onClose', async () => {
   bigScreen.close()
   await friends.close()
   await closePool()
+})
+registerGauges({
+  onlineUsers: () => friends.onlineCount(),
+  activeGamesByMode: () => {
+    const byMode: Record<string, number> = {}
+    for (const s of engine.getAllSessions()) if (s.status === 'active') byMode[s.module.id] = (byMode[s.module.id] ?? 0) + 1
+    return byMode
+  },
+  bridgeConnections: () => bridgeConnections.counts().bridges,
+  matchmakingQueue: () => matchmaking.searchList().length,
 })
 await app.listen({ port: PORT, host: '0.0.0.0' })
 // Games from before achievements existed are counted once, in the background
