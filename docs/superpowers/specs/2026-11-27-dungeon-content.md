@@ -61,7 +61,7 @@ Owned per player. Rarity order: common, uncommon, rare, epic, legendary.
 | Trinity Medallion   | legendary | draft    | If all three darts of a visit are trebles, defeat any non-boss enemy outright.                       | Treble-only runs.                                                            |
 | Phoenix Feather     | legendary | draft    | Once per run, when you drop to 0 HP, revive at 50%.                                                  | Safety net for risky builds.                                                 |
 | Storm Lantern       | legendary | draft    | Your first dart each visit triggers all artifacts twice.                                             | Combo engine.                                                                |
-| Ricochet Flight     | legendary | new      | Overkill is not wasted: damage beyond a kill carries over to the next enemy.                         | Decided 2026-11-27: carry-over is off by default, this artifact turns it on. |
+| Ricochet Flight     | legendary | new      | Damage beyond a kill carries over to the next enemy.                                                 | Decided 2026-11-27: carry-over is off by default, this artifact turns it on. |
 
 ## Segment items
 

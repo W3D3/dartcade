@@ -202,7 +202,7 @@
           hideBoard={running && controls.layout === 'phone'}
         >
           {#if !resolved && kill !== null}
-            <p class="text-center text-sm text-dg-muted">{kill} to kill the front enemy · extra is wasted</p>
+            <p class="text-center text-sm text-dg-muted">{kill} to kill the front enemy</p>
           {/if}
         </VisitPanel>
       </section>
