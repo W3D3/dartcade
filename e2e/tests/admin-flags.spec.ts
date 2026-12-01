@@ -42,6 +42,8 @@ test.afterEach(async () => {
 })
 
 test('an admin turns Lights on for everyone at runtime, and a player sees it with no restart', async ({ browser }, testInfo) => {
+  // Five cold page loads from the Vite dev server (about 4000 modules each): 5 to 7 s apiece on a busy CI runner, so the default 30 s is no margin
+  test.slow()
   const playerCtx = await browser.newContext()
   const player = await playerCtx.newPage()
   const ts = Date.now()
