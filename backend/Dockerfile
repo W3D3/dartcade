@@ -38,4 +38,5 @@ ARG COMMIT=
 ARG BUILD_TIME=
 ENV NODE_ENV=production APP_VERSION=$VERSION APP_COMMIT=$COMMIT APP_BUILD_TIME=$BUILD_TIME
 EXPOSE 3000
-CMD ["node", "dist/index.js"]
+# The telemetry module goes first so it can patch http and pg before they load; it does nothing unless an OTLP endpoint is set
+CMD ["node", "--import", "./dist/telemetry/instrument.js", "dist/index.js"]
