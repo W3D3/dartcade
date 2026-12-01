@@ -1,5 +1,6 @@
 import Fastify, { errorCodes, type FastifyInstance, type FastifyRequest } from 'fastify'
 import { logOptions } from '../log.js'
+import { instrumentFastify } from '../telemetry/fastify.js'
 import { registerErrorHandler } from './errors.js'
 import { registerResponseValidation } from './responseValidation.js'
 
@@ -14,6 +15,7 @@ export function createFastify(): FastifyInstance {
     trustProxy: trustProxy(process.env.TRUST_PROXY),
   })
   registerErrorHandler(app)
+  instrumentFastify(app)
   // A POST without a body (create a lobby, close it, …) can still arrive looking like one: with a
   // content type Fastify has no parser for, or as an empty chunked body without any type, which a
   // proxy in front of a deployment most likely does. Fastify answers both with 415. This parser

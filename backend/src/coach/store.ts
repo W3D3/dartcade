@@ -4,6 +4,7 @@
 // keeps the coach target its player had (coach_legs.target): once they pick another, the row is
 // stale and its game is rebuilt the same way, so a new target regrades their legs.
 import { sql, type Insertable, type Kysely } from 'kysely'
+import { withSpan } from '../telemetry/trace.js'
 import type { CoachLegsTable, Database } from '../db/schema.js'
 import { getFinishedGame, type HistoryGame } from '../db/history.js'
 import { x01AverageSince } from '../db/ranked.js'
@@ -23,7 +24,11 @@ export const currentTarget = sql<string>`coalesce((SELECT u.preferences->>'coach
 /** Builds (or rebuilds) the game's rows and marks it built at this version (coach_games), even when
  *  the coach reviews none of it. An invalidated game is left unmarked, so restoring it builds it. A
  *  game a newer COACH_VERSION built (another server on the same database) is left alone. */
-export async function buildCoachLegs(db: Kysely<Database>, game: HistoryGame, warn: WarnFn): Promise<void> {
+export function buildCoachLegs(db: Kysely<Database>, game: HistoryGame, warn: WarnFn): Promise<void> {
+  return withSpan('coach.build_legs', { 'game.mode': game.game_id }, () => buildLegs(db, game, warn))
+}
+
+async function buildLegs(db: Kysely<Database>, game: HistoryGame, warn: WarnFn): Promise<void> {
   if (game.invalidated) return
   const rows = await reviewRows(db, game, warn)
   // Replaces the game's rows as a whole, so a leg a new version no longer reviews goes too. The lock

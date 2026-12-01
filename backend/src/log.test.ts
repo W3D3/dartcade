@@ -11,4 +11,16 @@ describe('logOptions', () => {
     expect(JSON.parse(lines[0]).details.message).toBe('boom')
     expect(JSON.parse(lines[1]).details).toEqual({ boardId: 'b' })
   })
+
+  it('redacts credentials in request logs and secret-named fields', () => {
+    const lines: string[] = []
+    const l = pino({ ...logOptions, level: 'info' }, { write: (line: string) => lines.push(line) })
+    l.info(
+      { req: { headers: { authorization: 'Bearer abc', cookie: 'sid=1', accept: 'x' } }, user: { email: 'a@b.co', token: 't' } },
+      'hit',
+    )
+    const line = JSON.parse(lines[0])
+    expect(line.req.headers).toEqual({ authorization: '[redacted]', cookie: '[redacted]', accept: 'x' })
+    expect(line.user).toEqual({ email: '[redacted]', token: '[redacted]' })
+  })
 })
