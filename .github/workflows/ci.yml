@@ -3,6 +3,10 @@ name: CI
 on:
   pull_request:
     branches: [main]
+  # Main itself is checked too, so a red main is seen at once. The jobs that need a PR's base
+  # (migrations, visual) run on pull requests only.
+  push:
+    branches: [main]
 
 jobs:
   test-backend:
@@ -77,6 +81,7 @@ jobs:
           [ -z "$(git status --porcelain)" ] || { echo "::error::Run 'npm run gen:api' at the repo root and commit the result"; exit 1; }
 
   check-migrations:
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -197,6 +202,7 @@ jobs:
     # Whether the PR touches anything the match screens draw (scripts/ui-changed.sh). test-visual is
     # skipped otherwise: an `if:`-skipped job still satisfies a required check, a workflow-level
     # `paths:` filter would leave it waiting forever.
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     outputs:
       ui: ${{ steps.diff.outputs.ui }}
