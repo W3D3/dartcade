@@ -25,6 +25,7 @@
   import { isClassId } from '$shared/dungeon/content/classes'
   import { isEnemyId } from '$shared/dungeon/content/enemies'
   import type { FxCue, FxShot } from '$lib/dungeon/fx/effects'
+  import type { FxClock } from '$lib/dungeon/fx/clock'
   import FxLayer from './FxLayer.svelte'
   import HitPops from './HitPops.svelte'
   import HpBar from './HpBar.svelte'
@@ -39,6 +40,7 @@
     before = null,
     front,
     cue = null,
+    clock,
     compact = false,
   }: {
     game: DungeonGame
@@ -50,6 +52,8 @@
     /** The enemy marked as the front one: the battle's target, or while the popup plays the one the visit hit. */
     front: string | null
     cue?: FxCue | null
+    /** The animation lab's time source for the effect layer; the game has none. */
+    clock?: FxClock
     compact?: boolean
   } = $props()
 
@@ -62,7 +66,9 @@
     if (!root || !el) return
     const a = root.getBoundingClientRect()
     const b = el.getBoundingClientRect()
-    shot = { kind: cue.kind, x: b.left - a.left + b.width / 2, y: b.top - a.top + b.height / 2, id: cue.id }
+    // the stage may be scaled (the animation lab's zoom): the effect layer's pixels are the stage's own
+    const k = a.width / (root.offsetWidth || 1)
+    shot = { kind: cue.kind, x: (b.left - a.left + b.width / 2) / k, y: (b.top - a.top + b.height / 2) / k, id: cue.id, opts: cue.opts }
   })
 
   const hpOf = (uid: string, hp: number) => popup?.hp[uid] ?? hp
@@ -222,7 +228,7 @@
       {/each}
     </ul>
   </div>
-  <FxLayer {shot} />
+  <FxLayer {shot} {clock} />
 </section>
 
 {#if compact}
