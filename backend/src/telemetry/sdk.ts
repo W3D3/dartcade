@@ -12,13 +12,7 @@ import type { IMetricReader } from '@opentelemetry/sdk-metrics'
 import type { SpanExporter } from '@opentelemetry/sdk-trace'
 import { endpointHost, withDefaults } from './config.js'
 import { failureOnce, ScrubbingLogExporter, ScrubbingSpanExporter } from './exporters.js'
-
-/** Requests that would only be noise as spans: health checks, the version stamp, the SPA's files, the API docs. */
-const QUIET = /^\/(health|api\/version|api\/docs|assets\/|favicon)|\.(js|css|map|png|jpe?g|svg|ico|woff2?|mp3|ogg|wav|webp|json)$/
-
-export function quietPath(url: string | undefined): boolean {
-  return QUIET.test((url ?? '').split('?')[0])
-}
+import { quietPath } from './scrub.js'
 
 export interface Overrides {
   traceExporter?: SpanExporter

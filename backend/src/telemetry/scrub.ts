@@ -75,3 +75,10 @@ export function spanNameFor(method: unknown, route: unknown, current: string): s
   if (typeof method !== 'string') return current
   return typeof route === 'string' ? `${method} ${route}` : method
 }
+
+/** Requests that would only be noise as spans or info log lines: health checks, the version stamp, the SPA's files, the API docs. */
+const QUIET = /^\/(health|api\/version|api\/docs|assets\/|favicon)|\.(js|css|map|png|jpe?g|svg|ico|woff2?|mp3|ogg|wav|webp|json)$/
+
+export function quietPath(url: string | undefined): boolean {
+  return QUIET.test((url ?? '').split('?')[0])
+}
