@@ -82,7 +82,7 @@
 {/snippet}
 
 <main
-  class="flex min-h-0 grow flex-col gap-3 overflow-y-auto bg-dg-bg p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-dg-text md:p-5"
+  class="flex min-h-0 grow flex-col gap-3 overflow-y-auto bg-dg-bg p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-dg-text md:p-5 lg:overflow-hidden"
   data-testid="dungeon-treasure"
 >
   <header class="md:hidden">
@@ -101,52 +101,55 @@
       <p class="text-sm text-dg-muted">Every hero picks one of three artifacts, one after another in throwing order.</p>
     </div>
   </RoomStage>
-  {#each seats as h (h.seat)}
-    {@const s = state(h.seat)}
-    {@const classId = classOf(h)}
-    {@const picked = pickedId(h.seat)}
-    <section
-      aria-label="{names[h.seat]}'s treasure"
-      class="flex flex-col gap-3 rounded-xl bg-dg-panel p-3 md:grid md:grid-cols-[150px_minmax(0,1fr)] md:items-center md:gap-4 md:px-3.5 {s ===
-        'choosing' && offers[h.seat]
-        ? 'border-2 border-dg-gold'
-        : 'border border-dg-line'}"
-    >
-      <div class="flex items-center gap-3 md:flex-col md:items-start md:gap-1.5">
-        <span
-          class="flex h-[60px] w-16 items-center justify-center overflow-hidden rounded-xl border border-dg-line bg-dg-bg max-md:h-9 max-md:w-10"
-        >
-          {#if classId}<PixelSprite id={classId} scale={3} class="max-md:scale-50" />{/if}
-        </span>
-        <span class="font-display text-base font-bold uppercase tracking-wider">{names[h.seat]}</span>
-        <span class="text-sm max-md:ml-auto {s === 'picked' ? 'text-dg-gold' : s === 'choosing' ? 'text-dg-text' : 'text-dg-muted'}">
-          {#if s === 'picked'}{picked ? `Picked ${ARTIFACTS[picked].name}` : 'Picked'}
-          {:else if s === 'waiting'}Up next<span class="max-md:hidden">: revealed on their turn</span>
-          {:else if choosesFor(h.seat, who)}<span class="md:hidden">Tap a card</span><span class="max-md:hidden">Choosing now: tap one</span
-            >
-          {:else}Choosing now{/if}
-        </span>
-      </div>
-      {#if s === 'picked'}
-        <div class="flex gap-3">
-          {#if picked}{@render card(picked, h.seat, null, true)}{/if}<span class="hidden flex-2 md:block"></span>
+  <div class="flex flex-col gap-3 lg:min-h-0 lg:overflow-y-auto">
+    {#each seats as h (h.seat)}
+      {@const s = state(h.seat)}
+      {@const classId = classOf(h)}
+      {@const picked = pickedId(h.seat)}
+      <section
+        aria-label="{names[h.seat]}'s treasure"
+        class="flex flex-col gap-3 rounded-xl bg-dg-panel p-3 md:grid md:grid-cols-[150px_minmax(0,1fr)] md:items-center md:gap-4 md:px-3.5 {s ===
+          'choosing' && offers[h.seat]
+          ? 'border-2 border-dg-gold'
+          : 'border border-dg-line'}"
+      >
+        <div class="flex items-center gap-3 md:flex-col md:items-start md:gap-1.5">
+          <span
+            class="flex h-[60px] w-16 items-center justify-center overflow-hidden rounded-xl border border-dg-line bg-dg-bg max-md:h-9 max-md:w-10"
+          >
+            {#if classId}<PixelSprite id={classId} scale={3} class="max-md:scale-50" />{/if}
+          </span>
+          <span class="font-display text-base font-bold uppercase tracking-wider">{names[h.seat]}</span>
+          <span class="text-sm max-md:ml-auto {s === 'picked' ? 'text-dg-gold' : s === 'choosing' ? 'text-dg-text' : 'text-dg-muted'}">
+            {#if s === 'picked'}{picked ? `Picked ${ARTIFACTS[picked].name}` : 'Picked'}
+            {:else if s === 'waiting'}Up next<span class="max-md:hidden">: revealed on their turn</span>
+            {:else if choosesFor(h.seat, who)}<span class="md:hidden">Tap a card</span><span class="max-md:hidden"
+                >Choosing now: tap one</span
+              >
+            {:else}Choosing now{/if}
+          </span>
         </div>
-      {:else if s === 'waiting'}
-        <div class="hidden gap-3 md:flex">
-          {#each [0, 1, 2] as i (i)}
-            <div
-              aria-label="Hidden artifact"
-              class="flex h-[150px] flex-1 items-center justify-center rounded-xl border border-dg-line bg-[repeating-linear-gradient(45deg,#1f1828_0_10px,#1a1522_10px_20px)] font-display text-5xl font-bold text-[#5a4e6c]"
-            >
-              ?
-            </div>
-          {/each}
-        </div>
-      {:else}
-        <div class="flex flex-col gap-2 md:flex-row md:gap-3">
-          {#each offers[h.seat] ?? [] as id, index (id)}{@render card(id, h.seat, index, false)}{/each}
-        </div>
-      {/if}
-    </section>
-  {/each}
+        {#if s === 'picked'}
+          <div class="flex gap-3">
+            {#if picked}{@render card(picked, h.seat, null, true)}{/if}<span class="hidden flex-2 md:block"></span>
+          </div>
+        {:else if s === 'waiting'}
+          <div class="hidden gap-3 md:flex">
+            {#each [0, 1, 2] as i (i)}
+              <div
+                aria-label="Hidden artifact"
+                class="flex h-[150px] flex-1 items-center justify-center rounded-xl border border-dg-line bg-[repeating-linear-gradient(45deg,#1f1828_0_10px,#1a1522_10px_20px)] font-display text-5xl font-bold text-[#5a4e6c]"
+              >
+                ?
+              </div>
+            {/each}
+          </div>
+        {:else}
+          <div class="flex flex-col gap-2 md:flex-row md:gap-3">
+            {#each offers[h.seat] ?? [] as id, index (id)}{@render card(id, h.seat, index, false)}{/each}
+          </div>
+        {/if}
+      </section>
+    {/each}
+  </div>
 </main>

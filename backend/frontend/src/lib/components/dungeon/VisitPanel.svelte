@@ -1,9 +1,12 @@
 <script lang="ts">
-  // The visit being thrown in a room that takes darts (a fight, a rest): the board or the keypad, the
+  // The visit being thrown in a room that takes darts (a fight, a rest): the board (never the keypad:
+  // Dungeons & Darts takes no darts by number, `numberEntry` in lib/gameModes.ts), the
   // three dart slots (tap one to correct it; the board highlights it), then Undo and Next, or whose
   // turn it is when the viewer isn't up. `damage` replaces each slot's score once the visit resolved.
-  // The board is as tall as the column is wide: these screens scroll, so the column has no height of its own.
+  // On phones the board is as tall as the column is wide (those screens scroll, so the column has no
+  // height of its own); from lg up it takes the height the column has left, as the other modes' boards.
   // `hideBoard`: the phone's battle hides it while the damage popup plays.
+  // A room that takes darts (a fight, a rest, the map's vote) always has the slots, Undo and Next.
   import type { Snippet } from 'svelte'
   import type { DungeonGame } from '$lib/api/game-ws'
   import ControlBar from '$lib/components/ControlBar.svelte'
@@ -19,7 +22,6 @@
     overlay,
     children,
     hideBoard = false,
-    keypad = false,
     canThrow,
     locked,
     canUndo,
@@ -32,7 +34,7 @@
     onDartMove,
     viewOnly = false,
     turn = null,
-  }: MatchControls & {
+  }: Omit<MatchControls, 'layout'> & {
     darts: DungeonGame['currentVisitDarts']
     damage?: readonly number[] | null
     /** Drawn on the board (Dungeon: the lit segments, the segment items). */
@@ -45,7 +47,6 @@
 </script>
 
 <BoardOrKeypad
-  {keypad}
   {darts}
   {canThrow}
   {locked}
@@ -59,16 +60,16 @@
   {onDartMove}
   bind:openDart
   board={{ overlay }}
-  class="aspect-square {hideBoard ? 'hidden!' : ''}"
+  class="max-lg:aspect-square lg:min-h-0 {hideBoard ? 'hidden!' : ''}"
 />
 <div class="relative">
-  <DartSlots slots={dungeonSlots({ darts, damage })} onCorrect={viewOnly ? undefined : onCorrect} bind:openDart showPopover={!keypad} />
+  <DartSlots slots={dungeonSlots({ darts, damage })} onCorrect={viewOnly ? undefined : onCorrect} bind:openDart />
 </div>
 {@render children?.()}
 {#if !viewOnly}
   {#if turn}
     <TurnStatusBar status={turn} />
-  {:else if !keypad}
+  {:else}
     <ControlBar {canUndo} label={next.label} prominent={next.prominent} enabled={next.enabled} {onUndo} {onNext} />
   {/if}
 {/if}

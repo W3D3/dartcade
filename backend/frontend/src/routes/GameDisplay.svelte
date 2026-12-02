@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { takesNumberEntry } from '$lib/gameModes'
   import { hrefs } from '$lib/routes'
   import { deviceStore } from '$lib/storage'
   import { onMount, onDestroy, untrack } from 'svelte'
@@ -314,8 +315,9 @@
   const turn = $derived(turnStatus(remote))
   // The keypad: picked with Enter on your turn (also while your board is offline: the drawn board
   // takes manual darts too). Someone else's turn always shows the board, live.
-  // A ranked game can turn hand entry off (the server refuses it then): no keypad, no toggle
-  const manualEntry = $derived(snapshot?.ranked?.manualEntry ?? true)
+  // A ranked game can turn hand entry off (the server refuses it then), a mode can take board darts only
+  // (Dungeons & Darts): no keypad, no toggle, whatever this device picked last
+  const manualEntry = $derived((snapshot?.ranked?.manualEntry ?? true) && takesNumberEntry(gameId))
   const keypad = $derived(picksView(remote) && viewMode === 'entry' && manualEntry)
   const darts = $derived(game?.currentVisitDarts ?? [])
   // Camera view: the still of the chosen camera of the board the player up throws on (or null)
@@ -599,21 +601,26 @@
           secondary={unlocksButton ? null : winSecondaryButton}
         />
       {:else if dungeon && dungeonSummary}
-        <main class="min-h-0 grow overflow-y-auto bg-dg-bg p-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:p-5">
-          <RunSummary summary={dungeonSummary} names={snapshot.players.map(p => p.name)} darts={dungeon.totalDarts} timeMs={dungeonTime}>
-            {#snippet actions()}
-              {#if winSecondaryButton}
-                <button type="button" class="rounded-xl border border-dg-line px-4 py-2 text-dg-text" onclick={winSecondaryButton.onclick}
-                  >{winSecondaryButton.label}</button
+        <!-- From lg up the summary scrolls inside the screen, which never scrolls itself -->
+        <main
+          class="flex min-h-0 grow flex-col overflow-y-auto bg-dg-bg p-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:p-5 lg:overflow-hidden"
+        >
+          <div class="lg:min-h-0 lg:overflow-y-auto">
+            <RunSummary summary={dungeonSummary} names={snapshot.players.map(p => p.name)} darts={dungeon.totalDarts} timeMs={dungeonTime}>
+              {#snippet actions()}
+                {#if winSecondaryButton}
+                  <button type="button" class="rounded-xl border border-dg-line px-4 py-2 text-dg-text" onclick={winSecondaryButton.onclick}
+                    >{winSecondaryButton.label}</button
+                  >
+                {/if}
+                <button
+                  type="button"
+                  class="rounded-xl bg-dg-gold px-5 py-2 font-display text-lg font-bold uppercase text-dg-bg"
+                  onclick={(unlocksButton ?? winPrimaryButton).onclick}>{(unlocksButton ?? winPrimaryButton).label}</button
                 >
-              {/if}
-              <button
-                type="button"
-                class="rounded-xl bg-dg-gold px-5 py-2 font-display text-lg font-bold uppercase text-dg-bg"
-                onclick={(unlocksButton ?? winPrimaryButton).onclick}>{(unlocksButton ?? winPrimaryButton).label}</button
-              >
-            {/snippet}
-          </RunSummary>
+              {/snippet}
+            </RunSummary>
+          </div>
         </main>
       {:else if mission && missionFinished}
         {@const seat = snapshot.mySeats[0] ?? Math.max(0, mission.winner ?? 0)}

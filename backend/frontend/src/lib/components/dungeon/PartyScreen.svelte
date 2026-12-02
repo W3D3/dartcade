@@ -53,10 +53,10 @@
 </script>
 
 <main
-  class="flex min-h-0 grow flex-col gap-4 overflow-y-auto bg-dg-bg p-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-dg-text md:p-5 lg:flex-row"
+  class="flex min-h-0 grow flex-col gap-4 overflow-y-auto bg-dg-bg p-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-dg-text md:p-5 lg:flex-row lg:overflow-hidden"
   data-testid="dungeon-party"
 >
-  <section class="flex min-w-0 flex-1 flex-col gap-3">
+  <section class="flex min-w-0 flex-1 flex-col gap-3 lg:min-h-0 lg:overflow-y-auto">
     <header>
       <h2 class="font-display text-2xl font-bold uppercase tracking-wider text-dg-gold md:text-3xl">Choose your hero</h2>
       <p class="text-sm text-dg-muted">
@@ -138,7 +138,7 @@
     </ul>
   </section>
 
-  <aside class="flex shrink-0 flex-col gap-4 lg:w-80">
+  <aside class="flex shrink-0 flex-col gap-4 lg:min-h-0 lg:w-80 lg:overflow-y-auto">
     <section class="rounded-xl border border-dg-line bg-dg-panel p-3">
       <h3 class="mb-2 font-display text-lg font-bold uppercase text-dg-muted">Party · {game.heroes.length}</h3>
       <ul class="grid grid-cols-2 gap-2 p-0 lg:grid-cols-1">

@@ -10,7 +10,12 @@
 </script>
 
 {#if game?.summary}
-  <main class="min-h-0 grow overflow-y-auto bg-dg-bg p-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:p-5">
-    <RunSummary summary={game.summary} names={snapshot.players.map(p => p.name)} darts={game.totalDarts} />
+  <!-- From lg up the summary scrolls inside the screen, which never scrolls itself -->
+  <main
+    class="flex min-h-0 grow flex-col overflow-y-auto bg-dg-bg p-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:p-5 lg:overflow-hidden"
+  >
+    <div class="lg:min-h-0 lg:overflow-y-auto">
+      <RunSummary summary={game.summary} names={snapshot.players.map(p => p.name)} darts={game.totalDarts} />
+    </div>
   </main>
 {/if}

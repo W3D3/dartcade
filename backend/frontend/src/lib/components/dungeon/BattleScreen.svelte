@@ -96,9 +96,13 @@
   {#if intro && front}
     <BossIntro {game} boss={front} {names} onfight={controls.viewOnly ? null : () => (fought = game.cleared)} />
   {:else}
-    <div class="flex min-w-0 flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,860fr)_minmax(0,520fr)] lg:items-start lg:gap-5">
+    <!-- From lg up the screen is the viewport's height: the board takes what its column has left and the
+         stage's column scrolls inside itself, so nothing scrolls the screen on a wide monitor -->
+    <div
+      class="flex min-w-0 flex-col gap-3 lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,860fr)_minmax(0,520fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-5"
+    >
       <!-- phones: the artifacts and the log go under the board (contents lets them reorder) -->
-      <div class="flex min-w-0 flex-col gap-3 max-lg:contents">
+      <div class="flex min-w-0 flex-col gap-3 max-lg:contents lg:min-h-0 lg:overflow-y-auto">
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
           {#if boss}<span class="rounded-md bg-dg-hp px-2 font-display text-sm font-bold text-dg-text uppercase">Boss</span>{/if}
           <span class="text-dg-muted">Floor {game.floor} of {game.floors}</span>
@@ -119,7 +123,7 @@
           {popup}
           front={stageFront}
           cue={player.cue}
-          before={trace ? Object.fromEntries(trace.enemies.map(e => [e.uid, e.hpBefore])) : null}
+          before={running && trace ? Object.fromEntries(trace.enemies.map(e => [e.uid, e.hpBefore])) : null}
           {compact}
         />
 
@@ -183,7 +187,7 @@
         {/if}
       </div>
 
-      <section class="flex min-w-0 flex-col gap-2.5" aria-label="Visit">
+      <section class="flex min-w-0 flex-col gap-2.5 lg:min-h-0" aria-label="Visit">
         <div class="flex flex-wrap items-baseline justify-between gap-x-2.5">
           <span class="font-display text-xl font-bold tracking-wide text-dg-gold uppercase">
             {front ? `Target · ${enemyName(front.kind)}` : 'No target left'}

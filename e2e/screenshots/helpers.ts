@@ -194,6 +194,27 @@ export async function dart(page: Page, label: string): Promise<void> {
   await page.getByRole('button', { name: label === 'MISS' ? 'Miss' : label, exact: true }).click()
 }
 
+// The board's geometry (backend/src/shared/board.ts): ring radii in board units, numbers clockwise from the 20
+const RING = { bull50: 0.037, bull25: 0.094, si: 0.582, tr: 0.629, so: 0.953, db: 1.0 }
+const SEGS = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5]
+
+/** Throws a dart by tapping the middle of its bed on the drawn board: S20, D5, T19, 25, Bull, MISS (just off the board). */
+export async function boardDart(page: Page, label: string): Promise<void> {
+  const board = page.getByRole('application', { name: 'Dartboard' })
+  await board.scrollIntoViewIfNeeded()
+  const box = await board.boundingBox()
+  if (!box) throw new Error('no board to throw on')
+  const m = /^([SDT])(\d+)$/.exec(label)
+  const r = m
+    ? { S: (RING.bull25 + RING.si) / 2, T: (RING.si + RING.tr) / 2, D: (RING.so + RING.db) / 2 }[m[1] as 'S' | 'D' | 'T']
+    : { Bull: 0, '25': (RING.bull50 + RING.bull25) / 2, MISS: 1.08 }[label]
+  if (r === undefined) throw new Error(`no dart ${label}`)
+  const angle = Math.PI / 2 - SEGS.indexOf(m ? Number(m[2]) : 20) * (Math.PI / 10)
+  // The board's viewBox is 2.3 board units wide
+  const unit = box.width / 2.3
+  await page.mouse.click(box.x + box.width / 2 + r * Math.cos(angle) * unit, box.y + box.height / 2 - r * Math.sin(angle) * unit)
+}
+
 /** Shows the manual keypad ("Enter") or the board ("Board") in the match header. */
 export async function entryMode(page: Page, mode: 'Board' | 'Enter'): Promise<void> {
   const tab = page

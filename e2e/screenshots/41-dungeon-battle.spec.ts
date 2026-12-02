@@ -1,8 +1,8 @@
 import { test, expect, type Locator, type Page } from '@playwright/test'
-import { VIEW, addGuest, dart, docPath, entryMode, hostLobby, leaveLobby, endActiveGames, open, shot, startLobbyGame } from './helpers.js'
+import { VIEW, addGuest, boardDart, docPath, hostLobby, leaveLobby, endActiveGames, open, shot, startLobbyGame } from './helpers.js'
 
 // Dungeon's in-run screens (behind gamemode.dungeon.enabled, on for admins): a two-hero run played
-// through from the keypad (battle, the resolved visit, the enemy turn, treasure, rest, event, the boss,
+// through on the board (battle, the resolved visit, the enemy turn, treasure, rest, event, the boss,
 // victory with its XP, the summary, the boss's entrance and the damage popup), one lost run, the correction popover on the battle screen, and no sideways scrolling.
 const easy = { gameId: 'dungeon', config: { difficulty: 'easy', floors: 5 } }
 const expert = { gameId: 'dungeon', config: { difficulty: 'expert', floors: 5 } }
@@ -32,7 +32,7 @@ const next = (page: Page) =>
     .click()
 
 async function startRun(page: Page, name: string, cfg: typeof easy): Promise<void> {
-  // A dropped game socket locks the keypad: say when and why, so a stalled run explains itself
+  // A dropped game socket locks the board: say when and why, so a stalled run explains itself
   page.on('console', m => m.type() === 'error' && console.log(`[${name}] console: ${m.text()}`))
   page.on('websocket', ws => ws.on('close', () => console.log(`[${name}] socket closed: ${ws.url()}`)))
   const lobby = await hostLobby(page, "Admin's dungeon", cfg)
@@ -48,9 +48,8 @@ async function startRun(page: Page, name: string, cfg: typeof easy): Promise<voi
     .getByRole('button', { name: /^Pick for/ })
     .click()
   await page.getByRole('button', { name: 'Start run' }).click()
-  const keypad = page.getByRole('button', { name: 'Enter darts by number' })
-  if (name === 'phone' && (await keypad.isVisible())) await keypad.click()
-  else await entryMode(page, 'Enter')
+  // Dungeons & Darts takes darts on the board only: no Board/Enter toggle
+  await expect(page.getByRole('button', { name: 'Enter darts by number' })).toHaveCount(0)
 }
 
 // Each hero votes for the side whose room this run hasn't seen yet (a fight otherwise)
@@ -73,7 +72,8 @@ async function vote(page: Page, seen: Set<string>): Promise<void> {
 
 // A choice screen's button, if it is still there (the next screen may already be on its way)
 async function tap(page: Page, button: Locator): Promise<void> {
-  if (await button.isVisible()) await button.click()
+  // Short: the screen may move on between the check and the click
+  if (await button.isVisible()) await button.click({ timeout: 2000 }).catch(() => undefined)
   else await page.waitForTimeout(200)
 }
 const press = (page: Page, name: string) => tap(page, page.getByRole('button', { name, exact: true }).first())
@@ -111,7 +111,7 @@ async function play(
     } else if (s === 'dungeon-battle') {
       const boss = await page.getByText('Boss', { exact: true }).isVisible()
       await once(boss ? 'boss' : 'battle', boss ? 'boss' : 'battle')
-      for (const label of aim) await dart(page, label)
+      for (const label of aim) await boardDart(page, label)
       await probe?.('battle')
       // The resolved visit plays as the damage popup; the board view keeps each dart's segment lit
       // (a visit that kills the boss ends the run at once: no popup)
@@ -126,7 +126,6 @@ async function play(
         await expect(stage.locator('canvas[data-shot]')).toBeAttached()
         await page.waitForTimeout(150)
         await stage.screenshot({ path: docPath(`dungeon-polish/app-battle-hit-effect-${name}.png`) })
-        if (name === 'desktop') await entryMode(page, 'Board')
         await popup.scrollIntoViewIfNeeded()
         await page.waitForTimeout(1500)
         await once('popup', 'battle-popup-playing')
@@ -135,7 +134,6 @@ async function play(
         await expect(page.getByTestId('final-damage')).toHaveAttribute('data-fire', /[0-3]/)
         if (name === 'desktop') await expect(page.getByTestId('lit-segment').first()).toBeVisible()
         await shot(page, `dungeon-polish/app-battle-popup-${name}.png`)
-        if (name === 'desktop') await entryMode(page, 'Enter')
       }
       if ((await screen(page)) === 'dungeon-battle') await next(page)
       if ((await screen(page)) === 'dungeon-battle' && (await page.getByTestId('enemy-turn').isVisible()))
@@ -148,10 +146,10 @@ async function play(
       await once('rest', 'rest')
       const resting = page.getByText(/ throws · Heal/)
       const who = ((await resting.textContent()) ?? '').split(' throws')[0]
-      for (const label of ['S5', 'S5', 'S5']) await dart(page, label)
+      for (const label of ['S5', 'S5', 'S5']) await boardDart(page, label)
       await probe?.('rest')
       await next(page)
-      // Wait for the next hero (or the map): a stale rest screen would take a dart the map has no keypad for
+      // Wait for the next hero (or the map): a stale rest screen would take a dart the map has no board for
       await expect(page.getByText(`${who} throws · Heal`)).toBeHidden()
     } else if (s === 'dungeon-event') {
       await once('event', 'event')
@@ -239,9 +237,8 @@ test('correcting a dart and fitting every width', async ({ browser }) => {
   await leaveLobby(page)
   await startRun(page, 'desktop', easy)
   await play(page, null, [], s => s === 'dungeon-battle')
-  await dart(page, 'S20')
-  await dart(page, 'S1')
-  await entryMode(page, 'Board')
+  await boardDart(page, 'S20')
+  await boardDart(page, 'S1')
   await page.getByRole('button', { name: /^Dart 1: S20/ }).click()
   const popover = page.getByRole('dialog', { name: 'Correct dart 1' })
   await expect(popover).toBeVisible()
@@ -299,7 +296,7 @@ const PHONES = [
 ] as const
 
 for (const [label, size] of PHONES) {
-  test(`Undo, Next and the keypad stay in reach after three darts and in a rest room (${label})`, async ({ browser }) => {
+  test(`Undo, Next and the board stay in reach after three darts and in a rest room (${label})`, async ({ browser }) => {
     test.setTimeout(600_000)
     const { ctx, page } = await open(browser, 'admin', VIEW.desktop)
     // the header's End button is only labelled End at desktop width: clean up there, then play at the phone's size
@@ -318,7 +315,6 @@ for (const [label, size] of PHONES) {
       }
       await expectReachable(page, /^Undo/, state)
       await expectReachable(page, /^(Next|Finish)/, state)
-      await expectReachable(page, /^Miss$/, state)
     }
     await reset()
     await startRun(page, 'phone', easy)
@@ -345,6 +341,164 @@ for (const [label, size] of PHONES) {
     }
     expect(seen.has('rest')).toBe(true)
     await reset()
+    await ctx.close()
+  })
+}
+
+// Desktops, wide monitors and TVs: every screen fits the viewport. Nothing scrolls the page or the
+// screen itself (a panel may scroll inside), the board is a square inside the viewport, and Next is
+// on screen. The owner's wide monitor grew the board by its width past the screen's height.
+const WIDE = [
+  ['1920x1080', { width: 1920, height: 1080 }],
+  ['2560x1080', { width: 2560, height: 1080 }],
+  ['2560x1440', { width: 2560, height: 1440 }],
+  ['3440x1440', { width: 3440, height: 1440 }],
+  ['3840x2160', { width: 3840, height: 2160 }],
+  ['1366x768', { width: 1366, height: 768 }],
+  ['1280x600', { width: 1280, height: 600 }],
+] as const
+
+async function expectFits(page: Page, where: string): Promise<void> {
+  await page.waitForTimeout(300)
+  const r = await page.evaluate(() => {
+    const doc = document.scrollingElement ?? document.documentElement
+    const root = document.querySelector('[data-testid^="dungeon-"]')
+    const main = root?.closest('main') ?? null
+    const board = document.querySelector('svg[aria-label="Dartboard"]')?.getBoundingClientRect() ?? null
+    const next = [...document.querySelectorAll('button')].find(b => /^(Next|Finish)/.test(b.textContent.trim()))
+    const nb = next?.getBoundingClientRect() ?? null
+    const stage = document.querySelector('[data-testid="battle-stage"]')
+    return {
+      page: doc.scrollHeight - doc.clientHeight,
+      screen: main ? main.scrollHeight - main.clientHeight : 0,
+      board: board && { top: board.top, bottom: board.bottom, w: board.width, h: board.height },
+      next: nb && { top: nb.top, bottom: nb.bottom },
+      stage: stage ? stage.scrollHeight - stage.clientHeight : 0,
+      height: innerHeight,
+    }
+  })
+  expect.soft(r.page, `${where}: the page does not scroll`).toBeLessThanOrEqual(0)
+  expect.soft(r.screen, `${where}: the screen does not scroll (only a panel inside it may)`).toBeLessThanOrEqual(1)
+  if (r.board) {
+    expect.soft(r.board.top, `${where}: the board starts on screen`).toBeGreaterThanOrEqual(0)
+    expect.soft(r.board.bottom, `${where}: the board ends on screen`).toBeLessThanOrEqual(r.height)
+    expect.soft(Math.abs(r.board.w - r.board.h), `${where}: the board is square`).toBeLessThanOrEqual(2)
+  }
+  if (r.next) expect.soft(r.next.bottom, `${where}: Next is on screen`).toBeLessThanOrEqual(r.height)
+  expect.soft(r.stage, `${where}: the battle stage is not squeezed (its column scrolls instead)`).toBeLessThanOrEqual(1)
+}
+
+// This device picked the keypad in another game: Dungeons & Darts still shows the board
+const keypadPicked = (page: Page) =>
+  page.addInitScript(() => localStorage.setItem('dartcade_game_settings', JSON.stringify({ inputView: 'entry' })))
+
+const boardShown = async (page: Page, where: string) => {
+  const board = page.getByRole('application', { name: 'Dartboard' })
+  await expect(board, `${where}: the board is shown`).toBeVisible()
+  const box = (await board.boundingBox())!
+  expect(box.width, `${where}: the board has a size (${Math.round(box.width)}px)`).toBeGreaterThan(100)
+  expect(Math.abs(box.width - box.height), `${where}: the board is square`).toBeLessThanOrEqual(2)
+  await expect(page.getByRole('button', { name: /Enter darts (by number|on the board)/ }), `${where}: no Board/Enter toggle`).toHaveCount(0)
+}
+
+// The owner's map lost its board: the device had picked the keypad in another game
+for (const [label, size] of [
+  ['1280x600', { width: 1280, height: 600 }],
+  ['1280x720', { width: 1280, height: 720 }],
+  ['1920x1080', { width: 1920, height: 1080 }],
+  ['2560x1080', { width: 2560, height: 1080 }],
+  ['820x1180', { width: 820, height: 1180 }],
+  ['844x390', { width: 844, height: 390 }],
+  ['390x844', { width: 390, height: 844 }],
+] as const) {
+  test(`the board is the only input, on the battle and the map (${label})`, async ({ browser }) => {
+    test.setTimeout(300_000)
+    const { ctx, page } = await open(browser, 'admin', { ...size, scale: 1 })
+    const reset = async () => {
+      await page.setViewportSize({ width: 1280, height: 800 })
+      await endActiveGames(page)
+      await leaveLobby(page)
+      await page.setViewportSize(size)
+    }
+    await reset()
+    await keypadPicked(page)
+    await startRun(page, 'any', easy)
+    await expect(page.getByTestId('dungeon-battle')).toBeVisible()
+    await boardShown(page, 'battle')
+    // A floor with one way up enters its room without the map: resolve rooms until the map shows
+    const map = page.getByTestId('dungeon-map')
+    for (let i = 0; i < 5 && !(await map.isVisible()); i++) {
+      await press(page, 'DEV: resolve this room')
+      await map.waitFor({ timeout: 3000 }).catch(() => undefined)
+    }
+    await expect(map).toBeVisible()
+    // Phones vote with the Left and Right cards instead (Dungeon-Pixel-Map-Phone has no board)
+    if (size.width >= 768) {
+      await boardShown(page, 'map')
+      // A dart put on the board by hand shows in its slot; Undo takes it back, Next hands the vote over
+      const slot = page.getByRole('button', { name: /^Dart 1: S19/ })
+      await boardDart(page, 'S19')
+      await expect(slot).toBeVisible()
+      await page.getByRole('button', { name: /^Undo/ }).click()
+      await expect(slot).toHaveCount(0)
+      await boardDart(page, 'S19')
+      const nextButton = page.getByRole('button', { name: /^Next/ })
+      await nextButton.scrollIntoViewIfNeeded()
+      await expect(nextButton).toBeInViewport()
+      await expect(nextButton).toBeEnabled()
+      await nextButton.click()
+      await expect(page.getByText('Lena throws')).toBeVisible()
+    } else await expect(page.locator('[data-side="left"]').filter({ visible: true })).toBeVisible()
+    await reset()
+    await ctx.close()
+  })
+}
+
+for (const [label, size] of WIDE) {
+  test(`every screen fits a ${label} screen`, async ({ browser }) => {
+    test.setTimeout(900_000)
+    const { ctx, page } = await open(browser, 'admin', { ...size, scale: 1 })
+    await endActiveGames(page)
+    await leaveLobby(page)
+    await keypadPicked(page)
+    const lobby = await hostLobby(page, "Admin's dungeon", { gameId: 'dungeon', config: { difficulty: 'easy', floors: 9 } })
+    await addGuest(page, lobby, 'Lena')
+    await startLobbyGame(page, lobby)
+    await expect(page.getByTestId('dungeon-party')).toBeVisible()
+    await expectFits(page, 'party')
+    const seen = new Set<string>(['dungeon-party'])
+    for (const cls of ['brawler', 'archer'])
+      await page
+        .locator(`[data-class="${cls}"]`)
+        .getByRole('button', { name: /^Pick for/ })
+        .click()
+    await page.getByRole('button', { name: 'Start run' }).click()
+    for (let step = 0; step < 300; step++) {
+      const s = await screen(page)
+      const boss = await page.getByTestId('dungeon-boss').isVisible()
+      const key = boss ? 'boss-intro' : s
+      if (!seen.has(key)) {
+        seen.add(key)
+        if (process.env.WIDE_SHOTS && ['1920x1080', '2560x1080'].includes(label))
+          await shot(page, `dungeon-wide/${process.env.WIDE_SHOTS}-${key.replace('dungeon-', '')}-${label}.png`)
+        await expectFits(page, key)
+      }
+      if (s === 'dungeon-summary') break
+      if (boss) await page.getByRole('button', { name: 'Fight', exact: true }).click()
+      else if (s === 'dungeon-map') await vote(page, seen)
+      else if (s === 'dungeon-battle' && !seen.has('battle-thrown')) {
+        // A full visit, so the slots and the visit's result are on screen too
+        seen.add('battle-thrown')
+        for (const label of ['T19', 'T19', 'T19']) await boardDart(page, label)
+        if (process.env.WIDE_SHOTS && label === '1920x1080') await shot(page, `dungeon-wide/${process.env.WIDE_SHOTS}-killed-${label}.png`)
+        await expectFits(page, 'battle after three darts')
+      } else if (['dungeon-battle', 'dungeon-treasure', 'dungeon-rest', 'dungeon-event'].includes(s))
+        await press(page, 'DEV: resolve this room')
+      else await next(page)
+    }
+    expect([...seen]).toEqual(expect.arrayContaining(['dungeon-party', 'dungeon-map', 'dungeon-battle', 'boss-intro', 'dungeon-summary']))
+    await endActiveGames(page)
+    await leaveLobby(page)
     await ctx.close()
   })
 }

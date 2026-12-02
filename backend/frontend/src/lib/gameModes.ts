@@ -36,6 +36,7 @@ export const GAME_CATEGORIES: { id: GameCategory; name: string; sub: string }[] 
  * `img`: the Play page card's illustration; `small`: a strip row there, not a card.
  * `ink`: the box the art covers in its illustration, as fractions [left, top, right, bottom], so the
  * settings header can size and centre it. e2e/visual/game-icons.spec.ts fails when it is wrong.
+ * `numberEntry: false`: darts go on the board only, never the keypad (no Board/Enter toggle).
  */
 export type GameMode = {
   id: string
@@ -48,6 +49,7 @@ export type GameMode = {
   available: boolean
   small?: boolean
   flag?: FlagKey
+  numberEntry?: false
 }
 
 // Width over height of a strip's illustration, a card's illustration and the header's art tile
@@ -127,6 +129,7 @@ export const GAME_MODES: GameMode[] = [
     img: dungeonImg,
     available: true,
     flag: 'gamemode.dungeon.enabled',
+    numberEntry: false,
   },
   {
     id: 'p121',
@@ -218,6 +221,9 @@ export const GAME_MODES: GameMode[] = [
 export function visibleModes(modes: readonly GameMode[], isOn: (flag: FlagKey) => boolean): GameMode[] {
   return modes.filter(m => m.flag === undefined || isOn(m.flag))
 }
+
+/** Whether darts may be entered by number (the keypad) in this mode. */
+export const takesNumberEntry = (id: string): boolean => GAME_MODES.find(m => m.id === id)?.numberEntry !== false
 
 const flagKeys = GAME_MODES.flatMap(m => (m.flag ? [m.flag] : []))
 
