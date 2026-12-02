@@ -1,6 +1,6 @@
 // What the battle and room screens show, worked out from the snapshot: the trace and the enemy turn
 // as readable lines, the board spots the open visit's darts lit, and who may choose for a seat.
-// The animated damage popup will replay the same trace; until then these lines explain it.
+// The darts pop as they land (lib/dungeon/pop.ts); these lines explain the same trace in words.
 import type { DungeonEnemy, DungeonGame, DungeonTrace, DungeonTraceStep } from '$lib/api/game-ws'
 import { HALF, R, SEGS, sectorPath, segAngle } from '$shared/board'
 import { ARTIFACTS, isArtifactId } from '$shared/dungeon/content/artifacts'

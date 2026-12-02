@@ -36,11 +36,11 @@ A hook returns effects and never changes state. Each dart resolves as soon as it
 (`resolve.ts`) applies its hooks and writes one trace step for each, which is what the screen pops for
 that dart. A hook never sees a later dart of the visit. Pick the hook by when the artifact fires:
 
-| Hook         | Fires                                                                                                  | Sees                                                                                                                    |
-| ------------ | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| `onDart`     | as each dart lands, before its damage                                                                  | the dart, the visit's darts so far (this one last), the previous dart, `dealt` (the earlier darts' damage), the thrower |
-| `afterDart`  | as each dart lands, after its damage is dealt                                                          | the same, plus `damage`                                                                                                 |
-| `afterVisit` | once, when the visit is over: its last dart, the last enemy down, or the takeout (`resolveAfterVisit`) | the visit and the thrower                                                                                               |
+| Hook         | Fires                                                                                                  | Sees                                                                                                                                                                       |
+| ------------ | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `onDart`     | as each dart lands, before its damage                                                                  | the dart, the visit's darts so far (this one last), the previous dart, `dealt` (the earlier darts' damage), `target` (the enemy it hits: kind, chilled, burn), the thrower |
+| `afterDart`  | as each dart lands, after its damage is dealt                                                          | the same, plus `damage`                                                                                                                                                    |
+| `afterVisit` | once, when the visit is over: its last dart, the last enemy down, or the takeout (`resolveAfterVisit`) | the visit and the thrower                                                                                                                                                  |
 
 Prefer `onDart`/`afterDart` when the condition is known at a dart: a "three darts" artifact fires on the
 third (Piercing Sword doubles the third dart and repeats the first two's damage in its `afterDart`). Use
@@ -117,7 +117,7 @@ stores a game; presets live in the browser's local storage or as exported JSON f
 ## Try it in the animation lab
 
 The playground's second tab, `#/admin/dungeon?tab=animations`, plays every animation without a game. It mounts the
-game's own `BattleStage`, `FxLayer`, `DamagePopup`, `BossIntro` and room screens on a sample party, so what plays is what
+game's own `BattleStage`, `FxLayer`, `DartPop`, `VisitRows`, `BossIntro` and room screens on a sample party, so what plays is what
 the game plays. The list is `ANIMATIONS` in `lib/dungeon/animations.ts`, and **a new animation is one entry there**
 (`id`, `label`, `category`, `description`, typed `params` with defaults, and `play(ctx, params)` returning
 `{ stop, done }`), which then shows up in the lab with a parameters panel built from its schema.
@@ -126,13 +126,12 @@ the game plays. The list is `ANIMATIONS` in `lib/dungeon/animations.ts`, and **a
   every key, and a test fails when one is missing.
 - An enemy attack (a `pattern` entry in `content/enemies.ts`) needs a line in `ATTACKS`; the registry test names the
   attacks that lack one.
-- Anything else (a screen, a CSS motion) is one `Animation` that calls `ctx.scene` (`fx`, `hits`, `status`, `playVisit`,
-  `fire`, `screen`) and schedules with `timeline(ctx.clock, ...)`. Time it on `ctx.clock`, never `setTimeout`, so the
-  transport's speed (0.1× to 2×), Pause and Step (one 1/60 s frame) work on it. Pixel effects read the clock through
+- Anything else (a screen, a CSS motion) is one `Animation` that calls `ctx.scene` (`fx`, `status`, `playVisit`, `screen`)
+  and schedules with `timeline(ctx.clock, ...)`. Time it on `ctx.clock`, never `setTimeout`, so the transport's speed (0.1× to 2×), Pause and Step (one 1/60 s frame) work on it. Pixel effects read the clock through
   `FxLayer`'s `clock` prop, which only the lab passes; the game keeps its own frame loop.
 - The lab also has a sequence builder (drag to reorder), the playground's scenarios (the engine runs the preset and the lab
   plays the visit and the enemy turn it produced), integer zoom, three backgrounds, a seed per effect and a Reduced motion
-  switch. Reduced motion forces the script paths (`reducedMotion()`: effects, the popup jump); motion written in CSS
+  switch. Reduced motion forces the script paths (`reducedMotion()`: effects, the darts jump to their result); motion written in CSS
   `@media` follows the system setting. Its address (`&s=…`) holds the whole state, and Copy as JSON gives the same text.
 
 ## Change a game property

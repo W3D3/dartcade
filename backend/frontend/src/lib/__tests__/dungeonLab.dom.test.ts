@@ -16,7 +16,7 @@ describe('the animation lab', () => {
   }
   const button = (name: string) =>
     [...target.querySelectorAll('button')].find(b => b.textContent.trim().startsWith(name) || b.getAttribute('aria-label') === name)!
-  // 60 frames a second on the lab's clock, and the DOM's own timers (the damage numbers' removal)
+  // 60 frames a second on the lab's clock, and the DOM's own timers
   const advance = (ms: number) => {
     for (let t = 0; t < ms; t += 16) {
       if (ctl.t.status === 'playing') ctl.pump(0.016)
@@ -24,7 +24,7 @@ describe('the animation lab', () => {
       flushSync()
     }
   }
-  const pops = () => target.querySelectorAll('[data-testid="hit-pops"] .hit-pop').length
+  const pops = () => target.querySelectorAll('[data-testid="dart-pop"]').length
 
   beforeEach(() => {
     vi.useFakeTimers()
@@ -44,19 +44,19 @@ describe('the animation lab', () => {
   it('lists the animations, filters them and says which is picked', () => {
     expect(target.querySelectorAll('[data-testid="lab-entry"]').length).toBeGreaterThan(10)
     const search = target.querySelector<HTMLInputElement>('input[type="search"]')!
-    search.value = 'fire level'
+    search.value = 'own sprite'
     search.dispatchEvent(new Event('input', { bubbles: true }))
     flushSync()
     expect([...target.querySelectorAll('[data-testid="lab-entry"]')].map(e => e.getAttribute('data-id'))).toEqual([
-      'fire.level-1',
-      'fire.level-2',
-      'fire.level-3',
+      'fx.chill',
+      'fx.burn',
+      'fx.scorch',
     ])
-    click('[data-id="fire.level-2"]')
-    expect(target.querySelector('[aria-pressed="true"][data-id]')?.getAttribute('data-id')).toBe('fire.level-2')
+    click('[data-id="fx.burn"]')
+    expect(target.querySelector('[aria-pressed="true"][data-id]')?.getAttribute('data-id')).toBe('fx.burn')
   })
 
-  it('plays a hit effect on the stage, and the damage numbers show and are gone after', async () => {
+  it('plays a hit effect on the stage, and a visit pops its darts one by one into This visit', async () => {
     click('[data-id="fx.crit"]')
     click(button('Play'))
     advance(100)
@@ -71,12 +71,14 @@ describe('the animation lab', () => {
     search.value = ''
     search.dispatchEvent(new Event('input', { bubbles: true }))
     flushSync()
-    click('[data-id="pop.numbers"]')
+    click('[data-id="pop.visit"]')
     click(button('Replay'))
     advance(400)
-    expect(pops()).toBeGreaterThan(0)
-    advance(4000)
+    expect(pops()).toBe(1)
+    expect(target.querySelectorAll('[data-testid="visit-row"]').length).toBe(1)
+    advance(8000)
     expect(pops()).toBe(0)
+    expect(target.querySelectorAll('[data-testid="visit-row"]').length).toBe(3)
   })
 
   it('steps one frame at a time and stops', () => {
@@ -101,10 +103,11 @@ describe('the animation lab', () => {
     box.dispatchEvent(new Event('change', { bubbles: true }))
     flushSync()
     expect(reducedMotion()).toBe(true)
-    click('[data-id="popup.visit"]')
+    click('[data-id="pop.visit"]')
     click(button('Replay'))
     expect(target.querySelector('[data-testid="battle-stage"]')).not.toBeNull()
-    expect(target.textContent).toContain('Final damage')
+    expect(pops()).toBe(0)
+    expect(target.querySelectorAll('[data-testid="visit-row"]').length).toBe(3)
     box.checked = false
     box.dispatchEvent(new Event('change', { bubbles: true }))
     flushSync()
@@ -118,15 +121,15 @@ describe('the animation lab', () => {
   })
 
   it('does not grow after 100 replays', () => {
-    click('[data-id="pop.numbers"]')
+    click('[data-id="pop.visit"]')
     click(button('Replay'))
-    advance(5000)
+    advance(8000)
     const nodes = target.querySelectorAll('*').length
     for (let i = 0; i < 100; i++) {
       click(button('Replay'))
       advance(700)
     }
-    advance(6000)
+    advance(8000)
     expect(target.querySelectorAll('*').length).toBe(nodes)
     expect(pops()).toBe(0)
     expect(vi.getTimerCount()).toBeLessThanOrEqual(1)

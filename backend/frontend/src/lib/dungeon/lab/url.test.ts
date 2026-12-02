@@ -7,7 +7,7 @@ describe('the lab address', () => {
     s.entry = 'fx.crit'
     s.values = { ...s.values, seed: 42, flip: true, side: 'hero', index: 1 }
     s.seq = [
-      { key: 0, id: 'fire.level-2', values: {} },
+      { key: 0, id: 'pop.visit', values: { visit: 'D20, T19, miss' } },
       { key: 1, id: 'fx.burn', values: { ...s.values, seed: 7 } },
     ]
     s.cast = { heroes: ['mage'], enemies: ['ghost', 'slime'] }

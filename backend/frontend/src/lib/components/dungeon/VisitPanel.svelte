@@ -2,10 +2,10 @@
   // The visit being thrown in a room that takes darts (a fight, a rest): the board (never the keypad:
   // Dungeons & Darts takes no darts by number, `numberEntry` in lib/gameModes.ts), the
   // three dart slots (tap one to correct it; the board highlights it), then Undo and Next, or whose
-  // turn it is when the viewer isn't up. `damage` replaces each slot's score once the visit resolved.
+  // turn it is when the viewer isn't up. `damage` replaces each slot's score once its dart resolved.
   // On phones the board is as tall as the column is wide (those screens scroll, so the column has no
   // height of its own); from lg up it takes the height the column has left, as the other modes' boards.
-  // `hideBoard`: the phone's battle hides it while the damage popup plays.
+  // `smallBoard`: the phone's battle keeps it small under This visit (Dungeon-Pixel-Pop-Phone).
   // A room that takes darts (a fight, a rest, the map's vote) always has the slots, Undo and Next.
   import type { Snippet } from 'svelte'
   import type { DungeonGame } from '$lib/api/game-ws'
@@ -21,7 +21,7 @@
     damage = null,
     overlay,
     children,
-    hideBoard = false,
+    smallBoard = false,
     canThrow,
     locked,
     canUndo,
@@ -41,7 +41,7 @@
     overlay?: Snippet<[number]>
     /** Between the slots and the controls. */
     children?: Snippet
-    hideBoard?: boolean
+    smallBoard?: boolean
   } = $props()
   let openDart = $state<number | null>(null)
 </script>
@@ -60,7 +60,7 @@
   {onDartMove}
   bind:openDart
   board={{ overlay }}
-  class="max-lg:aspect-square lg:min-h-0 {hideBoard ? 'hidden!' : ''}"
+  class="max-lg:aspect-square lg:min-h-0 {smallBoard ? 'mx-auto w-full max-w-[226px]' : ''}"
 />
 <div class="relative">
   <DartSlots slots={dungeonSlots({ darts, damage })} onCorrect={viewOnly ? undefined : onCorrect} bind:openDart />

@@ -95,8 +95,8 @@ describe('enemyChips', () => {
 })
 
 describe('HP bars', () => {
-  it('at 0 HP show only the empty track: no fill, no stripe, no heal', () => {
-    const out = render(HpBar, { props: { hp: 0, maxHp: 60, before: 30, gain: 10 } }).body
+  it('at 0 HP show only the empty track: no fill, no heal', () => {
+    const out = render(HpBar, { props: { hp: 0, maxHp: 60, gain: 10 } }).body
     expect(out).toContain('role="meter"')
     expect(out).not.toContain('width:')
   })
@@ -126,29 +126,22 @@ describe('BattleScreen', () => {
     expect(out).toContain('Pin Cushion, common artifact')
     expect(out).not.toMatch(/wasted|overkill/i)
   })
-  it('lights each thrown dart and, once resolved, lists the visit and its damage per dart', () => {
+  it('lights each thrown dart and shows each landed dart’s damage in its slot', () => {
     const darts = [dart('S19', 19, 1, 19), dart('D20', 20, 2, 40), dart('Miss', 0, 0, 0)]
     const out = render(BattleScreen, {
       props: { ...fight(game({ visitLocked: true, trace: resolved.trace, currentVisitDarts: darts })) },
     }).body
     expect(out.match(/data-testid="lit-segment"/g)).toHaveLength(2)
-    // The popup starts empty and plays in the browser; the plain trace is under Details from the start
-    expect(out).toContain('data-testid="damage-popup"')
-    expect(out).toContain('Lena’s visit')
-    expect(out).toContain(`Visit: ${resolved.trace.total} damage.`)
     expect(out).toContain(`${resolved.trace.darts[0].damage} dmg`)
+    // The darts play in the browser; the plain trace is there from the start
+    expect(out).toContain(`Visit: ${resolved.trace.total} damage.`)
     expect(out).not.toContain('to kill')
     expect(out).not.toMatch(/wasted|overkill/i)
   })
-  it('keeps the enemy the visit hit as the target while the popup plays, not the next one the view moved on to', () => {
-    const darts = [dart('S19', 19, 1, 19), dart('D20', 20, 2, 40), dart('Miss', 0, 0, 0)]
-    // After the kill the view's target is the skeleton; the popup starts on the slime it hit
+  it('marks the first enemy still standing as the front one', () => {
     const after = { ...game().battle!, target: 'e1', enemies: [{ ...view(slime), hp: 0 }, view(skeleton)] }
-    const out = render(BattleScreen, {
-      props: { ...fight(game({ visitLocked: true, trace: resolved.trace, currentVisitDarts: darts, battle: after })) },
-    }).body
-    expect(out).toContain('on Slime')
-    expect(out.match(/data-front="true"[^>]*>[\s\S]*?<span class="truncate">([^<]+)</)?.[1]).toBe('Slime')
+    const out = render(BattleScreen, { props: { ...fight(game({ battle: after })) } }).body
+    expect(out.match(/data-front="true"[^>]*>[\s\S]*?<span class="truncate">([^<]+)</)?.[1]).toBe('Skeleton')
   })
   it('marks the boss and shows the last enemy turn', () => {
     const lastEnemyTurn = { attacks: [{ uid: 'e0', name: 'Slime Slam', hits: [{ seat: 1, blocked: 0, damage: 9 }] }], burns: [] }

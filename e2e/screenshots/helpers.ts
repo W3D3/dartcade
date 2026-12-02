@@ -201,18 +201,16 @@ const SEGS = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12
 /** Throws a dart by tapping the middle of its bed on the drawn board: S20, D5, T19, 25, Bull, MISS (just off the board). */
 export async function boardDart(page: Page, label: string): Promise<void> {
   const board = page.getByRole('application', { name: 'Dartboard' })
-  await board.scrollIntoViewIfNeeded()
-  const box = await board.boundingBox()
-  if (!box) throw new Error('no board to throw on')
   const m = /^([SDT])(\d+)$/.exec(label)
   const r = m
     ? { S: (RING.bull25 + RING.si) / 2, T: (RING.si + RING.tr) / 2, D: (RING.so + RING.db) / 2 }[m[1] as 'S' | 'D' | 'T']
     : { Bull: 0, '25': (RING.bull50 + RING.bull25) / 2, MISS: 1.08 }[label]
   if (r === undefined) throw new Error(`no dart ${label}`)
   const angle = Math.PI / 2 - SEGS.indexOf(m ? Number(m[2]) : 20) * (Math.PI / 10)
-  // The board's viewBox is 2.3 board units wide
-  const unit = box.width / 2.3
-  await page.mouse.click(box.x + box.width / 2 + r * Math.cos(angle) * unit, box.y + box.height / 2 - r * Math.sin(angle) * unit)
+  // Through the locator, so a board drawn again meanwhile is found again; the viewBox is 2.3 board units wide
+  const size = await board.evaluate(el => el.getBoundingClientRect().width)
+  const unit = size / 2.3
+  await board.click({ position: { x: size / 2 + r * Math.cos(angle) * unit, y: size / 2 - r * Math.sin(angle) * unit } })
 }
 
 /** Shows the manual keypad ("Enter") or the board ("Board") in the match header. */

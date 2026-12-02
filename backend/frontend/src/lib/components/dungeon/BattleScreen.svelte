@@ -1,10 +1,11 @@
 <script lang="ts">
-  // A fight, an elite or the boss (Dungeon-Pixel-Battle, -Boss, -Damage and their phone boards). Left:
-  // the battle stage (party against enemies), then the thrower's artifacts and the log, or, once the
-  // visit resolved, the damage popup playing its trace (the plain trace under Details, for screen
-  // readers and reduced motion). Right: the target, the board with each dart's segment lit and the
-  // segment items, the darts (tap one to correct it), Undo and Next. Phones stack it all and hide the
-  // board while the popup plays. The boss fight opens behind its entrance screen until Fight or a dart.
+  // A fight, an elite or the boss (Dungeon-Pixel-Battle, -Boss, and the Pop artboards for the darts).
+  // Left: the battle stage (party against enemies); while a visit is thrown, each dart pops over the
+  // enemies as it lands and This visit stacks its rows, with the plain trace under Details for screen
+  // readers; between visits, the log of the last visit and the enemy turn. The thrower's artifacts
+  // bounce as they fire. Right: the board with each dart's segment lit and the segment items, the darts
+  // (tap one to correct it), Undo and Next; input never waits for the animation. Phones stack it all
+  // with a small board. The boss fight opens behind its entrance screen until Fight or a dart.
   import type { DungeonGame } from '$lib/api/game-ws'
   import type { MatchControls } from '$lib/components/match/types'
   import {
@@ -18,16 +19,19 @@
     toKill,
     traceLines,
   } from '$lib/dungeon/battle'
-  import { visitTarget } from '$lib/dungeon/popup'
-  import { PopupPlayer } from '$lib/dungeon/popupPlayer.svelte'
+  import { nextCueId, type FxCue } from '$lib/dungeon/fx/effects'
+  import { PopPlayer } from '$lib/dungeon/popPlayer.svelte'
+  import { untrack } from 'svelte'
   import { isArtifactId } from '$shared/dungeon/content/artifacts'
   import { hitOf } from '$shared/dungeon/hit'
+  import { DUNGEON_RULES } from '$shared/dungeon/rules'
   import { CircleDollarSign } from '@lucide/svelte'
   import ArtifactIcon from './ArtifactIcon.svelte'
   import BattleStage from './BattleStage.svelte'
   import BossIntro from './BossIntro.svelte'
-  import DamagePopup from './DamagePopup.svelte'
+  import DartPop from './DartPop.svelte'
   import VisitPanel from './VisitPanel.svelte'
+  import VisitRows from './VisitRows.svelte'
 
   let {
     game,
@@ -40,35 +44,49 @@
   const compact = $derived(controls.layout === 'phone' || controls.layout === 'portrait')
   const thrower = $derived(names[game.currentPlayer] ?? '')
   const hero = $derived(game.heroes[game.currentPlayer])
-  // The trace is this visit's once its last dart resolved it; until then it is the one before
-  const resolved = $derived(game.visitLocked && game.trace?.seat === game.currentPlayer && game.currentVisitDarts.length > 0)
   const darts = $derived(game.currentVisitDarts)
+  // The trace is the open visit's from its first dart on; until then it is the visit before
+  const open = $derived(darts.length > 0 && game.trace?.seat === game.currentPlayer ? game.trace : null)
   const lit = $derived(darts.map(d => hitOf(d.segment)).flatMap(h => litPath(h.number, h.ring) ?? []))
   const log = $derived(game.trace ? traceLines(game.trace, names[game.trace.seat] ?? '', battle.enemies) : [])
   const enemyLog = $derived(battle.lastEnemyTurn ? enemyTurnLines(battle.lastEnemyTurn, names, battle.enemies) : [])
   const kill = $derived(toKill(battle))
   const event = $derived(fresh(game.lastEvent, game))
-  const front = $derived(battle.enemies.find(e => e.uid === battle.target) ?? null)
-  const behind = $derived(battle.enemies.filter(e => e.hp > 0 && e.uid !== battle.target))
 
   // The boss's entrance stays up until Fight or a dart, once per boss fight
   let fought = $state<number | null>(null)
   const intro = $derived(boss && battle.round === 1 && game.trace === null && darts.length === 0 && fought !== game.cleared)
 
-  // The popup plays the resolved visit's trace; a corrected dart or the next visit is a new trace
-  const trace = $derived(resolved ? game.trace : null)
-  const player = new PopupPlayer(() =>
-    trace
-      ? { trace, key: `${game.cleared}:${battle.round}:${trace.seat}:${trace.darts.map(d => `${d.number}${d.ring}${d.damage}`).join()}` }
-      : null,
-  )
-  const popup = $derived(player.popup)
+  // Each dart plays as it lands; a visit is one hero's in one round of this fight
+  const player = new PopPlayer(() => (open ? { trace: open, key: `${game.cleared}:${battle.round}:${open.seat}` } : null))
+  const pop = $derived(player.pop)
   const running = $derived(player.running)
   const skip = () => player.skip()
-  // The view's target has moved on once the visit killed the front enemy: the popup and, while it
-  // plays, the stage keep the one the visit hit
-  const struck = $derived(trace ? visitTarget(trace) : null)
-  const stageFront = $derived(running && struck ? struck : battle.target)
+  // The front enemy as the darts played so far have it: a kill moves the bracket on once it lands
+  const front = $derived(battle.enemies.find(e => (pop?.hp[e.uid] ?? e.hp) > 0) ?? null)
+  const behind = $derived(battle.enemies.filter(e => e.hp > 0 && e.uid !== front?.uid))
+  const playing = $derived(pop?.active ?? null)
+  const firing = $derived(pop?.now?.chip?.id ?? null)
+
+  // Burn ticking in the enemies' turn flickers on each burning enemy, one after another
+  let tick = $state<FxCue | null>(null)
+  let seenRound = untrack(() => battle.round)
+  $effect(() => {
+    const { round, lastEnemyTurn } = battle
+    if (round === seenRound) return
+    seenRound = round
+    const timers = (lastEnemyTurn?.burns ?? []).map((b, i) =>
+      setTimeout(() => (tick = { kind: 'scorch', at: { enemy: b.uid }, id: nextCueId() }), i * 180),
+    )
+    return () => timers.forEach(clearTimeout)
+  })
+  const cue = $derived((tick?.id ?? 0) > (player.cue?.id ?? 0) ? tick : player.cue)
+  // How to read it: the pills' colours as the chips have them
+  const LEGEND = [
+    ['+', 'adds', '#5aa0e8', '#16263a'],
+    ['×', 'multiplies', '#ff6a5e', '#3a1a1c'],
+    ['Burn', 'effect, number stays', '#ff8a4c', '#3a2412'],
+  ] as const
 </script>
 
 <!-- On click, not pointerdown: skipping moves the layout, and a tap on Next must land first -->
@@ -116,49 +134,21 @@
           >
         </div>
 
-        <BattleStage
-          {game}
-          {battle}
-          {names}
-          {popup}
-          front={stageFront}
-          cue={player.cue}
-          before={running && trace ? Object.fromEntries(trace.enemies.map(e => [e.uid, e.hpBefore])) : null}
-          {compact}
-        />
-
-        {#if popup && trace}
-          <div class="flex flex-col gap-2">
-            <DamagePopup
-              {popup}
-              thrower={names[trace.seat] ?? ''}
-              target={enemyName(battle.enemies.find(e => e.uid === struck)?.kind ?? '')}
-              {compact}
-            />
-            {#if running}
-              <button type="button" class="self-end text-sm text-dg-muted underline-offset-2 hover:underline" onclick={skip}
-                >Tap anywhere to skip</button
-              >
-            {/if}
-            <details class="rounded-xl border border-dg-line bg-[#0e0a14] px-4 py-2 text-dg-text">
-              <summary class="cursor-pointer text-sm text-dg-muted">Details</summary>
-              <ol class="mt-1 flex flex-col gap-1 p-0" data-testid="trace">
-                {#each log as line, i (i)}<li>&gt; {line}</li>{/each}
-              </ol>
-            </details>
-          </div>
-        {:else}
-          {#if hero.artifacts.length}
-            <div
-              class="flex flex-wrap items-center gap-x-3.5 gap-y-1 rounded-xl border border-dg-line bg-dg-panel px-3 py-2 max-lg:order-last"
-            >
-              <span class="font-display text-lg font-bold tracking-wide uppercase">{thrower}</span>
-              <span class="text-dg-muted">Artifacts</span>
-              <span class="flex flex-wrap gap-2 sm:ml-2">
-                {#each hero.artifacts.filter(isArtifactId) as a (a)}<ArtifactIcon id={a} owner={thrower} />{/each}
-              </span>
-            </div>
+        <BattleStage {game} {battle} {names} hp={pop?.hp ?? null} front={front?.uid ?? null} {cue} {compact}>
+          {#if open && running}
+            <DartPop now={pop?.now ?? null} dart={playing !== null ? open.darts[playing] : null} {compact} />
           {/if}
+        </BattleStage>
+
+        {#if pop && open}
+          <VisitRows {pop} trace={open} {thrower} over={game.visitLocked} {compact} />
+          <details class="rounded-xl border border-dg-line bg-[#0e0a14] px-4 py-2 text-dg-text max-lg:order-last">
+            <summary class="cursor-pointer text-sm text-dg-muted">Details</summary>
+            <ol class="mt-1 flex flex-col gap-1 p-0" data-testid="trace">
+              {#each log as line, i (i)}<li>&gt; {line}</li>{/each}
+            </ol>
+          </details>
+        {:else}
           <section
             class="flex flex-col gap-1 rounded-xl border border-[#6f6285] bg-[#0e0a14] px-4 py-2.5 max-lg:order-last"
             aria-label="Battle log"
@@ -185,31 +175,88 @@
             <p class="text-dg-muted">&gt; Darts always hit the front enemy. When it dies, the next one steps up.</p>
           </section>
         {/if}
+        {#if hero.artifacts.length}
+          <div
+            class="flex flex-wrap items-center gap-x-3.5 gap-y-1 rounded-xl border border-dg-line bg-dg-panel px-3 py-2 max-lg:order-last"
+          >
+            <span class="font-display text-lg font-bold tracking-wide uppercase">{thrower}</span>
+            <span class="text-dg-muted">Artifacts</span>
+            <span class="flex flex-wrap gap-2 sm:ml-auto">
+              {#each hero.artifacts.filter(isArtifactId) as a (a)}
+                {#key firing === a ? pop?.now?.id : null}
+                  <span class="inline-flex {firing === a ? 'artifact-fire' : ''}" data-firing={firing === a || undefined}
+                    ><ArtifactIcon id={a} owner={thrower} /></span
+                  >
+                {/key}
+              {/each}
+            </span>
+          </div>
+        {/if}
       </div>
 
       <section class="flex min-w-0 flex-col gap-2.5 lg:min-h-0" aria-label="Visit">
         <div class="flex flex-wrap items-baseline justify-between gap-x-2.5">
           <span class="font-display text-xl font-bold tracking-wide text-dg-gold uppercase">
-            {front ? `Target · ${enemyName(front.kind)}` : 'No target left'}
+            {front ? `${thrower} throws · ${DUNGEON_RULES.dartsPerVisit} darts` : 'No target left'}
           </span>
           <span class="text-sm text-dg-muted">
-            {running
-              ? 'Tap anywhere to skip'
-              : `${thrower} throws${behind.length ? ` · then the ${enemyName(behind[0]?.kind ?? '')}` : ''}`}
+            {running ? (compact ? 'Tap to skip' : 'Tap to speed up') : behind.length ? `Then the ${enemyName(behind[0]?.kind ?? '')}` : ''}
           </span>
         </div>
         <VisitPanel
           {...controls}
           {darts}
-          damage={resolved && game.trace ? game.trace.darts.map(d => d.damage) : null}
+          damage={open ? open.darts.map(d => d.damage) : null}
           {overlay}
-          hideBoard={running && controls.layout === 'phone'}
+          smallBoard={controls.layout === 'phone'}
         >
-          {#if !resolved && kill !== null}
+          {#if !game.visitLocked && kill !== null}
             <p class="text-center text-sm text-dg-muted">{kill} to kill the front enemy</p>
           {/if}
         </VisitPanel>
+        {#if pop && !compact}
+          <div class="flex flex-col gap-2" data-testid="how-to-read">
+            <span class="font-display text-base font-bold tracking-wide text-dg-muted uppercase">How to read it</span>
+            <div class="flex flex-wrap items-center gap-2">
+              {#each LEGEND as [change, what, line, fill] (change)}
+                <span
+                  class="inline-flex h-8 items-center gap-2 rounded-full border-2 px-3 whitespace-nowrap"
+                  style:border-color={line}
+                  style:background={fill}
+                  ><span class="font-display text-2xl leading-none font-bold" style:color={line}>{change}</span><span class="text-xs"
+                    >{what}</span
+                  ></span
+                >
+              {/each}
+            </div>
+            <span class="text-sm text-dg-muted"
+              >Each dart pops its own number. A modifier pops above it and drops in, changing the number, then stays in the list. A plain
+              hit is just a number.</span
+            >
+          </div>
+        {/if}
       </section>
     </div>
   {/if}
 </main>
+
+<style>
+  /* An artifact that just fired hops (Dungeon-Pixel-Pop) */
+  .artifact-fire {
+    animation: artifact-fire 0.5s ease-out;
+  }
+  @keyframes artifact-fire {
+    30% {
+      transform: translateY(-16px) rotate(-8deg);
+      filter: drop-shadow(0 0 10px var(--color-dg-gold));
+    }
+    60% {
+      transform: translateY(0) rotate(6deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .artifact-fire {
+      animation: none;
+    }
+  }
+</style>

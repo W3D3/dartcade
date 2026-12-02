@@ -14,20 +14,22 @@
   // enemies on the right, all on one floor. Each hero has a plate (name, class icon, block bar, HP bar)
   // and the thrower a bobbing arrow; each enemy its intent bubble over its head and a plate (name, HP,
   // icon chips for its defences and statuses), the front enemy gold brackets and a gold plate. While
-  // the damage popup plays, `popup` drives the enemies' HP and the damage numbers that pop up over them (`HitPops`, gone after a second), and each
-  // new `cue` fires a pixel effect on a hero or an enemy. `compact` is the phone's: small sprites, the
-  // hero plates as a name and bars under each, the enemy plates as cards under the scene. With the
-  // popup on a tablet or TV the scene shrinks to a strip (Dungeon-Pixel-Damage), so the popup fits.
+  // a visit's darts play (Dungeon-Pixel-Pop), `hp` is each enemy's HP as far as they landed, each new
+  // `cue` fires a pixel effect on a hero or an enemy, and `children` is the dart's number popping over
+  // the enemies. `compact` is the phone's: small sprites, the hero plates as a name and bars under each,
+  // the enemy plates as cards under the scene; there the scene stays pinned to the top of the screen
+  // while it scrolls to the keypad, on a phone tall enough to keep the keypad's controls in reach too.
   import { ArrowDown, Hourglass, Ghost } from '@lucide/svelte'
+  import type { Snippet } from 'svelte'
   import type { DungeonGame } from '$lib/api/game-ws'
   import { enemyChips, enemyName } from '$lib/dungeon/battle'
-  import type { Popup } from '$lib/dungeon/popup'
   import { isClassId } from '$shared/dungeon/content/classes'
   import { isEnemyId } from '$shared/dungeon/content/enemies'
-  import type { FxCue, FxShot } from '$lib/dungeon/fx/effects'
+  import { FX, type FxCue, type FxShot } from '$lib/dungeon/fx/effects'
   import type { FxClock } from '$lib/dungeon/fx/clock'
+  import { FX_SCALE, spriteActor } from '$lib/dungeon/fx/spriteActor'
+  import { ALL_SPRITES, isSpriteId } from '$lib/dungeon/sprites'
   import FxLayer from './FxLayer.svelte'
-  import HitPops from './HitPops.svelte'
   import HpBar from './HpBar.svelte'
   import PixelSprite from './PixelSprite.svelte'
   import StatusChip from './StatusChip.svelte'
@@ -36,25 +38,25 @@
     game,
     battle,
     names,
-    popup = null,
-    before = null,
+    hp = null,
     front,
     cue = null,
     clock,
     compact = false,
+    children,
   }: {
     game: DungeonGame
     battle: NonNullable<DungeonGame['battle']>
     names: string[]
-    popup?: Popup | null
-    /** Each enemy's HP before the visit, while the popup plays: the plate hatches what it took. */
-    before?: Record<string, number> | null
-    /** The enemy marked as the front one: the battle's target, or while the popup plays the one the visit hit. */
+    /** Each enemy's HP as the darts played so far have it; null shows the battle's. */
+    hp?: Record<string, number> | null
+    /** The enemy marked as the front one: the first one still standing as the darts played so far have it. */
     front: string | null
     cue?: FxCue | null
     /** The animation lab's time source for the effect layer; the game has none. */
     clock?: FxClock
     compact?: boolean
+    children?: Snippet
   } = $props()
 
   let root: HTMLElement | undefined = $state()
@@ -68,17 +70,29 @@
     const b = el.getBoundingClientRect()
     // the stage may be scaled (the animation lab's zoom): the effect layer's pixels are the stage's own
     const k = a.width / (root.offsetWidth || 1)
-    shot = { kind: cue.kind, x: (b.left - a.left + b.width / 2) / k, y: (b.top - a.top + b.height / 2) / k, id: cue.id, opts: cue.opts }
+    const body = FX[cue.kind].body !== undefined ? bodyOf(cue, el, k) : null
+    const { opts } = cue
+    shot = body
+      ? { kind: cue.kind, x: (body.x - a.left) / k, y: (body.feet - a.top) / k, id: cue.id, actor: body.actor, opts }
+      : { kind: cue.kind, x: (b.left - a.left + b.width / 2) / k, y: (b.top - a.top + b.height / 2) / k, id: cue.id, opts }
   })
 
-  const hpOf = (uid: string, hp: number) => popup?.hp[uid] ?? hp
-  // The sprites' room above the floor and their sizes: the phone's, the strip under the popup, the full scene
+  // A body effect's feet and the sprite it draws on, from the drawn sprite (its shadow rows below the feet)
+  function bodyOf(cue: FxCue, el: HTMLElement, k: number) {
+    const id =
+      'enemy' in cue.at ? battle.enemies.find(e => 'enemy' in cue.at && e.uid === cue.at.enemy)?.kind : game.heroes[cue.at.hero]?.classId
+    const svg = el.querySelector('svg')
+    if (!id || !svg || !isSpriteId(id)) return null
+    const sprite = ALL_SPRITES[id]
+    const r = svg.getBoundingClientRect()
+    const px = r.width / sprite.w
+    return { x: r.left + r.width / 2, feet: r.top + sprite.h * px, actor: spriteActor(id, sprite, px / k / FX_SCALE, 'enemy' in cue.at) }
+  }
+
+  const hpOf = (uid: string, now: number) => hp?.[uid] ?? now
+  // The sprites' room above the floor and their sizes: the phone's, the full scene
   const look = $derived(
-    compact
-      ? { pad: 16, room: 132, hero: 2.5, enemy: 3.5, boss: 2 }
-      : popup
-        ? { pad: 16, room: 150, hero: 3, enemy: 4, boss: 2.5 }
-        : { pad: 32, room: 250, hero: 5, enemy: 7, boss: 4 },
+    compact ? { pad: 16, room: 132, hero: 2.5, enemy: 3.5, boss: 2 } : { pad: 32, room: 250, hero: 5, enemy: 7, boss: 4 },
   )
   const enemyScale = (kind: string) => (kind === 'dungeonWarden' ? look.boss : look.enemy)
   const plateOf = (e: { uid: string; hp: number; maxHp: number }) => {
@@ -100,7 +114,7 @@
       <span class="shrink-0">{plateOf(e)}</span>
     </div>
     <!-- A dead enemy has no HP bar: its greyed sprite and plate say it -->
-    {#if hpOf(e.uid, e.hp) > 0}<HpBar hp={hpOf(e.uid, e.hp)} maxHp={e.maxHp} tall before={before?.[e.uid] ?? null} />{/if}
+    {#if hpOf(e.uid, e.hp) > 0}<HpBar hp={hpOf(e.uid, e.hp)} maxHp={e.maxHp} tall />{/if}
     <div class="flex flex-wrap items-center gap-[5px]">
       {#each enemyChips(e) as c (c.kind)}<StatusChip {...c} small={compact} />{/each}
     </div>
@@ -110,8 +124,8 @@
 <section
   bind:this={root}
   aria-label="Battle: {game.heroes.map(h => names[h.seat]).join(', ')} against {battle.enemies.map(e => enemyName(e.kind)).join(', ')}"
-  class="relative shrink-0 overflow-hidden rounded-md border-2 border-dg-line bg-[radial-gradient(ellipse_at_50%_30%,#2d2438_0%,#1a1420_70%)] {compact
-    ? 'px-2 pb-2'
+  class="relative shrink-0 overflow-hidden rounded-md border-2 border-dg-line bg-dg-bg bg-[radial-gradient(ellipse_at_50%_30%,#2d2438_0%,#1a1420_70%)] {compact
+    ? 'z-20 px-2 pb-2 [@media(min-height:700px)]:sticky [@media(min-height:700px)]:top-0'
     : 'px-3 pb-4'}"
   style:padding-top="{look.pad}px"
   data-testid="battle-stage"
@@ -181,7 +195,6 @@
     <ul class="flex min-w-0 items-start justify-end gap-2 p-0 {compact ? '' : 'md:gap-3'}" aria-label="Enemies">
       {#each battle.enemies as e (e.uid)}
         {@const isFront = e.uid === front}
-        {@const hits = popup?.hits[e.uid] ?? []}
         {@const alive = hpOf(e.uid, e.hp) > 0}
         <li class="flex min-w-0 flex-col items-center {isFront && !compact ? 'w-[226px]' : compact ? '' : 'w-[136px]'}">
           <div class="relative flex flex-col items-center justify-end" style:height="{look.room}px">
@@ -204,7 +217,6 @@
                 {/if}
               </span>
             {/if}
-            <HitPops {hits} big={!compact} />
             {#if isFront && !compact}
               <span
                 aria-hidden="true"
@@ -228,6 +240,7 @@
       {/each}
     </ul>
   </div>
+  {@render children?.()}
   <FxLayer {shot} {clock} />
 </section>
 
