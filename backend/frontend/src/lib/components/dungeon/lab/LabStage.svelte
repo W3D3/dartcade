@@ -1,16 +1,16 @@
 <script lang="ts">
-  // The lab's stage: the game's own BattleStage, damage popup and room screens fed from the lab's state,
+  // The lab's stage: the game's own BattleStage, dart pop, This visit and room screens fed from the lab's state,
   // on a chosen background at an integer zoom. The animations reach it only through the controller.
   import { ARTIFACT_IDS } from '$shared/dungeon/content/artifacts'
-  import { enemyName } from '$lib/dungeon/battle'
   import type { LabController } from '$lib/dungeon/lab/controller.svelte'
   import { fight, NAMES, sampleGame } from '$lib/dungeon/lab/sample'
   import BattleStage from '../BattleStage.svelte'
   import BossIntro from '../BossIntro.svelte'
-  import DamagePopup from '../DamagePopup.svelte'
+  import DartPop from '../DartPop.svelte'
   import RoomStage from '../RoomStage.svelte'
   import RunEndScreen from '../RunEndScreen.svelte'
   import TreasureScreen from '../TreasureScreen.svelte'
+  import VisitRows from '../VisitRows.svelte'
 
   let { ctl }: { ctl: LabController } = $props()
 
@@ -26,13 +26,12 @@
     sampleGame(ctl.state.cast, { phase: 'ended', winner: 0, outcome: screen === 'defeat' ? 'defeat' : 'victory', battle: null }),
   )
   const rest = $derived(sampleGame(ctl.state.cast, { phase: 'rest', battle: null }))
-  const target = $derived(enemyName(stage.battle.enemies.find(e => e.uid === ctl.front)?.kind ?? ''))
 
   // CSS animations follow the lab's speed and pause (SVG filters and the pixel canvas follow the clock)
   $effect(() => {
     const { speed, status } = ctl.t
     // new elements start at the lab's speed too
-    const watch = `${ctl.t.run}:${ctl.screenName}:${ctl.popup?.rows.length}`
+    const watch = `${ctl.t.run}:${ctl.screenName}:${ctl.pop?.rows.length}`
     if (root) root.dataset.motion = watch
     for (const a of root && typeof root.getAnimations === 'function' ? root.getAnimations({ subtree: true }) : []) {
       a.playbackRate = speed
@@ -76,18 +75,13 @@
         />
       {:else}
         <div class="flex flex-col gap-3 p-3">
-          <BattleStage
-            game={stage.game}
-            battle={stage.battle}
-            {names}
-            popup={ctl.popup}
-            before={ctl.before}
-            front={ctl.front}
-            cue={ctl.cue}
-            clock={ctl.clock}
-          />
-          {#if ctl.popup && ctl.card}
-            <DamagePopup popup={ctl.popup} thrower={names[0]} {target} />
+          <BattleStage game={stage.game} battle={stage.battle} {names} hp={ctl.hp} front={ctl.front} cue={ctl.cue} clock={ctl.clock}>
+            {#if ctl.pop && ctl.trace && !ctl.pop.done}
+              <DartPop now={ctl.pop.now} dart={ctl.pop.active !== null ? ctl.trace.darts[ctl.pop.active] : null} />
+            {/if}
+          </BattleStage>
+          {#if ctl.pop && ctl.trace}
+            <VisitRows pop={ctl.pop} trace={ctl.trace} thrower={names[0]} over={ctl.pop.done} />
           {/if}
         </div>
       {/if}

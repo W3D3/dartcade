@@ -10,3 +10,7 @@ export const PAL: Record<string, string[]>
 export const bluntHit: FxModule
 export const critHit: FxModule
 export const snowflakeBurst: FxModule
+export const burning: FxModule
+export const frozen: FxModule
+/** '#rrggbb' as the packed colour pixelfx draws with. */
+export function hex(h: string): number

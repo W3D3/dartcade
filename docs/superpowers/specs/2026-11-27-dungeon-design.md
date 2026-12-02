@@ -53,7 +53,7 @@ visit fires once when the visit is over (see [Resolving a visit](#resolving-a-vi
 | Enemy intent     | Telegraphed from the start of the round as an icon with a value where it has one (attack, block, buff), with a tooltip, as in Slay the Spire.                                                                 |
 | Map              | Climbs strictly upward, floor 1 at the bottom. No edge ever leads down or sideways, so throwing for a direction is never confusing.                                                                           |
 | Map vote         | The party chooses the next node by throwing at the **left** or the **right** half of the board. The side with most votes wins; a tie is decided at random (by the game's `rng`).                              |
-| Artifact reveals | An artifact's effect is hidden in the damage popup until it fires (a surprise), then it pops in.                                                                                                              |
+| Artifact reveals | An artifact's effect is hidden until it fires on a dart (a surprise), then it pops in.                                                                                                                        |
 | Fire effect      | Dropped with the per-dart screen: the `Dungeon-Pixel-Pop` artboards have no fire (the earlier visit card burned past 50%, 75% and 100% of the target's HP).                                                   |
 
 ## The run
@@ -188,7 +188,7 @@ triggers"; it just plays the steps. (The server may send the whole trace at once
 only reveals a step as it plays it; nothing in the UI shows a step ahead of time.) Per-dart resolution
 makes this natural: a step is in the trace only once its dart landed.
 
-### The damage popup
+### The damage popup (pop and stack)
 
 Each dart pops as it lands; the canvas artboards `Dungeon-Pixel-Pop` (tablet/TV) and
 `Dungeon-Pixel-Pop-Phone` are the reference ("damage per dart, pop and stack").
@@ -209,6 +209,10 @@ Each dart pops as it lands; the canvas artboards `Dungeon-Pixel-Pop` (tablet/TV)
   the queue up, and no result is ever dropped. Tap anywhere skips.
 - On phones the scene is short, the visit rows and the total sit under it and the board is compact
   (`Dungeon-Pixel-Pop-Phone`).
+- **Statuses.** A dart that applies Burn or Chill plays a pixel effect on the enemy's own sprite as
+  its chip pops (pixelfx's `burning`: flames lick the body; `frozen`: frost creeps over it), once per
+  application, so a second Burn stack plays again. Burn ticking in the enemies' turn flickers briefly.
+  The plate keeps the status chip (flame with its stacks, snowflake).
 - Reduced motion: no movement; the final numbers and the HP change fade in.
 - No fire: the Pop artboards dropped the earlier burning visit card.
 

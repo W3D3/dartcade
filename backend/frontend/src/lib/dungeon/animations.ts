@@ -8,7 +8,7 @@ import { FX, type FxKind, type FxOptions } from './fx/effects'
 import { PAL } from './fx/pixelfx'
 import type { FxClock } from './fx/clock'
 
-export const CATEGORIES = ['hit', 'attack', 'status', 'pop', 'fire', 'boss', 'screen', 'ui'] as const
+export const CATEGORIES = ['hit', 'attack', 'status', 'pop', 'boss', 'screen', 'ui'] as const
 export type Category = (typeof CATEGORIES)[number]
 
 export type Param =
@@ -39,14 +39,10 @@ export type Target = { enemy: number } | { hero: number }
 export interface LabScene {
   /** A pixel effect on a target, through the stage's own effect layer. */
   fx(kind: FxKind, at: Target, opts?: FxOptions): void
-  /** The damage numbers over enemy `i`, as the stage pops them (a list that grows pops its new numbers). */
-  hits(enemy: number, list: number[]): void
   /** Burn and Chill on enemy `i`: its plate chips. */
   status(enemy: number, s: { burn: number; chilled: boolean }): void
-  /** The damage popup (and the stage under it) playing a real trace of three darts of this visit. */
+  /** A real trace of three darts of this visit popping dart by dart over the enemies and stacking in This visit. */
   playVisit(visit: Visit, done: () => void): () => void
-  /** The Final damage card burning at this fire level. */
-  fire(level: 1 | 2 | 3): void
   /** One of the room and run screens in place of the stage. */
   screen(name: ScreenName): void
   /** Back to the plain stage. */
@@ -127,18 +123,20 @@ const optsOf = (p: Values): FxOptions => {
   return { seed: Number(p.seed), flip: !!p.flip, ...(palette ? { palette } : {}) }
 }
 
-const FX_MS = (kind: FxKind) => FX[kind].mod.meta.duration * 1000 + 100
+// a body effect loops until it is stopped after its own time, then fades (pixelfx's 0.3 s)
+const FX_MS = (kind: FxKind) => (FX[kind].body === undefined ? FX[kind].mod.meta.duration * 1000 + 100 : FX[kind].body * 1000 + 400)
 const KIND_NOTE: Record<string, string> = {
   hit: "A dart's hit on an enemy.",
   crit: 'A big or killing hit.',
-  chill: 'Chill lands on an enemy.',
-  burn: 'Burn lands on an enemy.',
+  chill: 'Chill lands on an enemy: frost over its own sprite.',
+  burn: 'Burn lands on an enemy: flames licking its own sprite.',
+  scorch: "Burn ticks in the enemies' turn: a short flare on its own sprite.",
   block: 'Block gained by a hero.',
 }
 const fxEntry = (kind: FxKind): Animation => ({
   id: `fx.${kind}`,
   label: `Effect: ${kind}`,
-  category: kind === 'chill' || kind === 'burn' ? 'status' : 'hit',
+  category: FX[kind].body === undefined ? 'hit' : 'status',
   description: `${KIND_NOTE[kind] ?? 'A pixel effect.'} The pixelfx effect the battle stage plays for \`${kind}\`.`,
   params: fxParams(kind === 'block' ? 'hero' : 'enemy'),
   play: ({ clock, scene }, p) => timeline(clock, [[0, () => scene.fx(kind, targetOf(p), optsOf(p))]], FX_MS(kind)),
@@ -182,31 +180,11 @@ export const ANIMATIONS: readonly Animation[] = [
   ...Object.keys(FX).filter(isFxKind).map(fxEntry),
   ...Object.entries(ATTACKS).map(attackEntry),
   {
-    id: 'pop.numbers',
-    label: 'Damage numbers',
-    category: 'pop',
-    description: 'The numbers that pop up over an enemy for each dart and are gone after a second.',
-    params: {
-      enemy: { type: 'number', label: 'Enemy', min: 0, max: 3, step: 1, default: 0 },
-      darts: { type: 'number', label: 'Darts', min: 1, max: 6, step: 1, default: 3 },
-      damage: { type: 'number', label: 'Damage per dart', min: 1, max: 999, step: 1, default: 60 },
-    },
-    play: ({ clock, scene }, p) => {
-      const numbers = Array.from({ length: Number(p.darts) }, (_, i) => Number(p.damage) + i * 10)
-      const steps = numbers.map((_, i): [number, () => void] => [i * 350, () => scene.hits(Number(p.enemy), numbers.slice(0, i + 1))])
-      return timeline(
-        clock,
-        [...steps, [Number(p.darts) * 350 + 1100, () => scene.hits(Number(p.enemy), [])]],
-        Number(p.darts) * 350 + 1200,
-      )
-    },
-  },
-  {
-    id: 'popup.visit',
-    label: 'Damage popup (a visit)',
+    id: 'pop.visit',
+    label: 'Dart pop (a visit)',
     category: 'pop',
     description:
-      'The visit popup playing a real trace of the engine: a dart per row, its chips, the pixel effects and the numbers over the enemy.',
+      "A real trace of the engine, dart by dart (Dungeon-Pixel-Pop): each dart's number pops over the enemy, its modifiers drop in as chips, it lands with its pixel effect, a kill moves the bracket on, and This visit stacks the rows.",
     params: visitParams,
     play: ({ scene }, p) => {
       let finish = () => {}
@@ -221,14 +199,6 @@ export const ANIMATIONS: readonly Animation[] = [
       }
     },
   },
-  ...([1, 2, 3] as const).map((level): Animation => ({
-    id: `fire.level-${level}`,
-    label: `Fire level ${level}`,
-    category: 'fire',
-    description: `The Final damage card burning at level ${level}: the visit total reached ${['', 'half', 'three quarters', 'all'][level]} of the front enemy's HP.`,
-    params: {},
-    play: ({ clock, scene }) => timeline(clock, [[0, () => scene.fire(level)]], 3200),
-  })),
   {
     id: 'boss.intro',
     label: 'Boss entrance',

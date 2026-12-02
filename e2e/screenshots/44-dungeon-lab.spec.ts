@@ -70,12 +70,14 @@ for (const [name, view] of SCENES) {
     await shot(page, `dungeon-lab/zoom-${name}.png`)
     await page.getByRole('group', { name: 'Zoom' }).getByRole('button', { name: '1×' }).click()
 
-    // fire level 3 on the Final damage card
-    await lab.locator('[data-id="fire.level-3"]').click()
+    // a visit's darts popping one by one: paused on the second dart, the first one stacked in This visit
+    await lab.locator('[data-id="pop.visit"]').click()
     await page.getByRole('button', { name: 'Replay' }).click()
     await page.getByRole('button', { name: 'Pause' }).click()
-    await expect(page.getByTestId('final-damage')).toBeVisible()
-    await shot(page, `dungeon-lab/fire-${name}.png`)
+    await step(page, 120)
+    await expect(page.getByTestId('visit-row')).toHaveCount(2)
+    await expect(page.getByTestId('dart-pop')).toBeVisible()
+    await shot(page, `dungeon-lab/pop-${name}.png`)
 
     // the sequence builder: a hit, a burn, an attack
     for (const id of ['fx.hit', 'fx.burn', 'attack.bone-slash']) {

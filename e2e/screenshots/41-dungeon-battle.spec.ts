@@ -2,8 +2,10 @@ import { test, expect, type Locator, type Page } from '@playwright/test'
 import { VIEW, addGuest, boardDart, docPath, hostLobby, leaveLobby, endActiveGames, open, shot, startLobbyGame } from './helpers.js'
 
 // Dungeon's in-run screens (behind gamemode.dungeon.enabled, on for admins): a two-hero run played
-// through on the board (battle, the resolved visit, the enemy turn, treasure, rest, event, the boss,
-// victory with its XP, the summary, the boss's entrance and the damage popup), one lost run, the correction popover on the battle screen, and no sideways scrolling.
+// through on the board (battle, each dart popping as it lands, the enemy turn, treasure, rest, event,
+// the boss, victory with its XP, the summary and the boss's entrance), one lost run, a visit whose
+// second dart kills the front enemy (docs/dungeon-pop), the correction popover on the battle screen,
+// and no sideways scrolling.
 const easy = { gameId: 'dungeon', config: { difficulty: 'easy', floors: 5 } }
 const expert = { gameId: 'dungeon', config: { difficulty: 'expert', floors: 5 } }
 const SCREENS = [
@@ -17,7 +19,7 @@ const SCREENS = [
 ] as const
 type Screen = (typeof SCREENS)[number]
 // The screens rebuilt to the artboards: their shots sit beside the artboards in docs/dungeon-polish
-const POLISHED = new Set(['battle', 'boss', 'boss-intro', 'battle-popup-playing', 'battle-enemy-turn'])
+const POLISHED = new Set(['battle', 'boss', 'boss-intro', 'battle-enemy-turn'])
 
 async function screen(page: Page): Promise<Screen> {
   const any = page.locator(SCREENS.map(id => `[data-testid="${id}"]`).join(','))
@@ -85,7 +87,7 @@ async function play(
   aim: string[],
   until: (s: Screen, seen: Set<string>) => boolean,
   seen = new Set<string>(),
-  probe?: (state: 'battle' | 'popup' | 'rest') => Promise<void>,
+  probe?: (state: 'battle' | 'rows' | 'rest') => Promise<void>,
 ): Promise<Set<string>> {
   const once = async (key: string, file: string) => {
     if (seen.has(key)) return
@@ -111,29 +113,33 @@ async function play(
     } else if (s === 'dungeon-battle') {
       const boss = await page.getByText('Boss', { exact: true }).isVisible()
       await once(boss ? 'boss' : 'battle', boss ? 'boss' : 'battle')
-      for (const label of aim) await boardDart(page, label)
-      await probe?.('battle')
-      // The resolved visit plays as the damage popup; the board view keeps each dart's segment lit
-      // (a visit that kills the boss ends the run at once: no popup)
-      const popup = page.getByTestId('damage-popup')
-      const still = (await screen(page)) === 'dungeon-battle'
-      if (still) await expect(popup).toBeVisible()
-      if (still) await probe?.('popup')
-      if (still && !boss && !seen.has('popup') && name && aim[0] !== 'MISS') {
+      // Each dart resolves as it lands: a dart that kills the boss ends the run at once, the rest aren't thrown
+      for (const label of aim) {
+        if ((await screen(page)) !== 'dungeon-battle') break
+        await boardDart(page, label)
+      }
+      if ((await screen(page)) === 'dungeon-battle') await probe?.('battle')
+      // Each dart pops as it lands and stacks in This visit; the board keeps each dart's segment lit
+      const rows = page.getByTestId('visit-rows')
+      const still =
+        (await screen(page)) === 'dungeon-battle' &&
+        (await rows.waitFor({ timeout: 3000 }).then(
+          () => true,
+          () => false,
+        ))
+      if (still) await probe?.('rows')
+      if (still && !boss && !seen.has('rows') && name && aim[0] !== 'MISS') {
+        seen.add('rows')
         // A dart's damage lands as a pixel hit on the stage: caught while it draws
         const stage = page.getByTestId('battle-stage')
         await stage.scrollIntoViewIfNeeded()
         await expect(stage.locator('canvas[data-shot]')).toBeAttached()
         await page.waitForTimeout(150)
         await stage.screenshot({ path: docPath(`dungeon-polish/app-battle-hit-effect-${name}.png`) })
-        await popup.scrollIntoViewIfNeeded()
-        await page.waitForTimeout(1500)
-        await once('popup', 'battle-popup-playing')
-        await press(page, 'Tap anywhere to skip')
-        await popup.scrollIntoViewIfNeeded()
-        await expect(page.getByTestId('final-damage')).toHaveAttribute('data-fire', /[0-3]/)
+        // Nothing stays over the enemy once the darts landed
+        await expect(page.getByTestId('dart-pop')).toBeHidden({ timeout: 10_000 })
+        await shot(page, `dungeon-pop/app-visit-${name}.png`)
         if (name === 'desktop') await expect(page.getByTestId('lit-segment').first()).toBeVisible()
-        await shot(page, `dungeon-polish/app-battle-popup-${name}.png`)
       }
       if ((await screen(page)) === 'dungeon-battle') await next(page)
       if ((await screen(page)) === 'dungeon-battle' && (await page.getByTestId('enemy-turn').isVisible()))
@@ -230,6 +236,130 @@ for (const [view, name] of VIEWS) {
   })
 }
 
+// Damage per dart (Dungeon-Pixel-Pop): in a floor 1 fight against two Slimes, the Brawler's S1, then
+// T19 (the Slime is weak to 19) kills the front one, the bracket moves on before the next dart, and
+// S19 (Pin Cushion +10, Brawler x1.5, weak x2) hits the second. Four frames per size in docs/dungeon-pop.
+for (const [view, name] of VIEWS) {
+  test(`dart 2 kills the front enemy and dart 3 hits the next (${name})`, async ({ browser }) => {
+    test.setTimeout(600_000)
+    const { ctx, page } = await open(browser, 'admin', view)
+    // the header's End button is only labelled End at desktop width: clean up there
+    const reset = async () => {
+      await page.setViewportSize({ width: 1280, height: 800 })
+      await endActiveGames(page)
+      await leaveLobby(page)
+      await page.setViewportSize({ width: view.width, height: view.height })
+    }
+    // A floor 1 fight draws two Slimes one time in three: start again until it does
+    for (let run = 0; ; run++) {
+      await reset()
+      await startRun(page, name, easy)
+      await expect(page.getByTestId('dungeon-battle')).toBeVisible()
+      if ((await page.getByTestId('enemy').count()) === 2) break
+      expect(run, 'two Slimes within ten runs').toBeLessThan(10)
+    }
+    const frame = async (n: number, what: string) =>
+      page.screenshot({ path: docPath(`dungeon-pop/app-film-${n}-${what}-${name}.png`), animations: 'allow', caret: 'hide' })
+    // Each number shows for a few hundred ms: watched every frame, not by expect's backing-off polls
+    const popped = (value: string) =>
+      page.waitForFunction(v => document.querySelector('[data-testid="dart-pop-number"]')?.textContent.trim() === v, value, {
+        polling: 'raf',
+      })
+    const enemies = page.getByTestId('enemy')
+    await boardDart(page, 'S1')
+    await expect(page.getByTestId('dart-pop')).toBeHidden()
+    await expect(enemies.first()).toHaveAttribute('data-front', 'true')
+    await boardDart(page, 'T19')
+    await popped('57')
+    await frame(1, 'pop')
+    // The kill lands and the bracket moves to the second Slime before the next dart
+    await expect(enemies.nth(1)).toHaveAttribute('data-front', 'true')
+    await frame(2, 'kill')
+    await boardDart(page, 'S19')
+    await popped('87')
+    await frame(3, 'stack')
+    await expect(page.getByTestId('dart-pop')).toBeHidden()
+    await expect(page.getByTestId('visit-row')).toHaveCount(3)
+    await expect(page.getByTestId('row-damage')).toHaveText(['1', '114', '87'])
+    await frame(4, 'landed')
+    await reset()
+    await ctx.close()
+  })
+}
+
+// Burn and Chill land on the enemy as pixel effects drawn on its own sprite: three frames each in
+// docs/dungeon-pop. Burn is real (Lena is the Archer, who starts with Tinderbox: her treble burns).
+// No hero starts with Frostbite Dagger, so the chill frames add its chill step to a real double's
+// snapshot: the screen plays what a chilling double shows.
+for (const [view, name] of VIEWS) {
+  test(`Burn and Chill play on the enemy (${name})`, async ({ browser }) => {
+    test.setTimeout(600_000)
+    const { ctx, page } = await open(browser, 'admin', view)
+    let chill = false
+    await page.routeWebSocket(/\/ws\?/, ws => {
+      const server = ws.connectToServer()
+      ws.onMessage(m => server.send(m))
+      server.onMessage(m => {
+        try {
+          const msg = JSON.parse(String(m))
+          const trace = msg.type === 'snapshot' && msg.gameId === 'dungeon' ? msg.game?.trace : null
+          const last = trace?.darts.at(-1)
+          if (chill && last?.ring === 'double' && !last.steps.some((st: { effect: string }) => st.effect === 'chill'))
+            last.steps.push({
+              source: 'artifact',
+              id: 'frostbiteDagger',
+              effect: 'chill',
+              value: 1,
+              base: last.steps[0].base,
+              mult: last.steps.at(-1).mult,
+              target: last.target,
+            })
+          ws.send(JSON.stringify(msg))
+        } catch {
+          ws.send(m)
+        }
+      })
+    })
+    const reset = async () => {
+      await page.setViewportSize({ width: 1280, height: 800 })
+      await endActiveGames(page)
+      await leaveLobby(page)
+      await page.setViewportSize({ width: view.width, height: view.height })
+    }
+    await reset()
+    await startRun(page, name, easy)
+    await expect(page.getByTestId('dungeon-battle')).toBeVisible()
+    await page.getByTestId('battle-stage').scrollIntoViewIfNeeded()
+    const film = async (what: string, chip: RegExp) => {
+      // The chip shows for a few hundred ms: polled every 20 ms
+      const text = () => page.evaluate(() => document.querySelector('[data-testid="dart-pop"]')?.textContent ?? '')
+      for (let i = 0; i < 250 && !chip.test(await text()); i++) await page.waitForTimeout(20)
+      expect(await text()).toMatch(chip)
+      for (const [n, wait] of [
+        [1, 0],
+        [2, 200],
+        [3, 250],
+      ] as const) {
+        await page.waitForTimeout(wait)
+        await page.screenshot({ path: docPath(`dungeon-pop/app-${what}-${n}-${name}.png`), animations: 'allow', caret: 'hide' })
+      }
+      await expect(page.getByTestId('dart-pop')).toBeHidden()
+    }
+    // Admin's darts pass the turn; Lena's treble burns
+    for (const label of ['S1', 'S1', 'S1']) await boardDart(page, label)
+    await page.getByRole('button', { name: /^Next/ }).first().click()
+    await expect(page.getByText('Lena throws')).toBeVisible()
+    await boardDart(page, 'T20')
+    await film('burn', /Burn 10/)
+    chill = true
+    // A double that leaves it standing, so the frost stays on its sprite
+    await boardDart(page, 'D1')
+    await film('chill', /Chill/)
+    await reset()
+    await ctx.close()
+  })
+}
+
 test('correcting a dart and fitting every width', async ({ browser }) => {
   test.setTimeout(300_000)
   const { ctx, page } = await open(browser, 'admin', VIEW.desktop)
@@ -306,7 +436,7 @@ for (const [label, size] of PHONES) {
       await leaveLobby(page)
       await page.setViewportSize(size)
     }
-    const reach = async (state: 'battle' | 'popup' | 'rest') => {
+    const reach = async (state: 'battle' | 'rows' | 'rest') => {
       // The PR's before/after: the bottom of the screen after three darts, scrolled as far as it goes
       // (DND_SHOT=before names the shot of the old layout)
       if (label === '390x844' && state === 'battle') {
@@ -326,10 +456,10 @@ for (const [label, size] of PHONES) {
       new Set(),
       async state => {
         await reach(state)
-        if (state === 'popup') throw new Error('done: battle and popup checked')
+        if (state === 'rows') throw new Error('done: battle and rows checked')
       },
     ).catch(e => {
-      if (!String(e).includes('done: battle and popup checked')) throw e
+      if (!String(e).includes('done: battle and rows checked')) throw e
     })
     await reset()
     // a rest room needs a path past a rest site: fights are resolved with the DEV button, up to three runs

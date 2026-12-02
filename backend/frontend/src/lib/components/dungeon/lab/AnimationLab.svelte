@@ -160,7 +160,7 @@
         >
         <label
           class="inline-flex items-center gap-1.5"
-          title="Forces the script paths (effects, popup) to their reduced-motion version; CSS-only motion follows the system setting"
+          title="Forces the script paths (effects, dart pop) to their reduced-motion version; CSS-only motion follows the system setting"
           ><input type="checkbox" checked={ctl.state.reduced} onchange={e => ctl.setReduced(e.currentTarget.checked)} /> Reduced motion</label
         >
       </div>

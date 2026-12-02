@@ -1,8 +1,10 @@
 <script lang="ts">
   // One pixel canvas over the battle stage for the pixelfx hit effects (lib/dungeon/fx/pixelfx): each
-  // new `shot` plays one, drawn at 2 screen pixels per effect pixel, animated only while an effect
-  // plays, nothing with reduced motion. With a `clock` (the animation lab's) it draws on the clock's
-  // frames instead of its own loop, so the lab can slow, pause and step it.
+  // new `shot` plays one, drawn at 2 screen pixels per effect pixel (FX_SCALE), animated only while an
+  // effect plays, nothing with reduced motion. A body effect (Burn, Chill) is stopped after its time.
+  // With a `clock` (the animation lab's) it draws on the clock's frames instead of its own loop, so the
+  // lab can slow, pause and step it.
+  import { FX_SCALE } from '$lib/dungeon/fx/spriteActor'
   import { FX, reducedMotion, type FxShot } from '$lib/dungeon/fx/effects'
   import type { FxClock } from '$lib/dungeon/fx/clock'
   import { clearFrame, composite, createFrame, createFx, type Frame, type Fx } from '$lib/dungeon/fx/pixelfx'
@@ -10,9 +12,9 @@
 
   let { shot = null, clock = undefined }: { shot?: FxShot | null; clock?: FxClock } = $props()
 
-  const SCALE = 2
+  const SCALE = FX_SCALE
   let canvas: HTMLCanvasElement | undefined = $state()
-  let live: Fx[] = []
+  let live: { fx: Fx; left: number }[] = []
   let frame: Frame | null = null
   let raf = 0
   let last = 0
@@ -27,19 +29,20 @@
     }),
   )
 
-  function play({ kind, x, y, opts }: FxShot): void {
+  function play({ kind, x, y, actor, opts }: FxShot): void {
     if (!canvas || reducedMotion()) return
-    const { mod, lift, palette } = FX[kind]
+    const { mod, lift, palette, light, body } = FX[kind]
     const colours = opts?.palette ?? palette
-    live.push(
-      createFx(mod, {
-        x: Math.round(x / SCALE),
-        y: Math.round(y / SCALE + lift),
-        seed: opts?.seed ?? live.length + Math.round(x),
-        ...(colours ? { palette: colours } : {}),
-        ...(opts?.flip ? { flip: true } : {}),
-      }),
-    )
+    const fx = createFx(mod, {
+      x: Math.round(x / SCALE),
+      y: Math.round(y / SCALE + lift),
+      seed: opts?.seed ?? live.length + Math.round(x),
+      ...(colours ? { palette: colours } : {}),
+      ...(opts?.flip ? { flip: true } : {}),
+      ...(light !== undefined ? { light } : {}),
+      ...(actor ? { actor } : {}),
+    })
+    live.push({ fx, left: body ?? Infinity })
     if (clock) draw(0)
     else if (!raf) {
       last = performance.now()
@@ -59,11 +62,13 @@
       frame = createFrame(w, h)
     }
     clearFrame(frame)
-    for (const fx of live) {
-      fx.update(dt)
-      fx.draw(frame)
+    for (const l of live) {
+      l.left -= dt
+      if (l.left <= 0) l.fx.stop()
+      l.fx.update(dt)
+      l.fx.draw(frame)
     }
-    live = live.filter(fx => !fx.done())
+    live = live.filter(l => !l.fx.done())
     const img = new ImageData(w, h)
     composite(frame, img.data)
     ctx.putImageData(img, 0, 0)

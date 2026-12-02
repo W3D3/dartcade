@@ -2,8 +2,8 @@
 // transport, and the stage's state, which the animations drive through `LabScene`. One clock runs
 // everything, pumped by one requestAnimationFrame loop that exists only while something plays.
 import { FxClock } from '$lib/dungeon/fx/clock'
-import { forceReducedMotion, reducedMotion, type FxCue } from '$lib/dungeon/fx/effects'
-import { beatsOf, BEAT_MS, fxOf, popupAt, visitTarget, type Popup } from '$lib/dungeon/popup'
+import { forceReducedMotion, nextCueId, reducedMotion, type FxCue } from '$lib/dungeon/fx/effects'
+import { beatsOf, BEAT_MS, fxOf, popAt, type Pop } from '$lib/dungeon/pop'
 import { isClassId } from '$shared/dungeon/content/classes'
 import { isEnemyId } from '$shared/dungeon/content/enemies'
 import type { Enemy } from '$shared/dungeon/state'
@@ -65,8 +65,7 @@ export class LabController {
   seqAt = $state<number | null>(null)
   /** What the stage shows. */
   cue = $state<FxCue | null>(null)
-  popup = $state<Popup | null>(null)
-  card = $state(false)
+  pop = $state<Pop | null>(null)
   screenName = $state<ScreenName | null>(null)
   trace = $state<DungeonTrace | null>(null)
   statuses = $state<Record<number, { burn: number; chilled: boolean }>>({})
@@ -78,7 +77,6 @@ export class LabController {
   #job: Job | null = null
   #mode: Mode = 'single'
   #next: Mode | null = null
-  #cueId = 0
   #key = 0
   #raf = 0
   #last = 0
@@ -204,7 +202,7 @@ export class LabController {
       trace: r.trace,
       turn: r.turn,
     }
-    this.state.entry = 'popup.visit'
+    this.state.entry = 'pop.visit'
     this.begin('scenario')
   }
 
@@ -295,41 +293,18 @@ export class LabController {
 
   readonly scene: LabScene = {
     fx: (kind, at, opts) => {
-      this.cue = { kind, at: this.#uid(at), id: ++this.#cueId, ...(opts ? { opts } : {}) }
-    },
-    hits: (enemy, list) => {
-      const uid = this.enemies[enemy]?.uid
-      if (!uid) return
-      const base = popupAt(this.#sample(), 0)
-      this.popup = { ...base, hits: { [uid]: list } }
-      this.card = false
+      this.cue = { kind, at: this.#uid(at), id: nextCueId(), ...(opts ? { opts } : {}) }
     },
     status: (enemy, s) => void (this.statuses = { ...this.statuses, [enemy]: s }),
     playVisit: (visit, done) => this.#playTrace(this.scenario?.trace ?? sampleTrace(this.state.cast, VISITS[visit]), done),
-    fire: level => {
-      this.popup = { ...popupAt(this.#sample(), Infinity), fire: level }
-      this.card = true
-    },
     screen: name => void (this.screenName = name),
     clear: () => {
       this.cue = null
-      this.popup = null
-      this.card = false
+      this.pop = null
       this.screenName = null
       this.statuses = {}
       this.trace = null
     },
-  }
-
-  #sample(): DungeonTrace {
-    return (
-      this.scenario?.trace ??
-      sampleTrace(this.state.cast, [
-        [20, 3],
-        [20, 3],
-        [20, 3],
-      ])
-    )
   }
 
   #uid(at: Target): FxCue['at'] {
@@ -338,12 +313,11 @@ export class LabController {
       : { enemy: this.enemies[Math.min(at.enemy, this.enemies.length - 1)].uid }
   }
 
-  /** The damage popup's beats on the lab's clock (what PopupPlayer does on timers). */
+  /** The visit's beats on the lab's clock, as PopPlayer plays darts landing one by one (no catch-up: they come at throwing pace). */
   #playTrace(trace: DungeonTrace, done: () => void): () => void {
     this.trace = trace
-    this.card = true
     const beats = beatsOf(trace)
-    this.popup = popupAt(trace, reducedMotion() ? Infinity : 0)
+    this.pop = popAt(trace, reducedMotion() ? Infinity : 0)
     if (reducedMotion()) {
       done()
       return () => {}
@@ -351,10 +325,10 @@ export class LabController {
     let cancel = () => {}
     const next = (n: number) => {
       cancel = this.clock.after(n === 0 ? 300 : BEAT_MS[beats[n - 1].kind], () => {
-        this.popup = popupAt(trace, n + 1)
+        this.pop = popAt(trace, n + 1)
         const fx = n < beats.length ? fxOf(beats[n], trace) : null
-        if (fx) this.cue = { ...fx, id: ++this.#cueId }
-        if (n + 1 < beats.length) next(n + 1)
+        if (fx) this.cue = { ...fx, id: nextCueId() }
+        if (n < beats.length) next(n + 1)
         else cancel = this.clock.after(1500, done)
       })
     }
@@ -362,12 +336,14 @@ export class LabController {
     return () => cancel()
   }
 
-  /** The enemy the visit hit, for the stage's front mark. */
-  get front(): string | null {
-    return this.trace ? visitTarget(this.trace) : this.fight.battle.target
+  /** Each enemy's HP as the darts played so far have it, while a visit plays. */
+  get hp(): Record<string, number> | null {
+    return this.pop?.hp ?? null
   }
 
-  get before(): Record<string, number> | null {
-    return this.trace ? Object.fromEntries(this.trace.enemies.map(e => [e.uid, e.hpBefore])) : null
+  /** The front enemy: the first one still standing as the darts played so far have it. */
+  get front(): string | null {
+    const hp = this.hp
+    return hp ? (this.enemies.find(e => (hp[e.uid] ?? e.hp) > 0)?.uid ?? null) : this.fight.battle.target
   }
 }
