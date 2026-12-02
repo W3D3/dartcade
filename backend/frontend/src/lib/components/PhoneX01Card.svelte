@@ -46,7 +46,7 @@
       {#if !p.opened}<span class="text-[12px] label-caps text-text-muted">Needs to open</span>{/if}
     </div>
     {#if chalkboard}<div class="hidden [@media(min-height:741px)]:flex h-[124px] flex-col overflow-hidden">
-        <Chalkboard visits={p.visits} current={p.current} active />
+        <Chalkboard visits={p.visits} current={p.current} active compact />
       </div>{/if}
     <div class="hidden [@media(min-height:600px)]:block col-span-full">
       <PagedStats pages={x01Pages(p)} active class="[--stat-label:min(10px,2.9vw)] [--stat-value:22px]" />
