@@ -79,6 +79,8 @@ describe('RUM consent', () => {
     localStorage.setItem('rxVisitor', 'x')
     sessionStorage.setItem('dtSa', 'y')
     vi.spyOn(console, 'error').mockImplementation(() => {}) // jsdom: "Not implemented: navigation"
+    // A frozen clock: a cookie removed by expiring it "now" would never go
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now())
 
     c.decide('declined')
     expect(disable).toHaveBeenCalledOnce()
