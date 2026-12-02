@@ -30,6 +30,8 @@
   import { SETTINGS_SECTIONS, sectionOf } from '$lib/settings/sections'
   import { sectionVisible } from '$lib/lights/view'
   import { commitUrl, serverVersion, shortCommit } from '$lib/version'
+  import ConsentLink from '$lib/components/ConsentLink.svelte'
+  import { rumUrl } from '$lib/consent'
 
   let { params = {} }: { params?: { section?: string } } = $props()
 
@@ -169,6 +171,7 @@
             rel="noopener noreferrer"
             class="font-mono text-text-dim! hover:text-text-muted!">{shortCommit($serverVersion.commit)}</a
           >{/if}
+        {#if rumUrl()}· <ConsentLink class="text-text-dim hover:text-text-muted" />{/if}
       </p>
     {/if}
   </PageMain>

@@ -69,6 +69,8 @@
   import AdminDartSamples from './routes/AdminDartSamples.svelte'
   import AdminCosmetics from './routes/AdminCosmetics.svelte'
   import FeedbackDialog from '$lib/components/feedback/FeedbackDialog.svelte'
+  import ConsentBanner from '$lib/components/ConsentBanner.svelte'
+  import { consentOpen, startConsent } from '$lib/consent'
   import MatchFound from '$lib/components/ranked/MatchFound.svelte'
   import { get } from 'svelte/store'
   import { currentUser } from '$lib/auth'
@@ -241,6 +243,8 @@
   })
 
   onMount(async () => {
+    // The big screen's kiosk and frame have nobody to answer the banner: they follow the app's choice
+    startConsent({ ask: !get(location).startsWith('/big-screen') })
     // better-auth's verify-email callback can land a failed link here with ?error=… before the
     // hash, aimed at whatever page verification was going to continue to, not at #/verify itself.
     const redirect = authRedirect(window.location.search, window.location.hash)
@@ -363,5 +367,6 @@
   {/if}
   <!-- App-wide: the game screens have no Layout, and the report button is on them too -->
   {#if $currentUser && !bigScreen}<FeedbackDialog />{/if}
+  {#if $consentOpen && !bigScreen}<ConsentBanner />{/if}
   {#if $currentUser?.impersonating && !bigScreen}<ImpersonationBanner name={$currentUser.name} />{/if}
 </Tooltip.Provider>

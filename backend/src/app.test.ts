@@ -122,6 +122,26 @@ describe('RUM script', () => {
     expect(res.body).toBe(index.replace('<head>', `<head>\n    ${tag}`))
   })
 
+  it.each(['true', '1'])('with RUM_CONSENT_REQUIRED=%s names the URL in a meta tag and loads no script', async value => {
+    vi.stubEnv('RUM_SCRIPT_URL', `${rum}?a=1&b=2`)
+    vi.stubEnv('RUM_CONSENT_REQUIRED', value)
+    const body = (await get('/')).body
+    expect(body).toBe(index.replace('<head>', `<head>\n    <meta name="dartcade-rum" content="${rum}?a=1&amp;b=2" />`))
+    expect(body).not.toContain('<script')
+  })
+
+  it.each(['false', ''])('with RUM_CONSENT_REQUIRED=%s still loads the script tag', async value => {
+    vi.stubEnv('RUM_SCRIPT_URL', rum)
+    vi.stubEnv('RUM_CONSENT_REQUIRED', value)
+    expect((await get('/')).body).toBe(index.replace('<head>', `<head>\n    ${tag}`))
+  })
+
+  it('adds no meta tag without RUM_SCRIPT_URL', async () => {
+    vi.stubEnv('RUM_SCRIPT_URL', '')
+    vi.stubEnv('RUM_CONSENT_REQUIRED', 'true')
+    expect((await get('/')).body).toBe(index)
+  })
+
   it('adds nothing to other files', async () => {
     vi.stubEnv('RUM_SCRIPT_URL', rum)
     expect((await get('/app.js')).body).toBe('console.log(1)')

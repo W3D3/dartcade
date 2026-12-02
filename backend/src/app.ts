@@ -145,14 +145,18 @@ export function rumScriptUrl(raw: string | undefined): string | null {
 
 /**
  * The SPA's index.html with its link-preview URLs made absolute from PUBLIC_URL (crawlers need that;
- * relative when unset) and, with a RUM script URL, its tag first in <head>.
+ * relative when unset) and, with a RUM script URL, its tag first in <head>. When the visitor must consent
+ * first (RUM_CONSENT_REQUIRED), only a meta tag naming the URL: the SPA loads the script after Accept.
  */
-function readIndex(frontendDist: string, rumUrl: string | null): string | undefined {
+function readIndex(frontendDist: string, rumUrl: string | null, consent: boolean): string | undefined {
   try {
     const origin = (process.env.PUBLIC_URL ?? '').replace(/\/+$/, '')
     const html = readFileSync(join(frontendDist, 'index.html'), 'utf8').replaceAll('__ORIGIN__', origin)
     if (!rumUrl) return html
-    return html.replace('<head>', `<head>\n    <script type="text/javascript" src="${rumUrl}" crossorigin="anonymous"></script>`)
+    const tag = consent
+      ? `<meta name="dartcade-rum" content="${rumUrl}" />`
+      : `<script type="text/javascript" src="${rumUrl}" crossorigin="anonymous"></script>`
+    return html.replace('<head>', `<head>\n    ${tag}`)
   } catch {
     return undefined // not built yet
   }
@@ -177,7 +181,8 @@ export async function buildApp({
   const app = createFastify()
   const rumUrl = rumScriptUrl(process.env.RUM_SCRIPT_URL)
   if (process.env.RUM_SCRIPT_URL?.trim() && !rumUrl) app.log.warn('RUM_SCRIPT_URL is not an https URL; no RUM script is loaded')
-  const indexHtml = frontendDist ? readIndex(frontendDist, rumUrl) : undefined
+  const rumConsent = ['1', 'true'].includes(process.env.RUM_CONSENT_REQUIRED?.trim().toLowerCase() ?? '')
+  const indexHtml = frontendDist ? readIndex(frontendDist, rumUrl, rumConsent) : undefined
   if (onRoute) app.addHook('onRoute', onRoute)
   // Feature flags (OpenFeature): the provider is set before any route evaluates one
   await setupFlags(envFlagsOn(), envFlagValues())
