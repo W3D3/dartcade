@@ -80,9 +80,17 @@ describe('resolveVisit', () => {
     ])
   })
 
-  it('a dart after every enemy died has no target and deals nothing', () => {
-    const r = run([D(20), D(20)], { enemies: [enemy('slime', 5)] })
-    expect(r.trace.darts[1]).toMatchObject({ target: null, damage: 0, killed: false })
+  it('ends the visit once the last enemy fell: later darts fire nothing, the after-visit hooks see the darts thrown', () => {
+    // The second S5 would give the Stone Wall's block and the Healer's heal; the game never takes it
+    const r = run([D(20), S(5), S(5)], {
+      enemies: [enemy('slime', 5)],
+      items: [{ number: 5, item: 'stoneWall' }],
+      heroes: [hero({ classId: 'healer', healSegment: 5, hp: 50, artifacts: ['spikedBuckler'] })],
+    })
+    expect(r.trace.darts).toHaveLength(1)
+    expect(r.heroes[0]).toMatchObject({ block: 0, hp: 50 })
+    expect(r.blocked).toBe(0)
+    expect(r.trace.afterVisit).toEqual([])
   })
 
   it('fires segment items, then artifacts in the order owned, then the class, then the defences', () => {
@@ -100,6 +108,8 @@ describe('resolveVisit', () => {
       ['artifact', 'pinCushion', 'base_add', 10, 80, 2],
       ['class', 'archer', 'mult_mul', 0.75, 80, 1.5],
       ['weakness', 'armoredKnight', 'mult_mul', 2, 80, 3],
+      // After its damage, Piercing Sword repeats the first two darts' (105 and 120)
+      ['artifact', 'piercingSword', 'damage', 225, 80, 3],
     ])
     expect(r.trace.darts[2].damage).toBe(240)
     // The first dart has no previous one: no Pin Cushion
@@ -111,10 +121,12 @@ describe('resolveVisit', () => {
     expect(r.trace.darts.map(d => d.damage)).toEqual([20, 30, 19])
   })
 
-  it('Piercing Sword doubles only when all three darts share a number', () => {
-    expect(run([S(20), D(20), T(20)], { artifacts: ['piercingSword'], enemies: plain() }).trace.darts.map(d => d.damage)).toEqual([
-      40, 160, 120,
-    ])
+  it('Piercing Sword doubles the visit at its third dart when all three share a number', () => {
+    const r = run([S(20), D(20), T(20)], { artifacts: ['piercingSword'], enemies: plain() })
+    // The first two can't know yet; the third deals double and repeats them: the visit's damage doubled
+    expect(r.trace.darts.map(d => d.damage)).toEqual([20, 80, 120])
+    expect(r.trace.darts[2].steps.at(-1)).toMatchObject({ id: 'piercingSword', effect: 'damage', value: 100, target: 'e0' })
+    expect(r.trace.total).toBe(2 * (20 + 80 + 60))
     expect(run([S(20), S(19), S(20)], { artifacts: ['piercingSword'], enemies: plain() }).trace.total).toBe(59)
     expect(run([S(20), S(20)], { artifacts: ['piercingSword'], enemies: plain() }).trace.total).toBe(40)
     expect(run([MISS, MISS, MISS], { artifacts: ['piercingSword'], enemies: plain() }).trace.total).toBe(0)

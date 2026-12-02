@@ -75,7 +75,7 @@ function locked(s: RunState): boolean {
 
 export const dungeonModule: GameModule<RunState, DungeonConfig, DungeonView, 'dungeon', DungeonDetail> = {
   id: 'dungeon',
-  version: 1,
+  version: 2,
   defaultConfig: DEFAULT_CONFIG,
   configMeta,
 

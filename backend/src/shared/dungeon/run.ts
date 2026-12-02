@@ -1,7 +1,7 @@
 // A run as a pure state machine. Its scene says where the party is (setup, map, battle, treasure, rest,
-// event, ended) and holds only that scene's data. Darts arrive one by one and a visit ends with the
-// takeout; choices (class, treasure pick, event vote) arrive between visits. All randomness comes from
-// the generator position stored in `rng`.
+// event, ended) and holds only that scene's data. Darts arrive one by one (in a fight each resolves as
+// it lands) and a visit ends with the takeout; choices (class, treasure pick, event vote) arrive
+// between visits. All randomness comes from the generator position stored in `rng`.
 import { ARTIFACT_IDS, type ArtifactId } from './content/artifacts.js'
 import { CLASSES, isClassId, modifiersOf } from './content/classes.js'
 import { ENEMIES, type EnemyId } from './content/enemies.js'
@@ -10,7 +10,16 @@ import { encounterPool, isBattleRoom, type BattleRoom } from './content/rooms.js
 import { enemyTurn, type EnemyTurnLog } from './enemyTurn.js'
 import { sideOf, type Hit, type Ring, type Side } from './hit.js'
 import { generateMap, roomsAbove, tally, type DungeonMap, type MapRoom } from './map.js'
-import { resolveVisit, type Trace, type TraceDart, type VisitResult } from './resolve.js'
+import {
+  extendTrace,
+  noEnemyLeft,
+  resolveAfterVisit,
+  resolveDart,
+  startTrace,
+  type FieldResult,
+  type Trace,
+  type TraceDart,
+} from './resolve.js'
 import { enemyHp, rulesOf, type DungeonConfig } from './rules.js'
 import { alive, type Enemy, type Hero, type PlacedItem } from './state.js'
 import { drawFrom, pick, type Rng } from '../rng.js'
@@ -19,7 +28,7 @@ export type Battle = {
   room: BattleRoom
   enemies: Enemy[]
   round: number
-  /** The open visit was resolved at its last dart; the takeout only passes the turn. */
+  /** The open visit is over (its last dart, or no enemy left) and its after-visit triggers fired; the takeout only passes the turn. */
   resolved: boolean
   lastEnemyTurn: EnemyTurnLog | null
 }
@@ -83,6 +92,7 @@ export type RunState = {
   items: PlacedItem[]
   /** The open visit's darts. */
   visit: Hit[]
+  /** The open visit's trace from its first dart on; until then the visit before. */
   trace: Trace | null
   lastEvent: EventResult | null
   lastHeal: { seat: number; amount: number } | null
@@ -248,8 +258,7 @@ export function throwDart(s: RunState, hit: Hit): RunState {
     case 'rest':
       return { ...s, visit }
     case 'battle':
-      if (scene.battle.resolved) return s
-      return visit.length === darts ? resolve({ ...s, visit }, scene.battle) : { ...s, visit }
+      return scene.battle.resolved ? s : landDart(s, scene.battle, hit)
     default:
       return s
   }
@@ -262,33 +271,61 @@ export function openVisit(s: RunState): RunState {
   return s.visit.length === 0 && scene === s.scene ? s : { ...s, visit: [], scene }
 }
 
-// The open visit's damage, block and heals; a battle stays in its scene with the visit resolved
-function resolve(s: RunState, battle: Battle): RunState {
-  const r = resolveVisit({ seat: s.turn, visit: s.visit, heroes: s.heroes, enemies: battle.enemies, items: s.items, gold: s.gold })
+// The open visit's trace; before its first dart the state still holds the visit before
+const visitTrace = (s: RunState, battle: Battle): Trace => (s.visit.length > 0 && s.trace ? s.trace : startTrace(s.turn, battle.enemies))
+
+const fieldOf = (s: RunState, battle: Battle) => ({ seat: s.turn, heroes: s.heroes, enemies: battle.enemies, items: s.items, gold: s.gold })
+
+// A dart lands: it resolves at once against the front enemy, so the next dart already aims at the
+// next one after a kill. The visit is over at its last dart or once no enemy is left.
+function landDart(s: RunState, battle: Battle, hit: Hit): RunState {
+  const trace = visitTrace(s, battle)
+  const visit = [...s.visit, hit]
+  const r = resolveDart({ ...fieldOf(s, battle), visit, dealt: trace.darts.map(d => d.damage) })
+  const landed = { ...battle, enemies: r.enemies }
+  const next = applied({ ...s, visit }, landed, r, trace, extendTrace(trace, r.enemies, [r.dart], []), r.dart)
+  return visit.length === rulesOf(s.cfg).dartsPerVisit || noEnemyLeft(r.enemies) ? finishVisit(next, landed) : next
+}
+
+// The visit is over: the after-visit triggers fire, the visit counts for the summary and a battle stays
+// in its scene with the visit resolved
+function finishVisit(s: RunState, battle: Battle): RunState {
+  const r = resolveAfterVisit({ ...fieldOf(s, battle), visit: s.visit })
+  const from = visitTrace(s, battle)
+  const trace = extendTrace(from, r.enemies, [], r.steps)
+  const done = applied(s, { ...battle, enemies: r.enemies, resolved: true }, r, from, trace, null)
   const resolved: RunState = {
-    ...s,
-    heroes: r.heroes,
-    gold: r.gold,
-    trace: r.trace,
-    stats: s.stats.map((st, i) => (i === s.turn ? credit(st, r, s.floor) : st)),
-    best: r.trace.total > (s.best?.damage ?? 0) ? bestOf(r.trace, battle) : s.best,
-    scene: { phase: 'battle', battle: { ...battle, enemies: r.enemies, resolved: true } },
+    ...done,
+    stats: done.stats.map((st, i) => (i === s.turn ? { ...st, bestVisit: Math.max(st.bestVisit, trace.total) } : st)),
+    best: trace.total > (s.best?.damage ?? 0) ? bestOf(trace, battle) : s.best,
   }
   // The boss's death ends the run at once: the deciding visit waits for Finish, not the takeout
   return battle.room === 'boss' && !r.enemies.some(alive) ? winFight(resolved, 'boss') : resolved
 }
 
-// The thrower's stats after a resolved visit
-function credit(st: SeatStats, r: VisitResult, floor: number): SeatStats {
-  const top = r.trace.darts.reduce<TraceDart | null>((best, d) => (d.damage > (best?.damage ?? 0) ? d : best), null)
-  const byFloor = Array.from({ length: Math.max(st.damageByFloor.length, floor) }, (_, i) => st.damageByFloor[i] ?? 0)
-  byFloor[floor - 1] += r.trace.total
+// The field after a dart or the after-visit triggers (the trace grew from `from`), and the thrower's numbers for the summary
+function applied(s: RunState, battle: Battle, r: FieldResult, from: Trace, trace: Trace, dart: TraceDart | null): RunState {
+  const damage = trace.total - from.total
   return {
-    damage: st.damage + r.trace.total,
-    bestVisit: Math.max(st.bestVisit, r.trace.total),
+    ...s,
+    heroes: r.heroes,
+    gold: r.gold,
+    trace,
+    stats: s.stats.map((st, i) => (i === s.turn ? credit(st, s.floor, damage, r, dart) : st)),
+    scene: { phase: 'battle', battle },
+  }
+}
+
+function credit(st: SeatStats, floor: number, damage: number, r: FieldResult, dart: TraceDart | null): SeatStats {
+  const byFloor = Array.from({ length: Math.max(st.damageByFloor.length, floor) }, (_, i) => st.damageByFloor[i] ?? 0)
+  byFloor[floor - 1] += damage
+  return {
+    ...st,
+    damage: st.damage + damage,
     healed: st.healed + r.healed,
     blocked: st.blocked + r.blocked,
-    bestDart: top && top.damage > (st.bestDart?.damage ?? 0) ? { number: top.number, ring: top.ring, damage: top.damage } : st.bestDart,
+    bestDart:
+      dart && dart.damage > (st.bestDart?.damage ?? 0) ? { number: dart.number, ring: dart.ring, damage: dart.damage } : st.bestDart,
     damageByFloor: byFloor,
   }
 }
@@ -331,7 +368,7 @@ export function endVisit(s: RunState): RunState {
       return next.wrapped ? finishRoom(rested) : { ...rested, turn: next.seat }
     }
     case 'battle': {
-      const resolved = scene.battle.resolved ? s : resolve(s, scene.battle)
+      const resolved = scene.battle.resolved ? s : finishVisit(s, scene.battle)
       return resolved.scene.phase === 'battle'
         ? afterVisit({ ...resolved, visit: [] }, { ...resolved.scene.battle, resolved: false })
         : resolved

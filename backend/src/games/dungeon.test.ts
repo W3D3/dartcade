@@ -2,6 +2,7 @@ import { Ajv2019 } from 'ajv/dist/2019.js'
 import { describe, expect, it } from 'vitest'
 import wsSchema from '../schema/game-ws-v1.deref.json' with { type: 'json' }
 import { authorizeAction } from '../session/access.js'
+import { refoldVisit } from '../session/refold.js'
 import type { BoardEvent, Session, UserAction } from '../session/types.js'
 import { seededRng } from '../shared/rng.js'
 import type { RunState } from '../shared/dungeon/run.js'
@@ -67,6 +68,42 @@ describe('the module', () => {
     })
   })
 
+  it('resolves each dart as it lands; a corrected or undone dart refolds the visit from its start', () => {
+    const begun = game.onBoardEvent(start(), opened).state
+    if (begun.scene.phase !== 'battle') throw new Error('not in a fight')
+    const [e0] = begun.scene.battle.enemies
+    // Two enemies, the front one down to its last 30 HP: a T20 kills it
+    const s0: RunState = {
+      ...begun,
+      scene: {
+        phase: 'battle',
+        battle: {
+          ...begun.scene.battle,
+          enemies: [
+            { ...e0, hp: 30 },
+            { ...e0, uid: 'e1' },
+          ],
+        },
+      },
+    }
+    const fold = (events: BoardEvent[]) => refoldVisit(game, s0, events)
+    const thrown = fold([dart(20, 3, 0), dart(5, 1, 1)])
+    const view = game.view(thrown, players(1))
+    expect(view.trace?.darts.map(d => [d.target, d.killed])).toEqual([
+      ['e0', true],
+      ['e1', false],
+    ])
+    expect(view.battle?.target).toBe('e1')
+    expect(fold([dart(20, 3, 0), dart(5, 1, 1)])).toEqual(thrown)
+    // Undoing the killing dart brings the front enemy back
+    const undone = game.view(fold([]), players(1))
+    expect(undone.battle?.enemies.map(e => e.hp)).toEqual([30, e0.hp])
+    expect(undone.battle?.target).toBe('e0')
+    // Correcting it to a miss: the second dart hits the front enemy instead
+    const corrected = game.view(fold([dart(0, 0, 0), dart(5, 1, 1)]), players(1))
+    expect(corrected.trace?.darts.map(d => d.target)).toEqual(['e0', 'e0'])
+  })
+
   it('reads board darts in a fight', () => {
     let s = start()
     const v = game.view(s, players(1))
@@ -75,10 +112,9 @@ describe('the module', () => {
     expect(v.battle?.enemies[0].intent.kind).toBe('attack')
     s = visit(s, [
       [20, 3],
-      [20, 3],
       [0, 0],
     ])
-    expect(game.view(s, players(1)).trace?.darts.map(d => d.ring)).toEqual(['treble', 'treble', 'miss'])
+    expect(game.view(s, players(1)).trace?.darts.map(d => d.ring)).toEqual(['treble', 'miss'])
   })
 
   it('locks the visit at its third dart and names who is up next', () => {
