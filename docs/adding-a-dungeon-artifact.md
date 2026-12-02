@@ -114,6 +114,27 @@ is nothing to register in the playground.
 The page is admin only and is not behind `gamemode.dungeon.enabled` (like the minigolf bench). It never
 stores a game; presets live in the browser's local storage or as exported JSON files.
 
+## Try it in the animation lab
+
+The playground's second tab, `#/admin/dungeon?tab=animations`, plays every animation without a game. It mounts the
+game's own `BattleStage`, `FxLayer`, `DamagePopup`, `BossIntro` and room screens on a sample party, so what plays is what
+the game plays. The list is `ANIMATIONS` in `lib/dungeon/animations.ts`, and **a new animation is one entry there**
+(`id`, `label`, `category`, `description`, typed `params` with defaults, and `play(ctx, params)` returning
+`{ stop, done }`), which then shows up in the lab with a parameters panel built from its schema.
+
+- A new pixel effect kind (a key in `FX` in `lib/dungeon/fx/effects.ts`) needs no entry: the lab makes `fx.<kind>` for
+  every key, and a test fails when one is missing.
+- An enemy attack (a `pattern` entry in `content/enemies.ts`) needs a line in `ATTACKS`; the registry test names the
+  attacks that lack one.
+- Anything else (a screen, a CSS motion) is one `Animation` that calls `ctx.scene` (`fx`, `hits`, `status`, `playVisit`,
+  `fire`, `screen`) and schedules with `timeline(ctx.clock, ...)`. Time it on `ctx.clock`, never `setTimeout`, so the
+  transport's speed (0.1× to 2×), Pause and Step (one 1/60 s frame) work on it. Pixel effects read the clock through
+  `FxLayer`'s `clock` prop, which only the lab passes; the game keeps its own frame loop.
+- The lab also has a sequence builder (drag to reorder), the playground's scenarios (the engine runs the preset and the lab
+  plays the visit and the enemy turn it produced), integer zoom, three backgrounds, a seed per effect and a Reduced motion
+  switch. Reduced motion forces the script paths (`reducedMotion()`: effects, the popup jump); motion written in CSS
+  `@media` follows the system setting. Its address (`&s=…`) holds the whole state, and Copy as JSON gives the same text.
+
 ## Change a game property
 
 Every number a run plays by is in `DUNGEON_RULES` in `rules.ts`: party size, starting HP, items per
