@@ -3,7 +3,7 @@ import type { AddressInfo } from 'net'
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { buildApp, WS_MAX_PAYLOAD } from './app.js'
+import { buildApp, rumScriptUrl, WS_MAX_PAYLOAD } from './app.js'
 
 vi.mock('./db/queries.js', async orig => ({
   ...(await orig<typeof import('./db/queries.js')>()),
@@ -90,6 +90,53 @@ describe('link previews', () => {
     const res = await app.inject({ method: 'GET', url: '/' })
     expect(res.body).toBe('<meta property="og:image" content="/og-image.png">')
     await app.close()
+  })
+})
+
+describe('RUM script', () => {
+  const frontendDist = mkdtempSync(join(tmpdir(), 'dist-'))
+  const index = '<!doctype html><html><head><meta charset="UTF-8" /></head><body></body></html>'
+  writeFileSync(join(frontendDist, 'index.html'), index)
+  writeFileSync(join(frontendDist, 'app.js'), 'console.log(1)')
+  const rum = 'https://js-cdn.example.com/jstag/abc/def_complete.js'
+  const tag = `<script type="text/javascript" src="${rum}" crossorigin="anonymous"></script>`
+  afterEach(() => vi.unstubAllEnvs())
+
+  const get = async (url: string) => {
+    const app = await buildApp({ ...deps(), frontendDist })
+    const res = await app.inject({ method: 'GET', url })
+    await app.close()
+    return res
+  }
+
+  it('leaves index.html untouched when RUM_SCRIPT_URL is unset', async () => {
+    vi.stubEnv('RUM_SCRIPT_URL', '')
+    expect((await get('/')).body).toBe(index)
+  })
+
+  it.each(['/', '/some/spa/route', '/index.html'])('GET %s carries the tag first in <head>', async url => {
+    vi.stubEnv('RUM_SCRIPT_URL', rum)
+    const res = await get(url)
+    expect(res.statusCode).toBe(200)
+    expect(res.headers['content-type']).toContain('text/html')
+    expect(res.body).toBe(index.replace('<head>', `<head>\n    ${tag}`))
+  })
+
+  it('adds nothing to other files', async () => {
+    vi.stubEnv('RUM_SCRIPT_URL', rum)
+    expect((await get('/app.js')).body).toBe('console.log(1)')
+  })
+
+  it.each(['http://cdn.example.com/rum.js', 'javascript:alert(1)', '"><script>alert(1)</script>', 'not a url'])(
+    'ignores %s',
+    async value => {
+      vi.stubEnv('RUM_SCRIPT_URL', value)
+      expect((await get('/')).body).toBe(index)
+    },
+  )
+
+  it('keeps a quote or ampersand from leaving the attribute', () => {
+    expect(rumScriptUrl('https://cdn.example.com/a.js?x="><b>&y=1')).toBe('https://cdn.example.com/a.js?x=%22%3E%3Cb%3E&amp;y=1')
   })
 })
 
