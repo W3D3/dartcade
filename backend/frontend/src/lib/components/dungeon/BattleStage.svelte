@@ -45,7 +45,7 @@
     battle: NonNullable<DungeonGame['battle']>
     names: string[]
     popup?: Popup | null
-    /** Each enemy's HP before the visit the popup plays: the plate hatches what it took. */
+    /** Each enemy's HP before the visit, while the popup plays: the plate hatches what it took. */
     before?: Record<string, number> | null
     /** The enemy marked as the front one: the battle's target, or while the popup plays the one the visit hit. */
     front: string | null
@@ -93,7 +93,8 @@
       <span class="truncate">{enemyName(e.kind)}</span>
       <span class="shrink-0">{plateOf(e)}</span>
     </div>
-    <HpBar hp={hpOf(e.uid, e.hp)} maxHp={e.maxHp} tall before={before?.[e.uid] ?? null} />
+    <!-- A dead enemy has no HP bar: its greyed sprite and plate say it -->
+    {#if hpOf(e.uid, e.hp) > 0}<HpBar hp={hpOf(e.uid, e.hp)} maxHp={e.maxHp} tall before={before?.[e.uid] ?? null} />{/if}
     <div class="flex flex-wrap items-center gap-[5px]">
       {#each enemyChips(e) as c (c.kind)}<StatusChip {...c} small={compact} />{/each}
     </div>
@@ -103,7 +104,7 @@
 <section
   bind:this={root}
   aria-label="Battle: {game.heroes.map(h => names[h.seat]).join(', ')} against {battle.enemies.map(e => enemyName(e.kind)).join(', ')}"
-  class="relative overflow-hidden rounded-md border-2 border-dg-line bg-[radial-gradient(ellipse_at_50%_30%,#2d2438_0%,#1a1420_70%)] {compact
+  class="relative shrink-0 overflow-hidden rounded-md border-2 border-dg-line bg-[radial-gradient(ellipse_at_50%_30%,#2d2438_0%,#1a1420_70%)] {compact
     ? 'px-2 pb-2'
     : 'px-3 pb-4'}"
   style:padding-top="{look.pad}px"

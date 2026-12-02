@@ -5,7 +5,6 @@
   import { ChevronLeft, ChevronRight } from '@lucide/svelte'
   import type { DungeonGame } from '$lib/api/game-ws'
   import type { MatchControls } from '$lib/components/match/types'
-  import BoardOrKeypad from '$lib/components/match/BoardOrKeypad.svelte'
   import { eventOutcomeLines, fresh } from '$lib/dungeon/battle'
   import { ROOM_TONE, ROOMS, SIDE_DART, voteOf, type VoteSide } from '$lib/dungeon/view'
   import { isClassId } from '$shared/dungeon/content/classes'
@@ -13,34 +12,20 @@
   import DungeonMap from './DungeonMap.svelte'
   import PartyPanel from './PartyPanel.svelte'
   import PixelSprite from './PixelSprite.svelte'
+  import VisitPanel from './VisitPanel.svelte'
 
-  let {
-    game,
-    names,
-    viewOnly,
-    keypad,
-    canThrow,
-    locked,
-    canUndo,
-    next,
-    onUndo,
-    onNext,
-    onBoardClick,
-    onDart = () => {},
-    onCorrect,
-    onDartMove,
-  }: Omit<MatchControls, 'layout'> & { game: DungeonGame; names: string[] } = $props()
+  let { game, names, ...controls }: Omit<MatchControls, 'layout'> & { game: DungeonGame; names: string[] } = $props()
 
   const LEGEND = ['fight', 'elite', 'shop', 'treasure', 'rest', 'event', 'boss'] as const
   const vote = $derived(voteOf(game))
-  const canVote = $derived(!viewOnly && canThrow && !locked)
+  const canVote = $derived(!controls.viewOnly && controls.canThrow && !controls.locked)
   const thrower = $derived(names[game.currentPlayer])
   // What the room just left gave: a fight's gold, an event's outcome
   const reward = $derived(fresh(game.lastReward, game))
   const event = $derived(fresh(game.lastEvent, game))
   const cleared = $derived(game.floor === 0 ? 'Act 1 · The way in' : `Act 1 · Floor ${game.floor} cleared`)
   const voteFor = (side: VoteSide['side']) =>
-    onDart({ name: `S${SIDE_DART[side]}`, number: SIDE_DART[side], bed: 'SingleOuter', multiplier: 1 })
+    controls.onDart?.({ name: `S${SIDE_DART[side]}`, number: SIDE_DART[side], bed: 'SingleOuter', multiplier: 1 })
 </script>
 
 {#snippet sideCard(s: VoteSide, compact: boolean)}
@@ -84,7 +69,7 @@
 {/snippet}
 
 <main
-  class="flex min-h-0 grow flex-col gap-3 overflow-y-auto bg-dg-bg p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-dg-text md:p-5 lg:flex-row"
+  class="flex min-h-0 grow flex-col gap-3 overflow-y-auto bg-dg-bg p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-dg-text md:p-5 lg:flex-row lg:overflow-hidden"
   data-testid="dungeon-map"
 >
   <div class="flex flex-col gap-2 md:hidden">
@@ -92,7 +77,7 @@
     <ArtifactsPanel {game} {names} compact />
   </div>
   <section
-    class="flex min-h-[420px] min-w-0 flex-col max-lg:flex-none lg:flex-1 gap-2 rounded-xl border border-dg-line bg-dg-panel p-3 md:p-4"
+    class="flex min-h-[420px] min-w-0 flex-col max-lg:flex-none lg:min-h-0 lg:flex-1 gap-2 rounded-xl border border-dg-line bg-dg-panel p-3 md:p-4"
   >
     <span class="font-display text-sm font-bold uppercase text-dg-muted">{cleared}</span>
     <h2 class="font-display text-2xl font-bold uppercase text-dg-gold md:text-3xl">Choose your path</h2>
@@ -111,12 +96,14 @@
     </ul>
   </section>
 
-  <div class="flex shrink-0 flex-col gap-3 lg:w-[640px]">
-    <div class="hidden gap-3 md:grid md:grid-cols-2">
+  <!-- From lg up the vote fills the column and its board takes the height left (up to its column's width);
+       on a short screen the party and its artifacts give way, scrolling inside their panels -->
+  <div class="flex shrink-0 flex-col gap-3 lg:min-h-0 lg:w-[640px]">
+    <div class="hidden gap-3 md:grid md:grid-cols-2 lg:max-h-[25%] lg:min-h-0 lg:overflow-y-auto">
       <PartyPanel {game} {names} />
       <ArtifactsPanel {game} {names} />
     </div>
-    <section class="flex flex-col gap-3 rounded-xl border border-dg-line bg-dg-panel p-3" aria-label="Vote">
+    <section class="flex shrink-0 flex-col gap-3 rounded-xl border border-dg-line bg-dg-panel p-3 lg:min-h-0 lg:flex-1" aria-label="Vote">
       <div class="flex items-baseline justify-between gap-2">
         <h3 class="font-display text-lg font-bold uppercase text-dg-gold">Vote · where next?</h3>
         <span class="text-sm text-dg-muted">{vote.voted} of {vote.voters} voted · <span class="text-dg-text">{thrower} throws</span></span>
@@ -124,34 +111,21 @@
       <div class="flex gap-3 md:hidden">
         {#each vote.sides as s (s.side)}{@render sideCard(s, true)}{/each}
       </div>
-      {#if !viewOnly && next.enabled}
-        <!-- Phones have no board here: the hero's vote is in, so the next one throws -->
+      {#if !controls.viewOnly && controls.next.enabled}
+        <!-- Phones have no board here (Dungeon-Pixel-Map-Phone): a tap on a side is the dart, then the next one throws -->
         <button
           type="button"
-          class="rounded-xl py-2 font-display text-lg font-bold uppercase md:hidden {next.prominent
+          class="rounded-xl py-2 font-display text-lg font-bold uppercase md:hidden {controls.next.prominent
             ? 'bg-dg-gold text-dg-bg'
             : 'border border-dg-line'}"
-          onclick={onNext}>{next.label}</button
+          onclick={controls.onNext}>{controls.next.label}</button
         >
       {/if}
-      <div class="hidden items-stretch gap-3 md:flex">
+      <div class="hidden items-stretch gap-3 md:flex lg:min-h-0 lg:flex-1">
         {#each vote.sides.filter(s => s.side === 'left') as s (s.side)}{@render sideCard(s, false)}{/each}
-        <div class="w-72 shrink-0">
-          <BoardOrKeypad
-            {keypad}
-            darts={game.currentVisitDarts}
-            {canThrow}
-            {locked}
-            {canUndo}
-            {next}
-            {onUndo}
-            {onNext}
-            {onBoardClick}
-            {onDart}
-            {onCorrect}
-            {onDartMove}
-            board={{ overlay: axis }}
-          />
+        <!-- The hero's dart on the board, its slot (tap to correct it), Undo and Next to hand over -->
+        <div class="flex w-72 shrink-0 flex-col gap-2.5 lg:min-h-0">
+          <VisitPanel {...controls} darts={game.currentVisitDarts} overlay={axis} />
         </div>
         {#each vote.sides.filter(s => s.side === 'right') as s (s.side)}{@render sideCard(s, false)}{/each}
       </div>

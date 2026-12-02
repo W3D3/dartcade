@@ -114,6 +114,26 @@ describe('MapScreen', () => {
     expect(out).toContain('data-room="fight" data-state="here"')
     expect(out).toContain('You are here')
   })
+  it('takes the vote on the board only, with the dart in its slot, Undo and Next', () => {
+    const g = game({
+      phase: 'map',
+      map,
+      floor: 1,
+      room: 2,
+      path: [2],
+      votes: ['left', null, null],
+      heroes: [hero(0, 'brawler'), hero(1, 'healer'), hero(2, 'archer')],
+      currentVisitDarts: [{ segment: { name: 'S19', number: 19, bed: 'SingleOuter', multiplier: 1 }, score: 19 }],
+    })
+    // A device that picked the keypad in another game still gets the board here
+    const next = { label: 'Next player', prominent: true, enabled: true }
+    const out = render(MapScreen, { props: { ...props, keypad: true, canUndo: true, next, game: g } }).body
+    expect(out).toContain('aria-label="Dartboard"')
+    expect(out).not.toContain('aria-label="Single 20"')
+    expect(out).toMatch(/aria-label="Dart 1: S19/)
+    expect(out).toContain('Undo')
+    expect(out.match(/Next player/g)?.length).toBeGreaterThanOrEqual(2)
+  })
 })
 
 describe('RunSummary', () => {

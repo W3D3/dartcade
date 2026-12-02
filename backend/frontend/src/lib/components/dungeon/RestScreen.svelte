@@ -22,10 +22,10 @@
 </script>
 
 <main
-  class="flex min-h-0 grow flex-col gap-3 overflow-y-auto bg-dg-bg p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-dg-text md:p-5 lg:grid lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:gap-x-3.5 lg:overflow-hidden"
+  class="flex min-h-0 grow flex-col gap-3 overflow-y-auto bg-dg-bg p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-dg-text md:p-5 lg:grid lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-x-3.5 lg:overflow-hidden"
   data-testid="dungeon-rest"
 >
-  <div class="flex flex-col gap-3.5 lg:min-h-0">
+  <div class="flex flex-col gap-3.5 lg:min-h-0 lg:overflow-y-auto">
     <header class="flex flex-col gap-1.5">
       <h2 class="font-display text-2xl font-bold uppercase tracking-wider text-dg-gold md:text-3xl">Rest site</h2>
       <p class="text-sm text-dg-muted">Each hero throws one visit and heals by its score, up to full HP. Artifacts do not trigger here.</p>
@@ -78,7 +78,7 @@
       <h3 class="font-display text-xl font-bold uppercase tracking-wider text-dg-gold">{names[game.currentPlayer]} throws · Heal</h3>
       <span class="text-sm text-dg-muted">Any segment counts</span>
     </div>
-    <div class="flex flex-col gap-3 rounded-xl border border-dg-line bg-dg-panel p-3">
+    <div class="flex flex-col gap-3 rounded-xl border border-dg-line bg-dg-panel p-3 lg:min-h-0 lg:flex-1">
       <VisitPanel {...controls} {darts}>
         <div
           role="status"

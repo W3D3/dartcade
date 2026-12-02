@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { render } from 'svelte/server'
 import BattleScreen from '$lib/components/dungeon/BattleScreen.svelte'
+import HpBar from '$lib/components/dungeon/HpBar.svelte'
 import EventScreen from '$lib/components/dungeon/EventScreen.svelte'
 import RestScreen from '$lib/components/dungeon/RestScreen.svelte'
 import RunEndScreen from '$lib/components/dungeon/RunEndScreen.svelte'
@@ -90,6 +91,21 @@ describe('enemyChips', () => {
       ['burn', '10'],
     ])
     expect(hurt[2]?.title).toBe('Burn: 10 damage at the end of the round')
+  })
+})
+
+describe('HP bars', () => {
+  it('at 0 HP show only the empty track: no fill, no stripe, no heal', () => {
+    const out = render(HpBar, { props: { hp: 0, maxHp: 60, before: 30, gain: 10 } }).body
+    expect(out).toContain('role="meter"')
+    expect(out).not.toContain('width:')
+  })
+  it('a dead enemy has no HP bar', () => {
+    const meters = (enemies: (typeof slime)[]) =>
+      render(BattleScreen, { props: { ...fight(game({ battle: { ...game().battle!, enemies: enemies.map(view) } })) } }).body.match(
+        /aria-label="HP"/g,
+      )?.length ?? 0
+    expect(meters([slime, skeleton]) - meters([{ ...slime, hp: 0 }, skeleton])).toBe(1)
   })
 })
 
