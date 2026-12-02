@@ -1,12 +1,14 @@
 <script lang="ts">
   // One pixel canvas over the battle stage for the pixelfx hit effects (lib/dungeon/fx/pixelfx): each
   // new `shot` plays one, drawn at 2 screen pixels per effect pixel, animated only while an effect
-  // plays, nothing with reduced motion.
+  // plays, nothing with reduced motion. With a `clock` (the animation lab's) it draws on the clock's
+  // frames instead of its own loop, so the lab can slow, pause and step it.
   import { FX, reducedMotion, type FxShot } from '$lib/dungeon/fx/effects'
+  import type { FxClock } from '$lib/dungeon/fx/clock'
   import { clearFrame, composite, createFrame, createFx, type Frame, type Fx } from '$lib/dungeon/fx/pixelfx'
   import { onDestroy } from 'svelte'
 
-  let { shot = null }: { shot?: FxShot | null } = $props()
+  let { shot = null, clock = undefined }: { shot?: FxShot | null; clock?: FxClock } = $props()
 
   const SCALE = 2
   let canvas: HTMLCanvasElement | undefined = $state()
@@ -19,26 +21,36 @@
     if (shot) play(shot)
   })
 
-  function play({ kind, x, y }: FxShot): void {
+  $effect(() =>
+    clock?.listen(dt => {
+      if (live.length) draw(dt)
+    }),
+  )
+
+  function play({ kind, x, y, opts }: FxShot): void {
     if (!canvas || reducedMotion()) return
     const { mod, lift, palette } = FX[kind]
+    const colours = opts?.palette ?? palette
     live.push(
       createFx(mod, {
         x: Math.round(x / SCALE),
         y: Math.round(y / SCALE + lift),
-        seed: live.length + Math.round(x),
-        ...(palette ? { palette } : {}),
+        seed: opts?.seed ?? live.length + Math.round(x),
+        ...(colours ? { palette: colours } : {}),
+        ...(opts?.flip ? { flip: true } : {}),
       }),
     )
-    if (!raf) {
+    if (clock) draw(0)
+    else if (!raf) {
       last = performance.now()
       raf = requestAnimationFrame(tick)
     }
   }
 
-  function tick(now: number): void {
+  /** Advances every live effect by `dt` seconds and draws the frame; false once none is left. */
+  function draw(dt: number): boolean {
     const ctx = canvas?.getContext('2d')
-    if (!canvas || !ctx) return void (raf = 0)
+    if (!canvas || !ctx) return false
     const w = Math.max(1, Math.round(canvas.clientWidth / SCALE))
     const h = Math.max(1, Math.round(canvas.clientHeight / SCALE))
     if (canvas.width !== w || canvas.height !== h || !frame) {
@@ -46,8 +58,6 @@
       canvas.height = h
       frame = createFrame(w, h)
     }
-    const dt = Math.min(0.05, (now - last) / 1000)
-    last = now
     clearFrame(frame)
     for (const fx of live) {
       fx.update(dt)
@@ -57,8 +67,14 @@
     const img = new ImageData(w, h)
     composite(frame, img.data)
     ctx.putImageData(img, 0, 0)
-    raf = live.length ? requestAnimationFrame(tick) : 0
-    if (!raf) ctx.clearRect(0, 0, w, h)
+    if (!live.length) ctx.clearRect(0, 0, w, h)
+    return live.length > 0
+  }
+
+  function tick(now: number): void {
+    const dt = Math.min(0.05, (now - last) / 1000)
+    last = now
+    raf = draw(dt) ? requestAnimationFrame(tick) : 0
   }
 
   onDestroy(() => raf && cancelAnimationFrame(raf))
