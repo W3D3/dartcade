@@ -67,7 +67,8 @@ function stopRum(): void {
   const domains = ['', ...host.slice(0, -1).map((_, i) => `; domain=.${host.slice(i).join('.')}`)]
   for (const name of document.cookie.split(';').map(c => c.split('=')[0].trim())) {
     if (!RUM_NAME.test(name)) continue
-    for (const domain of domains) document.cookie = `${name}=; Max-Age=0; path=/${domain}`
+    // A date long past: Max-Age=0 expires at exactly now, which a cookie jar may keep for that millisecond (happy-dom does)
+    for (const domain of domains) document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/${domain}`
   }
   for (const storage of [deviceStore(), sessionStorage]) {
     for (const key of Object.keys(storage ?? {})) if (RUM_NAME.test(key)) storage?.removeItem(key)
