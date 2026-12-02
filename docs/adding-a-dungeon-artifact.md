@@ -32,14 +32,20 @@ description and a hook or a modifier, and no id is used by two kinds of content.
    the rarity outline around the silhouette. The typecheck fails until the sprite is there.
 3. Add a case to `resolve.test.ts` that throws a fixed visit and checks the damage and the trace steps.
 
-A hook returns effects and never changes state. `resolveVisit` (`resolve.ts`) applies them and writes one
-trace step for each, which is what the damage popup shows. Pick the hook by when the artifact fires:
+A hook returns effects and never changes state. Each dart resolves as soon as it lands: `resolveDart`
+(`resolve.ts`) applies its hooks and writes one trace step for each, which is what the screen pops for
+that dart. A hook never sees a later dart of the visit. Pick the hook by when the artifact fires:
 
-| Hook         | Fires                                    | Sees                                                      |
-| ------------ | ---------------------------------------- | --------------------------------------------------------- |
-| `onDart`     | for each dart, before its damage         | the dart, the whole visit, the previous dart, the thrower |
-| `afterDart`  | for each dart, after its damage is dealt | the same, plus `damage`                                   |
-| `afterVisit` | once, after the last dart                | the visit and the thrower                                 |
+| Hook         | Fires                                                                                                  | Sees                                                                                                                    |
+| ------------ | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| `onDart`     | as each dart lands, before its damage                                                                  | the dart, the visit's darts so far (this one last), the previous dart, `dealt` (the earlier darts' damage), the thrower |
+| `afterDart`  | as each dart lands, after its damage is dealt                                                          | the same, plus `damage`                                                                                                 |
+| `afterVisit` | once, when the visit is over: its last dart, the last enemy down, or the takeout (`resolveAfterVisit`) | the visit and the thrower                                                                                               |
+
+Prefer `onDart`/`afterDart` when the condition is known at a dart: a "three darts" artifact fires on the
+third (Piercing Sword doubles the third dart and repeats the first two's damage in its `afterDart`). Use
+`afterVisit` only for what needs the visit to be over, such as Spiked Buckler's "last dart", since a visit
+can end after one or two darts; the screen shows it as one visit bonus after the darts.
 
 An effect is one of `base_add`, `mult_add`, `mult_mul` (the dart's damage is Base x Mult, rounded down),
 `block` and `heal` (the thrower, or every living hero with `party: true`), `burn` and `chill` (the dart's
@@ -90,7 +96,7 @@ generator draws events with the weight `DUNGEON_RULES.map.weights.event` in `rul
 
 ## Try it in the admin playground
 
-`#/admin/dungeon` (Admin hub, Labs, Dungeons & Darts playground) runs the same `resolveVisit` and `enemyTurn` in the
+`#/admin/dungeon` (Admin hub, Labs, Dungeons & Darts playground) runs the same `resolveVisit` (the visit's darts folded with `resolveDart`, then `resolveAfterVisit`) and `enemyTurn` in the
 browser with no game, board or database. Its pickers read the registries in `content/` when the page
 renders, so a new artifact, segment item, class or enemy is in the lists as soon as the entry exists: there
 is nothing to register in the playground.
