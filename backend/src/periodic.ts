@@ -5,7 +5,7 @@ import { withSpan } from './telemetry/trace.js'
 export function every(ms: number, name: string, job: () => Promise<unknown>): NodeJS.Timeout {
   return setInterval(() => {
     withSpan(`job ${name}`, {}, job).catch((err: unknown) => {
-      warn(`${name} failed`, { error: String(err) })
+      warn(`${name} failed`, { err })
     })
   }, ms).unref()
 }

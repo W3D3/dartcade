@@ -1,6 +1,7 @@
 // The live tournament page's state (schema/tournament-ws-v1.json): the entries, the bracket's
 // matches with the live games' legs, the tables and the schedule, pushed on /ws/tournament; and,
 // to organizers, the venue devices in tournament mode.
+import type { Warn } from '../log.js'
 import type { Kysely } from 'kysely'
 import type { WebSocket } from 'ws'
 import type { Database } from '../db/schema.js'
@@ -171,13 +172,13 @@ export class TournamentLive {
 
   constructor(
     private readonly build: (tournamentId: string) => Promise<TournamentLiveMessage | null>,
-    private readonly warn: (message: string, details: unknown) => void = () => {},
+    private readonly warn: Warn = () => {},
   ) {}
 
   start(): void {
     this.timer = setInterval(() => {
       this.refreshAll().catch((err: unknown) => {
-        this.warn('tournament live refresh failed', { error: String(err) })
+        this.warn('tournament live refresh failed', { err })
       })
     }, REFRESH_MS)
     this.timer.unref()

@@ -2,6 +2,7 @@
 // events from the bridge go into the pairing, and each complete sample is stored when its board
 // shares. Never in a game's way: every failure is logged and the sample dropped.
 // Design: docs/superpowers/specs/2026-10-31-dart-detection-model-design.md
+import type { Warn } from '../log.js'
 import { z } from 'zod'
 import { CAMS, SamplePairing, type Sample } from './pairing.js'
 
@@ -9,7 +10,7 @@ type Opts = {
   /** Whether the board's samples are kept now (its setting, the flag for its owner). */
   shares: (boardId: string) => Promise<boolean>
   save: (sample: Sample) => Promise<void>
-  warn: (message: string, details: Record<string, unknown>) => void
+  warn: Warn
 }
 
 // Only the batch seq matters here; the event was checked against the schema when it was stored
@@ -44,7 +45,7 @@ export class SampleCollector {
   private take(sample: Sample | null): void {
     if (!sample) return
     this.store(sample).catch((err: unknown) => {
-      this.opts.warn('dart sample not stored', { boardId: sample.boardId, bridgeEventId: sample.bridgeEventId, error: String(err) })
+      this.opts.warn('dart sample not stored', { boardId: sample.boardId, bridgeEventId: sample.bridgeEventId, err })
     })
   }
 

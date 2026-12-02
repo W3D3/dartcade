@@ -3,6 +3,7 @@
 // nothing), less for the day's third and later runs (dungeonPayout), and tells the account's pages on
 // /ws/me as a game's XP does. Nobody is paid for a run with a bot in it, nor a hero who threw no dart;
 // guests have no account to pay.
+import type { Warn } from '../log.js'
 import type { Kysely } from 'kysely'
 import { xpGranted } from '../telemetry/metrics.js'
 import type { Database } from '../db/schema.js'
@@ -18,7 +19,7 @@ export type DungeonXpDeps = {
   /** Whether progression.enabled is on for the account: the run pays only those it is on for. */
   enabled: (userId: string) => Promise<boolean>
   push: (userId: string, msg: XpGainedMessage) => void | Promise<void>
-  warn: (message: string, details: unknown) => void
+  warn: Warn
 }
 
 export class DungeonXpService implements GameEndedConsumer {
@@ -38,7 +39,7 @@ export class DungeonXpService implements GameEndedConsumer {
       try {
         await this.deps.push(userId, gained)
       } catch (err) {
-        this.deps.warn('xp push failed', { sessionId: e.sessionId, userId, error: String(err) })
+        this.deps.warn('xp push failed', { sessionId: e.sessionId, userId, err })
       }
     }
   }

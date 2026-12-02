@@ -354,10 +354,7 @@ describe('handleBridgeConnection', () => {
     await flush()
 
     // The next ack would silently cover it on the bridge side: the warning is the only trace
-    expect(warn).toHaveBeenCalledWith(
-      { details: expect.objectContaining({ kind: 'dart.detected', seq: 5 }) },
-      expect.stringContaining('envelope'),
-    )
+    expect(warn).toHaveBeenCalledWith(expect.objectContaining({ kind: 'dart.detected', seq: 5 }), expect.stringContaining('envelope'))
     expect(socket.send).not.toHaveBeenCalledWith(JSON.stringify({ ack: 5, boot_id: 'boot' }))
     warn.mockRestore()
   })
@@ -1072,7 +1069,7 @@ describe('bridge message parsing', () => {
       expect(parseEnvelope(bad)).toBeNull()
     }
     expect(warn).toHaveBeenCalledWith(
-      { details: expect.objectContaining({ kind: 'dart.detected' }) },
+      expect.objectContaining({ kind: 'dart.detected' }),
       'Ignoring a bridge event whose envelope does not match the schema',
     )
     warn.mockRestore()

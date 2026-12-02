@@ -1,3 +1,4 @@
+import type { Warn } from '../log.js'
 import { ulid } from 'ulid'
 import { games } from '../games/index.js'
 import { applyInput, awaitsFinish, isManualReset, overflowsVisit, takeoutWins, type GameInput } from './apply.js'
@@ -5,7 +6,7 @@ import type { GameConfig, RankedGame, Session, Player, Seat, FinishedSeat, UserA
 import { parseBoardEvent, readBoardStatus } from './boardEvent.js'
 import { authorizeAction, currentSeat, hasHost } from './access.js'
 import { newSeed, seededRng } from './rng.js'
-import { StoredConfigSchema, dartRows, newSession, replay, resolveInputWork, results, type WarnFn } from './replay.js'
+import { StoredConfigSchema, dartRows, newSession, replay, resolveInputWork, results } from './replay.js'
 import type { Kysely } from 'kysely'
 import { KeyedQueue } from '../util/keyedQueue.js'
 import { ActiveSessionError, BoardBusyError, InvalidConfigError, UnknownGameError } from './errors.js'
@@ -239,7 +240,7 @@ export class SessionEngine {
   constructor(
     private readonly store: EngineStore,
     private readonly pushRaw: PushFn,
-    private readonly warn: WarnFn = () => undefined,
+    private readonly warn: Warn = () => undefined,
     private readonly notify: NotifyFn = () => undefined,
     private readonly ended: EndedFn = () => undefined,
     private readonly started: StartedFn = () => undefined,
@@ -540,7 +541,7 @@ export class SessionEngine {
     try {
       await this.ended(e)
     } catch (err) {
-      this.warn('game-end listener failed', { sessionId: e.sessionId, error: String(err) })
+      this.warn('game-end listener failed', { sessionId: e.sessionId, err })
     }
   }
 
@@ -549,7 +550,7 @@ export class SessionEngine {
     try {
       await this.started(e)
     } catch (err) {
-      this.warn('game-start listener failed', { sessionId: e.sessionId, error: String(err) })
+      this.warn('game-start listener failed', { sessionId: e.sessionId, err })
     }
   }
 
@@ -601,11 +602,11 @@ export class SessionEngine {
         // throwing) must not keep the rest from coming back or block the server from
         // starting. Abort it instead of leaving it 'active', where every restart would try
         // (and fail) to bring it back; its log stays untouched for later recovery.
-        this.warn('failed to rebuild session, aborting it', { sessionId: row.id, error: String(err) })
+        this.warn('failed to rebuild session, aborting it', { sessionId: row.id, err })
         try {
           await this.abortStored(row)
         } catch (abortErr) {
-          this.warn('failed to abort an unrebuildable session', { sessionId: row.id, error: String(abortErr) })
+          this.warn('failed to abort an unrebuildable session', { sessionId: row.id, err: abortErr })
         }
       }
     }

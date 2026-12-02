@@ -1,4 +1,4 @@
-import { warn } from '../log.js'
+import { warn, type Warn, type LogFields } from '../log.js'
 import { withSpan } from '../telemetry/trace.js'
 import { ulid } from 'ulid'
 import type { Kysely } from 'kysely'
@@ -57,7 +57,7 @@ export type LobbyDeps = {
   engine: SessionEngine
   hub: LobbyHub
   isBoardOnline: (boardId: string) => boolean
-  warn?: (message: string, details: unknown) => void
+  warn?: Warn
   /**
    * Members' status changed for their friends (joined, left, lobby closed, its name, access or
    * host changed, an invite came or went, a game started or ended). Not for changes friends
@@ -165,7 +165,7 @@ export class LobbyService implements GameEndedConsumer {
     return this.deps.db
   }
 
-  private warn(message: string, details: unknown = {}): void {
+  private warn(message: string, details: LogFields = {}): void {
     ;(this.deps.warn ?? warn)(message, details)
   }
 
@@ -305,7 +305,7 @@ export class LobbyService implements GameEndedConsumer {
     const users = [...new Set(userIds)]
     const pushed = await Promise.allSettled(users.map(u => this.pushMe(u)))
     pushed.forEach((r, i) => {
-      if (r.status === 'rejected') this.warn(warning, { userId: users[i], ...details, error: String(r.reason) })
+      if (r.status === 'rejected') this.warn(warning, { userId: users[i], ...details, err: r.reason })
     })
   }
 
@@ -1062,7 +1062,7 @@ export class LobbyService implements GameEndedConsumer {
     const lobbyId = e.lobbyId
     if (lobbyId === null) return
     this.enqueue(lobbyId, () => this.resetAfterGame(lobbyId, e)).catch((err: unknown) => {
-      this.warn('lobby reset after a game failed', { lobbyId, sessionId: e.sessionId, error: String(err) })
+      this.warn('lobby reset after a game failed', { lobbyId, sessionId: e.sessionId, err })
     })
   }
 

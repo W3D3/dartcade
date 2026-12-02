@@ -1794,10 +1794,7 @@ describe('lobby games', () => {
     const { sessionId } = await engine.createWithSeats({ ...lobbyGame, seats: lobbySeats() })
     await expect(engine.onUserAction(sessionId, 'lena', { type: 'forfeit' })).resolves.toEqual({ ok: true })
     expect(ended).toHaveBeenCalledTimes(1)
-    expect(warn).toHaveBeenCalledWith(
-      'game-end listener failed',
-      expect.objectContaining({ sessionId, error: expect.stringContaining('push failed') }),
-    )
+    expect(warn).toHaveBeenCalledWith('game-end listener failed', expect.objectContaining({ sessionId, err: new Error('push failed') }))
   })
 })
 

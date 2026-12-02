@@ -1,3 +1,4 @@
+import type { Warn } from '../log.js'
 import type { Kysely } from 'kysely'
 import type { Database } from '../db/schema.js'
 import { claimBigScreenToken, clearBigScreenToken, getBoardById } from '../db/queries.js'
@@ -7,7 +8,6 @@ import { flagEnabled, loadFlagUser } from '../flags/index.js'
 import type { BigScreenService } from '../bigscreen/service.js'
 import type { WsCloseCode } from '../schema/game-ws.js'
 
-type Warn = (message: string, details: unknown) => void
 type Revoker = Pick<BigScreenService, 'revoke'>
 
 /** The page the bridge's helper opens: the public app URL with a fresh token for the board. */

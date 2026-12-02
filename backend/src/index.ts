@@ -135,7 +135,7 @@ const bigScreen = new BigScreenService({
   now: Date.now,
   setTimer: setTimeout,
   warn: err => {
-    warn('big screen push failed', { error: String(err) })
+    warn('big screen push failed', { err })
   },
 })
 // The other callbacks only run after the engine and the lobbies exist
@@ -145,10 +145,10 @@ const engine: SessionEngine = new SessionEngine(
     pushSnapshot(sessionId, engine)
     bigScreen.onSessionChanged(sessionId)
     lobbies.onSessionPush(sessionId).catch((err: unknown) => {
-      warn('lobby indicator push failed', { sessionId, error: String(err) })
+      warn('lobby indicator push failed', { sessionId, err })
     })
     lights.onPush(sessionId).catch((err: unknown) => {
-      warn('lights push failed', { sessionId, error: String(err) })
+      warn('lights push failed', { sessionId, err })
     })
   },
   (message, details) => {
@@ -160,14 +160,14 @@ const engine: SessionEngine = new SessionEngine(
   ended => {
     // Not awaited (like the push callback's lights.onPush): a board going idle is not on the game path
     lights.onGameEnded(ended.sessionId).catch((err: unknown) => {
-      warn('lights game-end failed', { sessionId: ended.sessionId, error: String(err) })
+      warn('lights game-end failed', { sessionId: ended.sessionId, err })
     })
     // Nor is XP: it reads the saved game, which finish() stored before this runs
     progression.onGameEnded(ended).catch((err: unknown) => {
-      warn('xp for a finished game failed', { sessionId: ended.sessionId, error: String(err) })
+      warn('xp for a finished game failed', { sessionId: ended.sessionId, err })
     })
     achievements.onGameEnded(ended).catch((err: unknown) => {
-      warn('achievements for a finished game failed', { sessionId: ended.sessionId, error: String(err) })
+      warn('achievements for a finished game failed', { sessionId: ended.sessionId, err })
     })
     // Nor is the details page, built now so no one's first load waits for the replay; the big screen shows it too
     const saved =
@@ -178,13 +178,13 @@ const engine: SessionEngine = new SessionEngine(
             // awaited either (~0.3 s of CPU for a long game)
             if (game && body)
               buildCoachLegs(db, game, warn).catch((err: unknown) => {
-                warn('building the coach reviews failed', { sessionId: ended.sessionId, error: String(err) })
+                warn('building the coach reviews failed', { sessionId: ended.sessionId, err })
               })
             return body
           })
         : null
     saved?.catch((err: unknown) => {
-      warn('storing a finished game detail failed', { sessionId: ended.sessionId, error: String(err) })
+      warn('storing a finished game detail failed', { sessionId: ended.sessionId, err })
     })
     bigScreen.onGameEnded(ended.sessionId, ended.boardIds, saved)
     // Independent: a lobby that fails to reset must not keep the ratings from moving
@@ -193,7 +193,7 @@ const engine: SessionEngine = new SessionEngine(
     return withSpan('game.finish', { 'game.mode': ended.gameId, 'game.players': ended.results.length, 'game.outcome': ended.status }, () =>
       Promise.allSettled(consumers.map(c => c.onGameEnded(ended))).then(results => {
         for (const r of results)
-          if (r.status === 'rejected') warn('game-end hook failed', { sessionId: ended.sessionId, error: String(r.reason) })
+          if (r.status === 'rejected') warn('game-end hook failed', { sessionId: ended.sessionId, err: r.reason })
       }),
     )
   },
@@ -233,7 +233,7 @@ const lobbies: LobbyService = new LobbyService({
   },
   onBoardsChanged: boardIds => {
     lights.onLobbyBoards(boardIds).catch((err: unknown) => {
-      warn('lights lobby boards failed', { boardIds, error: String(err) })
+      warn('lights lobby boards failed', { boardIds, err })
     })
   },
 })
@@ -273,7 +273,7 @@ await matchmaking.settleAll()
 matchmaking.start()
 // A tournament game that ended while the server was down moves its bracket now, then every few seconds
 await tournaments.tick().catch((err: unknown) => {
-  warn('tournament tick failed', { error: String(err) })
+  warn('tournament tick failed', { err })
 })
 tournaments.start()
 // A rating write that failed is tried again every minute, not only at the next start
@@ -345,7 +345,7 @@ await setOverrides(await loadOverrides(db))
 // Reviews for the games finished before the coach stored them (or by an older COACH_VERSION); not
 // awaited, it yields between games
 backfillCoachLegs(db, warn).catch((err: unknown) => {
-  warn('coach backfill failed', { error: String(err) })
+  warn('coach backfill failed', { err })
 })
 // Stopping: no idle sweep, matchmaking ticks, friends pushes, grace or debounce timers or shot workers left running
 app.addHook('onClose', async () => {
@@ -374,7 +374,7 @@ achievements
     if (n > 0) app.log.info({ games: n }, 'achievements backfill done')
   })
   .catch((err: unknown) => {
-    warn('achievements backfill failed', { error: String(err) })
+    warn('achievements backfill failed', { err })
   })
 // Games from before progression pay once, in the background
 progression
@@ -383,5 +383,5 @@ progression
     if (n > 0) app.log.info({ games: n }, 'progression backfill done')
   })
   .catch((err: unknown) => {
-    warn('progression backfill failed', { error: String(err) })
+    warn('progression backfill failed', { err })
   })

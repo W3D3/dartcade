@@ -2,6 +2,7 @@
 // what each account's seat added, and writes the counts, the XP of every tier reached and the
 // "this game is counted" mark in one transaction per account. Running it twice for a game changes
 // nothing: the mark is unique per account and game.
+import type { Warn } from '../log.js'
 import type { Kysely } from 'kysely'
 import { withSpan } from '../telemetry/trace.js'
 import type { Database } from '../db/schema.js'
@@ -22,7 +23,7 @@ export type AchievementsDeps = {
   enabled: (userId: string) => Promise<boolean>
   manualDarts?: (userId: string) => Promise<boolean>
   push: (userId: string, msg: AchievementUnlockedMessage) => void | Promise<void>
-  warn: (message: string, details: unknown) => void
+  warn: Warn
 }
 
 export class AchievementsService {
@@ -96,7 +97,7 @@ export class AchievementsService {
         try {
           await this.deps.push(userId, msg)
         } catch (err) {
-          this.deps.warn('achievement push failed', { sessionId, userId, error: String(err) })
+          this.deps.warn('achievement push failed', { sessionId, userId, err })
         }
       }
     }

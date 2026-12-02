@@ -32,7 +32,7 @@ export function statsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: Er
     }
     const filter = { start, out, kind }
     const list = await listX01StatGames(db, req.userId, filter, gamesFor(range, now))
-    const built = await storedDetails(db, list, (message, details) => req.log.warn({ details }, message))
+    const built = await storedDetails(db, list, (message, fields = {}) => req.log.warn(fields, message))
     // Counted from the stored details: after the range's games have theirs
     const totalLegs = await countX01StatLegs(db, req.userId, filter)
     // Games come newest first; so do their legs

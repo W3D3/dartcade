@@ -2,6 +2,7 @@
 // asks the pure rules (rules.ts) what each account earned, writes the ledger rows and the totals in
 // one transaction per account, and tells the account's open pages on /ws/me. Running it twice for a
 // game writes nothing new: the ledger is unique per account, reason and game.
+import type { Warn } from '../log.js'
 import type { Kysely } from 'kysely'
 import { xpGranted } from '../telemetry/metrics.js'
 import { withSpan } from '../telemetry/trace.js'
@@ -25,7 +26,7 @@ export type ProgressionDeps = {
   manualDarts?: (userId: string) => Promise<boolean>
   /** Sends the account's /ws/me sockets the message. */
   push: (userId: string, msg: XpGainedMessage) => void | Promise<void>
-  warn: (message: string, details: unknown) => void
+  warn: Warn
 }
 
 const LINE_KINDS = ['game', 'win', 'ranked', 'daily', 'challenge', 'milestone', 'dungeon'] as const
@@ -101,7 +102,7 @@ export class ProgressionService {
         try {
           await this.deps.push(userId, gained)
         } catch (err) {
-          this.deps.warn('xp push failed', { sessionId, userId, error: String(err) })
+          this.deps.warn('xp push failed', { sessionId, userId, err })
         }
       }
     }

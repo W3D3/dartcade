@@ -1,3 +1,4 @@
+import type { Warn } from '../log.js'
 import { bullOffDeadline, deadlines } from './rankedClock.js'
 import { bullOffDecided, inBullOff, teamOf } from './apply.js'
 import { currentSeat } from './access.js'
@@ -15,7 +16,7 @@ export type RankedTimerDeps = {
   /** Whether the board's bridge is online. */
   boardOnline: (boardId: string) => boolean
   /** Reports a forfeit that couldn't be logged (the timers try again). */
-  warn: (message: string, details: unknown) => void
+  warn: Warn
 }
 
 /** How long after a forfeit that failed to log the timers look at the game again. */
@@ -99,7 +100,7 @@ export class RankedTimers {
   // timer that issued it is gone, so look at the game again shortly and it arms what's still due
   private fire(session: Session, action: SystemAction): void {
     this.deps.fire(session.id, action).catch((err: unknown) => {
-      this.deps.warn('ranked forfeit not logged, trying again', { sessionId: session.id, type: action.type, error: String(err) })
+      this.deps.warn('ranked forfeit not logged, trying again', { sessionId: session.id, type: action.type, err })
       setTimeout(() => {
         this.sync(session)
       }, RETRY_MS).unref()

@@ -1,3 +1,4 @@
+import type { Warn } from '../log.js'
 import type { Avatar } from '../db/users.js'
 import { z } from 'zod'
 import { ClientMessageSchema } from '../schema/zod.js'
@@ -11,7 +12,6 @@ import type { NewGameDart } from '../db/queries.js'
 import type { AnyGameModule, CommittedVisit, GameConfig, FinishedSeat, RankedGame, ResolvedWork, Seat, Session } from './types.js'
 
 /** Reports data the engine had to skip (message, details). */
-export type WarnFn = (message: string, details: unknown) => void
 
 // A game's config as stored (JSONB), validated before a game is set up from it
 export const StoredConfigSchema = z.record(z.string(), z.unknown())
@@ -92,7 +92,7 @@ export function newSession(a: {
 }
 
 /** Re-applies a game's logged inputs in order; returns the visits they committed. */
-export function replay(session: Session, rows: LoggedInput[], warn: WarnFn): { visits: CommittedVisit<unknown>[]; won: boolean } {
+export function replay(session: Session, rows: LoggedInput[], warn: Warn): { visits: CommittedVisit<unknown>[]; won: boolean } {
   const visits: CommittedVisit<unknown>[] = []
   let won = false
   for (const row of rows) {
@@ -136,7 +136,7 @@ export async function resolveInputWork(session: Session, input: GameInput, at: D
 export async function replayPooled(
   session: Session,
   rows: LoggedInput[],
-  warn: WarnFn,
+  warn: Warn,
 ): Promise<{ visits: CommittedVisit<unknown>[]; won: boolean }> {
   // This replay's own results: a long game would evict its earlier ones from the shared cache
   const work: ResolvedWork = new Map()

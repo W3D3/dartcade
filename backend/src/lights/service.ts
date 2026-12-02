@@ -2,6 +2,7 @@
 // matches them against the built-in profile (Task 6) and sends `wled.apply`/`wled.devices`
 // messages to each board's bridge. Also handles takeout, game end, bridge hello and device
 // changes. Never throws into the engine's push/event path: every send is wrapped.
+import type { Warn } from '../log.js'
 import type { WledDeviceRow } from '../db/lights.js'
 import type { Snapshot } from '../schema/game-ws.js'
 import {
@@ -35,7 +36,7 @@ export type LightsDeps = {
   inLobby: (boardId: string) => Promise<boolean>
   /** Runs `fn` after `ms` (setTimeout in production, a manual clock in tests). */
   later: (ms: number, fn: () => void) => void
-  warn: (msg: string, details?: unknown) => void
+  warn: Warn
 }
 
 /** What a fire came to: sent to the strips, nothing to show for it, or no way to send. */
@@ -241,7 +242,7 @@ export class LightsService {
       try {
         this.deps.send(boardId, { kind: 'wled.apply', data: { device_id: deviceId, state: { on: false } } })
       } catch (err) {
-        this.deps.warn('lights darken device failed', err)
+        this.deps.warn('lights darken device failed', { err })
       }
       return Promise.resolve()
     })
@@ -257,7 +258,7 @@ export class LightsService {
       devices = await this.deps.devices(boardId)
       profile = await this.deps.profile(boardId)
     } catch (err) {
-      this.deps.warn('lights test failed', err)
+      this.deps.warn('lights test failed', { err })
       return false
     }
     const rule = typeof which === 'number' ? profile.rules.at(which) : which
@@ -276,7 +277,7 @@ export class LightsService {
       .then(task)
       .then(() => undefined)
       .catch((err: unknown) => {
-        this.deps.warn('lights queue failed', err)
+        this.deps.warn('lights queue failed', { err })
       })
     this.queues.set(board, chain)
     return chain
@@ -326,7 +327,7 @@ export class LightsService {
         data: { devices: devices.map(d => ({ id: d.id, mac: d.mac, host: d.host, max_bri: d.max_bri })) },
       })
     } catch (err) {
-      this.deps.warn('lights devices send failed', err)
+      this.deps.warn('lights devices send failed', { err })
     }
     if (await this.resendScene(boardId)) return
     const sessionId = this.deps.sessionOnBoard(boardId)
@@ -350,7 +351,7 @@ export class LightsService {
       if (!inLobby || (await this.fire(boardId, { kind: 'lobby', local: true }, null, { seatCount: 1 })) !== 'sent')
         await this.turnOff(boardId)
     } catch (err) {
-      this.deps.warn('lights idle failed', err)
+      this.deps.warn('lights idle failed', { err })
     }
     this.scene.delete(boardId)
   }
@@ -379,7 +380,7 @@ export class LightsService {
       for (const d of devices) this.deps.send(boardId, { kind: 'wled.apply', data: { device_id: d.id, state: { on: false } } })
       this.deps.send(boardId, { kind: 'wled.devices', data: { devices: [] } })
     } catch (err) {
-      this.deps.warn('lights darken failed', err)
+      this.deps.warn('lights darken failed', { err })
     }
   }
 
@@ -406,7 +407,7 @@ export class LightsService {
       if (remember) this.scene.set(board, { t, game, layout })
       return 'sent'
     } catch (err) {
-      this.deps.warn('lights fire failed', err)
+      this.deps.warn('lights fire failed', { err })
       return 'unavailable'
     }
   }
@@ -427,7 +428,7 @@ export class LightsService {
         data: { device_id: device.id, state: patchFor(rule, t, toLightDevice(device), layout, seatColors), hold_ms: holdMs },
       })
     } catch (err) {
-      this.deps.warn('lights send failed', err)
+      this.deps.warn('lights send failed', { err })
     }
   }
 }

@@ -42,7 +42,7 @@ export function coachApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: Er
       const { filter = 'all', cursor } = req.query
       const after = cursor === undefined ? null : decodeCoachCursor(cursor)
       if (cursor !== undefined && after === null) return reply.code(400).send({ error: 'invalid cursor' })
-      await ensureCoachLegs(db, req.userId, (message, details) => req.log.warn({ details }, message))
+      await ensureCoachLegs(db, req.userId, (message, fields = {}) => req.log.warn(fields, message))
       const [summary, page, pending] = await Promise.all([
         coachLegsSummary(db, req.userId),
         coachLegsPage(db, req.userId, filter, after),
@@ -67,7 +67,7 @@ export function coachApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: Er
       let row = await getCoachLeg(db, req.userId, gameId, leg)
       if (!row) {
         // A leg linked before its game's rows were built (or rebuilt for a new version)
-        await ensureCoachGame(db, req.userId, gameId, (message, details) => req.log.warn({ details }, message))
+        await ensureCoachGame(db, req.userId, gameId, (message, fields = {}) => req.log.warn(fields, message))
         row = await getCoachLeg(db, req.userId, gameId, leg)
       }
       if (!row) return reply.code(404).send({ error: 'not found' })

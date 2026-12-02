@@ -10,7 +10,7 @@ import { getFinishedGame, type HistoryGame } from '../db/history.js'
 import { x01AverageSince } from '../db/ranked.js'
 import { getPreferences } from '../db/users.js'
 import { storedDetail } from '../history/detail.js'
-import type { WarnFn } from '../session/replay.js'
+import type { Warn } from '../log.js'
 import { PROFILE_AVERAGE_DAYS } from '../shared/avgClass.js'
 import { coachable, loadCoachModels, reviewLeg, targetTier } from '../shared/coach/index.js'
 import { coachDart } from '../shared/coach/walk.js'
@@ -24,11 +24,11 @@ export const currentTarget = sql<string>`coalesce((SELECT u.preferences->>'coach
 /** Builds (or rebuilds) the game's rows and marks it built at this version (coach_games), even when
  *  the coach reviews none of it. An invalidated game is left unmarked, so restoring it builds it. A
  *  game a newer COACH_VERSION built (another server on the same database) is left alone. */
-export function buildCoachLegs(db: Kysely<Database>, game: HistoryGame, warn: WarnFn): Promise<void> {
+export function buildCoachLegs(db: Kysely<Database>, game: HistoryGame, warn: Warn): Promise<void> {
   return withSpan('coach.build_legs', { 'game.mode': game.game_id }, () => buildLegs(db, game, warn))
 }
 
-async function buildLegs(db: Kysely<Database>, game: HistoryGame, warn: WarnFn): Promise<void> {
+async function buildLegs(db: Kysely<Database>, game: HistoryGame, warn: Warn): Promise<void> {
   if (game.invalidated) return
   const rows = await reviewRows(db, game, warn)
   // Replaces the game's rows as a whole, so a leg a new version no longer reviews goes too. The lock
@@ -53,7 +53,7 @@ async function buildLegs(db: Kysely<Database>, game: HistoryGame, warn: WarnFn):
 }
 
 /** The game's rows, one per leg and seat with an account; none when the coach doesn't review it. */
-async function reviewRows(db: Kysely<Database>, game: HistoryGame, warn: WarnFn): Promise<Insertable<CoachLegsTable>[]> {
+async function reviewRows(db: Kysely<Database>, game: HistoryGame, warn: Warn): Promise<Insertable<CoachLegsTable>[]> {
   if (!coachable(game.game_id, game.config)) return []
   const built = await storedDetail(db, game, warn)
   if (built?.detail.mode !== 'x01') return []
@@ -191,21 +191,21 @@ async function unbuilt(db: Kysely<Database>, userId: string | null, limit?: numb
 
 /** Builds one game, only if `userId` (when given) played in it; a game that fails is warned about
  *  and skipped, so it can't stop the others. */
-async function buildById(db: Kysely<Database>, id: string, warn: WarnFn, userId?: string): Promise<void> {
+async function buildById(db: Kysely<Database>, id: string, warn: Warn, userId?: string): Promise<void> {
   if (failed.has(id)) return
   try {
     const game = await getFinishedGame(db, id)
     if (game && (userId === undefined || game.seats.some(s => s.user_id === userId))) await buildCoachLegs(db, game, warn)
   } catch (err) {
     failed.add(id)
-    warn('coach build failed', { id, error: String(err) })
+    warn('coach build failed', { id, err })
   }
 }
 
 /** Builds one of the user's games not built at this version (or a newer one) yet, or whose rows of
  *  theirs were graded for another coach target (a leg asked for before the game end, the backfill
  *  or the list got to it). buildCoachLegs skips an invalid game. */
-export async function ensureCoachGame(db: Kysely<Database>, userId: string, id: string, warn: WarnFn): Promise<void> {
+export async function ensureCoachGame(db: Kysely<Database>, userId: string, id: string, warn: Warn): Promise<void> {
   const built = await db
     .selectFrom('coach_games')
     .select('game_id')
@@ -226,7 +226,7 @@ export async function ensureCoachGame(db: Kysely<Database>, userId: string, id: 
  * Builds the user's most recent games not built at this version, at most `max`
  * games per call. Returns how many games it tried.
  */
-export async function ensureCoachLegs(db: Kysely<Database>, userId: string, warn: WarnFn, max = 10): Promise<number> {
+export async function ensureCoachLegs(db: Kysely<Database>, userId: string, warn: Warn, max = 10): Promise<number> {
   const ids = await unbuilt(db, userId, max)
   for (const id of ids) await buildById(db, id, warn)
   return ids.length
@@ -241,7 +241,7 @@ export async function pendingCoachGames(db: Kysely<Database>, userId: string): P
 const BACKFILL_PAUSE_MS = 50
 
 /** Builds every game not built at this version, newest first, pausing between games. Run once at boot. */
-export async function backfillCoachLegs(db: Kysely<Database>, warn: WarnFn): Promise<void> {
+export async function backfillCoachLegs(db: Kysely<Database>, warn: Warn): Promise<void> {
   for (const id of await unbuilt(db, null)) {
     // A pause, not just a yield: live games and requests come first
     await new Promise(resolve => setTimeout(resolve, BACKFILL_PAUSE_MS))

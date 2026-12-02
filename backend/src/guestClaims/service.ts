@@ -2,6 +2,7 @@
 // decides: until they accept nothing about the game changes; accepting hands them the seat through
 // db/seatHandover.ts, so the game is in their history and stats, and counts its achievements once.
 // Only the host invites, only friends, one pending invite per seat and per friend and game.
+import type { Warn } from '../log.js'
 import type { Kysely } from 'kysely'
 import { ulid } from 'ulid'
 import type { Database } from '../db/schema.js'
@@ -35,7 +36,7 @@ export interface GuestClaimDeps {
   refresh: (userIds: string[]) => Promise<void>
   /** Counts achievements for a game that has a new player; a failure is logged, the claim stands. */
   countGame: (sessionId: string) => Promise<void>
-  warn: (message: string, details?: Record<string, unknown>) => void
+  warn: Warn
 }
 
 export class GuestClaimService {
@@ -118,7 +119,7 @@ export class GuestClaimService {
     })
     // The seat moved in the transaction; counting is best effort and repeats on the startup backfill
     await this.deps.countGame(gameId).catch((err: unknown) => {
-      this.deps.warn('achievements for a claimed game failed', { gameId, error: String(err) })
+      this.deps.warn('achievements for a claimed game failed', { gameId, err })
     })
     await this.deps.refresh([userId, hostId])
   }
