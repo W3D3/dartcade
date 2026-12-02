@@ -1,5 +1,6 @@
 // What a finished mission game leaves behind: the player's best run (never a test run's) and, by the
 // rules of missions/rewards.ts, its XP. Missions count for no other stats (db/counts.ts gameCounts).
+import type { Warn } from '../log.js'
 import type { Kysely } from 'kysely'
 import type { Database } from '../db/schema.js'
 import { finishedMissionGame, getMission, recordBest, type FinishedMissionGame, type MissionRow } from '../db/missions.js'
@@ -10,7 +11,7 @@ import { sameRules } from '../shared/missions/highscores.js'
 import { missionReward } from './rewards.js'
 
 export class MissionService implements GameEndedConsumer {
-  constructor(private readonly deps: { db: Kysely<Database>; warn: (message: string, details: unknown) => void }) {}
+  constructor(private readonly deps: { db: Kysely<Database>; warn: Warn }) {}
 
   async onGameEnded(e: Pick<GameEnded, 'sessionId' | 'status' | 'gameId'>): Promise<void> {
     if (e.gameId !== 'mission' || e.status !== 'finished') return

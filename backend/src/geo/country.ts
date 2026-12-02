@@ -1,3 +1,4 @@
+import type { Warn } from '../log.js'
 import { open, type CountryResponse, type Reader } from 'maxmind'
 import { isCountryCode } from '../shared/countries.js'
 
@@ -41,16 +42,12 @@ const openMmdb = async (path: string): Promise<Lookup> => {
  * The country a sign-up connects from, or null. Never throws and never logs or keeps an address; it warns once if the database file can't be opened.
  * `openDb` is injectable so tests need no database file.
  */
-export function createCountryResolver(
-  config: GeoConfig,
-  warn: (message: string, details?: unknown) => void,
-  openDb: (path: string) => Promise<Lookup> = openMmdb,
-) {
+export function createCountryResolver(config: GeoConfig, warn: Warn, openDb: (path: string) => Promise<Lookup> = openMmdb) {
   let lookup: Promise<Lookup | null> | undefined
   const db = () =>
     (lookup ??= config.dbPath
       ? openDb(config.dbPath).catch((err: unknown) => {
-          warn(`GEOIP_DB_PATH ${config.dbPath} could not be opened: sign-ups get no country from it`, err)
+          warn(`GEOIP_DB_PATH ${config.dbPath} could not be opened: sign-ups get no country from it`, { err })
           return null
         })
       : Promise.resolve(null))

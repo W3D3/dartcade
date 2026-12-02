@@ -1,4 +1,4 @@
-import { warn } from '../log.js'
+import { warn, type Warn, type LogFields } from '../log.js'
 import { ulid } from 'ulid'
 import type { Kysely } from 'kysely'
 import type { Database } from '../db/schema.js'
@@ -43,7 +43,7 @@ export type FriendsDeps = {
   /** TTL, size and clock of the friends' average cache (tests). */
   averageCache?: AverageCacheOptions
   debounceMs?: number
-  warn?: (message: string, details: unknown) => void
+  warn?: Warn
 }
 
 const newestFirst = <T extends { createdAt: Date }>(a: T, b: T) => b.createdAt.getTime() - a.createdAt.getTime()
@@ -73,7 +73,7 @@ export class FriendsService implements GameEndedConsumer {
     return this.deps.db
   }
 
-  private warn(message: string, details: unknown): void {
+  private warn(message: string, details: LogFields = {}): void {
     ;(this.deps.warn ?? warn)(message, details)
   }
 
@@ -145,7 +145,7 @@ export class FriendsService implements GameEndedConsumer {
   private track(p: Promise<void>): Promise<void> {
     const tracked: Promise<void> = p
       .catch((err: unknown) => {
-        this.warn('friends push failed', { error: String(err) })
+        this.warn('friends push failed', { err })
       })
       .finally(() => {
         this.inflight.delete(tracked)

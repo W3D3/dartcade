@@ -1,6 +1,7 @@
+import type { Warn } from '../log.js'
 import { games } from '../games/index.js'
 import { noStats } from '../games/matchStats.js'
-import { newSession, replayPooled, StoredConfigSchema, type LoggedInput, type WarnFn } from '../session/replay.js'
+import { newSession, replayPooled, StoredConfigSchema, type LoggedInput } from '../session/replay.js'
 import type {
   AtcDetail,
   Catch40Detail,
@@ -44,18 +45,18 @@ const building = new Map<string, Promise<Built | null>>()
  * (buildDetail) and stored. Only the replay's result is stored: whatever can change later (the
  * invalidated mark) comes from the game row on each load.
  */
-export async function storedDetail(db: Kysely<Database>, game: HistoryGame, warn: WarnFn): Promise<Built | null> {
+export async function storedDetail(db: Kysely<Database>, game: HistoryGame, warn: Warn): Promise<Built | null> {
   return (await storedDetails(db, [game], warn))[0]
 }
 
 /** The detail of a finished game by id (stored, else replayed once); null when it is not finished or has no module. */
-export async function finishedDetail(db: Kysely<Database>, sessionId: string, warn: WarnFn): Promise<Detail | null> {
+export async function finishedDetail(db: Kysely<Database>, sessionId: string, warn: Warn): Promise<Detail | null> {
   const game = await getFinishedGame(db, sessionId)
   return game ? ((await storedDetail(db, game, warn))?.detail ?? null) : null
 }
 
 /** storedDetail for each game, in order: the stored ones read in one query, the rest replayed one by one. */
-export async function storedDetails(db: Kysely<Database>, list: HistoryGame[], warn: WarnFn): Promise<(Built | null)[]> {
+export async function storedDetails(db: Kysely<Database>, list: HistoryGame[], warn: Warn): Promise<(Built | null)[]> {
   const rows = await getGameDetails(
     db,
     list.map(g => g.id),
@@ -75,7 +76,7 @@ export async function storedDetails(db: Kysely<Database>, list: HistoryGame[], w
 }
 
 /** Replays the game and stores the result; two first loads of a game share one replay. */
-function rebuild(db: Kysely<Database>, game: HistoryGame, version: string, warn: WarnFn): Promise<Built | null> {
+function rebuild(db: Kysely<Database>, game: HistoryGame, version: string, warn: Warn): Promise<Built | null> {
   let pending = building.get(game.id)
   if (!pending) {
     pending = (async () => {
@@ -89,7 +90,7 @@ function rebuild(db: Kysely<Database>, game: HistoryGame, version: string, warn:
 }
 
 /** The game's per-mode detail and match stats, from replaying its input log; null if its mode is gone. */
-export async function buildDetail(game: HistoryGame, events: LoggedInput[], warn: WarnFn): Promise<Built | null> {
+export async function buildDetail(game: HistoryGame, events: LoggedInput[], warn: Warn): Promise<Built | null> {
   const mod = games[game.game_id]
   const config = StoredConfigSchema.safeParse(game.config)
   if (!mod || !config.success) return null

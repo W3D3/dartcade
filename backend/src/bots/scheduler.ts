@@ -5,7 +5,7 @@
 // (see session/types.ts), and how to run a bull off in front of one (any `withBullOff`-wrapped
 // game, generically).
 import type { SessionEngine } from '../session/engine.js'
-import type { WarnFn } from '../session/replay.js'
+import type { Warn } from '../log.js'
 import type { Session } from '../session/types.js'
 import type { BullOffViewField } from '../session/views.js'
 import { BULL, throwAt } from './accuracy.js'
@@ -62,7 +62,7 @@ function botCapableView(session: Pick<Session, 'module' | 'currentState' | 'play
   return view
 }
 
-export function createBotScheduler(engine: SessionEngine, warn: WarnFn = () => undefined): BotScheduler {
+export function createBotScheduler(engine: SessionEngine, warn: Warn = () => undefined): BotScheduler {
   const timers = new Map<string, ReturnType<typeof setTimeout>>()
 
   function clear(sessionId: string): void {
@@ -132,7 +132,7 @@ export function createBotScheduler(engine: SessionEngine, warn: WarnFn = () => u
         // unhandled rejection one layer deeper — exactly what this catch exists to prevent.
         // There's nothing further to escalate a secondary failure to here, so it's swallowed.
         try {
-          warn('bot action failed', { sessionId: session.id, error: String(err) })
+          warn('bot action failed', { sessionId: session.id, err })
           // Nothing else will retry this bot: a failed action produced no change, so no push
           // follows to re-enter onChange naturally. Re-run it ourselves (if the session is
           // still there and active) so the bot gets another attempt after one more normal

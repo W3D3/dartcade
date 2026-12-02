@@ -1,3 +1,4 @@
+import type { Warn } from '../log.js'
 import type { FastifyInstance, FastifyPluginOptions } from 'fastify'
 import type { Kysely } from 'kysely'
 import type { Database } from '../db/schema.js'
@@ -58,7 +59,7 @@ export function toSummary(g: HistoryGame, allIds = false): GameSummary {
 export async function gameDetailBody(
   db: Kysely<Database>,
   game: HistoryGame,
-  warn: (message: string, details: unknown) => void,
+  warn: Warn,
 ): Promise<components['schemas']['GameDetail'] | null> {
   const built = await storedDetail(db, game, warn)
   return built && { game: toSummary(game), detail: built.detail, stats: built.stats }
@@ -110,8 +111,8 @@ export function gamesApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: Er
   app.get<Route<'getGame'>>('/api/games/:id', { preValidation: requireAuth, schema: fromSpec('getGame') }, async (req, reply) => {
     const game = await getViewableGame(db, req.params.id, req.userId)
     if (!game) return reply.code(404).send({ error: 'not found' })
-    const body = await gameDetailBody(db, game, (message, details) => {
-      req.log.warn({ details }, message)
+    const body = await gameDetailBody(db, game, (message, fields = {}) => {
+      req.log.warn(fields, message)
     })
     if (!body) return reply.code(404).send({ error: 'not found' })
     return reply.send(body)

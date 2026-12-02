@@ -96,7 +96,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('LobbyService', () => {
     await lobbies.update('chris', id, { access: 'invite' })
     expect((await lobbies.view(id))?.access).toBe('invite')
     expect(statusChanged).toHaveBeenCalledTimes(2)
-    expect(warn).toHaveBeenCalledWith('/ws/me push failed', expect.objectContaining({ userId: 'chris', error: 'Error: boom' }))
+    expect(warn).toHaveBeenCalledWith('/ws/me push failed', expect.objectContaining({ userId: 'chris', err: new Error('boom') }))
     statusChanged.mockClear()
     await lobbies.close('chris', id)
     expect(await lobbies.view(id)).toBeNull()

@@ -84,8 +84,8 @@ export function adminGamesApiPlugin(app: FastifyInstance, opts: Opts, done: (err
   app.get<Route<'getAdminGame'>>('/api/admin/games/:id', { preValidation: moderatorOnly, schema: fromSpec('getAdminGame') }, async req => {
     const game = await getFinishedGame(db, req.params.id)
     if (!game) throw notFound()
-    const built = await storedDetail(db, game, (message, details) => {
-      req.log.warn({ details }, message)
+    const built = await storedDetail(db, game, (message, fields = {}) => {
+      req.log.warn(fields, message)
     })
     if (!built) throw notFound()
     return {

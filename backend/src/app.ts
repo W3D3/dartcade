@@ -287,7 +287,7 @@ export async function buildApp({
   await app.register(lobbyGwPlugin, { lobbies, hub, friends, matchmaking })
   const live = new TournamentLive(
     id => liveMessage(db, engine, id, Date.now()),
-    (message, details) => app.log.warn(details, message),
+    (message, fields = {}) => app.log.warn(fields, message),
   )
   live.start()
   app.addHook('onClose', () => {
@@ -357,7 +357,7 @@ export async function buildApp({
     },
     available: async userId => flagEnabled('guestClaims.enabled', await loadFlagUser(db, userId)),
     countGame: id => countGames?.([id]) ?? Promise.resolve(),
-    warn: (message, details) => app.log.warn(details ?? {}, message),
+    warn: (message, fields = {}) => app.log.warn(fields, message),
   })
   await app.register(guestClaimsApiPlugin, { db, guestClaims })
   await app.register(coachApiPlugin, { db })

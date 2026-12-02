@@ -3,13 +3,11 @@ import pino from 'pino'
 import { logOptions } from './log.js'
 
 describe('logOptions', () => {
-  it('keeps the message of an Error passed as details, and plain details as they are', () => {
+  it('logs an error passed as err with its message and stack', () => {
     const lines: string[] = []
     const l = pino({ ...logOptions, level: 'info' }, { write: (line: string) => lines.push(line) })
-    l.warn({ details: new Error('boom') }, 'x')
-    l.warn({ details: { boardId: 'b' } }, 'y')
-    expect(JSON.parse(lines[0]).details.message).toBe('boom')
-    expect(JSON.parse(lines[1]).details).toEqual({ boardId: 'b' })
+    l.warn({ err: new Error('boom') }, 'x')
+    expect(JSON.parse(lines[0]).err).toMatchObject({ type: 'Error', message: 'boom', stack: expect.stringContaining('log.test') })
   })
 
   it('redacts credentials in request logs and secret-named fields', () => {

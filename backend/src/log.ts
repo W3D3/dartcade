@@ -1,11 +1,14 @@
 import pino, { type LoggerOptions } from 'pino'
 import { errorsTotal } from './telemetry/metrics.js'
 
+/** A log line's fields: flat, camelCase ids (`userId`, `boardId`, `sessionId`), an error as `err` (logged with its stack). */
+export type LogFields = Record<string, unknown>
+/** How services take their warnings (`warn` below, or a request's logger in a route). */
+export type Warn = (message: string, fields?: LogFields) => void
+
 /** One configuration for the backend's logs: Fastify's own logger and the services' `log` share it. Silent in tests. */
 export const logOptions: LoggerOptions = {
   level: process.env.NODE_ENV === 'test' ? 'silent' : 'info',
-  // An Error passed as a warning's details would otherwise log as {}
-  serializers: { details: pino.stdSerializers.err },
   // Credentials never reach a log line, stdout or the OTel export alike (telemetry/scrub.ts redacts the export again)
   redact: {
     paths: ['req.headers.authorization', 'req.headers.cookie', 'res.headers["set-cookie"]', '*.password', '*.token', '*.email'],
@@ -15,8 +18,8 @@ export const logOptions: LoggerOptions = {
 
 export const log = pino(logOptions)
 
-/** `warn(message, details)` as the services take it. */
-export function warn(message: string, details?: unknown): void {
+/** A warning from a service: something failed and was recovered from, counted in `dartcade.errors`. */
+export const warn: Warn = (message, fields = {}) => {
   errorsTotal.add(1, { kind: 'warning' })
-  log.warn({ details }, message)
+  log.warn(fields, message)
 }

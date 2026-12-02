@@ -262,8 +262,8 @@ export function boardsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: E
       const { id } = req.params
       const board = await ownBoard(id, req.userId, reply)
       if (!board) return reply
-      const res = await openBigScreen(db, board, bigScreen, (message, details) => {
-        req.log.warn({ details }, message)
+      const res = await openBigScreen(db, board, bigScreen, (message, fields = {}) => {
+        req.log.warn(fields, message)
       })
       if (res === 'off') return bigScreenOff(reply)
       if (res === 'disabled') return reply.code(403).send({ error: 'forbidden' })

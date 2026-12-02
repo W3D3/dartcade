@@ -66,7 +66,7 @@ export function bridgeReleases(backendVersion: string, fetchReleases: () => Prom
         nextAt = Date.now() + FRESH_MS
       })
       .catch((err: unknown) => {
-        warn('Could not fetch the bridge releases from GitHub', err)
+        warn('Could not fetch the bridge releases from GitHub', { err })
         nextAt = Date.now() + RETRY_MS
       })
       .finally(() => {

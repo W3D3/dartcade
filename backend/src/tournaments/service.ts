@@ -1,5 +1,5 @@
 import type { Kysely } from 'kysely'
-import { warn } from '../log.js'
+import { warn, type Warn, type LogFields } from '../log.js'
 import type { Database } from '../db/schema.js'
 import { ownBoardSeats, usualBoards } from '../db/lobbies.js'
 import { matchRatings, type MatchRating } from '../db/ranked.js'
@@ -55,7 +55,7 @@ export type TournamentDeps = {
   send: (userId: string, msg: TournamentCheckInMessage | TournamentDroppedMessage | TournamentMatchMessage) => void
   now?: () => number
   random?: () => number
-  warn?: (message: string, details: unknown) => void
+  warn?: Warn
 }
 
 /** `undrawable`: the format can't draw who is in (in person, nothing changed). */
@@ -121,7 +121,7 @@ export class TournamentService implements GameEndedConsumer {
     return this.deps.now?.() ?? Date.now()
   }
 
-  private warn(message: string, details: unknown = {}): void {
+  private warn(message: string, details: LogFields = {}): void {
     ;(this.deps.warn ?? warn)(message, details)
   }
 
@@ -137,7 +137,7 @@ export class TournamentService implements GameEndedConsumer {
   start(): void {
     this.timer = setInterval(() => {
       this.tick().catch((err: unknown) => {
-        this.warn('tournament tick failed', { error: String(err) })
+        this.warn('tournament tick failed', { err })
       })
     }, TICK_MS)
     this.timer.unref()
@@ -500,7 +500,7 @@ export class TournamentService implements GameEndedConsumer {
         lobbyName: t.name,
       }))
     } catch (error) {
-      this.warn('tournament game did not start', { matchId: row.id, error: String(error) })
+      this.warn('tournament game did not start', { matchId: row.id, err: error })
       await this.move(row.id, { event: 'abort' })
       return { error }
     }

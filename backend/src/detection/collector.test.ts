@@ -39,7 +39,7 @@ describe('SampleCollector', () => {
     await throwOne(new SampleCollector({ shares: () => Promise.resolve(true), save: () => Promise.reject(new Error('disk full')), warn }))
     expect(warn).toHaveBeenCalledWith(
       'dart sample not stored',
-      expect.objectContaining({ bridgeEventId: 'ev14', error: 'Error: disk full' }),
+      expect.objectContaining({ bridgeEventId: 'ev14', err: new Error('disk full') }),
     )
   })
 })

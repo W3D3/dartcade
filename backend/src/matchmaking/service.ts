@@ -1,4 +1,4 @@
-import { warn } from '../log.js'
+import { warn, type Warn, type LogFields } from '../log.js'
 import { withSpan } from '../telemetry/trace.js'
 import { ulid } from 'ulid'
 import type { Kysely } from 'kysely'
@@ -76,7 +76,7 @@ export type MatchmakingDeps = {
   /** Tells a user their search or found match ended (LobbyHub.sendMatchmakingEnded). */
   ended: (userId: string, msg: MatchmakingEndedMessage) => void
   now?: () => number
-  warn?: (message: string, details: unknown) => void
+  warn?: Warn
 }
 
 const userIdsOf = (s: Search): string[] => s.players.map(p => p.userId)
@@ -127,7 +127,7 @@ export class MatchmakingService implements GameEndedConsumer {
     return this.deps.now?.() ?? Date.now()
   }
 
-  private warn(message: string, details: unknown = {}): void {
+  private warn(message: string, details: LogFields = {}): void {
     ;(this.deps.warn ?? warn)(message, details)
   }
 
@@ -140,7 +140,7 @@ export class MatchmakingService implements GameEndedConsumer {
   start(): void {
     this.timer = setInterval(() => {
       this.tick().catch((err: unknown) => {
-        this.warn('matchmaking tick failed', { error: String(err) })
+        this.warn('matchmaking tick failed', { err })
       })
     }, TICK_MS)
     this.timer.unref()
@@ -485,7 +485,7 @@ export class MatchmakingService implements GameEndedConsumer {
       // Someone started another game meanwhile: their side stops searching, the other goes back.
       // Any other failure would only come back at the next pairing, so both sides stop.
       const busy = err instanceof ActiveSessionError ? [err.userId] : found.sides.flatMap(userIdsOf)
-      if (!(err instanceof ActiveSessionError)) this.warn('ranked game failed to start', { matchId: found.id, error: String(err) })
+      if (!(err instanceof ActiveSessionError)) this.warn('ranked game failed to start', { matchId: found.id, err })
       this.drop(found, busy, false)
       // Only whose search ended hears it: the side that goes back to the queue is still searching
       this.end(busy, 'failed')
@@ -517,7 +517,7 @@ export class MatchmakingService implements GameEndedConsumer {
       // The final snapshot (pushed once the end hooks are done) carries what the game did to each player
       this.deps.engine.setRankedOutcomes(e.sessionId, await rankedOutcomes(this.deps.db, e.sessionId))
     } catch (err) {
-      this.warn('ranked result not recorded', { sessionId: e.sessionId, error: String(err) })
+      this.warn('ranked result not recorded', { sessionId: e.sessionId, err })
     }
   }
 
@@ -527,7 +527,7 @@ export class MatchmakingService implements GameEndedConsumer {
       try {
         await recordRankedGame(this.deps.db, sessionId)
       } catch (err) {
-        this.warn('ranked result not recorded', { sessionId, error: String(err) })
+        this.warn('ranked result not recorded', { sessionId, err })
       }
     }
   }
