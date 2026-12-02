@@ -27,7 +27,7 @@ const base = (patch: Partial<Setup>): Setup => ({ ...emptySetup(7), ...patch })
 export const SCENARIOS: Scenario[] = [
   {
     name: 'Pin Cushion + Piercing Sword',
-    note: 'Three treble 20s: Pin Cushion adds to darts 2 and 3, Piercing Sword doubles all three.',
+    note: 'Three treble 20s: Pin Cushion adds to darts 2 and 3; Piercing Sword doubles the third and repeats the first two.',
     setup: base({ heroes: [hero('brawler', ['pinCushion', 'piercingSword'])], enemies: [enemy('skeleton', 600)] }),
     script: 't20 t20 t20',
   },
@@ -39,9 +39,15 @@ export const SCENARIOS: Scenario[] = [
   },
   {
     name: 'Chilled enemy attack',
-    note: 'A chilled enemy hits for less. Run the enemy turn and read the damage. (There is no shatter in the engine yet.)',
+    note: 'A chilled enemy hits for less. Run the enemy turn and read the damage.',
     setup: base({ heroes: [hero('guardian', ['spikedBuckler'], { block: 5 })], enemies: [enemy('skeleton', 90, { chilled: true })] }),
     script: 'd16 d16 d16',
+  },
+  {
+    name: 'Frostbite Dagger chill and shatter',
+    note: 'A double chills the enemy; a treble on the chilled enemy shatters it for x2. Run the enemy turn: the chilled attack hits for less.',
+    setup: base({ heroes: [hero('brawler', ['frostbiteDagger'])], enemies: [enemy('skeleton', 400)] }),
+    script: 'd16 t20 t20',
   },
   {
     name: 'Bucklers and block',

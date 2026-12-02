@@ -31,6 +31,8 @@ export type DartContext = {
   previous: Hit | null
   /** The damage each earlier dart of the visit dealt. */
   dealt: readonly number[]
+  /** The enemy the dart hits (the front one), or null when none is left. */
+  target: { kind: string; chilled: boolean; burn: number } | null
   hero: HeroContext
 }
 

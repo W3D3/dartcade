@@ -275,6 +275,27 @@ export const SPRITES = {
       '..............',
     ],
   },
+  frostbiteDagger: {
+    w: 14,
+    h: 14,
+    palette: ['#120c1a', '#e8f6ff', '#8fd8ff', '#4b9bff', '#7a4a2a', '#c28a4a', '#2a5a9a'],
+    rows: [
+      '...........00.',
+      '..........0120',
+      '.........01230',
+      '........012360',
+      '.......012360.',
+      '......012360..',
+      '.....012360...',
+      '..0.012360....',
+      '..05523600....',
+      '...055500.....',
+      '..0440550.....',
+      '.0440..00.....',
+      '0440..........',
+      '000...........',
+    ],
+  },
   spikedBuckler: {
     w: 14,
     h: 14,
@@ -579,3 +600,5 @@ export const SCENERY = {
 export const ALL_SPRITES = { ...SPRITES, ...SCENERY } as const
 
 export type SpriteId = keyof typeof ALL_SPRITES
+
+export const isSpriteId = (id: string): id is SpriteId => Object.hasOwn(ALL_SPRITES, id)
