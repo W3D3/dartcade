@@ -1,13 +1,14 @@
 // Run by telemetry/telemetry.test.ts in a child process, the way the image starts the backend:
 // `node --import <instrument> <this file>`. Serves a few requests carrying things that must never
 // leave the process, then stops itself with SIGTERM so the exporters flush.
-import Fastify from 'fastify'
-import { log, logOptions } from '../log.js'
+import Fastify, { type FastifyBaseLogger } from 'fastify'
+import { log } from '../log.js'
 import { instrumentFastify } from '../telemetry/fastify.js'
 import { gamesStarted } from '../telemetry/metrics.js'
 import { withSpan } from '../telemetry/trace.js'
 
-const app = Fastify({ logger: logOptions })
+const logger: FastifyBaseLogger = log
+const app = Fastify({ logger, disableRequestLogging: true })
 instrumentFastify(app)
 app.get('/api/games/:id', async req => {
   log.info({ user: 'amy.secret@example.com', req: { headers: req.headers } }, 'looked up a game for amy.secret@example.com')
@@ -28,3 +29,5 @@ await fetch(`${base}/health`)
 await fetch(`${base}/boom`)
 await app.close()
 process.kill(process.pid, 'SIGTERM')
+// Nothing else keeps the process alive now (the pretty log stream holds no handle): wait for the signal to land
+setTimeout(() => undefined, 10_000)

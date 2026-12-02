@@ -1,17 +1,24 @@
-import Fastify, { errorCodes, type FastifyInstance, type FastifyRequest } from 'fastify'
-import { logOptions } from '../log.js'
+import { randomUUID } from 'node:crypto'
+import Fastify, { errorCodes, type FastifyBaseLogger, type FastifyInstance } from 'fastify'
+import { log } from '../log.js'
 import { instrumentFastify } from '../telemetry/fastify.js'
 import { registerErrorHandler } from './errors.js'
 import { registerResponseValidation } from './responseValidation.js'
 
 /** A Fastify instance with the API's validation rules; used by buildApp() and route tests. */
 export function createFastify(): FastifyInstance {
+  const logger: FastifyBaseLogger = log
   // Fastify's default Ajv options strip unknown request fields (removeAdditional): newer
   // clients keep working, and handlers only see fields from the spec
   // Behind a reverse proxy every request comes from the proxy: TRUST_PROXY makes rate limits count
   // the client's address from X-Forwarded-For instead (true, a hop count, or the proxy's addresses)
   const app = Fastify({
-    logger: { ...logOptions, serializers: { ...logOptions.serializers, req: logRequest } },
+    // The shared logger; its one line per answered request is instrumentFastify's, so Fastify's own two are off
+    logger,
+    disableRequestLogging: true,
+    // Every request gets its own id (in each of its log lines and the x-request-id header); a client's is not trusted
+    requestIdHeader: false,
+    genReqId: () => randomUUID(),
     trustProxy: trustProxy(process.env.TRUST_PROXY),
   })
   registerErrorHandler(app)
@@ -34,15 +41,4 @@ export function trustProxy(value: string | undefined): boolean | number | string
   if (!value) return false
   if (value === 'true') return true
   return /^\d+$/.test(value) ? Number(value) : value
-}
-
-/** Fastify's request log line without the query: it can carry a secret (an old bridge's token, sign-in links). */
-export function logRequest(req: FastifyRequest) {
-  return {
-    method: req.method,
-    url: req.url.split('?')[0],
-    hostname: req.hostname,
-    remoteAddress: req.ip,
-    remotePort: req.socket.remotePort,
-  }
 }

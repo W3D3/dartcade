@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net'
 import { once } from 'node:events'
 import { afterEach, describe, expect, it } from 'vitest'
 import { telemetryEnabled, withDefaults } from './config.js'
-import { quietPath } from './sdk.js'
+import { quietPath } from './scrub.js'
 
 describe('telemetryEnabled', () => {
   it('is off without an endpoint, on with any of them, and forced off by OTEL_SDK_DISABLED', () => {
@@ -64,6 +64,8 @@ describe('the SDK started by --import', () => {
       env: {
         ...process.env,
         NODE_ENV: 'development',
+        // One JSON object per line, whatever colours the CI terminal asks for
+        LOG_FORMAT: 'json',
         PORT: String(20000 + Math.floor(Math.random() * 20000)),
         DARTCADE_OTEL_SAMPLE_RATIO: '1',
         ...(endpoint === undefined ? { OTEL_EXPORTER_OTLP_ENDPOINT: otlp } : endpoint ? { OTEL_EXPORTER_OTLP_ENDPOINT: endpoint } : {}),
@@ -95,6 +97,19 @@ describe('the SDK started by --import', () => {
     expect(wire).not.toContain('/health')
     expect(out).toContain('telemetry: on')
     expect(out).not.toContain('Bearer HEADERSECRET')
+    // The request's own line names its route and the trace it belongs to
+    const requestLine = out
+      .split('\n')
+      .filter(l => l.startsWith('{'))
+      .map(l => JSON.parse(l) as Record<string, unknown>)
+      .find(l => l.route === '/api/games/:id')
+    expect(requestLine).toMatchObject({
+      level: 'info',
+      method: 'GET',
+      status: 200,
+      msg: expect.stringMatching(/^GET \/api\/games\/:id 200 \d+ms$/) as unknown,
+    })
+    expect(requestLine?.trace_id).toMatch(/^[0-9a-f]{32}$/)
   }, 60_000)
 
   it('does nothing without an endpoint: no export, no startup line, exits normally', async () => {

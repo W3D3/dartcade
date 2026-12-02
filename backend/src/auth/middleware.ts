@@ -53,7 +53,10 @@ async function signIn(req: FastifyRequest, reply: FastifyReply): Promise<boolean
 export function requireAuth(req: FastifyRequest, reply: FastifyReply, done: HookHandlerDoneFunction): void {
   signIn(req, reply)
     .then(ok => {
-      if (ok) done()
+      if (!ok) return
+      // Every later line of the request, its request line too, names who made it
+      req.log = req.log.child({ userId: req.userId, ...(req.tournamentDevice ? { device: true } : {}) })
+      done()
     })
     // Also catches a throw from the success path above, so nothing is left unhandled
     .catch((err: unknown) => {
