@@ -142,17 +142,51 @@ describe('the map vote', () => {
 })
 
 describe('a fight', () => {
-  it('resolves at the third dart and passes the turn at the takeout', () => {
+  it('resolves each dart as it lands, ends the visit at the third and passes the turn at the takeout', () => {
     let s = ready({}, 2)
     const hp = battleOf(s).enemies[0].hp
-    s = [S(1), S(1), S(1)].reduce(throwDart, s)
+    s = throwDart(s, S(1))
+    expect(battleOf(s).resolved).toBe(false)
+    expect(s.trace?.darts).toHaveLength(1)
+    expect(battleOf(s).enemies[0].hp).toBe(hp - s.trace!.darts[0].damage)
+    expect(s.stats[0].damage).toBe(s.trace?.total)
+    s = [S(1), S(1)].reduce(throwDart, s)
     expect(battleOf(s).resolved).toBe(true)
     expect(s.trace?.darts).toHaveLength(3)
-    expect(battleOf(s).enemies[0].hp).toBeLessThan(hp)
     expect(s.turn).toBe(0)
     expect(throwDart(s, S(20))).toBe(s) // a fourth dart changes nothing
     s = endVisit(s)
     expect(s.turn).toBe(1)
+  })
+
+  it('a kill retargets the next dart at once', () => {
+    let s = ready({}, 1)
+    const two = { ...battleOf(s), enemies: [0, 1].map(i => ({ ...battleOf(s).enemies[0], uid: `e${i}`, hp: 30, maxHp: 30 })) }
+    s = { ...s, scene: { phase: 'battle', battle: two } }
+    s = throwDart(s, D(19))
+    expect(s.trace?.darts[0]).toMatchObject({ target: 'e0', killed: true })
+    expect(battleOf(s).enemies.map(e => e.hp)).toEqual([0, 30])
+    s = throwDart(s, S(5))
+    expect(s.trace?.darts[1]).toMatchObject({ target: 'e1', hpBefore: 30 })
+  })
+
+  it('ends the visit once no enemy is left; the takeout wins the fight', () => {
+    let s = ready({ difficulty: 'easy' }, 1)
+    s = { ...s, scene: { phase: 'battle', battle: { ...battleOf(s), enemies: battleOf(s).enemies.map(e => ({ ...e, hp: 5 })) } } }
+    s = throwDart(s, D(19))
+    expect(battleOf(s).resolved).toBe(true)
+    expect(throwDart(s, S(20))).toBe(s)
+    expect(endVisit(s).scene.phase).toBe('map')
+  })
+
+  it('fires the after-visit triggers when a visit ends early at the takeout', () => {
+    let s = ready({}, 1)
+    s = { ...s, heroes: s.heroes.map(h => ({ ...h, artifacts: ['spikedBuckler'], block: 7 })) }
+    const hp = battleOf(s).enemies[0].hp
+    s = endVisit(throwDart(s, MISS))
+    expect(s.trace?.afterVisit).toEqual([expect.objectContaining({ id: 'spikedBuckler', effect: 'damage', value: 7 })])
+    expect(s.trace?.total).toBe(7)
+    expect(battleOf(s).enemies[0].hp).toBe(hp - 7)
   })
 
   it('lets the enemies attack every living hero after the round, then starts the next round', () => {
@@ -174,7 +208,7 @@ describe('a fight', () => {
   })
 
   it("keeps each hero's numbers for the summary", () => {
-    const s = visit(ready({}, 2), [D(19), D(19), S(1)])
+    const s = visit(ready({}, 2), [S(1), D(19)])
     const st = s.stats[0]
     expect(st.damage).toBe(s.trace?.total)
     expect(st.bestVisit).toBe(st.damage)
@@ -184,9 +218,8 @@ describe('a fight', () => {
       seat: 0,
       damage: st.damage,
       darts: [
-        { number: 19, ring: 'double' },
-        { number: 19, ring: 'double' },
         { number: 1, ring: 'single' },
+        { number: 19, ring: 'double' },
       ],
     })
     expect(s.stats[1]).toEqual({ damage: 0, bestVisit: 0, healed: 0, blocked: 0, bestDart: null, damageByFloor: [] })

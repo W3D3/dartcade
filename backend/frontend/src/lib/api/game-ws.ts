@@ -1694,7 +1694,7 @@ export interface DungeonEnemy {
   immune: DungeonSpot[]
 }
 /**
- * The last resolved visit, for the damage popup (shared/dungeon/resolve.ts).
+ * The open visit as far as it resolved, a dart at a time as each lands, then its after-visit steps once it is over; until its first dart, the visit before (shared/dungeon/resolve.ts).
  *
  * This interface was referenced by `GameWs`'s JSON-Schema
  * via the `definition` "DungeonTrace".

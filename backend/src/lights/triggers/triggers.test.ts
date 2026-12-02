@@ -208,31 +208,47 @@ describe('other games', () => {
     expect(triggersFor(p121([1, 1]), p121([1, 1]))).toEqual([])
   })
   describe('dungeon', () => {
-    type T = { seat: number; total: number; enemies: { uid: string; hpBefore: number; hpAfter: number }[] }
-    type O = { trace?: T | null; hits?: number[]; round?: number; outcome?: string | null; winner?: number | null; currentPlayer?: number }
+    type O = {
+      hp?: number[]
+      seat?: number
+      hits?: number[]
+      round?: number
+      outcome?: string | null
+      winner?: number | null
+      currentPlayer?: number
+    }
     const g = (o: O = {}) =>
       snap('dungeon', {
         phase: o.outcome ? 'ended' : 'battle',
         currentPlayer: o.currentPlayer ?? 0,
         winner: o.winner ?? null,
         outcome: o.outcome ?? null,
-        trace: o.trace ?? null,
-        battle: o.hits
-          ? {
-              round: o.round ?? 2,
-              lastEnemyTurn: {
-                attacks: [{ uid: 'e0', name: 'Bone Slash', hits: o.hits.map((damage, seat) => ({ seat, blocked: 0, damage })) }],
-                burns: [],
-              },
-            }
-          : null,
+        trace: o.hp ? { seat: o.seat ?? 0 } : null,
+        battle:
+          o.hits || o.hp
+            ? {
+                round: o.round ?? 2,
+                enemies: (o.hp ?? []).map((hp, i) => ({ uid: `e${i}`, hp })),
+                lastEnemyTurn: o.hits
+                  ? {
+                      attacks: [{ uid: 'e0', name: 'Bone Slash', hits: o.hits.map((damage, seat) => ({ seat, blocked: 0, damage })) }],
+                      burns: [],
+                    }
+                  : null,
+              }
+            : null,
       })
-    const trace = (seat: number, total: number, hpAfter: number): T => ({ seat, total, enemies: [{ uid: 'e0', hpBefore: 50, hpAfter }] })
-    it('a visit that lands is a hit, one that brings an enemy to 0 a kill', () => {
-      expect(triggersFor(g(), g({ trace: trace(1, 30, 20) }))).toEqual([{ kind: 'dungeon.hit', seat: 1 }])
-      expect(triggersFor(g(), g({ trace: trace(0, 60, 0) }))).toEqual([{ kind: 'dungeon.kill', seat: 0 }])
-      expect(triggersFor(g({ trace: trace(1, 30, 20) }), g({ trace: trace(1, 30, 20) }))).toEqual([])
-      expect(triggersFor(g(), g({ trace: trace(0, 0, 50) }))).toEqual([])
+    it('each dart that lands is a hit, one that brings an enemy to 0 a kill', () => {
+      expect(triggersFor(g({ hp: [50, 40] }), g({ hp: [20, 40], seat: 1 }))).toEqual([{ kind: 'dungeon.hit', seat: 1 }])
+      // The kill plays once; the next dart on the next enemy is a hit
+      expect(triggersFor(g({ hp: [20, 40] }), g({ hp: [0, 40] }))).toEqual([{ kind: 'dungeon.kill', seat: 0 }])
+      expect(triggersFor(g({ hp: [0, 40] }), g({ hp: [0, 30] }))).toEqual([{ kind: 'dungeon.hit', seat: 0 }])
+      expect(triggersFor(g({ hp: [0, 30] }), g({ hp: [0, 30] }))).toEqual([])
+      // An undone dart gives the HP back: nothing plays
+      expect(triggersFor(g({ hp: [0, 30] }), g({ hp: [20, 40] }))).toEqual([])
+    })
+    it("Burn in the enemies' turn is not a hit", () => {
+      expect(triggersFor(g({ hp: [50], round: 2 }), g({ hp: [40], round: 3 }))).toEqual([])
     })
     it('the enemy turn hurts each hero it damaged', () => {
       expect(triggersFor(g(), g({ hits: [6, 0, 6] }))).toEqual([

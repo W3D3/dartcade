@@ -1,5 +1,5 @@
 // What a piece of content is: an entry of data plus hooks the visit's resolution calls. A hook only
-// reads its context and returns effects; resolveVisit applies them in a fixed order and writes one
+// reads its context and returns effects; resolve.ts applies them in a fixed order and writes one
 // trace step per effect, so a new artifact, item or class never touches the engine.
 import type { Hit, Spot } from '../hit.js'
 
@@ -20,15 +20,17 @@ export type Effect = { effect: EffectKind; value: number; party?: true; second?:
 /** The thrower as a hook sees them. */
 export type HeroContext = { seat: number; block: number; healSegment: number | null }
 
-/** What a dart's hooks see: the dart, the whole visit (it is resolved when it ends) and the thrower. */
+/** What a dart's hooks see as it lands: the dart, the visit's darts so far and the thrower. Later darts are unknown. */
 export type DartContext = {
   hit: Hit
   /** 0-based position in the visit. */
   index: number
-  /** Every dart of the visit, in throwing order. */
+  /** The visit's darts so far, in throwing order, this one last. */
   visit: readonly Hit[]
   /** The dart before this one in the visit, or null for the first. */
   previous: Hit | null
+  /** The damage each earlier dart of the visit dealt. */
+  dealt: readonly number[]
   hero: HeroContext
 }
 
@@ -42,11 +44,11 @@ export type VisitContext = { visit: readonly Hit[]; hero: HeroContext }
 export type Trigger = 'On each dart' | 'After your visit' | 'On a treble' | 'On a double' | 'After a hit'
 
 export type Hooks = {
-  /** Every dart: Base, Mult and the effects beside the damage. */
+  /** Every dart as it lands: Base, Mult and the effects beside the damage. */
   onDart?(ctx: DartContext): Effect[]
   /** Every dart, after its damage is dealt (a chain to a second enemy). */
   afterDart?(ctx: DamageContext): Effect[]
-  /** Once, after the visit's last dart. */
+  /** Once, when the visit is over (its last dart, the last enemy down, or the takeout). */
   afterVisit?(ctx: VisitContext): Effect[]
 }
 

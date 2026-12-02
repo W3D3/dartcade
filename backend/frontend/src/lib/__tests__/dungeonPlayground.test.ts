@@ -48,8 +48,10 @@ describe('setup and engine state', () => {
     const ids = state.trace!.darts.flatMap(d => d.steps.map(st => st.id))
     expect(ids).toContain('pinCushion')
     expect(ids).toContain('piercingSword')
-    // brawler: no single; t20 = 60, +10 pin cushion on darts 2 and 3, x2 sword
-    expect(state.trace!.darts.map(d => d.damage)).toEqual([120, 140, 140])
+    // brawler: no single; t20 = 60, +10 pin cushion on darts 2 and 3; the sword doubles the third and
+    // repeats the first two (130), so the visit is doubled
+    expect(state.trace!.darts.map(d => d.damage)).toEqual([60, 70, 140])
+    expect(state.trace!.total).toBe(2 * (60 + 70 + 70))
     expect(state.enemies[0].hp).toBe(200)
     expect(diff(state.before!, state).find(c => c.what === 'Enemy 1 HP')).toEqual({ what: 'Enemy 1 HP', before: '600', after: '200' })
   })

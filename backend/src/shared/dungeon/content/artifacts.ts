@@ -4,6 +4,8 @@ import type { ContentEntry } from './types.js'
 
 const sameNumber = (a: { number: number; ring: string }, b: { number: number; ring: string }) => a.ring !== 'miss' && a.number === b.number
 
+const allThree = (visit: readonly { number: number; ring: string }[]) => visit.length === 3 && visit.every(h => sameNumber(h, visit[0]))
+
 export const ARTIFACTS = {
   pinCushion: {
     name: 'Pin Cushion',
@@ -27,10 +29,15 @@ export const ARTIFACTS = {
     name: 'Piercing Sword',
     rarity: 'uncommon',
     status: 'accepted',
-    description: 'Double damage when all three darts hit the same segment.',
+    description: 'Double damage when all three darts hit the same segment: the third deals double and hits again for the first two.',
     trigger: 'On each dart',
+    // Known only at the third dart: it doubles itself and repays the doubling of the two before
     hooks: {
-      onDart: ({ visit }) => (visit.length === 3 && visit.every(h => sameNumber(h, visit[0])) ? [{ effect: 'mult_mul', value: 2 }] : []),
+      onDart: ({ visit }) => (allThree(visit) ? [{ effect: 'mult_mul', value: 2 }] : []),
+      afterDart: ({ visit, dealt }) => {
+        const repeat = dealt.reduce((n, d) => n + d, 0)
+        return allThree(visit) && repeat > 0 ? [{ effect: 'damage', value: repeat }] : []
+      },
     },
   },
   tinderbox: {
