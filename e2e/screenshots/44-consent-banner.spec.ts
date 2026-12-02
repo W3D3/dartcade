@@ -40,6 +40,8 @@ test('consent banner', async ({ browser }) => {
       await openHash(page, '/login')
       await expect(page.getByRole('heading', { name: 'Performance monitoring' })).toBeVisible()
       expect(rumRequests(), 'no RUM request before a choice').toBe(0)
+      const pageBox = await page.locator('.h-dvh.overflow-y-auto > div').first().boundingBox()
+      expect(pageBox?.height, 'the banner does not shrink the page behind it').toBeGreaterThanOrEqual(view.height)
       await shot(page, `consent-banner/${size}-first-visit.png`)
       await page.getByRole('link', { name: 'privacy policy' }).click()
       await expect(page.getByRole('link', { name: 'Imprint' })).toBeVisible()

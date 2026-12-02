@@ -7,5 +7,8 @@
   let { class: className = '', children }: { class?: string; children: Snippet } = $props()
 </script>
 
-<!-- --consent-h: the consent banner's height while it shows, so it never covers the end of the page -->
-<div class="h-dvh overflow-y-auto pb-(--consent-h) {className}">{@render children()}</div>
+<!-- The spacer, not padding on the box, keeps the consent banner (--consent-h while it shows) off the end of the page: padding would shrink the page's own height -->
+<div class="h-dvh overflow-y-auto">
+  <div class="min-h-full {className}">{@render children()}</div>
+  <div aria-hidden="true" class="h-(--consent-h)"></div>
+</div>
