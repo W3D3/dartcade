@@ -49,11 +49,11 @@ const turnAnimation = (turn: NonNullable<LabController['scenario']>['turn'] & ob
   play: ({ clock, scene }) =>
     timeline(
       clock,
-      turn.attacks.flatMap((atk, i): [number, () => void][] => {
+      turn.actions.flatMap((atk, i): [number, () => void][] => {
         const fx = Object.hasOwn(ATTACKS, atk.name) ? ATTACKS[atk.name].fx : null
         return fx ? atk.hits.map(h => [300 + i * 500, () => scene.fx(fx, { hero: h.seat })]) : []
       }),
-      900 + turn.attacks.length * 500,
+      900 + turn.actions.length * 500,
     ),
 })
 

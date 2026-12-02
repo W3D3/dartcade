@@ -65,7 +65,7 @@ describe('setup and engine state', () => {
     const state = replay(s, [...throwAll('s1'), { t: 'enemyTurn' }])
     expect(state.round).toBe(2)
     expect(state.heroes.map(h => h.hp)).toEqual([74, 74])
-    expect(state.turn!.attacks[0].hits).toHaveLength(2)
+    expect(state.turn!.actions[0].hits).toHaveLength(2)
   })
 
   it('undo, clear and a full visit', () => {

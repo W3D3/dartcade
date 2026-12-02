@@ -88,12 +88,12 @@ export function enemyTurnLines(
   enemies: readonly Pick<DungeonEnemy, 'uid' | 'kind'>[],
 ): string[] {
   const nameOf = (uid: string) => enemyName(enemies.find(e => e.uid === uid)?.kind ?? '')
-  const attacks = log.attacks.map(a => {
+  const actions = log.actions.map(a => {
     const hits = a.hits.map(h => `${names[h.seat] ?? `Hero ${h.seat + 1}`} takes ${h.damage}${h.blocked ? ` (${h.blocked} blocked)` : ''}`)
-    return `${nameOf(a.uid)} uses ${a.name}: ${hits.length ? hits.join(', ') : 'nobody is hit'}.`
+    return `${nameOf(a.uid)} uses ${a.name}${hits.length ? `: ${hits.join(', ')}` : ''}.`
   })
   const burns = log.burns.map(b => `${nameOf(b.uid)} burns for ${b.damage}.`)
-  return [...attacks, ...burns]
+  return [...actions, ...burns]
 }
 
 const circle = (r: number) => `M${-r} 0 A${r} ${r} 0 1 0 ${r} 0 A${r} ${r} 0 1 0 ${-r} 0Z`

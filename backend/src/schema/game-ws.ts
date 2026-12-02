@@ -766,8 +766,15 @@ export type DungeonGame = EngineGameFields & {
     target: string | null
     enemies: DungeonEnemy[]
     lastEnemyTurn: {
-      attacks: {
+      /**
+       * What each living enemy did, in order: an attack with its hits, or an intent that hits nobody (Raise Shield).
+       */
+      actions: {
         uid: string
+        /**
+         * The intent's stable id (content/enemies.ts): the screen's animation is keyed by it.
+         */
+        id: string
         /**
          * The attack's name (the intent it carried out).
          */
@@ -778,6 +785,10 @@ export type DungeonGame = EngineGameFields & {
           damage: number
         }[]
       }[]
+      /**
+       * Each hero's block before the turn, by seat (the heroes after it have the round's block reset applied).
+       */
+      blockBefore: number[]
       burns: {
         uid: string
         damage: number

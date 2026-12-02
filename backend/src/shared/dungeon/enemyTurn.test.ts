@@ -32,8 +32,8 @@ describe('enemyTurn', () => {
       [72, 0],
       [0, 0],
     ])
-    expect(r.log.attacks[0].name).toBe('Bone Slash')
-    expect(r.log.attacks[0].hits).toEqual([
+    expect(r.log.actions[0].name).toBe('Bone Slash')
+    expect(r.log.actions[0].hits).toEqual([
       { seat: 0, blocked: 5, damage: 3 },
       { seat: 1, blocked: 0, damage: 8 },
     ])
@@ -54,8 +54,14 @@ describe('enemyTurn', () => {
   })
 
   it('an every-other-round attacker rests on its off round', () => {
-    expect(intentOf(enemy('armoredKnight'), 1)).toEqual({ kind: 'none', name: 'Raise Shield' })
-    expect(intentOf(enemy('armoredKnight'), 2)).toEqual({ kind: 'attack', name: 'Heavy Swing', value: 14 })
+    expect(intentOf(enemy('armoredKnight'), 1)).toEqual({ kind: 'none', id: 'raiseShield', name: 'Raise Shield' })
+    expect(intentOf(enemy('armoredKnight'), 2)).toEqual({ kind: 'attack', id: 'heavySwing', name: 'Heavy Swing', value: 14 })
     expect(enemyTurn([hero()], [enemy('armoredKnight')], 1, 'medium', DUNGEON_RULES).heroes[0].hp).toBe(80)
+  })
+  it('logs an intent that hits nobody too, with its id', () => {
+    const r = enemyTurn([hero()], [enemy('armoredKnight')], 1, 'medium', DUNGEON_RULES)
+    expect(r.log.actions).toEqual([{ uid: 'e0', id: 'raiseShield', name: 'Raise Shield', hits: [] }])
+    // the block before the turn; the heroes after it have had the round's reset
+    expect(enemyTurn([hero({ block: 9 })], [enemy('armoredKnight')], 1, 'medium', DUNGEON_RULES).log.blockBefore).toEqual([9])
   })
 })

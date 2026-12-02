@@ -231,8 +231,16 @@ describe('other games', () => {
                 enemies: (o.hp ?? []).map((hp, i) => ({ uid: `e${i}`, hp })),
                 lastEnemyTurn: o.hits
                   ? {
-                      attacks: [{ uid: 'e0', name: 'Bone Slash', hits: o.hits.map((damage, seat) => ({ seat, blocked: 0, damage })) }],
+                      actions: [
+                        {
+                          uid: 'e0',
+                          id: 'boneSlash',
+                          name: 'Bone Slash',
+                          hits: o.hits.map((damage, seat) => ({ seat, blocked: 0, damage })),
+                        },
+                      ],
                       burns: [],
+                      blockBefore: [],
                     }
                   : null,
               }

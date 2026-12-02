@@ -22,7 +22,7 @@ export function dungeonTriggers(before: V | null, after: V): Trigger[] {
   const turn = after.battle?.lastEnemyTurn
   // By the round, not the log: a one-attack enemy logs the same turn every round
   if (turn && after.battle?.round !== before.battle?.round) {
-    const hurt = new Set(turn.attacks.flatMap(a => a.hits.filter(h => h.damage > 0).map(h => h.seat)))
+    const hurt = new Set(turn.actions.flatMap(a => a.hits.filter(h => h.damage > 0).map(h => h.seat)))
     for (const seat of [...hurt].sort((a, b) => a - b)) out.push({ kind: 'dungeon.hurt', seat })
   }
   return out
