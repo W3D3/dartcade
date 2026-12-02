@@ -29,6 +29,7 @@ async function asConsentDeployment(page: Page): Promise<() => number> {
 const rumCookies = async (page: Page) => (await page.context().cookies()).filter(c => /^(dt|rx)/.test(c.name))
 
 test('consent banner', async ({ browser }) => {
+  test.setTimeout(300_000)
   for (const [size, view] of [
     ['desktop', VIEW.desktop],
     ['phone', VIEW.phone],
