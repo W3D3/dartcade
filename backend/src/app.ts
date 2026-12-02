@@ -131,11 +131,28 @@ const swaggerUiConfig = {
   'urls.primaryName': 'Dartcade API',
 }
 
-/** The SPA's index.html with its link-preview URLs made absolute from PUBLIC_URL (crawlers need that); relative when unset. */
-function readIndex(frontendDist: string): string | undefined {
+/** RUM_SCRIPT_URL when it is an https URL, else null: only a script tag pointing there can reach the page. */
+export function rumScriptUrl(raw: string | undefined): string | null {
+  if (!raw?.trim()) return null
+  try {
+    const url = new URL(raw.trim())
+    // href percent-encodes quotes and angle brackets, so only & needs escaping inside the attribute
+    return url.protocol === 'https:' ? url.href.replaceAll('&', '&amp;') : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * The SPA's index.html with its link-preview URLs made absolute from PUBLIC_URL (crawlers need that;
+ * relative when unset) and, with a RUM script URL, its tag first in <head>.
+ */
+function readIndex(frontendDist: string, rumUrl: string | null): string | undefined {
   try {
     const origin = (process.env.PUBLIC_URL ?? '').replace(/\/+$/, '')
-    return readFileSync(join(frontendDist, 'index.html'), 'utf8').replaceAll('__ORIGIN__', origin)
+    const html = readFileSync(join(frontendDist, 'index.html'), 'utf8').replaceAll('__ORIGIN__', origin)
+    if (!rumUrl) return html
+    return html.replace('<head>', `<head>\n    <script type="text/javascript" src="${rumUrl}" crossorigin="anonymous"></script>`)
   } catch {
     return undefined // not built yet
   }
@@ -158,7 +175,9 @@ export async function buildApp({
   onRoute,
 }: AppDeps): Promise<FastifyInstance> {
   const app = createFastify()
-  const indexHtml = frontendDist ? readIndex(frontendDist) : undefined
+  const rumUrl = rumScriptUrl(process.env.RUM_SCRIPT_URL)
+  if (process.env.RUM_SCRIPT_URL?.trim() && !rumUrl) app.log.warn('RUM_SCRIPT_URL is not an https URL; no RUM script is loaded')
+  const indexHtml = frontendDist ? readIndex(frontendDist, rumUrl) : undefined
   if (onRoute) app.addHook('onRoute', onRoute)
   // Feature flags (OpenFeature): the provider is set before any route evaluates one
   await setupFlags(envFlagsOn(), envFlagValues())
@@ -209,7 +228,8 @@ export async function buildApp({
 
   if (frontendDist) {
     try {
-      await app.register(fastifyStatic, { root: frontendDist, wildcard: false, index: false })
+      // index.html only through the not-found handler below, which serves the rewritten copy
+      await app.register(fastifyStatic, { root: frontendDist, wildcard: false, index: false, allowedPath: path => path !== '/index.html' })
     } catch {
       /* not built yet */
     }
