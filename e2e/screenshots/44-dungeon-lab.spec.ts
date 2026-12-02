@@ -80,7 +80,7 @@ for (const [name, view] of SCENES) {
     await shot(page, `dungeon-lab/pop-${name}.png`)
 
     // the sequence builder: a hit, a burn, an attack
-    for (const id of ['fx.hit', 'fx.burn', 'attack.bone-slash']) {
+    for (const id of ['fx.hit', 'fx.burn', 'attack.boneSlash']) {
       await lab.locator(`[data-id="${id}"]`).click()
       await page.getByRole('button', { name: 'Add to sequence' }).click()
     }

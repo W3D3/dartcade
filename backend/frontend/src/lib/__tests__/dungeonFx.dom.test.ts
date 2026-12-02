@@ -179,6 +179,52 @@ describe('damage per dart in the browser', () => {
     }
   })
 
+  it("plays the enemies' turn when the round goes up: each enemy acts, the hit lands on the hero, then it is over", () => {
+    vi.useFakeTimers()
+    const s = setup(game())
+    const lastEnemyTurn = {
+      actions: [{ uid: 'e1', id: 'boneSlash', name: 'Bone Slash', hits: [{ seat: 0, blocked: 0, damage: 8 }] }],
+      burns: [],
+      blockBefore: [0, 0],
+    }
+    s.set(game({ battle: { ...game().battle!, round: 3, lastEnemyTurn } }))
+    const acting = () => s.target.querySelector('[data-acting]')?.getAttribute('data-acting') ?? null
+    const seen = new Set<string | null>()
+    let popped = false
+    for (let i = 0; i < 60; i++) {
+      seen.add(acting())
+      popped ||= s.target.querySelector('[data-testid="turn-hit"]')?.textContent.includes('-8') ?? false
+      s.tick(25)
+    }
+    expect(seen.has('lunge')).toBe(true)
+    expect(popped).toBe(true)
+    expect(acting(), 'nothing acts once the turn is over').toBeNull()
+    expect(s.target.querySelector('[data-testid="turn-hit"]')).toBeNull()
+    s.done()
+  })
+
+  it("skips the enemies' turn on a tap, and shows it as it ended with reduced motion", () => {
+    vi.useFakeTimers()
+    const lastEnemyTurn = {
+      actions: [{ uid: 'e1', id: 'wardenSlam', name: 'Warden Slam', hits: [{ seat: 0, blocked: 0, damage: 25 }] }],
+      burns: [],
+      blockBefore: [0, 0],
+    }
+    const s = setup(game())
+    s.set(game({ battle: { ...game().battle!, round: 3, lastEnemyTurn } }))
+    s.tick(400)
+    document.body.click()
+    s.tick(50)
+    expect(s.target.querySelector('[data-acting]')).toBeNull()
+    s.done()
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), addEventListener() {}, removeEventListener() {} }))
+    const r = setup(game())
+    r.set(game({ battle: { ...game().battle!, round: 3, lastEnemyTurn } }))
+    expect(r.target.querySelector('[data-acting]')).toBeNull()
+    expect(r.target.querySelector('[data-testid="turn-hit"]')).toBeNull()
+    r.done()
+  })
+
   // Skipping changes the layout: on pointerdown it moved a phone's keypad before the click, so a tap on
   // Next hit another key or nothing
   it('lets a tap on Next land before it skips', () => {

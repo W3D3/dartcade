@@ -1,16 +1,16 @@
 <script lang="ts">
-  // One pixel canvas over the battle stage for the pixelfx hit effects (lib/dungeon/fx/pixelfx): each
-  // new `shot` plays one, drawn at 2 screen pixels per effect pixel (FX_SCALE), animated only while an
-  // effect plays, nothing with reduced motion. A body effect (Burn, Chill) is stopped after its time.
-  // With a `clock` (the animation lab's) it draws on the clock's frames instead of its own loop, so the
-  // lab can slow, pause and step it.
+  // One pixel canvas over the battle stage for the pixelfx effects (lib/dungeon/fx/pixelfx): each shot
+  // not played yet (a higher `id`) plays once, several at a time, drawn at 2 screen pixels per effect
+  // pixel (FX_SCALE), animated only while an effect plays, nothing with reduced motion. An effect with
+  // a `stop` (FX) fades out after it. With a `clock` (the animation lab's) it draws on the clock's frames
+  // instead of its own loop, so the lab can slow, pause and step it.
   import { FX_SCALE } from '$lib/dungeon/fx/spriteActor'
   import { FX, reducedMotion, type FxShot } from '$lib/dungeon/fx/effects'
   import type { FxClock } from '$lib/dungeon/fx/clock'
   import { clearFrame, composite, createFrame, createFx, type Frame, type Fx } from '$lib/dungeon/fx/pixelfx'
   import { onDestroy } from 'svelte'
 
-  let { shot = null, clock = undefined }: { shot?: FxShot | null; clock?: FxClock } = $props()
+  let { shots = [], clock = undefined }: { shots?: readonly FxShot[]; clock?: FxClock } = $props()
 
   const SCALE = FX_SCALE
   let canvas: HTMLCanvasElement | undefined = $state()
@@ -19,8 +19,10 @@
   let raf = 0
   let last = 0
 
+  let played = 0
   $effect(() => {
-    if (shot) play(shot)
+    for (const s of shots) if (s.id > played) play(s)
+    played = Math.max(played, ...shots.map(s => s.id))
   })
 
   $effect(() =>
@@ -31,18 +33,19 @@
 
   function play({ kind, x, y, actor, opts }: FxShot): void {
     if (!canvas || reducedMotion()) return
-    const { mod, lift, palette, light, body } = FX[kind]
+    const { mod, lift = 0, feet, flip, dx = 0, palette, light, stop } = FX[kind]
     const colours = opts?.palette ?? palette
     const fx = createFx(mod, {
-      x: Math.round(x / SCALE),
-      y: Math.round(y / SCALE + lift),
+      x: Math.round(x / SCALE) + dx,
+      y: Math.round(y / SCALE + (feet ? 0 : lift)),
       seed: opts?.seed ?? live.length + Math.round(x),
+      // the lab's Flip mirrors the effect the way the game faces it
+      ...(!!flip !== !!opts?.flip ? { flip: true } : {}),
       ...(colours ? { palette: colours } : {}),
-      ...(opts?.flip ? { flip: true } : {}),
       ...(light !== undefined ? { light } : {}),
       ...(actor ? { actor } : {}),
     })
-    live.push({ fx, left: body ?? Infinity })
+    live.push({ fx, left: stop ?? Infinity })
     if (clock) draw(0)
     else if (!raf) {
       last = performance.now()
@@ -89,5 +92,5 @@
   bind:this={canvas}
   class="pointer-events-none absolute inset-0 z-20 size-full [image-rendering:pixelated]"
   aria-hidden="true"
-  data-shot={shot?.kind}
+  data-shot={shots.at(-1)?.kind}
 ></canvas>

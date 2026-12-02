@@ -27,7 +27,9 @@
   import { isEnemyId } from '$shared/dungeon/content/enemies'
   import { FX, type FxCue, type FxShot } from '$lib/dungeon/fx/effects'
   import type { FxClock } from '$lib/dungeon/fx/clock'
-  import { FX_SCALE, spriteActor } from '$lib/dungeon/fx/spriteActor'
+  import { FX_SCALE, spriteActor, type SpriteActor } from '$lib/dungeon/fx/spriteActor'
+  import type { TurnView } from '$lib/dungeon/enemyTurn'
+  import { untrack } from 'svelte'
   import { ALL_SPRITES, isSpriteId } from '$lib/dungeon/sprites'
   import FxLayer from './FxLayer.svelte'
   import HpBar from './HpBar.svelte'
@@ -40,7 +42,8 @@
     names,
     hp = null,
     front,
-    cue = null,
+    cues = [],
+    turn = null,
     clock,
     compact = false,
     children,
@@ -52,7 +55,10 @@
     hp?: Record<string, number> | null
     /** The enemy marked as the front one: the first one still standing as the darts played so far have it. */
     front: string | null
-    cue?: FxCue | null
+    /** The pixel effects to play, newest last (each plays once). */
+    cues?: readonly FxCue[]
+    /** The enemies' turn as it plays (lib/dungeon/enemyTurn.ts): the heroes' bars, the enemy acting, the hits. */
+    turn?: TurnView | null
     /** The animation lab's time source for the effect layer; the game has none. */
     clock?: FxClock
     compact?: boolean
@@ -61,35 +67,64 @@
 
   let root: HTMLElement | undefined = $state()
   const spots: Record<string, HTMLElement | undefined> = {}
-  let shot = $state<FxShot | null>(null)
+  let shots = $state<FxShot[]>([])
+  let placed = 0
   $effect(() => {
-    if (!cue) return
-    const el = spots['enemy' in cue.at ? `e:${cue.at.enemy}` : `h:${cue.at.hero}`]
-    if (!root || !el) return
+    const fresh = cues.filter(c => c.id > placed)
+    if (!fresh.length || !root) return
+    placed = Math.max(placed, ...fresh.map(c => c.id))
     const a = root.getBoundingClientRect()
-    const b = el.getBoundingClientRect()
     // the stage may be scaled (the animation lab's zoom): the effect layer's pixels are the stage's own
     const k = a.width / (root.offsetWidth || 1)
-    const body = FX[cue.kind].body !== undefined ? bodyOf(cue, el, k) : null
-    const { opts } = cue
-    shot = body
-      ? { kind: cue.kind, x: (body.x - a.left) / k, y: (body.feet - a.top) / k, id: cue.id, actor: body.actor, opts }
-      : { kind: cue.kind, x: (b.left - a.left + b.width / 2) / k, y: (b.top - a.top + b.height / 2) / k, id: cue.id, opts }
+    const made = fresh.flatMap(c => {
+      const at = shotAt(c, k)
+      return at
+        ? [
+            {
+              kind: c.kind,
+              x: (at.x - a.left) / k,
+              y: (at.y - a.top) / k,
+              id: c.id,
+              ...(at.actor ? { actor: at.actor } : {}),
+              ...(c.opts ? { opts: c.opts } : {}),
+            },
+          ]
+        : []
+    })
+    shots = [...untrack(() => shots).slice(-11), ...made]
   })
+
+  // Where a cue plays: the sprite's middle, its feet (with the sprite for a body effect), or the middle of the party's floor
+  function shotAt(cue: FxCue, k: number): { x: number; y: number; actor?: SpriteActor } | null {
+    const spec = FX[cue.kind]
+    if ('floor' in cue.at) {
+      const party = root?.querySelector('[aria-label="Party"]')?.getBoundingClientRect()
+      const floor = root ? root.getBoundingClientRect().top + (look.pad + look.room) * k : 0
+      return party ? { x: party.left + party.width / 2, y: floor } : null
+    }
+    const el = spots['enemy' in cue.at ? `e:${cue.at.enemy}` : `h:${cue.at.hero}`]
+    if (!el) return null
+    const body = spec.feet ? bodyOf(cue, el, k) : null
+    if (body) return { x: body.x, y: body.feet, ...(spec.body ? { actor: body.actor } : {}) }
+    const b = el.getBoundingClientRect()
+    return { x: b.left + b.width / 2, y: b.top + b.height / 2 }
+  }
 
   // A body effect's feet and the sprite it draws on, from the drawn sprite (its shadow rows below the feet)
   function bodyOf(cue: FxCue, el: HTMLElement, k: number) {
-    const id =
-      'enemy' in cue.at ? battle.enemies.find(e => 'enemy' in cue.at && e.uid === cue.at.enemy)?.kind : game.heroes[cue.at.hero]?.classId
+    const at = cue.at
+    const id = 'enemy' in at ? battle.enemies.find(e => e.uid === at.enemy)?.kind : 'hero' in at ? game.heroes[at.hero]?.classId : null
     const svg = el.querySelector('svg')
     if (!id || !svg || !isSpriteId(id)) return null
     const sprite = ALL_SPRITES[id]
     const r = svg.getBoundingClientRect()
     const px = r.width / sprite.w
-    return { x: r.left + r.width / 2, feet: r.top + sprite.h * px, actor: spriteActor(id, sprite, px / k / FX_SCALE, 'enemy' in cue.at) }
+    return { x: r.left + r.width / 2, feet: r.top + sprite.h * px, actor: spriteActor(id, sprite, px / k / FX_SCALE, 'enemy' in at) }
   }
 
   const hpOf = (uid: string, now: number) => hp?.[uid] ?? now
+  // How the enemy acting in the enemies' turn moves now
+  const animOf = (uid: string) => (turn?.acting?.uid === uid ? turn.acting.anim : undefined)
   // The sprites' room above the floor and their sizes: the phone's, the full scene
   const look = $derived(
     compact ? { pad: 16, room: 132, hero: 2.5, enemy: 3.5, boss: 2 } : { pad: 32, room: 250, hero: 5, enemy: 7, boss: 4 },
@@ -129,6 +164,7 @@
     : 'px-3 pb-4'}"
   style:padding-top="{look.pad}px"
   data-testid="battle-stage"
+  data-shake={turn?.shake || undefined}
 >
   <!-- the floor: a dark seam under the feet and the ground fading below it -->
   <span
@@ -139,7 +175,9 @@
 
   <div class="relative flex items-start justify-between gap-2">
     <ul class="flex min-w-0 items-start gap-2 p-0 {compact ? '' : 'md:gap-3'}" aria-label="Party">
-      {#each game.heroes as h (h.seat)}
+      {#each game.heroes as hero (hero.seat)}
+        {@const h = { ...hero, ...turn?.heroes[hero.seat] }}
+        {@const hit = turn?.hits.find(x => x.seat === hero.seat)}
         {@const up = h.seat === game.currentPlayer && h.hp > 0}
         {@const Icon = h.classId && isClassId(h.classId) ? CLASS_ICON[h.classId] : null}
         <li class="flex min-w-0 flex-col items-center {h.hp === 0 ? 'opacity-50' : ''}" data-testid="hero">
@@ -154,7 +192,24 @@
                 aria-label="Throwing"
               />
             {/if}
-            <span bind:this={spots[`h:${h.seat}`]} class="relative">
+            <span
+              bind:this={spots[`h:${h.seat}`]}
+              class="relative {turn?.flinch.includes(h.seat) ? 'hero-flinch' : ''}"
+              data-flinch={turn?.flinch.includes(h.seat) || undefined}
+            >
+              {#if hit}
+                {#key hit.key}
+                  <span
+                    class="turn-hit pointer-events-none absolute -top-2 left-1/2 z-10 -translate-x-1/2 font-display font-bold whitespace-nowrap [text-shadow:0_2px_0_#0e0a14] {compact
+                      ? 'text-xl'
+                      : 'text-3xl'}"
+                    data-testid="turn-hit"
+                    ><span class="text-dg-hp">-{hit.damage}</span>{#if hit.blocked}<span class="ml-1 text-base text-dg-block"
+                        >{hit.blocked} blocked</span
+                      >{/if}</span
+                  >
+                {/key}
+              {/if}
               {#if h.classId && isClassId(h.classId)}<PixelSprite id={h.classId} scale={look.hero} shadow />{/if}
             </span>
           </div>
@@ -223,7 +278,11 @@
                 class="pointer-events-none absolute bottom-0 left-1/2 size-[260px] -translate-x-1/2 bg-[radial-gradient(closest-side,rgba(242,193,78,0.16),transparent)]"
               ></span>
             {/if}
-            <span bind:this={spots[`e:${e.uid}`]} class="relative p-3 {alive ? '' : 'opacity-40 grayscale'}">
+            <span
+              bind:this={spots[`e:${e.uid}`]}
+              class="relative p-3 {alive ? '' : 'opacity-40 grayscale'} {animOf(e.uid) ? `enemy-${animOf(e.uid)}` : ''}"
+              data-acting={animOf(e.uid)}
+            >
               {#if isFront && alive}
                 {#each ['top-0 left-0 border-t-4 border-l-4', 'top-0 right-0 border-t-4 border-r-4', 'bottom-0 left-0 border-b-4 border-l-4', 'bottom-0 right-0 border-b-4 border-r-4'] as corner (corner)}
                   <span
@@ -241,7 +300,7 @@
     </ul>
   </div>
   {@render children?.()}
-  <FxLayer {shot} {clock} />
+  <FxLayer {shots} {clock} />
 </section>
 
 {#if compact}
@@ -249,3 +308,124 @@
     {#each battle.enemies as e (e.uid)}{@render enemyPlate(e, e.uid === front)}{/each}
   </div>
 {/if}
+
+<style>
+  /* The enemies' turn: the acting enemy's move, the hit hero's flinch, the hit's number (gone after
+     it), the stage shaking harder for heavier blows. Still with reduced motion (the player snaps). */
+  .enemy-lunge {
+    animation: enemy-lunge 0.5s ease-in-out;
+  }
+  .enemy-jump {
+    animation: enemy-jump 0.55s ease-in;
+  }
+  .enemy-rear {
+    animation: enemy-rear 0.5s ease-in-out;
+  }
+  .enemy-glow {
+    animation: enemy-glow 0.8s ease-out;
+  }
+  .enemy-rise {
+    animation: enemy-rise 0.8s ease-in-out;
+  }
+  .hero-flinch {
+    animation: hero-flinch 0.35s ease-out;
+  }
+  .turn-hit {
+    animation: turn-hit 0.9s ease-out both;
+  }
+  [data-shake='1'] {
+    animation: shake 0.25s linear;
+  }
+  [data-shake='2'] {
+    animation: shake 0.35s linear 2;
+  }
+  [data-shake='3'] {
+    animation: shake-hard 0.3s linear 3;
+  }
+  @keyframes enemy-lunge {
+    40% {
+      transform: translateX(-36px);
+    }
+  }
+  @keyframes enemy-jump {
+    45% {
+      transform: translateY(-40px);
+    }
+    70% {
+      transform: translateY(4px) scaleY(0.9);
+    }
+  }
+  @keyframes enemy-rear {
+    35% {
+      transform: translateX(14px) rotate(6deg);
+    }
+    60% {
+      transform: translateX(-30px) rotate(-4deg);
+    }
+  }
+  @keyframes enemy-glow {
+    40% {
+      filter: drop-shadow(0 0 10px var(--color-dg-gold));
+    }
+  }
+  @keyframes enemy-rise {
+    50% {
+      transform: translateY(-14px);
+      filter: drop-shadow(0 0 8px #c684ff);
+    }
+  }
+  @keyframes hero-flinch {
+    30% {
+      transform: translateX(-8px);
+      filter: brightness(2.2);
+    }
+    60% {
+      transform: translateX(4px);
+    }
+  }
+  @keyframes turn-hit {
+    0% {
+      opacity: 0;
+      transform: translate(-50%, 6px) scale(0.6);
+    }
+    20% {
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1.2);
+    }
+    70% {
+      opacity: 1;
+      transform: translate(-50%, -10px) scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(-50%, -24px) scale(1);
+    }
+  }
+  @keyframes shake {
+    25% {
+      transform: translate(-2px, 1px);
+    }
+    75% {
+      transform: translate(2px, -1px);
+    }
+  }
+  @keyframes shake-hard {
+    25% {
+      transform: translate(-6px, 3px);
+    }
+    75% {
+      transform: translate(6px, -3px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .enemy-lunge,
+    .enemy-jump,
+    .enemy-rear,
+    .enemy-glow,
+    .enemy-rise,
+    .hero-flinch,
+    [data-shake] {
+      animation: none;
+    }
+  }
+</style>

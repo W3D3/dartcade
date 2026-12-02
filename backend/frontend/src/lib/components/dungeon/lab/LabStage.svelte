@@ -31,7 +31,7 @@
   $effect(() => {
     const { speed, status } = ctl.t
     // new elements start at the lab's speed too
-    const watch = `${ctl.t.run}:${ctl.screenName}:${ctl.pop?.rows.length}`
+    const watch = `${ctl.t.run}:${ctl.screenName}:${ctl.pop?.rows.length}:${ctl.turn?.acting?.key}`
     if (root) root.dataset.motion = watch
     for (const a of root && typeof root.getAnimations === 'function' ? root.getAnimations({ subtree: true }) : []) {
       a.playbackRate = speed
@@ -75,7 +75,16 @@
         />
       {:else}
         <div class="flex flex-col gap-3 p-3">
-          <BattleStage game={stage.game} battle={stage.battle} {names} hp={ctl.hp} front={ctl.front} cue={ctl.cue} clock={ctl.clock}>
+          <BattleStage
+            game={stage.game}
+            battle={stage.battle}
+            {names}
+            hp={ctl.hp}
+            front={ctl.front}
+            cues={ctl.cues}
+            turn={ctl.turn}
+            clock={ctl.clock}
+          >
             {#if ctl.pop && ctl.trace && !ctl.pop.done}
               <DartPop now={ctl.pop.now} dart={ctl.pop.active !== null ? ctl.trace.darts[ctl.pop.active] : null} />
             {/if}
