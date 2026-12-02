@@ -2,8 +2,10 @@
 // is one entry in `ANIMATIONS` and it shows up in the lab: an id, a label, a category, a description, the
 // parameters it takes (the lab builds its panel from them) and `play`, which drives the lab's stage through
 // `LabScene` on the lab's clock. Hit effects need no entry of their own: one is made for every `FxKind`
-// in `FX` (lib/dungeon/fx/effects.ts), so a new kind appears here by itself; the enemy attacks in the content
-// registries each need a line in `ATTACKS` (the test names the ones that lack one).
+// in `FX` (lib/dungeon/fx/effects.ts), so a new kind appears here by itself (with a line in `KINDS`); the enemy
+// attacks come from `ATTACK_FX` (lib/dungeon/attackFx.ts), each played as a one-action enemy turn.
+import { ENEMIES, type IntentId } from '$shared/dungeon/content/enemies'
+import { ATTACK_FX, attackFxOf } from './attackFx'
 import { FX, type FxKind, type FxOptions } from './fx/effects'
 import { PAL } from './fx/pixelfx'
 import type { FxClock } from './fx/clock'
@@ -43,6 +45,8 @@ export interface LabScene {
   status(enemy: number, s: { burn: number; chilled: boolean }): void
   /** A real trace of three darts of this visit popping dart by dart over the enemies and stacking in This visit. */
   playVisit(visit: Visit, done: () => void): () => void
+  /** Enemy `by` acting `intent` on the first `heroes` heroes, played as the enemies' turn plays it. */
+  attack(intent: IntentId, by: number, heroes: number, done: () => void): () => void
   /** One of the room and run screens in place of the stage. */
   screen(name: ScreenName): void
   /** Back to the plain stage. */
@@ -72,6 +76,7 @@ export type Visit = keyof typeof VISITS
 const isVisit = (v: unknown): v is Visit => typeof v === 'string' && Object.hasOwn(VISITS, v)
 const visitOf = (v: unknown): Visit => (isVisit(v) ? v : 'Three T20')
 const isFxKind = (k: string): k is FxKind => Object.hasOwn(FX, k)
+const isIntent = (k: string): k is IntentId => Object.hasOwn(ATTACK_FX, k)
 
 export type Handle = { stop(): void; done: Promise<void> }
 export type LabCtx = { clock: FxClock; scene: LabScene }
@@ -82,9 +87,23 @@ export type Animation = {
   category: Category
   description: string
   params: Params
-  /** The enemy attacks (by name in the content registries) this entry stands for. */
-  attacks?: readonly string[]
+  /** The enemy intents (content/enemies.ts) this entry stands for. */
+  attacks?: readonly IntentId[]
   play(ctx: LabCtx, p: Values): Handle
+}
+
+/** A handle on something the scene plays until it calls `done`. */
+export function started(play: (done: () => void) => () => void): Handle {
+  let finish = () => {}
+  const done = new Promise<void>(r => (finish = r))
+  const stop = play(finish)
+  return {
+    stop: () => {
+      stop()
+      finish()
+    },
+    done,
+  }
 }
 
 /** A set of things at times on the lab's clock, ended at `end`; `stop` cancels what has not happened. */
@@ -123,62 +142,59 @@ const optsOf = (p: Values): FxOptions => {
   return { seed: Number(p.seed), flip: !!p.flip, ...(palette ? { palette } : {}) }
 }
 
-// a body effect loops until it is stopped after its own time, then fades (pixelfx's 0.3 s)
-const FX_MS = (kind: FxKind) => (FX[kind].body === undefined ? FX[kind].mod.meta.duration * 1000 + 100 : FX[kind].body * 1000 + 400)
-const KIND_NOTE: Record<string, string> = {
-  hit: "A dart's hit on an enemy.",
-  crit: 'A big or killing hit.',
-  chill: 'Chill lands on an enemy: frost over its own sprite.',
-  burn: 'Burn lands on an enemy: flames licking its own sprite.',
-  scorch: "Burn ticks in the enemies' turn: a short flare on its own sprite.",
-  block: 'Block gained by a hero.',
+// a looping or long effect is stopped after `stop` seconds, then fades (pixelfx's 0.3 s)
+const FX_MS = (kind: FxKind) => {
+  const { mod, stop } = FX[kind]
+  return stop === undefined ? mod.meta.duration * 1000 + 100 : stop * 1000 + 400
+}
+const KINDS: Record<FxKind, { note: string; category: Category }> = {
+  hit: { note: "A dart's hit on an enemy.", category: 'hit' },
+  crit: { note: 'A big or killing hit.', category: 'hit' },
+  chill: { note: 'Chill lands on an enemy: frost over its own sprite.', category: 'status' },
+  burn: { note: 'Burn lands on an enemy: flames licking its own sprite.', category: 'status' },
+  scorch: { note: "Burn ticks in the enemies' turn: a short flare on its own sprite.", category: 'status' },
+  block: { note: 'Block gained by a hero.', category: 'hit' },
+  slash: { note: 'A bone-white slash in front of the hero it hits.', category: 'attack' },
+  goo: { note: 'A splat of green goo on a hero.', category: 'attack' },
+  drain: { note: 'Orbs drained from a hero, whipping back to the one who cast it.', category: 'attack' },
+  shield: { note: 'A shield of light raised on the body of the one who casts it.', category: 'attack' },
+  cleave: { note: 'A heavy crossing double cut.', category: 'attack' },
+  charge: { note: 'Power gathering round the one who casts it: a telegraph.', category: 'attack' },
+  shockwave: { note: "A slam's shock wave across the floor.", category: 'attack' },
 }
 const fxEntry = (kind: FxKind): Animation => ({
   id: `fx.${kind}`,
   label: `Effect: ${kind}`,
-  category: FX[kind].body === undefined ? 'hit' : 'status',
-  description: `${KIND_NOTE[kind] ?? 'A pixel effect.'} The pixelfx effect the battle stage plays for \`${kind}\`.`,
+  category: KINDS[kind].category,
+  description: `${KINDS[kind].note} The pixelfx effect the battle stage plays for \`${kind}\`.`,
   params: fxParams(kind === 'block' ? 'hero' : 'enemy'),
   play: ({ clock, scene }, p) => timeline(clock, [[0, () => scene.fx(kind, targetOf(p), optsOf(p))]], FX_MS(kind)),
 })
 
-/** What each enemy attack looks like in the lab. Every attack of an enemy in the content registries needs a line here. */
-export const ATTACKS: Record<string, { fx: FxKind | null; palette?: string; note: string }> = {
-  'Slime Slam': { fx: 'hit', note: 'A heavy hit on every hero.' },
-  'Bone Slash': { fx: 'hit', note: 'A slash on every hero.' },
-  'Soul Touch': { fx: 'hit', palette: 'ice', note: 'Ignores block: a cold touch on every hero.' },
-  'Heavy Swing': { fx: 'crit', note: 'A heavy swing on every hero.' },
-  'Warden Slam': { fx: 'crit', palette: 'fire', note: 'The boss slams every hero.' },
-  'Raise Shield': { fx: null, note: 'No attack: the enemy only changes its stance (nothing plays yet).' },
-  'Gather Power': { fx: null, note: 'No attack: the boss charges (nothing plays yet).' },
+const INTENTS: readonly { id: string; name: string }[] = Object.values(ENEMIES).flatMap(e => [...e.pattern])
+const attackEntry = (id: IntentId): Animation => {
+  const look = attackFxOf(id)
+  return {
+    id: `attack.${id}`,
+    label: `Attack: ${INTENTS.find(i => i.id === id)?.name ?? id}`,
+    category: 'attack',
+    attacks: [id],
+    description: `What the enemies' turn plays for it (ATTACK_FX): the attacker's ${look.enemyAnim}, then \`${look.effect}\` on ${
+      look.at === 'hero' ? 'each hero it hits' : look.at === 'floor' ? "the party's floor" : 'the attacker'
+    }, shake ${look.react.shake}, hit-stop ${look.react.hitStopMs} ms${look.react.flinch ? ', the heroes flinch' : ''}.`,
+    params: {
+      enemy: { type: 'number', label: 'Attacker', min: 0, max: 3, step: 1, default: 0 },
+      heroes: { type: 'number', label: 'Heroes hit', min: 1, max: 4, step: 1, default: 2 },
+    },
+    play: ({ scene }, p) => started(done => scene.attack(id, Number(p.enemy), Number(p.heroes), done)),
+  }
 }
-const attackEntry = ([name, a]: [string, (typeof ATTACKS)[string]]): Animation => ({
-  id: `attack.${name.toLowerCase().replaceAll(' ', '-')}`,
-  label: `Attack: ${name}`,
-  category: 'attack',
-  attacks: [name],
-  description: `${a.note} What the game plays today is the hit on each hero the enemy turn lands.`,
-  params: {
-    enemy: { type: 'number', label: 'Attacker', min: 0, max: 3, step: 1, default: 0 },
-    heroes: { type: 'number', label: 'Heroes hit', min: 1, max: 4, step: 1, default: 2 },
-  },
-  play: ({ clock, scene }, p) => {
-    const { fx } = a
-    if (!fx) return timeline(clock, [], 1400)
-    const palette = a.palette ? paletteOf(a.palette) : undefined
-    const hits = Array.from({ length: Number(p.heroes) }, (_, i): [number, () => void] => [
-      200 + i * 120,
-      () => scene.fx(fx, { hero: i }, palette ? { palette } : undefined),
-    ])
-    return timeline(clock, hits, 1400)
-  },
-})
 
 const visitParams: Params = { visit: { type: 'select', label: 'Visit', options: Object.keys(VISITS), default: 'Three T20' } }
 
 export const ANIMATIONS: readonly Animation[] = [
   ...Object.keys(FX).filter(isFxKind).map(fxEntry),
-  ...Object.entries(ATTACKS).map(attackEntry),
+  ...Object.keys(ATTACK_FX).filter(isIntent).map(attackEntry),
   {
     id: 'pop.visit',
     label: 'Dart pop (a visit)',
@@ -186,18 +202,7 @@ export const ANIMATIONS: readonly Animation[] = [
     description:
       "A real trace of the engine, dart by dart (Dungeon-Pixel-Pop): each dart's number pops over the enemy, its modifiers drop in as chips, it lands with its pixel effect, a kill moves the bracket on, and This visit stacks the rows.",
     params: visitParams,
-    play: ({ scene }, p) => {
-      let finish = () => {}
-      const done = new Promise<void>(r => (finish = r))
-      const stop = scene.playVisit(visitOf(p.visit), finish)
-      return {
-        stop: () => {
-          stop()
-          finish()
-        },
-        done,
-      }
-    },
+    play: ({ scene }, p) => started(done => scene.playVisit(visitOf(p.visit), done)),
   },
   {
     id: 'boss.intro',

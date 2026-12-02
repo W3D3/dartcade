@@ -1,21 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { ENEMIES } from '$shared/dungeon/content/enemies'
-import { ANIMATIONS, ATTACKS, CATEGORIES, defaultsOf, normalize } from './animations'
+import { INTENT_IDS } from '$shared/dungeon/content/enemies'
+import { ANIMATIONS, CATEGORIES, defaultsOf, normalize } from './animations'
 import { FX } from './fx/effects'
 import { FxClock } from './fx/clock'
 import type { LabScene } from './animations'
 
 describe('the animation registry', () => {
-  it('has an entry for every attack of every enemy in the content registries', () => {
+  it('has an entry for every intent of every enemy in the content registries', () => {
     const covered = new Set(ANIMATIONS.flatMap(a => a.attacks ?? []))
-    const missing = Object.values(ENEMIES)
-      .flatMap(e => e.pattern.map(p => p.name))
-      .filter(n => !covered.has(n))
-    expect(
-      missing,
-      `Enemy attacks without a lab entry: add a line to ATTACKS in lib/dungeon/animations.ts for ${missing.join(', ')}`,
-    ).toEqual([])
-    expect(Object.keys(ATTACKS).filter(n => !Object.values(ENEMIES).some(e => e.pattern.some(p => p.name === n)))).toEqual([])
+    expect(INTENT_IDS.filter(id => !covered.has(id))).toEqual([])
   })
 
   it('has a hit effect entry for every effect kind the stage can play', () => {
@@ -55,7 +48,15 @@ describe('the animation registry', () => {
       const clock = new FxClock()
       const calls: string[] = []
       const scene = new Proxy({} as LabScene, {
-        get: (_, k) => (k === 'playVisit' ? (_v: string, done: () => void) => (done(), () => {}) : () => void calls.push(String(k))),
+        // what the scene plays until `done` ends at once
+        get:
+          (_, k) =>
+          (...args: unknown[]) => {
+            calls.push(String(k))
+            const done = args.at(-1)
+            if (typeof done === 'function') done()
+            return () => {}
+          },
       })
       const h = a.play({ clock, scene }, defaultsOf(a.params))
       for (let i = 0; i < 400; i++) clock.pump(1 / 60)

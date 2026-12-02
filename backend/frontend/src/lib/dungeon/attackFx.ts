@@ -1,0 +1,50 @@
+// How each enemy action looks in the enemies' turn, by the intent's stable id (content/enemies.ts): the
+// pixel effect and where it plays (on each hero it hits, on the enemy itself, across the party's
+// floor), how the enemy moves, and how the heroes take it (screen shake 0-3, hit-stop, a flinch). An
+// intent without an entry of its own is 'default': a lunge and a plain hit. A new intent fails the
+// typecheck until it is listed here (docs/adding-a-dungeon-artifact.md).
+import type { IntentId } from '$shared/dungeon/content/enemies'
+import type { FxKind } from './fx/effects'
+
+export type EnemyAnim = 'lunge' | 'jump' | 'rear' | 'glow' | 'rise'
+
+export type AttackFx = {
+  kind: 'melee' | 'projectile' | 'slam' | 'self' | 'charge' | 'aoe'
+  effect: FxKind
+  at: 'hero' | 'enemy' | 'floor'
+  enemyAnim: EnemyAnim
+  react: { shake: 0 | 1 | 2 | 3; hitStopMs: number; flinch: boolean }
+}
+
+export const DEFAULT_ATTACK: AttackFx = {
+  kind: 'melee',
+  effect: 'hit',
+  at: 'hero',
+  enemyAnim: 'lunge',
+  react: { shake: 1, hitStopMs: 60, flinch: true },
+}
+
+export const ATTACK_FX: Record<IntentId, AttackFx | 'default'> = {
+  // A green splat of goo on each hero
+  slimeSlam: { kind: 'melee', effect: 'goo', at: 'hero', enemyAnim: 'jump', react: { shake: 1, hitStopMs: 60, flinch: true } },
+  // A bone-white slash across the hero
+  boneSlash: { kind: 'melee', effect: 'slash', at: 'hero', enemyAnim: 'lunge', react: { shake: 1, hitStopMs: 80, flinch: true } },
+  // A purple drain: the hit hero bleeds orbs that whip back to the ghost
+  soulTouch: { kind: 'projectile', effect: 'drain', at: 'enemy', enemyAnim: 'rise', react: { shake: 0, hitStopMs: 40, flinch: true } },
+  // A shield of light on the knight itself; nobody is hit
+  raiseShield: { kind: 'self', effect: 'shield', at: 'enemy', enemyAnim: 'glow', react: { shake: 0, hitStopMs: 0, flinch: false } },
+  // A crossing double cut with a heavy shake and a long hit-stop
+  heavySwing: { kind: 'melee', effect: 'cleave', at: 'hero', enemyAnim: 'lunge', react: { shake: 2, hitStopMs: 140, flinch: true } },
+  // Power gathering round the warden: a telegraph, no damage this turn
+  gatherPower: { kind: 'charge', effect: 'charge', at: 'enemy', enemyAnim: 'rise', react: { shake: 0, hitStopMs: 0, flinch: false } },
+  // The boss jumps and slams: a shock wave across the party's floor, the screen shakes hard
+  wardenSlam: { kind: 'aoe', effect: 'shockwave', at: 'floor', enemyAnim: 'jump', react: { shake: 3, hitStopMs: 180, flinch: true } },
+}
+
+/** The look of an action by its intent id; anything unknown or 'default' plays the generic attack. */
+export function attackFxOf(id: string): AttackFx {
+  const fx = isMapped(id) ? ATTACK_FX[id] : 'default'
+  return fx === 'default' ? DEFAULT_ATTACK : fx
+}
+
+const isMapped = (id: string): id is IntentId => Object.hasOwn(ATTACK_FX, id)

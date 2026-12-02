@@ -143,7 +143,7 @@ describe('BattleScreen', () => {
   it('marks the first enemy still standing as the front one', () => {
     const after = { ...game().battle!, target: 'e1', enemies: [{ ...view(slime), hp: 0 }, view(skeleton)] }
     const out = render(BattleScreen, { props: { ...fight(game({ battle: after })) } }).body
-    expect(out.match(/data-front="true"[^>]*>[\s\S]*?<span class="truncate">([^<]+)</)?.[1]).toBe('Skeleton')
+    expect(out.match(/data-front="true"[^>]*>[\s\S]*?<span class="truncate[^"]*">([^<]+)</)?.[1]).toBe('Skeleton')
   })
   it('marks the boss and shows the last enemy turn', () => {
     const lastEnemyTurn = {

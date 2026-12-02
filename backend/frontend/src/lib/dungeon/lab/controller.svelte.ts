@@ -3,6 +3,8 @@
 // everything, pumped by one requestAnimationFrame loop that exists only while something plays.
 import { FxClock } from '$lib/dungeon/fx/clock'
 import { forceReducedMotion, nextCueId, reducedMotion, type FxCue } from '$lib/dungeon/fx/effects'
+import { attackFxOf } from '$lib/dungeon/attackFx'
+import { holdOf, turnAt, turnBeats, turnCues, type TurnView } from '$lib/dungeon/enemyTurn'
 import { beatsOf, BEAT_MS, fxOf, popAt, type Pop } from '$lib/dungeon/pop'
 import { isClassId } from '$shared/dungeon/content/classes'
 import { isEnemyId } from '$shared/dungeon/content/enemies'
@@ -10,11 +12,10 @@ import type { Enemy } from '$shared/dungeon/state'
 import type { enemyTurn } from '$shared/dungeon/enemyTurn'
 import {
   ANIMATIONS,
-  ATTACKS,
   animationById,
   defaultsOf,
   normalize,
-  timeline,
+  started,
   VISITS,
   type Animation,
   type Handle,
@@ -29,7 +30,7 @@ import { replay, type Action } from '../playground/session'
 import { enemiesOf, fight, MAX_CAST, sampleTrace } from './sample'
 import { INITIAL, transport, type Speed, type TransportAction } from './transport'
 import { defaultState, type LabState } from './url'
-import type { DungeonTrace } from '$lib/api/game-ws'
+import type { DungeonGame, DungeonTrace } from '$lib/api/game-ws'
 
 type Job = { handle: Handle | null; stopped: boolean }
 type Mode = 'single' | 'sequence' | 'scenario'
@@ -39,23 +40,7 @@ function grow(list: unknown[], by: 1 | -1): void {
   if (by === -1 && list.length > 1) list.pop()
 }
 
-/** A scenario's enemy turn: each attack's effect on the heroes it hit. */
-const turnAnimation = (turn: NonNullable<LabController['scenario']>['turn'] & object): Animation => ({
-  id: 'scenario.turn',
-  label: 'Enemy turn',
-  category: 'attack',
-  description: "The scenario's enemy turn.",
-  params: {},
-  play: ({ clock, scene }) =>
-    timeline(
-      clock,
-      turn.actions.flatMap((atk, i): [number, () => void][] => {
-        const fx = Object.hasOwn(ATTACKS, atk.name) ? ATTACKS[atk.name].fx : null
-        return fx ? atk.hits.map(h => [300 + i * 500, () => scene.fx(fx, { hero: h.seat })]) : []
-      }),
-      900 + turn.actions.length * 500,
-    ),
-})
+type TurnLog = NonNullable<NonNullable<DungeonGame['battle']>['lastEnemyTurn']>
 
 export class LabController {
   readonly clock = new FxClock()
@@ -64,7 +49,10 @@ export class LabController {
   /** The sequence item playing now, or null. */
   seqAt = $state<number | null>(null)
   /** What the stage shows. */
-  cue = $state<FxCue | null>(null)
+  /** The pixel effects fired so far, newest last (the stage plays each once). */
+  cues = $state<FxCue[]>([])
+  /** The enemies' turn as far as it played. */
+  turn = $state<TurnView | null>(null)
   pop = $state<Pop | null>(null)
   screenName = $state<ScreenName | null>(null)
   trace = $state<DungeonTrace | null>(null)
@@ -267,7 +255,7 @@ export class LabController {
     if (this.#mode === 'scenario' && turn)
       return [
         { a: this.entry, values: this.state.values },
-        { a: turnAnimation(turn), values: {} },
+        { a: this.#turnAnimation(turn), values: {} },
       ]
     return [{ a: this.entry, values: this.state.values }]
   }
@@ -293,13 +281,22 @@ export class LabController {
 
   readonly scene: LabScene = {
     fx: (kind, at, opts) => {
-      this.cue = { kind, at: this.#uid(at), id: nextCueId(), ...(opts ? { opts } : {}) }
+      this.#fire({ kind, at: this.#uid(at), ...(opts ? { opts } : {}) })
     },
     status: (enemy, s) => void (this.statuses = { ...this.statuses, [enemy]: s }),
+    attack: (intent, by, heroes, done) => {
+      const { uid } = this.enemies[Math.min(by, this.enemies.length - 1)]
+      // a stance or a charge hits nobody
+      const hits = !['self', 'charge'].includes(attackFxOf(intent).kind)
+      const seats = this.fight.game.heroes.slice(0, heroes).map(h => h.seat)
+      const action = { uid, id: intent, name: intent, hits: hits ? seats.map(seat => ({ seat, damage: 6, blocked: 0 })) : [] }
+      return this.#playTurn({ actions: [action], burns: [], blockBefore: this.fight.game.heroes.map(h => h.block) }, done)
+    },
     playVisit: (visit, done) => this.#playTrace(this.scenario?.trace ?? sampleTrace(this.state.cast, VISITS[visit]), done),
     screen: name => void (this.screenName = name),
     clear: () => {
-      this.cue = null
+      this.cues = []
+      this.turn = null
       this.pop = null
       this.screenName = null
       this.statuses = {}
@@ -317,23 +314,73 @@ export class LabController {
   #playTrace(trace: DungeonTrace, done: () => void): () => void {
     this.trace = trace
     const beats = beatsOf(trace)
-    this.pop = popAt(trace, reducedMotion() ? Infinity : 0)
+    return this.#step(
+      beats.length,
+      n => (n === 0 ? 300 : BEAT_MS[beats[n - 1].kind]),
+      n => {
+        this.pop = popAt(trace, n)
+        const fx = n >= 1 && n <= beats.length ? fxOf(beats[n - 1], trace) : null
+        if (fx) this.#fire(fx)
+      },
+      1500,
+      done,
+    )
+  }
+
+  /**
+   * Shows beat 0 now and beat n + 1 `wait(n)` ms after beat n, one past the last (its hold), then calls
+   * `done` after `tail` ms; with reduced motion it shows the end at once.
+   */
+  #step(count: number, wait: (n: number) => number, show: (n: number) => void, tail: number, done: () => void): () => void {
     if (reducedMotion()) {
+      show(Infinity)
       done()
       return () => {}
     }
+    show(0)
     let cancel = () => {}
     const next = (n: number) => {
-      cancel = this.clock.after(n === 0 ? 300 : BEAT_MS[beats[n - 1].kind], () => {
-        this.pop = popAt(trace, n + 1)
-        const fx = n < beats.length ? fxOf(beats[n], trace) : null
-        if (fx) this.cue = { ...fx, id: nextCueId() }
-        if (n < beats.length) next(n + 1)
-        else cancel = this.clock.after(1500, done)
+      cancel = this.clock.after(wait(n), () => {
+        show(n + 1)
+        if (n < count) next(n + 1)
+        else cancel = this.clock.after(tail, done)
       })
     }
     next(0)
     return () => cancel()
+  }
+
+  #fire(cue: Omit<FxCue, 'id'>): void {
+    this.cues = [...this.cues.slice(-11), { ...cue, id: nextCueId() }]
+  }
+
+  /** A scenario's enemy turn, as the game plays it. */
+  #turnAnimation(log: TurnLog): Animation {
+    return {
+      id: 'scenario.turn',
+      label: 'Enemy turn',
+      category: 'attack',
+      description: "The scenario's enemy turn.",
+      params: {},
+      play: () => started(done => this.#playTurn(log, done)),
+    }
+  }
+
+  /** The enemies' turn's beats on the lab's clock (what TurnPlayer does on timers), on heroes that end it hurt. */
+  #playTurn(log: TurnLog, done: () => void): () => void {
+    const taken = (seat: number) => log.actions.reduce((t, a) => t + a.hits.reduce((d, h) => d + (h.seat === seat ? h.damage : 0), 0), 0)
+    const heroes = this.fight.game.heroes.map(h => ({ ...h, hp: Math.max(0, h.hp - taken(h.seat)) }))
+    const beats = turnBeats(log)
+    return this.#step(
+      beats.length,
+      n => (n === 0 ? 0 : holdOf(beats[n - 1], log)),
+      n => {
+        this.turn = turnAt(log, heroes, n)
+        if (n >= 1 && n <= beats.length) for (const c of turnCues(beats[n - 1], log)) this.#fire(c)
+      },
+      600,
+      done,
+    )
   }
 
   /** Each enemy's HP as the darts played so far have it, while a visit plays. */

@@ -123,10 +123,10 @@ the game plays. The list is `ANIMATIONS` in `lib/dungeon/animations.ts`, and **a
 `{ stop, done }`), which then shows up in the lab with a parameters panel built from its schema.
 
 - A new pixel effect kind (a key in `FX` in `lib/dungeon/fx/effects.ts`) needs no entry: the lab makes `fx.<kind>` for
-  every key, and a test fails when one is missing.
-- An enemy attack (a `pattern` entry in `content/enemies.ts`) needs a line in `ATTACKS`; the registry test names the
-  attacks that lack one.
-- Anything else (a screen, a CSS motion) is one `Animation` that calls `ctx.scene` (`fx`, `status`, `playVisit`, `screen`)
+  every key, from its line in `KINDS` (a note and a category; the typecheck asks for it).
+- An enemy intent needs no entry either: the lab makes `attack.<intent id>` from `ATTACK_FX` and plays it as a one-action
+  enemy turn on the real stage (the attacker's move, the effect, the hits, the shake).
+- Anything else (a screen, a CSS motion) is one `Animation` that calls `ctx.scene` (`fx`, `status`, `playVisit`, `attack`, `screen`)
   and schedules with `timeline(ctx.clock, ...)`. Time it on `ctx.clock`, never `setTimeout`, so the transport's speed (0.1× to 2×), Pause and Step (one 1/60 s frame) work on it. Pixel effects read the clock through
   `FxLayer`'s `clock` prop, which only the lab passes; the game keeps its own frame loop.
 - The lab also has a sequence builder (drag to reorder), the playground's scenarios (the engine runs the preset and the lab
@@ -145,3 +145,12 @@ Darts per visit is fixed by the engine (`DARTS_PER_VISIT` in `backend/src/shared
 
 A rule change that would replay a stored game differently needs a new `version` in
 `backend/src/games/dungeon.ts`.
+
+## Adding an enemy attack
+
+An enemy's `pattern` (`content/enemies.ts`) lists its intents, each with a stable `id`. The enemies' turn
+logs every action by that id, and the battle screen plays it from `ATTACK_FX` in
+`backend/frontend/src/lib/dungeon/attackFx.ts`: the pixel effect (a kind in `fx/effects.ts`), where it plays
+(on each hero it hits, on the enemy itself, across the party's floor), how the enemy moves and how hard the
+screen shakes. A new id fails the typecheck until it has an entry there; `'default'` plays the generic
+lunge and hit.

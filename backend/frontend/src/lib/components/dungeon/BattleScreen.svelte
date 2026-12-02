@@ -19,7 +19,8 @@
     toKill,
     traceLines,
   } from '$lib/dungeon/battle'
-  import { nextCueId, type FxCue } from '$lib/dungeon/fx/effects'
+  import type { FxCue } from '$lib/dungeon/fx/effects'
+  import { TurnPlayer } from '$lib/dungeon/turnPlayer.svelte'
   import { PopPlayer } from '$lib/dungeon/popPlayer.svelte'
   import { untrack } from 'svelte'
   import { isArtifactId } from '$shared/dungeon/content/artifacts'
@@ -61,26 +62,25 @@
   const player = new PopPlayer(() => (open ? { trace: open, key: `${game.cleared}:${battle.round}:${open.seat}` } : null))
   const pop = $derived(player.pop)
   const running = $derived(player.running)
-  const skip = () => player.skip()
+  const skip = () => {
+    player.skip()
+    turn.skip()
+  }
   // The front enemy as the darts played so far have it: a kill moves the bracket on once it lands
   const front = $derived(battle.enemies.find(e => (pop?.hp[e.uid] ?? e.hp) > 0) ?? null)
   const behind = $derived(battle.enemies.filter(e => e.hp > 0 && e.uid !== front?.uid))
   const playing = $derived(pop?.active ?? null)
   const firing = $derived(pop?.now?.chip?.id ?? null)
 
-  // Burn ticking in the enemies' turn flickers on each burning enemy, one after another
-  let tick = $state<FxCue | null>(null)
-  let seenRound = untrack(() => battle.round)
+  // The pixel effects for the stage, newest last: each dart's from the pop, each action's from the enemies' turn
+  let cues = $state<FxCue[]>([])
+  const fire = (c: FxCue) => (cues = [...cues.slice(-11), c])
   $effect(() => {
-    const { round, lastEnemyTurn } = battle
-    if (round === seenRound) return
-    seenRound = round
-    const timers = (lastEnemyTurn?.burns ?? []).map((b, i) =>
-      setTimeout(() => (tick = { kind: 'scorch', at: { enemy: b.uid }, id: nextCueId() }), i * 180),
-    )
-    return () => timers.forEach(clearTimeout)
+    const c = player.cue
+    if (c) untrack(() => fire(c))
   })
-  const cue = $derived((tick?.id ?? 0) > (player.cue?.id ?? 0) ? tick : player.cue)
+  // The enemies' turn plays when the round goes up: each enemy acts, then Burn ticks
+  const turn = new TurnPlayer(() => ({ round: battle.round, log: battle.lastEnemyTurn, heroes: game.heroes }), fire)
   // How to read it: the pills' colours as the chips have them
   const LEGEND = [
     ['+', 'adds', '#5aa0e8', '#16263a'],
@@ -134,7 +134,7 @@
           >
         </div>
 
-        <BattleStage {game} {battle} {names} hp={pop?.hp ?? null} front={front?.uid ?? null} {cue} {compact}>
+        <BattleStage {game} {battle} {names} hp={pop?.hp ?? null} front={front?.uid ?? null} {cues} turn={turn.view} {compact}>
           {#if open && running}
             <DartPop now={pop?.now ?? null} dart={playing !== null ? open.darts[playing] : null} {compact} />
           {/if}
@@ -200,7 +200,13 @@
             {front ? `${thrower} throws · ${DUNGEON_RULES.dartsPerVisit} darts` : 'No target left'}
           </span>
           <span class="text-sm text-dg-muted">
-            {running ? (compact ? 'Tap to skip' : 'Tap to speed up') : behind.length ? `Then the ${enemyName(behind[0]?.kind ?? '')}` : ''}
+            {running || turn.running
+              ? compact
+                ? 'Tap to skip'
+                : 'Tap to speed up'
+              : behind.length
+                ? `Then the ${enemyName(behind[0]?.kind ?? '')}`
+                : ''}
           </span>
         </div>
         <VisitPanel

@@ -1,29 +1,81 @@
-// The pixel effects the battle plays (pixelfx, copied in ./pixelfx): which effect each kind is, with
-// its palette, and how far above its origin its middle is (its own `height`), in effect pixels. A
-// `body` effect is drawn on the target's own sprite (spriteActor): Burn licks it with flames, Chill
-// frosts it over; it plays `body` seconds, then fades.
-import { PAL, bluntHit, burning, critHit, frozen, type FxModule } from './pixelfx'
+// The pixel effects the battle plays (pixelfx, copied in ./pixelfx): which effect each kind is, and how
+// it sits on its target. `lift`: effect pixels from its origin up to its middle, for one centred on a
+// sprite's middle; `feet`: its origin is the target's feet instead (the melee swings, the slam, the
+// effects drawn on the body). `flip` faces it left (towards the party). `body` draws it on the target's
+// own sprite (spriteActor): Burn licks it with flames, Chill frosts it over. `dx` moves it right, in
+// effect pixels (a swing drawn in front of its fighter, centred on the hero it hits). `stop`: seconds it plays
+// before it fades (a loop, or a long one-shot cut short).
+import {
+  PAL,
+  bluntHit,
+  burning,
+  critHit,
+  doubleSlash,
+  frozen,
+  groundSlam,
+  lifeSteal,
+  shieldBlock,
+  spellCharge,
+  swordSlash,
+  type FxModule,
+} from './pixelfx'
 import type { SpriteActor } from './spriteActor'
 
-/** What a beat plays on its target: a dart's hit, a big or killing hit, Chill and Burn applied, Burn ticking in the enemies' turn, block gained. */
-export type FxKind = 'hit' | 'crit' | 'chill' | 'burn' | 'scorch' | 'block'
+/**
+ * What a beat plays: a dart's hit, a big or killing hit, Chill and Burn applied, Burn ticking, block
+ * gained; and the enemies' attacks (lib/dungeon/attackFx.ts): a slash, a goo splat, a soul drain, a
+ * raised shield, a heavy cleave, gathering power, a slam across the floor.
+ */
+export type FxKind =
+  | 'hit'
+  | 'crit'
+  | 'chill'
+  | 'burn'
+  | 'scorch'
+  | 'block'
+  | 'slash'
+  | 'goo'
+  | 'drain'
+  | 'shield'
+  | 'cleave'
+  | 'charge'
+  | 'shockwave'
 
 /** What the animation lab can vary on an effect; the game plays the defaults. */
 export type FxOptions = { palette?: string[]; seed?: number; flip?: boolean }
 
-/** An effect on enemy `uid` or hero `seat`; a new `id` fires it again. */
-export type FxCue = { kind: FxKind; at: { enemy: string } | { hero: number }; id: number; opts?: FxOptions }
+/** An effect on enemy `uid`, hero `seat` or the party's floor; a new `id` fires it again. */
+export type FxCue = { kind: FxKind; at: { enemy: string } | { hero: number } | { floor: true }; id: number; opts?: FxOptions }
 
-/** An effect at (x, y), in CSS pixels from the effect layer's top left: its middle, or a body effect's feet with the sprite as `actor`. */
+/** An effect at (x, y), in CSS pixels from the effect layer's top left: its middle, or its feet, with the sprite as `actor` for a body effect. */
 export type FxShot = { kind: FxKind; x: number; y: number; id: number; actor?: SpriteActor; opts?: FxOptions }
 
-export const FX: Record<FxKind, { mod: FxModule; lift: number; palette?: string[]; light?: number; body?: number }> = {
+export type FxSpec = {
+  mod: FxModule
+  lift?: number
+  feet?: true
+  flip?: true
+  dx?: number
+  body?: true
+  stop?: number
+  palette?: string[]
+  light?: number
+}
+
+export const FX: Record<FxKind, FxSpec> = {
   hit: { mod: bluntHit, lift: 22 },
   crit: { mod: critHit, lift: 26 },
-  chill: { mod: frozen, lift: 0, body: 0.9 },
-  burn: { mod: burning, lift: 0, body: 0.7 },
-  scorch: { mod: burning, lift: 0, body: 0.25, light: 0.4 },
+  chill: { mod: frozen, feet: true, body: true, stop: 0.9 },
+  burn: { mod: burning, feet: true, body: true, stop: 0.7 },
+  scorch: { mod: burning, feet: true, body: true, stop: 0.25, light: 0.4 },
   block: { mod: bluntHit, lift: 22, palette: PAL.water },
+  slash: { mod: swordSlash, feet: true, flip: true, dx: 30, palette: PAL.bone },
+  goo: { mod: bluntHit, lift: 22, palette: PAL.poison },
+  drain: { mod: lifeSteal, feet: true, flip: true, palette: PAL.arcane, stop: 1.1 },
+  shield: { mod: shieldBlock, feet: true, flip: true, body: true },
+  cleave: { mod: doubleSlash, feet: true, flip: true, dx: 30 },
+  charge: { mod: spellCharge, feet: true, flip: true, body: true, stop: 1 },
+  shockwave: { mod: groundSlam, feet: true, stop: 1.2 },
 }
 
 let cues = 0

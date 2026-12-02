@@ -360,6 +360,68 @@ for (const [view, name] of VIEWS) {
   })
 }
 
+// The enemies' turn plays each action from its mapping (lib/dungeon/attackFx.ts): three frames each of
+// Bone Slash and of the boss's Warden Slam in docs/dungeon-enemy-turn. The floor 1 enemy's real turn is
+// played with its action's id set to the one shown (the boss comes only at the end of a run).
+for (const [view, name] of VIEWS) {
+  test(`the enemies' turn plays Bone Slash and Warden Slam (${name})`, async ({ browser }) => {
+    test.setTimeout(600_000)
+    const { ctx, page } = await open(browser, 'admin', view)
+    await page.clock.install()
+    let as = 'boneSlash'
+    await page.routeWebSocket(/\/ws\?/, ws => {
+      const server = ws.connectToServer()
+      ws.onMessage(m => server.send(m))
+      server.onMessage(m => {
+        try {
+          const msg = JSON.parse(String(m))
+          for (const a of msg.game?.battle?.lastEnemyTurn?.actions ?? []) a.id = as
+          ws.send(JSON.stringify(msg))
+        } catch {
+          ws.send(m)
+        }
+      })
+    })
+    const reset = async () => {
+      await page.setViewportSize({ width: 1280, height: 800 })
+      await endActiveGames(page)
+      await leaveLobby(page)
+      await page.setViewportSize({ width: view.width, height: view.height })
+    }
+    await reset()
+    await startRun(page, name, easy)
+    await expect(page.getByTestId('dungeon-battle')).toBeVisible()
+    const round = async (what: string, next: number) => {
+      // Both heroes miss: the round ends and the enemies act. The clock stops before the first turn and
+      // is stepped from then on, so each frame is the moment it names (a 2x screenshot takes longer than a beat)
+      for (let hero = 0; hero < 2; hero++) {
+        for (const label of ['MISS', 'MISS', 'MISS']) await boardDart(page, label)
+        if (hero === 1 && next === 2) await page.clock.pauseAt(await page.evaluate(() => Date.now() + 500))
+        await page.getByRole('button', { name: /^Next/ }).first().click()
+        if (hero === 0) await page.waitForTimeout(300)
+      }
+      await expect(page.getByText(`Round ${next}`, { exact: true })).toBeVisible()
+      const shoot = (n: number) =>
+        page.screenshot({ path: docPath(`dungeon-enemy-turn/app-${what}-${n}-${name}.png`), animations: 'allow', caret: 'hide' })
+      // The wind-up, the blow landing (TURN_MS.wind), the hit on the heroes
+      await page.clock.runFor(150)
+      await shoot(1)
+      await page.clock.runFor(280)
+      await shoot(2)
+      await page.clock.runFor(220)
+      await shoot(3)
+      // Stepped past the turn's end; the clock stays paused for the next round
+      await page.clock.runFor(2000)
+      await expect(page.locator('[data-acting]')).toHaveCount(0)
+    }
+    await round('bone-slash', 2)
+    as = 'wardenSlam'
+    await round('warden-slam', 3)
+    await reset()
+    await ctx.close()
+  })
+}
+
 test('correcting a dart and fitting every width', async ({ browser }) => {
   test.setTimeout(300_000)
   const { ctx, page } = await open(browser, 'admin', VIEW.desktop)

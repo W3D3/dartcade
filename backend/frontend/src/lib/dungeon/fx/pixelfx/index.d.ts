@@ -12,5 +12,11 @@ export const critHit: FxModule
 export const snowflakeBurst: FxModule
 export const burning: FxModule
 export const frozen: FxModule
+export const swordSlash: FxModule
+export const doubleSlash: FxModule
+export const lifeSteal: FxModule
+export const shieldBlock: FxModule
+export const spellCharge: FxModule
+export const groundSlam: FxModule
 /** '#rrggbb' as the packed colour pixelfx draws with. */
 export function hex(h: string): number
