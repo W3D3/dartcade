@@ -147,6 +147,21 @@ describe('resolveVisit', () => {
     expect(r.trace.darts[0].steps.find(s => s.effect === 'burn')).toMatchObject({ id: 'tinderbox', value: 10, target: 'e0' })
   })
 
+  it('Frostbite Dagger chills on a double and shatters a chilled enemy with a treble', () => {
+    const r = run([D(1), T(1), T(1)], { artifacts: ['frostbiteDagger'], enemies: plain() })
+    expect(r.enemies[0].chilled).toBe(true)
+    expect(r.trace.darts[0].steps.find(s => s.effect === 'chill')).toMatchObject({ id: 'frostbiteDagger', target: 'e0' })
+    // The Skeleton is weak to doubles; each treble after the chill deals x2
+    expect(r.trace.darts.map(d => d.damage)).toEqual([4, 6, 6])
+    expect(run([T(1)], { artifacts: ['frostbiteDagger'], enemies: plain() }).trace.darts[0].damage).toBe(3)
+  })
+
+  it('records each status a dart applies, to which enemy and from what, once per application', () => {
+    const r = run([T(1), S(1), T(1)], { artifacts: ['tinderbox'], enemies: plain() })
+    const applied = r.trace.darts.map(d => d.steps.filter(s => s.effect === 'burn').map(s => [s.id, s.target, s.value]))
+    expect(applied).toEqual([[['tinderbox', 'e0', 10]], [], [['tinderbox', 'e0', 10]]])
+  })
+
   it('the Mage chains half a treble to a second enemy', () => {
     const r = run([T(10)], { classId: 'mage', enemies: [enemy('skeleton', 500, 'e0'), enemy('skeleton', 500, 'e1')] })
     expect(r.enemies.map(e => e.hp)).toEqual([470, 485])

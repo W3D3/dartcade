@@ -48,6 +48,21 @@ export const ARTIFACTS = {
     trigger: 'On a treble',
     hooks: { onDart: ({ hit }) => (hit.ring === 'treble' ? [{ effect: 'burn', value: 10 }] : []) },
   },
+  frostbiteDagger: {
+    name: 'Frostbite Dagger',
+    rarity: 'rare',
+    status: 'draft',
+    description: 'Doubles apply Chill (enemy attacks -25%). A treble on a chilled enemy shatters it for x2.',
+    trigger: 'On a double',
+    hooks: {
+      onDart: ({ hit, target }) =>
+        hit.ring === 'double'
+          ? [{ effect: 'chill', value: 1 }]
+          : hit.ring === 'treble' && target?.chilled
+            ? [{ effect: 'mult_mul', value: 2 }]
+            : [],
+    },
+  },
   spikedBuckler: {
     name: 'Spiked Buckler',
     rarity: 'rare',
