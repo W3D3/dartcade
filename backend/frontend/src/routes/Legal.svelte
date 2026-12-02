@@ -6,6 +6,7 @@
   import { location } from 'svelte-spa-router'
   import Wordmark from '$lib/components/Wordmark.svelte'
   import { api } from '$lib/api'
+  import ConsentLink from '$lib/components/ConsentLink.svelte'
 
   type Doc = 'terms' | 'privacy' | 'imprint'
   const TITLES: Record<Doc, string> = { terms: 'Terms', privacy: 'Privacy', imprint: 'Imprint' }
@@ -53,6 +54,7 @@
       {#if updated}
         <span class="text-caption md:text-[13px] text-text-dim">Last updated {updated}</span>
       {/if}
+      <ConsentLink class="self-start text-caption md:text-small text-text-muted" />
     </div>
 
     {#if loaded === doc}

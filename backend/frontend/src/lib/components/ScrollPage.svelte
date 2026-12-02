@@ -7,4 +7,5 @@
   let { class: className = '', children }: { class?: string; children: Snippet } = $props()
 </script>
 
-<div class="h-dvh overflow-y-auto {className}">{@render children()}</div>
+<!-- --consent-h: the consent banner's height while it shows, so it never covers the end of the page -->
+<div class="h-dvh overflow-y-auto pb-(--consent-h) {className}">{@render children()}</div>
