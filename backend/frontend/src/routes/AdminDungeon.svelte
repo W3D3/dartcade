@@ -4,7 +4,7 @@
   minigolf bench it is admin only and not behind the game mode's flag.
 -->
 <script lang="ts">
-  import { push } from 'svelte-spa-router'
+  import { push, querystring } from 'svelte-spa-router'
   import { currentUser } from '$lib/auth'
   import Layout from '$lib/components/Layout.svelte'
   import { Breadcrumb } from '$lib/components/ui/breadcrumb/index.js'
@@ -15,11 +15,18 @@
   import SetupPanel from '$lib/components/dungeon/playground/SetupPanel.svelte'
   import ThrowPanel from '$lib/components/dungeon/playground/ThrowPanel.svelte'
   import ResultPanel from '$lib/components/dungeon/playground/ResultPanel.svelte'
+  import AnimationLab from '$lib/components/dungeon/lab/AnimationLab.svelte'
 
   // Not an admin: nothing to see here (signed-out users are sent to the login page by App)
   $effect(() => {
     if ($currentUser && !$currentUser.isAdmin) void push('/')
   })
+
+  const lab = $derived(new URLSearchParams($querystring ?? '').get('tab') === 'animations')
+  const TABS = [
+    { label: 'Mechanics', href: '#/admin/dungeon', on: (lab: boolean) => !lab },
+    { label: 'Animations', href: '#/admin/dungeon?tab=animations', on: (lab: boolean) => lab },
+  ]
 
   const pg = createPlayground()
   const problems = $derived(checks($state.snapshot(pg.setup), pg.catalogue))
@@ -39,24 +46,40 @@
         </p>
       </header>
 
-      {#if problems.length}
-        <section class="rounded-lg border border-warn-panel-line bg-warn-panel p-3" aria-label="Checks">
-          <h2 class="{H2} text-warn">Checks</h2>
-          <ul class="mt-1 p-0 text-sm">
-            {#each problems as c, i (i)}
-              <li class={c.level === 'error' ? 'text-danger-text' : c.level === 'warn' ? 'text-warn' : 'text-text-muted'}>
-                {c.level === 'error' ? 'Breaks the engine: ' : c.level === 'warn' ? 'Check: ' : 'Note: '}{c.message}
-              </li>
-            {/each}
-          </ul>
-        </section>
-      {/if}
+      <nav class="flex gap-1 border-b border-line-2" aria-label="Playground">
+        {#each TABS as t (t.label)}
+          <a
+            href={t.href}
+            aria-current={t.on(lab) ? 'page' : undefined}
+            class="-mb-px border-b-2 px-4 py-2 text-body font-semibold no-underline {t.on(lab)
+              ? 'border-accent text-text'
+              : 'border-transparent text-text-muted hover:text-text'}">{t.label}</a
+          >
+        {/each}
+      </nav>
 
-      <div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
-        <SetupPanel {pg} />
-        <ThrowPanel {pg} />
-        <ResultPanel {pg} />
-      </div>
+      {#if lab}
+        <AnimationLab />
+      {:else}
+        {#if problems.length}
+          <section class="rounded-lg border border-warn-panel-line bg-warn-panel p-3" aria-label="Checks">
+            <h2 class="{H2} text-warn">Checks</h2>
+            <ul class="mt-1 p-0 text-sm">
+              {#each problems as c, i (i)}
+                <li class={c.level === 'error' ? 'text-danger-text' : c.level === 'warn' ? 'text-warn' : 'text-text-muted'}>
+                  {c.level === 'error' ? 'Breaks the engine: ' : c.level === 'warn' ? 'Check: ' : 'Note: '}{c.message}
+                </li>
+              {/each}
+            </ul>
+          </section>
+        {/if}
+
+        <div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
+          <SetupPanel {pg} />
+          <ThrowPanel {pg} />
+          <ResultPanel {pg} />
+        </div>
+      {/if}
     </main>
   {/if}
 </Layout>

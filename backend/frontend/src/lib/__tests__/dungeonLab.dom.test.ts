@@ -1,0 +1,134 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { flushSync, mount, unmount } from 'svelte'
+import AnimationLab from '$lib/components/dungeon/lab/AnimationLab.svelte'
+import { reducedMotion } from '$lib/dungeon/fx/effects'
+import { LabController } from '$lib/dungeon/lab/controller.svelte'
+
+// The lab in the browser: playing an entry drives the game's own stage components on the lab's clock
+describe('the animation lab', () => {
+  let target: HTMLElement
+  let app: ReturnType<typeof mount>
+  let ctl: LabController
+  const click = (sel: string | HTMLElement) => {
+    const el = typeof sel === 'string' ? target.querySelector<HTMLElement>(sel) : sel
+    el?.click()
+    flushSync()
+  }
+  const button = (name: string) =>
+    [...target.querySelectorAll('button')].find(b => b.textContent.trim().startsWith(name) || b.getAttribute('aria-label') === name)!
+  // 60 frames a second on the lab's clock, and the DOM's own timers (the damage numbers' removal)
+  const advance = (ms: number) => {
+    for (let t = 0; t < ms; t += 16) {
+      if (ctl.t.status === 'playing') ctl.pump(0.016)
+      vi.advanceTimersByTime(16)
+      flushSync()
+    }
+  }
+  const pops = () => target.querySelectorAll('[data-testid="hit-pops"] .hit-pop').length
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    history.replaceState(null, '', '#/admin/dungeon?tab=animations')
+    target = document.createElement('div')
+    document.body.append(target)
+    ctl = new LabController()
+    app = mount(AnimationLab, { target, props: { ctl } })
+    flushSync()
+  })
+  afterEach(() => {
+    void unmount(app)
+    target.remove()
+    vi.useRealTimers()
+  })
+
+  it('lists the animations, filters them and says which is picked', () => {
+    expect(target.querySelectorAll('[data-testid="lab-entry"]').length).toBeGreaterThan(10)
+    const search = target.querySelector<HTMLInputElement>('input[type="search"]')!
+    search.value = 'fire level'
+    search.dispatchEvent(new Event('input', { bubbles: true }))
+    flushSync()
+    expect([...target.querySelectorAll('[data-testid="lab-entry"]')].map(e => e.getAttribute('data-id'))).toEqual([
+      'fire.level-1',
+      'fire.level-2',
+      'fire.level-3',
+    ])
+    click('[data-id="fire.level-2"]')
+    expect(target.querySelector('[aria-pressed="true"][data-id]')?.getAttribute('data-id')).toBe('fire.level-2')
+  })
+
+  it('plays a hit effect on the stage, and the damage numbers show and are gone after', async () => {
+    click('[data-id="fx.crit"]')
+    click(button('Play'))
+    advance(100)
+    expect(target.querySelector('[data-testid="battle-stage"] canvas')?.getAttribute('data-shot')).toBe('crit')
+    advance(2000)
+    // the run's promise chain settles in a few microtasks
+    for (let i = 0; i < 10; i++) await Promise.resolve()
+    flushSync()
+    expect(target.querySelector('[data-testid="lab-readout"]')?.textContent).toContain('done')
+
+    const search = target.querySelector<HTMLInputElement>('input[type="search"]')!
+    search.value = ''
+    search.dispatchEvent(new Event('input', { bubbles: true }))
+    flushSync()
+    click('[data-id="pop.numbers"]')
+    click(button('Replay'))
+    advance(400)
+    expect(pops()).toBeGreaterThan(0)
+    advance(4000)
+    expect(pops()).toBe(0)
+  })
+
+  it('steps one frame at a time and stops', () => {
+    click('[data-id="fx.hit"]')
+    click(button('Step'))
+    const readout = () => target.querySelector('[data-testid="lab-readout"]')!.textContent
+    expect(readout()).toContain('paused · frame 1')
+    click(button('Step'))
+    click(button('Step'))
+    expect(readout()).toContain('frame 3')
+    advance(1000)
+    expect(readout()).toContain('frame 3')
+    click(button('Stop'))
+    expect(readout()).toContain('idle')
+  })
+
+  it('forces the reduced-motion path and puts it back', () => {
+    const box = [...target.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')].find(i =>
+      i.closest('label')?.textContent.includes('Reduced'),
+    )!
+    box.checked = true
+    box.dispatchEvent(new Event('change', { bubbles: true }))
+    flushSync()
+    expect(reducedMotion()).toBe(true)
+    click('[data-id="popup.visit"]')
+    click(button('Replay'))
+    expect(target.querySelector('[data-testid="battle-stage"]')).not.toBeNull()
+    expect(target.textContent).toContain('Final damage')
+    box.checked = false
+    box.dispatchEvent(new Event('change', { bubbles: true }))
+    flushSync()
+    expect(reducedMotion()).toBe(false)
+  })
+
+  it('keeps its address in step with the state', () => {
+    click('[data-id="fx.chill"]')
+    expect(location.hash).toContain('tab=animations')
+    expect(decodeURIComponent(atob(location.hash.split('s=')[1].replaceAll('-', '+').replaceAll('_', '/')))).toContain('fx.chill')
+  })
+
+  it('does not grow after 100 replays', () => {
+    click('[data-id="pop.numbers"]')
+    click(button('Replay'))
+    advance(5000)
+    const nodes = target.querySelectorAll('*').length
+    for (let i = 0; i < 100; i++) {
+      click(button('Replay'))
+      advance(700)
+    }
+    advance(6000)
+    expect(target.querySelectorAll('*').length).toBe(nodes)
+    expect(pops()).toBe(0)
+    expect(vi.getTimerCount()).toBeLessThanOrEqual(1)
+  })
+})
