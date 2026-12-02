@@ -21,9 +21,10 @@ describe('the battle log', () => {
   })
   it('says who the enemies hit and what block took', () => {
     const log = {
-      attacks: [
+      actions: [
         {
           uid: 'e0',
+          id: 'slimeSlam',
           name: 'Slime Slam',
           hits: [
             { seat: 0, blocked: 4, damage: 2 },
@@ -32,6 +33,7 @@ describe('the battle log', () => {
         },
       ],
       burns: [{ uid: 'e1', damage: 3 }],
+      blockBefore: [4, 0],
     }
     expect(enemyTurnLines(log, names, [slime, skeleton])).toEqual([
       'Slime uses Slime Slam: Lena takes 2 (4 blocked), Max takes 6.',
@@ -144,7 +146,11 @@ describe('BattleScreen', () => {
     expect(out.match(/data-front="true"[^>]*>[\s\S]*?<span class="truncate">([^<]+)</)?.[1]).toBe('Skeleton')
   })
   it('marks the boss and shows the last enemy turn', () => {
-    const lastEnemyTurn = { attacks: [{ uid: 'e0', name: 'Slime Slam', hits: [{ seat: 1, blocked: 0, damage: 9 }] }], burns: [] }
+    const lastEnemyTurn = {
+      actions: [{ uid: 'e0', id: 'slimeSlam', name: 'Slime Slam', hits: [{ seat: 1, blocked: 0, damage: 9 }] }],
+      burns: [],
+      blockBefore: [0, 0],
+    }
     const out = render(BattleScreen, { props: { ...fight(game({ battle: { ...game().battle!, room: 'boss', lastEnemyTurn } })) } }).body
     expect(out).toContain('Boss')
     expect(out).toContain('Slime uses Slime Slam: Max takes 9.')

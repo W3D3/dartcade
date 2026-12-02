@@ -8,7 +8,7 @@ export const ENEMIES = {
     name: 'Slime',
     rarity: 'common',
     hp: 60,
-    pattern: [{ kind: 'attack', name: 'Slime Slam', value: 6 }],
+    pattern: [{ kind: 'attack', id: 'slimeSlam', name: 'Slime Slam', value: 6 }],
     defences: { weak: [{ number: 19 }], resist: [{ number: 5 }, { number: 20 }], immune: [] },
     note: 'Tutorial enemy.',
   },
@@ -16,7 +16,7 @@ export const ENEMIES = {
     name: 'Skeleton',
     rarity: 'common',
     hp: 90,
-    pattern: [{ kind: 'attack', name: 'Bone Slash', value: 8 }],
+    pattern: [{ kind: 'attack', id: 'boneSlash', name: 'Bone Slash', value: 8 }],
     defences: { weak: [{ ring: 'double' }], resist: [], immune: [{ number: 7 }, { number: 3 }] },
     note: 'Teaches immunities.',
   },
@@ -24,7 +24,7 @@ export const ENEMIES = {
     name: 'Ghost',
     rarity: 'uncommon',
     hp: 100,
-    pattern: [{ kind: 'attack', name: 'Soul Touch', value: 8, pierce: true }],
+    pattern: [{ kind: 'attack', id: 'soulTouch', name: 'Soul Touch', value: 8, pierce: true }],
     defences: { weak: [{ ring: 'double' }], resist: [{ ring: 'single' }, { ring: 'treble' }], immune: [] },
     note: 'Ignores your block. Doubles hunters.',
   },
@@ -33,8 +33,8 @@ export const ENEMIES = {
     rarity: 'uncommon',
     hp: 120,
     pattern: [
-      { kind: 'none', name: 'Raise Shield' },
-      { kind: 'attack', name: 'Heavy Swing', value: 14 },
+      { kind: 'none', id: 'raiseShield', name: 'Raise Shield' },
+      { kind: 'attack', id: 'heavySwing', name: 'Heavy Swing', value: 14 },
     ],
     // shortcut: singles are resisted (half), not the catalogue's flat 1, until a damage cap effect exists
     defences: { weak: [{ ring: 'treble' }], resist: [{ ring: 'single' }], immune: [] },
@@ -45,8 +45,8 @@ export const ENEMIES = {
     rarity: 'legendary',
     hp: 600,
     pattern: [
-      { kind: 'none', name: 'Gather Power' },
-      { kind: 'attack', name: 'Warden Slam', value: 25 },
+      { kind: 'none', id: 'gatherPower', name: 'Gather Power' },
+      { kind: 'attack', id: 'wardenSlam', name: 'Warden Slam', value: 25 },
     ],
     defences: { ...none, resist: [{ ring: 'single' }] },
     phases: [
@@ -58,6 +58,10 @@ export const ENEMIES = {
 } as const satisfies Record<string, EnemyEntry>
 
 export type EnemyId = keyof typeof ENEMIES
+
+/** An intent's stable id (the screen's animation for it is keyed by it, never by the name). */
+export type IntentId = (typeof ENEMIES)[EnemyId]['pattern'][number]['id']
+export const INTENT_IDS: IntentId[] = [...new Set(Object.values(ENEMIES).flatMap(e => e.pattern.map(p => p.id)))]
 export const isEnemyId = (id: string): id is EnemyId => Object.hasOwn(ENEMIES, id)
 export const ENEMY_IDS: EnemyId[] = Object.keys(ENEMIES).filter(isEnemyId)
 

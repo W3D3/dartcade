@@ -194,7 +194,7 @@ describe('a fight', () => {
     s = visit(s, [MISS, MISS, MISS])
     s = visit(s, [MISS, MISS, MISS])
     expect(battleOf(s).round).toBe(2)
-    expect(battleOf(s).lastEnemyTurn?.attacks.length).toBeGreaterThan(0)
+    expect(battleOf(s).lastEnemyTurn?.actions.length).toBeGreaterThan(0)
     expect(s.heroes.every(h => h.hp < h.maxHp)).toBe(true)
     expect(s.turn).toBe(0)
   })

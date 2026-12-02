@@ -138,7 +138,7 @@
     {#if st.turn}
       <h4 class="text-sm font-semibold">Last enemy turn</h4>
       <ul class="p-0 text-xs" aria-label="Last enemy turn">
-        {#each st.turn.attacks as a (a.uid)}
+        {#each st.turn.actions as a (a.uid)}
           {#each a.hits as h (h.seat)}
             <li>{tgt(a.uid)} hit hero {h.seat + 1}: {h.blocked} blocked, {h.damage} HP lost</li>
           {/each}

@@ -21,8 +21,11 @@ export const intentValue = (enemy: Enemy, round: number, difficulty: Difficulty,
 
 /** What the turn did, for the screen. */
 export type EnemyTurnLog = {
-  attacks: { uid: string; name: string; hits: { seat: number; blocked: number; damage: number }[] }[]
+  /** What each living enemy did, in order: an attack with its hits, or an intent that hits nobody. */
+  actions: { uid: string; id: string; name: string; hits: { seat: number; blocked: number; damage: number }[] }[]
   burns: { uid: string; damage: number }[]
+  /** Each hero's block before the turn, by seat (the state after it has the round's reset applied). */
+  blockBefore: number[]
 }
 
 export type EnemyTurnResult = { heroes: Hero[]; enemies: Enemy[]; log: EnemyTurnLog }
@@ -30,7 +33,7 @@ export type EnemyTurnResult = { heroes: Hero[]; enemies: Enemy[]; log: EnemyTurn
 export function enemyTurn(heroesIn: Hero[], enemiesIn: Enemy[], round: number, difficulty: Difficulty, rules: Rules): EnemyTurnResult {
   const heroes = heroesIn.map(h => ({ ...h }))
   const enemies = enemiesIn.map(e => ({ ...e }))
-  const log: EnemyTurnLog = { attacks: [], burns: [] }
+  const log: EnemyTurnLog = { actions: [], burns: [], blockBefore: heroesIn.map(h => h.block) }
 
   for (const enemy of enemies.filter(alive)) {
     const intent = intentOf(enemy, round)
@@ -43,8 +46,8 @@ export function enemyTurn(heroesIn: Hero[], enemiesIn: Enemy[], round: number, d
         h.hp -= damage
         return { seat: h.seat, blocked, damage }
       })
-      log.attacks.push({ uid: enemy.uid, name: intent.name, hits })
-    }
+      log.actions.push({ uid: enemy.uid, id: intent.id, name: intent.name, hits })
+    } else log.actions.push({ uid: enemy.uid, id: intent.id, name: intent.name, hits: [] })
     enemy.chilled = false
   }
 
