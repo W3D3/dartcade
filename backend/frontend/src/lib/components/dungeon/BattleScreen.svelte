@@ -132,6 +132,7 @@
           hp={pop?.hp ?? null}
           front={front?.uid ?? null}
           popAt={pop?.now?.target ?? null}
+          soaking={pop?.soaking ?? null}
           {cues}
           turn={turn.view}
           {compact}

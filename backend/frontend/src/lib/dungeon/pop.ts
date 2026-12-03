@@ -44,10 +44,10 @@ export function beatsOf(trace: DungeonTrace): Beat[] {
   ]
 }
 
-/** A dart's row in This visit: its segment, its board score, the chips stacked on it so far and, once it landed, its damage. */
-export type PopRow = { label: string; base: number; chips: DungeonTraceStep[]; damage: number | null }
+/** A dart's row in This visit: its segment, its board score, the chips stacked on it so far and, once it landed, its damage and what the enemy's block soaked. */
+export type PopRow = { label: string; base: number; chips: DungeonTraceStep[]; damage: number | null; blocked: number }
 
-/** The big number over the enemy: the dart's (or the bonus's) value now, the chip that just changed it, landing once it drops in. */
+/** The big number over the enemy: the dart's (or the bonus's) value now, the chip that just changed it, landing once it drops in (with what block soaked). */
 /** `target`: the enemy the number pops over, by id: the dart's own target, never a slot position. */
 export type PopNow = {
   id: string
@@ -56,6 +56,7 @@ export type PopNow = {
   chip: DungeonTraceStep | null
   landing: boolean
   target: string | null
+  blocked: number
 }
 
 export type Pop = {
@@ -64,6 +65,8 @@ export type Pop = {
   total: number
   /** Each enemy's HP as the screen has it so far. */
   hp: Record<string, number>
+  /** Block the darts not landed yet still soak, by enemy: added back onto the battle's block (the state after them). */
+  soaking: Record<string, number>
   /** The row being played; null between darts and once done. */
   active: number | null
   now: PopNow | null
@@ -90,8 +93,8 @@ export function popAt(trace: DungeonTrace, n: number): Pop {
       case 'pop': {
         const d = trace.darts[beat.dart]
         const base = d.steps[0]?.base ?? 0
-        rows.push({ label: dartName(d.number, d.ring), base, chips: [], damage: null })
-        now = { id, value: base, modified: false, chip: null, landing: false, target: d.target }
+        rows.push({ label: dartName(d.number, d.ring), base, chips: [], damage: null, blocked: 0 })
+        now = { id, value: base, modified: false, chip: null, landing: false, target: d.target, blocked: 0 }
         break
       }
       case 'chip': {
@@ -105,15 +108,17 @@ export function popAt(trace: DungeonTrace, n: number): Pop {
           chip: beat.step,
           landing: false,
           target: trace.darts[beat.dart].target,
+          blocked: 0,
         }
         break
       }
       case 'land': {
         const d = trace.darts[beat.dart]
         rows[beat.dart].damage = d.damage
+        rows[beat.dart].blocked = d.blocked
         total += d.damage
         if (d.target !== null) hp[d.target] = d.hpAfter
-        now = { id, value: d.damage, modified: now?.modified ?? false, chip: null, landing: true, target: d.target }
+        now = { id, value: d.damage, modified: now?.modified ?? false, chip: null, landing: true, target: d.target, blocked: d.blocked }
         break
       }
       case 'extra':
@@ -127,6 +132,7 @@ export function popAt(trace: DungeonTrace, n: number): Pop {
           chip: beat.step,
           landing: true,
           target: beat.step.target ?? trace.darts[beat.dart].target,
+          blocked: 0,
         }
         break
       case 'bonus':
@@ -142,15 +148,21 @@ export function popAt(trace: DungeonTrace, n: number): Pop {
           chip: beat.step,
           landing: isExtra(beat.step),
           target: beat.step.target ?? trace.darts.at(-1)?.target ?? null,
+          blocked: 0,
         }
         break
     }
   })
   const done = n > beats.length
   if (done) for (const e of trace.enemies) hp[e.uid] = e.hpAfter
+  const soaking: Record<string, number> = {}
+  trace.darts.forEach((d, i) => {
+    const landed = done || (i < rows.length && rows[i].damage !== null)
+    if (!landed && d.target !== null) soaking[d.target] = (soaking[d.target] ?? 0) + d.blocked
+  })
   const last = shown.at(-1)
   const active = done || !last || last.kind === 'bonus' ? null : last.dart
-  return { rows, bonus, total: done ? trace.total : total, hp, active, now: done ? null : now, done }
+  return { rows, bonus, total: done ? trace.total : total, hp, soaking, active, now: done ? null : now, done }
 }
 
 /** A trace's darts as far as they go, to tell a dart added (play on) from one changed or taken back (snap). */

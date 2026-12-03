@@ -1,6 +1,6 @@
 // How each enemy action looks in the enemies' turn, by the intent's stable id (content/enemies.ts): the
 // pixel effect and where it plays (on each hero it hits, on the enemy itself, across the party's
-// floor), how the enemy moves, and how the heroes take it (screen shake 0-3, hit-stop, a flinch). An
+// floor, on the enemy it summoned), how the enemy moves, and how the heroes take it (screen shake 0-3, hit-stop, a flinch). An
 // intent without an entry of its own is 'default': a lunge and a plain hit. A new intent fails the
 // typecheck until it is listed here (docs/adding-a-dungeon-artifact.md).
 import type { IntentId } from '$shared/dungeon/content/enemies'
@@ -9,9 +9,9 @@ import type { FxKind } from './fx/effects'
 export type EnemyAnim = 'lunge' | 'jump' | 'rear' | 'glow' | 'rise'
 
 export type AttackFx = {
-  kind: 'melee' | 'projectile' | 'slam' | 'self' | 'charge' | 'aoe'
+  kind: 'melee' | 'projectile' | 'slam' | 'self' | 'charge' | 'aoe' | 'summon'
   effect: FxKind
-  at: 'hero' | 'enemy' | 'floor'
+  at: 'hero' | 'enemy' | 'floor' | 'summoned'
   enemyAnim: EnemyAnim
   react: { shake: 0 | 1 | 2 | 3; hitStopMs: number; flinch: boolean }
 }
@@ -39,9 +39,12 @@ export const ATTACK_FX: Record<IntentId, AttackFx | 'default'> = {
   gatherPower: { kind: 'charge', effect: 'charge', at: 'enemy', enemyAnim: 'rise', react: { shake: 0, hitStopMs: 0, flinch: false } },
   // The boss jumps and slams: a shock wave across the party's floor, the screen shakes hard
   wardenSlam: { kind: 'aoe', effect: 'shockwave', at: 'floor', enemyAnim: 'jump', react: { shake: 3, hitStopMs: 180, flinch: true } },
-  boneJab: 'default',
-  stoneSkin: 'default',
-  summonSkeleton: 'default',
+  // A quick bone-white stab at each hero: lighter than the slam, a small shake
+  boneJab: { kind: 'melee', effect: 'jab', at: 'hero', enemyAnim: 'lunge', react: { shake: 1, hitStopMs: 60, flinch: true } },
+  // A grey shield shimmering over the warden; nobody is hit
+  stoneSkin: { kind: 'self', effect: 'stone', at: 'enemy', enemyAnim: 'glow', react: { shake: 0, hitStopMs: 0, flinch: false } },
+  // The warden rears; a bone-white burst where the skeleton rises in front of it
+  summonSkeleton: { kind: 'summon', effect: 'bones', at: 'summoned', enemyAnim: 'rear', react: { shake: 1, hitStopMs: 0, flinch: false } },
 }
 
 /** The look of an action by its intent id; anything unknown or 'default' plays the generic attack. */

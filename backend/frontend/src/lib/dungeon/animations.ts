@@ -156,6 +156,9 @@ const KINDS: Record<FxKind, { note: string; category: Category }> = {
   cleave: { note: 'A heavy crossing double cut.', category: 'attack' },
   charge: { note: 'Power gathering round the one who casts it: a telegraph.', category: 'attack' },
   shockwave: { note: "A slam's shock wave across the floor.", category: 'attack' },
+  jab: { note: "The Warden's Bone Jab: a quick bone-white stab at each hero.", category: 'attack' },
+  stone: { note: "The Warden's Stone Skin: a grey shield shimmering over the Warden.", category: 'attack' },
+  bones: { note: 'A bone-white burst where a summoned skeleton rises.', category: 'attack' },
 }
 const fxEntry = (kind: FxKind): Animation => ({
   id: `fx.${kind}`,

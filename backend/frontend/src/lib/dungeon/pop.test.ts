@@ -163,3 +163,25 @@ describe('where the number pops', () => {
     expect(targets[beatsOf(trace).findIndex(b => b.kind === 'land' && b.dart === 1)]).toBe('e1')
   })
 })
+
+describe('a dart into block', () => {
+  it('lands with what got through the block and what the block soaked', () => {
+    const walled = resolveVisit({
+      seat: 0,
+      visit: [{ number: 20, ring: 'treble', score: 60 }],
+      heroes: [{ ...brawler, artifacts: [] }],
+      enemies: [{ ...skeleton, block: 30 }],
+      items: [],
+      gold: 0,
+      content: DEFAULT_CONTENT,
+    }).trace
+    const landed = popAt(walled, beatsOf(walled).length)
+    expect(landed.rows[0]).toMatchObject({ damage: 30, blocked: 30 })
+    expect(landed.now).toMatchObject({ value: 30, blocked: 30, landing: true })
+    // the block stays on the plate until the dart lands: what it will soak is added back before
+    const land = beatsOf(walled).findIndex(b => b.kind === 'land')
+    expect(popAt(walled, land).soaking).toEqual({ e1: 30 })
+    expect(landed.soaking).toEqual({})
+    expect(popAt(walled, beatsOf(walled).length + 1).soaking).toEqual({})
+  })
+})

@@ -7,7 +7,7 @@ import { attackFxOf } from '$lib/dungeon/attackFx'
 import { holdOf, turnAt, turnBeats, turnCues, type TurnView } from '$lib/dungeon/enemyTurn'
 import { beatsOf, BEAT_MS, fxOf, popAt, type Pop } from '$lib/dungeon/pop'
 import { isClassId } from '$shared/dungeon/content/classes'
-import { isEnemyId } from '$shared/dungeon/content/enemies'
+import { ENEMIES, intentsOf, isEnemyId } from '$shared/dungeon/content/enemies'
 import type { Enemy } from '$shared/dungeon/state'
 import type { enemyTurn } from '$shared/dungeon/enemyTurn'
 import {
@@ -41,6 +41,8 @@ function grow(list: unknown[], by: 1 | -1): void {
 }
 
 type TurnLog = NonNullable<NonNullable<DungeonGame['battle']>['lastEnemyTurn']>
+
+const INTENTS = Object.values(ENEMIES).flatMap(e => intentsOf(e.pattern))
 
 export class LabController {
   readonly clock = new FxClock()
@@ -290,16 +292,18 @@ export class LabController {
     status: (enemy, s) => void (this.statuses = { ...this.statuses, [enemy]: s }),
     attack: (intent, by, heroes, done) => {
       const { uid } = this.enemies[Math.min(by, this.enemies.length - 1)]
-      // a stance or a charge hits nobody
-      const hits = !['self', 'charge'].includes(attackFxOf(intent).kind)
+      // a stance, a charge or a summon hits nobody
+      const hits = !['self', 'charge', 'summon'].includes(attackFxOf(intent).kind)
       const seats = this.fight.game.heroes.slice(0, heroes).map(h => h.seat)
+      const content = INTENTS.find(i => i.id === intent)
       const action = {
         uid,
         id: intent,
-        name: intent,
+        name: content?.name ?? intent,
         hits: hits ? seats.map(seat => ({ seat, damage: 6, blocked: 0 })) : [],
-        block: 0,
-        summoned: null,
+        block: content?.kind === 'block' ? content.value : 0,
+        // the lab's cast has no spare enemy: another one of it plays the one summoned
+        summoned: content?.kind === 'summon' ? (this.enemies.find(e => e.uid !== uid)?.uid ?? null) : null,
       }
       return this.#playTurn({ actions: [action], burns: [], blockBefore: this.fight.game.heroes.map(h => h.block) }, done)
     },

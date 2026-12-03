@@ -19,10 +19,10 @@
   // the enemies. `compact` is the phone's: small sprites, the hero plates as a name and bars under each,
   // the enemy plates as cards under the scene; there the scene stays pinned to the top of the screen
   // while it scrolls to the keypad, on a phone tall enough to keep the keypad's controls in reach too.
-  import { ArrowDown, Hourglass, Ghost } from '@lucide/svelte'
+  import { ArrowDown } from '@lucide/svelte'
   import type { Snippet } from 'svelte'
   import type { DungeonGame } from '$lib/api/game-ws'
-  import { enemyChips, enemyName } from '$lib/dungeon/battle'
+  import { enemyChips, enemyName, intentText } from '$lib/dungeon/battle'
   import { isClassId } from '$shared/dungeon/content/classes'
   import { isEnemyId } from '$shared/dungeon/content/enemies'
   import { FX, type FxCue, type FxShot } from '$lib/dungeon/fx/effects'
@@ -35,6 +35,7 @@
   import ForestBackdrop from './ForestBackdrop.svelte'
   import HeroLoadout from './HeroLoadout.svelte'
   import HpBar from './HpBar.svelte'
+  import IntentBadge from './IntentBadge.svelte'
   import PixelSprite from './PixelSprite.svelte'
   import StatusChip from './StatusChip.svelte'
 
@@ -43,6 +44,7 @@
     battle,
     names,
     hp = null,
+    soaking = null,
     front,
     popAt = null,
     cues = [],
@@ -56,6 +58,8 @@
     names: string[]
     /** Each enemy's HP as the darts played so far have it; null shows the battle's. */
     hp?: Record<string, number> | null
+    /** Block the darts still to play soak, by enemy (lib/dungeon/pop.ts); null: none. */
+    soaking?: Record<string, number> | null
     /** The enemy marked as the front one: the first one still standing as the darts played so far have it. */
     front: string | null
     /** The enemy `children` (the dart's number popping) is drawn over, by id; the dead keep their slot and get nothing. */
@@ -129,7 +133,11 @@
 
   const hpOf = (uid: string, now: number) => hp?.[uid] ?? now
   // How the enemy acting in the enemies' turn moves now
-  const animOf = (uid: string) => (turn?.acting?.uid === uid ? turn.acting.anim : undefined)
+  const animOf = (uid: string) => (turn?.acting?.uid === uid ? turn.acting.anim : turn?.rising?.uid === uid ? 'spawn' : undefined)
+  // An enemy summoned by an action of the enemies' turn still to land: not on the stage (nor its plate) yet
+  const offStage = (uid: string) => turn?.hidden.includes(uid) ?? false
+  // An enemy's block as far as the darts and the enemies' turn played (a Stone Skin still to land shows none yet)
+  const blockOf = (e: { uid: string; block: number }) => (turn?.unblocked.includes(e.uid) ? 0 : e.block + (soaking?.[e.uid] ?? 0))
   // The sprites' room above the floor and their sizes: the phone's, the full scene
   const look = $derived(
     compact ? { pad: 16, room: 132, hero: 2.5, enemy: 3.5, boss: 2 } : { pad: 32, room: 250, hero: 5, enemy: 7, boss: 4 },
@@ -141,11 +149,23 @@
   }
 </script>
 
+<!-- A hero's block, or an enemy's (Stone Skin): the bar is full while there is any, it all goes at once -->
+{#snippet blockRow(block: number)}
+  <span class="flex items-center gap-1.5" aria-label="Block {block}" data-testid="block">
+    <span class="relative block h-1.5 flex-1 overflow-hidden rounded-[3px] bg-[#1a2433]">
+      <span class="absolute inset-y-0 left-0 rounded-[3px] bg-dg-block" style:width={block ? '100%' : '0%'}></span>
+    </span>
+    <span class="inline-flex items-center gap-[3px] text-sm font-semibold {block ? 'text-dg-block' : 'text-[#6a5f7a]'}">
+      <Shield class="size-3.5" aria-hidden="true" />{block}
+    </span>
+  </span>
+{/snippet}
+
 {#snippet enemyPlate(e: (typeof battle.enemies)[number], isFront: boolean)}
   <div
     class="flex min-w-0 flex-col gap-1.5 rounded-xl bg-dg-panel px-2.5 py-2 {isFront
       ? 'border-2 border-dg-gold'
-      : 'border border-dg-line'} {hpOf(e.uid, e.hp) === 0 ? 'opacity-40' : ''}"
+      : 'border border-dg-line'} {hpOf(e.uid, e.hp) === 0 ? 'opacity-40' : ''} {offStage(e.uid) ? 'invisible' : ''}"
     data-testid="enemy"
     data-front={isFront || undefined}
   >
@@ -155,6 +175,9 @@
     </div>
     <!-- A dead enemy has no HP bar: its greyed sprite and plate say it -->
     {#if hpOf(e.uid, e.hp) > 0}<HpBar hp={hpOf(e.uid, e.hp)} maxHp={e.maxHp} tall />{/if}
+    {#if blockOf(e) > 0 && hpOf(e.uid, e.hp) > 0}
+      {@render blockRow(blockOf(e))}
+    {/if}
     <div class="flex flex-wrap items-center gap-[5px]">
       {#each enemyChips(e) as c (c.kind)}<StatusChip {...c} small={compact} />{/each}
     </div>
@@ -241,14 +264,7 @@
                 >
                 {#if Icon && h.classId}<Icon class="size-4 shrink-0 text-dg-muted" aria-label={h.classId} />{/if}
               </div>
-              <span class="flex items-center gap-1.5" aria-label="Block {h.block}">
-                <span class="relative block h-1.5 flex-1 overflow-hidden rounded-[3px] bg-[#1a2433]">
-                  <span class="absolute inset-y-0 left-0 rounded-[3px] bg-dg-block" style:width={h.block ? '100%' : '0%'}></span>
-                </span>
-                <span class="inline-flex items-center gap-[3px] text-sm font-semibold {h.block ? 'text-dg-block' : 'text-[#6a5f7a]'}">
-                  <Shield class="size-3.5" aria-hidden="true" />{h.block}
-                </span>
-              </span>
+              {@render blockRow(h.block)}
               <HpBar hp={h.hp} maxHp={h.maxHp} tall />
               <span class="text-sm">{h.hp}/{h.maxHp}</span>
             </HeroLoadout>
@@ -261,25 +277,21 @@
       {#each battle.enemies as e (e.uid)}
         {@const isFront = e.uid === front}
         {@const alive = hpOf(e.uid, e.hp) > 0}
-        <li class="flex min-w-0 flex-col items-center {isFront && !compact ? 'w-[226px]' : compact ? '' : 'w-[136px]'}">
+        <li
+          class="flex min-w-0 flex-col items-center {isFront && !compact ? 'w-[226px]' : compact ? '' : 'w-[136px]'} {offStage(e.uid)
+            ? 'invisible'
+            : ''}"
+        >
           <div class="relative flex flex-col items-center justify-end" style:height="{look.room}px">
             {#if alive}
               <span
                 class="mb-3 inline-flex items-center gap-1.5 rounded-md border-2 border-[#0e0a14] bg-dg-text py-1 pr-2.5 pl-2 whitespace-nowrap text-dg-bg {compact
                   ? 'text-base'
                   : 'text-xl'}"
-                title="Next: {e.intent.name}{e.intent.kind === 'attack'
-                  ? `, ${e.intent.value} damage to every hero${e.intent.pierce ? ', ignores block' : ''}`
-                  : ''}"
+                title="Next: {e.intent.name}. {intentText(e.intent)}"
                 data-testid="intent"
               >
-                {#if e.intent.kind === 'attack'}
-                  {#if e.intent.pierce}<Ghost class="size-4" aria-hidden="true" />{:else}<Swords class="size-4" aria-hidden="true" />{/if}
-                  <span class="font-bold text-[#a52a24]">{e.intent.value}</span>
-                  <span class="sr-only">{e.intent.name}</span>
-                {:else}
-                  <Hourglass class="size-4" aria-hidden="true" /><span class="sr-only">{e.intent.name}</span>
-                {/if}
+                <IntentBadge intent={e.intent} />
               </span>
             {/if}
             {#if isFront && !compact}
@@ -384,6 +396,15 @@
       filter: drop-shadow(0 0 8px #c684ff);
     }
   }
+  .enemy-spawn {
+    animation: enemy-spawn 0.6s ease-out;
+  }
+  @keyframes enemy-spawn {
+    from {
+      transform: translateY(24px);
+      opacity: 0;
+    }
+  }
   @keyframes hero-flinch {
     30% {
       transform: translateX(-8px);
@@ -433,6 +454,7 @@
     .enemy-rear,
     .enemy-glow,
     .enemy-rise,
+    .enemy-spawn,
     .hero-flinch,
     [data-shake] {
       animation: none;

@@ -2,11 +2,11 @@
   // The boss's entrance (Dungeon-Pixel-Boss, -Boss-Phone): the floor, the boss's name and sprite under
   // red spotlights, its weak and immune spots and HP, what it opens with, the party, and Fight. It
   // stands in front of the boss fight until Fight or the first dart; the fight is already on.
-  import { Ghost, Hourglass, Swords } from '@lucide/svelte'
   import type { DungeonGame } from '$lib/api/game-ws'
-  import { enemyName, spotsText } from '$lib/dungeon/battle'
+  import { enemyName, intentText, spotsText } from '$lib/dungeon/battle'
   import { ENEMIES, isEnemyId } from '$shared/dungeon/content/enemies'
   import { isClassId } from '$shared/dungeon/content/classes'
+  import IntentBadge from './IntentBadge.svelte'
   import PixelSprite from './PixelSprite.svelte'
 
   let {
@@ -68,17 +68,12 @@
     <span
       class="inline-flex shrink-0 items-center gap-1.5 rounded-md border-2 border-[#0e0a14] bg-dg-text py-1 pr-2.5 pl-2 text-xl text-dg-bg"
     >
-      {#if boss.intent.kind === 'attack'}
-        {#if boss.intent.pierce}<Ghost class="size-5" aria-hidden="true" />{:else}<Swords class="size-5" aria-hidden="true" />{/if}
-        <span class="font-bold text-[#a52a24]">{boss.intent.value}</span>
-      {:else}<Hourglass class="size-5" aria-hidden="true" />{/if}
+      <IntentBadge intent={boss.intent} big />
     </span>
     <span class="flex min-w-0 flex-col">
       <span class="font-display text-base font-bold tracking-wide uppercase">Opens with {boss.intent.name}</span>
       <span class="text-sm text-dg-muted">
-        {boss.intent.kind === 'attack'
-          ? `${boss.intent.value} damage to every hero.${boss.intent.pierce ? ' It ignores block.' : ' Raise your block first.'}`
-          : 'It gathers itself this round: hit it hard.'}
+        {intentText(boss.intent)}.{boss.intent.kind === 'attack' && !boss.intent.pierce ? ' Raise your block first.' : ''}
       </span>
     </span>
   </div>

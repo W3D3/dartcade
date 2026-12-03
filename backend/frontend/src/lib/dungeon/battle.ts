@@ -90,7 +90,23 @@ export function traceLines(
   return [...darts, ...after, `Visit: ${trace.total} damage.`]
 }
 
-/** The enemies' last turn: who hit whom, what block took, what Burn did. */
+/** What an enemy's intent does, in words (the intent bubble's tooltip, the boss intro). */
+export function intentText(intent: DungeonEnemy['intent']): string {
+  switch (intent.kind) {
+    case 'attack':
+      return `${intent.value} damage to every hero${intent.pierce ? ', ignores block' : ''}`
+    case 'block':
+      return `Gains ${intent.value} block: your darts break it before they hurt`
+    case 'summon':
+      return 'Calls a skeleton in front of it: your darts hit it first'
+    case 'none':
+      return intent.then
+        ? `Winds up: ${intent.then.name} next round${intent.then.value === null ? '' : `, ${intent.then.value} damage to every hero`}`
+        : 'Does nothing'
+  }
+}
+
+/** The enemies' last turn: who hit whom, what block took, the block raised, who was summoned, what Burn did. */
 export function enemyTurnLines(
   log: NonNullable<NonNullable<DungeonGame['battle']>['lastEnemyTurn']>,
   names: readonly string[],
@@ -99,7 +115,9 @@ export function enemyTurnLines(
   const nameOf = (uid: string) => enemyName(enemies.find(e => e.uid === uid)?.kind ?? '')
   const actions = log.actions.map(a => {
     const hits = a.hits.map(h => `${names[h.seat] ?? `Hero ${h.seat + 1}`} takes ${h.damage}${h.blocked ? ` (${h.blocked} blocked)` : ''}`)
-    return `${nameOf(a.uid)} uses ${a.name}${hits.length ? `: ${hits.join(', ')}` : ''}.`
+    const raised = a.block ? `: ${a.block} block` : ''
+    const summoned = a.summoned ? `: a ${nameOf(a.summoned)} steps in front` : ''
+    return `${nameOf(a.uid)} uses ${a.name}${hits.length ? `: ${hits.join(', ')}` : ''}${raised}${summoned}.`
   })
   const burns = log.burns.map(b => `${nameOf(b.uid)} burns for ${b.damage}.`)
   return [...actions, ...burns]

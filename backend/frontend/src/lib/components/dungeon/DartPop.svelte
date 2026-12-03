@@ -7,6 +7,7 @@
   import type { PopNow } from '$lib/dungeon/pop'
   import { stacks } from '$lib/dungeon/pop'
   import type { Ring } from '$shared/dungeon/hit'
+  import { Shield } from '@lucide/svelte'
   import PopChip from './PopChip.svelte'
 
   let {
@@ -47,6 +48,14 @@
             : 'text-8xl [text-shadow:0_5px_0_#0e0a14]'} {now.modified ? 'text-dg-gold' : 'text-dg-text'}"
           data-testid="dart-pop-number">{now.value}</span
         >
+        {#if now.blocked}
+          <span
+            class="ml-2 inline-flex items-center gap-1 font-display font-bold whitespace-nowrap text-dg-block {compact
+              ? 'text-base'
+              : 'text-2xl'}"
+            data-testid="dart-pop-blocked"><Shield class={compact ? 'size-4' : 'size-6'} aria-hidden="true" />{now.blocked} blocked</span
+          >
+        {/if}
       </span>
     {/key}
   {/if}
