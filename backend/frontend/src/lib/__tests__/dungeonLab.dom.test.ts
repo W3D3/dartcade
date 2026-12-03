@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushSync, mount, unmount } from 'svelte'
 import AnimationLab from '$lib/components/dungeon/lab/AnimationLab.svelte'
-import { reducedMotion } from '$lib/dungeon/fx/effects'
+import { ANIMATIONS } from '$lib/dungeon/animations'
+import { fxMs, reducedMotion } from '$lib/dungeon/fx/effects'
 import { LabController } from '$lib/dungeon/lab/controller.svelte'
 
 // The lab in the browser: playing an entry drives the game's own stage components on the lab's clock
@@ -79,6 +80,23 @@ describe('the animation lab', () => {
     advance(8000)
     expect(pops()).toBe(0)
     expect(target.querySelectorAll('[data-testid="visit-row"]').length).toBe(3)
+  })
+
+  // The lab's clock stops with the run: an effect still playing then froze on the stage (Gather Power's charge)
+  it("lets every attack's pixel effects play out before the run ends", async () => {
+    for (const a of ANIMATIONS.filter(x => x.attacks)) {
+      click(`[data-id="${a.id}"]`)
+      click(button('Replay'))
+      const ends = new Map<number, number>()
+      for (let i = 0; i < 400 && ctl.t.status === 'playing'; i++) {
+        advance(16)
+        for (let j = 0; j < 10; j++) await Promise.resolve()
+        flushSync()
+        for (const c of ctl.cues) if (!ends.has(c.id)) ends.set(c.id, ctl.clock.time + fxMs(c.kind) / 1000)
+      }
+      expect(ctl.t.status, a.id).toBe('done')
+      expect(ctl.clock.time + 0.02, a.id).toBeGreaterThanOrEqual(Math.max(0, ...ends.values()))
+    }
   })
 
   it('steps one frame at a time and stops', () => {

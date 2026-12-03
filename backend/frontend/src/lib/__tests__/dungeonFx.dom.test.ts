@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushSync, mount, unmount } from 'svelte'
 import type { DungeonGame } from '$lib/api/game-ws'
+import { INTENT_IDS } from '$shared/dungeon/content/enemies'
 import { resolveVisit } from '$shared/dungeon/resolve'
+import { attackFxOf } from '$lib/dungeon/attackFx'
+import { TURN_CAP_MS } from '$lib/dungeon/turnPlayer.svelte'
 import type { Hit } from '$shared/dungeon/hit'
 import DungeonBattleHost from './DungeonBattleHost.svelte'
 import { dart, game, hero, skeleton, slime, view } from './dungeonFixtures'
@@ -200,6 +203,40 @@ describe('damage per dart in the browser', () => {
     expect(popped).toBe(true)
     expect(acting(), 'nothing acts once the turn is over').toBeNull()
     expect(s.target.querySelector('[data-testid="turn-hit"]')).toBeNull()
+    s.done()
+  })
+
+  it("ends every intent's enemy turn, a stance or a charge that hits nobody too", () => {
+    vi.useFakeTimers()
+    for (const id of INTENT_IDS) {
+      const hits = attackFxOf(id).at === 'hero' || attackFxOf(id).at === 'floor' ? [{ seat: 0, blocked: 0, damage: 5 }] : []
+      const lastEnemyTurn = { actions: [{ uid: 'e1', id, name: id, hits }], burns: [], blockBefore: [0, 0] }
+      const s = setup(game())
+      s.set(game({ battle: { ...game().battle!, round: 3, lastEnemyTurn } }))
+      s.tick(400)
+      expect(s.target.querySelector('[data-acting]'), `${id} acts`).not.toBeNull()
+      s.tick(2500)
+      expect(s.target.querySelector('[data-acting]'), `${id} is over`).toBeNull()
+      expect(s.target.textContent, id).not.toContain('Tap to')
+      s.done()
+    }
+  })
+
+  it('ends a turn that would play longer than the cap at the cap', () => {
+    vi.useFakeTimers()
+    const actions = Array.from({ length: 40 }, () => ({
+      uid: 'e1',
+      id: 'wardenSlam',
+      name: 'Warden Slam',
+      hits: [{ seat: 0, blocked: 0, damage: 1 }],
+    }))
+    const s = setup(game())
+    s.set(game({ battle: { ...game().battle!, round: 3, lastEnemyTurn: { actions, burns: [], blockBefore: [0, 0] } } }))
+    s.tick(TURN_CAP_MS - 200)
+    expect(s.target.querySelector('[data-acting]')).not.toBeNull()
+    s.tick(300)
+    expect(s.target.querySelector('[data-acting]')).toBeNull()
+    expect(s.target.textContent).not.toContain('Tap to')
     s.done()
   })
 

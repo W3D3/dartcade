@@ -78,6 +78,12 @@ export const FX: Record<FxKind, FxSpec> = {
   shockwave: { mod: groundSlam, feet: true, stop: 1.2 },
 }
 
+/** How long an effect plays until it is gone, in ms: a looping or long one is stopped after `stop` seconds, then fades (pixelfx's 0.3 s). */
+export function fxMs(kind: FxKind): number {
+  const { mod, stop } = FX[kind]
+  return stop === undefined ? mod.meta.duration * 1000 + 100 : stop * 1000 + 400
+}
+
 let cues = 0
 /** A fresh cue id: every source of cues on one stage counts from here, so the newest is the highest. */
 export const nextCueId = (): number => ++cues

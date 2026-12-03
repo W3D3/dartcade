@@ -1,11 +1,14 @@
 // Plays the enemies' turn (lib/dungeon/enemyTurn.ts) when the round goes up while the screen is open:
-// beat by beat, each held for its time, skip() to the end, reduced motion straight to the end. A screen
-// opened after the turn shows it as it ended. `view` is what the stage shows; each beat's pixel effects
-// go to `fire`. Create it in a component's script.
+// beat by beat, each held for its time, skip() to the end, reduced motion straight to the end, never
+// longer than TURN_CAP_MS. A screen opened after the turn shows it as it ended. `view` is what the
+// stage shows; each beat's pixel effects go to `fire`. Create it in a component's script.
 import { untrack } from 'svelte'
 import type { DungeonGame } from '$lib/api/game-ws'
 import { holdOf, turnAt, turnBeats, turnCues } from './enemyTurn'
 import { nextCueId, reducedMotion, type FxCue } from './fx/effects'
+
+/** The longest an enemies' turn plays: past it, it shows as it ended. */
+export const TURN_CAP_MS = 8000
 
 type Source = { round: number; log: NonNullable<NonNullable<DungeonGame['battle']>['lastEnemyTurn']> | null; heroes: DungeonGame['heroes'] }
 
@@ -43,6 +46,14 @@ export class TurnPlayer {
         },
         n === 0 ? 0 : holdOf(beats[n - 1], log),
       )
+      return () => clearTimeout(timer)
+    })
+
+    // However long the turn, it is over by the cap: one timer per turn, keyed by its round, not its beats
+    const playing = $derived(this.running ? this.#at.round : null)
+    $effect(() => {
+      if (playing === null) return
+      const timer = setTimeout(() => this.skip(), TURN_CAP_MS)
       return () => clearTimeout(timer)
     })
   }
