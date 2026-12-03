@@ -15,8 +15,8 @@
   role="status"
   aria-label="Dart damage"
   class="pointer-events-none absolute z-10 motion-reduce:hidden {compact
-    ? 'top-1.5 right-[4%] h-[92px] w-[70%]'
-    : 'top-1 right-[3%] h-[152px] w-[46%]'}"
+    ? 'top-0 left-1/2 h-[92px] w-[150px] -translate-x-1/2'
+    : 'top-0 left-1/2 h-[152px] w-[260px] -translate-x-1/2'}"
   data-testid="dart-pop"
 >
   {#if now}

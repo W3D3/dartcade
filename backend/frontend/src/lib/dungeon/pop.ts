@@ -50,7 +50,15 @@ export function beatsOf(trace: DungeonTrace): Beat[] {
 export type PopRow = { label: string; base: number; chips: DungeonTraceStep[]; damage: number | null }
 
 /** The big number over the enemy: the dart's (or the bonus's) value now, the chip that just changed it, landing once it drops in. */
-export type PopNow = { id: string; value: number; modified: boolean; chip: DungeonTraceStep | null; landing: boolean }
+/** `target`: the enemy the number pops over, by id: the dart's own target, never a slot position. */
+export type PopNow = {
+  id: string
+  value: number
+  modified: boolean
+  chip: DungeonTraceStep | null
+  landing: boolean
+  target: string | null
+}
 
 export type Pop = {
   rows: PopRow[]
@@ -85,14 +93,21 @@ export function popAt(trace: DungeonTrace, n: number): Pop {
         const d = trace.darts[beat.dart]
         const base = d.steps[0]?.base ?? 0
         rows.push({ label: dartName(d.number, d.ring), base, chips: [], damage: null })
-        now = { id, value: base, modified: false, chip: null, landing: false }
+        now = { id, value: base, modified: false, chip: null, landing: false, target: d.target }
         break
       }
       case 'chip': {
         rows[beat.dart].chips.push(beat.step)
         const modifies = beat.step.effect === 'base_add' || beat.step.effect === 'mult_add' || beat.step.effect === 'mult_mul'
         const value = modifies ? valueOf(beat.step) : (now?.value ?? 0)
-        now = { id, value, modified: modifies || (now?.modified ?? false), chip: beat.step, landing: false }
+        now = {
+          id,
+          value,
+          modified: modifies || (now?.modified ?? false),
+          chip: beat.step,
+          landing: false,
+          target: trace.darts[beat.dart].target,
+        }
         break
       }
       case 'land': {
@@ -100,14 +115,21 @@ export function popAt(trace: DungeonTrace, n: number): Pop {
         rows[beat.dart].damage = d.damage
         total += d.damage
         if (d.target !== null) hp[d.target] = d.hpAfter
-        now = { id, value: d.damage, modified: now?.modified ?? false, chip: null, landing: true }
+        now = { id, value: d.damage, modified: now?.modified ?? false, chip: null, landing: true, target: d.target }
         break
       }
       case 'extra':
         rows[beat.dart].chips.push(beat.step)
         total += beat.step.value
         hurt(beat.step)
-        now = { id, value: beat.step.value, modified: true, chip: beat.step, landing: true }
+        now = {
+          id,
+          value: beat.step.value,
+          modified: true,
+          chip: beat.step,
+          landing: true,
+          target: beat.step.target ?? trace.darts[beat.dart].target,
+        }
         break
       case 'bonus':
         bonus.push(beat.step)
@@ -115,7 +137,14 @@ export function popAt(trace: DungeonTrace, n: number): Pop {
           total += beat.step.value
           hurt(beat.step)
         }
-        now = { id, value: beat.step.value, modified: true, chip: beat.step, landing: isExtra(beat.step) }
+        now = {
+          id,
+          value: beat.step.value,
+          modified: true,
+          chip: beat.step,
+          landing: isExtra(beat.step),
+          target: beat.step.target ?? trace.darts.at(-1)?.target ?? null,
+        }
         break
     }
   })
