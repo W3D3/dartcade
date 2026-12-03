@@ -6,9 +6,21 @@ import type { Database } from './schema.js'
 // Each db's pg pool, for the admin System page's connection counts (Kysely keeps it private)
 const pools = new WeakMap<Kysely<Database>, pg.Pool>()
 
+/** A query slower than this is logged as a warning, statement only (never its values). DB_SLOW_QUERY_MS, 0 turns it off. */
+const SLOW_QUERY_MS = Number(process.env.DB_SLOW_QUERY_MS ?? 500)
+
 export function createDb(url: string): Kysely<Database> {
   const pool = new pg.Pool({ connectionString: url })
-  const db = new Kysely<Database>({ dialect: new PostgresDialect({ pool }) })
+  const db = new Kysely<Database>({
+    dialect: new PostgresDialect({ pool }),
+    log: event => {
+      if (SLOW_QUERY_MS > 0 && event.queryDurationMillis >= SLOW_QUERY_MS)
+        log.warn(
+          { ms: Math.round(event.queryDurationMillis), sql: event.query.sql.slice(0, 500), failed: event.level === 'error' },
+          'slow query',
+        )
+    },
+  })
   pools.set(db, pool)
   return db
 }

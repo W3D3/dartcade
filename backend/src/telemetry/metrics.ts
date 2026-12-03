@@ -11,6 +11,22 @@ export const gamesFinished = meter.createCounter('dartcade.games.finished', { de
 export const wsConnections = meter.createUpDownCounter('dartcade.ws.connections', { description: 'Open sockets, by socket.kind' })
 export const xpGranted = meter.createCounter('dartcade.xp.granted', { description: 'XP paid, by source' })
 export const errorsTotal = meter.createCounter('dartcade.errors', { description: 'Errors, by kind' })
+export const bridgeEvents = meter.createCounter('dartcade.bridge.events', {
+  description:
+    'Events from bridges, by outcome (stored, duplicate: a replay of a stored one, telemetry: acked unstored); not by kind, which a bridge names freely',
+})
+export const bridgeEventLag = meter.createHistogram('dartcade.bridge.event.lag', {
+  description: 'From the Board Manager seeing an event to the backend storing it (replays after an outage included)',
+  unit: 's',
+})
+export const bmRequestDuration = meter.createHistogram('dartcade.bridge.bm_request.duration', {
+  description: 'Board Manager calls relayed through a bridge, by bm.op and outcome (ok, error, timeout, offline)',
+  unit: 's',
+})
+export const matchmakingWait = meter.createHistogram('dartcade.matchmaking.wait', {
+  description: 'How long a side searched before its ranked match was found, by game.mode',
+  unit: 's',
+})
 
 /** What the observable gauges read; set once the services exist (index.ts). */
 export interface GaugeSources {

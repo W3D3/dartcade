@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer'
 import { log, type Warn } from '../log.js'
+import { withSpan } from '../telemetry/trace.js'
 import type { MailConfig } from './config.js'
 
 export type Mail = {
@@ -27,7 +28,7 @@ export function createMailer(config: MailConfig, warn: Warn): Mailer | null {
       }
       // The subject says which mail it was; the address is never logged
       const started = Date.now()
-      transport.sendMail({ from, ...mail }).then(
+      withSpan('mail.send', {}, () => transport.sendMail({ from, ...mail })).then(
         () => log.info({ subject: mail.subject, ms: Date.now() - started }, 'mail sent'),
         (err: unknown) => warn('mail send failed', { subject: mail.subject, err }),
       )
