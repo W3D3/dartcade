@@ -10,6 +10,23 @@ that another entry names (a class's starting artifact, an encounter's enemy, an 
 typecheck. `backend/src/shared/dungeon/content.test.ts` checks what the compiler can't: every entry has a
 description and a hook or a modifier, and no id is used by two kinds of content.
 
+## Content edited at runtime
+
+The code's content is the default and the source of truth. To prototype and balance without a deploy,
+an admin can override some of it on the admin pages under `#/admin/dungeon/` (today the segment items,
+at `#/admin/dungeon/segments`). Each page edits a form that holds only what differs from the code, tests
+it (Simulate plays bot runs on the server on the unsaved form, Play it starts a run on the admin's board
+with the saved set) and saves it. The schemas in `content/overrides.ts` decide what may be saved; the
+saved documents live in the `dungeon_content` table (`backend/src/db/dungeonContent.ts`, API
+`backend/src/api/adminDungeon.ts`). Once a balance works, put it into the code and reset the page.
+
+A save replaces the live content (`backend/src/games/dungeonContent.ts`) that every run reads when it
+starts (`init` in `backend/src/games/dungeon.ts`, into `RunState.content`). Nothing keeps a game's content
+with it: a stored run replays with what is saved now, and one that no longer replays after a restart is
+aborted by the engine's rebuild. That is fine for a prototyping tool and is why final numbers belong in
+the code. Only what the pages can edit is read this way: content with code hooks (artifacts, classes)
+still comes from the registries.
+
 ## Add an artifact
 
 1. Add an entry to `ARTIFACTS` in `content/artifacts.ts`, keyed by its id in camel case:
@@ -62,10 +79,14 @@ Treasure rooms offer every artifact in `ARTIFACTS`, so a new one shows up in off
 
 ## Add a segment item
 
-Add an entry to `SEGMENT_ITEMS` in `content/segmentItems.ts`. Its hooks fire for any hero whose dart lands
-on the number it sits on, before the thrower's artifacts. Items reach the board through event outcomes
-(`{ kind: 'item', item: '<id>' }` in `content/events.ts`), which place them on a random free number.
-`DUNGEON_RULES.slotsPerNumber` in `rules.ts` caps the items per number.
+A segment item is data, so an admin can also add or change one at runtime (above). To add one in code, add
+an entry to `SEGMENT_ITEMS` in `content/segmentItems.ts`: a name, a rarity, the `rings` it fires on (empty:
+any ring) and its `effects`. Its text is rendered from those (`describeItem`), and `itemEntry` turns it into
+the `onDart` hook `resolve.ts` fires, for any hero whose dart lands on the number it sits on, before the
+thrower's artifacts. Items reach the board through event outcomes (`{ kind: 'item', item: '<id>' }` in
+`content/events.ts`), which place them on a random free number, and through the saved start board
+(`DungeonContent.board`, placed by `beginRun`). `DUNGEON_RULES.slotsPerNumber` in `rules.ts` caps the items
+per number. An item that needs an effect the engine doesn't have is a code change (see the effects above).
 
 ## Add a class
 
