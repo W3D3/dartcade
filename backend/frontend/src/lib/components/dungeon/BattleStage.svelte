@@ -33,6 +33,7 @@
   import { ALL_SPRITES, isSpriteId } from '$lib/dungeon/sprites'
   import FxLayer from './FxLayer.svelte'
   import ForestBackdrop from './ForestBackdrop.svelte'
+  import HeroLoadout from './HeroLoadout.svelte'
   import HpBar from './HpBar.svelte'
   import PixelSprite from './PixelSprite.svelte'
   import StatusChip from './StatusChip.svelte'
@@ -217,15 +218,17 @@
             </span>
           </div>
           {#if compact}
-            <div class="mt-1.5 flex w-[84px] max-w-full flex-col gap-1 text-center">
+            <HeroLoadout hero={h} name={names[h.seat]} class="mt-1.5 flex w-[84px] max-w-full flex-col gap-1 text-center">
               <span class="truncate font-display text-sm font-bold uppercase {up ? 'text-dg-gold' : ''}">{names[h.seat]}</span>
               <HpBar hp={h.block} maxHp={Math.max(1, h.block)} colour="var(--color-dg-block)" class="h-1! bg-[#1a2433]!" />
               <HpBar hp={h.hp} maxHp={h.maxHp} />
               <span class="text-xs">{h.hp}/{h.maxHp}</span>
               {#if h.block}<span class="text-xs text-dg-block">+{h.block} block</span>{/if}
-            </div>
+            </HeroLoadout>
           {:else}
-            <div
+            <HeroLoadout
+              hero={h}
+              name={names[h.seat]}
               class="mt-3 flex w-[140px] max-w-full flex-col gap-[5px] px-2 py-1.5 [text-shadow:0_1px_0_#0e0a14,0_0_4px_#0e0a14]"
               data-testid="hero-plate"
             >
@@ -245,7 +248,7 @@
               </span>
               <HpBar hp={h.hp} maxHp={h.maxHp} tall />
               <span class="text-sm">{h.hp}/{h.maxHp}</span>
-            </div>
+            </HeroLoadout>
           {/if}
         </li>
       {/each}

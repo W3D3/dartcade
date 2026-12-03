@@ -2,7 +2,7 @@
 // server's view has it, plus a real trace from the shared engine's resolveVisit.
 import type { DungeonEnemy, DungeonGame, DungeonTrace } from '$lib/api/game-ws'
 import { defencesAt, ENEMIES, type EnemyId } from '$shared/dungeon/content/enemies'
-import type { ClassId } from '$shared/dungeon/content/classes'
+import { CLASSES, type ClassId } from '$shared/dungeon/content/classes'
 import { intentOf } from '$shared/dungeon/enemyTurn'
 import { resolveVisit } from '$shared/dungeon/resolve'
 import type { Enemy, Hero } from '$shared/dungeon/state'
@@ -20,7 +20,7 @@ const heroOf = (seat: number, classId: ClassId): Hero => ({
   hp: 70,
   maxHp: 80,
   block: 0,
-  artifacts: [],
+  artifacts: [CLASSES[classId].startingArtifact],
 })
 const enemyOf = (i: number, kind: EnemyId): Enemy => ({
   uid: `e${i}`,
