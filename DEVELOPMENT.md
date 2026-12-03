@@ -98,6 +98,9 @@ Backend-only (set automatically by the dev compose, documented here for manual r
 | `TEST_DATABASE_URL`                                           | Override DB URL for `npm test`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD`                               | A fresh deployment's first admin: while no user has `role = 'admin'`, startup creates this account and logs that it did, without the password (`backend/src/auth/bootstrap.ts`). An existing account with that email is promoted only if `ADMIN_PASSWORD` signs into it. Once any admin exists they do nothing; see `docs/SELFHOSTING.md`'s "First start" (remove them after the first sign-in)                                                                                                                                                                             |
 | `RATE_LIMIT_MAX`                                              | Requests per minute per IP before the API answers 429 (default `1000`); the dev and e2e stacks raise it, since every browser reaches them through one address                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `LOG_LEVEL`                                                   | `fatal`, `error`, `warn`, `info` (default), `debug` or `trace`; `debug` adds health checks, the SPA's files and socket closes. Silent in tests. See [Logging](#logging)                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `LOG_FORMAT`                                                  | `json` (one line per entry, the default) or `pretty` (the default when `NODE_ENV=development`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `DB_SLOW_QUERY_MS`                                            | A query slower than this many ms logs a `slow query` warning with its statement, never its values (default `500`, `0` off)                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `TRUST_PROXY`                                                 | Behind a reverse proxy: `true`, the number of proxies, or their addresses, so rate limits count each client's address (from `X-Forwarded-For`) instead of the proxy's. Unset when the backend is reached directly                                                                                                                                                                                                                                                                                                                                                           |
 | `PUBLIC_URL`                                                  | The address the app is reached at (e.g. `https://darts.example.com`), so link previews on Twitter, Telegram and the like get an absolute image URL. Unset: the URL stays relative and most previews show no image                                                                                                                                                                                                                                                                                                                                                           |
 | `RUM_SCRIPT_URL`                                              | A real-user-monitoring script (e.g. Dynatrace's `…_complete.js`), an `https` URL; anything else is ignored with a warning. Set: every HTML page gets `<script src="…" crossorigin="anonymous">` first in `<head>`. Unset: nothing is added. It collects visitors' session data, so update your privacy policy                                                                                                                                                                                                                                                               |
@@ -194,12 +197,47 @@ How accounts work with it:
   account deletes at once through `DELETE /api/me` (`backend/src/auth/deleteGate.ts`), with the
   same cleanup as any other deletion. Accounts with a password delete as before.
 
+## Logging
+
+The backend logs with pino: one logger (`backend/src/log.ts`), shared by Fastify, the services and the
+gateways. Production writes one JSON line per entry to stdout; `NODE_ENV=development` prints them
+readable. `LOG_LEVEL` and `LOG_FORMAT` override both (see the variables above).
+
+```text
+{"level":"info","time":"2026-12-03T00:12:09.101Z","reqId":"6f1c…","userId":"01J…","method":"GET","route":"/api/games/:id","status":200,"ms":12,"bytes":1834,"ip":"10.0.0.7","msg":"GET /api/games/:id 200 12ms"}
+```
+
+- **Requests.** One line when a request is answered (`telemetry/fastify.ts`): method, route template
+  (never the path with its ids, nor the query; an unmatched path is logged with e-mails removed), status,
+  `ms`, `bytes`, the client `ip`, and `userId` once the request is signed in (`auth/middleware.ts` makes
+  the request's logger a child carrying it, so every later line of that request has it too). The level
+  follows the answer: 5xx `error`; 400, 403, 413, 415 and 429 `warn`; other 4xx and 2xx `info`;
+  health checks, `/api/version`, the SPA's files and anything outside `/api`, `/ws` and `/bridge` `debug`.
+  Each request has its own id (`reqId`), sent back as the `x-request-id` header; a client's own id is not trusted.
+- **Events.** Startup (`backend starting` with version and what is configured, each `migration applied`),
+  `bridge connected` (versions, Board Manager up) and `bridge disconnected` (close code, `connectedMs`),
+  `bridge refused`, `game started` / `game finished` / `game aborted` (`sessionId`, `mode`, `players`, `forfeit`),
+  `ranked match found` / `declined` / `expired` / `started`, `signed in` / `signed up` (with `via`, the
+  auth path) / `account deleted`, `impersonation started`, admin and moderator actions, `flag override`,
+  `mail sent` (subject only, never the address), `slow query`, `idle lobbies closed`, and crashes
+  (`uncaught exception` at `fatal`, then the process exits).
+- **Fields.** Flat and named the same everywhere: `userId`, `boardId`, `sessionId` (a game), `lobbyId`,
+  `matchId`, `mode`, `ms`; an error is `err` and is logged with its stack. Services take a `Warn`
+  (`warn(message, fields)`) for failures they recover from; each one also counts in `dartcade.errors`.
+  Nothing per dart or per bridge message is logged at `info`.
+- **Redaction.** Fields named `password`, `token`, `email`, `authorization` or `cookie` are `[redacted]`
+  at the top level, one level down and in `headers`. Don't put names, e-mail addresses or tokens in a
+  message: log the id.
+- **With telemetry on**, each line inside a request or span also carries `trace_id` and `span_id`, and
+  the lines are exported as OTel log records (see below).
+
 ## Telemetry (OpenTelemetry)
 
 The backend can export traces, metrics and logs over OTLP/HTTP to any OpenTelemetry backend,
 for example [bluebox.ai](https://bluebox.ai). It is operator infrastructure telemetry, not user
-analytics: no user, account, board, lobby or session ids, no e-mails, names, IP addresses, tokens,
-bodies or query strings leave the process (see Privacy below). Off by default: with no OTLP endpoint
+analytics: spans and metrics carry no user, account, board, lobby or game ids, and nothing leaves the process
+with e-mails, names, IP addresses, tokens, bodies or query strings (see Privacy below). Log records keep the
+opaque ids their lines name (`userId`, `boardId`, `sessionId`, …), so a problem can be followed in the backend. Off by default: with no OTLP endpoint
 set, `instrument.ts` imports nothing else, so there is no SDK, no timer and no network.
 
 ### Turning it on
@@ -248,7 +286,8 @@ An unreachable collector never fails a request: batches are dropped after the ex
 ### What is exported
 
 Spans (http requests, Fastify route templates only): `GET /api/games/:id`; `ws /ws/me` (one per socket, lifetime);
-`bridge.message` (each message from a bridge, attribute `message.kind`); `game.finish` (`game.mode`, `game.players`, `game.outcome`,
+`bridge.event` (each event a bridge sends that is stored, attribute `message.kind`; pings and telemetry frames have none);
+`mail.send`; `game.finish` (`game.mode`, `game.players`, `game.outcome`,
 around the end-of-game consumers); `lobby.start`; `matchmaking.pair`; `xp.award_game`; `achievements.count_game`; `coach.build_legs`;
 `job <name>` for every periodic job (online sample, sweeps, idle lobby sweep, ranked settle); and pg queries (statement with `$1` placeholders, never values).
 Not traced: `/health`, `/api/version`, `/api/docs`, the SPA's static files, DB queries outside a request or job.
@@ -257,10 +296,14 @@ An exception is recorded on its span and a 5xx sets the error status.
 Metrics (`telemetry/metrics.ts`, low cardinality: only game modes, socket kinds, outcomes and sources):
 `dartcade.users.online`, `dartcade.games.active{game.mode}`, `dartcade.games.started{game.mode}`,
 `dartcade.games.finished{game.mode,outcome}`, `dartcade.ws.connections{socket.kind}`, `dartcade.bridge.connections`,
-`dartcade.matchmaking.queue`, `dartcade.xp.granted{source}`, `dartcade.errors{kind}` (`http_5xx`, `warning`);
-the http server duration and active requests, the pg pool (`db.client.connection.*`) and Node runtime metrics (event loop, heap, GC) come from the instrumentations.
+`dartcade.matchmaking.queue`, `dartcade.xp.granted{source}`, `dartcade.errors{kind}` (`http_5xx`, `warning`),
+`dartcade.bridge.events{outcome}` (`stored`, `duplicate`, `telemetry`), `dartcade.bridge.event.lag` (seconds from the
+Board Manager seeing an event to it being stored), `dartcade.bridge.bm_request.duration{bm.op,outcome}` (Board Manager
+calls relayed through a bridge: `ok`, `error`, `timeout`, `offline`), `dartcade.matchmaking.wait{game.mode}` (seconds a
+side searched); the http server duration (`http.server.request.duration` with `http.route`, the template) and active requests, the pg pool (`db.client.connection.*`) and Node runtime metrics (event loop, heap, GC) come from the instrumentations.
 
-Logs: every pino line (level mapped to severity) with `trace_id` and `span_id` when written inside a span.
+Logs: every pino line at or above `LOG_LEVEL` (level mapped to severity, `err` as the exception) with `trace_id` and `span_id` when written inside a span.
+Dynatrace and other backends that want delta temporality: set `OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE=delta`.
 
 ### Privacy
 

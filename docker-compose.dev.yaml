@@ -34,6 +34,7 @@ services:
     environment:
       DATABASE_URL: postgres://dartgames:dev@postgres:5432/dartgames
       NODE_ENV: development
+      LOG_LEVEL: ${LOG_LEVEL:-}
       PORT: '3000'
       BETTER_AUTH_URL: http://localhost:3000
       # The address other machines (a board's kiosk) reach the app at, from .env; unset: BETTER_AUTH_URL
