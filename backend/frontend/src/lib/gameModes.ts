@@ -122,7 +122,7 @@ export const GAME_MODES: GameMode[] = [
   {
     id: 'dungeon',
     ink: [0.483, 0.261, 0.96, 0.739],
-    glyph: 'DGN',
+    glyph: 'D&D',
     name: GAME_NAMES.dungeon.title,
     desc: 'Fight your way up to the boss as a party.',
     cat: 'arcade',
