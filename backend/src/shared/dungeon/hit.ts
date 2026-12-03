@@ -60,9 +60,6 @@ export function pointOf(hit: Hit): Pt {
   return { x: r * Math.cos(segAngle(i)), y: r * Math.sin(segAngle(i)) }
 }
 
-/** How far the dart is from the bull's centre, in board units (the inner bull's wire is 0.037, the double's 1). */
-export const bullDistance = (hit: Hit): number => Math.hypot(pointOf(hit).x, pointOf(hit).y)
-
 const at = (n: number) => SEGS.indexOf(n)
 
 /** The number half a turn away (20 and 3); null for the bull and a miss. */

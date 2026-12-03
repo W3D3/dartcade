@@ -8,6 +8,7 @@ import type { RoomType } from '$shared/dungeon/content/rooms'
 import type { Rarity } from '$shared/dungeon/content/types'
 import { roomsAbove, type MapRoom } from '$shared/dungeon/map'
 import type { Side } from '$shared/dungeon/hit'
+import { R } from '$shared/board'
 import type { Sprite } from './sprites'
 
 /** Why a hero may get less than the run's XP (shared/progression.ts dungeonDayFactor): shown wherever the run's worth is. */
@@ -147,7 +148,7 @@ export type VoteMarker = { seat: number; classId: ClassId; x: number; y: number;
 
 const MARKER_GAP = 0.19
 
-/** One marker per living hero who threw; markers closer than the gap are pushed apart (never moving the dart itself in the view's data). */
+/** One marker per living hero who threw; markers closer than the gap are pushed apart. */
 export function voteMarkers(game: Pick<DungeonGame, 'heroes' | 'voteDarts'>): VoteMarker[] {
   const out = game.heroes.flatMap(h => {
     const at = game.voteDarts[h.seat]
@@ -175,8 +176,11 @@ export function voteMarkers(game: Pick<DungeonGame, 'heroes' | 'voteDarts'>): Vo
 /** The party's seats in the order they act (closest dart to the bull first), the fallen left out. */
 export const turnOrder = (game: Pick<DungeonGame, 'heroes' | 'order'>): number[] => game.order.filter(seat => game.heroes[seat]?.hp > 0)
 
+const DOUBLE_WIRE_MM = 170
+
 /** How far a dart landed from the bull, for a tooltip: millimetres on a real board (the outer double wire is 170 mm out). */
-export const distanceLabel = (dist: number): string => (dist < 0.037 ? 'on the bullseye' : `${Math.round(dist * 170)} mm from the bull`)
+export const distanceLabel = (dist: number): string =>
+  dist < R.bull50 ? 'on the bullseye' : `${Math.round(dist * DOUBLE_WIRE_MM)} mm from the bull`
 
 /** A dart on that half of the board, for hand entry: a vote without the board. */
 export const SIDE_DART = { left: 11, right: 6 } as const satisfies Record<Side, number>
