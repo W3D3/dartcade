@@ -21,7 +21,16 @@ const hero = (over: Partial<Hero> = {}): Hero => ({
   artifacts: [],
   ...over,
 })
-const enemy = (kind: EnemyId, hp: number, uid = 'e0'): Enemy => ({ uid, kind, hp, maxHp: hp, burn: 0, chilled: false })
+const enemy = (kind: EnemyId, hp: number, uid = 'e0', block = 0): Enemy => ({
+  uid,
+  kind,
+  hp,
+  maxHp: hp,
+  burn: 0,
+  chilled: false,
+  block,
+  intent: { kind: 'none', id: 'gatherPower', name: 'Gather Power' },
+})
 
 function run(
   visit: Hit[],

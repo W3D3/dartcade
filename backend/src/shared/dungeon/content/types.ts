@@ -77,16 +77,37 @@ export type ContentEntry = {
 /** An enemy's defences: what doubles, halves or stops a dart. */
 export type Defences = { weak: Spot[]; resist: Spot[]; immune: Spot[] }
 
-/** An enemy's action for one round: a stable `id`, the name the screen and the log give it. `pierce`: the attack ignores block. */
-export type Intent = { kind: 'attack'; id: string; name: string; value: number; pierce?: true } | { kind: 'none'; id: string; name: string }
+/**
+ * An enemy's action for one round: a stable `id`, the name the screen and the log give it.
+ * `attack` hits every living hero (`pierce`: through their block); `block` gives the enemy block, in its
+ * base HP's units, until it acts again; `summon` puts a new `enemy` in front with `hp` times that enemy's
+ * base HP, while fewer than `cap` other enemies are alive; `none` does nothing.
+ * Block and a summon's HP scale with the summoner's own HP scaling (party size, difficulty).
+ */
+export type Intent =
+  | { kind: 'attack'; id: string; name: string; value: number; pierce?: true }
+  | { kind: 'block'; id: string; name: string; value: number }
+  | { kind: 'summon'; id: string; name: string; enemy: string; hp: number; cap: number }
+  | { kind: 'none'; id: string; name: string }
+
+/**
+ * A boss's rhythm: `regular` rounds each drawn from `moves` by weight, then the `prep` round that
+ * telegraphs the `hard` hit, then the hard hit, and again.
+ */
+export type Rhythm = {
+  regular: number
+  moves: readonly { intent: Intent; weight: number }[]
+  prep: Intent
+  hard: Intent
+}
 
 export type EnemyEntry = {
   name: string
   rarity: Rarity
   /** Base HP for 1 player on Medium (see balance.ts). */
   hp: number
-  /** The intents it cycles through, one per round from round 1. */
-  pattern: Intent[]
+  /** The intents it cycles through, one per round from round 1, or a boss's rhythm. */
+  pattern: readonly Intent[] | Rhythm
   defences: Defences
   /** Defences that replace the base ones once HP falls to `below` (a share of max HP), last match wins. */
   phases?: (Defences & { below: number })[]

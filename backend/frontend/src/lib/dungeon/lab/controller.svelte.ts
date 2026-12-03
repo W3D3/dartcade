@@ -293,7 +293,14 @@ export class LabController {
       // a stance or a charge hits nobody
       const hits = !['self', 'charge'].includes(attackFxOf(intent).kind)
       const seats = this.fight.game.heroes.slice(0, heroes).map(h => h.seat)
-      const action = { uid, id: intent, name: intent, hits: hits ? seats.map(seat => ({ seat, damage: 6, blocked: 0 })) : [] }
+      const action = {
+        uid,
+        id: intent,
+        name: intent,
+        hits: hits ? seats.map(seat => ({ seat, damage: 6, blocked: 0 })) : [],
+        block: 0,
+        summoned: null,
+      }
       return this.#playTurn({ actions: [action], burns: [], blockBefore: this.fight.game.heroes.map(h => h.block) }, done)
     },
     playVisit: (visit, done) => this.#playTrace(this.scenario?.trace ?? sampleTrace(this.state.cast, VISITS[visit]), done),

@@ -3,7 +3,9 @@
 import type { DungeonEnemy, DungeonGame, DungeonTrace } from '$lib/api/game-ws'
 import { defencesAt, ENEMIES, type EnemyId } from '$shared/dungeon/content/enemies'
 import { CLASSES, type ClassId } from '$shared/dungeon/content/classes'
-import { intentOf } from '$shared/dungeon/enemyTurn'
+import { intentView, planIntents } from '$shared/dungeon/enemyTurn'
+import { DUNGEON_RULES } from '$shared/dungeon/rules'
+import { seededRng } from '$shared/rng'
 import { resolveVisit } from '$shared/dungeon/resolve'
 import type { Enemy, Hero } from '$shared/dungeon/state'
 import { onNumber } from '../playground/script'
@@ -22,29 +24,29 @@ const heroOf = (seat: number, classId: ClassId): Hero => ({
   block: 0,
   artifacts: [CLASSES[classId].startingArtifact],
 })
-const enemyOf = (i: number, kind: EnemyId): Enemy => ({
+const enemyOf = (i: number, kind: EnemyId): Omit<Enemy, 'intent'> => ({
   uid: `e${i}`,
   kind,
   hp: ENEMIES[kind].hp,
   maxHp: ENEMIES[kind].hp,
   burn: 0,
   chilled: false,
+  block: 0,
 })
 
 export const heroesOf = (cast: Cast): Hero[] => cast.heroes.map((c, i) => heroOf(i, c))
-export const enemiesOf = (cast: Cast): Enemy[] => cast.enemies.map((k, i) => enemyOf(i, k))
+export const enemiesOf = (cast: Cast): Enemy[] =>
+  planIntents(
+    cast.enemies.map((k, i) => enemyOf(i, k)),
+    1,
+    seededRng(1),
+  )
 
-export function viewOf(e: Enemy, round = 1): DungeonEnemy {
-  const intent = intentOf(e, round)
+export function viewOf(e: Enemy): DungeonEnemy {
   const d = defencesAt(e.kind, e.hp, e.maxHp)
   return {
     ...e,
-    intent: {
-      kind: intent.kind,
-      name: intent.name,
-      value: intent.kind === 'attack' ? intent.value : null,
-      pierce: 'pierce' in intent && intent.pierce === true,
-    },
+    intent: intentView(e, 'medium', DUNGEON_RULES),
     weak: d.weak,
     resist: d.resist,
     immune: d.immune,

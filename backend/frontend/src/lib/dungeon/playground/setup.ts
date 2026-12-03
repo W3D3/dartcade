@@ -7,6 +7,8 @@ import { isArtifactId } from '$shared/dungeon/content/artifacts.js'
 import { isClassId } from '$shared/dungeon/content/classes.js'
 import { isEnemyId } from '$shared/dungeon/content/enemies.js'
 import { isSegmentItemId } from '$shared/dungeon/content/segmentItems.js'
+import { planIntents } from '$shared/dungeon/enemyTurn.js'
+import { seededRng } from '$shared/rng.js'
 import { liveCatalogue, knows, type Catalogue } from './catalogue.js'
 
 const isFloors = (n: number): n is DungeonConfig['floors'] => FLOOR_COUNTS.some(f => f === n)
@@ -27,6 +29,7 @@ export const EnemySetupSchema = z.object({
   maxHp: int(1),
   burn: int(0),
   chilled: z.boolean(),
+  block: int(0),
 })
 
 export const SetupSchema = z.object({
@@ -61,7 +64,7 @@ export const newHero = (): HeroSetup => ({
 export function newEnemy(kind: string, cat: Catalogue, players: number, cfg: DungeonConfig): EnemySetup {
   const entry = cat.enemies[kind]
   const hp = entry ? enemyHp(entry.hp, players, cfg.difficulty) : 1
-  return { kind, hp, maxHp: hp, burn: 0, chilled: false }
+  return { kind, hp, maxHp: hp, burn: 0, chilled: false, block: 0 }
 }
 
 export const emptySetup = (seed = 1): Setup => ({
@@ -100,8 +103,13 @@ export const heroesOf = (s: Setup): Hero[] =>
     classId: h.classId && isClassId(h.classId) ? h.classId : null,
     artifacts: h.artifacts.filter(isArtifactId),
   }))
+/** The setup's enemies with the intents they show in its round (a boss's drawn move from the seed). */
 export const enemiesOf = (s: Setup): Enemy[] =>
-  s.enemies.flatMap((e, i) => (isEnemyId(e.kind) ? [{ ...e, uid: `e${i}`, kind: e.kind }] : []))
+  planIntents(
+    s.enemies.flatMap((e, i) => (isEnemyId(e.kind) ? [{ ...e, uid: `e${i}`, kind: e.kind }] : [])),
+    s.round,
+    seededRng(s.seed),
+  )
 export const itemsOf = (s: Setup): PlacedItem[] =>
   s.items.flatMap(i => (isSegmentItemId(i.item) ? [{ number: i.number, item: i.item }] : []))
 

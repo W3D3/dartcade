@@ -2,6 +2,7 @@
 import type { ArtifactId } from './content/artifacts.js'
 import type { ClassId } from './content/classes.js'
 import type { EnemyId } from './content/enemies.js'
+import type { Intent } from './content/types.js'
 import type { SegmentItemId } from './content/segmentItems.js'
 
 export type Hero = {
@@ -27,6 +28,10 @@ export type Enemy = {
   burn: number
   /** Its next attack does less (rules.chill); cleared once it acts. */
   chilled: boolean
+  /** Soaks hero damage before HP (not Burn); gone when it acts again. */
+  block: number
+  /** What it does in the enemies' turn of this round, planned when the round before ended (planIntents). */
+  intent: Intent
 }
 
 export type PlacedItem = { number: number; item: SegmentItemId }

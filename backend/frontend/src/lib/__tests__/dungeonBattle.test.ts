@@ -30,6 +30,8 @@ describe('the battle log', () => {
             { seat: 0, blocked: 4, damage: 2 },
             { seat: 1, blocked: 0, damage: 6 },
           ],
+          block: 0,
+          summoned: null,
         },
       ],
       burns: [{ uid: 'e1', damage: 3 }],
@@ -147,7 +149,7 @@ describe('BattleScreen', () => {
   })
   it('marks the boss and shows the last enemy turn', () => {
     const lastEnemyTurn = {
-      actions: [{ uid: 'e0', id: 'slimeSlam', name: 'Slime Slam', hits: [{ seat: 1, blocked: 0, damage: 9 }] }],
+      actions: [{ uid: 'e0', id: 'slimeSlam', name: 'Slime Slam', hits: [{ seat: 1, blocked: 0, damage: 9 }], block: 0, summoned: null }],
       burns: [],
       blockBefore: [0, 0],
     }

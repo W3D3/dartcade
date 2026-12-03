@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ARTIFACTS } from './content/artifacts.js'
 import { CLASSES } from './content/classes.js'
-import { ENEMIES } from './content/enemies.js'
+import { ENEMIES, intentsOf, isEnemyId, isRhythm } from './content/enemies.js'
 import { EVENTS } from './content/events.js'
 import { ENCOUNTERS } from './content/rooms.js'
 import { SEGMENT_ITEMS } from './content/segmentItems.js'
@@ -33,8 +33,18 @@ describe('content registries', () => {
     expect(ENCOUNTERS.boss.flatMap(b => b.pool.flat())).toEqual(['dungeonWarden'])
   })
 
+  it('a summon names a known enemy, and a rhythm has a regular round and a hard hit that attacks', () => {
+    for (const e of Object.values(ENEMIES)) {
+      for (const i of intentsOf(e.pattern)) if (i.kind === 'summon') expect(isEnemyId(i.enemy), i.enemy).toBe(true)
+      if (isRhythm(e.pattern)) {
+        expect(e.pattern.regular).toBeGreaterThan(0)
+        expect(e.pattern.hard.kind).toBe('attack')
+      }
+    }
+  })
+
   it('every enemy attacks at some point and every event outcome names known items', () => {
-    for (const e of Object.values(ENEMIES)) expect(e.pattern.some(i => i.kind === 'attack')).toBe(true)
+    for (const e of Object.values(ENEMIES)) expect(intentsOf(e.pattern).some(i => i.kind === 'attack')).toBe(true)
     for (const ev of Object.values(EVENTS)) {
       expect(ev.decisions.length).toBeGreaterThanOrEqual(2)
       expect(ev.decisions.length).toBeLessThanOrEqual(4)

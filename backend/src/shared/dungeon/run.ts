@@ -7,7 +7,7 @@ import { CLASSES, isClassId, modifiersOf } from './content/classes.js'
 import { ENEMIES, type EnemyId } from './content/enemies.js'
 import { EVENTS, EVENT_IDS, type EventId, type Outcome } from './content/events.js'
 import { encounterPool, isBattleRoom, type BattleRoom } from './content/rooms.js'
-import { enemyTurn, type EnemyTurnLog } from './enemyTurn.js'
+import { enemyTurn, planIntents, type EnemyTurnLog } from './enemyTurn.js'
 import { pointOf, sideOf, type Hit, type Pt, type Ring, type Side } from './hit.js'
 import { generateMap, roomsAbove, tally, type DungeonMap, type MapRoom } from './map.js'
 import {
@@ -208,13 +208,13 @@ function enterRoom(s: RunState, room: MapRoom): RunState {
   const at: RunState = { ...s, floor, room: room.lane, path: [...s.path, room.lane], turn: firstLiving(s), visit: [], lastHeal: null }
   const type = room.type
   if (isBattleRoom(type)) {
-    const [kinds, rng] = withRng(at, r => {
+    const [enemies, rng] = withRng(at, r => {
       const pool = encounterPool(type, floor)
-      return pool[pick(r, pool.length)]
-    })
-    const enemies = kinds.map((kind, i) => {
-      const hp = enemyHp(ENEMIES[kind].hp, s.heroes.length, s.cfg.difficulty)
-      return { uid: `e${i}`, kind, hp, maxHp: hp, burn: 0, chilled: false }
+      const fresh = pool[pick(r, pool.length)].map((kind, i) => {
+        const hp = enemyHp(ENEMIES[kind].hp, s.heroes.length, s.cfg.difficulty)
+        return { uid: `e${i}`, kind, hp, maxHp: hp, burn: 0, chilled: false, block: 0 }
+      })
+      return planIntents(fresh, 1, r)
     })
     return {
       ...at,
@@ -310,7 +310,7 @@ function finishVisit(s: RunState, battle: Battle): RunState {
     stats: done.stats.map((st, i) => (i === s.turn ? { ...st, bestVisit: Math.max(st.bestVisit, trace.total) } : st)),
     best: trace.total > (s.best?.damage ?? 0) ? bestOf(trace, battle) : s.best,
   }
-  // The boss's death ends the run at once: the deciding visit waits for Finish, not the takeout
+  // The boss room's last enemy (the boss or a minion it summoned) ends the run at once: the deciding visit waits for Finish, not the takeout
   return battle.room === 'boss' && !r.enemies.some(alive) ? winFight(resolved, 'boss') : resolved
 }
 
@@ -403,8 +403,8 @@ function afterVisit(s: RunState, battle: Battle): RunState {
   if (!battle.enemies.some(alive)) return winFight(s, battle.room)
   const next = nextLiving(s, s.turn)
   if (!next.wrapped) return { ...s, turn: next.seat, scene: { phase: 'battle', battle } }
-  const turn = enemyTurn(s.heroes, battle.enemies, battle.round, s.cfg.difficulty, rulesOf(s.cfg))
-  const acted: RunState = { ...s, heroes: turn.heroes }
+  const [turn, rng] = withRng(s, r => enemyTurn(s.heroes, battle.enemies, battle.round, s.cfg.difficulty, rulesOf(s.cfg), r))
+  const acted: RunState = { ...s, rng, heroes: turn.heroes }
   if (!turn.enemies.some(alive)) return winFight(acted, battle.room)
   if (!turn.heroes.some(alive)) return { ...acted, scene: { phase: 'ended', outcome: 'defeat' } }
   const round: Battle = { ...battle, enemies: turn.enemies, round: battle.round + 1, lastEnemyTurn: turn.log }

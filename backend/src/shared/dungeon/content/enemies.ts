@@ -1,5 +1,5 @@
 // Enemies with their base HP, attack pattern and defences (1 player, Medium; balance.ts scales them).
-import type { Defences, EnemyEntry } from './types.js'
+import type { Defences, EnemyEntry, Intent, Rhythm } from './types.js'
 
 const none: Defences = { weak: [], resist: [], immune: [] }
 
@@ -44,10 +44,17 @@ export const ENEMIES = {
     name: 'Dungeon Warden',
     rarity: 'legendary',
     hp: 300,
-    pattern: [
-      { kind: 'none', id: 'gatherPower', name: 'Gather Power' },
-      { kind: 'attack', id: 'wardenSlam', name: 'Warden Slam', value: 20 },
-    ],
+    // A hard hit every fourth round: two drawn moves, the wind-up, the slam
+    pattern: {
+      regular: 2,
+      moves: [
+        { intent: { kind: 'attack', id: 'boneJab', name: 'Bone Jab', value: 13 }, weight: 5 },
+        { intent: { kind: 'block', id: 'stoneSkin', name: 'Stone Skin', value: 40 }, weight: 3 },
+        { intent: { kind: 'summon', id: 'summonSkeleton', name: 'Summon Skeleton', enemy: 'skeleton', hp: 0.4, cap: 2 }, weight: 2 },
+      ],
+      prep: { kind: 'none', id: 'gatherPower', name: 'Gather Power' },
+      hard: { kind: 'attack', id: 'wardenSlam', name: 'Warden Slam', value: 20 },
+    },
     defences: { ...none, resist: [{ ring: 'single' }] },
     phases: [
       { below: 2 / 3, weak: [], resist: [{ ring: 'single' }], immune: [{ number: 1 }, { number: 5 }, { number: 20 }] },
@@ -59,9 +66,23 @@ export const ENEMIES = {
 
 export type EnemyId = keyof typeof ENEMIES
 
+/** Every intent an enemy can show. */
+export function intentsOf(pattern: readonly Intent[] | Rhythm): readonly Intent[] {
+  return isRhythm(pattern) ? [...pattern.moves.map(m => m.intent), pattern.prep, pattern.hard] : pattern
+}
+export const isRhythm = (pattern: readonly Intent[] | Rhythm): pattern is Rhythm => !Array.isArray(pattern)
+
+type IntentsOf<P> = P extends readonly (infer I)[]
+  ? I
+  : P extends { moves: readonly { intent: infer M }[]; prep: infer A; hard: infer B }
+    ? M | A | B
+    : never
 /** An intent's stable id (the screen's animation for it is keyed by it, never by the name). */
-export type IntentId = (typeof ENEMIES)[EnemyId]['pattern'][number]['id']
-export const INTENT_IDS: IntentId[] = [...new Set(Object.values(ENEMIES).flatMap(e => e.pattern.map(p => p.id)))]
+export type IntentId = IntentsOf<(typeof ENEMIES)[EnemyId]['pattern']> extends { id: infer I } ? I : never
+// The ids of one enemy's intents, keeping their literal types
+const idsOf = (p: (typeof ENEMIES)[EnemyId]['pattern']): IntentId[] =>
+  'moves' in p ? [...p.moves.map(m => m.intent.id), p.prep.id, p.hard.id] : p.map(i => i.id)
+export const INTENT_IDS: IntentId[] = [...new Set(Object.values(ENEMIES).flatMap(e => idsOf(e.pattern)))]
 export const isEnemyId = (id: string): id is EnemyId => Object.hasOwn(ENEMIES, id)
 export const ENEMY_IDS: EnemyId[] = Object.keys(ENEMIES).filter(isEnemyId)
 

@@ -20,9 +20,11 @@ const log = {
         { seat: 0, blocked: 3, damage: 5 },
         { seat: 1, blocked: 0, damage: 8 },
       ],
+      block: 0,
+      summoned: null,
     },
-    { uid: 'e1', id: 'raiseShield', name: 'Raise Shield', hits: [] },
-    { uid: 'e2', id: 'wardenSlam', name: 'Warden Slam', hits: [{ seat: 0, blocked: 0, damage: 25 }] },
+    { uid: 'e1', id: 'raiseShield', name: 'Raise Shield', hits: [], block: 0, summoned: null },
+    { uid: 'e2', id: 'wardenSlam', name: 'Warden Slam', hits: [{ seat: 0, blocked: 0, damage: 25 }], block: 0, summoned: null },
   ],
   burns: [{ uid: 'e0', damage: 10 }],
   blockBefore: [3, 2],
@@ -62,14 +64,18 @@ describe('the enemies turn', () => {
     expect(turnAt(log, heroes, 99)).toMatchObject({ heroes: { 0: { hp: 60, block: 0 }, 1: { hp: 0, block: 0 } }, acting: null, done: true })
   })
   it('keeps the block a hero had until a blow takes it; the round reset shows once the turn is over', () => {
-    const shield = { actions: [{ uid: 'e1', id: 'raiseShield', name: 'Raise Shield', hits: [] }], burns: [], blockBefore: [7] }
+    const shield = {
+      actions: [{ uid: 'e1', id: 'raiseShield', name: 'Raise Shield', hits: [], block: 0, summoned: null }],
+      burns: [],
+      blockBefore: [7],
+    }
     const after = [{ seat: 0, hp: 50, block: 0 }]
     expect(turnAt(shield, after, 1).heroes[0]).toEqual({ hp: 50, block: 7 })
     expect(turnAt(shield, after, 2).heroes[0]).toEqual({ hp: 50, block: 7 })
     expect(turnAt(shield, after, 3).heroes[0]).toEqual({ hp: 50, block: 0 })
     // 10 block, Bone Slash for 8: 2 left until the reset
     const slash = {
-      actions: [{ uid: 'e0', id: 'boneSlash', name: 'Bone Slash', hits: [{ seat: 0, blocked: 8, damage: 0 }] }],
+      actions: [{ uid: 'e0', id: 'boneSlash', name: 'Bone Slash', hits: [{ seat: 0, blocked: 8, damage: 0 }], block: 0, summoned: null }],
       burns: [],
       blockBefore: [10],
     }
@@ -87,7 +93,7 @@ describe('the enemies turn', () => {
     expect(turnCues(beats[5], log)).toEqual([{ kind: 'shockwave', at: { floor: true } }])
     expect(turnCues(beats[6], log)).toEqual([{ kind: 'scorch', at: { enemy: 'e0' } }])
     const unknown = {
-      actions: [{ uid: 'e0', id: 'newAttack', name: 'New', hits: [{ seat: 0, blocked: 0, damage: 1 }] }],
+      actions: [{ uid: 'e0', id: 'newAttack', name: 'New', hits: [{ seat: 0, blocked: 0, damage: 1 }], block: 0, summoned: null }],
       burns: [],
       blockBefore: [0],
     }

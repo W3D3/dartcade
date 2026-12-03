@@ -60,7 +60,7 @@ describe('setup and engine state', () => {
     const s: Setup = {
       ...emptySetup(),
       heroes: [heroesOf(emptySetup())[0], heroesOf(emptySetup())[0]].map(({ seat: _s, ...h }) => ({ ...h, classId: null })),
-      enemies: [{ kind: 'slime', hp: 60, maxHp: 60, burn: 0, chilled: false }],
+      enemies: [{ kind: 'slime', hp: 60, maxHp: 60, burn: 0, chilled: false, block: 0 }],
     }
     const state = replay(s, [...throwAll('s1'), { t: 'enemyTurn' }])
     expect(state.round).toBe(2)

@@ -186,7 +186,7 @@ describe('damage per dart in the browser', () => {
     vi.useFakeTimers()
     const s = setup(game())
     const lastEnemyTurn = {
-      actions: [{ uid: 'e1', id: 'boneSlash', name: 'Bone Slash', hits: [{ seat: 0, blocked: 0, damage: 8 }] }],
+      actions: [{ uid: 'e1', id: 'boneSlash', name: 'Bone Slash', hits: [{ seat: 0, blocked: 0, damage: 8 }], block: 0, summoned: null }],
       burns: [],
       blockBefore: [0, 0],
     }
@@ -210,7 +210,7 @@ describe('damage per dart in the browser', () => {
     vi.useFakeTimers()
     for (const id of INTENT_IDS) {
       const hits = attackFxOf(id).at === 'hero' || attackFxOf(id).at === 'floor' ? [{ seat: 0, blocked: 0, damage: 5 }] : []
-      const lastEnemyTurn = { actions: [{ uid: 'e1', id, name: id, hits }], burns: [], blockBefore: [0, 0] }
+      const lastEnemyTurn = { actions: [{ uid: 'e1', id, name: id, hits, block: 0, summoned: null }], burns: [], blockBefore: [0, 0] }
       const s = setup(game())
       s.set(game({ battle: { ...game().battle!, round: 3, lastEnemyTurn } }))
       s.tick(400)
@@ -229,6 +229,8 @@ describe('damage per dart in the browser', () => {
       id: 'wardenSlam',
       name: 'Warden Slam',
       hits: [{ seat: 0, blocked: 0, damage: 1 }],
+      block: 0,
+      summoned: null,
     }))
     const s = setup(game())
     s.set(game({ battle: { ...game().battle!, round: 3, lastEnemyTurn: { actions, burns: [], blockBefore: [0, 0] } } }))
@@ -243,7 +245,9 @@ describe('damage per dart in the browser', () => {
   it("skips the enemies' turn on a tap, and shows it as it ended with reduced motion", () => {
     vi.useFakeTimers()
     const lastEnemyTurn = {
-      actions: [{ uid: 'e1', id: 'wardenSlam', name: 'Warden Slam', hits: [{ seat: 0, blocked: 0, damage: 25 }] }],
+      actions: [
+        { uid: 'e1', id: 'wardenSlam', name: 'Warden Slam', hits: [{ seat: 0, blocked: 0, damage: 25 }], block: 0, summoned: null },
+      ],
       burns: [],
       blockBefore: [0, 0],
     }

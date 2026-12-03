@@ -126,12 +126,16 @@
     </div>
     <ul class="p-0 text-xs text-text-muted" aria-label="Intents this round">
       {#each st.enemies.filter(alive) as e, i (e.uid)}
-        {@const v = intentValue(e, st.round, pg.setup.cfg.difficulty, rules)}
+        {@const v = intentValue(e.intent, e, pg.setup.cfg.difficulty, rules)}
         <li>
           Enemy {i + 1}
-          {cat.enemies[e.kind]?.name}: {v === null ? 'does nothing' : `attacks every hero for ${v}${e.chilled ? ' (chilled)' : ''}`}{e.burn
-            ? `, burns for ${e.burn} at the end`
-            : ''}
+          {cat.enemies[e.kind]?.name}: {e.intent.kind === 'attack'
+            ? `attacks every hero for ${v}${e.chilled ? ' (chilled)' : ''}`
+            : e.intent.kind === 'block'
+              ? `raises ${v} block`
+              : e.intent.kind === 'summon'
+                ? `summons a ${cat.enemies[e.intent.enemy]?.name ?? e.intent.enemy}`
+                : 'does nothing'}{e.burn ? `, burns for ${e.burn} at the end` : ''}
         </li>
       {/each}
     </ul>
@@ -142,6 +146,8 @@
           {#each a.hits as h (h.seat)}
             <li>{tgt(a.uid)} hit hero {h.seat + 1}: {h.blocked} blocked, {h.damage} HP lost</li>
           {/each}
+          {#if a.block}<li>{tgt(a.uid)} raised {a.block} block</li>{/if}
+          {#if a.summoned}<li>{tgt(a.uid)} summoned {tgt(a.summoned)}</li>{/if}
         {/each}
         {#each st.turn.burns as b (b.uid)}<li>{tgt(b.uid)} burned for {b.damage}</li>{/each}
       </ul>
