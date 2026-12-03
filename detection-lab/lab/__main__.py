@@ -7,7 +7,7 @@ import numpy as np
 
 from lab import baseline, synth
 from lab.board import MM_PER_UNIT
-from lab.data import Archive, split_by_board
+from lab.data import Archive, held_out_boards, split
 from lab.metrics import evaluate, table
 
 
@@ -50,7 +50,7 @@ def _report(name: str, samples, preds, out: Path | None):
 
 def cmd_baseline(a):
     archive = Archive(a.tar)
-    _, test = split_by_board(archive.samples, a.test_boards)
+    _, test = split(archive.samples, held_out_boards(archive.samples, a.test_share))
     samples = [archive.samples[i] for i in test]
     preds = [baseline.predict(archive.stack(s.id, a.size)) for s in samples]
     _report("baseline", samples, preds, a.out)
@@ -59,14 +59,21 @@ def cmd_baseline(a):
 def cmd_train(a):
     from lab import model
 
-    model.train(a.tar, a.run, a.size, a.test_boards, a.epochs, a.minutes)
+    model.train(a.tar, a.run, a.size, a.test_share, a.epochs, a.minutes, a.init)
 
 
 def cmd_evaluate(a):
     from lab import model
 
-    samples, preds = model.predict_test(a.tar, a.run, a.test_boards)
+    samples, preds = model.predict_test(a.tar, a.run)
     _report("model", samples, preds, a.run / "eval.json")
+
+
+def cmd_figure(a):
+    from lab import figure
+
+    figure.worst(a.tar, a.run, a.out, a.count)
+    print(f"wrote {a.out}")
 
 
 def cmd_export(a):
@@ -89,23 +96,29 @@ def main():
     c.set_defaults(f=cmd_stats)
     c = sub.add_parser("baseline", help="the classical baseline on the test boards")
     c.add_argument("tar", type=Path)
-    c.add_argument("--test-boards", type=int, default=4)
+    c.add_argument("--test-share", type=float, default=0.25, help="hold out whole boards until this share of the samples")
     c.add_argument("--size", type=int, default=512)
     c.add_argument("--out", type=Path)
     c.set_defaults(f=cmd_baseline)
     c = sub.add_parser("train", help="train (or resume) the model on the training boards")
     c.add_argument("tar", type=Path)
     c.add_argument("run", type=Path)
-    c.add_argument("--test-boards", type=int, default=4)
+    c.add_argument("--test-share", type=float, default=0.25, help="hold out whole boards until this share of the samples")
     c.add_argument("--size", type=int, default=256)
     c.add_argument("--epochs", type=int, default=40)
     c.add_argument("--minutes", type=float, default=25, help="stop (checkpointed) after this long, to free the shared lock")
+    c.add_argument("--init", type=Path, help="start from this run's weights (e.g. synthetic pretraining)")
     c.set_defaults(f=cmd_train)
-    c = sub.add_parser("evaluate", help="the trained model on the test boards")
+    c = sub.add_parser("evaluate", help="the trained model on the boards it held out")
     c.add_argument("tar", type=Path)
     c.add_argument("run", type=Path)
-    c.add_argument("--test-boards", type=int, default=4)
     c.set_defaults(f=cmd_evaluate)
+    c = sub.add_parser("figure", help="the synthetic test darts the model scores wrong, as an image (green truth, blue baseline, red model)")
+    c.add_argument("tar", type=Path)
+    c.add_argument("run", type=Path)
+    c.add_argument("out", type=Path)
+    c.add_argument("--count", type=int, default=5)
+    c.set_defaults(f=cmd_figure)
     c = sub.add_parser("export", help="write model.onnx and check it against PyTorch")
     c.add_argument("run", type=Path)
     c.set_defaults(f=cmd_export)
