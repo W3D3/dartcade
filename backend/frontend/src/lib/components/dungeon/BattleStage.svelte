@@ -32,6 +32,7 @@
   import { untrack } from 'svelte'
   import { ALL_SPRITES, isSpriteId } from '$lib/dungeon/sprites'
   import FxLayer from './FxLayer.svelte'
+  import ForestBackdrop from './ForestBackdrop.svelte'
   import HpBar from './HpBar.svelte'
   import PixelSprite from './PixelSprite.svelte'
   import StatusChip from './StatusChip.svelte'
@@ -166,6 +167,8 @@
   data-testid="battle-stage"
   data-shake={turn?.shake || undefined}
 >
+  <ForestBackdrop height={look.pad + look.room} />
+
   <!-- the floor: a dark seam under the feet and the ground fading below it -->
   <span
     aria-hidden="true"
