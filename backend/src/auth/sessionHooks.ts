@@ -1,6 +1,7 @@
 import type { Kysely } from 'kysely'
 import type { Database } from '../db/schema.js'
-import { lastLoginHooks } from './lastLogin.js'
+import { errorLog, lastLoginHooks } from './lastLogin.js'
+import { log as appLog } from '../log.js'
 
 type Log = { error(msg: string, err: unknown): void }
 
@@ -9,13 +10,18 @@ type Log = { error(msg: string, err: unknown): void }
  * impersonation session (impersonatedBy set) is not a sign-in of the user it shows: it leaves their
  * last login alone and writes an admin_audit row instead. A failed audit write is logged, never thrown.
  */
-export function sessionHooks(db: Kysely<Database>, log: Log = console) {
+export function sessionHooks(db: Kysely<Database>, log: Log = errorLog) {
   const stampLastLogin = lastLoginHooks(db, log).session.create.after
   return {
     session: {
       create: {
-        after: async (session: { userId: string; impersonatedBy?: string | null }): Promise<void> => {
-          if (typeof session.impersonatedBy !== 'string') return stampLastLogin(session)
+        after: async (session: { userId: string; impersonatedBy?: string | null }, ctx?: { path?: string } | null): Promise<void> => {
+          if (typeof session.impersonatedBy !== 'string') {
+            // The path says how: /sign-in/email, /callback/discord, /passkey/verify-authentication, /sign-up/email, /verify-email
+            appLog.info({ userId: session.userId, via: ctx?.path }, 'signed in')
+            return stampLastLogin(session)
+          }
+          appLog.info({ userId: session.userId, adminId: session.impersonatedBy }, 'impersonation started')
           try {
             await db
               .insertInto('admin_audit')

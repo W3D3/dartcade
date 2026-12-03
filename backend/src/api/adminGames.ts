@@ -107,7 +107,7 @@ export function adminGamesApiPlugin(app: FastifyInstance, opts: Opts, done: (err
       if (result === 'not-finished') throw new ApiError(409, { error: 'Only a finished game can be invalidated' })
       if (result === 'already-invalidated') throw new ApiError(409, { error: 'This game is already invalidated' })
       onPlayersChanged(players)
-      req.log.info({ gameId: req.params.id, moderatorId: req.userId, recalculated: result.recalculated }, 'moderator invalidated game')
+      req.log.info({ sessionId: req.params.id, moderatorId: req.userId, recalculated: result.recalculated }, 'moderator invalidated game')
       return result
     },
   )
@@ -121,7 +121,7 @@ export function adminGamesApiPlugin(app: FastifyInstance, opts: Opts, done: (err
       if (result === 'not-found') throw notFound()
       if (result === 'not-invalidated') throw new ApiError(409, { error: 'This game is not invalidated' })
       onPlayersChanged(players)
-      req.log.info({ gameId: req.params.id, moderatorId: req.userId, recalculated: result.recalculated }, 'moderator restored game')
+      req.log.info({ sessionId: req.params.id, moderatorId: req.userId, recalculated: result.recalculated }, 'moderator restored game')
       return result
     },
   )
@@ -135,7 +135,7 @@ export function adminGamesApiPlugin(app: FastifyInstance, opts: Opts, done: (err
       if (result === 'not-found') throw notFound()
       if (result === 'active') throw new ApiError(409, { error: 'A game in progress cannot be deleted' })
       onPlayersChanged(players)
-      req.log.info({ gameId: req.params.id, adminId: req.userId, recalculated: result.recalculated }, 'admin deleted game')
+      req.log.info({ sessionId: req.params.id, adminId: req.userId, recalculated: result.recalculated }, 'admin deleted game')
       return result
     },
   )

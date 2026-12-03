@@ -15,7 +15,7 @@ describe('createMailer', () => {
     mailer.send(mail('123456789@discord.invalid'))
     mailer.send(mail('someone@EXAMPLE.INVALID'))
     expect(sendMail).not.toHaveBeenCalled()
-    expect(warn).toHaveBeenCalledWith('mail skipped: undeliverable address', expect.objectContaining({ to: '123456789@discord.invalid' }))
+    expect(warn).toHaveBeenCalledWith('mail skipped: undeliverable address', { subject: 'Reset your password' })
   })
 
   it('sends to a real address', () => {

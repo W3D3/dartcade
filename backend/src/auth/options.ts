@@ -14,6 +14,7 @@ import { runAccountCleanup } from './cleanup.js'
 import { passkeyPlugins } from './passkeys.js'
 import type { CountryResolver } from '../geo/country.js'
 import { discordProvider, type DiscordConfig } from './discord.js'
+import { log } from '../log.js'
 
 export type AuthDeps = {
   db: Kysely<Database>
@@ -107,6 +108,13 @@ export function authOptions({
     // closes the player's sockets, lobby and game; the admin plugin's own routes would skip that.
     disabledPaths: ['/admin/ban-user', '/admin/unban-user'],
     trustedOrigins,
+    // better-auth's own messages (an unknown sign-in, a config warning) are lines of the app's log, not coloured console text
+    logger: {
+      log: (level, message, ...args) => {
+        const err: unknown = args.find(a => a instanceof Error)
+        log[level]({ component: 'auth', ...(err ? { err } : {}) }, message)
+      },
+    },
     // No `enabled` override: better-auth's own default (NODE_ENV === 'production' only) is what
     // we want — on for real deployments, off for dev and the e2e stack (NODE_ENV=test), where
     // every test browser shares one IP and the limit below would trip for everyone at once.

@@ -6,6 +6,7 @@ import { NAME_TAKEN, checkName } from '../users/account.js'
 import { NAME_RULE } from '../shared/names.js'
 import { signUpKind } from './termsGate.js'
 import type { CountryResolver } from '../geo/country.js'
+import { log } from '../log.js'
 
 /**
  * better-auth's user hooks. Sign-up follows the name rules, stores the name normalized, and
@@ -35,6 +36,17 @@ export function nameHooks(db: Kysely<Database>, countryOf: CountryResolver = () 
             ? { termsAcceptedAt: new Date(), ...(country && { country }) }
             : {}
           return { data: { ...user, name: check.name, ...stamp } }
+        },
+        // The path says how: /sign-up/email, /callback/discord, /admin/create-user
+        // oxlint-disable-next-line typescript/require-await -- better-auth's hook must return a Promise
+        after: async (user: { id: string }, ctx: GenericEndpointContext | null): Promise<void> => {
+          log.info({ userId: user.id, via: ctx?.path }, 'signed up')
+        },
+      },
+      delete: {
+        // oxlint-disable-next-line typescript/require-await -- better-auth's hook must return a Promise
+        after: async (user: { id: string }): Promise<void> => {
+          log.info({ userId: user.id }, 'account deleted')
         },
       },
       update: {

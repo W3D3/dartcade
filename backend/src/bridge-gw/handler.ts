@@ -245,6 +245,7 @@ export function handleBridgeConnection(
       // for good (the close handler already ran, before the connection had a board)
       if (socket.readyState !== socket.OPEN) return false
       if (!board) {
+        log.warn('bridge refused: unknown board token')
         socket.close(BridgeCloseCode.Unauthorized, 'unauthorized')
         return false
       }
@@ -255,7 +256,8 @@ export function handleBridgeConnection(
       presence(board.id)
       return true
     })
-    .catch(() => {
+    .catch((err: unknown) => {
+      log.error({ err }, 'bridge refused: its board could not be looked up')
       socket.close(BridgeCloseCode.InternalError, 'internal error')
       return false
     })
@@ -293,6 +295,7 @@ export function handleBridgeConnection(
           if (!conn.helloReceived) {
             const first = MessageKindSchema.safeParse(parsed)
             if (!first.success || first.data.kind !== 'bridge.hello') {
+              log.warn({ boardId: boardDbId }, 'bridge refused: its first message was not bridge.hello')
               socket.close(BridgeCloseCode.BadHello, 'expected bridge.hello')
               return
             }
@@ -304,6 +307,10 @@ export function handleBridgeConnection(
             conn.bridgeUpdatable = hello.updatable
             conn.bmUp = hello.bmUp
             bridgeUpdates.hello(boardDbId, hello.bridgeVersion)
+            log.info(
+              { boardId: boardDbId, bridgeVersion: hello.bridgeVersion, bmVersion: hello.bmVersion, bmUp: hello.bmUp, updatable: hello.updatable },
+              'bridge connected',
+            )
             if (ownerUserId) opts.onBoardStatus?.(ownerUserId, boardDbId, true)
             callHook('onBridgeHello', boardDbId, () => opts.onBridgeHello?.(boardDbId))
             return
@@ -430,7 +437,7 @@ export function handleBridgeConnection(
           try {
             await engine.onBridgeEvent(boardDbId, kind, data, id)
           } catch (err: unknown) {
-            log.error({ boardDbId, kind, seq, bridgeEventId: id, err }, 'Bridge event not applied to the game')
+            log.error({ boardId: boardDbId, kind, seq, bridgeEventId: id, err }, 'Bridge event not applied to the game')
             return
           }
           callHook('onBoardEvent', boardDbId, () => opts.onBoardEvent?.(boardDbId, kind, data))
@@ -438,16 +445,20 @@ export function handleBridgeConnection(
       )
       .catch((err: unknown) => {
         failed = true
-        log.error({ boardDbId: conn.boardDbId, err }, 'Bridge event processing error, closing so the bridge replays it')
+        log.error({ boardId: conn.boardDbId, err }, 'Bridge event processing error, closing so the bridge replays it')
         // The bridge reconnects and resends everything unacked
         socket.close(BridgeCloseCode.ServerError, 'internal error')
       })
   })
 
-  onceGone(socket, () => {
+  onceGone(socket, code => {
     const boardDbId = conn.boardDbId
     bridgeConnections.remove(conn)
     if (!boardDbId) return
+    log.info(
+      { boardId: boardDbId, code, connectedMs: Date.now() - conn.connectedAt.getTime(), replaced: bridgeConnections.isOnline(boardDbId) },
+      'bridge disconnected',
+    )
     // Its stills and devices would be old by the time it's back (a replaced connection leaves its successor's)
     if (!bridgeConnections.isOnline(boardDbId)) {
       stills.clear(boardDbId)

@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from 'fs'
 import { join, dirname } from 'path'
 import { fileURLToPath } from 'url'
 import { sql } from 'kysely'
+import { log } from '../log.js'
 import { ulid } from 'ulid'
 import type { Kysely } from 'kysely'
 import type { Database } from './schema.js'
@@ -66,12 +67,14 @@ async function migrate(db: Kysely<Database>, opts: { until?: string; dir?: strin
     // All of a file's statements plus its schema_migrations row commit together, so a
     // failure partway through (e.g. 006's FK rewrite) leaves nothing half-applied to
     // make the next run fail on.
+    const started = Date.now()
     await db.transaction().execute(async trx => {
       for (const stmt of statements) {
         await sql.raw(stmt).execute(trx)
       }
       await sql`INSERT INTO schema_migrations (name) VALUES (${file})`.execute(trx)
     })
+    log.info({ migration: file, ms: Date.now() - started }, 'migration applied')
     if (file === opts.until) break
   }
 }
