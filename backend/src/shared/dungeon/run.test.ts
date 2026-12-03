@@ -117,9 +117,9 @@ describe('setup', () => {
 describe('the map vote', () => {
   it('counts one dart per living hero and moves one lane left or right', () => {
     let s = win(ready({ difficulty: 'easy' }, 2))
-    expect(s.scene).toEqual({ phase: 'map', votes: [null, null] })
+    expect(s.scene).toMatchObject({ phase: 'map', votes: [null, null] })
     s = visit(s, [S(20), S(3), LEFT]) // 20 and 3 vote for neither; 19 is left
-    expect(s.scene).toEqual({ phase: 'map', votes: ['left', null] })
+    expect(s.scene).toMatchObject({ phase: 'map', votes: ['left', null] })
     expect(s.turn).toBe(1)
     s = visit(s, [RIGHT])
     // A tie: drawn from the run's generator
@@ -130,7 +130,7 @@ describe('the map vote', () => {
 
   it('makes the same hero throw again when no dart voted', () => {
     const s = visit(win(ready({ difficulty: 'easy' })), [S(20), MISS])
-    expect(s.scene).toEqual({ phase: 'map', votes: [null] })
+    expect(s.scene).toMatchObject({ phase: 'map', votes: [null] })
   })
 
   it('takes the only way up without a vote (a room on the edge, the boss)', () => {
@@ -138,6 +138,65 @@ describe('the map vote', () => {
     for (let i = 0; i < 50 && s.floor === 2; i++) s = visit(s, KILL)
     expect(s.scene.phase).toBe('battle')
     expect(s).toMatchObject({ floor: 3, room: 2 })
+  })
+})
+
+describe('the turn order after a vote', () => {
+  const at = (hit: Hit, x: number, y: number): Hit => ({ ...hit, at: { x, y } })
+  // A party of `n` at the map, nobody having voted yet
+  const atMap = (n: number) => win(withRoom(ready({ difficulty: 'easy' }, n), 'fight'))
+  const voteAll = (s: RunState, hits: Hit[]) => hits.reduce((run, h) => visit(run, [h]), s)
+
+  it('makes everyone throw: a majority already decided does not end the vote', () => {
+    let s = atMap(3)
+    s = visit(s, [LEFT])
+    s = visit(s, [LEFT])
+    expect(s.scene.phase).toBe('map')
+    expect(s.turn).toBe(2)
+    s = visit(s, [RIGHT])
+    expect(s.scene.phase).toBe('battle')
+  })
+
+  it('acts closest to the bull first, farthest last', () => {
+    const s = voteAll(atMap(3), [at(LEFT, -0.8, 0.1), at(RIGHT, 0.05, 0.02), at(LEFT, -0.3, -0.2)])
+    expect(s.order).toEqual([1, 2, 0])
+    expect(s.turn).toBe(1) // the first of the room is the closest dart
+    expect(s.scene.phase).toBe('battle')
+  })
+
+  it('takes a dart on the axis by the side of the board it landed on, and a bull dart counts with its position', () => {
+    const s = atMap(2)
+    expect(visit(s, [at(S(20), -0.2, 0.5)]).scene).toMatchObject({ votes: ['left', null] })
+    expect(visit(s, [at({ number: 25, ring: 'bullseye', score: 50 }, 0.01, 0)]).scene).toMatchObject({ votes: ['right', null] })
+  })
+
+  it('without positions orders by ring, then keeps the order before for ties', () => {
+    // a double is far, a single nearer, a treble nearer than the double; equal rings tie
+    expect(voteAll(atMap(3), [D(19), { number: 1, ring: 'treble', score: 3 }, RIGHT]).order).toEqual([2, 1, 0])
+    expect(voteAll(atMap(3), [S(19), S(11), S(6)]).order).toEqual([0, 1, 2])
+  })
+
+  it('keeps the order before on ties at the next vote', () => {
+    const first = voteAll(atMap(3), [at(LEFT, -0.9, 0), at(LEFT, -0.1, 0), at(RIGHT, 0.4, 0)])
+    expect(first.order).toEqual([1, 2, 0])
+    const again: RunState = { ...first, scene: { phase: 'map', votes: [null, null, null], darts: [null, null, null] }, turn: 1, visit: [] }
+    expect(voteAll(again, [S(19), S(11), S(6)]).order).toEqual([1, 2, 0])
+  })
+
+  it('skips a dead hero: they neither vote nor act', () => {
+    const s = atMap(3)
+    const down = { ...s, heroes: s.heroes.map(h => (h.seat === 1 ? { ...h, hp: 0 } : h)) }
+    const after = voteAll(down, [at(LEFT, -0.9, 0), at(RIGHT, 0.2, 0)])
+    expect(after.scene.phase).toBe('battle')
+    expect(after.order).toEqual([2, 0, 1])
+    expect(after.turn).toBe(2)
+  })
+
+  it('leaves a solo hero alone and decides a half tie with the same order every replay', () => {
+    expect(voteAll(atMap(1), [LEFT]).order).toEqual([0])
+    const run = () => voteAll(atMap(2), [at(LEFT, -0.6, 0), at(RIGHT, 0.2, 0)])
+    expect(run().order).toEqual([1, 0])
+    expect(run()).toEqual(run())
   })
 })
 

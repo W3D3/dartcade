@@ -27163,6 +27163,8 @@
                         "cleared",
                         "map",
                         "votes",
+                        "voteDarts",
+                        "order",
                         "currentPlayer",
                         "nextPlayer",
                         "winner",
@@ -27296,6 +27298,46 @@
                             ]
                           },
                           "description": "The map vote, per seat."
+                        },
+                        "voteDarts": {
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "required": [
+                                  "x",
+                                  "y",
+                                  "dist"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                  "x": {
+                                    "type": "number"
+                                  },
+                                  "y": {
+                                    "type": "number"
+                                  },
+                                  "dist": {
+                                    "type": "number",
+                                    "minimum": 0
+                                  }
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "description": "Where each seat's vote dart landed on the board (r = 1 at the outer double wire, y up) and its distance to the bull's centre; null until it threw. Map scene only."
+                        },
+                        "order": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "description": "The seats in the order the party acts: the seat order until a map vote sets it by the darts' distance to the bull, closest first."
                         },
                         "currentPlayer": {
                           "type": "integer",
@@ -32908,6 +32950,8 @@
             "cleared",
             "map",
             "votes",
+            "voteDarts",
+            "order",
             "currentPlayer",
             "nextPlayer",
             "winner",
@@ -33041,6 +33085,46 @@
                 ]
               },
               "description": "The map vote, per seat."
+            },
+            "voteDarts": {
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "x",
+                      "y",
+                      "dist"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "x": {
+                        "type": "number"
+                      },
+                      "y": {
+                        "type": "number"
+                      },
+                      "dist": {
+                        "type": "number",
+                        "minimum": 0
+                      }
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "description": "Where each seat's vote dart landed on the board (r = 1 at the outer double wire, y up) and its distance to the bull's centre; null until it threw. Map scene only."
+            },
+            "order": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "description": "The seats in the order the party acts: the seat order until a map vote sets it by the darts' distance to the bull, closest first."
             },
             "currentPlayer": {
               "type": "integer",
@@ -35005,6 +35089,8 @@
                     "cleared",
                     "map",
                     "votes",
+                    "voteDarts",
+                    "order",
                     "currentPlayer",
                     "nextPlayer",
                     "winner",
@@ -35138,6 +35224,46 @@
                         ]
                       },
                       "description": "The map vote, per seat."
+                    },
+                    "voteDarts": {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "x",
+                              "y",
+                              "dist"
+                            ],
+                            "additionalProperties": false,
+                            "properties": {
+                              "x": {
+                                "type": "number"
+                              },
+                              "y": {
+                                "type": "number"
+                              },
+                              "dist": {
+                                "type": "number",
+                                "minimum": 0
+                              }
+                            }
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "description": "Where each seat's vote dart landed on the board (r = 1 at the outer double wire, y up) and its distance to the bull's centre; null until it threw. Map scene only."
+                    },
+                    "order": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "description": "The seats in the order the party acts: the seat order until a map vote sets it by the darts' distance to the bull, closest first."
                     },
                     "currentPlayer": {
                       "type": "integer",

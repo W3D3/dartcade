@@ -95,7 +95,7 @@ export const dungeonModule: GameModule<RunState, DungeonConfig, DungeonView, 'du
       case 'visit.opened':
         return { state: openVisit(s) }
       case 'dart.detected':
-        return { state: throwDart(s, hitOf(e.data.dart.segment)) }
+        return { state: throwDart(s, hitOf(e.data.dart.segment, e.data.dart.coords)) }
       // A Reset ends the visit like a takeout
       case 'takeout.finished':
       case 'visit.cleared':
@@ -137,6 +137,8 @@ export const dungeonModule: GameModule<RunState, DungeonConfig, DungeonView, 'du
       map: s.map,
       path: s.path,
       votes: scene.phase === 'map' ? scene.votes : s.heroes.map(() => null),
+      voteDarts: (scene.phase === 'map' ? scene.darts : s.heroes.map(() => null)).map(at => at && { ...at, dist: Math.hypot(at.x, at.y) }),
+      order: s.order,
       currentPlayer: s.turn,
       nextPlayer: over(next) ? null : next.turn,
       winner: over(s) ? 0 : null,
