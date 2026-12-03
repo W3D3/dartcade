@@ -3,12 +3,18 @@
   // pops in above it and drops in, changing the number (gold once changed), an effect that leaves the
   // number alone floats away, and the number drops into the enemy. Nothing stays once it landed. Hidden
   // with reduced motion: This visit shows the result. `now` is lib/dungeon/pop.ts's.
+  import type { ItemNames } from '$lib/dungeon/battle'
   import type { PopNow } from '$lib/dungeon/pop'
   import { stacks } from '$lib/dungeon/pop'
   import type { Ring } from '$shared/dungeon/hit'
   import PopChip from './PopChip.svelte'
 
-  let { now, dart, compact = false }: { now: PopNow | null; dart: { number: number; ring: Ring } | null; compact?: boolean } = $props()
+  let {
+    now,
+    dart,
+    compact = false,
+    items = {},
+  }: { now: PopNow | null; dart: { number: number; ring: Ring } | null; compact?: boolean; items?: ItemNames } = $props()
 </script>
 
 <span
@@ -23,7 +29,7 @@
     {#key now.id}
       {#if now.chip && !now.landing}
         <span class="absolute inset-x-0 top-0 flex justify-center {stacks(now.chip) ? 'chip-drop' : 'chip-float'}">
-          <PopChip step={now.chip} {dart} size={compact ? 'small' : 'pop'} />
+          <PopChip step={now.chip} {dart} {items} size={compact ? 'small' : 'pop'} />
         </span>
       {/if}
       <span

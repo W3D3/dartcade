@@ -3528,6 +3528,7 @@
             "gold",
             "heroes",
             "items",
+            "itemNames",
             "battle",
             "trace",
             "offers",
@@ -3695,7 +3696,8 @@
                   "number": {
                     "type": "integer",
                     "minimum": 1,
-                    "maximum": 20
+                    "maximum": 25,
+                    "description": "1 to 20, or 25 for the bull"
                   },
                   "item": {
                     "type": "string"
@@ -3703,6 +3705,11 @@
                 }
               },
               "description": "Segment items on the board."
+            },
+            "itemNames": {
+              "type": "object",
+              "additionalProperties": { "type": "string" },
+              "description": "The name of each segment item the run knows, by id: the content it started with may rename or add items (shared/dungeon/content/overrides.ts)."
             },
             "battle": {
               "anyOf": [

@@ -42,7 +42,7 @@
   // The trace is the open visit's from its first dart on; until then it is the visit before
   const open = $derived(darts.length > 0 && game.trace?.seat === game.currentPlayer ? game.trace : null)
   const lit = $derived(darts.map(d => hitOf(d.segment)).flatMap(h => litPath(h.number, h.ring) ?? []))
-  const log = $derived(game.trace ? traceLines(game.trace, names[game.trace.seat] ?? '', battle.enemies) : [])
+  const log = $derived(game.trace ? traceLines(game.trace, names[game.trace.seat] ?? '', battle.enemies, game.itemNames) : [])
   const enemyLog = $derived(battle.lastEnemyTurn ? enemyTurnLines(battle.lastEnemyTurn, names, battle.enemies) : [])
   // The next dart hits the engine's front enemy, with the defences it has after the darts already thrown
   const aim = $derived(battle.enemies.find(e => e.uid === battle.target) ?? null)
@@ -90,7 +90,7 @@
     {@const at = itemSpot(item.number, k)}
     {#if at}
       <circle cx={at.x} cy={at.y} r="0.045" fill="var(--color-ice)" stroke="var(--color-dg-bg)" stroke-width="0.01">
-        <title>{contentName(item.item)} on {item.number}</title>
+        <title>{contentName(item.item, game.itemNames)} on {item.number}</title>
       </circle>
     {/if}
   {/each}
@@ -127,12 +127,12 @@
 
         <BattleStage {game} {battle} {names} hp={pop?.hp ?? null} front={front?.uid ?? null} {cues} turn={turn.view} {compact}>
           {#if open && running}
-            <DartPop now={pop?.now ?? null} dart={playing !== null ? open.darts[playing] : null} {compact} />
+            <DartPop now={pop?.now ?? null} dart={playing !== null ? open.darts[playing] : null} {compact} items={game.itemNames} />
           {/if}
         </BattleStage>
 
         {#if pop && open}
-          <VisitRows {pop} trace={open} {thrower} over={game.visitLocked} {compact} />
+          <VisitRows {pop} trace={open} {thrower} over={game.visitLocked} {compact} items={game.itemNames} />
           <details class="rounded-xl border border-dg-line bg-[#0e0a14] px-4 py-2 text-dg-text max-lg:order-last">
             <summary class="cursor-pointer text-sm text-dg-muted">Details</summary>
             <ol class="mt-1 flex flex-col gap-1 p-0" data-testid="trace">
@@ -160,7 +160,7 @@
             {#if event}
               <h3 class="sr-only">Event</h3>
               <ol class="flex flex-col gap-1 p-0 text-dg-muted" data-testid="event-outcome">
-                {#each eventOutcomeLines(event, names) as line, i (i)}<li>&gt; {line}</li>{/each}
+                {#each eventOutcomeLines(event, names, game.itemNames) as line, i (i)}<li>&gt; {line}</li>{/each}
               </ol>
             {/if}
             <p class="text-dg-muted">&gt; Darts always hit the front enemy. When it dies, the next one steps up.</p>

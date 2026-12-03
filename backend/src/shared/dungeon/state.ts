@@ -3,7 +3,6 @@ import type { ArtifactId } from './content/artifacts.js'
 import type { ClassId } from './content/classes.js'
 import type { EnemyId } from './content/enemies.js'
 import type { Intent } from './content/types.js'
-import type { SegmentItemId } from './content/segmentItems.js'
 
 export type Hero = {
   seat: number
@@ -34,6 +33,7 @@ export type Enemy = {
   intent: Intent
 }
 
-export type PlacedItem = { number: number; item: SegmentItemId }
+/** `item`: an id of the run's content (`DungeonContent.items`). */
+export type PlacedItem = { number: number; item: string }
 
 export const alive = (x: { hp: number }): boolean => x.hp > 0

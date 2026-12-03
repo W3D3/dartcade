@@ -4,12 +4,12 @@ import { CLASSES } from './content/classes.js'
 import { ENEMIES, intentsOf, isEnemyId, isRhythm } from './content/enemies.js'
 import { EVENTS } from './content/events.js'
 import { ENCOUNTERS } from './content/rooms.js'
-import { SEGMENT_ITEMS } from './content/segmentItems.js'
+import { SEGMENT_ITEMS, itemEntry } from './content/segmentItems.js'
 import type { ContentEntry } from './content/types.js'
 
 const entries: [string, Record<string, ContentEntry>][] = [
   ['artifacts', ARTIFACTS],
-  ['segment items', SEGMENT_ITEMS],
+  ['segment items', Object.fromEntries(Object.entries(SEGMENT_ITEMS).map(([id, d]) => [id, itemEntry(d)]))],
   ['classes', CLASSES],
 ]
 

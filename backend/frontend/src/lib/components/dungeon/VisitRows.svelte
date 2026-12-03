@@ -5,6 +5,7 @@
   // Then the visit bonus (the after-visit steps) and the visit total stacking up. Every modifier lands
   // here, so it is also what reduced motion shows: the numbers fade in, nothing moves. `compact` is the
   // phone's: the chips go on a second line.
+  import type { ItemNames } from '$lib/dungeon/battle'
   import type { DungeonTrace } from '$lib/api/game-ws'
   import type { Pop } from '$lib/dungeon/pop'
   import { DUNGEON_RULES } from '$shared/dungeon/rules'
@@ -16,12 +17,15 @@
     thrower,
     over,
     compact = false,
+    items = {},
   }: {
     pop: Pop
     trace: DungeonTrace
     thrower: string
     /** No more darts count (it may end early). */ over: boolean
     compact?: boolean
+    /** The run's item names (the view's `itemNames`). */
+    items?: ItemNames
   } = $props()
   const toCome = $derived(over ? 0 : Math.max(0, DUNGEON_RULES.dartsPerVisit - pop.rows.length))
   const size = $derived(compact ? 'small' : 'row')
@@ -76,14 +80,14 @@
           </span>
           {#if !compact}
             <span class="flex min-w-0 flex-wrap gap-1.5">
-              {#each row.chips as step, k (k)}<span class="settle"><PopChip {step} dart={d} size="row" /></span>{/each}
+              {#each row.chips as step, k (k)}<span class="settle"><PopChip {step} dart={d} {items} size="row" /></span>{/each}
             </span>
           {/if}
           {@render equals(row.damage, row.damage !== row.base, 'row-damage')}
         </div>
         {#if compact && row.chips.length}
           <div class="mt-1.5 flex flex-wrap gap-1.5 pl-[52px]">
-            {#each row.chips as step, k (k)}<span class="settle"><PopChip {step} dart={d} {size} /></span>{/each}
+            {#each row.chips as step, k (k)}<span class="settle"><PopChip {step} dart={d} {items} {size} /></span>{/each}
           </div>
         {/if}
       </li>
@@ -110,7 +114,7 @@
         <div class="flex min-w-0 flex-wrap items-center {compact ? 'gap-2' : 'gap-3'}">
           <span class="font-display font-bold tracking-wide text-dg-gold uppercase {compact ? 'text-base' : 'text-xl'}">Visit bonus</span>
           <span class="flex min-w-0 flex-wrap gap-1.5">
-            {#each pop.bonus as step, k (k)}<span class="settle"><PopChip {step} {size} /></span>{/each}
+            {#each pop.bonus as step, k (k)}<span class="settle"><PopChip {step} {items} {size} /></span>{/each}
           </span>
           {#if extra}{@render equals(extra, true, 'bonus-damage')}{/if}
         </div>

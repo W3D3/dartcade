@@ -6,6 +6,7 @@ import { CLASSES, type ClassId } from '$shared/dungeon/content/classes'
 import { intentView, planIntents } from '$shared/dungeon/enemyTurn'
 import { DUNGEON_RULES } from '$shared/dungeon/rules'
 import { seededRng } from '$shared/rng'
+import { DEFAULT_CONTENT } from '$shared/dungeon/content/overrides.js'
 import { resolveVisit } from '$shared/dungeon/resolve'
 import type { Enemy, Hero } from '$shared/dungeon/state'
 import { onNumber } from '../playground/script'
@@ -88,6 +89,7 @@ export function sampleGame(cast: Cast, over: Partial<DungeonGame> = {}): Dungeon
     gold: 12,
     heroes,
     items: [],
+    itemNames: {},
     battle: null,
     trace: null,
     offers: null,
@@ -107,5 +109,5 @@ export function sampleGame(cast: Cast, over: Partial<DungeonGame> = {}): Dungeon
 export function sampleTrace(cast: Cast, darts: readonly (readonly [number, 0 | 1 | 2 | 3])[], hp?: number): DungeonTrace {
   const enemies = enemiesOf(cast).map(e => (hp ? { ...e, hp, maxHp: hp } : e))
   const visit = darts.map(([n, m]) => (m === 0 ? { number: 0, ring: 'miss' as const, score: 0 } : onNumber(n, m)))
-  return resolveVisit({ seat: 0, visit, heroes: heroesOf(cast), enemies, items: [], gold: 0 }).trace
+  return resolveVisit({ seat: 0, visit, heroes: heroesOf(cast), enemies, items: [], gold: 0, content: DEFAULT_CONTENT }).trace
 }

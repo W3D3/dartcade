@@ -4,6 +4,7 @@
 import { drawFrom, pick } from '$shared/rng.js'
 import type { Hit } from '$shared/dungeon/hit.js'
 import { enemyTurn, type EnemyTurnLog } from '$shared/dungeon/enemyTurn.js'
+import { DEFAULT_CONTENT } from '$shared/dungeon/content/overrides.js'
 import { resolveVisit, type Trace } from '$shared/dungeon/resolve.js'
 import { DUNGEON_RULES, rulesOf } from '$shared/dungeon/rules.js'
 import { alive, type Enemy, type Hero, type PlacedItem } from '$shared/dungeon/state.js'
@@ -99,7 +100,15 @@ export function step(setup: Setup, s: PState, a: Action): PState {
     case 'end': {
       if (!s.visit.length || !s.heroes[s.seat]) return s
       const before = snap(s)
-      const r = resolveVisit({ seat: s.seat, visit: s.visit, heroes: s.heroes, enemies: s.enemies, items: s.items, gold: s.gold })
+      const r = resolveVisit({
+        seat: s.seat,
+        visit: s.visit,
+        heroes: s.heroes,
+        enemies: s.enemies,
+        items: s.items,
+        gold: s.gold,
+        content: DEFAULT_CONTENT,
+      })
       return {
         ...s,
         heroes: r.heroes,

@@ -1700,6 +1700,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/dungeon/content/{part}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The admin page's part of the content */
+                part: components["parameters"]["DungeonContentPart"];
+            };
+            cookie?: never;
+        };
+        /** A part of the Dungeon content as saved, what differs from the code (admin) */
+        get: operations["getDungeonContent"];
+        /**
+         * Save a part of the Dungeon content; runs started from now on play it, replays too (admin, audited)
+         * @description A prototyping tool. Nothing keeps a game's content with it, so a stored run replays with what is saved now; the code stays the source of truth for final balance.
+         */
+        put: operations["saveDungeonContent"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/dungeon/simulate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bot-played runs on unsaved content, nothing saved (admin)
+         * @description The documents given replace their parts; every other part is the saved one.
+         */
+        post: operations["simulateDungeon"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/dungeon/play": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start a Dungeon run with the saved content on the admin's own board (admin) */
+        post: operations["playDungeon"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ofrep/v1/evaluate/flags": {
         parameters: {
             query?: never;
@@ -6222,6 +6283,83 @@ export interface components {
                 updatedAt: string;
             }[];
         };
+        /** @description One change an item makes (shared/dungeon/content/types.ts); bounds per effect in shared/dungeon/content/overrides.ts */
+        DungeonEffect: {
+            /** @enum {string} */
+            effect: "base_add" | "mult_add" | "mult_mul" | "block" | "heal" | "burn" | "chill" | "gold" | "damage";
+            value: number;
+            /** @enum {boolean} */
+            party?: true;
+            /** @enum {boolean} */
+            second?: true;
+        };
+        DungeonSegmentItem: {
+            name: string;
+            /** @enum {string} */
+            rarity: "common" | "uncommon" | "rare" | "epic" | "legendary";
+            /** @description Empty: any ring */
+            rings: ("single" | "double" | "treble" | "bull" | "bullseye")[];
+            effects: components["schemas"]["DungeonEffect"][];
+        };
+        /** @description What the segments differ from the code in (SegmentsDocSchema in shared/dungeon/content/overrides.ts is the authority) */
+        DungeonSegmentsDoc: {
+            /** @description By id: a built-in id overrides it, a new one adds an item */
+            items: {
+                [key: string]: components["schemas"]["DungeonSegmentItem"];
+            };
+            /** @description Items on the board when a run starts */
+            board: {
+                number: number;
+                item: string;
+            }[];
+        };
+        DungeonContentState: {
+            /** @enum {string} */
+            part: "segments";
+            /** @description Null: the code content */
+            saved: components["schemas"]["DungeonSegmentsDoc"] | (null);
+            /** @description Why the stored document no longer passes the schema (then runs play the code content) */
+            problems: string[];
+            /** @description Who saved it last (name) */
+            savedBy: string | null;
+            /** Format: date-time */
+            savedAt: string | null;
+        };
+        /** @description Unsaved documents to try; a part left out is the saved one */
+        DungeonDrafts: {
+            segments?: components["schemas"]["DungeonSegmentsDoc"];
+        };
+        DungeonSimulateRequest: {
+            drafts: components["schemas"]["DungeonDrafts"];
+            runs: number;
+            party: number;
+            /** @enum {string} */
+            difficulty: "easy" | "medium" | "hard" | "expert";
+            /** @enum {integer} */
+            floors: 5 | 7 | 9;
+            /** @description The bots' 3-dart average */
+            average: number;
+        };
+        DungeonSimulation: {
+            runs: number;
+            victories: number;
+            /** @description Rooms cleared, the mean over the runs */
+            cleared: number;
+            fights: number;
+            roundsPerFight: number;
+            /** @description Across the party, the mean over the runs */
+            damageTaken: number;
+            /** @description Across the party at the end, the mean over the runs */
+            hpLeft: number;
+            /** @description The first run, visit by visit */
+            log: string[];
+        };
+        DungeonPlayRequest: {
+            /** @enum {string} */
+            difficulty: "easy" | "medium" | "hard" | "expert";
+            /** @enum {integer} */
+            floors: 5 | 7 | 9;
+        };
         /** @description A mode (on/off flags) or a number (number flags) */
         SetFlagOverrideRequest: {
             /** @enum {string} */
@@ -8070,6 +8208,8 @@ export interface components {
         };
     };
     parameters: {
+        /** @description The admin page's part of the content */
+        DungeonContentPart: "segments";
         /** @description Account ids (comma separated); keeps games any of them played */
         ActivityGamesUsersIn: string;
         /** @description Account ids (comma separated); drops games any of them played */
@@ -10883,6 +11023,125 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getDungeonContent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The admin page's part of the content */
+                part: components["parameters"]["DungeonContentPart"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The part */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DungeonContentState"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    saveDungeonContent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The admin page's part of the content */
+                part: components["parameters"]["DungeonContentPart"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DungeonSegmentsDoc"];
+            };
+        };
+        responses: {
+            /** @description The part */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DungeonContentState"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    simulateDungeon: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DungeonSimulateRequest"];
+            };
+        };
+        responses: {
+            /** @description What the runs came to */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DungeonSimulation"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    playDungeon: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DungeonPlayRequest"];
+            };
+        };
+        responses: {
+            /** @description The game */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        sessionId: string;
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             429: components["responses"]["TooManyRequests"];
         };
     };

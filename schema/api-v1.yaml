@@ -2177,6 +2177,95 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
+  /api/admin/dungeon/content/{part}:
+    parameters:
+      - $ref: '#/components/parameters/DungeonContentPart'
+    get:
+      operationId: getDungeonContent
+      summary: A part of the Dungeon content as saved, what differs from the code (admin)
+      tags: [admin]
+      responses:
+        '200':
+          description: The part
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DungeonContentState' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      operationId: saveDungeonContent
+      summary: Save a part of the Dungeon content; runs started from now on play it, replays too (admin, audited)
+      description: A prototyping tool. Nothing keeps a game's content with it, so a stored run replays with what is saved now; the code stays the source of truth for final balance.
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DungeonSegmentsDoc' }
+      responses:
+        '200':
+          description: The part
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DungeonContentState' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/admin/dungeon/simulate:
+    post:
+      operationId: simulateDungeon
+      summary: Bot-played runs on unsaved content, nothing saved (admin)
+      description: The documents given replace their parts; every other part is the saved one.
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DungeonSimulateRequest' }
+      responses:
+        '200':
+          description: What the runs came to
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DungeonSimulation' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/admin/dungeon/play:
+    post:
+      operationId: playDungeon
+      summary: Start a Dungeon run with the saved content on the admin's own board (admin)
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DungeonPlayRequest' }
+      responses:
+        '201':
+          description: The game
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sessionId]
+                additionalProperties: false
+                properties:
+                  sessionId: { type: string }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
   /ofrep/v1/evaluate/flags:
     post:
       operationId: ofrepEvaluateFlags
@@ -4831,6 +4920,14 @@ components:
       description: better-auth session cookie, set by signing in via /api/auth
 
   parameters:
+    DungeonContentPart:
+      {
+        name: part,
+        in: path,
+        required: true,
+        schema: { type: string, enum: [segments] },
+        description: The admin page's part of the content,
+      }
     ActivityGamesUsersIn:
       {
         name: usersIn,
@@ -8057,6 +8154,111 @@ components:
             properties:
               key: { type: string }
               updatedAt: { type: string, format: date-time }
+    DungeonEffect:
+      type: object
+      description: One change an item makes (shared/dungeon/content/types.ts); bounds per effect in shared/dungeon/content/overrides.ts
+      required: [effect, value]
+      additionalProperties: false
+      properties:
+        effect: { type: string, enum: [base_add, mult_add, mult_mul, block, heal, burn, chill, gold, damage] }
+        value: { type: number }
+        party: { type: boolean, enum: [true] }
+        second: { type: boolean, enum: [true] }
+    DungeonSegmentItem:
+      type: object
+      required: [name, rarity, rings, effects]
+      additionalProperties: false
+      properties:
+        name: { type: string, maxLength: 40 }
+        rarity: { type: string, enum: [common, uncommon, rare, epic, legendary] }
+        rings:
+          {
+            type: array,
+            maxItems: 5,
+            items: { type: string, enum: [single, double, treble, bull, bullseye] },
+            description: 'Empty: any ring',
+          }
+        effects: { type: array, maxItems: 6, items: { $ref: '#/components/schemas/DungeonEffect' } }
+    DungeonSegmentsDoc:
+      type: object
+      description: What the segments differ from the code in (SegmentsDocSchema in shared/dungeon/content/overrides.ts is the authority)
+      required: [items, board]
+      additionalProperties: false
+      properties:
+        items:
+          {
+            type: object,
+            maxProperties: 40,
+            additionalProperties: { $ref: '#/components/schemas/DungeonSegmentItem' },
+            description: 'By id: a built-in id overrides it, a new one adds an item',
+          }
+        board:
+          type: array
+          maxItems: 21
+          description: Items on the board when a run starts
+          items:
+            type: object
+            required: [number, item]
+            additionalProperties: false
+            properties:
+              number: { type: integer }
+              item: { type: string, maxLength: 32 }
+    DungeonContentState:
+      type: object
+      required: [part, saved, problems, savedBy, savedAt]
+      additionalProperties: false
+      properties:
+        part: { type: string, enum: [segments] }
+        saved:
+          {
+            anyOf: [{ $ref: '#/components/schemas/DungeonSegmentsDoc' }, { type: string, nullable: true, enum: [null] }],
+            description: 'Null: the code content',
+          }
+        problems:
+          {
+            type: array,
+            items: { type: string },
+            description: 'Why the stored document no longer passes the schema (then runs play the code content)',
+          }
+        savedBy: { type: string, nullable: true, description: Who saved it last (name) }
+        savedAt: { type: string, nullable: true, format: date-time }
+    DungeonDrafts:
+      type: object
+      description: Unsaved documents to try; a part left out is the saved one
+      additionalProperties: false
+      properties:
+        segments: { $ref: '#/components/schemas/DungeonSegmentsDoc' }
+    DungeonSimulateRequest:
+      type: object
+      required: [drafts, runs, party, difficulty, floors, average]
+      additionalProperties: false
+      properties:
+        drafts: { $ref: '#/components/schemas/DungeonDrafts' }
+        runs: { type: integer, minimum: 1, maximum: 200 }
+        party: { type: integer, minimum: 1, maximum: 4 }
+        difficulty: { type: string, enum: [easy, medium, hard, expert] }
+        floors: { type: integer, enum: [5, 7, 9] }
+        average: { type: number, minimum: 15, maximum: 120, description: The bots' 3-dart average }
+    DungeonSimulation:
+      type: object
+      required: [runs, victories, cleared, fights, roundsPerFight, damageTaken, hpLeft, log]
+      additionalProperties: false
+      properties:
+        runs: { type: integer }
+        victories: { type: integer }
+        cleared: { type: number, description: 'Rooms cleared, the mean over the runs' }
+        fights: { type: number }
+        roundsPerFight: { type: number }
+        damageTaken: { type: number, description: 'Across the party, the mean over the runs' }
+        hpLeft: { type: number, description: 'Across the party at the end, the mean over the runs' }
+        log: { type: array, items: { type: string }, description: 'The first run, visit by visit' }
+    DungeonPlayRequest:
+      type: object
+      required: [difficulty, floors]
+      additionalProperties: false
+      properties:
+        difficulty: { type: string, enum: [easy, medium, hard, expert] }
+        floors: { type: integer, enum: [5, 7, 9] }
     SetFlagOverrideRequest:
       type: object
       description: A mode (on/off flags) or a number (number flags)

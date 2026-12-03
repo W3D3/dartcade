@@ -5,12 +5,10 @@
 // recomputed here.
 import type { DungeonTrace, DungeonTraceStep } from '$lib/api/game-ws'
 import { ARTIFACTS, isArtifactId } from '$shared/dungeon/content/artifacts'
-import { CLASSES, isClassId } from '$shared/dungeon/content/classes'
 import { ENEMIES, isEnemyId } from '$shared/dungeon/content/enemies'
 import type { EnemyEntry } from '$shared/dungeon/content/types'
-import { SEGMENT_ITEMS, isSegmentItemId } from '$shared/dungeon/content/segmentItems'
 import { onSpot, type Hit, type Spot } from '$shared/dungeon/hit'
-import { dartName } from './battle'
+import { contentName, dartName, type ItemNames } from './battle'
 import type { FxCue } from './fx/effects'
 
 type Dart = DungeonTrace['darts'][number]
@@ -170,21 +168,13 @@ function spotWord(kind: string, hit: Hit, pick: 'weak' | 'resist' | 'immune'): s
 
 const DEFENCE = { weakness: ['Weak to', 'weak'], resist: ['Resists', 'resist'], immune: ['Immune to', 'immune'] } as const
 
-/** A step as its chip shows it: the change and who made it. `dart` names a defence's spot ("Weak to doubles"). */
-export function chipOf(step: DungeonTraceStep, dart: Pick<Dart, 'number' | 'ring'> | null): Chip {
+/** A step as its chip shows it: the change and who made it. `dart` names a defence's spot ("Weak to doubles"); `items` the run's item names. */
+export function chipOf(step: DungeonTraceStep, dart: Pick<Dart, 'number' | 'ring'> | null, items: ItemNames = {}): Chip {
   const id = step.id
   const artifact = id !== null && isArtifactId(id) ? id : null
   const defence = step.source === 'weakness' || step.source === 'resist' || step.source === 'immune' ? DEFENCE[step.source] : null
   const hit: Hit | null = dart && { number: dart.number, ring: dart.ring, score: 0 }
-  const name = defence
-    ? `${defence[0]} ${hit ? spotWord(id ?? '', hit, defence[1]) : ''}`.trim()
-    : artifact
-      ? ARTIFACTS[artifact].name
-      : id !== null && isSegmentItemId(id)
-        ? SEGMENT_ITEMS[id].name
-        : id !== null && isClassId(id)
-          ? CLASSES[id].name
-          : (id ?? '')
+  const name = defence ? `${defence[0]} ${hit ? spotWord(id ?? '', hit, defence[1]) : ''}`.trim() : contentName(id, items)
   const change = {
     base_add: `+${num(step.value)}`,
     mult_add: `+${num(step.value)}×`,

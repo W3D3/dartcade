@@ -2,6 +2,7 @@
   // A modifier or effect as a pill (Dungeon-Pixel-Pop): the change in its colour, then what made it.
   // `size`: `pop` over the enemy, `row` in This visit, `small` on phones.
   import type { DungeonTraceStep } from '$lib/api/game-ws'
+  import type { ItemNames } from '$lib/dungeon/battle'
   import { chipOf } from '$lib/dungeon/pop'
   import type { Ring } from '$shared/dungeon/hit'
 
@@ -9,8 +10,15 @@
     step,
     dart = null,
     size = 'row',
-  }: { step: DungeonTraceStep; dart?: { number: number; ring: Ring } | null; size?: 'pop' | 'row' | 'small' } = $props()
-  const c = $derived(chipOf(step, dart))
+    items = {},
+  }: {
+    step: DungeonTraceStep
+    dart?: { number: number; ring: Ring } | null
+    size?: 'pop' | 'row' | 'small'
+    /** The run's item names (the view's `itemNames`). */
+    items?: ItemNames
+  } = $props()
+  const c = $derived(chipOf(step, dart, items))
   const SIZE = {
     pop: { box: 'h-9 gap-2 px-3', change: 'text-2xl', name: 'text-base' },
     row: { box: 'h-8 gap-2 px-3', change: 'text-2xl', name: 'text-xs' },

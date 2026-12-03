@@ -327,6 +327,14 @@ export interface OnlineSamplesTable {
   in_game: number
 }
 
+/** Dungeon content an admin edits: a part's saved document (migration 080). */
+export interface DungeonContentTable {
+  part: string
+  doc: ColumnType<unknown, string, string>
+  updated_by: string | null
+  updated_at: ColumnType<Date, Date | undefined, Date>
+}
+
 /** Raw samples older than the retention, rolled into one row per hour (migration 079). */
 export interface OnlineHourlyTable {
   hour: Date
@@ -859,6 +867,7 @@ export interface Database {
   friendships: FriendshipsTable
   friend_activity: FriendActivityTable
   online_samples: OnlineSamplesTable
+  dungeon_content: DungeonContentTable
   online_hourly: OnlineHourlyTable
   ranked_ratings: RankedRatingsTable
   ranked_results: RankedResultsTable

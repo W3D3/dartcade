@@ -766,9 +766,18 @@ export type DungeonGame = EngineGameFields & {
    * Segment items on the board.
    */
   items: {
+    /**
+     * 1 to 20, or 25 for the bull
+     */
     number: number
     item: string
   }[]
+  /**
+   * The name of each segment item the run knows, by id: the content it started with may rename or add items (shared/dungeon/content/overrides.ts).
+   */
+  itemNames: {
+    [k: string]: string
+  }
   battle: {
     room: 'fight' | 'elite' | 'boss'
     round: number

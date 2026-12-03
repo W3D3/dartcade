@@ -26,7 +26,7 @@
   }: Pick<MatchControls, 'canUndo' | 'next' | 'onUndo' | 'onNext' | 'viewOnly'> & { game: DungeonGame; names: string[] } = $props()
   const won = $derived(game.outcome === 'victory')
   const boss = ENEMIES.dungeonWarden.name
-  const log = $derived(won && game.trace ? traceLines(game.trace, names[game.trace.seat] ?? '', []) : [])
+  const log = $derived(won && game.trace ? traceLines(game.trace, names[game.trace.seat] ?? '', [], game.itemNames) : [])
   const xp = $derived(game.summary?.xp ?? 0)
   const bossHp = $derived(game.battle?.room === 'boss' ? game.battle.enemies.reduce((n, e) => n + e.hp, 0) : 0)
   const heroes = $derived(game.heroes.map(h => ({ ...h, classId: classOf(h) })))

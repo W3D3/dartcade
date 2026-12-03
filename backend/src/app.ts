@@ -48,6 +48,7 @@ import { adminGamesApiPlugin } from './api/adminGames.js'
 import { recordWatch } from './db/adminGames.js'
 import { adminRankedApiPlugin } from './api/adminRanked.js'
 import { adminFlagsApiPlugin } from './api/adminFlags.js'
+import { adminDungeonApiPlugin } from './api/adminDungeon.js'
 import { systemApiPlugin } from './api/system.js'
 import { adminActivityApiPlugin } from './api/adminActivity.js'
 import { adminDartSamplesApiPlugin } from './api/adminDartSamples.js'
@@ -393,6 +394,7 @@ export async function buildApp({
       }
     : undefined
   await app.register(adminFlagsApiPlugin, { db, onFlagChanged })
+  await app.register(adminDungeonApiPlugin, { db, engine })
   await app.register(adminDartSamplesApiPlugin, { db, maxBytes: samples ? maxSampleBytes() : 0 })
   await app.register(systemApiPlugin, {
     db,

@@ -3,7 +3,7 @@
 import { ARTIFACTS } from '$shared/dungeon/content/artifacts.js'
 import { CLASSES } from '$shared/dungeon/content/classes.js'
 import { ENEMIES } from '$shared/dungeon/content/enemies.js'
-import { SEGMENT_ITEMS } from '$shared/dungeon/content/segmentItems.js'
+import { SEGMENT_ITEMS, itemEntry } from '$shared/dungeon/content/segmentItems.js'
 import type { ContentEntry, EnemyEntry, Rarity } from '$shared/dungeon/content/types.js'
 
 /** A registry looked up by an id from outside (a file, a select): a miss is undefined, not a crash. */
@@ -17,7 +17,12 @@ export type Catalogue = {
 }
 
 /** The registries as they are now (a getter, not a snapshot, so a registered entry is seen at once). */
-export const liveCatalogue = (): Catalogue => ({ artifacts: ARTIFACTS, items: SEGMENT_ITEMS, classes: CLASSES, enemies: ENEMIES })
+export const liveCatalogue = (): Catalogue => ({
+  artifacts: ARTIFACTS,
+  items: Object.fromEntries(Object.entries(SEGMENT_ITEMS).map(([id, d]) => [id, itemEntry(d)])),
+  classes: CLASSES,
+  enemies: ENEMIES,
+})
 
 const RARITY_ORDER: Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary']
 

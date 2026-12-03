@@ -89,7 +89,7 @@
     {#if reward}<p class="text-dg-gold" data-testid="reward">+{reward.gold} gold from the fight</p>{/if}
     {#if event}
       <ul class="text-sm" data-testid="event-outcome">
-        {#each eventOutcomeLines(event, names) as line, i (i)}<li>{line}</li>{/each}
+        {#each eventOutcomeLines(event, names, game.itemNames) as line, i (i)}<li>{line}</li>{/each}
       </ul>
     {/if}
     <div class="min-h-[560px] flex-1 rounded-lg border border-dg-line bg-dg-bg p-4 pl-6 md:min-h-0"><DungeonMap {game} /></div>
