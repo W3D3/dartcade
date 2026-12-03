@@ -7,34 +7,34 @@ export const ENEMIES = {
   slime: {
     name: 'Slime',
     rarity: 'common',
-    hp: 60,
-    pattern: [{ kind: 'attack', id: 'slimeSlam', name: 'Slime Slam', value: 6 }],
+    hp: 80,
+    pattern: [{ kind: 'attack', id: 'slimeSlam', name: 'Slime Slam', value: 8 }],
     defences: { weak: [{ number: 19 }], resist: [{ number: 5 }, { number: 20 }], immune: [] },
     note: 'Tutorial enemy.',
   },
   skeleton: {
     name: 'Skeleton',
     rarity: 'common',
-    hp: 90,
-    pattern: [{ kind: 'attack', id: 'boneSlash', name: 'Bone Slash', value: 8 }],
+    hp: 120,
+    pattern: [{ kind: 'attack', id: 'boneSlash', name: 'Bone Slash', value: 10 }],
     defences: { weak: [{ ring: 'double' }], resist: [], immune: [{ number: 7 }, { number: 3 }] },
     note: 'Teaches immunities.',
   },
   ghost: {
     name: 'Ghost',
     rarity: 'uncommon',
-    hp: 100,
-    pattern: [{ kind: 'attack', id: 'soulTouch', name: 'Soul Touch', value: 8, pierce: true }],
+    hp: 135,
+    pattern: [{ kind: 'attack', id: 'soulTouch', name: 'Soul Touch', value: 10, pierce: true }],
     defences: { weak: [{ ring: 'double' }], resist: [{ ring: 'single' }, { ring: 'treble' }], immune: [] },
     note: 'Ignores your block. Doubles hunters.',
   },
   armoredKnight: {
     name: 'Armored Knight',
     rarity: 'uncommon',
-    hp: 120,
+    hp: 160,
     pattern: [
       { kind: 'none', id: 'raiseShield', name: 'Raise Shield' },
-      { kind: 'attack', id: 'heavySwing', name: 'Heavy Swing', value: 14 },
+      { kind: 'attack', id: 'heavySwing', name: 'Heavy Swing', value: 17 },
     ],
     // shortcut: singles are resisted (half), not the catalogue's flat 1, until a damage cap effect exists
     defences: { weak: [{ ring: 'treble' }], resist: [{ ring: 'single' }], immune: [] },
@@ -43,10 +43,10 @@ export const ENEMIES = {
   dungeonWarden: {
     name: 'Dungeon Warden',
     rarity: 'legendary',
-    hp: 600,
+    hp: 300,
     pattern: [
       { kind: 'none', id: 'gatherPower', name: 'Gather Power' },
-      { kind: 'attack', id: 'wardenSlam', name: 'Warden Slam', value: 25 },
+      { kind: 'attack', id: 'wardenSlam', name: 'Warden Slam', value: 20 },
     ],
     defences: { ...none, resist: [{ ring: 'single' }] },
     phases: [

@@ -27,6 +27,8 @@ export const DUNGEON_RULES = {
   minParty: 1,
   maxParty: 4,
   startHp: 80,
+  /** Enemy HP per player in the party (never below the base). */
+  hpPerPlayer: 0.8,
   /** Fixed by the engine's visit (session/apply.ts); the rules read it, never change it. */
   dartsPerVisit: 3,
   /** Segment items one number holds. */
@@ -34,7 +36,7 @@ export const DUNGEON_RULES = {
   /** Artifacts a treasure offers each hero. */
   offerSize: 3,
   /** How much Chill cuts an enemy's attack. */
-  chill: 0.25,
+  chill: 0.5,
   /** The map generator: lanes across, the weights of the room types on a regular floor. */
   map: {
     lanes: 5,
@@ -51,9 +53,9 @@ export type Rules = typeof DUNGEON_RULES
 /** The rules a run with this config plays by. */
 export const rulesOf = (_cfg: DungeonConfig): Rules => DUNGEON_RULES
 
-/** Enemy HP for the party: base x 0.8 x players (never below base) x the difficulty. */
+/** Enemy HP for the party: base x `hpPerPlayer` x players (never below base) x the difficulty. */
 export const enemyHp = (base: number, players: number, difficulty: Difficulty): number =>
-  Math.round(base * Math.max(1, 0.8 * players) * DIFFICULTY_SCALE[difficulty].hp)
+  Math.round(base * Math.max(1, DUNGEON_RULES.hpPerPlayer * players) * DIFFICULTY_SCALE[difficulty].hp)
 
 /** An attack's damage on this difficulty, after Chill. */
 export const attackDamage = (base: number, difficulty: Difficulty, chilled: boolean, rules: Rules): number =>

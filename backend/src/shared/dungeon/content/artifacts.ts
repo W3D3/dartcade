@@ -1,6 +1,9 @@
 // Artifacts, owned per hero (docs/superpowers/specs/2026-11-27-dungeon-content.md). Add one with an
 // entry here and a sprite in the SPA's sprite table: see docs/adding-a-dungeon-artifact.md.
+import { DUNGEON_RULES } from '../rules.js'
 import type { ContentEntry } from './types.js'
+
+export const chillPercent = Math.round(DUNGEON_RULES.chill * 100)
 
 const sameNumber = (a: { number: number; ring: string }, b: { number: number; ring: string }) => a.ring !== 'miss' && a.number === b.number
 
@@ -52,7 +55,7 @@ export const ARTIFACTS = {
     name: 'Frostbite Dagger',
     rarity: 'rare',
     status: 'draft',
-    description: 'Doubles apply Chill (enemy attacks -25%). A treble on a chilled enemy shatters it for x2.',
+    description: `Doubles apply Chill (enemy attacks -${chillPercent}%). A treble on a chilled enemy shatters it for x2.`,
     trigger: 'On a double',
     hooks: {
       onDart: ({ hit, target }) =>
