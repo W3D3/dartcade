@@ -3,7 +3,7 @@ import math
 import numpy as np
 
 from lab.board import to_pixel
-from lab.data import Archive, crop, crop_pixel, parse_label, split_by_board
+from lab.data import Archive, crop, crop_pixel, held_out_boards, parse_label, split
 from lab.synth import write
 
 
@@ -46,11 +46,13 @@ def test_a_dart_outside_a_game_keeps_autodarts_answer():
 
 
 def test_split_keeps_each_board_on_one_side():
-    samples = [parse_label({**SPEC_LINE, "id": str(i), "boardId": f"b{i % 5}"}) for i in range(50)]
-    train, test = split_by_board(samples, 2)
-    assert len(train) + len(test) == 50
+    # Boards of 1 to 10 samples
+    samples = [parse_label({**SPEC_LINE, "id": f"{b}-{i}", "boardId": f"b{b}"}) for b in range(1, 11) for i in range(b)]
+    train, test = split(samples, held_out_boards(samples, 0.25))
+    assert len(train) + len(test) == len(samples)
     assert not {samples[i].board for i in train} & {samples[i].board for i in test}
-    assert len({samples[i].board for i in test}) == 2
+    # Enough boards to hold out a quarter, and never every board
+    assert 0.25 * len(samples) <= len(test) < len(samples) - 10
 
 
 def test_synthetic_tar_reads_back(tmp_path):

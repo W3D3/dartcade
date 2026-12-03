@@ -3,6 +3,7 @@ place, and the model's input cached as a memmap next to it."""
 
 import json
 import tarfile
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -110,12 +111,22 @@ def cached_stacks(archive_path: Path, size: int) -> tuple[list[Sample], np.ndarr
     return archive.samples, stacks
 
 
-def split_by_board(samples: list[Sample], test_boards: int, seed: int = 0) -> tuple[list[int], list[int]]:
-    """Train and test indices, whole boards on each side, so no board's cameras leak into the test."""
-    boards = sorted({s.board for s in samples})
-    rng = np.random.default_rng(seed)
-    test = set(rng.choice(boards, size=test_boards, replace=False).tolist())
-    assert len(test) < len(boards), "need at least one training board"
-    train_idx = [i for i, s in enumerate(samples) if s.board not in test]
-    test_idx = [i for i, s in enumerate(samples) if s.board in test]
-    return train_idx, test_idx
+def held_out_boards(samples: list[Sample], test_share: float, seed: int = 0) -> list[str]:
+    """The boards to test on, whole, so no board's cameras leak into the test. Boards go to the test in
+    a seeded random order until it holds `test_share` of the samples (boards differ a lot in size, so
+    a count of boards would not say how much is held out). Depends on the tar: a run stores the result."""
+    sizes = Counter(s.board for s in samples)
+    order = sorted(sizes)
+    np.random.default_rng(seed).shuffle(order)
+    test: list[str] = []
+    for board in order[:-1]:
+        if sum(sizes[b] for b in test) >= test_share * len(samples):
+            break
+        test.append(board)
+    return sorted(test)
+
+
+def split(samples: list[Sample], test_boards: list[str]) -> tuple[list[int], list[int]]:
+    """Train and test indices for these test boards."""
+    test = set(test_boards)
+    return [i for i, s in enumerate(samples) if s.board not in test], [i for i, s in enumerate(samples) if s.board in test]
