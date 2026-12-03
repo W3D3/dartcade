@@ -1,3 +1,4 @@
+import { DEFAULT_CONTENT } from './content/overrides.js'
 import { describe, expect, it } from 'vitest'
 import { ENEMIES, ENEMY_IDS, defencesAt } from './content/enemies.js'
 import type { Defences } from './content/types.js'
@@ -26,6 +27,7 @@ function engineMult(kind: (typeof ENEMY_IDS)[number], hp: number, hit: Hit): num
     ],
     items: [],
     gold: 0,
+    content: DEFAULT_CONTENT,
     visit: [hit],
     dealt: [],
   })

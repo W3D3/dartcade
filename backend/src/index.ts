@@ -7,6 +7,9 @@ import { deletePairingCodesExpiredBefore, runMigrations } from './db/queries.js'
 import { pruneActivity } from './db/activity.js'
 import { listOfficialCourses, publishedCourse, publishedOfficialHoles, seedOfficialCourses } from './db/minigolfCourses.js'
 import { setCourseSource } from './games/minigolfCourseSource.js'
+import { setDungeonContent } from './games/dungeonContent.js'
+import { savedContent } from './db/dungeonContent.js'
+import { resolveContent } from './shared/dungeon/content/overrides.js'
 import { SessionEngine, createEngineStore, type GameEndedConsumer } from './session/engine.js'
 import { browserConnections, forgetSession, pushNotice, pushSnapshot } from './browser-gw/handler.js'
 import { seedDev } from './auth/seed.js'
@@ -92,6 +95,7 @@ setCourseSource({
   // Official only; the picker's group for user courses is part C
   officialCourses: async () => (await listOfficialCourses(db)).flatMap(c => (c.published ? [{ id: c.id, name: c.published.name }] : [])),
 })
+setDungeonContent(resolveContent(await savedContent(db)))
 await seedDev()
 await bootstrapAdmin(db)
 

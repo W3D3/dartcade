@@ -1,3 +1,5 @@
+import { DEFAULT_CONTENT, type DungeonContent } from './content/overrides.js'
+import type { SegmentItemDef } from './content/segmentItems.js'
 import { describe, expect, it } from 'vitest'
 import type { ArtifactId } from './content/artifacts.js'
 import type { ClassId } from './content/classes.js'
@@ -41,6 +43,7 @@ function run(
     items?: PlacedItem[]
     heroes?: Hero[]
     healSegment?: number
+    content?: DungeonContent
   } = {},
 ) {
   const me = hero({ artifacts: opts.artifacts ?? [], classId: opts.classId ?? null, healSegment: opts.healSegment ?? null })
@@ -51,6 +54,7 @@ function run(
     enemies: opts.enemies ?? [enemy('armoredKnight', 1000)],
     items: opts.items ?? [],
     gold: 0,
+    content: opts.content ?? DEFAULT_CONTENT,
   }
   return resolveVisit(input)
 }
@@ -100,6 +104,15 @@ describe('resolveVisit', () => {
     expect(r.heroes[0]).toMatchObject({ block: 0, hp: 50 })
     expect(r.blocked).toBe(0)
     expect(r.trace.afterVisit).toEqual([])
+  })
+
+  it('never lets an item push a dart below 0 damage, so it never heals the enemy', () => {
+    const curse = { name: 'Curse', rarity: 'common', rings: [], effects: [{ effect: 'base_add', value: -100 }] } satisfies SegmentItemDef
+    const content: DungeonContent = { ...DEFAULT_CONTENT, items: { ...DEFAULT_CONTENT.items, curse } }
+    const r = run([S(20)], { items: [{ number: 20, item: 'curse' }], enemies: plain(), content })
+    expect(r.trace.darts[0].damage).toBe(0)
+    expect(r.enemies[0].hp).toBe(1000)
+    expect(r.trace.total).toBe(0)
   })
 
   it('fires segment items, then artifacts in the order owned, then the class, then the defences', () => {

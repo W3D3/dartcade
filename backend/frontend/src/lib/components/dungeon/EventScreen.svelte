@@ -71,7 +71,7 @@
                 Option {decision + 1}
               </span>
               <span class="font-display text-2xl/tight font-bold uppercase tracking-wider">{d.label}</span>
-              <span class="text-sm text-dg-muted">{outcomeText(d.outcomes)}</span>
+              <span class="text-sm text-dg-muted">{outcomeText(d.outcomes, game.itemNames)}</span>
               {#if who.length}
                 <span class="mt-auto flex flex-col gap-1.5 items-start">
                   <span class="font-display text-xs font-bold uppercase tracking-wider {leading ? 'text-dg-gold' : 'text-dg-muted'}"

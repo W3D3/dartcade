@@ -5,6 +5,7 @@
 import { ARTIFACT_IDS, type ArtifactId } from './content/artifacts.js'
 import { CLASSES, isClassId, modifiersOf } from './content/classes.js'
 import { ENEMIES, type EnemyId } from './content/enemies.js'
+import { DEFAULT_CONTENT, type DungeonContent } from './content/overrides.js'
 import { EVENTS, EVENT_IDS, type EventId, type Outcome } from './content/events.js'
 import { encounterPool, isBattleRoom, type BattleRoom } from './content/rooms.js'
 import { enemyTurn, planIntents, type EnemyTurnLog } from './enemyTurn.js'
@@ -73,6 +74,8 @@ export type EventResult = {
 
 export type RunState = {
   cfg: DungeonConfig
+  /** The content the run plays with (segment items, the start board): the code's, or an admin's saved set. */
+  content: DungeonContent
   /** The generator's position (`drawFrom` in shared/rng.ts). */
   rng: number
   map: DungeonMap
@@ -124,11 +127,12 @@ function nextLiving(s: RunState, seat: number): { seat: number; wrapped: boolean
 }
 
 /** A new run in setup: the heroes pick classes, then the host starts it (`beginRun`). Difficulty and length are the lobby's config. */
-export function startRun(cfg: DungeonConfig, seats: number, seed: number): RunState {
+export function startRun(cfg: DungeonConfig, seats: number, seed: number, content: DungeonContent = DEFAULT_CONTENT): RunState {
   const startHp = rulesOf(cfg).startHp
   const perSeat = <T>(value: () => T) => Array.from({ length: seats }, value)
   return {
     cfg,
+    content,
     rng: seed >>> 0,
     map: { lanes: rulesOf(cfg).map.lanes, floors: [] },
     floor: 0,
@@ -160,7 +164,7 @@ export function startRun(cfg: DungeonConfig, seats: number, seed: number): RunSt
   }
 }
 
-/** The host starts the run once every hero has a class: the map is drawn and the party stands below floor 1. */
+/** The host starts the run once every hero has a class: the map is drawn, the content's start items are placed and the party stands below floor 1. */
 export function beginRun(s: RunState): RunState {
   if (s.scene.phase !== 'setup' || s.heroes.some(h => h.classId === null)) return s
   const startHp = rulesOf(s.cfg).startHp
@@ -169,7 +173,7 @@ export function beginRun(s: RunState): RunState {
     return { ...h, hp: maxHp, maxHp }
   })
   const [map, rng] = withRng(s, r => generateMap(s.cfg.floors, r, rulesOf(s.cfg)))
-  return toMap({ ...s, rng, map, heroes })
+  return toMap({ ...s, rng, map, heroes, items: [...s.content.board] })
 }
 
 /** A hero picks a class nobody else has (again, until the run starts) and gets its starting artifact; the Healer names its number. */
@@ -285,7 +289,14 @@ export function openVisit(s: RunState): RunState {
 // The open visit's trace; before its first dart the state still holds the visit before
 const visitTrace = (s: RunState, battle: Battle): Trace => (s.visit.length > 0 && s.trace ? s.trace : startTrace(s.turn, battle.enemies))
 
-const fieldOf = (s: RunState, battle: Battle) => ({ seat: s.turn, heroes: s.heroes, enemies: battle.enemies, items: s.items, gold: s.gold })
+const fieldOf = (s: RunState, battle: Battle) => ({
+  seat: s.turn,
+  heroes: s.heroes,
+  enemies: battle.enemies,
+  items: s.items,
+  gold: s.gold,
+  content: s.content,
+})
 
 // A dart lands: it resolves at once against the front enemy, so the next dart already aims at the
 // next one after a kill. The visit is over at its last dart or once no enemy is left.

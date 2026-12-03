@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { DEFAULT_CONTENT } from '$shared/dungeon/content/overrides.js'
 import { resolveVisit } from '$shared/dungeon/resolve'
 import type { Enemy, Hero } from '$shared/dungeon/state'
 import { beatsOf, chipOf, fxOf, popAt, signature, stacks } from './pop'
@@ -27,6 +28,7 @@ const { trace } = resolveVisit({
   enemies: [slime, skeleton],
   items: [{ number: 19, item: 'whetstoneRune' }],
   gold: 0,
+  content: DEFAULT_CONTENT,
 })
 
 describe('the beats', () => {
@@ -84,6 +86,9 @@ describe('chips', () => {
     const [, rune, brawlerStep, weak] = trace.darts[0].steps
     expect(chipOf(rune, trace.darts[0])).toMatchObject({ change: '+10', name: 'Whetstone Rune', line: '#5aa0e8' })
     expect(chipOf(brawlerStep, trace.darts[0])).toMatchObject({ change: '×1.5', name: 'Brawler', line: '#ff6a5e' })
+    // A run's own names: an admin may rename an item or add one
+    expect(chipOf(rune, trace.darts[0], { whetstoneRune: 'Grindstone' }).name).toBe('Grindstone')
+    expect(chipOf({ ...rune, id: 'sharpRune' }, trace.darts[0], { sharpRune: 'Sharp Rune' }).name).toBe('Sharp Rune')
     expect(chipOf(weak, trace.darts[0])).toMatchObject({ change: '×2', name: 'Weak to 19' })
     const burn = trace.darts[1].steps.find(s => s.effect === 'burn')!
     expect(chipOf(burn, trace.darts[1])).toMatchObject({ change: 'Burn 10', name: 'Tinderbox', artifact: 'tinderbox' })
@@ -124,6 +129,7 @@ describe('status effects', () => {
       enemies: [skeleton],
       items: [],
       gold: 0,
+      content: DEFAULT_CONTENT,
     })
     const cues = beatsOf(r.trace).map(b => fxOf(b, r.trace))
     const burns = cues.flatMap((c, i) => (c?.kind === 'burn' ? [beatsOf(r.trace)[i]] : []))
@@ -137,6 +143,7 @@ describe('status effects', () => {
       enemies: [skeleton],
       items: [],
       gold: 0,
+      content: DEFAULT_CONTENT,
     })
     expect(
       beatsOf(r.trace)

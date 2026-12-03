@@ -1,5 +1,6 @@
 // A two-hero Dungeon fight for the battle screen's tests: Lena and Max, a slime and a skeleton, and a
 // real trace (S19, D20, a miss by a Brawler with the Whetstone Rune on 19)
+import { DEFAULT_CONTENT } from '$shared/dungeon/content/overrides.js'
 import type { DungeonEnemy, DungeonGame } from '$lib/api/game-ws'
 import type { Segment } from '$lib/api'
 import { resolveVisit } from '$shared/dungeon/resolve'
@@ -47,6 +48,7 @@ export const resolved = resolveVisit({
   enemies: [slime, skeleton],
   items: [{ number: 19, item: 'whetstoneRune' }],
   gold: 0,
+  content: DEFAULT_CONTENT,
 })
 
 export const game = (over: Partial<DungeonGame> = {}): DungeonGame => ({
@@ -69,6 +71,7 @@ export const game = (over: Partial<DungeonGame> = {}): DungeonGame => ({
   gold: 12,
   heroes: [hero(0, { block: 5, artifacts: ['pinCushion'] }), hero(1)],
   items: [{ number: 19, item: 'whetstoneRune' }],
+  itemNames: {},
   battle: { room: 'fight', round: 2, target: 'e0', enemies: [view(slime), view(skeleton)], lastEnemyTurn: null },
   trace: null,
   offers: null,

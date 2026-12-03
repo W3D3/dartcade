@@ -30,9 +30,13 @@ export function dartName(number: number, ring: Ring): string {
 
 export const enemyName = (kind: string): string => (isEnemyId(kind) ? ENEMIES[kind].name : kind)
 
+/** A run's segment item names by id (the view's `itemNames`): its content may rename or add items. */
+export type ItemNames = Readonly<Record<string, string>>
+
 /** The name of whatever fired a trace step: a segment item, an artifact or a class (an after-visit step names any of them). */
-export function contentName(id: string | null): string {
+export function contentName(id: string | null, items: ItemNames = {}): string {
   if (id === null) return ''
+  if (Object.hasOwn(items, id)) return items[id]
   if (isArtifactId(id)) return ARTIFACTS[id].name
   if (isSegmentItemId(id)) return SEGMENT_ITEMS[id].name
   if (isClassId(id)) return CLASSES[id].name
@@ -42,8 +46,8 @@ export function contentName(id: string | null): string {
 
 const SOURCE_LABEL: Partial<Record<DungeonTraceStep['source'], string>> = { weakness: 'Weak', resist: 'Resists', immune: 'Immune' }
 
-function stepText(step: DungeonTraceStep, target: (uid: string | null) => string): string {
-  const who = SOURCE_LABEL[step.source] ?? contentName(step.id)
+function stepText(step: DungeonTraceStep, target: (uid: string | null) => string, items: ItemNames): string {
+  const who = SOURCE_LABEL[step.source] ?? contentName(step.id, items)
   switch (step.effect) {
     case 'base_add':
       return `${who} +${step.value}`
@@ -70,14 +74,19 @@ function stepText(step: DungeonTraceStep, target: (uid: string | null) => string
  * The visit, one line per dart then one per after-visit effect and the total, as in the
  * Dungeon-Pixel-Battle log: "Lena throws S19. Whetstone Rune +10, Brawler x1.5: 44 damage to Slime."
  */
-export function traceLines(trace: DungeonTrace, thrower: string, enemies: readonly Pick<DungeonEnemy, 'uid' | 'kind'>[]): string[] {
+export function traceLines(
+  trace: DungeonTrace,
+  thrower: string,
+  enemies: readonly Pick<DungeonEnemy, 'uid' | 'kind'>[],
+  items: ItemNames = {},
+): string[] {
   const target = (uid: string | null) => enemyName(enemies.find(e => e.uid === uid)?.kind ?? '') || 'the enemy'
   const darts = trace.darts.map(d => {
-    const effects = d.steps.filter(s => s.source !== 'dart').map(s => stepText(s, target))
+    const effects = d.steps.filter(s => s.source !== 'dart').map(s => stepText(s, target, items))
     const hit = d.target === null ? 'nothing is left to hit' : `${d.damage} damage to ${target(d.target)}${d.killed ? ', killed' : ''}`
     return `${thrower} throws ${dartName(d.number, d.ring)}.${effects.length ? ` ${effects.join(', ')}:` : ''} ${hit}.`
   })
-  const after = trace.afterVisit.map(s => `After the visit, ${stepText(s, target)}.`)
+  const after = trace.afterVisit.map(s => `After the visit, ${stepText(s, target, items)}.`)
   return [...darts, ...after, `Visit: ${trace.total} damage.`]
 }
 
@@ -125,17 +134,17 @@ export const fresh = <T extends { cleared: number }>(news: T | null, game: Pick<
   news?.cleared === game.cleared ? news : null
 
 /** What the last event did: the decision taken, the items placed, the artifacts found. */
-export function eventOutcomeLines(last: NonNullable<DungeonGame['lastEvent']>, names: readonly string[]): string[] {
+export function eventOutcomeLines(last: NonNullable<DungeonGame['lastEvent']>, names: readonly string[], items: ItemNames = {}): string[] {
   const decision = isEventId(last.id) ? EVENTS[last.id].decisions.at(last.decision)?.label : null
   return [
     `The party chose: ${decision ?? `option ${last.decision + 1}`}.`,
-    ...last.items.map(p => `${contentName(p.item)} is now on ${p.number}.`),
+    ...last.items.map(p => `${contentName(p.item, items)} is now on ${p.number}.`),
     ...last.artifacts.map(a => `${names[a.seat] ?? `Hero ${a.seat + 1}`} found ${contentName(a.artifact)}.`),
   ]
 }
 
 /** What an event decision does, as a line under its title. */
-export function outcomeText(outcomes: readonly Outcome[]): string {
+export function outcomeText(outcomes: readonly Outcome[], items: ItemNames = {}): string {
   if (outcomes.length === 0) return 'Nothing happens.'
   return outcomes
     .map(o => {
@@ -147,7 +156,7 @@ export function outcomeText(outcomes: readonly Outcome[]): string {
         case 'artifact':
           return 'Every hero finds a random artifact.'
         case 'item':
-          return `${contentName(o.item)} goes on a random number.`
+          return `${contentName(o.item, items)} goes on a random number.`
       }
     })
     .join(' ')

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushSync, mount, unmount } from 'svelte'
 import type { DungeonGame } from '$lib/api/game-ws'
 import { INTENT_IDS } from '$shared/dungeon/content/enemies'
+import { DEFAULT_CONTENT } from '$shared/dungeon/content/overrides.js'
 import { resolveVisit } from '$shared/dungeon/resolve'
 import { attackFxOf } from '$lib/dungeon/attackFx'
 import { TURN_CAP_MS } from '$lib/dungeon/turnPlayer.svelte'
@@ -27,6 +28,7 @@ function after(n: number, hits = HITS): DungeonGame {
     enemies: [slime, skeleton],
     items: [{ number: 19, item: 'whetstoneRune' }],
     gold: 0,
+    content: DEFAULT_CONTENT,
   })
   const enemies = r.enemies.map(view)
   return game({
@@ -160,6 +162,7 @@ describe('damage per dart in the browser', () => {
         enemies: [{ ...slime, hp: 400, maxHp: 400 }, skeleton],
         items: [],
         gold: 0,
+        content: DEFAULT_CONTENT,
       })
       return game({
         trace: r.trace,

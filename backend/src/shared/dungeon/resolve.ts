@@ -6,7 +6,8 @@
 import { ARTIFACTS } from './content/artifacts.js'
 import { CLASSES } from './content/classes.js'
 import { defencesAt } from './content/enemies.js'
-import { SEGMENT_ITEMS } from './content/segmentItems.js'
+import type { DungeonContent } from './content/overrides.js'
+import { itemEntry } from './content/segmentItems.js'
 import type { ContentEntry, DamageContext, DartContext, Effect, EffectKind, HeroContext } from './content/types.js'
 import { DEFENCE_FACTOR, defencesFiring } from './defence.js'
 import type { Hit, Ring } from './hit.js'
@@ -54,17 +55,17 @@ export type Trace = {
 }
 
 /** The fight as the thrower's darts find it. */
-export type Field = { seat: number; heroes: Hero[]; enemies: Enemy[]; items: PlacedItem[]; gold: number }
+export type Field = { seat: number; heroes: Hero[]; enemies: Enemy[]; items: PlacedItem[]; gold: number; content: DungeonContent }
 /** `healed` and `blocked`: the HP the thrower's effects restored and the block they gave, across the party. */
 export type FieldResult = { heroes: Hero[]; enemies: Enemy[]; gold: number; healed: number; blocked: number }
 
 type Source = { source: TraceSource; id: string; entry: ContentEntry }
 
 // Who fires for this dart, in trigger order: the items on the number hit, the artifacts, the class
-function sourcesFor(hero: Hero, hit: Hit | null, items: PlacedItem[]): Source[] {
+function sourcesFor(hero: Hero, hit: Hit | null, items: PlacedItem[], content: DungeonContent): Source[] {
   const onNumber = hit ? items.filter(p => hit.ring !== 'miss' && p.number === hit.number) : []
   return [
-    ...onNumber.map(p => ({ source: 'segment' as const, id: p.item, entry: SEGMENT_ITEMS[p.item] })),
+    ...onNumber.map(p => ({ source: 'segment' as const, id: p.item, entry: itemEntry(content.items[p.item]) })),
     ...hero.artifacts.map(id => ({ source: 'artifact' as const, id, entry: ARTIFACTS[id] })),
     ...(hero.classId ? [{ source: 'class' as const, id: hero.classId, entry: CLASSES[hero.classId] }] : []),
   ]
@@ -159,7 +160,7 @@ export function resolveDart(input: Field & { visit: readonly Hit[]; dealt: reado
     target: target && { kind: target.kind, chilled: target.chilled, burn: target.burn },
     hero: f.heroContext(),
   })
-  const sources = sourcesFor(f.hero, hit, input.items)
+  const sources = sourcesFor(f.hero, hit, input.items, input.content)
   for (const s of sources) for (const e of s.entry.hooks.onDart?.(ctx()) ?? []) fire(s.source, s.id, e)
 
   if (target) {
@@ -168,7 +169,8 @@ export function resolveDart(input: Field & { visit: readonly Hit[]; dealt: reado
   }
 
   const hpBefore = target?.hp ?? 0
-  const raw = target ? Math.floor(base * mult) : 0
+  // Never below 0: an admin's item may lower a dart's damage (content/overrides.ts), never heal the enemy
+  const raw = target ? Math.max(0, Math.floor(base * mult)) : 0
   // An enemy's block soaks darts only; Burn and an effect's extra hit go around it
   const blocked = target ? Math.min(target.block, raw) : 0
   if (target) target.block -= blocked
@@ -196,7 +198,7 @@ export function resolveDart(input: Field & { visit: readonly Hit[]; dealt: reado
 export function resolveAfterVisit(input: Field & { visit: readonly Hit[] }): FieldResult & { steps: TraceStep[] } {
   const f = open(input)
   const steps: TraceStep[] = []
-  for (const s of sourcesFor(f.hero, null, input.items)) {
+  for (const s of sourcesFor(f.hero, null, input.items, input.content)) {
     for (const e of s.entry.hooks.afterVisit?.({ visit: input.visit, hero: f.heroContext() }) ?? []) {
       const to = f.applySide(e, f.front())
       steps.push({ source: 'afterVisit', id: s.id, effect: e.effect, value: e.value, base: 0, mult: 1, target: to?.uid ?? null })

@@ -1,3 +1,4 @@
+import { DEFAULT_CONTENT } from './content/overrides.js'
 import { describe, expect, it } from 'vitest'
 import { ENEMIES, type EnemyId } from './content/enemies.js'
 import type { Intent, Rhythm } from './content/types.js'
@@ -149,6 +150,7 @@ describe('Stone Skin', () => {
       enemies: r.enemies,
       items: [],
       gold: 0,
+      content: DEFAULT_CONTENT,
     })
     expect(darts.trace.darts[0]).toMatchObject({ damage: 20, blocked: 40, hpBefore: 300, hpAfter: 280 })
     expect(darts.enemies[0].block).toBe(0)

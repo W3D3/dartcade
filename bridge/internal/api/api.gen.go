@@ -28,6 +28,11 @@ const (
 	Pending  PairingTokenStatusStatus = "pending"
 )
 
+// Defines values for DungeonContentPart.
+const (
+	Segments DungeonContentPart = "segments"
+)
+
 // ErrorResponse defines model for ErrorResponse.
 type ErrorResponse struct {
 	Details *[]struct {
@@ -59,6 +64,9 @@ type AdminUserId = string
 
 // BoardId defines model for BoardId.
 type BoardId = string
+
+// DungeonContentPart defines model for DungeonContentPart.
+type DungeonContentPart string
 
 // FlagKey defines model for FlagKey.
 type FlagKey = string

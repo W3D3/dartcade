@@ -31,6 +31,7 @@ import { seededRng } from '../shared/rng.js'
 import type { ConfigFieldMeta, DungeonDetail, GameModule, MatchStats, Player, SeatResult, SummaryContext } from '../session/types.js'
 import type { DungeonView } from '../session/views.js'
 import { validateOptions } from './configMeta.js'
+import { dungeonContent } from './dungeonContent.js'
 import { row, values } from './matchStats.js'
 
 export type { DungeonConfig }
@@ -85,7 +86,9 @@ export const dungeonModule: GameModule<RunState, DungeonConfig, DungeonView, 'du
     return validateOptions(cfg, configMeta)
   },
 
-  init: (cfg, players, rng = seededRng(1)) => startRun(cfg, players.length, Math.floor(rng() * 2 ** 32)),
+  // The current content, not a copy kept with the game: an admin's edit (a prototyping tool) changes how a
+  // stored run replays after a restart, and one that no longer replays is aborted by the engine's rebuild
+  init: (cfg, players, rng = seededRng(1)) => startRun(cfg, players.length, Math.floor(rng() * 2 ** 32), dungeonContent()),
 
   getCurrentPlayer: s => s.turn,
 
@@ -147,6 +150,7 @@ export const dungeonModule: GameModule<RunState, DungeonConfig, DungeonView, 'du
       gold: s.gold,
       heroes: s.heroes,
       items: s.items,
+      itemNames: Object.fromEntries(Object.entries(s.content.items).map(([id, d]) => [id, d.name])),
       battle: battle && {
         room: battle.room,
         round: battle.round,
