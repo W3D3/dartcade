@@ -1,5 +1,6 @@
 import { log, warn, type Warn, type LogFields } from '../log.js'
 import { withSpan } from '../telemetry/trace.js'
+import { matchmakingWait } from '../telemetry/metrics.js'
 import { ulid } from 'ulid'
 import type { Kysely } from 'kysely'
 import type { Database } from '../db/schema.js'
@@ -447,6 +448,7 @@ export class MatchmakingService implements GameEndedConsumer {
             expiresAt: now + acceptSeconds * 1000,
           }
           this.found.set(found.id, found)
+          for (const side of [a, b]) matchmakingWait.record((now - side.since) / 1000, { 'game.mode': side.mode })
           log.info(
             { matchId: found.id, mode: a.mode, players: a.userIds.length + b.userIds.length, waitedMs: now - Math.min(a.since, b.since) },
             'ranked match found',

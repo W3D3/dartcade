@@ -22,9 +22,9 @@ const DROP = new RegExp(
     ')$',
 )
 
-/** Log fields whose value is a secret or a person's data whatever it looks like. */
+/** Log fields whose value is a secret or a person's data whatever it looks like. A `sessionId` is a game's id, kept; a `session` is not. */
 const SECRET_KEY =
-  /authorization|cookie|user[-_]?agent|forwarded|referer|password|passwd|secret|token|api[-_]?key|email|session|^ip$|^url$|hostname|remoteaddress|remoteport|invite|claim[-_]?code/i
+  /authorization|cookie|user[-_]?agent|forwarded|referer|password|passwd|secret|token|api[-_]?key|email|session(?!id$)|^ip$|^url$|hostname|remoteaddress|remoteport|invite|claim[-_]?code/i
 
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g
 const BEARER = /\b(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+/gi

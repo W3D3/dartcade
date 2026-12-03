@@ -48,6 +48,9 @@ describe('scrubLogRecord', () => {
         res: { statusCode: 500 },
         err: { code: '23505' },
         claim_code: 'abc',
+        sessionId: 'G1',
+        session: 'tok',
+        ip: '10.0.0.1',
       },
     } as never)
     expect(rec.body).toBe('sent to [redacted], see https://x.test/a/b')
@@ -59,6 +62,9 @@ describe('scrubLogRecord', () => {
       res: { statusCode: 500 },
       err: { code: '23505' },
       claim_code: '[redacted]',
+      sessionId: 'G1',
+      session: '[redacted]',
+      ip: '[redacted]',
     })
   })
 })

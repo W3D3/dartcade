@@ -4,6 +4,7 @@ import type { components } from '../schema/api.js'
 import { randomUUID } from 'node:crypto'
 import type { z } from 'zod'
 import { FeedEventDataSchema, type BmRequestDataSchema, type BmResponseMessageSchema } from '../schema/zod.js'
+import { bmRequestDuration } from '../telemetry/metrics.js'
 
 export type BridgeConn = {
   ws: WebSocket
@@ -121,11 +122,18 @@ export class BridgeConnections {
   request(boardDbId: string, req: BmRequest, timeoutMs: number): Promise<BmResponse | null> {
     const conn = this.byBoard.get(boardDbId)
     const id = randomUUID()
-    if (!conn || !this.send(boardDbId, { kind: 'bm.request', data: { id, ...req } })) return Promise.resolve(null)
+    const started = performance.now()
+    const took = (outcome: 'ok' | 'error' | 'timeout' | 'offline') =>
+      bmRequestDuration.record((performance.now() - started) / 1000, { 'bm.op': req.op, outcome })
+    if (!conn || !this.send(boardDbId, { kind: 'bm.request', data: { id, ...req } })) {
+      took('offline')
+      return Promise.resolve(null)
+    }
     return new Promise(resolve => {
       const settle = (res: BmResponse | null) => {
         clearTimeout(timer)
         this.pending.delete(id)
+        took(res === null ? 'timeout' : res.error ? 'error' : 'ok')
         resolve(res)
       }
       const timer = setTimeout(() => settle(null), timeoutMs)
