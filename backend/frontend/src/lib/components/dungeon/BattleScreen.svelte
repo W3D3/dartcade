@@ -86,12 +86,6 @@
   })
   // The enemies' turn plays when the round goes up: each enemy acts, then Burn ticks
   const turn = new TurnPlayer(() => ({ round: battle.round, log: battle.lastEnemyTurn, heroes: game.heroes }), fire)
-  // How to read it: the pills' colours as the chips have them
-  const LEGEND = [
-    ['+', 'adds', '#5aa0e8', '#16263a'],
-    ['×', 'multiplies', '#ff6a5e', '#3a1a1c'],
-    ['Burn', 'effect, number stays', '#ff8a4c', '#3a2412'],
-  ] as const
 </script>
 
 <!-- On click, not pointerdown: skipping moves the layout, and a tap on Next must land first -->
@@ -229,27 +223,6 @@
           {/if}
           {#if aim}<DefenceLegend enemy={aim} />{/if}
         </VisitPanel>
-        {#if pop && !compact}
-          <div class="flex flex-col gap-2" data-testid="how-to-read">
-            <span class="font-display text-base font-bold tracking-wide text-dg-muted uppercase">How to read it</span>
-            <div class="flex flex-wrap items-center gap-2">
-              {#each LEGEND as [change, what, line, fill] (change)}
-                <span
-                  class="inline-flex h-8 items-center gap-2 rounded-full border-2 px-3 whitespace-nowrap"
-                  style:border-color={line}
-                  style:background={fill}
-                  ><span class="font-display text-2xl leading-none font-bold" style:color={line}>{change}</span><span class="text-xs"
-                    >{what}</span
-                  ></span
-                >
-              {/each}
-            </div>
-            <span class="text-sm text-dg-muted"
-              >Each dart pops its own number. A modifier pops above it and drops in, changing the number, then stays in the list. A plain
-              hit is just a number.</span
-            >
-          </div>
-        {/if}
       </section>
     </div>
   {/if}
