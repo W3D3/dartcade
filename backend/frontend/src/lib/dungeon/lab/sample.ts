@@ -76,6 +76,8 @@ export function sampleGame(cast: Cast, over: Partial<DungeonGame> = {}): Dungeon
     cleared: 1,
     map: { lanes: 1, floors: [] },
     votes: heroes.map(() => null),
+    voteDarts: heroes.map(() => null),
+    order: heroes.map(h => h.seat),
     currentPlayer: 0,
     nextPlayer: heroes.length > 1 ? 1 : null,
     winner: null,

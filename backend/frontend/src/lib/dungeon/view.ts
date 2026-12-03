@@ -142,6 +142,42 @@ export function voteOf(game: Pick<DungeonGame, 'map' | 'floor' | 'room' | 'votes
   return { sides, voted: living.filter(seat => game.votes[seat] !== null).length, voters: living.length }
 }
 
+/** A voting hero's marker on the board: where their one dart landed (board units, y up), nudged clear of the others'. */
+export type VoteMarker = { seat: number; classId: ClassId; x: number; y: number; dist: number }
+
+const MARKER_GAP = 0.19
+
+/** One marker per living hero who threw; markers closer than the gap are pushed apart (never moving the dart itself in the view's data). */
+export function voteMarkers(game: Pick<DungeonGame, 'heroes' | 'voteDarts'>): VoteMarker[] {
+  const out = game.heroes.flatMap(h => {
+    const at = game.voteDarts[h.seat]
+    const classId = classOf(h)
+    return h.hp > 0 && at && classId ? [{ seat: h.seat, classId, x: at.x, y: at.y, dist: at.dist }] : []
+  })
+  for (let pass = 0; pass < 8; pass++) {
+    for (let i = 0; i < out.length; i++) {
+      for (let j = i + 1; j < out.length; j++) {
+        const dx = out[j].x - out[i].x
+        const dy = out[j].y - out[i].y
+        const d = Math.hypot(dx, dy)
+        if (d >= MARKER_GAP) continue
+        // Exactly on top of each other: part them along the x axis, the later seat to the right
+        const [ux, uy] = d === 0 ? [1, 0] : [dx / d, dy / d]
+        const push = (MARKER_GAP - d) / 2
+        out[i] = { ...out[i], x: out[i].x - ux * push, y: out[i].y - uy * push }
+        out[j] = { ...out[j], x: out[j].x + ux * push, y: out[j].y + uy * push }
+      }
+    }
+  }
+  return out
+}
+
+/** The party's seats in the order they act (closest dart to the bull first), the fallen left out. */
+export const turnOrder = (game: Pick<DungeonGame, 'heroes' | 'order'>): number[] => game.order.filter(seat => game.heroes[seat]?.hp > 0)
+
+/** How far a dart landed from the bull, for a tooltip: millimetres on a real board (the outer double wire is 170 mm out). */
+export const distanceLabel = (dist: number): string => (dist < 0.037 ? 'on the bullseye' : `${Math.round(dist * 170)} mm from the bull`)
+
 /** A dart on that half of the board, for hand entry: a vote without the board. */
 export const SIDE_DART = { left: 11, right: 6 } as const satisfies Record<Side, number>
 

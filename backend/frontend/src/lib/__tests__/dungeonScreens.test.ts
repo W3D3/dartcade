@@ -25,6 +25,8 @@ const game = (over: Partial<DungeonGame> = {}): DungeonGame => ({
   cleared: 0,
   map: { lanes: 5, floors: [] },
   votes: [null, null, null],
+  voteDarts: [null, null, null],
+  order: [0, 1, 2],
   currentPlayer: 0,
   nextPlayer: 0,
   winner: null,
@@ -106,7 +108,7 @@ describe('MapScreen', () => {
     })
     const out = render(MapScreen, { props: { ...props, game: g } }).body
     expect(out).toContain('Act 1 · Floor 1 cleared')
-    expect(out).toContain('1 of 3 voted')
+    expect(out).toContain('1 of 3 threw')
     expect(out).toContain('Lena throws')
     expect(out).toContain('data-side="left"')
     expect(out).toContain('Leading · 1 vote')
@@ -114,25 +116,45 @@ describe('MapScreen', () => {
     expect(out).toContain('data-room="fight" data-state="here"')
     expect(out).toContain('You are here')
   })
-  it('takes the vote on the board only, with the dart in its slot, Undo and Next', () => {
-    const g = game({
+  const voted = (over: Partial<DungeonGame> = {}) =>
+    game({
       phase: 'map',
       map,
       floor: 1,
       room: 2,
       path: [2],
-      votes: ['left', null, null],
+      votes: ['left', 'right', null],
+      voteDarts: [{ x: -0.5, y: 0.2, dist: 0.54 }, { x: 0.02, y: 0.01, dist: 0.022 }, null],
+      order: [1, 0, 2],
       heroes: [hero(0, 'brawler'), hero(1, 'healer'), hero(2, 'archer')],
-      currentVisitDarts: [{ segment: { name: 'S19', number: 19, bed: 'SingleOuter', multiplier: 1 }, score: 19 }],
+      ...over,
     })
+  it('takes the vote on the board only, one dart: no dart slots, no hit tile, Undo and Next', () => {
     // A device that picked the keypad in another game still gets the board here
     const next = { label: 'Next player', prominent: true, enabled: true }
-    const out = render(MapScreen, { props: { ...props, keypad: true, canUndo: true, next, game: g } }).body
+    const out = render(MapScreen, { props: { ...props, keypad: true, canUndo: true, next, game: voted() } }).body
     expect(out).toContain('aria-label="Dartboard"')
     expect(out).not.toContain('aria-label="Single 20"')
-    expect(out).toMatch(/aria-label="Dart 1: S19/)
+    expect(out).not.toMatch(/aria-label="Dart \d/)
+    expect(out).not.toContain('not thrown yet')
     expect(out).toContain('Undo')
     expect(out.match(/Next player/g)?.length).toBeGreaterThanOrEqual(2)
+  })
+  it('marks each hero who threw with their class icon on the board, named, and no dartcade green', () => {
+    const body = render(MapScreen, { props: { ...props, game: voted() } }).body
+    expect(body.match(/data-testid="vote-marker"/g)).toHaveLength(2)
+    expect(body).toContain('aria-label="Christoph, Brawler: 92 mm from the bull"')
+    expect(body).toContain('aria-label="Lena, Healer: on the bullseye"')
+    // The board draws no dart of its own here, and the vote screen holds no accent (dartcade lime) class
+    expect(body).not.toContain('data-last-dart')
+    expect(body).not.toMatch(/\b(?:bg|text|border|ring|stroke|fill)-accent\b/)
+    expect(body).not.toContain('var(--color-accent)')
+  })
+  it('shows the turn order, closest to the bull first, with its hint', () => {
+    const body = render(MapScreen, { props: { ...props, game: voted() } }).body
+    expect(body).toContain('Turn order')
+    expect(body).toMatch(/aria-label="1: Lena"[\s\S]*aria-label="2: Christoph"[\s\S]*aria-label="3: Max"/)
+    expect(body).toContain('Closest to the bull throws first')
   })
 })
 

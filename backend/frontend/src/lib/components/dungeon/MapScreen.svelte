@@ -12,7 +12,10 @@
   import DungeonMap from './DungeonMap.svelte'
   import PartyPanel from './PartyPanel.svelte'
   import PixelSprite from './PixelSprite.svelte'
-  import VisitPanel from './VisitPanel.svelte'
+  import ControlBar from '$lib/components/ControlBar.svelte'
+  import TurnStatusBar from '$lib/components/TurnStatusBar.svelte'
+  import BoardOrKeypad from '$lib/components/match/BoardOrKeypad.svelte'
+  import VoteMarkers from './VoteMarkers.svelte'
 
   let { game, names, ...controls }: Omit<MatchControls, 'layout'> & { game: DungeonGame; names: string[] } = $props()
 
@@ -66,6 +69,7 @@
 
 {#snippet axis()}
   <line x1="0" y1="-1.15" x2="0" y2="1.15" stroke="var(--color-dg-gold)" stroke-width="0.012" stroke-dasharray="0.04 0.03" />
+  <VoteMarkers {game} {names} />
 {/snippet}
 
 <main
@@ -106,7 +110,7 @@
     <section class="flex shrink-0 flex-col gap-3 rounded-xl border border-dg-line bg-dg-panel p-3 lg:min-h-0 lg:flex-1" aria-label="Vote">
       <div class="flex items-baseline justify-between gap-2">
         <h3 class="font-display text-lg font-bold uppercase text-dg-gold">Vote · where next?</h3>
-        <span class="text-sm text-dg-muted">{vote.voted} of {vote.voters} voted · <span class="text-dg-text">{thrower} throws</span></span>
+        <span class="text-sm text-dg-muted">{vote.voted} of {vote.voters} threw · <span class="text-dg-text">{thrower} throws</span></span>
       </div>
       <div class="flex gap-3 md:hidden">
         {#each vote.sides as s (s.side)}{@render sideCard(s, true)}{/each}
@@ -123,13 +127,37 @@
       {/if}
       <div class="hidden items-stretch gap-3 md:flex lg:min-h-0 lg:flex-1">
         {#each vote.sides.filter(s => s.side === 'left') as s (s.side)}{@render sideCard(s, false)}{/each}
-        <!-- The hero's dart on the board, its slot (tap to correct it), Undo and Next to hand over -->
+        <!-- One dart per hero: it shows as the hero's class icon on the board (no dart slots), then Undo and Next to hand over -->
         <div class="flex w-72 shrink-0 flex-col gap-2.5 lg:min-h-0">
-          <VisitPanel {...controls} darts={game.currentVisitDarts} overlay={axis} />
+          <BoardOrKeypad
+            {...controls}
+            keypad={false}
+            onDart={controls.onDart ?? (() => {})}
+            darts={[]}
+            board={{ overlay: axis }}
+            class="max-lg:aspect-square lg:min-h-0"
+          />
+          {#if !controls.viewOnly}
+            {#if controls.turn}
+              <TurnStatusBar status={controls.turn} />
+            {:else}
+              <ControlBar
+                canUndo={controls.canUndo}
+                label={controls.next.label}
+                prominent={controls.next.prominent}
+                enabled={controls.next.enabled}
+                onUndo={controls.onUndo}
+                onNext={controls.onNext}
+              />
+            {/if}
+          {/if}
         </div>
         {#each vote.sides.filter(s => s.side === 'right') as s (s.side)}{@render sideCard(s, false)}{/each}
       </div>
-      <p class="text-sm text-dg-muted">Throw at the left or the right half of the board. Most darts win; a tie is decided at random.</p>
+      <p class="text-sm text-dg-muted">
+        Throw one dart at the left or the right half of the board. Most darts win; a tie is decided at random. Closest to the bull throws
+        first in the next room.
+      </p>
     </section>
   </div>
 </main>

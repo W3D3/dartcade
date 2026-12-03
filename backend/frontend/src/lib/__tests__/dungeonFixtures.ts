@@ -58,6 +58,8 @@ export const game = (over: Partial<DungeonGame> = {}): DungeonGame => ({
   cleared: 1,
   map: { lanes: 1, floors: [] },
   votes: [null, null],
+  voteDarts: [null, null],
+  order: [0, 1],
   currentPlayer: 0,
   nextPlayer: 1,
   winner: null,
