@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { VIEW, addGuest, boardDart, dart, endActiveGames, entryMode, hostLobby, leaveLobby, open, shot, startLobbyGame } from './helpers.js'
+import { VIEW, addGuest, boardDart, endActiveGames, hostLobby, leaveLobby, open, shot, startLobbyGame } from './helpers.js'
 
 // The Dungeons & Darts map vote (Vote · where next?): one dart per hero, shown as the hero's class icon on
 // the board, then the turn order by distance to the bull. docs/dungeon-vote/vote-<size>.png;
@@ -27,10 +27,8 @@ for (const [view, name] of [
         .click()
     }
     await page.getByRole('button', { name: 'Start run' }).click()
-    if (name === 'phone') await page.getByRole('button', { name: 'Enter darts by number' }).click()
-    else await entryMode(page, 'Enter')
     for (let i = 0; i < 30 && !(await page.getByTestId('dungeon-map').isVisible()); i++) {
-      for (const label of ['D19', 'D19', 'D19']) if (!(await page.getByTestId('dungeon-map').isVisible())) await dart(page, label)
+      for (const label of ['D19', 'D19', 'D19']) if (!(await page.getByTestId('dungeon-map').isVisible())) await boardDart(page, label)
       await page
         .getByRole('button', { name: /Next|Finish/ })
         .first()
@@ -39,7 +37,6 @@ for (const [view, name] of [
     }
     await expect(page.getByTestId('dungeon-map')).toBeVisible()
     if (name === 'desktop') {
-      await entryMode(page, 'Board')
       await boardDart(page, 'S11') // left, far from the bull
       if (!BEFORE) await expect(page.getByTestId('vote-marker')).toHaveCount(1)
       await page

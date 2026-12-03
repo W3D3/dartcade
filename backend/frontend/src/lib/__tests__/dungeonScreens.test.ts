@@ -154,7 +154,7 @@ describe('MapScreen', () => {
     const body = render(MapScreen, { props: { ...props, game: voted() } }).body
     expect(body).toContain('Turn order')
     expect(body).toMatch(/aria-label="1: Lena"[\s\S]*aria-label="2: Christoph"[\s\S]*aria-label="3: Max"/)
-    expect(body).toContain('Closest to the bull throws first')
+    expect(body).toMatch(/Closest to the bull\s+throws\s+first/)
   })
 })
 

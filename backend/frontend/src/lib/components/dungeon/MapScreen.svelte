@@ -15,6 +15,7 @@
   import ControlBar from '$lib/components/ControlBar.svelte'
   import TurnStatusBar from '$lib/components/TurnStatusBar.svelte'
   import BoardOrKeypad from '$lib/components/match/BoardOrKeypad.svelte'
+  import TurnOrder from './TurnOrder.svelte'
   import VoteMarkers from './VoteMarkers.svelte'
 
   let { game, names, ...controls }: Omit<MatchControls, 'layout'> & { game: DungeonGame; names: string[] } = $props()
@@ -154,6 +155,7 @@
         </div>
         {#each vote.sides.filter(s => s.side === 'right') as s (s.side)}{@render sideCard(s, false)}{/each}
       </div>
+      <TurnOrder {game} {names} hint={false} />
       <p class="text-sm text-dg-muted">
         Throw one dart at the left or the right half of the board. Most darts win; a tie is decided at random. Closest to the bull throws
         first in the next room.
