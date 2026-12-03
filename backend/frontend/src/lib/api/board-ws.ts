@@ -682,6 +682,18 @@ export type DungeonGame = EngineGameFields & {
    * The map vote, per seat.
    */
   votes: (DungeonSide | null)[]
+  /**
+   * Where each seat's vote dart landed on the board (r = 1 at the outer double wire, y up) and its distance to the bull's centre; null until it threw. Map scene only.
+   */
+  voteDarts: ({
+    x: number
+    y: number
+    dist: number
+  } | null)[]
+  /**
+   * The seats in the order the party acts: the seat order until a map vote sets it by the darts' distance to the bull, closest first.
+   */
+  order: number[]
   currentPlayer: number
   nextPlayer: number | null
   /**

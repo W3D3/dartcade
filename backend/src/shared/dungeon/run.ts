@@ -8,7 +8,7 @@ import { ENEMIES, type EnemyId } from './content/enemies.js'
 import { EVENTS, EVENT_IDS, type EventId, type Outcome } from './content/events.js'
 import { encounterPool, isBattleRoom, type BattleRoom } from './content/rooms.js'
 import { enemyTurn, type EnemyTurnLog } from './enemyTurn.js'
-import { sideOf, type Hit, type Ring, type Side } from './hit.js'
+import { pointOf, sideOf, type Hit, type Pt, type Ring, type Side } from './hit.js'
 import { generateMap, roomsAbove, tally, type DungeonMap, type MapRoom } from './map.js'
 import {
   extendTrace,
@@ -35,7 +35,8 @@ export type Battle = {
 
 export type Scene =
   | { phase: 'setup' }
-  | { phase: 'map'; votes: (Side | null)[] }
+  /** `votes`: the half each hero's one dart landed in; `darts`: where it landed (the vote's dart only, `pointOf`). */
+  | { phase: 'map'; votes: (Side | null)[]; darts: (Pt | null)[] }
   | { phase: 'battle'; battle: Battle }
   /** Each seat's artifacts to pick from; null once picked (or for a downed hero). */
   | { phase: 'treasure'; offers: (ArtifactId[] | null)[] }
@@ -86,6 +87,8 @@ export type RunState = {
   scene: Scene
   /** The seat that is up (in setup, treasure and event: the first who still has to choose). */
   turn: number
+  /** Every seat in the order the party acts: the seat order until a map vote sets it by the darts' distance to the bull (closest first), then kept until the next vote. */
+  order: number[]
   heroes: Hero[]
   /** Shared by the party. */
   gold: number
@@ -111,12 +114,12 @@ function withRng<T>(s: RunState, fn: (rng: Rng) => T): [T, number] {
   return [value, g.position()]
 }
 
-const living = (s: RunState) => s.heroes.filter(alive)
+const living = (s: RunState) => s.order.map(seat => s.heroes[seat]).filter(alive)
 const firstLiving = (s: RunState) => living(s)[0]?.seat ?? 0
 
-/** The next living seat after `seat`; `wrapped` when the round is over. */
+/** The next living seat after `seat` in the party's order; `wrapped` when the round is over. */
 function nextLiving(s: RunState, seat: number): { seat: number; wrapped: boolean } {
-  const later = living(s).find(h => h.seat > seat)
+  const later = living(s).find(h => s.order.indexOf(h.seat) > s.order.indexOf(seat))
   return later ? { seat: later.seat, wrapped: false } : { seat: firstLiving(s), wrapped: true }
 }
 
@@ -134,6 +137,7 @@ export function startRun(cfg: DungeonConfig, seats: number, seed: number): RunSt
     cleared: 0,
     scene: { phase: 'setup' },
     turn: 0,
+    order: perSeat(() => 0).map((_, seat) => seat),
     heroes: perSeat(() => null).map((_, seat) => ({
       seat,
       classId: null,
@@ -187,7 +191,12 @@ export function pickClass(s: RunState, seat: number, classId: string, healSegmen
 
 // To the map: with only one way up (floor 1, the boss, a room on the edge) the party goes there without a vote
 function toMap(s: RunState): RunState {
-  const base: RunState = { ...s, scene: { phase: 'map', votes: s.heroes.map(() => null) }, turn: firstLiving(s), visit: [] }
+  const base: RunState = {
+    ...s,
+    scene: { phase: 'map', votes: s.heroes.map(() => null), darts: s.heroes.map(() => null) },
+    turn: firstLiving(s),
+    visit: [],
+  }
   const ways = Object.values(roomsAbove(s.map, s.floor, s.room))
   return ways.length === 1 ? enterRoom(base, ways[0]) : base
 }
@@ -253,7 +262,9 @@ export function throwDart(s: RunState, hit: Hit): RunState {
     case 'map': {
       if (scene.votes[s.turn] !== null) return s
       const side = sideOf(hit)
-      return { ...s, visit, scene: side ? { ...scene, votes: scene.votes.map((v, i) => (i === s.turn ? side : v)) } : scene }
+      if (!side) return { ...s, visit, scene }
+      const put = <T>(list: (T | null)[], value: T) => list.map((v, i) => (i === s.turn ? value : v))
+      return { ...s, visit, scene: { ...scene, votes: put(scene.votes, side), darts: put(scene.darts, pointOf(hit)) } }
     }
     case 'rest':
       return { ...s, visit }
@@ -337,6 +348,15 @@ const bestOf = (trace: Trace, battle: Battle): BestVisit => ({
   enemy: battle.enemies.find(e => e.uid === trace.darts[0]?.target)?.kind ?? null,
 })
 
+/** The party's order after a vote: closest dart to the bull first, ties keep the order before; the fallen go last. */
+export function orderByDistance(s: RunState, darts: readonly (Pt | null)[]): number[] {
+  // Rounded to 0.1 mm so two darts of one ring tie exactly whatever their angle's float error
+  const dist = (seat: number) => Math.round(Math.hypot(darts[seat]?.x ?? Infinity, darts[seat]?.y ?? 0) * 1e4)
+  const before = (seat: number) => s.order.indexOf(seat)
+  const up = living(s).map(h => h.seat)
+  return [...up.sort((a, b) => dist(a) - dist(b) || before(a) - before(b)), ...s.order.filter(seat => !up.includes(seat))]
+}
+
 /** The open visit ends (the takeout, or Next). */
 export function endVisit(s: RunState): RunState {
   const done: RunState = { ...s, visit: [] }
@@ -353,7 +373,7 @@ export function endVisit(s: RunState): RunState {
         ),
       )
       const room = roomsAbove(s.map, s.floor, s.room)[side]
-      return room ? enterRoom({ ...done, rng }, room) : done
+      return room ? enterRoom({ ...done, rng, order: orderByDistance(s, scene.darts) }, room) : done
     }
     case 'rest': {
       const hero = s.heroes[s.turn]
