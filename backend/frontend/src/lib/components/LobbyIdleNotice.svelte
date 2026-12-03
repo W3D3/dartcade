@@ -4,7 +4,8 @@
   import { me } from '$lib/lobby/sockets'
 
   const idleClosed = me.idleClosed
-  let dismissed = $state<unknown>(null)
+  // raw: $state would proxy the message, and a proxy never equals the store's object, so the X did nothing
+  let dismissed = $state.raw<unknown>(null)
 </script>
 
 {#if $idleClosed && dismissed !== $idleClosed}
