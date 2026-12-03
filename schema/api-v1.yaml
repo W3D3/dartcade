@@ -8232,6 +8232,8 @@ components:
             enum: [auto, beginner, pub, intermediate, semipro, pro, worldclass],
             description: 'The tier the coach grades you as; auto: the one your 30-day average suggests',
           }
+        botLevel:
+          { type: integer, minimum: 1, maximum: 20, nullable: true, description: 'The bot level you added last, preselected the next time' }
         timeZone: { type: string, minLength: 1, maxLength: 64, description: 'IANA time zone the day streak and daily limits count days in' }
         equipped:
           type: object

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { LEVEL_AVERAGE } from '$shared/botLevels'
 import { COACH_TIER_IDS, type CoachTarget } from '$shared/coach/tiers'
 import type { ScoreUpdates } from './heldScore.js'
 import { QUALITIES, type QualityChoice } from './minigolf/quality.js'
@@ -64,6 +65,8 @@ export interface GameSettings {
   x01BullOff: 'off' | 'wdc' | 'pdc'
   /** The tier the coach grades you as (shared/coach/tiers.ts); auto: the one your 30-day average suggests. */
   coachTarget: CoachTarget
+  /** The bot level (1-20, one scale for every mode) the player added last; null: never chose one. */
+  botLevel: number | null
 }
 
 export const BOARD_VIEWS = ['svg', 'cam1', 'cam2', 'cam3', 'combined'] as const
@@ -115,6 +118,7 @@ export const defaultSettings: GameSettings = {
   x01FirstTo: 3,
   x01BullOff: 'off',
   coachTarget: 'auto',
+  botLevel: null,
 }
 
 export const SETTINGS_KEY = 'dartcade_game_settings'
@@ -187,6 +191,8 @@ const SettingsSchema = z
       .enum(['auto', ...COACH_TIER_IDS])
       .catch(d.coachTarget)
       .default(d.coachTarget),
+    // A level outside today's scale (it changed) falls back to null: the picker's default
+    botLevel: z.number().int().min(1).max(LEVEL_AVERAGE.length).nullable().catch(null).default(null),
   })
   .catch({ ...d })
 

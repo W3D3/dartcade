@@ -437,11 +437,32 @@ describe('/api/me/preferences', () => {
     const res = await app().inject({
       method: 'PUT',
       url: '/api/me/preferences',
-      payload: { callerOn: true, x01StartScore: 301, callerVoice: null, coachTarget: 'pro', volume: 0.2, evil: 'x'.repeat(1000) },
+      payload: {
+        callerOn: true,
+        x01StartScore: 301,
+        callerVoice: null,
+        coachTarget: 'pro',
+        botLevel: 12,
+        volume: 0.2,
+        evil: 'x'.repeat(1000),
+      },
     })
     expect(res.statusCode).toBe(200)
-    expect(updatePreferences).toHaveBeenCalledWith({}, 'old', { callerOn: true, x01StartScore: 301, callerVoice: null, coachTarget: 'pro' })
-    expect(JSON.parse(res.body)).toEqual({ chalkboard: false, callerOn: true, x01StartScore: 301, callerVoice: null, coachTarget: 'pro' })
+    expect(updatePreferences).toHaveBeenCalledWith({}, 'old', {
+      callerOn: true,
+      x01StartScore: 301,
+      callerVoice: null,
+      coachTarget: 'pro',
+      botLevel: 12,
+    })
+    expect(JSON.parse(res.body)).toEqual({
+      chalkboard: false,
+      callerOn: true,
+      x01StartScore: 301,
+      callerVoice: null,
+      coachTarget: 'pro',
+      botLevel: 12,
+    })
   })
 
   it.each([
@@ -451,6 +472,7 @@ describe('/api/me/preferences', () => {
     ['zero legs', { x01FirstTo: 0 }],
     ['an oversized voice id', { callerVoice: 'v'.repeat(201) }],
     ['an unknown coach tier', { coachTarget: 'level7' }],
+    ['a bot level off the scale', { botLevel: 21 }],
   ])('rejects %s', async (_what, payload) => {
     const res = await app().inject({ method: 'PUT', url: '/api/me/preferences', payload })
     expect(res.statusCode).toBe(400)
