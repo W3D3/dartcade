@@ -6619,6 +6619,8 @@ export interface components {
              * @enum {string}
              */
             coachTarget?: "auto" | "beginner" | "pub" | "intermediate" | "semipro" | "pro" | "worldclass";
+            /** @description The bot level you added last, preselected the next time */
+            botLevel?: number | null;
             /** @description IANA time zone the day streak and daily limits count days in */
             timeZone?: string;
             /** @description The perks worn on the profile card; read-only here, set through PUT /api/progress/equip */

@@ -8,14 +8,19 @@
   import Avatar from '$lib/components/Avatar.svelte'
   import PopoverPanel from './PopoverPanel.svelte'
   import { Popover } from 'bits-ui'
+  import { get } from 'svelte/store'
+  import { rememberBotLevel, rememberedBotLevel } from '$lib/lobby/botLevel'
 
   let { gameId, onbot }: { gameId?: string; onbot: (level: number) => Promise<boolean> } = $props()
 
   let open = $state(false)
-  let level = $state(Math.ceil(LEVEL_AVERAGE.length / 2))
+  let level = $state(get(rememberedBotLevel) ?? Math.ceil(LEVEL_AVERAGE.length / 2))
 
   async function add() {
-    if (await onbot(level)) open = false
+    if (await onbot(level)) {
+      rememberBotLevel(level)
+      open = false
+    }
   }
 </script>
 
