@@ -6,7 +6,6 @@
   import { CLASSES, isClassId } from '$shared/dungeon/content/classes'
   import HpBar from './HpBar.svelte'
   import PixelSprite from './PixelSprite.svelte'
-  import TurnOrder from './TurnOrder.svelte'
 
   let { game, names, compact = false }: { game: DungeonGame; names: string[]; compact?: boolean } = $props()
 </script>
@@ -24,7 +23,6 @@
       </li>
     {/each}
   </ul>
-  <TurnOrder {game} {names} hint={false} />
 {:else}
   <section class="flex flex-col gap-2 rounded-xl border border-dg-line bg-dg-panel p-3" aria-label="Party">
     <div class="flex items-center justify-between">
@@ -48,6 +46,5 @@
         </li>
       {/each}
     </ul>
-    <TurnOrder {game} {names} />
   </section>
 {/if}
