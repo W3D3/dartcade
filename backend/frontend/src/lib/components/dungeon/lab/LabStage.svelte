@@ -51,8 +51,8 @@
     class="dg-theme relative text-dg-text {ctl.state.bg === 'dark'
       ? 'bg-[#0b0810]'
       : ctl.state.bg === 'checker'
-        ? 'bg-size-[16px_16px] bg-[#2a2a2a] bg-[conic-gradient(#3a3a3a_25%,#222_0_50%,#3a3a3a_0_75%,#222_0)] **:data-[testid=battle-stage]:bg-none'
-        : 'bg-dg-bg'} {ctl.state.bg === 'dark' ? '**:data-[testid=battle-stage]:bg-none' : ''}"
+        ? 'bg-size-[16px_16px] bg-[#2a2a2a] bg-[conic-gradient(#3a3a3a_25%,#222_0_50%,#3a3a3a_0_75%,#222_0)] **:data-[testid=battle-stage]:bg-none **:data-[testid=forest-backdrop]:hidden'
+        : 'bg-dg-bg'} {ctl.state.bg === 'dark' ? '**:data-[testid=battle-stage]:bg-none **:data-[testid=forest-backdrop]:hidden' : ''}"
     style:zoom={ctl.state.zoom}
     style:width={ctl.state.zoom > 1 ? '640px' : undefined}
   >
