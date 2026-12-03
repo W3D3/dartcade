@@ -4,6 +4,7 @@
   import { CircleDollarSign } from '@lucide/svelte'
   import type { DungeonGame } from '$lib/api/game-ws'
   import { CLASSES, isClassId } from '$shared/dungeon/content/classes'
+  import HeroLoadout from './HeroLoadout.svelte'
   import HpBar from './HpBar.svelte'
   import PixelSprite from './PixelSprite.svelte'
 
@@ -13,13 +14,15 @@
 {#if compact}
   <ul class="grid gap-2 p-0" style:grid-template-columns="repeat({game.heroes.length}, minmax(0, 1fr))" aria-label="Party">
     {#each game.heroes as h (h.seat)}
-      <li class="flex min-w-0 flex-col gap-1 rounded-lg border border-dg-line bg-dg-panel p-2 {h.hp === 0 ? 'opacity-50' : ''}">
-        <span class="flex items-center gap-1.5">
-          {#if h.classId && isClassId(h.classId)}<PixelSprite id={h.classId} scale={1.5} />{/if}
-          <span class="truncate font-display text-sm font-bold uppercase">{names[h.seat]}</span>
-        </span>
-        <HpBar hp={h.hp} maxHp={h.maxHp} />
-        <span class="text-xs text-dg-muted">{h.hp}/{h.maxHp}</span>
+      <li class="min-w-0 {h.hp === 0 ? 'opacity-50' : ''}">
+        <HeroLoadout hero={h} name={names[h.seat]} class="flex w-full flex-col gap-1 rounded-lg border border-dg-line bg-dg-panel p-2">
+          <span class="flex items-center gap-1.5">
+            {#if h.classId && isClassId(h.classId)}<PixelSprite id={h.classId} scale={1.5} />{/if}
+            <span class="truncate font-display text-sm font-bold uppercase">{names[h.seat]}</span>
+          </span>
+          <HpBar hp={h.hp} maxHp={h.maxHp} />
+          <span class="text-xs text-dg-muted">{h.hp}/{h.maxHp}</span>
+        </HeroLoadout>
       </li>
     {/each}
   </ul>
@@ -31,18 +34,20 @@
     </div>
     <ul class="flex flex-col gap-2 p-0">
       {#each game.heroes as h (h.seat)}
-        <li class="flex items-center gap-3 {h.hp === 0 ? 'opacity-50' : ''}">
-          <span class="flex size-12 shrink-0 items-center justify-center rounded-md bg-dg-raised">
-            {#if h.classId && isClassId(h.classId)}<PixelSprite id={h.classId} scale={2} />{/if}
-          </span>
-          <span class="flex min-w-0 flex-1 flex-col gap-1">
-            <span class="flex justify-between gap-2">
-              <span class="truncate font-display font-bold uppercase">{names[h.seat]}</span>
-              <span class="text-sm">{h.hp}/{h.maxHp}</span>
+        <li class={h.hp === 0 ? 'opacity-50' : ''}>
+          <HeroLoadout hero={h} name={names[h.seat]} class="flex w-full items-center gap-3">
+            <span class="flex size-12 shrink-0 items-center justify-center rounded-md bg-dg-raised">
+              {#if h.classId && isClassId(h.classId)}<PixelSprite id={h.classId} scale={2} />{/if}
             </span>
-            <HpBar hp={h.hp} maxHp={h.maxHp} />
-            <span class="text-xs text-dg-muted">{h.classId && isClassId(h.classId) ? CLASSES[h.classId].name : ''}</span>
-          </span>
+            <span class="flex min-w-0 flex-1 flex-col gap-1">
+              <span class="flex justify-between gap-2">
+                <span class="truncate font-display font-bold uppercase">{names[h.seat]}</span>
+                <span class="text-sm">{h.hp}/{h.maxHp}</span>
+              </span>
+              <HpBar hp={h.hp} maxHp={h.maxHp} />
+              <span class="text-xs text-dg-muted">{h.classId && isClassId(h.classId) ? CLASSES[h.classId].name : ''}</span>
+            </span>
+          </HeroLoadout>
         </li>
       {/each}
     </ul>
