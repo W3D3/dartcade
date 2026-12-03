@@ -1,5 +1,5 @@
-import type { Warn } from '../log.js'
 import nodemailer from 'nodemailer'
+import { log, type Warn } from '../log.js'
 import type { MailConfig } from './config.js'
 
 export type Mail = {
@@ -22,12 +22,15 @@ export function createMailer(config: MailConfig, warn: Warn): Mailer | null {
   return {
     send: mail => {
       if (undeliverable(mail.to)) {
-        warn('mail skipped: undeliverable address', { to: mail.to, subject: mail.subject })
+        warn('mail skipped: undeliverable address', { subject: mail.subject })
         return
       }
-      transport.sendMail({ from, ...mail }).catch((err: unknown) => {
-        warn('mail send failed', { to: mail.to, subject: mail.subject, err })
-      })
+      // The subject says which mail it was; the address is never logged
+      const started = Date.now()
+      transport.sendMail({ from, ...mail }).then(
+        () => log.info({ subject: mail.subject, ms: Date.now() - started }, 'mail sent'),
+        (err: unknown) => warn('mail send failed', { subject: mail.subject, err }),
+      )
     },
   }
 }

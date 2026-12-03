@@ -32,7 +32,7 @@ export function adminRankedApiPlugin(app: FastifyInstance, opts: Opts, done: (er
       // False when the game finished or ended first, behind the input that did it: nothing to void
       if (!(await engine.voidSession(session.id))) throw new ApiError(409, { error: 'Only a running ranked game can be voided' })
       await recordVoid(db, req.userId, session.id, req.body.reason?.trim() || null)
-      req.log.info({ gameId: session.id, moderatorId: req.userId }, 'moderator voided ranked game')
+      req.log.info({ sessionId: session.id, moderatorId: req.userId }, 'moderator voided ranked game')
       return reply.code(204).send()
     },
   )

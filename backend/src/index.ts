@@ -59,8 +59,25 @@ if (!(await takeInstanceLock(dbUrl))) {
   log.error('Another dartcade backend is already running on this database. Stop it first: only one may run at a time.')
   process.exit(1)
 }
+// A crash is one JSON line with its stack, like every other error, before the process goes
+process.on('uncaughtException', err => {
+  log.fatal({ err }, 'uncaught exception, exiting')
+  process.exit(1)
+})
+process.on('unhandledRejection', err => {
+  log.fatal({ err }, 'unhandled rejection, exiting')
+  process.exit(1)
+})
 log.info(
-  `mail: ${mailConfig.smtpUrl ? 'on' : 'off'}, email verification: ${mailConfig.verification ? 'required' : 'off'}, Sign in with Discord: ${discordConfig ? 'on' : 'off'}`,
+  {
+    version: process.env.APP_VERSION ?? 'dev',
+    commit: process.env.APP_COMMIT,
+    node: process.version,
+    mail: Boolean(mailConfig.smtpUrl),
+    emailVerification: mailConfig.verification,
+    discord: Boolean(discordConfig),
+  },
+  'backend starting',
 )
 
 // Rapier's WASM: Minigolf's 3D shots are simulated synchronously, from the rebuild below on
@@ -190,15 +207,31 @@ const engine: SessionEngine = new SessionEngine(
     // Independent: a lobby that fails to reset must not keep the ratings from moving
     const consumers: GameEndedConsumer[] = [lobbies, matchmaking, tournaments, missions, dungeonXp, friends]
     gamesFinished.add(1, { 'game.mode': ended.gameId, outcome: ended.status })
+    log.info(
+      {
+        sessionId: ended.sessionId,
+        mode: ended.gameId,
+        players: ended.results.length,
+        forfeit: ended.results.some(r => r.forfeited),
+        lobbyId: ended.lobbyId ?? undefined,
+        abortedBy: ended.abortedByUserId ?? undefined,
+      },
+      ended.status === 'finished' ? 'game finished' : 'game aborted',
+    )
     return withSpan('game.finish', { 'game.mode': ended.gameId, 'game.players': ended.results.length, 'game.outcome': ended.status }, () =>
       Promise.allSettled(consumers.map(c => c.onGameEnded(ended))).then(results => {
-        for (const r of results)
-          if (r.status === 'rejected') warn('game-end hook failed', { sessionId: ended.sessionId, err: r.reason })
+        for (const r of results) if (r.status === 'rejected') warn('game-end hook failed', { sessionId: ended.sessionId, err: r.reason })
       }),
     )
   },
   started => {
-    gamesStarted.add(1, { 'game.mode': engine.getSession(started.sessionId)?.module.id ?? 'unknown' })
+    const session = engine.getSession(started.sessionId)
+    const mode = session?.module.id ?? 'unknown'
+    gamesStarted.add(1, { 'game.mode': mode })
+    log.info(
+      { sessionId: started.sessionId, mode, players: started.userIds.length, ranked: session?.ranked ? true : undefined },
+      'game started',
+    )
     return lobbies.onGameStarted(started)
   },
   {
@@ -314,7 +347,12 @@ sweeps.push(['online rollup', () => rollUpOnline(db, Date.now())])
 // Lobbies close after minutes without activity (10 with one real user, 20 with several: the
 // lobby.idleMinutes.* flags); one whose unranked game had no event for that long is closed too, its
 // game aborted. So they are swept every minute, apart from the rest
-timers.push(every(60 * 1000, 'idle lobby sweep', () => lobbies.closeIdleLobbies()))
+timers.push(
+  every(60 * 1000, 'idle lobby sweep', async () => {
+    const closed = await lobbies.closeIdleLobbies()
+    if (closed.length) log.info({ lobbies: closed.length }, 'idle lobbies closed')
+  }),
+)
 // A bridge whose socket stays open but that stopped talking (a wedged process) goes offline
 timers.push(
   every(20 * 1000, 'bridge silence sweep', () => {
@@ -371,7 +409,7 @@ await app.listen({ port: PORT, host: '0.0.0.0' })
 achievements
   .backfill()
   .then(n => {
-    if (n > 0) app.log.info({ games: n }, 'achievements backfill done')
+    if (n > 0) log.info({ games: n }, 'achievements backfill done')
   })
   .catch((err: unknown) => {
     warn('achievements backfill failed', { err })
@@ -380,7 +418,7 @@ achievements
 progression
   .backfill()
   .then(n => {
-    if (n > 0) app.log.info({ games: n }, 'progression backfill done')
+    if (n > 0) log.info({ games: n }, 'progression backfill done')
   })
   .catch((err: unknown) => {
     warn('progression backfill failed', { err })

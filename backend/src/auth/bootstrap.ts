@@ -9,6 +9,7 @@ import type { Database } from '../db/schema.js'
 import { suggestName } from '../users/account.js'
 import { cleanName } from '../users/names.js'
 import { auth } from './index.js'
+import { log as appLog } from '../log.js'
 
 const MIN_PASSWORD = 8
 type Log = { info(msg: string): void; warn(msg: string): void; error(msg: string): void }
@@ -16,7 +17,7 @@ type Log = { info(msg: string): void; warn(msg: string): void; error(msg: string
 export async function bootstrapAdmin(
   db: Kysely<Database>,
   env: { email?: string; password?: string } = { email: process.env.ADMIN_EMAIL, password: process.env.ADMIN_PASSWORD },
-  log: Log = console,
+  log: Log = appLog,
   signUp = (body: { email: string; password: string; name: string }) => auth.api.signUpEmail({ body }),
   signIn = (body: { email: string; password: string }) => auth.api.signInEmail({ body }),
 ): Promise<'skipped' | 'exists' | 'promoted' | 'created'> {
@@ -48,7 +49,7 @@ export async function bootstrapAdmin(
       return 'skipped'
     }
     await db.updateTable('user').set({ role: 'admin' }).where('id', '=', existing.id).execute()
-    log.info(`First admin: promoted the existing account ${email}`)
+    log.info('First admin: promoted the existing account (ADMIN_EMAIL)')
     return 'promoted'
   }
   // The email's local part cut to the name rules ("admin" if too little is left), numbered if taken
@@ -59,7 +60,7 @@ export async function bootstrapAdmin(
   } catch (err) {
     // Realistically a race on the name or the email; crashing startup over it would be worse than skipping.
     const reason = err instanceof APIError ? (err.body?.message ?? err.body?.code ?? 'unknown error') : 'unknown error'
-    log.error(`First admin: could not create ${email}'s account: ${reason}`)
+    log.error(`First admin: could not create the ADMIN_EMAIL account: ${reason}`)
     return 'skipped'
   }
   await db
@@ -67,6 +68,6 @@ export async function bootstrapAdmin(
     .set({ role: 'admin' })
     .where(eb => eb(eb.fn('lower', ['email']), '=', email))
     .execute()
-  log.info(`First admin: created ${email}`)
+  log.info('First admin: created the ADMIN_EMAIL account')
   return 'created'
 }

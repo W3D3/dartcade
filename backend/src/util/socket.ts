@@ -8,16 +8,16 @@ export function isOpen(socket: WebSocket): boolean {
   return socket.readyState === socket.OPEN
 }
 
-/** Runs `fn` once when the socket goes: 'error' is followed by 'close', whichever comes first. */
-export function onceGone(socket: WebSocket, fn: () => void): void {
+/** Runs `fn` once when the socket goes: 'error' is followed by 'close', whichever comes first. `code` is the close code (none after an error). */
+export function onceGone(socket: WebSocket, fn: (code?: number) => void): void {
   let gone = false
-  const onGone = () => {
+  const onGone = (code?: number) => {
     if (gone) return
     gone = true
-    fn()
+    fn(code)
   }
-  socket.on('close', onGone)
-  socket.on('error', onGone)
+  socket.on('close', (code: number) => onGone(code))
+  socket.on('error', () => onGone())
 }
 
 // ws hands over a Buffer (its default binaryType); the other forms are handled for completeness

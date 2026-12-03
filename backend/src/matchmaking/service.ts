@@ -1,4 +1,4 @@
-import { warn, type Warn, type LogFields } from '../log.js'
+import { log, warn, type Warn, type LogFields } from '../log.js'
 import { withSpan } from '../telemetry/trace.js'
 import { ulid } from 'ulid'
 import type { Kysely } from 'kysely'
@@ -364,6 +364,7 @@ export class MatchmakingService implements GameEndedConsumer {
 
   // A player declined the found match: it falls through; their partner learns who declined, the other side only that someone did
   private declined(found: Found, userId: string): void {
+    log.info({ matchId: found.id, mode: found.sides[0].mode, userId }, 'ranked match declined')
     this.drop(found, [userId])
     for (const side of found.sides) {
       const mine = userIdsOf(side).includes(userId)
@@ -416,6 +417,7 @@ export class MatchmakingService implements GameEndedConsumer {
             f.sides.flatMap(userIdsOf).filter(u => !f.accepted.has(u)),
           )
           this.end(f.sides.flatMap(userIdsOf), 'timeout')
+          log.info({ matchId: f.id, mode: f.sides[0].mode, accepted: f.accepted.size }, 'ranked match expired')
         }
       }
       // A game started some other way (a lobby game) ends the search
@@ -445,6 +447,10 @@ export class MatchmakingService implements GameEndedConsumer {
             expiresAt: now + acceptSeconds * 1000,
           }
           this.found.set(found.id, found)
+          log.info(
+            { matchId: found.id, mode: a.mode, players: a.userIds.length + b.userIds.length, waitedMs: now - Math.min(a.since, b.since) },
+            'ranked match found',
+          )
           this.push([...userIdsOf(a), ...userIdsOf(b), ...this.searchersOf(a.mode)])
         })
       }
@@ -493,6 +499,7 @@ export class MatchmakingService implements GameEndedConsumer {
     }
     this.push([...a.userIds, ...b.userIds, ...this.searchersOf(mode)])
     this.end([...a.userIds, ...b.userIds], 'started', { sessionId })
+    log.info({ matchId: found.id, mode, sessionId }, 'ranked match started')
   }
 
   // The time limit and hand-entry rules the flags give this game, as the host sees them; kept with
