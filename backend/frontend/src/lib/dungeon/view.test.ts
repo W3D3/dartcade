@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { SPRITES, type Sprite } from './sprites'
-import { mapLayout, sceneOf, spriteRects, voteOf } from './view'
+import { distanceLabel, mapLayout, sceneOf, spriteRects, voteMarkers, voteOf } from './view'
 import type { DungeonGame } from '$lib/api/game-ws'
 
 const map: DungeonGame['map'] = {
@@ -76,5 +76,30 @@ describe('voteOf', () => {
       ['left', 'elite', [0], true],
       ['right', 'rest', [], false],
     ])
+  })
+})
+
+describe('voteMarkers', () => {
+  const heroes = [hero(0), hero(1), hero(2, 0)].map(h => ({ ...h, classId: ['archer', 'mage', 'brawler'][h.seat] }))
+  it('is one per living hero who threw, in class colours', () => {
+    const m = voteMarkers({ heroes, voteDarts: [{ x: -0.5, y: 0, dist: 0.5 }, null, { x: 0.5, y: 0, dist: 0.5 }] })
+    expect(m.map(x => x.seat)).toEqual([0])
+  })
+  it('nudges overlapping markers apart, keeping both', () => {
+    const at = { x: 0.3, y: 0.3, dist: 0.42 }
+    const [a, b] = voteMarkers({ heroes, voteDarts: [at, at, null] })
+    expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(0.19 - 1e-9)
+    expect(a.x).toBeLessThan(b.x) // the later seat to the right
+  })
+  it('leaves clear markers where they landed', () => {
+    const [a] = voteMarkers({ heroes, voteDarts: [{ x: 0.3, y: -0.1, dist: 0.3 }, null, null] })
+    expect([a.x, a.y]).toEqual([0.3, -0.1])
+  })
+})
+
+describe('distanceLabel', () => {
+  it('says millimetres, or the bullseye', () => {
+    expect(distanceLabel(0.5)).toBe('85 mm from the bull')
+    expect(distanceLabel(0.01)).toBe('on the bullseye')
   })
 })

@@ -32,6 +32,7 @@
   import BossIntro from './BossIntro.svelte'
   import DartPop from './DartPop.svelte'
   import VisitPanel from './VisitPanel.svelte'
+  import TurnOrder from './TurnOrder.svelte'
   import VisitRows from './VisitRows.svelte'
 
   let {
@@ -133,6 +134,8 @@
             ><CircleDollarSign class="size-5" aria-hidden="true" />{game.gold}</span
           >
         </div>
+
+        <TurnOrder {game} {names} />
 
         <BattleStage {game} {battle} {names} hp={pop?.hp ?? null} front={front?.uid ?? null} {cues} turn={turn.view} {compact}>
           {#if open && running}
