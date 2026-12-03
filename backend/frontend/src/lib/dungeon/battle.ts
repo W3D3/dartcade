@@ -3,7 +3,7 @@
 // The darts pop as they land (lib/dungeon/pop.ts); these lines explain the same trace in words.
 import type { DungeonEnemy, DungeonGame, DungeonTrace, DungeonTraceStep } from '$lib/api/game-ws'
 import { HALF, R, SEGS, sectorPath, segAngle } from '$shared/board'
-import { ARTIFACTS, isArtifactId } from '$shared/dungeon/content/artifacts'
+import { ARTIFACTS, chillPercent, isArtifactId } from '$shared/dungeon/content/artifacts'
 import { CLASSES, isClassId } from '$shared/dungeon/content/classes'
 import { ENEMIES, isEnemyId } from '$shared/dungeon/content/enemies'
 import { EVENTS, isEventId, type Outcome } from '$shared/dungeon/content/events'
@@ -183,7 +183,7 @@ export function enemyChips(e: DungeonEnemy): { kind: StatusKind; value: string; 
     ...(e.resist.length
       ? [{ kind: 'resist' as const, value: spotsShort(e.resist), title: `Resists: ${spotsText(e.resist)} (half damage)` }]
       : []),
-    ...(e.chilled ? [{ kind: 'chill' as const, value: '', title: 'Chill: its attack does 25% less' }] : []),
+    ...(e.chilled ? [{ kind: 'chill' as const, value: '', title: `Chill: its attack does ${chillPercent}% less` }] : []),
     ...(e.burn ? [{ kind: 'burn' as const, value: String(e.burn), title: `Burn: ${e.burn} damage at the end of the round` }] : []),
   ]
 }

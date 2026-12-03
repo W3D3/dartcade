@@ -120,7 +120,7 @@ describe('BattleScreen', () => {
     expect(out).toContain('Round 2')
     expect(out).toContain('Next: Slime Slam, 6 damage to every hero')
     expect(out).toContain('Burn: 4 damage at the end of the round')
-    expect(out).toContain('Chill: its attack does 25% less')
+    expect(out).toContain('Chill: its attack does 50% less')
     expect(out).toContain('Weak: doubles (double damage)')
     expect(out).toContain('Immune: 7 (no damage)')
     expect(out).toContain('40 to kill')

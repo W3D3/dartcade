@@ -64,7 +64,7 @@ describe('setup and engine state', () => {
     }
     const state = replay(s, [...throwAll('s1'), { t: 'enemyTurn' }])
     expect(state.round).toBe(2)
-    expect(state.heroes.map(h => h.hp)).toEqual([74, 74])
+    expect(state.heroes.map(h => h.hp)).toEqual([72, 72])
     expect(state.turn!.actions[0].hits).toHaveLength(2)
   })
 
