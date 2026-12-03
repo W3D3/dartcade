@@ -13,6 +13,7 @@ import { generateMap, roomsAbove, tally, type DungeonMap, type MapRoom } from '.
 import {
   extendTrace,
   noEnemyLeft,
+  dealt,
   resolveAfterVisit,
   resolveDart,
   startTrace,
@@ -301,14 +302,14 @@ function landDart(s: RunState, battle: Battle, hit: Hit): RunState {
 // The visit is over: the after-visit triggers fire, the visit counts for the summary and a battle stays
 // in its scene with the visit resolved
 function finishVisit(s: RunState, battle: Battle): RunState {
-  const r = resolveAfterVisit({ ...fieldOf(s, battle), visit: s.visit })
   const from = visitTrace(s, battle)
+  const r = resolveAfterVisit({ ...fieldOf(s, battle), visit: s.visit, target: from.darts.at(-1)?.target ?? null })
   const trace = extendTrace(from, r.enemies, [], r.steps)
   const done = applied(s, { ...battle, enemies: r.enemies, resolved: true }, r, from, trace, null)
   const resolved: RunState = {
     ...done,
-    stats: done.stats.map((st, i) => (i === s.turn ? { ...st, bestVisit: Math.max(st.bestVisit, trace.total) } : st)),
-    best: trace.total > (s.best?.damage ?? 0) ? bestOf(trace, battle) : s.best,
+    stats: done.stats.map((st, i) => (i === s.turn ? { ...st, bestVisit: Math.max(st.bestVisit, dealt(trace)) } : st)),
+    best: dealt(trace) > (s.best?.damage ?? 0) ? bestOf(trace, battle) : s.best,
   }
   // The boss room's last enemy (the boss or a minion it summoned) ends the run at once: the deciding visit waits for Finish, not the takeout
   return battle.room === 'boss' && !r.enemies.some(alive) ? winFight(resolved, 'boss') : resolved
@@ -316,7 +317,7 @@ function finishVisit(s: RunState, battle: Battle): RunState {
 
 // The field after a dart or the after-visit triggers (the trace grew from `from`), and the thrower's numbers for the summary
 function applied(s: RunState, battle: Battle, r: FieldResult, from: Trace, trace: Trace, dart: TraceDart | null): RunState {
-  const damage = trace.total - from.total
+  const damage = dealt(trace) - dealt(from)
   return {
     ...s,
     heroes: r.heroes,
@@ -327,6 +328,9 @@ function applied(s: RunState, battle: Battle, r: FieldResult, from: Trace, trace
   }
 }
 
+/** The HP a dart took off its target: its rolled damage minus the overkill. */
+const lost = (d: TraceDart): number => d.hpBefore - d.hpAfter
+
 function credit(st: SeatStats, floor: number, damage: number, r: FieldResult, dart: TraceDart | null): SeatStats {
   const byFloor = Array.from({ length: Math.max(st.damageByFloor.length, floor) }, (_, i) => st.damageByFloor[i] ?? 0)
   byFloor[floor - 1] += damage
@@ -335,8 +339,7 @@ function credit(st: SeatStats, floor: number, damage: number, r: FieldResult, da
     damage: st.damage + damage,
     healed: st.healed + r.healed,
     blocked: st.blocked + r.blocked,
-    bestDart:
-      dart && dart.damage > (st.bestDart?.damage ?? 0) ? { number: dart.number, ring: dart.ring, damage: dart.damage } : st.bestDart,
+    bestDart: dart && lost(dart) > (st.bestDart?.damage ?? 0) ? { number: dart.number, ring: dart.ring, damage: lost(dart) } : st.bestDart,
     damageByFloor: byFloor,
   }
 }
@@ -344,7 +347,7 @@ function credit(st: SeatStats, floor: number, damage: number, r: FieldResult, da
 const bestOf = (trace: Trace, battle: Battle): BestVisit => ({
   seat: trace.seat,
   darts: trace.darts.map(d => ({ number: d.number, ring: d.ring })),
-  damage: trace.total,
+  damage: dealt(trace),
   enemy: battle.enemies.find(e => e.uid === trace.darts[0]?.target)?.kind ?? null,
 })
 

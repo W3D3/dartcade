@@ -89,6 +89,18 @@ describe('resolveVisit', () => {
     ])
   })
 
+  it('an extra hit never spills onto the next enemy once its own target fell', () => {
+    const two = () => [enemy('slime', 10, 'e0'), enemy('slime', 100, 'e1')]
+    // The third dart kills e0; the Sword's repeat and the Buckler's bonus belong to e0 and are wasted
+    const sword = run([D(20), D(20), D(20)], {
+      artifacts: ['piercingSword'],
+      enemies: [enemy('slime', 90, 'e0'), enemy('slime', 100, 'e1')],
+    })
+    expect(sword.enemies.map(e => e.hp)).toEqual([0, 100])
+    const buckler = run([D(1), D(1), D(10)], { artifacts: ['twinBuckler', 'spikedBuckler'], enemies: two() })
+    expect(buckler.enemies.map(e => e.hp)).toEqual([0, 100])
+  })
+
   it('ends the visit once the last enemy fell: later darts fire nothing, the after-visit hooks see the darts thrown', () => {
     // The second S5 would give the Stone Wall's block and the Healer's heal; the game never takes it
     const r = run([D(20), S(5), S(5)], {

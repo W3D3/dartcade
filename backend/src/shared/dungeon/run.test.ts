@@ -271,9 +271,15 @@ describe('a fight', () => {
   it("keeps each hero's numbers for the summary", () => {
     const s = visit(ready({}, 2), [S(1), D(19)])
     const st = s.stats[0]
-    expect(st.damage).toBe(s.trace?.total)
+    // Overkill is wasted: the damage is the HP the front enemy lost, not the rolled total
+    expect(st.damage).toBe(s.trace?.enemies.reduce((n, e) => n + e.hpBefore - e.hpAfter, 0))
+    expect(st.damage).toBeLessThan(s.trace?.total ?? 0)
     expect(st.bestVisit).toBe(st.damage)
+    // The best dart is what it took off the enemy, so it never exceeds the hero's whole damage
     expect(st.bestDart).toMatchObject({ number: 19, ring: 'double' })
+    expect(st.bestDart?.damage).toBeLessThanOrEqual(st.damage)
+    const dart = s.trace?.darts[1]
+    expect(st.bestDart?.damage).toBe((dart?.hpBefore ?? 0) - (dart?.hpAfter ?? 0))
     expect(st.damageByFloor).toEqual([st.damage])
     expect(s.best).toMatchObject({
       seat: 0,
