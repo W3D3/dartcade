@@ -2,7 +2,7 @@
 // transport, and the stage's state, which the animations drive through `LabScene`. One clock runs
 // everything, pumped by one requestAnimationFrame loop that exists only while something plays.
 import { FxClock } from '$lib/dungeon/fx/clock'
-import { forceReducedMotion, nextCueId, reducedMotion, type FxCue } from '$lib/dungeon/fx/effects'
+import { forceReducedMotion, fxMs, nextCueId, reducedMotion, type FxCue } from '$lib/dungeon/fx/effects'
 import { attackFxOf } from '$lib/dungeon/attackFx'
 import { holdOf, turnAt, turnBeats, turnCues, type TurnView } from '$lib/dungeon/enemyTurn'
 import { beatsOf, BEAT_MS, fxOf, popAt, type Pop } from '$lib/dungeon/pop'
@@ -67,6 +67,8 @@ export class LabController {
   #next: Mode | null = null
   #key = 0
   #raf = 0
+  /** When the last effect fired so far is gone, in the clock's seconds. */
+  #fxEnd = 0
   #last = 0
 
   get entry(): Animation {
@@ -221,6 +223,7 @@ export class LabController {
     }
     this.seqAt = null
     this.clock.reset()
+    this.#fxEnd = 0
     if (clear) this.scene.clear()
   }
 
@@ -242,6 +245,7 @@ export class LabController {
       this.seqAt = this.#mode === 'sequence' ? i : null
       job.handle = item.a.play({ clock: this.clock, scene: this.scene }, item.values)
       await job.handle.done
+      await this.#effectsOver(job)
     }
   }
 
@@ -352,6 +356,13 @@ export class LabController {
 
   #fire(cue: Omit<FxCue, 'id'>): void {
     this.cues = [...this.cues.slice(-11), { ...cue, id: nextCueId() }]
+    if (!reducedMotion()) this.#fxEnd = Math.max(this.#fxEnd, this.clock.time + fxMs(cue.kind) / 1000)
+  }
+
+  /** Waits until every effect fired so far is gone: the clock stops with the run, which would freeze one still playing. */
+  async #effectsOver(job: Job): Promise<void> {
+    const ms = (this.#fxEnd - this.clock.time) * 1000
+    if (ms > 0 && !job.stopped) await new Promise<void>(r => this.clock.after(ms, r))
   }
 
   /** A scenario's enemy turn, as the game plays it. */

@@ -6,7 +6,7 @@
 // attacks come from `ATTACK_FX` (lib/dungeon/attackFx.ts), each played as a one-action enemy turn.
 import { ENEMIES, type IntentId } from '$shared/dungeon/content/enemies'
 import { ATTACK_FX, attackFxOf } from './attackFx'
-import { FX, type FxKind, type FxOptions } from './fx/effects'
+import { FX, fxMs, type FxKind, type FxOptions } from './fx/effects'
 import { PAL } from './fx/pixelfx'
 import type { FxClock } from './fx/clock'
 
@@ -142,11 +142,6 @@ const optsOf = (p: Values): FxOptions => {
   return { seed: Number(p.seed), flip: !!p.flip, ...(palette ? { palette } : {}) }
 }
 
-// a looping or long effect is stopped after `stop` seconds, then fades (pixelfx's 0.3 s)
-const FX_MS = (kind: FxKind) => {
-  const { mod, stop } = FX[kind]
-  return stop === undefined ? mod.meta.duration * 1000 + 100 : stop * 1000 + 400
-}
 const KINDS: Record<FxKind, { note: string; category: Category }> = {
   hit: { note: "A dart's hit on an enemy.", category: 'hit' },
   crit: { note: 'A big or killing hit.', category: 'hit' },
@@ -168,7 +163,7 @@ const fxEntry = (kind: FxKind): Animation => ({
   category: KINDS[kind].category,
   description: `${KINDS[kind].note} The pixelfx effect the battle stage plays for \`${kind}\`.`,
   params: fxParams(kind === 'block' ? 'hero' : 'enemy'),
-  play: ({ clock, scene }, p) => timeline(clock, [[0, () => scene.fx(kind, targetOf(p), optsOf(p))]], FX_MS(kind)),
+  play: ({ clock, scene }, p) => timeline(clock, [[0, () => scene.fx(kind, targetOf(p), optsOf(p))]], fxMs(kind)),
 })
 
 const INTENTS: readonly { id: string; name: string }[] = Object.values(ENEMIES).flatMap(e => [...e.pattern])

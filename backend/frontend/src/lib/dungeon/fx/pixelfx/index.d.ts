@@ -1,6 +1,6 @@
 // Types for the part of pixelfx that index.js re-exports (the library is plain JavaScript)
 export type Frame = { w: number; h: number; ox: number; oy: number; color: Uint32Array; light: Uint32Array }
-export type FxModule = { meta: { size: [number, number]; origin: [number, number]; duration: number } }
+export type FxModule = { meta: { size: [number, number]; origin: [number, number]; duration: number; loop?: boolean } }
 export type Fx = { update(dt: number): void; draw(frame: Frame, layer?: 'back' | 'front'): void; stop(): void; done(): boolean }
 export function createFrame(w: number, h: number, ox?: number, oy?: number): Frame
 export function clearFrame(f: Frame): Frame

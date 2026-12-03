@@ -19,6 +19,11 @@ describe('the animation registry', () => {
       ).toBeDefined()
   })
 
+  // FxLayer stops an effect only after its `stop`: a loop without one would never end
+  it('gives every looping effect a stop', () => {
+    for (const [kind, spec] of Object.entries(FX)) if (spec.mod.meta.loop) expect(spec.stop, kind).toBeDefined()
+  })
+
   it('has unique ids, known categories and a description each', () => {
     expect(new Set(ANIMATIONS.map(a => a.id)).size).toBe(ANIMATIONS.length)
     for (const a of ANIMATIONS) {
