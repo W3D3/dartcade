@@ -20,6 +20,11 @@
   ],
   "packageRules": [
     {
+      "description": "The detection lab's Python dependencies (an offline prototype) in one PR",
+      "matchFileNames": ["detection-lab/**"],
+      "groupName": "detection lab (Python)"
+    },
+    {
       "description": "Group non-major Docker image updates (Dockerfiles, compose files, CI service containers)",
       "matchManagers": ["dockerfile", "docker-compose"],
       "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],

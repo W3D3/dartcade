@@ -20,6 +20,7 @@
     "bridge/",
     "spike/",
     "fixtures/",
+    "detection-lab/tests/fixtures/",
     "backend/frontend/src/lib/dungeon/fx/pixelfx/",
     "backend/src/mail/templates/*.mjml",
     "backend/src/shared/coach/landing/*.gen.ts",
