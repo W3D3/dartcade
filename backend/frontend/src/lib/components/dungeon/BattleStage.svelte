@@ -223,12 +223,13 @@
             </div>
           {:else}
             <div
-              class="mt-3 flex w-[140px] max-w-full flex-col gap-[5px] rounded-xl bg-dg-panel px-2 py-1.5 {up
-                ? 'border-2 border-dg-gold'
-                : 'border border-dg-line'}"
+              class="mt-3 flex w-[140px] max-w-full flex-col gap-[5px] px-2 py-1.5 [text-shadow:0_1px_0_#0e0a14,0_0_4px_#0e0a14]"
+              data-testid="hero-plate"
             >
               <div class="flex items-baseline justify-between gap-1">
-                <span class="truncate font-display text-base font-bold uppercase tracking-wide">{names[h.seat]}</span>
+                <span class="truncate font-display text-base font-bold uppercase tracking-wide {up ? 'text-dg-gold' : ''}"
+                  >{names[h.seat]}</span
+                >
                 {#if Icon && h.classId}<Icon class="size-4 shrink-0 text-dg-muted" aria-label={h.classId} />{/if}
               </div>
               <span class="flex items-center gap-1.5" aria-label="Block {h.block}">
