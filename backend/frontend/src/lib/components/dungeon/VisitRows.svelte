@@ -10,7 +10,9 @@
   import type { Pop } from '$lib/dungeon/pop'
   import { DUNGEON_RULES } from '$shared/dungeon/rules'
   import { Shield } from '@lucide/svelte'
+  import { RING_TERM, termEntry } from '$lib/dungeon/glossary'
   import PopChip from './PopChip.svelte'
+  import Tip from './Tip.svelte'
 
   let {
     pop,
@@ -83,13 +85,14 @@
         data-active={lit || undefined}
       >
         <div class="flex min-w-0 items-center {compact ? 'gap-2' : 'gap-3'}">
-          <span
-            class="inline-flex shrink-0 items-center justify-center rounded-lg border border-[#6f6285] bg-[#0e0a14] font-display font-bold tracking-wide uppercase {compact
+          <Tip
+            entry={termEntry(RING_TERM[d.ring])}
+            class="shrink-0 justify-center rounded-lg border border-[#6f6285] bg-[#0e0a14] font-display font-bold tracking-wide uppercase {compact
               ? 'h-6 min-w-10 text-sm'
-              : 'h-[34px] min-w-14 text-xl'}">{row.label}</span
+              : 'h-[34px] min-w-14 text-xl'}">{row.label}</Tip
           >
           <span class="settle inline-flex shrink-0 items-center gap-2">
-            <span class="font-display font-bold {compact ? 'text-base' : 'text-2xl'}">{row.base}</span>
+            <Tip entry={termEntry('base')} class="font-display font-bold {compact ? 'text-base' : 'text-2xl'}">{row.base}</Tip>
             {#if row.damage !== null && row.chips.length === 0}<span class="text-xs text-dg-muted">plain hit</span>{/if}
           </span>
           <span class="flex min-w-0 {compact ? 'gap-1 overflow-hidden' : 'flex-wrap gap-1.5'}">

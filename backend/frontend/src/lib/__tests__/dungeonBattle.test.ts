@@ -110,7 +110,8 @@ describe('enemyChips', () => {
       ['chill', ''],
       ['burn', '10'],
     ])
-    expect(hurt[2]?.title).toBe('Burn: 10 damage at the end of the round')
+    expect(hurt[2]?.entry.title).toBe('Burn')
+    expect(hurt[2]?.entry.text).toContain('10 damage at the end of each round')
   })
 })
 
@@ -136,10 +137,10 @@ describe('BattleScreen', () => {
       render(BattleScreen, { props: { ...fight(game({ battle: { ...game().battle!, enemies: [{ ...warden, intent }] } })) } }).body
     const move = { pierce: false, then: null }
     expect(bubble({ ...move, kind: 'block', id: 'stoneSkin', fx: 'stoneSkin', name: 'Stone Skin', value: 40 })).toContain(
-      'Next: Stone Skin. Gains 40 block: your darts break it before they hurt',
+      'Stone Skin. It raises 40 Block that soaks your darts',
     )
     expect(bubble({ ...move, kind: 'summon', id: 'summonSkeleton', fx: 'summonSkeleton', name: 'Summon Skeleton', value: null })).toContain(
-      'Next: Summon Skeleton. Calls a skeleton in front of it',
+      'Summon Skeleton. It calls another enemy to the front of the line',
     )
     const windUp = bubble({
       ...move,
@@ -150,10 +151,10 @@ describe('BattleScreen', () => {
       value: null,
       then: { id: 'wardenSlam', name: 'Warden Slam', value: 20 },
     })
-    expect(windUp).toContain('Next: Gather Power. Winds up: Warden Slam next round, 20 damage to every hero')
+    expect(windUp).toContain('Gather Power. It does nothing this round and hits nobody. Next round: Warden Slam for 20.')
     expect(windUp).toContain('aria-label="Block 30"')
     expect(bubble({ ...move, kind: 'attack', id: 'boneJab', fx: 'boneJab', name: 'Bone Jab', value: 13 })).toContain(
-      'Next: Bone Jab. 13 damage to every hero',
+      'Bone Jab. When the heroes have thrown, it hits every living hero for 13',
     )
   })
 
@@ -163,13 +164,12 @@ describe('BattleScreen', () => {
     }).body
     expect(out).toContain('Lena throws')
     expect(out).toContain('Round 2')
-    expect(out).toContain('Next: Slime Slam. 6 damage to every hero')
-    expect(out).toContain('Burn: 4 damage at the end of the round')
-    expect(out).toContain('Chill: its attack does 50% less')
-    expect(out).toContain('Weak: doubles (double damage)')
-    expect(out).toContain('Immune: 7 (no damage)')
-    expect(out).toContain('Block 5')
-    expect(out).toContain('Pin Cushion, common artifact')
+    expect(out).toContain('Slime Slam. When the heroes have thrown, it hits every living hero for 6')
+    expect(out).toContain('Burn. 4 damage at the end of each round')
+    expect(out).toContain('Chill. Its next attack does 50% less damage')
+    expect(out).toContain('Weak. Doubles: darts there deal x2 damage.')
+    expect(out).toContain('Immune. 7: darts there deal no damage at all.')
+    expect(out).toContain('Pin Cushion. Each dart on the same segment')
     expect(out).not.toMatch(/wasted|overkill/i)
   })
   it('lights each thrown dart and shows each landed dart’s damage in its slot', () => {

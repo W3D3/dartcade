@@ -5,7 +5,9 @@
   import { Check } from '@lucide/svelte'
   import { mapLayout, ROOMS, ROOM_TONE, type MapNode } from '$lib/dungeon/view'
   import { isClassId } from '$shared/dungeon/content/classes'
+  import { ROOM_TERM, termEntry } from '$lib/dungeon/glossary'
   import PixelSprite from './PixelSprite.svelte'
+  import Tip from './Tip.svelte'
 
   let { game }: { game: DungeonGame } = $props()
   const layout = $derived(mapLayout(game))
@@ -65,19 +67,20 @@
         ? 'size-14 md:size-[72px] portrait:size-10 portrait:md:size-12'
         : 'size-9 md:size-12 portrait:size-7 portrait:md:size-9'}
     <div class="absolute flex -translate-1/2 items-center gap-2" style:left="{pad(n.x)}%" style:top="{pad(n.y)}%">
-      <span
-        class="relative flex {size} items-center justify-center rounded-full border-2 {tone(n)}"
-        title="{ROOMS[n.type].label}, floor {n.floor}"
-        data-room={n.type}
-        data-state={n.state}
-        ><Icon
-          class="size-4 md:size-6"
-          style="color: {n.state === 'ahead' || n.state === 'next' ? ROOM_TONE[n.type] : undefined}"
-        />{#if n.state === 'taken'}<span
-            class="absolute -bottom-1 -right-1 flex size-5 items-center justify-center rounded-full bg-dg-gold text-dg-bg"
-            ><Check class="size-3" strokeWidth={3} /></span
-          >{/if}</span
-      >
+      <Tip entry={{ ...termEntry(ROOM_TERM[n.type]), kicker: `Floor ${n.floor}` }} class="rounded-full">
+        <span
+          class="relative flex {size} items-center justify-center rounded-full border-2 {tone(n)}"
+          data-room={n.type}
+          data-state={n.state}
+          ><Icon
+            class="size-4 md:size-6"
+            style="color: {n.state === 'ahead' || n.state === 'next' ? ROOM_TONE[n.type] : undefined}"
+          />{#if n.state === 'taken'}<span
+              class="absolute -bottom-1 -right-1 flex size-5 items-center justify-center rounded-full bg-dg-gold text-dg-bg"
+              ><Check class="size-3" strokeWidth={3} /></span
+            >{/if}</span
+        >
+      </Tip>
       {#if n.state === 'here'}
         <span class="absolute right-full mr-1 flex items-end">
           {#each game.heroes.filter(h => h.hp > 0) as h (h.seat)}

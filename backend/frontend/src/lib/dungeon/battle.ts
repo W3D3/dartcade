@@ -3,12 +3,13 @@
 // The darts pop as they land (lib/dungeon/pop.ts); these lines explain the same trace in words.
 import type { DungeonEnemy, DungeonGame, DungeonTrace, DungeonTraceStep } from '$lib/api/game-ws'
 import { HALF, R, SEGS, sectorPath, segAngle } from '$shared/board'
-import { ARTIFACTS, chillPercent, isArtifactId } from '$shared/dungeon/content/artifacts'
+import { ARTIFACTS, isArtifactId } from '$shared/dungeon/content/artifacts'
 import { CLASSES, isClassId } from '$shared/dungeon/content/classes'
 import { ENEMIES, isEnemyId } from '$shared/dungeon/content/enemies'
 import { EVENTS, isEventId, type Outcome } from '$shared/dungeon/content/events'
 import { SEGMENT_ITEMS, isSegmentItemId } from '$shared/dungeon/content/segmentItems'
 import type { Ring } from '$shared/dungeon/hit'
+import { termEntry, type Entry } from './glossary'
 
 /** A dart as the log writes it: S19, D20, T5, 25, Bull, Miss. */
 export function dartName(number: number, ring: Ring): string {
@@ -206,17 +207,19 @@ export const spotsShort = (spots: DungeonEnemy['weak']): string =>
 
 export type StatusKind = 'weak' | 'resist' | 'immune' | 'chill' | 'burn'
 
-/** An enemy's defences and statuses as the plate's icon chips: a short value and the words for the tooltip. */
-export function enemyChips(e: DungeonEnemy): { kind: StatusKind; value: string; title: string }[] {
+/** An enemy's defences and statuses as the plate's icon chips: a short value and the glossary's words for the tooltip. */
+export function enemyChips(e: DungeonEnemy): { kind: StatusKind; value: string; entry: Entry }[] {
   return [
-    ...(e.weak.length ? [{ kind: 'weak' as const, value: spotsShort(e.weak), title: `Weak: ${spotsText(e.weak)} (double damage)` }] : []),
+    ...(e.weak.length
+      ? [{ kind: 'weak' as const, value: spotsShort(e.weak), entry: termEntry('weak', { spots: spotsText(e.weak) }) }]
+      : []),
     ...(e.immune.length
-      ? [{ kind: 'immune' as const, value: spotsShort(e.immune), title: `Immune: ${spotsText(e.immune)} (no damage)` }]
+      ? [{ kind: 'immune' as const, value: spotsShort(e.immune), entry: termEntry('immune', { spots: spotsText(e.immune) }) }]
       : []),
     ...(e.resist.length
-      ? [{ kind: 'resist' as const, value: spotsShort(e.resist), title: `Resists: ${spotsText(e.resist)} (half damage)` }]
+      ? [{ kind: 'resist' as const, value: spotsShort(e.resist), entry: termEntry('resist', { spots: spotsText(e.resist) }) }]
       : []),
-    ...(e.chilled ? [{ kind: 'chill' as const, value: '', title: `Chill: its attack does ${chillPercent}% less` }] : []),
-    ...(e.burn ? [{ kind: 'burn' as const, value: String(e.burn), title: `Burn: ${e.burn} damage at the end of the round` }] : []),
+    ...(e.chilled ? [{ kind: 'chill' as const, value: '', entry: termEntry('chill') }] : []),
+    ...(e.burn ? [{ kind: 'burn' as const, value: String(e.burn), entry: termEntry('burn', { value: e.burn }) }] : []),
   ]
 }

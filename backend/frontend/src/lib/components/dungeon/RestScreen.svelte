@@ -7,7 +7,9 @@
   import { CLASSES } from '$shared/dungeon/content/classes'
   import { classOf } from '$lib/dungeon/view'
   import HpBar from './HpBar.svelte'
+  import { termEntry } from '$lib/dungeon/glossary'
   import RoomStage from './RoomStage.svelte'
+  import Tip from './Tip.svelte'
   import VisitPanel from './VisitPanel.svelte'
 
   let { game, names, ...controls }: MatchControls & { game: DungeonGame; names: string[] } = $props()
@@ -27,7 +29,9 @@
 >
   <div class="flex flex-col gap-3.5 portrait:min-h-0 portrait:shrink portrait:gap-2 lg:min-h-0 lg:landscape:overflow-y-auto">
     <header class="flex flex-col gap-1.5">
-      <h2 class="font-display text-2xl font-bold uppercase tracking-wider text-dg-gold md:text-3xl portrait:text-xl">Rest site</h2>
+      <h2 class="font-display text-2xl font-bold uppercase tracking-wider text-dg-gold md:text-3xl portrait:text-xl">
+        <Tip entry={termEntry('roomRest')}>Rest site</Tip>
+      </h2>
       <p class="text-sm text-dg-muted portrait:sr-only">
         Each hero throws one visit and heals by its score, up to full HP. Artifacts do not trigger here.
       </p>
@@ -89,7 +93,7 @@
           class="flex items-baseline justify-between rounded-xl border border-dg-line bg-dg-raised px-3 py-2 portrait:py-1"
           aria-label="Visit so far {score}, heals {heal}"
         >
-          <span class="font-display text-sm font-bold uppercase tracking-wider text-dg-muted">Heal</span>
+          <Tip entry={termEntry('heal')} class="font-display text-sm font-bold uppercase tracking-wider text-dg-muted">Heal</Tip>
           <span class="font-display text-3xl font-bold uppercase text-dg-heal portrait:text-2xl">+{heal}</span>
           <span class="text-sm text-dg-muted">of {score}{heal < score ? ' · full' : ''}</span>
         </div>

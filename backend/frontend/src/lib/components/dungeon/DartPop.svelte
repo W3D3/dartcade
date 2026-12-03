@@ -30,7 +30,7 @@
     {#key now.id}
       {#if now.chip && !now.landing}
         <span class="absolute inset-x-0 top-0 flex justify-center {stacks(now.chip) ? 'chip-drop' : 'chip-float'}">
-          <PopChip step={now.chip} {dart} {items} size={compact ? 'small' : 'pop'} />
+          <PopChip step={now.chip} {dart} {items} tip={false} size={compact ? 'small' : 'pop'} />
         </span>
       {/if}
       <span

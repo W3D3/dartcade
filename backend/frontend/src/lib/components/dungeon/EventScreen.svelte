@@ -9,7 +9,9 @@
   import { EVENTS, isEventId } from '$shared/dungeon/content/events'
   import { classOf } from '$lib/dungeon/view'
   import PixelSprite from './PixelSprite.svelte'
+  import { termEntry } from '$lib/dungeon/glossary'
   import RoomStage from './RoomStage.svelte'
+  import Tip from './Tip.svelte'
 
   let {
     game,
@@ -47,7 +49,9 @@
         class="flex shrink-0 flex-col gap-2.5 rounded-xl border border-dg-dim bg-[#0e0a14] px-5 py-4 md:px-[22px] md:py-[18px] portrait:gap-1 portrait:px-3 portrait:py-2"
         aria-label="Event: {event.title}"
       >
-        <h2 class="font-display text-xl font-bold uppercase tracking-wider text-dg-gold portrait:text-base/tight">Event · {event.title}</h2>
+        <h2 class="font-display text-xl font-bold uppercase tracking-wider text-dg-gold portrait:text-base/tight">
+          <Tip entry={termEntry('roomEvent')}>Event · {event.title}</Tip>
+        </h2>
         <p class="text-base md:text-lg portrait:text-sm">{event.text}</p>
       </section>
       <ul class="flex shrink-0 flex-col gap-3 p-0 md:flex-row portrait:grid portrait:grid-cols-2 portrait:gap-2">
@@ -97,7 +101,9 @@
     </div>
     <aside class="flex flex-col gap-3 portrait:gap-1.5 lg:min-h-0" aria-label="Vote">
       <div class="flex items-baseline justify-between gap-2">
-        <h3 class="font-display text-xl font-bold uppercase tracking-wider text-dg-gold portrait:text-base">Vote · What do you do?</h3>
+        <h3 class="font-display text-xl font-bold uppercase tracking-wider text-dg-gold portrait:text-base">
+          <Tip entry={termEntry('roomEvent')}>Vote · What do you do?</Tip>
+        </h3>
         <span class="text-sm text-dg-muted portrait:text-xs"
           >{voted} of {voters.length} voted{voting !== undefined ? ' · ' : ''}<span class="text-dg-text"
             >{voting !== undefined ? `${names[voting]} votes` : voted < voters.length ? ' · waiting for the party' : ''}</span

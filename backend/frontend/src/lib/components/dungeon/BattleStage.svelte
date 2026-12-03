@@ -22,7 +22,8 @@
   import { ArrowDown } from '@lucide/svelte'
   import type { Snippet } from 'svelte'
   import type { DungeonGame } from '$lib/api/game-ws'
-  import { enemyChips, intentText } from '$lib/dungeon/battle'
+  import { enemyChips } from '$lib/dungeon/battle'
+  import { intentEntry, termEntry } from '$lib/dungeon/glossary'
   import { isClassId } from '$shared/dungeon/content/classes'
   import { isEnemyId } from '$shared/dungeon/content/enemies'
   import { FX, type FxCue, type FxShot } from '$lib/dungeon/fx/effects'
@@ -38,6 +39,7 @@
   import IntentBadge from './IntentBadge.svelte'
   import PixelSprite from './PixelSprite.svelte'
   import StatusChip from './StatusChip.svelte'
+  import Tip from './Tip.svelte'
 
   let {
     game,
@@ -184,12 +186,12 @@
         : 'text-lg/tight'}"
     >
       <span class="truncate">{e.name}</span>
-      <span class="shrink-0">{plateOf(e)}</span>
+      <Tip entry={termEntry('hp', { hp: hpOf(e.uid, e.hp), max: e.maxHp })} class="shrink-0">{plateOf(e)}</Tip>
     </div>
     <!-- A dead enemy has no HP bar: its greyed sprite and plate say it -->
     {#if hpOf(e.uid, e.hp) > 0}<HpBar hp={hpOf(e.uid, e.hp)} maxHp={e.maxHp} tall={!compact} />{/if}
     {#if blockOf(e) > 0 && hpOf(e.uid, e.hp) > 0}
-      {@render blockRow(blockOf(e))}
+      <Tip entry={termEntry('enemyBlock', { value: blockOf(e) })} class="w-full">{@render blockRow(blockOf(e))}</Tip>
     {/if}
     <div class="flex flex-wrap items-center gap-[5px]">
       {#each enemyChips(e) as c (c.kind)}<StatusChip {...c} small={compact} />{/each}
@@ -313,15 +315,14 @@
         >
           <div class="relative flex flex-col items-center justify-end" style:height="{look.room}px">
             {#if alive}
-              <span
-                class="mb-3 inline-flex items-center gap-1.5 rounded-md border-2 border-[#0e0a14] bg-dg-text py-1 pr-2.5 pl-2 whitespace-nowrap text-dg-bg {compact
+              <Tip
+                entry={intentEntry(e.intent)}
+                class="mb-3 gap-1.5 rounded-md border-2 border-[#0e0a14] bg-dg-text py-1 pr-2.5 pl-2 whitespace-nowrap text-dg-bg {compact
                   ? 'text-base'
                   : 'text-xl'}"
-                title="Next: {e.intent.name}. {intentText(e.intent)}"
-                data-testid="intent"
               >
-                <IntentBadge intent={e.intent} />
-              </span>
+                <span class="inline-flex items-center gap-1.5" data-testid="intent"><IntentBadge intent={e.intent} /></span>
+              </Tip>
             {/if}
             {#if isFront && !compact}
               <span
