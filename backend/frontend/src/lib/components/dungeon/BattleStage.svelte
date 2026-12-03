@@ -44,6 +44,7 @@
     names,
     hp = null,
     front,
+    popAt = null,
     cues = [],
     turn = null,
     clock,
@@ -57,6 +58,8 @@
     hp?: Record<string, number> | null
     /** The enemy marked as the front one: the first one still standing as the darts played so far have it. */
     front: string | null
+    /** The enemy `children` (the dart's number popping) is drawn over, by id; the dead keep their slot and get nothing. */
+    popAt?: string | null
     /** The pixel effects to play, newest last (each plays once). */
     cues?: readonly FxCue[]
     /** The enemies' turn as it plays (lib/dungeon/enemyTurn.ts): the heroes' bars, the enemy acting, the hits. */
@@ -300,13 +303,13 @@
               {/if}
               {#if isEnemyId(e.kind)}<PixelSprite id={e.kind} scale={enemyScale(e.kind)} flip shadow />{/if}
             </span>
+            {#if popAt === e.uid}{@render children?.()}{/if}
           </div>
           {#if !compact}<div class="mt-3 w-full">{@render enemyPlate(e, isFront)}</div>{/if}
         </li>
       {/each}
     </ul>
   </div>
-  {@render children?.()}
   <FxLayer {shots} {clock} />
 </section>
 

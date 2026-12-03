@@ -125,7 +125,17 @@
 
         <TurnOrder {game} {names} />
 
-        <BattleStage {game} {battle} {names} hp={pop?.hp ?? null} front={front?.uid ?? null} {cues} turn={turn.view} {compact}>
+        <BattleStage
+          {game}
+          {battle}
+          {names}
+          hp={pop?.hp ?? null}
+          front={front?.uid ?? null}
+          popAt={pop?.now?.target ?? null}
+          {cues}
+          turn={turn.view}
+          {compact}
+        >
           {#if open && running}
             <DartPop now={pop?.now ?? null} dart={playing !== null ? open.darts[playing] : null} {compact} items={game.itemNames} />
           {/if}

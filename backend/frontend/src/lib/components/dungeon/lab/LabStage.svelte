@@ -81,6 +81,7 @@
             {names}
             hp={ctl.hp}
             front={ctl.front}
+            popAt={ctl.pop?.now?.target ?? null}
             cues={ctl.cues}
             turn={ctl.turn}
             clock={ctl.clock}

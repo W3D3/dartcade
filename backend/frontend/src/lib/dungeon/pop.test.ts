@@ -152,3 +152,14 @@ describe('status effects', () => {
     ).toEqual([{ kind: 'chill', at: { enemy: 'e1' } }])
   })
 })
+
+describe('where the number pops', () => {
+  it("is the dart's own target by id: the killing dart over the one it killed, the next over the next", () => {
+    const targets = beatsOf(trace).map((_, i) => popAt(trace, i + 1).now?.target)
+    const landed = beatsOf(trace).findIndex(b => b.kind === 'land' && b.dart === 0)
+    expect(targets.slice(0, landed + 1).every(t => t === 'e0')).toBe(true)
+    const second = beatsOf(trace).findIndex(b => b.kind === 'pop' && b.dart === 1)
+    expect(targets[second]).toBe('e1')
+    expect(targets[beatsOf(trace).findIndex(b => b.kind === 'land' && b.dart === 1)]).toBe('e1')
+  })
+})
