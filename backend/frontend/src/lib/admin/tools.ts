@@ -11,6 +11,7 @@ import {
   Server,
   Skull,
   Swords,
+  Target,
   ToggleRight,
   Users,
 } from '@lucide/svelte'
@@ -44,6 +45,13 @@ export const ADMIN_TOOLS: AdminTool[] = [
     title: 'Dungeons & Darts playground',
     desc: 'Set up any situation and throw darts at the engine',
     icon: Skull,
+  },
+  {
+    category: 'Content & cosmetics',
+    href: '/admin/dungeon/segments',
+    title: 'Dungeons & Darts segments',
+    desc: 'Prototype segment items and the start board, test and save them',
+    icon: Target,
   },
   { category: 'People & moderation', href: '/admin/users', title: 'Users', desc: 'Search accounts and set their role', icon: Users },
   {
