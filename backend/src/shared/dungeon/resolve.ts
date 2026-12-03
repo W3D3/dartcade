@@ -54,6 +54,9 @@ export type Trace = {
   enemies: { uid: string; hpBefore: number; hpAfter: number }[]
 }
 
+/** The HP the enemies lost over the visit: overkill is wasted and counts for nothing. */
+export const dealt = (trace: Trace): number => trace.enemies.reduce((n, e) => n + e.hpBefore - e.hpAfter, 0)
+
 /** The fight as the thrower's darts find it. */
 export type Field = { seat: number; heroes: Hero[]; enemies: Enemy[]; items: PlacedItem[]; gold: number; content: DungeonContent }
 /** `healed` and `blocked`: the HP the thrower's effects restored and the block they gave, across the party. */
@@ -113,7 +116,8 @@ function open(input: Field) {
         if (target) target.chilled = true
         return target
       case 'damage': {
-        const to = e.second ? (enemies.find(x => alive(x) && x !== target) ?? null) : front()
+        // An extra hit belongs to the dart's target: once that fell, what is left is wasted, never the next enemy's
+        const to = e.second ? (enemies.find(x => alive(x) && x !== target) ?? null) : target
         if (to) hurt(to, e.value)
         return to
       }
@@ -194,13 +198,13 @@ export function resolveDart(input: Field & { visit: readonly Hit[]; dealt: reado
   return { ...f.result(), dart }
 }
 
-/** The after-visit triggers, once the visit is over; their damage goes to the front enemy then. */
-export function resolveAfterVisit(input: Field & { visit: readonly Hit[] }): FieldResult & { steps: TraceStep[] } {
+/** The after-visit triggers, once the visit is over; their damage goes to `target`, the last dart's enemy. */
+export function resolveAfterVisit(input: Field & { visit: readonly Hit[]; target: string | null }): FieldResult & { steps: TraceStep[] } {
   const f = open(input)
   const steps: TraceStep[] = []
   for (const s of sourcesFor(f.hero, null, input.items, input.content)) {
     for (const e of s.entry.hooks.afterVisit?.({ visit: input.visit, hero: f.heroContext() }) ?? []) {
-      const to = f.applySide(e, f.front())
+      const to = f.applySide(e, input.target === null ? null : (f.enemies.find(x => x.uid === input.target) ?? null))
       steps.push({ source: 'afterVisit', id: s.id, effect: e.effect, value: e.value, base: 0, mult: 1, target: to?.uid ?? null })
     }
   }
@@ -248,7 +252,7 @@ export function resolveVisit(input: VisitInput): VisitResult {
     step(r)
     trace = extendTrace(trace, r.enemies, [r.dart], [])
   }
-  const after = resolveAfterVisit({ ...input, ...field, visit: input.visit.slice(0, thrown) })
+  const after = resolveAfterVisit({ ...input, ...field, visit: input.visit.slice(0, thrown), target: trace.darts.at(-1)?.target ?? null })
   step(after)
   return { ...field, trace: extendTrace(trace, after.enemies, [], after.steps) }
 }
