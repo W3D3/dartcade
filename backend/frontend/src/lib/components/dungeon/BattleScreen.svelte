@@ -10,6 +10,8 @@
   import type { MatchControls } from '$lib/components/match/types'
   import { contentName, enemyTurnLines, eventOutcomeLines, fresh, itemSpot, litPath, traceLines } from '$lib/dungeon/battle'
   import type { FxCue } from '$lib/dungeon/fx/effects'
+  import { termEntry } from '$lib/dungeon/glossary'
+  import { tipGate } from '$lib/dungeon/tipGate.svelte'
   import { TurnPlayer } from '$lib/dungeon/turnPlayer.svelte'
   import { PopPlayer } from '$lib/dungeon/popPlayer.svelte'
   import { untrack } from 'svelte'
@@ -18,6 +20,7 @@
   import { DUNGEON_RULES } from '$shared/dungeon/rules'
   import { CircleDollarSign } from '@lucide/svelte'
   import ArtifactIcon from './ArtifactIcon.svelte'
+  import Tip from './Tip.svelte'
   import BattleStage from './BattleStage.svelte'
   import BossIntro from './BossIntro.svelte'
   import DartPop from './DartPop.svelte'
@@ -82,6 +85,11 @@
   })
   // The enemies' turn plays when the round goes up: each enemy acts, then Burn ticks
   const turn = new TurnPlayer(() => ({ round: battle.round, log: battle.lastEnemyTurn, heroes: game.heroes }), fire)
+  // No tooltip opens over a dart's pop or the enemies' turn
+  $effect(() => {
+    tipGate.paused = running || turn.running
+    return () => (tipGate.paused = false)
+  })
 </script>
 
 <!-- On click, not pointerdown: skipping moves the layout, and a tap on Next must land first -->
@@ -128,18 +136,21 @@
       <!-- phones: the artifacts and the log go under the board (contents lets them reorder) -->
       <div class="flex min-w-0 flex-col gap-3 max-lg:contents portrait:contents lg:landscape:min-h-0 lg:landscape:overflow-y-auto">
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1 portrait:flex-nowrap portrait:gap-x-2">
-          {#if boss}<span class="rounded-md bg-dg-hp px-2 font-display text-sm font-bold text-dg-text uppercase">Boss</span>{/if}
-          <span class="text-dg-muted portrait:text-sm"
-            >Floor {game.floor}<span class="portrait:hidden"> of </span><span class="hidden portrait:inline">/</span>{game.floors}</span
+          {#if boss}<Tip entry={termEntry('boss')} class="rounded-md bg-dg-hp px-2 font-display text-sm font-bold text-dg-text uppercase"
+              >Boss</Tip
+            >{/if}
+          <Tip entry={termEntry('floor', { value: game.floor, floors: game.floors })} class="text-dg-muted portrait:text-sm"
+            >Floor {game.floor}<span class="portrait:hidden"> of </span><span class="hidden portrait:inline">/</span>{game.floors}</Tip
           >
-          <span
-            class="inline-flex h-[34px] items-center rounded-xl border-2 border-dg-gold bg-dg-bg px-2.5 font-display text-lg font-bold tracking-wide text-dg-gold uppercase portrait:h-7 portrait:px-2 portrait:text-sm"
+          <Tip
+            entry={termEntry('round')}
+            class="h-[34px] rounded-xl border-2 border-dg-gold bg-dg-bg px-2.5 font-display text-lg font-bold tracking-wide text-dg-gold uppercase portrait:h-7 portrait:px-2 portrait:text-sm"
           >
             Round {battle.round}
-          </span>
+          </Tip>
           {#if compact}<span class="ml-auto"><TurnOrder {game} {names} hint={false} small /></span>{/if}
-          <span class="{compact ? '' : 'ml-auto'} inline-flex items-center gap-1.5 text-lg text-dg-gold"
-            ><CircleDollarSign class="size-5" aria-hidden="true" />{game.gold}</span
+          <Tip entry={termEntry('gold')} class="{compact ? '' : 'ml-auto'} gap-1.5 text-lg text-dg-gold"
+            ><CircleDollarSign class="size-5" aria-hidden="true" />{game.gold}</Tip
           >
         </div>
 
@@ -210,9 +221,12 @@
 
       <section class="flex min-w-0 flex-col gap-2.5 portrait:min-h-0 portrait:flex-1 portrait:gap-1 lg:min-h-0" aria-label="Visit">
         <div class="flex flex-wrap items-baseline justify-between gap-x-2.5">
-          <span class="font-display text-xl font-bold tracking-wide text-dg-gold uppercase">
+          <Tip
+            entry={termEntry('visit', { left: Math.max(0, DUNGEON_RULES.dartsPerVisit - darts.length) })}
+            class="font-display text-xl font-bold tracking-wide text-dg-gold uppercase"
+          >
             {front ? `${thrower} throws · ${DUNGEON_RULES.dartsPerVisit} darts` : 'No target left'}
-          </span>
+          </Tip>
           {#if hero.artifacts.length}<span class="hidden items-center gap-1 portrait:flex">{@render artifactIcons()}</span>{/if}
           <span class="text-sm text-dg-muted portrait:hidden">
             {running || turn.running

@@ -6,6 +6,7 @@
   import { Popover } from 'bits-ui'
   import type { Snippet } from 'svelte'
   import type { DungeonGame } from '$lib/api/game-ws'
+  import { termEntry } from '$lib/dungeon/glossary'
   import { loadoutOf } from '$lib/dungeon/loadout'
   import { RARITY_COLOR } from '$lib/dungeon/view'
   import ArtifactArt from './ArtifactArt.svelte'
@@ -19,6 +20,7 @@
     ...rest
   }: { hero: DungeonGame['heroes'][number]; name: string; class?: string; children: Snippet; 'data-testid'?: string } = $props()
   const l = $derived(loadoutOf(hero, name))
+  const rules = $derived([termEntry('hp', { hp: l.hp, max: l.maxHp }), termEntry('block', { value: l.block, carry: l.blockCarry })])
 </script>
 
 <Popover.Root>
@@ -69,6 +71,9 @@
     <span>HP {l.hp}/{l.maxHp}</span><span class="text-dg-block">Block {l.block}</span>
     {#if l.healSegment}<span class="text-dg-muted">Heal on {l.healSegment}</span>{/if}
   </p>
+  <ul class="flex flex-col gap-1 p-0 text-xs text-dg-muted" aria-label="What they mean" data-testid="loadout-rules">
+    {#each rules as r (r.title)}<li><b class="text-dg-text">{r.title}.</b> {r.text}</li>{/each}
+  </ul>
   {#if l.passive}
     <section class="flex flex-col gap-0.5" aria-label="Class passive">
       <h4 class="font-display text-sm font-bold uppercase text-dg-muted">Class passive</h4>

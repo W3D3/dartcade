@@ -4,9 +4,11 @@
   import { CircleDollarSign } from '@lucide/svelte'
   import type { DungeonGame } from '$lib/api/game-ws'
   import { CLASSES, isClassId } from '$shared/dungeon/content/classes'
+  import { termEntry } from '$lib/dungeon/glossary'
   import HeroLoadout from './HeroLoadout.svelte'
   import HpBar from './HpBar.svelte'
   import PixelSprite from './PixelSprite.svelte'
+  import Tip from './Tip.svelte'
 
   let { game, names, compact = false }: { game: DungeonGame; names: string[]; compact?: boolean } = $props()
 </script>
@@ -30,7 +32,7 @@
   <section class="flex flex-col gap-2 rounded-xl border border-dg-line bg-dg-panel p-3" aria-label="Party">
     <div class="flex items-center justify-between">
       <h3 class="font-display text-lg font-bold uppercase text-dg-muted">Party</h3>
-      <span class="flex items-center gap-1 text-dg-gold"><CircleDollarSign class="size-4" />{game.gold} gold</span>
+      <Tip entry={termEntry('gold')} class="gap-1 text-dg-gold"><CircleDollarSign class="size-4" />{game.gold} gold</Tip>
     </div>
     <ul class="flex flex-col gap-2 p-0">
       {#each game.heroes as h (h.seat)}

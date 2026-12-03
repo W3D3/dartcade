@@ -10,7 +10,9 @@
   import { ARTIFACTS, isArtifactId, type ArtifactId } from '$shared/dungeon/content/artifacts'
   import ArtifactArt from './ArtifactArt.svelte'
   import PixelSprite from './PixelSprite.svelte'
+  import { termEntry } from '$lib/dungeon/glossary'
   import RoomStage from './RoomStage.svelte'
+  import Tip from './Tip.svelte'
 
   let {
     game,
@@ -87,7 +89,9 @@
   data-testid="dungeon-treasure"
 >
   <header class="md:hidden portrait:block">
-    <h2 class="font-display text-2xl font-bold uppercase tracking-wider text-dg-gold">Treasure</h2>
+    <h2 class="font-display text-2xl font-bold uppercase tracking-wider text-dg-gold">
+      <Tip entry={termEntry('roomTreasure')}>Treasure</Tip>
+    </h2>
     <p class="text-sm text-dg-muted portrait:sr-only">Each hero picks one of three artifacts.</p>
   </header>
   <RoomStage
@@ -98,7 +102,9 @@
     glow="242,193,78"
   >
     <div class="absolute left-6 top-5 hidden max-w-[420px] flex-col gap-1.5 md:flex portrait:hidden">
-      <h2 class="font-display text-3xl font-bold uppercase tracking-wider text-dg-gold">Treasure</h2>
+      <h2 class="font-display text-3xl font-bold uppercase tracking-wider text-dg-gold">
+        <Tip entry={termEntry('roomTreasure')}>Treasure</Tip>
+      </h2>
       <p class="text-sm text-dg-muted">Every hero picks one of three artifacts, one after another in throwing order.</p>
     </div>
   </RoomStage>

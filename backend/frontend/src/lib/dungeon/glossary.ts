@@ -13,12 +13,22 @@ import { CLASSES, type ClassId } from '$shared/dungeon/content/classes'
 import type { RoomType } from '$shared/dungeon/content/rooms'
 import type { ContentEntry, EffectKind, Intent } from '$shared/dungeon/content/types'
 import type { Ring } from '$shared/dungeon/hit'
-import { DEFENCE_MULT, DUNGEON_RULES } from '$shared/dungeon/rules'
+import { DEFENCE_FACTOR } from '$shared/dungeon/defence'
+import { DUNGEON_RULES } from '$shared/dungeon/rules'
 import type { SpriteId } from './sprites'
 import { RARITY_COLOR } from './view'
 
 /** What a tooltip shows. `sprite` is a content id the game already has a pixel sprite for. */
-export type Entry = { title: string; text: string; kicker?: string; icon?: Component; sprite?: SpriteId; outline?: string; tone?: string }
+export type Entry = {
+  title: string
+  text: string
+  kicker?: string
+  icon?: Component
+  sprite?: SpriteId
+  art?: ArtifactId
+  outline?: string
+  tone?: string
+}
 
 /** The live numbers a term reads; each term uses the ones it names. */
 export type Live = {
@@ -70,13 +80,13 @@ export const TERMS = {
     title: 'Weak',
     icon: ArrowUp,
     tone: '#5bd37a',
-    text: `${spots ? `${cap(spots)}: ` : ''}darts there deal ${times(DEFENCE_MULT.weak)} damage.`,
+    text: `${spots ? `${cap(spots)}: ` : ''}darts there deal ${times(DEFENCE_FACTOR.weakness)} damage.`,
   }),
   resist: ({ spots = '' } = {}) => ({
     title: 'Resists',
     icon: Shield,
     tone: '#f2a33a',
-    text: `${spots ? `${cap(spots)}: ` : ''}darts there deal ${times(DEFENCE_MULT.resist)} damage.`,
+    text: `${spots ? `${cap(spots)}: ` : ''}darts there deal ${times(DEFENCE_FACTOR.resist)} damage.`,
   }),
   immune: ({ spots = '' } = {}) => ({
     title: 'Immune',
@@ -95,6 +105,12 @@ export const TERMS = {
     icon: Ghost,
     tone: '#e0463c',
     text: `It hits every living hero for ${value} and ignores Block: all of it lands on HP.`,
+  }),
+  enemyBlock: ({ value = 0 } = {}) => ({
+    title: 'Block',
+    icon: Shield,
+    tone: 'var(--color-dg-block)',
+    text: `${value} soaks your darts before its HP does. It all drops the next time the enemy acts.`,
   }),
   intentBlock: ({ value = 0 } = {}) => ({
     title: 'Guard',
@@ -264,7 +280,7 @@ export const artifactEntry = (id: ArtifactId, owner: string | null = null): Entr
   const a = ARTIFACTS[id]
   return {
     title: a.name,
-    sprite: id,
+    art: id,
     outline: RARITY_COLOR[a.rarity],
     kicker: `${cap(a.rarity)}${owner ? ` · ${owner}` : ''} · ${a.trigger}`,
     text: a.description,

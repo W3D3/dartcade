@@ -14,7 +14,9 @@
   import { DIFFICULTY_LABEL } from '$shared/dungeon/rules'
   import { mvpOf } from '$shared/dungeon/summary'
   import ArtifactIcon from './ArtifactIcon.svelte'
+  import { termEntry } from '$lib/dungeon/glossary'
   import PixelSprite from './PixelSprite.svelte'
+  import Tip from './Tip.svelte'
 
   let {
     summary,
@@ -31,13 +33,13 @@
   const dartLabel = (d: { number: number; ring: keyof typeof RING }) =>
     d.ring === 'miss' ? 'Miss' : d.ring === 'bull' ? '25' : d.ring === 'bullseye' ? 'Bull' : `${RING[d.ring]}${d.number}`
   const result = $derived(summary.outcome === 'victory' ? 'Victory' : summary.outcome === 'defeat' ? 'Defeat' : 'Given up')
-  const tiles = $derived([
+  const tiles: { label: string; value: string; accent?: boolean; term?: 'floor' | 'gold' }[] = $derived([
     { label: 'Result', value: result, accent: summary.outcome === 'victory' },
-    { label: 'Floors', value: `${summary.cleared} / ${summary.floors}` },
+    { label: 'Floors', term: 'floor' as const, value: `${summary.cleared} / ${summary.floors}` },
     { label: 'Time', value: timeMs === null ? '–' : fmtClock(timeMs) },
     { label: 'Total damage', value: fmt(total) },
     { label: 'Darts thrown', value: fmt(darts.reduce((n, d) => n + d, 0)) },
-    { label: 'Gold left', value: fmt(summary.gold) },
+    { label: 'Gold left', term: 'gold' as const, value: fmt(summary.gold) },
   ])
   const best = $derived(summary.best)
   const party = $derived(names.slice(0, summary.heroes.length).join(', '))
@@ -52,7 +54,7 @@
     </div>
     {#if summary.xp > 0}
       <p class="flex flex-col sm:items-end sm:text-right" data-testid="run-xp">
-        <span class="text-dg-gold">Run worth {fmt(summary.xp)} XP each</span>
+        <Tip entry={termEntry('xp')} class="text-dg-gold sm:self-end">Run worth {fmt(summary.xp)} XP each</Tip>
         <span class="text-sm text-dg-muted">{RUN_XP_LIMIT}</span>
       </p>
     {/if}
@@ -61,7 +63,9 @@
   <ul class="grid grid-cols-2 gap-2 p-0 sm:grid-cols-3 xl:grid-cols-6 portrait:grid-cols-3 portrait:gap-1.5 portrait:xl:grid-cols-3">
     {#each tiles as t (t.label)}
       <li class="flex flex-col rounded-xl border border-dg-line bg-dg-panel px-4 py-3 portrait:px-2.5 portrait:py-1.5">
-        <span class="text-sm text-dg-muted">{t.label}</span>
+        {#if t.term}
+          <Tip entry={termEntry(t.term, { floors: summary.floors })} class="self-start text-sm text-dg-muted">{t.label}</Tip>
+        {:else}<span class="text-sm text-dg-muted">{t.label}</span>{/if}
         <span class="font-display text-2xl font-bold uppercase {t.accent ? 'text-dg-gold' : ''}">{t.value}</span>
       </li>
     {/each}

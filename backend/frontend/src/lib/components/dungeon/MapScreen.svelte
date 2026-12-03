@@ -11,12 +11,14 @@
   import ArtifactsPanel from './ArtifactsPanel.svelte'
   import DungeonMap from './DungeonMap.svelte'
   import PartyPanel from './PartyPanel.svelte'
+  import { ROOM_TERM, termEntry } from '$lib/dungeon/glossary'
   import PixelSprite from './PixelSprite.svelte'
   import ControlBar from '$lib/components/ControlBar.svelte'
   import TurnStatusBar from '$lib/components/TurnStatusBar.svelte'
   import BoardOrKeypad from '$lib/components/match/BoardOrKeypad.svelte'
   import TurnOrder from './TurnOrder.svelte'
   import VoteMarkers from './VoteMarkers.svelte'
+  import Tip from './Tip.svelte'
 
   let { game, names, ...controls }: Omit<MatchControls, 'layout'> & { game: DungeonGame; names: string[] } = $props()
 
@@ -100,7 +102,11 @@
     <ul class="flex flex-wrap gap-x-4 gap-y-1 p-0 text-sm text-dg-muted portrait:[@media(max-height:899px)]:hidden" aria-label="Room types">
       {#each LEGEND as type (type)}
         {@const Icon = ROOMS[type].icon}
-        <li class="flex items-center gap-1.5"><Icon class="size-3.5" style="color: {ROOM_TONE[type]}" />{ROOMS[type].label}</li>
+        <li>
+          <Tip entry={termEntry(ROOM_TERM[type])} class="gap-1.5"
+            ><Icon class="size-3.5" style="color: {ROOM_TONE[type]}" />{ROOMS[type].label}</Tip
+          >
+        </li>
       {/each}
     </ul>
   </section>
@@ -119,7 +125,7 @@
       aria-label="Vote"
     >
       <div class="flex items-baseline justify-between gap-2">
-        <h3 class="font-display text-lg font-bold uppercase text-dg-gold">Vote · where next?</h3>
+        <h3 class="font-display text-lg font-bold uppercase text-dg-gold"><Tip entry={termEntry('vote')}>Vote · where next?</Tip></h3>
         <span class="text-sm text-dg-muted">{vote.voted} of {vote.voters} threw · <span class="text-dg-text">{thrower} throws</span></span>
       </div>
       <div class="flex gap-3 md:hidden">
