@@ -9,6 +9,7 @@
   import type { DungeonTrace } from '$lib/api/game-ws'
   import type { Pop } from '$lib/dungeon/pop'
   import { DUNGEON_RULES } from '$shared/dungeon/rules'
+  import { Shield } from '@lucide/svelte'
   import PopChip from './PopChip.svelte'
 
   let {
@@ -64,7 +65,9 @@
         class="rounded-xl border transition-colors duration-200 {compact ? 'px-2 py-1.5' : 'px-3.5 py-2.5'} {lit
           ? 'border-dg-gold bg-[#2c2410]'
           : 'border-dg-line bg-dg-panel'}"
-        aria-label="Dart {i + 1}, {row.label}{row.damage !== null ? `: ${row.damage} damage` : ''}"
+        aria-label="Dart {i + 1}, {row.label}{row.damage !== null ? `: ${row.damage} damage` : ''}{row.blocked
+          ? `, ${row.blocked} blocked`
+          : ''}"
         data-testid="visit-row"
         data-active={lit || undefined}
       >
@@ -82,6 +85,11 @@
             <span class="flex min-w-0 flex-wrap gap-1.5">
               {#each row.chips as step, k (k)}<span class="settle"><PopChip {step} dart={d} {items} size="row" /></span>{/each}
             </span>
+          {/if}
+          {#if row.blocked}
+            <span class="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-dg-block" data-testid="row-blocked"
+              ><Shield class="size-3.5" aria-hidden="true" />{row.blocked} blocked</span
+            >
           {/if}
           {@render equals(row.damage, row.damage !== row.base, 'row-damage')}
         </div>

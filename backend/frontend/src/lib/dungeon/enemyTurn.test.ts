@@ -99,4 +99,24 @@ describe('the enemies turn', () => {
     }
     expect(turnCues(turnBeats(unknown)[1], unknown)).toEqual([{ kind: 'hit', at: { hero: 0 } }])
   })
+  it('keeps a summoned enemy off the stage and a raised block unseen until that action lands', () => {
+    const summon = {
+      actions: [{ uid: 'e0', id: 'summonSkeleton', name: 'Summon Skeleton', hits: [], block: 0, summoned: 'e1' }],
+      burns: [],
+      blockBefore: [0],
+    }
+    expect(turnAt(summon, [], 1)).toMatchObject({ hidden: ['e1'], rising: null, acting: { uid: 'e0', anim: 'rear' } })
+    expect(turnAt(summon, [], 2)).toMatchObject({ hidden: [], rising: { uid: 'e1' } })
+    expect(turnAt(summon, [], 3)).toMatchObject({ hidden: [], rising: null, done: true })
+    expect(turnCues(turnBeats(summon)[1], summon)).toEqual([{ kind: 'bones', at: { enemy: 'e1' } }])
+
+    const skin = {
+      actions: [{ uid: 'e0', id: 'stoneSkin', name: 'Stone Skin', hits: [], block: 40, summoned: null }],
+      burns: [],
+      blockBefore: [0],
+    }
+    expect(turnAt(skin, [], 1).unblocked).toEqual(['e0'])
+    expect(turnAt(skin, [], 2).unblocked).toEqual([])
+    expect(turnCues(turnBeats(skin)[1], skin)).toEqual([{ kind: 'stone', at: { enemy: 'e0' } }])
+  })
 })

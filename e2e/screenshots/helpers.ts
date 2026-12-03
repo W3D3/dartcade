@@ -285,3 +285,39 @@ export async function shot(
   await page.waitForTimeout(opts.settle ?? 600)
   await page.screenshot({ path: docPath(file), fullPage: opts.fullPage, animations: opts.animations ?? 'disabled', caret: 'hide' })
 }
+
+const LAB_ADMIN = {
+  signInMethods: ['password'],
+  pictures: [],
+  id: 'u-admin',
+  name: 'Admin',
+  email: 'admin@dartcade.local',
+  nameNeedsChange: false,
+  suggestedName: null,
+  invisible: false,
+  showLastOnline: 'friends',
+  friendsVisibility: 'friends',
+  discoverable: true,
+  isAdmin: true,
+  isModerator: false,
+  impersonating: false,
+  createdAt: '2026-01-01T00:00:00.000Z',
+  avatar: { kind: 'none' },
+  country: null,
+}
+
+/** A signed-in admin with no backend: the answers a client-only admin page (the Dungeon lab) needs on start. */
+export async function mockLabAdmin(page: Page): Promise<void> {
+  // the sockets (presence, lobby) have no server here: an open socket that says nothing
+  await page.routeWebSocket(/\/(ws|bridge)\//, () => undefined)
+  await page.route(
+    u => u.pathname.startsWith('/api/') || u.pathname.startsWith('/ofrep'),
+    r => {
+      const url = new URL(r.request().url())
+      if (url.pathname === '/api/me') return r.fulfill({ json: LAB_ADMIN })
+      if (url.pathname.startsWith('/ofrep')) return r.fulfill({ json: { flags: [] } })
+      // everything else the shell asks for on start (boards, game modes, preferences): empty
+      return r.fulfill({ json: url.pathname === '/api/boards' || url.pathname === '/api/gamemodes' ? [] : {} })
+    },
+  )
+}

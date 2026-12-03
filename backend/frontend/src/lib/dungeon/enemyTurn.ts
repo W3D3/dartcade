@@ -2,7 +2,8 @@
 // (the enemy moves), then lands (its effect, the heroes' hits, shake), and Burn ticks last. `turnAt` is
 // what the stage shows after the first n beats: the heroes' HP counted back from the state after the
 // turn, their block drained from what they had before it (the state after it has the round's reset),
-// the enemy acting, the hits landing now. Pure, from the server's log, never recomputed.
+// the enemy acting, the hits landing now, the enemies summoned or blocking only once that action
+// landed (the state after the turn already has them). Pure, from the server's log, never recomputed.
 import type { DungeonGame } from '$lib/api/game-ws'
 import { attackFxOf, type EnemyAnim } from './attackFx'
 import type { FxCue } from './fx/effects'
@@ -35,6 +36,12 @@ export type TurnView = {
   hits: { seat: number; damage: number; blocked: number; key: number }[]
   flinch: number[]
   shake: 0 | 1 | 2 | 3
+  /** Enemies summoned by an action still to land: not on the stage yet. */
+  hidden: string[]
+  /** Enemies whose block is from an action still to land: no block shown yet. */
+  unblocked: string[]
+  /** The enemy rising now (its summon landed); `key` restarts its animation. */
+  rising: { uid: string; key: number } | null
   done: boolean
 }
 
@@ -61,24 +68,28 @@ export function turnAt(log: Log, heroes: readonly Hero[], n: number): TurnView {
       { hp: h.hp + (pending.get(h.seat)?.damage ?? 0), block: done ? h.block : (log.blockBefore[h.seat] ?? h.block) - taken(h.seat) },
     ]),
   )
+  const landed = (i: number) => done || shown.some(b => b.kind === 'impact' && b.action === i)
+  const hidden = log.actions.flatMap((a, i) => (a.summoned && !landed(i) ? [a.summoned] : []))
+  const unblocked = log.actions.flatMap((a, i) => (a.block && !landed(i) ? [a.uid] : []))
+  const still = { heroes: view, hits: [], flinch: [], shake: 0 as const, hidden, unblocked, rising: null, done }
   const last = shown.at(-1)
-  if (!last || last.kind === 'burn' || done) return { heroes: view, acting: null, hits: [], flinch: [], shake: 0, done }
+  if (!last || last.kind === 'burn' || done) return { ...still, acting: null }
   const action = log.actions[last.action]
   const fx = attackFxOf(action.id)
   const acting = { uid: action.uid, anim: fx.enemyAnim, key: shown.length }
-  if (last.kind === 'wind') return { heroes: view, acting, hits: [], flinch: [], shake: 0, done }
+  if (last.kind === 'wind') return { ...still, acting }
   const hits = action.hits.map(h => ({ ...h, key: shown.length }))
   return {
-    heroes: view,
+    ...still,
     acting,
     hits,
     flinch: fx.react.flinch ? hits.filter(h => h.damage + h.blocked > 0).map(h => h.seat) : [],
     shake: fx.react.shake,
-    done,
+    rising: action.summoned ? { uid: action.summoned, key: shown.length } : null,
   }
 }
 
-/** The pixel effects a beat plays: an impact's effect on each hero it hits, on the enemy or across the floor; Burn's tick on its enemy. */
+/** The pixel effects a beat plays: an impact's effect on each hero it hits, on the enemy, across the floor or on the enemy it summoned; Burn's tick on its enemy. */
 export function turnCues(beat: TurnBeat, log: Log): Omit<FxCue, 'id'>[] {
   if (beat.kind === 'burn') return [{ kind: 'scorch', at: { enemy: log.burns[beat.index].uid } }]
   if (beat.kind === 'wind') return []
@@ -86,5 +97,6 @@ export function turnCues(beat: TurnBeat, log: Log): Omit<FxCue, 'id'>[] {
   const fx = attackFxOf(action.id)
   if (fx.at === 'floor') return [{ kind: fx.effect, at: { floor: true } }]
   if (fx.at === 'enemy') return [{ kind: fx.effect, at: { enemy: action.uid } }]
+  if (fx.at === 'summoned') return action.summoned ? [{ kind: fx.effect, at: { enemy: action.summoned } }] : []
   return action.hits.map(h => ({ kind: fx.effect, at: { hero: h.seat } }))
 }

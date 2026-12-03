@@ -13,4 +13,6 @@ export * as lifeSteal from "./fx/shadow/life-steal.js";
 export * as shieldBlock from "./fx/impacts/shield-block.js";
 export * as spellCharge from "./fx/arcane/spell-charge.js";
 export * as groundSlam from "./fx/impacts/ground-slam.js";
+export * as thrust from "./fx/melee/thrust.js";
+export * as poof from "./fx/spawn/poof.js";
 export { hex } from "./core/color.js";

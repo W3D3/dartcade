@@ -1,44 +1,9 @@
 import { test, expect, type Page } from '@playwright/test'
-import { VIEW, open, shot } from './helpers.js'
+import { VIEW, mockLabAdmin, open, shot } from './helpers.js'
 
 // The Dungeon playground's animation lab (#/admin/dungeon?tab=animations); docs/dungeon-lab/<scene>-<size>.png.
-// Client only, so the only answers it needs are the signed-in admin's, mocked here: the scene works against any
-// served frontend, with or without a backend.
-const ME = {
-  signInMethods: ['password'],
-  pictures: [],
-  id: 'u-admin',
-  name: 'Admin',
-  email: 'admin@dartcade.local',
-  nameNeedsChange: false,
-  suggestedName: null,
-  invisible: false,
-  showLastOnline: 'friends',
-  friendsVisibility: 'friends',
-  discoverable: true,
-  isAdmin: true,
-  isModerator: false,
-  impersonating: false,
-  createdAt: '2026-01-01T00:00:00.000Z',
-  avatar: { kind: 'none' },
-  country: null,
-}
-
-async function mockAdmin(page: Page) {
-  // the sockets (presence, lobby) have no server here: an open socket that says nothing
-  await page.routeWebSocket(/\/(ws|bridge)\//, () => undefined)
-  await page.route(
-    u => u.pathname.startsWith('/api/') || u.pathname.startsWith('/ofrep'),
-    r => {
-      const url = new URL(r.request().url())
-      if (url.pathname === '/api/me') return r.fulfill({ json: ME })
-      if (url.pathname.startsWith('/ofrep')) return r.fulfill({ json: { flags: [] } })
-      // everything else the shell asks for on start (boards, game modes, preferences): empty
-      return r.fulfill({ json: url.pathname === '/api/boards' || url.pathname === '/api/gamemodes' ? [] : {} })
-    },
-  )
-}
-
+// Client only, so the only answers it needs are the signed-in admin's (mockLabAdmin): the scene works against
+// any served frontend, with or without a backend.
 const SCENES = [
   ['desktop', { ...VIEW.wide, height: 1500 }],
   ['tablet', { ...VIEW.tablet, height: 1500 }],
@@ -51,7 +16,7 @@ const step = async (page: Page, n: number) => {
 for (const [name, view] of SCENES) {
   test(`the animation lab, ${name}`, async ({ browser }) => {
     const { ctx, page } = await open(browser, null, view)
-    await mockAdmin(page)
+    await mockLabAdmin(page)
     await page.goto('/#/admin/dungeon')
     await page.getByRole('link', { name: 'Animations' }).click()
     const lab = page.getByTestId('animation-lab')

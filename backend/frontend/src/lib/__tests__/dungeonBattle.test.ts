@@ -42,6 +42,21 @@ describe('the battle log', () => {
       'Skeleton burns for 3.',
     ])
   })
+  it('says the block an enemy raised and the enemy it summoned', () => {
+    const warden = { uid: 'e0', kind: 'dungeonWarden' }
+    const log = {
+      actions: [
+        { uid: 'e0', id: 'stoneSkin', name: 'Stone Skin', hits: [], block: 40, summoned: null },
+        { uid: 'e0', id: 'summonSkeleton', name: 'Summon Skeleton', hits: [], block: 0, summoned: 'e1' },
+      ],
+      burns: [],
+      blockBefore: [0],
+    }
+    expect(enemyTurnLines(log, names, [warden, { uid: 'e1', kind: 'skeleton' }])).toEqual([
+      'Dungeon Warden uses Stone Skin: 40 block.',
+      'Dungeon Warden uses Summon Skeleton: a Skeleton steps in front.',
+    ])
+  })
   it("names an event's decision and what it placed", () => {
     expect(
       eventOutcomeLines(
@@ -114,13 +129,39 @@ describe('HP bars', () => {
 })
 
 describe('BattleScreen', () => {
+  it("shows the Warden's moves in its bubble and its block on its plate", () => {
+    const warden = { ...view(slime), kind: 'dungeonWarden', block: 30 }
+    const bubble = (intent: (typeof warden)['intent']) =>
+      render(BattleScreen, { props: { ...fight(game({ battle: { ...game().battle!, enemies: [{ ...warden, intent }] } })) } }).body
+    const move = { pierce: false, then: null }
+    expect(bubble({ ...move, kind: 'block', id: 'stoneSkin', name: 'Stone Skin', value: 40 })).toContain(
+      'Next: Stone Skin. Gains 40 block: your darts break it before they hurt',
+    )
+    expect(bubble({ ...move, kind: 'summon', id: 'summonSkeleton', name: 'Summon Skeleton', value: null })).toContain(
+      'Next: Summon Skeleton. Calls a skeleton in front of it',
+    )
+    const windUp = bubble({
+      ...move,
+      kind: 'none',
+      id: 'gatherPower',
+      name: 'Gather Power',
+      value: null,
+      then: { id: 'wardenSlam', name: 'Warden Slam', value: 20 },
+    })
+    expect(windUp).toContain('Next: Gather Power. Winds up: Warden Slam next round, 20 damage to every hero')
+    expect(windUp).toContain('aria-label="Block 30"')
+    expect(bubble({ ...move, kind: 'attack', id: 'boneJab', name: 'Bone Jab', value: 13 })).toContain(
+      'Next: Bone Jab. 13 damage to every hero',
+    )
+  })
+
   it('shows whose visit it is, the enemies with intent, status and defences', () => {
     const out = render(BattleScreen, {
       props: { ...fight(game({ battle: { ...game().battle!, enemies: [{ ...view(slime), burn: 4, chilled: true }, view(skeleton)] } })) },
     }).body
     expect(out).toContain('Lena throws')
     expect(out).toContain('Round 2')
-    expect(out).toContain('Next: Slime Slam, 6 damage to every hero')
+    expect(out).toContain('Next: Slime Slam. 6 damage to every hero')
     expect(out).toContain('Burn: 4 damage at the end of the round')
     expect(out).toContain('Chill: its attack does 50% less')
     expect(out).toContain('Weak: doubles (double damage)')
