@@ -3,9 +3,7 @@
   import type { Playground } from '$lib/dungeon/playground/store.svelte'
   import { isClassId, modifiersOf } from '$shared/dungeon/content/classes.js'
   import { DIFFICULTIES, DUNGEON_RULES, FLOOR_COUNTS } from '$shared/dungeon/rules.js'
-  import { isEnemyId } from '$shared/dungeon/content/enemies.js'
-  import { intentOf } from '$shared/dungeon/enemyTurn.js'
-  import { newEnemy, newHero } from '$lib/dungeon/playground/setup'
+  import { enemiesOf, newEnemy, newHero } from '$lib/dungeon/playground/setup'
   import { exportPreset, importPreset, loadPresets, savePresets, SCENARIOS, type Preset } from '$lib/dungeon/playground/presets'
   import { BTN, BTN_SM, CARD, FIELD, H2 } from '$lib/dungeon/playground/ui'
   import ArtifactIcon from '../ArtifactIcon.svelte'
@@ -234,11 +232,15 @@
         >
         <HpRow hp={e.hp} maxHp={e.maxHp} />
         {#if entry}
-          {@const intent = isEnemyId(e.kind) ? intentOf({ ...e, uid: `e${i}`, kind: e.kind }, s.round) : null}
+          {@const intent = enemiesOf(s).find(p => p.uid === `e${i}`)?.intent}
           <p class="text-xs text-text-muted">
             Round {s.round} intent: {intent?.kind === 'attack'
               ? `attack ${intent.value}${intent.pierce ? ' (pierces block)' : ''}`
-              : 'nothing'} · {entry.note}
+              : intent?.kind === 'block'
+                ? `block ${intent.value}`
+                : intent?.kind === 'summon'
+                  ? `summon a ${cat.enemies[intent.enemy]?.name ?? intent.enemy}`
+                  : 'nothing'} · {entry.note}
           </p>
         {/if}
       </div>

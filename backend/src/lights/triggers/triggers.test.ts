@@ -237,6 +237,8 @@ describe('other games', () => {
                           id: 'boneSlash',
                           name: 'Bone Slash',
                           hits: o.hits.map((damage, seat) => ({ seat, blocked: 0, damage })),
+                          block: 0,
+                          summoned: null,
                         },
                       ],
                       burns: [],

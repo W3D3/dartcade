@@ -2,7 +2,7 @@
 // content live in shared/dungeon; this module maps the engine's darts and actions onto the run and
 // the run onto the view. The run's generator is seeded from `init`'s rng, so a replay is the same run.
 import { defencesAt } from '../shared/dungeon/content/enemies.js'
-import { intentOf, intentValue } from '../shared/dungeon/enemyTurn.js'
+import { intentView } from '../shared/dungeon/enemyTurn.js'
 import { hitOf } from '../shared/dungeon/hit.js'
 import {
   DEFAULT_CONFIG,
@@ -152,17 +152,11 @@ export const dungeonModule: GameModule<RunState, DungeonConfig, DungeonView, 'du
         round: battle.round,
         target: battle.enemies.find(alive)?.uid ?? null,
         enemies: battle.enemies.map(e => {
-          const intent = intentOf(e, battle.round)
           // A boss phase carries its threshold (`below`): only its spots go to the view
           const { weak, resist, immune } = defencesAt(e.kind, e.hp, e.maxHp)
           return {
             ...e,
-            intent: {
-              kind: intent.kind,
-              name: intent.name,
-              value: intentValue(e, battle.round, s.cfg.difficulty, DUNGEON_RULES),
-              pierce: 'pierce' in intent && intent.pierce === true,
-            },
+            intent: intentView(e, s.cfg.difficulty, DUNGEON_RULES),
             weak,
             resist,
             immune,

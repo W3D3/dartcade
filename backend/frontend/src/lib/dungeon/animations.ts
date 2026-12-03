@@ -4,7 +4,7 @@
 // `LabScene` on the lab's clock. Hit effects need no entry of their own: one is made for every `FxKind`
 // in `FX` (lib/dungeon/fx/effects.ts), so a new kind appears here by itself (with a line in `KINDS`); the enemy
 // attacks come from `ATTACK_FX` (lib/dungeon/attackFx.ts), each played as a one-action enemy turn.
-import { ENEMIES, type IntentId } from '$shared/dungeon/content/enemies'
+import { ENEMIES, intentsOf, type IntentId } from '$shared/dungeon/content/enemies'
 import { ATTACK_FX, attackFxOf } from './attackFx'
 import { FX, fxMs, type FxKind, type FxOptions } from './fx/effects'
 import { PAL } from './fx/pixelfx'
@@ -166,7 +166,7 @@ const fxEntry = (kind: FxKind): Animation => ({
   play: ({ clock, scene }, p) => timeline(clock, [[0, () => scene.fx(kind, targetOf(p), optsOf(p))]], fxMs(kind)),
 })
 
-const INTENTS: readonly { id: string; name: string }[] = Object.values(ENEMIES).flatMap(e => [...e.pattern])
+const INTENTS: readonly { id: string; name: string }[] = Object.values(ENEMIES).flatMap(e => intentsOf(e.pattern))
 const attackEntry = (id: IntentId): Animation => {
   const look = attackFxOf(id)
   return {

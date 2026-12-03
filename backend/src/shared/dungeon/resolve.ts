@@ -31,8 +31,10 @@ export type TraceDart = {
   /** The enemy the dart hit; null when every enemy was already dead. */
   target: string | null
   steps: TraceStep[]
-  /** Base x Mult, rounded down; the target loses at most its HP. */
+  /** Base x Mult, rounded down, less what the target's block soaked; the target loses at most its HP. */
   damage: number
+  /** What the target's block soaked of the dart. */
+  blocked: number
   hpBefore: number
   hpAfter: number
   killed: boolean
@@ -166,7 +168,11 @@ export function resolveDart(input: Field & { visit: readonly Hit[]; dealt: reado
   }
 
   const hpBefore = target?.hp ?? 0
-  const damage = target ? Math.floor(base * mult) : 0
+  const raw = target ? Math.floor(base * mult) : 0
+  // An enemy's block soaks darts only; Burn and an effect's extra hit go around it
+  const blocked = target ? Math.min(target.block, raw) : 0
+  if (target) target.block -= blocked
+  const damage = raw - blocked
   if (target) f.hurt(target, damage)
   const hpAfter = target?.hp ?? 0
   for (const s of sources) {
@@ -178,6 +184,7 @@ export function resolveDart(input: Field & { visit: readonly Hit[]; dealt: reado
     target: target?.uid ?? null,
     steps,
     damage,
+    blocked,
     hpBefore,
     hpAfter,
     killed: hpBefore > 0 && hpAfter === 0,

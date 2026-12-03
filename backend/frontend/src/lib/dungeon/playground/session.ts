@@ -114,9 +114,11 @@ export function step(setup: Setup, s: PState, a: Action): PState {
     }
     case 'enemyTurn': {
       const turnBefore = snap(s)
-      const r = enemyTurn(s.heroes, s.enemies, s.round, setup.cfg.difficulty, rules)
+      const g = drawFrom(s.rng)
+      const r = enemyTurn(s.heroes, s.enemies, s.round, setup.cfg.difficulty, rules, g.rng)
       return {
         ...s,
+        rng: g.position(),
         heroes: r.heroes,
         enemies: r.enemies,
         round: s.round + 1,

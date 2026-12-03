@@ -20,6 +20,7 @@ const enemy = (kind: string, hp: number, extra: Partial<Setup['enemies'][number]
   maxHp: hp,
   burn: 0,
   chilled: false,
+  block: 0,
   ...extra,
 })
 const base = (patch: Partial<Setup>): Setup => ({ ...emptySetup(7), ...patch })

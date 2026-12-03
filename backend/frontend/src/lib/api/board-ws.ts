@@ -724,7 +724,7 @@ export type DungeonGame = EngineGameFields & {
     enemies: DungeonEnemy[]
     lastEnemyTurn: {
       /**
-       * What each living enemy did, in order: an attack with its hits, or an intent that hits nobody (Raise Shield).
+       * What each living enemy did, in order: an attack with its hits, the block it raised, the enemy it summoned, or an intent that did none of these (Gather Power).
        */
       actions: {
         uid: string
@@ -741,6 +741,14 @@ export type DungeonGame = EngineGameFields & {
           blocked: number
           damage: number
         }[]
+        /**
+         * The block it raised (Stone Skin); 0 for the rest.
+         */
+        block: number
+        /**
+         * The uid of the enemy it put in front (Summon Skeleton); null for the rest.
+         */
+        summoned: string | null
       }[]
       /**
        * Each hero's block before the turn, by seat (the heroes after it have the round's block reset applied).
@@ -1465,19 +1473,35 @@ export interface DungeonEnemy {
   burn: number
   chilled: boolean
   /**
+   * Soaks the party's darts before HP until the enemy acts again (Stone Skin).
+   */
+  block: number
+  /**
    * What it does at the end of this round.
    */
   intent: {
-    kind: 'attack' | 'none'
+    kind: 'attack' | 'block' | 'summon' | 'none'
+    /**
+     * The intent's stable id (content/enemies.ts): the screen's icon and animation are keyed by it.
+     */
+    id: string
     /**
      * What the intent is called on screen and in the log (Bone Slash).
      */
     name: string
     /**
-     * Damage per hero after the difficulty and Chill, before block.
+     * An attack's damage per hero after the difficulty and Chill, before block; a block's amount; null for the rest.
      */
     value: number | null
     pierce: boolean
+    /**
+     * The hard hit a boss's wind-up announces for the round after (Gather Power shows Warden Slam); null otherwise.
+     */
+    then: {
+      id: string
+      name: string
+      value: number | null
+    } | null
   }
   weak: DungeonSpot[]
   resist: DungeonSpot[]
@@ -1494,6 +1518,10 @@ export interface DungeonTrace {
     target: string | null
     steps: DungeonTraceStep[]
     damage: number
+    /**
+     * What the target's block soaked of the dart.
+     */
+    blocked: number
     hpBefore: number
     hpAfter: number
     killed: boolean

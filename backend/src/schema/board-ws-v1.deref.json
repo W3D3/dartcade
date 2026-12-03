@@ -11794,6 +11794,7 @@
                                               "maxHp",
                                               "burn",
                                               "chilled",
+                                              "block",
                                               "intent",
                                               "weak",
                                               "resist",
@@ -11823,13 +11824,20 @@
                                               "chilled": {
                                                 "type": "boolean"
                                               },
+                                              "block": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "description": "Soaks the party's darts before HP until the enemy acts again (Stone Skin)."
+                                              },
                                               "intent": {
                                                 "type": "object",
                                                 "required": [
                                                   "kind",
+                                                  "id",
                                                   "name",
                                                   "value",
-                                                  "pierce"
+                                                  "pierce",
+                                                  "then"
                                                 ],
                                                 "additionalProperties": false,
                                                 "properties": {
@@ -11837,8 +11845,14 @@
                                                     "type": "string",
                                                     "enum": [
                                                       "attack",
+                                                      "block",
+                                                      "summon",
                                                       "none"
                                                     ]
+                                                  },
+                                                  "id": {
+                                                    "type": "string",
+                                                    "description": "The intent's stable id (content/enemies.ts): the screen's icon and animation are keyed by it."
                                                   },
                                                   "name": {
                                                     "type": "string",
@@ -11854,10 +11868,46 @@
                                                         "type": "null"
                                                       }
                                                     ],
-                                                    "description": "Damage per hero after the difficulty and Chill, before block."
+                                                    "description": "An attack's damage per hero after the difficulty and Chill, before block; a block's amount; null for the rest."
                                                   },
                                                   "pierce": {
                                                     "type": "boolean"
+                                                  },
+                                                  "then": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "object",
+                                                        "required": [
+                                                          "id",
+                                                          "name",
+                                                          "value"
+                                                        ],
+                                                        "additionalProperties": false,
+                                                        "properties": {
+                                                          "id": {
+                                                            "type": "string"
+                                                          },
+                                                          "name": {
+                                                            "type": "string"
+                                                          },
+                                                          "value": {
+                                                            "anyOf": [
+                                                              {
+                                                                "type": "integer",
+                                                                "minimum": 0
+                                                              },
+                                                              {
+                                                                "type": "null"
+                                                              }
+                                                            ]
+                                                          }
+                                                        }
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ],
+                                                    "description": "The hard hit a boss's wind-up announces for the round after (Gather Power shows Warden Slam); null otherwise."
                                                   }
                                                 },
                                                 "description": "What it does at the end of this round."
@@ -12004,14 +12054,16 @@
                                               "properties": {
                                                 "actions": {
                                                   "type": "array",
-                                                  "description": "What each living enemy did, in order: an attack with its hits, or an intent that hits nobody (Raise Shield).",
+                                                  "description": "What each living enemy did, in order: an attack with its hits, the block it raised, the enemy it summoned, or an intent that did none of these (Gather Power).",
                                                   "items": {
                                                     "type": "object",
                                                     "required": [
                                                       "uid",
                                                       "id",
                                                       "name",
-                                                      "hits"
+                                                      "hits",
+                                                      "block",
+                                                      "summoned"
                                                     ],
                                                     "additionalProperties": false,
                                                     "properties": {
@@ -12051,6 +12103,22 @@
                                                             }
                                                           }
                                                         }
+                                                      },
+                                                      "block": {
+                                                        "type": "integer",
+                                                        "minimum": 0,
+                                                        "description": "The block it raised (Stone Skin); 0 for the rest."
+                                                      },
+                                                      "summoned": {
+                                                        "anyOf": [
+                                                          {
+                                                            "type": "string"
+                                                          },
+                                                          {
+                                                            "type": "null"
+                                                          }
+                                                        ],
+                                                        "description": "The uid of the enemy it put in front (Summon Skeleton); null for the rest."
                                                       }
                                                     }
                                                   }
@@ -12126,6 +12194,7 @@
                                               "target",
                                               "steps",
                                               "damage",
+                                              "blocked",
                                               "hpBefore",
                                               "hpAfter",
                                               "killed"
@@ -12237,6 +12306,11 @@
                                               "damage": {
                                                 "type": "integer",
                                                 "minimum": 0
+                                              },
+                                              "blocked": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "description": "What the target's block soaked of the dart."
                                               },
                                               "hpBefore": {
                                                 "type": "integer",
@@ -24625,6 +24699,7 @@
                                               "maxHp",
                                               "burn",
                                               "chilled",
+                                              "block",
                                               "intent",
                                               "weak",
                                               "resist",
@@ -24654,13 +24729,20 @@
                                               "chilled": {
                                                 "type": "boolean"
                                               },
+                                              "block": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "description": "Soaks the party's darts before HP until the enemy acts again (Stone Skin)."
+                                              },
                                               "intent": {
                                                 "type": "object",
                                                 "required": [
                                                   "kind",
+                                                  "id",
                                                   "name",
                                                   "value",
-                                                  "pierce"
+                                                  "pierce",
+                                                  "then"
                                                 ],
                                                 "additionalProperties": false,
                                                 "properties": {
@@ -24668,8 +24750,14 @@
                                                     "type": "string",
                                                     "enum": [
                                                       "attack",
+                                                      "block",
+                                                      "summon",
                                                       "none"
                                                     ]
+                                                  },
+                                                  "id": {
+                                                    "type": "string",
+                                                    "description": "The intent's stable id (content/enemies.ts): the screen's icon and animation are keyed by it."
                                                   },
                                                   "name": {
                                                     "type": "string",
@@ -24685,10 +24773,46 @@
                                                         "type": "null"
                                                       }
                                                     ],
-                                                    "description": "Damage per hero after the difficulty and Chill, before block."
+                                                    "description": "An attack's damage per hero after the difficulty and Chill, before block; a block's amount; null for the rest."
                                                   },
                                                   "pierce": {
                                                     "type": "boolean"
+                                                  },
+                                                  "then": {
+                                                    "anyOf": [
+                                                      {
+                                                        "type": "object",
+                                                        "required": [
+                                                          "id",
+                                                          "name",
+                                                          "value"
+                                                        ],
+                                                        "additionalProperties": false,
+                                                        "properties": {
+                                                          "id": {
+                                                            "type": "string"
+                                                          },
+                                                          "name": {
+                                                            "type": "string"
+                                                          },
+                                                          "value": {
+                                                            "anyOf": [
+                                                              {
+                                                                "type": "integer",
+                                                                "minimum": 0
+                                                              },
+                                                              {
+                                                                "type": "null"
+                                                              }
+                                                            ]
+                                                          }
+                                                        }
+                                                      },
+                                                      {
+                                                        "type": "null"
+                                                      }
+                                                    ],
+                                                    "description": "The hard hit a boss's wind-up announces for the round after (Gather Power shows Warden Slam); null otherwise."
                                                   }
                                                 },
                                                 "description": "What it does at the end of this round."
@@ -24835,14 +24959,16 @@
                                               "properties": {
                                                 "actions": {
                                                   "type": "array",
-                                                  "description": "What each living enemy did, in order: an attack with its hits, or an intent that hits nobody (Raise Shield).",
+                                                  "description": "What each living enemy did, in order: an attack with its hits, the block it raised, the enemy it summoned, or an intent that did none of these (Gather Power).",
                                                   "items": {
                                                     "type": "object",
                                                     "required": [
                                                       "uid",
                                                       "id",
                                                       "name",
-                                                      "hits"
+                                                      "hits",
+                                                      "block",
+                                                      "summoned"
                                                     ],
                                                     "additionalProperties": false,
                                                     "properties": {
@@ -24882,6 +25008,22 @@
                                                             }
                                                           }
                                                         }
+                                                      },
+                                                      "block": {
+                                                        "type": "integer",
+                                                        "minimum": 0,
+                                                        "description": "The block it raised (Stone Skin); 0 for the rest."
+                                                      },
+                                                      "summoned": {
+                                                        "anyOf": [
+                                                          {
+                                                            "type": "string"
+                                                          },
+                                                          {
+                                                            "type": "null"
+                                                          }
+                                                        ],
+                                                        "description": "The uid of the enemy it put in front (Summon Skeleton); null for the rest."
                                                       }
                                                     }
                                                   }
@@ -24957,6 +25099,7 @@
                                               "target",
                                               "steps",
                                               "damage",
+                                              "blocked",
                                               "hpBefore",
                                               "hpAfter",
                                               "killed"
@@ -25068,6 +25211,11 @@
                                               "damage": {
                                                 "type": "integer",
                                                 "minimum": 0
+                                              },
+                                              "blocked": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "description": "What the target's block soaked of the dart."
                                               },
                                               "hpBefore": {
                                                 "type": "integer",
@@ -37527,6 +37675,7 @@
                                                   "maxHp",
                                                   "burn",
                                                   "chilled",
+                                                  "block",
                                                   "intent",
                                                   "weak",
                                                   "resist",
@@ -37556,13 +37705,20 @@
                                                   "chilled": {
                                                     "type": "boolean"
                                                   },
+                                                  "block": {
+                                                    "type": "integer",
+                                                    "minimum": 0,
+                                                    "description": "Soaks the party's darts before HP until the enemy acts again (Stone Skin)."
+                                                  },
                                                   "intent": {
                                                     "type": "object",
                                                     "required": [
                                                       "kind",
+                                                      "id",
                                                       "name",
                                                       "value",
-                                                      "pierce"
+                                                      "pierce",
+                                                      "then"
                                                     ],
                                                     "additionalProperties": false,
                                                     "properties": {
@@ -37570,8 +37726,14 @@
                                                         "type": "string",
                                                         "enum": [
                                                           "attack",
+                                                          "block",
+                                                          "summon",
                                                           "none"
                                                         ]
+                                                      },
+                                                      "id": {
+                                                        "type": "string",
+                                                        "description": "The intent's stable id (content/enemies.ts): the screen's icon and animation are keyed by it."
                                                       },
                                                       "name": {
                                                         "type": "string",
@@ -37587,10 +37749,46 @@
                                                             "type": "null"
                                                           }
                                                         ],
-                                                        "description": "Damage per hero after the difficulty and Chill, before block."
+                                                        "description": "An attack's damage per hero after the difficulty and Chill, before block; a block's amount; null for the rest."
                                                       },
                                                       "pierce": {
                                                         "type": "boolean"
+                                                      },
+                                                      "then": {
+                                                        "anyOf": [
+                                                          {
+                                                            "type": "object",
+                                                            "required": [
+                                                              "id",
+                                                              "name",
+                                                              "value"
+                                                            ],
+                                                            "additionalProperties": false,
+                                                            "properties": {
+                                                              "id": {
+                                                                "type": "string"
+                                                              },
+                                                              "name": {
+                                                                "type": "string"
+                                                              },
+                                                              "value": {
+                                                                "anyOf": [
+                                                                  {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                  },
+                                                                  {
+                                                                    "type": "null"
+                                                                  }
+                                                                ]
+                                                              }
+                                                            }
+                                                          },
+                                                          {
+                                                            "type": "null"
+                                                          }
+                                                        ],
+                                                        "description": "The hard hit a boss's wind-up announces for the round after (Gather Power shows Warden Slam); null otherwise."
                                                       }
                                                     },
                                                     "description": "What it does at the end of this round."
@@ -37737,14 +37935,16 @@
                                                   "properties": {
                                                     "actions": {
                                                       "type": "array",
-                                                      "description": "What each living enemy did, in order: an attack with its hits, or an intent that hits nobody (Raise Shield).",
+                                                      "description": "What each living enemy did, in order: an attack with its hits, the block it raised, the enemy it summoned, or an intent that did none of these (Gather Power).",
                                                       "items": {
                                                         "type": "object",
                                                         "required": [
                                                           "uid",
                                                           "id",
                                                           "name",
-                                                          "hits"
+                                                          "hits",
+                                                          "block",
+                                                          "summoned"
                                                         ],
                                                         "additionalProperties": false,
                                                         "properties": {
@@ -37784,6 +37984,22 @@
                                                                 }
                                                               }
                                                             }
+                                                          },
+                                                          "block": {
+                                                            "type": "integer",
+                                                            "minimum": 0,
+                                                            "description": "The block it raised (Stone Skin); 0 for the rest."
+                                                          },
+                                                          "summoned": {
+                                                            "anyOf": [
+                                                              {
+                                                                "type": "string"
+                                                              },
+                                                              {
+                                                                "type": "null"
+                                                              }
+                                                            ],
+                                                            "description": "The uid of the enemy it put in front (Summon Skeleton); null for the rest."
                                                           }
                                                         }
                                                       }
@@ -37859,6 +38075,7 @@
                                                   "target",
                                                   "steps",
                                                   "damage",
+                                                  "blocked",
                                                   "hpBefore",
                                                   "hpAfter",
                                                   "killed"
@@ -37970,6 +38187,11 @@
                                                   "damage": {
                                                     "type": "integer",
                                                     "minimum": 0
+                                                  },
+                                                  "blocked": {
+                                                    "type": "integer",
+                                                    "minimum": 0,
+                                                    "description": "What the target's block soaked of the dart."
                                                   },
                                                   "hpBefore": {
                                                     "type": "integer",
@@ -50358,6 +50580,7 @@
                                                   "maxHp",
                                                   "burn",
                                                   "chilled",
+                                                  "block",
                                                   "intent",
                                                   "weak",
                                                   "resist",
@@ -50387,13 +50610,20 @@
                                                   "chilled": {
                                                     "type": "boolean"
                                                   },
+                                                  "block": {
+                                                    "type": "integer",
+                                                    "minimum": 0,
+                                                    "description": "Soaks the party's darts before HP until the enemy acts again (Stone Skin)."
+                                                  },
                                                   "intent": {
                                                     "type": "object",
                                                     "required": [
                                                       "kind",
+                                                      "id",
                                                       "name",
                                                       "value",
-                                                      "pierce"
+                                                      "pierce",
+                                                      "then"
                                                     ],
                                                     "additionalProperties": false,
                                                     "properties": {
@@ -50401,8 +50631,14 @@
                                                         "type": "string",
                                                         "enum": [
                                                           "attack",
+                                                          "block",
+                                                          "summon",
                                                           "none"
                                                         ]
+                                                      },
+                                                      "id": {
+                                                        "type": "string",
+                                                        "description": "The intent's stable id (content/enemies.ts): the screen's icon and animation are keyed by it."
                                                       },
                                                       "name": {
                                                         "type": "string",
@@ -50418,10 +50654,46 @@
                                                             "type": "null"
                                                           }
                                                         ],
-                                                        "description": "Damage per hero after the difficulty and Chill, before block."
+                                                        "description": "An attack's damage per hero after the difficulty and Chill, before block; a block's amount; null for the rest."
                                                       },
                                                       "pierce": {
                                                         "type": "boolean"
+                                                      },
+                                                      "then": {
+                                                        "anyOf": [
+                                                          {
+                                                            "type": "object",
+                                                            "required": [
+                                                              "id",
+                                                              "name",
+                                                              "value"
+                                                            ],
+                                                            "additionalProperties": false,
+                                                            "properties": {
+                                                              "id": {
+                                                                "type": "string"
+                                                              },
+                                                              "name": {
+                                                                "type": "string"
+                                                              },
+                                                              "value": {
+                                                                "anyOf": [
+                                                                  {
+                                                                    "type": "integer",
+                                                                    "minimum": 0
+                                                                  },
+                                                                  {
+                                                                    "type": "null"
+                                                                  }
+                                                                ]
+                                                              }
+                                                            }
+                                                          },
+                                                          {
+                                                            "type": "null"
+                                                          }
+                                                        ],
+                                                        "description": "The hard hit a boss's wind-up announces for the round after (Gather Power shows Warden Slam); null otherwise."
                                                       }
                                                     },
                                                     "description": "What it does at the end of this round."
@@ -50568,14 +50840,16 @@
                                                   "properties": {
                                                     "actions": {
                                                       "type": "array",
-                                                      "description": "What each living enemy did, in order: an attack with its hits, or an intent that hits nobody (Raise Shield).",
+                                                      "description": "What each living enemy did, in order: an attack with its hits, the block it raised, the enemy it summoned, or an intent that did none of these (Gather Power).",
                                                       "items": {
                                                         "type": "object",
                                                         "required": [
                                                           "uid",
                                                           "id",
                                                           "name",
-                                                          "hits"
+                                                          "hits",
+                                                          "block",
+                                                          "summoned"
                                                         ],
                                                         "additionalProperties": false,
                                                         "properties": {
@@ -50615,6 +50889,22 @@
                                                                 }
                                                               }
                                                             }
+                                                          },
+                                                          "block": {
+                                                            "type": "integer",
+                                                            "minimum": 0,
+                                                            "description": "The block it raised (Stone Skin); 0 for the rest."
+                                                          },
+                                                          "summoned": {
+                                                            "anyOf": [
+                                                              {
+                                                                "type": "string"
+                                                              },
+                                                              {
+                                                                "type": "null"
+                                                              }
+                                                            ],
+                                                            "description": "The uid of the enemy it put in front (Summon Skeleton); null for the rest."
                                                           }
                                                         }
                                                       }
@@ -50690,6 +50980,7 @@
                                                   "target",
                                                   "steps",
                                                   "damage",
+                                                  "blocked",
                                                   "hpBefore",
                                                   "hpAfter",
                                                   "killed"
@@ -50801,6 +51092,11 @@
                                                   "damage": {
                                                     "type": "integer",
                                                     "minimum": 0
+                                                  },
+                                                  "blocked": {
+                                                    "type": "integer",
+                                                    "minimum": 0,
+                                                    "description": "What the target's block soaked of the dart."
                                                   },
                                                   "hpBefore": {
                                                     "type": "integer",

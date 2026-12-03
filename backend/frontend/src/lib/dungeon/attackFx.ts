@@ -39,6 +39,9 @@ export const ATTACK_FX: Record<IntentId, AttackFx | 'default'> = {
   gatherPower: { kind: 'charge', effect: 'charge', at: 'enemy', enemyAnim: 'rise', react: { shake: 0, hitStopMs: 0, flinch: false } },
   // The boss jumps and slams: a shock wave across the party's floor, the screen shakes hard
   wardenSlam: { kind: 'aoe', effect: 'shockwave', at: 'floor', enemyAnim: 'jump', react: { shake: 3, hitStopMs: 180, flinch: true } },
+  boneJab: 'default',
+  stoneSkin: 'default',
+  summonSkeleton: 'default',
 }
 
 /** The look of an action by its intent id; anything unknown or 'default' plays the generic attack. */

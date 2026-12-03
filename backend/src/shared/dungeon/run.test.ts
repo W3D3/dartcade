@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { Hit } from './hit.js'
+import type { EnemyId } from './content/enemies.js'
 import type { RoomType } from './content/rooms.js'
+import type { Enemy } from './state.js'
 import {
   beginRun,
   devResolveRoom,
@@ -325,6 +327,40 @@ describe('rooms', () => {
     s = voteEvent(s, 2, 0)
     expect(s.lastEvent).toMatchObject({ id, decision: 1, cleared: 2 })
     expect(s.cleared).toBe(2)
+  })
+})
+
+describe('the boss room', () => {
+  const bossFight = (enemies: Enemy[]): RunState => {
+    const s = ready()
+    return {
+      ...s,
+      floor: s.cfg.floors,
+      scene: { phase: 'battle', battle: { room: 'boss', enemies, round: 1, resolved: false, lastEnemyTurn: null } },
+    }
+  }
+  const foe = (kind: EnemyId, uid: string, hp: number): Enemy => ({
+    uid,
+    kind,
+    hp,
+    maxHp: 600,
+    burn: 0,
+    chilled: false,
+    block: 0,
+    intent: { kind: 'none', id: 'gatherPower', name: 'Gather Power' },
+  })
+
+  it('is won only once every enemy is down: the Warden and the skeletons it summoned', () => {
+    // A minion in front soaks the darts; the Warden behind it is the last to fall
+    let s = throwDart(bossFight([foe('skeleton', 'e1', 30), foe('dungeonWarden', 'e0', 20)]), D(19))
+    expect(battleOf(s).enemies.map(e => e.hp)).toEqual([0, 20])
+    s = throwDart(s, D(19))
+    expect(s.scene).toEqual({ phase: 'ended', outcome: 'victory' })
+
+    // The Warden down (Burn) with a skeleton still up: the fight goes on
+    const left = visit(bossFight([foe('skeleton', 'e1', 30), foe('dungeonWarden', 'e0', 0)]), [MISS, MISS, MISS])
+    expect(left.scene.phase).toBe('battle')
+    expect(throwDart(left, D(19)).scene).toEqual({ phase: 'ended', outcome: 'victory' })
   })
 })
 
