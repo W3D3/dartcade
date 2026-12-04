@@ -1,4 +1,4 @@
-import type { Warn } from '../log.js'
+import { log, type Warn } from '../log.js'
 import { ulid } from 'ulid'
 import { games } from '../games/index.js'
 import { applyInput, awaitsFinish, isManualReset, overflowsVisit, takeoutWins, type GameInput } from './apply.js'
@@ -377,7 +377,10 @@ export class SessionEngine {
 
   async onBridgeEvent(boardId: string, kind: string, data: unknown, bridgeEventId: string | null = null): Promise<void> {
     const session = this.byBoard.get(boardId)
-    if (!session) return
+    if (!session) {
+      if (HELD.has(kind)) log.info({ boardId, kind, bridgeEventId }, 'board event dropped: no game on the board')
+      return
+    }
     const event = parseBoardEvent(kind, data)
     if (!event && (kind === 'dart.detected' || kind === 'dart.corrected')) {
       this.warn(`ignored ${kind} event: data does not match the bridge schema`, { boardId, data })
@@ -459,23 +462,24 @@ export class SessionEngine {
   // stores what it committed. A board event from a board whose seat isn't up is dropped
   // before it's logged. True when the input was applied (or a takeout held, see takeoutHeld).
   private async apply(session: Session, input: GameInput, raw: { kind: string; data: unknown }, origin: Origin): Promise<boolean> {
-    if (session.status !== 'active') return false
+    if (session.status !== 'active') return this.dropped(session, input, origin, 'game over')
     if (origin.boardId !== null && session.seats[currentSeat(session)].boardId !== origin.boardId) {
       if (input.source === 'board' && input.event.kind === 'dart.detected') this.notifyNotYourTurn(session, origin.boardId)
-      return false
+      return this.dropped(session, input, origin, "not this board's turn")
     }
     // The visit that wins the game waits for Finish: the board can't end or add to it (dropped
     // before it's logged, so logs from before this rule replay as they were played)
-    if (input.source === 'board' && HELD.has(input.event.kind) && (session.takeoutHeld || awaitsFinish(session))) return false
+    if (input.source === 'board' && HELD.has(input.event.kind) && (session.takeoutHeld || awaitsFinish(session)))
+      return this.dropped(session, input, origin, 'visit waits for Finish')
     // Darts pulled after Next player ended their visit: the next visit goes on (dropped
     // unlogged too, so older logs, where this ended the next visit, replay as played)
     if (input.source === 'board' && TAKEOUTS.has(input.event.kind) && !isManualReset(input.event) && session.dartsLeftOnBoard) {
       session.dartsLeftOnBoard = false
-      return false
+      return this.dropped(session, input, origin, 'darts of a visit Next player ended')
     }
     // The board's darts after a visit's third, or its new visit while one is open, are dropped
     // unlogged too (older logs replay as played)
-    if (input.source === 'board' && overflowsVisit(session, input.event)) return false
+    if (input.source === 'board' && overflowsVisit(session, input.event)) return this.dropped(session, input, origin, 'visit is full')
     // An early takeout (an undetected dart) would decide the game too: it waits for Finish and
     // freezes the visit (the board's next events belong to the next visit). True: the snapshot
     // now shows Finish pending.
@@ -491,7 +495,14 @@ export class SessionEngine {
     if (outcome.committed || session.openDarts.length === 0) session.takeoutHeld = false
     try {
       if (outcome.reopened !== undefined) await this.store.deleteDarts(session.id, outcome.reopened)
-      if (outcome.committed) await this.store.insertDarts(dartRows(session.id, outcome.committed))
+      if (outcome.committed) {
+        const { visit, seat, darts } = outcome.committed
+        log.info(
+          { sessionId: session.id, boardId: origin.boardId, source: input.source, visit, seat, darts: darts.length },
+          'visit committed',
+        )
+        await this.store.insertDarts(dartRows(session.id, outcome.committed))
+      }
     } finally {
       // A won game ends even if its darts fail to save. finish() pushes the final snapshot
       // itself (before notifying), so the caller doesn't push it a second time
@@ -499,6 +510,16 @@ export class SessionEngine {
     }
     this.timers.sync(session)
     return !outcome.won
+  }
+
+  // A board event the game didn't take: logged so a dart that never scored can be traced. Always false.
+  private dropped(session: Session, input: GameInput, origin: Origin, reason: string): false {
+    if (input.source === 'board' && input.event.kind !== 'board.status')
+      log.info(
+        { sessionId: session.id, boardId: origin.boardId, kind: input.event.kind, bridgeEventId: origin.bridgeEventId, reason },
+        'board event dropped',
+      )
+    return false
   }
 
   // A dart on a board whose seat isn't up: whoever throws at that board hears whose turn it is
