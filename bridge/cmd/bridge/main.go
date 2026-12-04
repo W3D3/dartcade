@@ -18,6 +18,7 @@ import (
 	"dartcade/bridge/internal/bigscreen"
 	"dartcade/bridge/internal/bm"
 	"dartcade/bridge/internal/camera"
+	"dartcade/bridge/internal/diag"
 	"dartcade/bridge/internal/differ"
 	"dartcade/bridge/internal/schema"
 	"dartcade/bridge/internal/transport"
@@ -278,6 +279,18 @@ func run(ctx context.Context, cfg Config, cfgPath string, con *console, helperAd
 	// And on every (re)connect, so viewers see the board after a restart without waiting for a dart.
 	// WLEDs are only scanned when a user asks (wled.scan), never on a timer or a connect.
 	resendMotion := make(chan struct{}, 1)
+	paths := &diag.Paths{}
+	setup := diag.Setup{
+		BridgeVersion: buildVersion(),
+		BMVersion:     client.BMVersion(),
+		BoardURL:      cfg.BoardURL,
+		Service:       !service.Interactive(),
+		Cameras:       client.Cameras(),
+		Started:       time.Now(),
+	}
+	reportDiagnostics := func() {
+		tr.SendMessage(map[string]any{"kind": "bridge.diagnostics", "data": paths.Data(setup)})
+	}
 	tr.OnConnect(func() {
 		select {
 		case resendMotion <- struct{}{}:
@@ -285,7 +298,20 @@ func run(ctx context.Context, cfg Config, cfgPath string, con *console, helperAd
 		}
 		bigScreen.Announce()
 		stills.Trigger(ctx, 0)
+		go reportDiagnostics()
 	})
+	go func() {
+		tick := time.NewTicker(diagnosticsEvery)
+		defer tick.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-tick.C:
+				reportDiagnostics()
+			}
+		}
+	}()
 
 	go func() {
 		if err := tr.Start(ctx); err != nil && ctx.Err() == nil {
@@ -312,7 +338,7 @@ func run(ctx context.Context, cfg Config, cfgPath string, con *console, helperAd
 		}
 	}()
 
-	runDiffer(ctx, client.Frames(), resendMotion, eventCh)
+	runDiffer(ctx, client.Frames(), resendMotion, eventCh, paths)
 	log.Info("shutting down")
 }
 
@@ -325,10 +351,14 @@ func outboxPath(cfgPath string) string {
 	return filepath.Join(filepath.Dir(cfgPath), "outbox.json")
 }
 
+// diagnosticsEvery is how often bridge.diagnostics goes out besides each connect.
+const diagnosticsEvery = 5 * time.Minute
+
 // runDiffer turns Board Manager frames into event batches on eventCh until ctx ends or
-// frames is closed. A signal on resendMotion sends the current motion state again (the backend
-// just connected). It is eventCh's only sender, so it closes it when it returns.
-func runDiffer(ctx context.Context, frames <-chan bm.BMFrame, resendMotion <-chan struct{}, eventCh chan<- []differ.Event) {
+// frames is closed, counting each frame in paths. A signal on resendMotion sends the current
+// motion state again (the backend just connected). It is eventCh's only sender, so it closes it
+// when it returns.
+func runDiffer(ctx context.Context, frames <-chan bm.BMFrame, resendMotion <-chan struct{}, eventCh chan<- []differ.Event, paths *diag.Paths) {
 	defer close(eventCh)
 	s := differ.State{}
 	for {
@@ -341,6 +371,7 @@ func runDiffer(ctx context.Context, frames <-chan bm.BMFrame, resendMotion <-cha
 			}
 			var evs []differ.Event
 			s, evs = differ.Process(s, frame)
+			paths.Observe(frame, evs)
 			sendBatch(eventCh, evs)
 		case <-resendMotion:
 			sendBatch(eventCh, differ.ReplayMotion(s))

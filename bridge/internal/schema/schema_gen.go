@@ -292,6 +292,76 @@ func (j *BmLinkData) UnmarshalJSON(value []byte) error {
 	return nil
 }
 
+// What the bridge read on one Board Manager path since it started: counters only,
+// never a dart's position.
+type BmPathStats struct {
+	// New darts whose bed Board Manager spelled in lower camel case ("singleInner").
+	BedsCamel int `json:"beds_camel" yaml:"beds_camel" mapstructure:"beds_camel"`
+
+	// New darts whose bed Board Manager spelled capitalised ("SingleInner").
+	BedsUpper int `json:"beds_upper" yaml:"beds_upper" mapstructure:"beds_upper"`
+
+	// Darts the bridge reported (dart.detected) from this path's frames.
+	Darts int `json:"darts" yaml:"darts" mapstructure:"darts"`
+
+	// State frames read.
+	Frames int `json:"frames" yaml:"frames" mapstructure:"frames"`
+
+	// The last new dart's bed exactly as Board Manager spelled it.
+	LastBed *string `json:"last_bed,omitempty,omitzero" yaml:"last_bed,omitempty" mapstructure:"last_bed,omitempty"`
+
+	// State frames the bridge could not read.
+	Refused int `json:"refused" yaml:"refused" mapstructure:"refused"`
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *BmPathStats) UnmarshalJSON(value []byte) error {
+	var raw map[string]interface{}
+	if err := json.Unmarshal(value, &raw); err != nil {
+		return err
+	}
+	if _, ok := raw["beds_camel"]; raw != nil && !ok {
+		return fmt.Errorf("field beds_camel in BmPathStats: required")
+	}
+	if _, ok := raw["beds_upper"]; raw != nil && !ok {
+		return fmt.Errorf("field beds_upper in BmPathStats: required")
+	}
+	if _, ok := raw["darts"]; raw != nil && !ok {
+		return fmt.Errorf("field darts in BmPathStats: required")
+	}
+	if _, ok := raw["frames"]; raw != nil && !ok {
+		return fmt.Errorf("field frames in BmPathStats: required")
+	}
+	if _, ok := raw["refused"]; raw != nil && !ok {
+		return fmt.Errorf("field refused in BmPathStats: required")
+	}
+	type Plain BmPathStats
+	var plain Plain
+	if err := json.Unmarshal(value, &plain); err != nil {
+		return err
+	}
+	if 0 > plain.BedsCamel {
+		return fmt.Errorf("field %s: must be >= %v", "beds_camel", 0)
+	}
+	if 0 > plain.BedsUpper {
+		return fmt.Errorf("field %s: must be >= %v", "beds_upper", 0)
+	}
+	if 0 > plain.Darts {
+		return fmt.Errorf("field %s: must be >= %v", "darts", 0)
+	}
+	if 0 > plain.Frames {
+		return fmt.Errorf("field %s: must be >= %v", "frames", 0)
+	}
+	if plain.LastBed != nil && utf8.RuneCountInString(string(*plain.LastBed)) > 32 {
+		return fmt.Errorf("field %s length: must be <= %d", "last_bed", 32)
+	}
+	if 0 > plain.Refused {
+		return fmt.Errorf("field %s: must be >= %v", "refused", 0)
+	}
+	*j = BmPathStats(plain)
+	return nil
+}
+
 // Backend → bridge (kind bm.request): call the board's Board Manager. The backend
 // never reaches the board's network itself; the bridge makes the call and answers
 // with a bm.response carrying the same id.
@@ -551,6 +621,316 @@ func (j *BridgeCloseCode) UnmarshalJSON(value []byte) error {
 		return fmt.Errorf("invalid value (expected one of %#v): %#v", enumValues_BridgeCloseCode, v)
 	}
 	*j = BridgeCloseCode(v)
+	return nil
+}
+
+// What the bridge, its machine and its Board Manager are, and what the bridge read
+// from it. For troubleshooting: no names, addresses, images or dart positions.
+type BridgeDiagnosticsData struct {
+	// Arch corresponds to the JSON schema field "arch".
+	Arch string `json:"arch" yaml:"arch" mapstructure:"arch"`
+
+	// headless: the Board Manager service (autodarts). desktop: the Autodarts Desktop
+	// app, which runs the same board core inside the app.
+	BmFlavour BridgeDiagnosticsDataBmFlavour `json:"bm_flavour" yaml:"bm_flavour" mapstructure:"bm_flavour"`
+
+	// How bm_flavour was found. process: an Autodarts process on the bridge's
+	// machine. remote: Board Manager runs on another machine, so the bridge cannot
+	// tell. none: it runs on this machine but no Autodarts process was visible (a
+	// container, or hidden from the bridge's user).
+	BmFlavourFrom BridgeDiagnosticsDataBmFlavourFrom `json:"bm_flavour_from" yaml:"bm_flavour_from" mapstructure:"bm_flavour_from"`
+
+	// BmVersion corresponds to the JSON schema field "bm_version".
+	BmVersion string `json:"bm_version" yaml:"bm_version" mapstructure:"bm_version"`
+
+	// BridgeVersion corresponds to the JSON schema field "bridge_version".
+	BridgeVersion string `json:"bridge_version" yaml:"bridge_version" mapstructure:"bridge_version"`
+
+	// Cameras corresponds to the JSON schema field "cameras".
+	Cameras BridgeDiagnosticsDataCameras `json:"cameras" yaml:"cameras" mapstructure:"cameras"`
+
+	// The bridge runs in a container (Docker, Podman).
+	Container bool `json:"container" yaml:"container" mapstructure:"container"`
+
+	// Os corresponds to the JSON schema field "os".
+	Os string `json:"os" yaml:"os" mapstructure:"os"`
+
+	// ws: the /api/events socket. poll: GET /api/state every 2 s, read only when the
+	// socket sent nothing meanwhile.
+	Paths BridgeDiagnosticsDataPaths `json:"paths" yaml:"paths" mapstructure:"paths"`
+
+	// service: started by the service manager (systemd, launchd, Windows services).
+	// foreground: started by hand in a terminal or container.
+	RunMode BridgeDiagnosticsDataRunMode `json:"run_mode" yaml:"run_mode" mapstructure:"run_mode"`
+
+	// UptimeS corresponds to the JSON schema field "uptime_s".
+	UptimeS int `json:"uptime_s" yaml:"uptime_s" mapstructure:"uptime_s"`
+}
+
+type BridgeDiagnosticsDataBmFlavour string
+
+const BridgeDiagnosticsDataBmFlavourDesktop BridgeDiagnosticsDataBmFlavour = "desktop"
+
+type BridgeDiagnosticsDataBmFlavourFrom string
+
+const BridgeDiagnosticsDataBmFlavourFromNone BridgeDiagnosticsDataBmFlavourFrom = "none"
+const BridgeDiagnosticsDataBmFlavourFromProcess BridgeDiagnosticsDataBmFlavourFrom = "process"
+const BridgeDiagnosticsDataBmFlavourFromRemote BridgeDiagnosticsDataBmFlavourFrom = "remote"
+
+var enumValues_BridgeDiagnosticsDataBmFlavourFrom = []interface{}{
+	"process",
+	"remote",
+	"none",
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *BridgeDiagnosticsDataBmFlavourFrom) UnmarshalJSON(value []byte) error {
+	var v string
+	if err := json.Unmarshal(value, &v); err != nil {
+		return err
+	}
+	var ok bool
+	for _, expected := range enumValues_BridgeDiagnosticsDataBmFlavourFrom {
+		if reflect.DeepEqual(v, expected) {
+			ok = true
+			break
+		}
+	}
+	if !ok {
+		return fmt.Errorf("invalid value (expected one of %#v): %#v", enumValues_BridgeDiagnosticsDataBmFlavourFrom, v)
+	}
+	*j = BridgeDiagnosticsDataBmFlavourFrom(v)
+	return nil
+}
+
+const BridgeDiagnosticsDataBmFlavourHeadless BridgeDiagnosticsDataBmFlavour = "headless"
+const BridgeDiagnosticsDataBmFlavourUnknown BridgeDiagnosticsDataBmFlavour = "unknown"
+
+var enumValues_BridgeDiagnosticsDataBmFlavour = []interface{}{
+	"headless",
+	"desktop",
+	"unknown",
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *BridgeDiagnosticsDataBmFlavour) UnmarshalJSON(value []byte) error {
+	var v string
+	if err := json.Unmarshal(value, &v); err != nil {
+		return err
+	}
+	var ok bool
+	for _, expected := range enumValues_BridgeDiagnosticsDataBmFlavour {
+		if reflect.DeepEqual(v, expected) {
+			ok = true
+			break
+		}
+	}
+	if !ok {
+		return fmt.Errorf("invalid value (expected one of %#v): %#v", enumValues_BridgeDiagnosticsDataBmFlavour, v)
+	}
+	*j = BridgeDiagnosticsDataBmFlavour(v)
+	return nil
+}
+
+type BridgeDiagnosticsDataCameras struct {
+	// Count corresponds to the JSON schema field "count".
+	Count int `json:"count" yaml:"count" mapstructure:"count"`
+
+	// Fps corresponds to the JSON schema field "fps".
+	Fps *float64 `json:"fps,omitempty,omitzero" yaml:"fps,omitempty" mapstructure:"fps,omitempty"`
+
+	// Height corresponds to the JSON schema field "height".
+	Height *int `json:"height,omitempty,omitzero" yaml:"height,omitempty" mapstructure:"height,omitempty"`
+
+	// Width corresponds to the JSON schema field "width".
+	Width *int `json:"width,omitempty,omitzero" yaml:"width,omitempty" mapstructure:"width,omitempty"`
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *BridgeDiagnosticsDataCameras) UnmarshalJSON(value []byte) error {
+	var raw map[string]interface{}
+	if err := json.Unmarshal(value, &raw); err != nil {
+		return err
+	}
+	if _, ok := raw["count"]; raw != nil && !ok {
+		return fmt.Errorf("field count in BridgeDiagnosticsDataCameras: required")
+	}
+	type Plain BridgeDiagnosticsDataCameras
+	var plain Plain
+	if err := json.Unmarshal(value, &plain); err != nil {
+		return err
+	}
+	if 0 > plain.Count {
+		return fmt.Errorf("field %s: must be >= %v", "count", 0)
+	}
+	if plain.Fps != nil && 0 > *plain.Fps {
+		return fmt.Errorf("field %s: must be >= %v", "fps", 0)
+	}
+	if plain.Height != nil && 0 > *plain.Height {
+		return fmt.Errorf("field %s: must be >= %v", "height", 0)
+	}
+	if plain.Width != nil && 0 > *plain.Width {
+		return fmt.Errorf("field %s: must be >= %v", "width", 0)
+	}
+	*j = BridgeDiagnosticsDataCameras(plain)
+	return nil
+}
+
+// ws: the /api/events socket. poll: GET /api/state every 2 s, read only when the
+// socket sent nothing meanwhile.
+type BridgeDiagnosticsDataPaths struct {
+	// Poll corresponds to the JSON schema field "poll".
+	Poll BmPathStats `json:"poll" yaml:"poll" mapstructure:"poll"`
+
+	// Ws corresponds to the JSON schema field "ws".
+	Ws BmPathStats `json:"ws" yaml:"ws" mapstructure:"ws"`
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *BridgeDiagnosticsDataPaths) UnmarshalJSON(value []byte) error {
+	var raw map[string]interface{}
+	if err := json.Unmarshal(value, &raw); err != nil {
+		return err
+	}
+	if _, ok := raw["poll"]; raw != nil && !ok {
+		return fmt.Errorf("field poll in BridgeDiagnosticsDataPaths: required")
+	}
+	if _, ok := raw["ws"]; raw != nil && !ok {
+		return fmt.Errorf("field ws in BridgeDiagnosticsDataPaths: required")
+	}
+	type Plain BridgeDiagnosticsDataPaths
+	var plain Plain
+	if err := json.Unmarshal(value, &plain); err != nil {
+		return err
+	}
+	*j = BridgeDiagnosticsDataPaths(plain)
+	return nil
+}
+
+type BridgeDiagnosticsDataRunMode string
+
+const BridgeDiagnosticsDataRunModeForeground BridgeDiagnosticsDataRunMode = "foreground"
+const BridgeDiagnosticsDataRunModeService BridgeDiagnosticsDataRunMode = "service"
+
+var enumValues_BridgeDiagnosticsDataRunMode = []interface{}{
+	"service",
+	"foreground",
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *BridgeDiagnosticsDataRunMode) UnmarshalJSON(value []byte) error {
+	var v string
+	if err := json.Unmarshal(value, &v); err != nil {
+		return err
+	}
+	var ok bool
+	for _, expected := range enumValues_BridgeDiagnosticsDataRunMode {
+		if reflect.DeepEqual(v, expected) {
+			ok = true
+			break
+		}
+	}
+	if !ok {
+		return fmt.Errorf("invalid value (expected one of %#v): %#v", enumValues_BridgeDiagnosticsDataRunMode, v)
+	}
+	*j = BridgeDiagnosticsDataRunMode(v)
+	return nil
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *BridgeDiagnosticsData) UnmarshalJSON(value []byte) error {
+	var raw map[string]interface{}
+	if err := json.Unmarshal(value, &raw); err != nil {
+		return err
+	}
+	if _, ok := raw["arch"]; raw != nil && !ok {
+		return fmt.Errorf("field arch in BridgeDiagnosticsData: required")
+	}
+	if _, ok := raw["bm_flavour"]; raw != nil && !ok {
+		return fmt.Errorf("field bm_flavour in BridgeDiagnosticsData: required")
+	}
+	if _, ok := raw["bm_flavour_from"]; raw != nil && !ok {
+		return fmt.Errorf("field bm_flavour_from in BridgeDiagnosticsData: required")
+	}
+	if _, ok := raw["bm_version"]; raw != nil && !ok {
+		return fmt.Errorf("field bm_version in BridgeDiagnosticsData: required")
+	}
+	if _, ok := raw["bridge_version"]; raw != nil && !ok {
+		return fmt.Errorf("field bridge_version in BridgeDiagnosticsData: required")
+	}
+	if _, ok := raw["cameras"]; raw != nil && !ok {
+		return fmt.Errorf("field cameras in BridgeDiagnosticsData: required")
+	}
+	if _, ok := raw["container"]; raw != nil && !ok {
+		return fmt.Errorf("field container in BridgeDiagnosticsData: required")
+	}
+	if _, ok := raw["os"]; raw != nil && !ok {
+		return fmt.Errorf("field os in BridgeDiagnosticsData: required")
+	}
+	if _, ok := raw["paths"]; raw != nil && !ok {
+		return fmt.Errorf("field paths in BridgeDiagnosticsData: required")
+	}
+	if _, ok := raw["run_mode"]; raw != nil && !ok {
+		return fmt.Errorf("field run_mode in BridgeDiagnosticsData: required")
+	}
+	if _, ok := raw["uptime_s"]; raw != nil && !ok {
+		return fmt.Errorf("field uptime_s in BridgeDiagnosticsData: required")
+	}
+	type Plain BridgeDiagnosticsData
+	var plain Plain
+	if err := json.Unmarshal(value, &plain); err != nil {
+		return err
+	}
+	if utf8.RuneCountInString(string(plain.Arch)) > 32 {
+		return fmt.Errorf("field %s length: must be <= %d", "arch", 32)
+	}
+	if utf8.RuneCountInString(string(plain.BmVersion)) > 64 {
+		return fmt.Errorf("field %s length: must be <= %d", "bm_version", 64)
+	}
+	if utf8.RuneCountInString(string(plain.BridgeVersion)) > 64 {
+		return fmt.Errorf("field %s length: must be <= %d", "bridge_version", 64)
+	}
+	if utf8.RuneCountInString(string(plain.Os)) > 32 {
+		return fmt.Errorf("field %s length: must be <= %d", "os", 32)
+	}
+	if 0 > plain.UptimeS {
+		return fmt.Errorf("field %s: must be >= %v", "uptime_s", 0)
+	}
+	*j = BridgeDiagnosticsData(plain)
+	return nil
+}
+
+// Bridge to backend, on each connect and every 5 minutes. Not an event: no
+// envelope, never acked; the backend keeps the latest per board.
+type BridgeDiagnosticsMessage struct {
+	// Data corresponds to the JSON schema field "data".
+	Data BridgeDiagnosticsData `json:"data" yaml:"data" mapstructure:"data"`
+
+	// Kind corresponds to the JSON schema field "kind".
+	Kind string `json:"kind" yaml:"kind" mapstructure:"kind"`
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *BridgeDiagnosticsMessage) UnmarshalJSON(value []byte) error {
+	var raw map[string]interface{}
+	if err := json.Unmarshal(value, &raw); err != nil {
+		return err
+	}
+	if _, ok := raw["data"]; raw != nil && !ok {
+		return fmt.Errorf("field data in BridgeDiagnosticsMessage: required")
+	}
+	if _, ok := raw["kind"]; raw != nil && !ok {
+		return fmt.Errorf("field kind in BridgeDiagnosticsMessage: required")
+	}
+	type Plain BridgeDiagnosticsMessage
+	var plain Plain
+	if err := json.Unmarshal(value, &plain); err != nil {
+		return err
+	}
+	if plain.Kind != "bridge.diagnostics" {
+		return fmt.Errorf("field %s: must be equal to %s", "kind", "bridge.diagnostics")
+	}
+	*j = BridgeDiagnosticsMessage(plain)
 	return nil
 }
 
