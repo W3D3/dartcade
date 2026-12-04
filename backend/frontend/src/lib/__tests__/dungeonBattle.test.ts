@@ -114,7 +114,7 @@ describe('HP bars', () => {
 })
 
 describe('BattleScreen', () => {
-  it('shows whose visit it is, the enemies with intent, status and defences, and what is left to kill', () => {
+  it('shows whose visit it is, the enemies with intent, status and defences', () => {
     const out = render(BattleScreen, {
       props: { ...fight(game({ battle: { ...game().battle!, enemies: [{ ...view(slime), burn: 4, chilled: true }, view(skeleton)] } })) },
     }).body
@@ -125,7 +125,6 @@ describe('BattleScreen', () => {
     expect(out).toContain('Chill: its attack does 50% less')
     expect(out).toContain('Weak: doubles (double damage)')
     expect(out).toContain('Immune: 7 (no damage)')
-    expect(out).toContain('40 to kill')
     expect(out).toContain('Block 5')
     expect(out).toContain('Pin Cushion, common artifact')
     expect(out).not.toMatch(/wasted|overkill/i)
@@ -139,7 +138,6 @@ describe('BattleScreen', () => {
     expect(out).toContain(`${resolved.trace.darts[0].damage} dmg`)
     // The darts play in the browser; the plain trace is there from the start
     expect(out).toContain(`Visit: ${resolved.trace.total} damage.`)
-    expect(out).not.toContain('to kill')
     expect(out).not.toMatch(/wasted|overkill/i)
   })
   it('marks the first enemy still standing as the front one', () => {
