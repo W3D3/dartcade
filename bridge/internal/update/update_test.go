@@ -73,14 +73,14 @@ func tag(s string) Tag {
 func stage(t *testing.T, current, to string) (string, error) {
 	t.Helper()
 	dir := filepath.Join(t.TempDir(), "update")
-	return dir, Stage(context.Background(), dir, tag(current), tag(to), func(Phase) {})
+	return dir, Stage(context.Background(), dir, to, tag(current), tag(to), func(Phase) {})
 }
 
 func TestStageAndApplyInstallTheRelease(t *testing.T) {
 	newRelease(t, "v0.9.2", "v0.9.2")
 	var phases []Phase
 	dir := filepath.Join(t.TempDir(), "update")
-	if err := Stage(context.Background(), dir, tag("v0.9.0"), tag("v0.9.2"), func(p Phase) { phases = append(phases, p) }); err != nil {
+	if err := Stage(context.Background(), dir, "v0.9.2", tag("v0.9.0"), tag("v0.9.2"), func(p Phase) { phases = append(phases, p) }); err != nil {
 		t.Fatal(err)
 	}
 	if got, ok := Staged(dir); !ok || got != tag("v0.9.2") {
@@ -242,5 +242,19 @@ func TestASecondReleaseKeyIsAccepted(t *testing.T) {
 	r.sign()
 	if _, err := stage(t, "v0.9.0", "v0.9.2"); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestReleaseTagIsTheVersionOrItsBridgeTag(t *testing.T) {
+	v := tag("v0.9.2")
+	for in, want := range map[string]string{"": "v0.9.2", "v0.9.2": "v0.9.2", "bridge-v0.9.2": "bridge-v0.9.2"} {
+		if got, ok := ReleaseTag(v, in); !ok || got != want {
+			t.Errorf("ReleaseTag(%q) = %q, %v; want %q", in, got, ok, want)
+		}
+	}
+	for _, in := range []string{"bridge-v0.9.3", "v0.9.3", "bridge-v0.9.2/../v1.0.0", "x-v0.9.2"} {
+		if got, ok := ReleaseTag(v, in); ok {
+			t.Errorf("ReleaseTag(%q) = %q, want refused", in, got)
+		}
 	}
 }

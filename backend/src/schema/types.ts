@@ -138,6 +138,10 @@ export interface BridgeHelloData {
    * The bridge's events socket to its Board Manager is up as it connects; bm.link events report each change after that. Absent (older bridges): unknown until their next bm.link.
    */
   bm_up?: boolean;
+  /**
+   * The adbridge level this bridge implements (x-adbridge-level). Absent (older bridges): 1.
+   */
+  level?: number;
 }
 /**
  * Board Manager WebSocket connection went up or down.
