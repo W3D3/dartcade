@@ -63,3 +63,25 @@ func TestUpdaterRefusesWhenItCannotUpdate(t *testing.T) {
 		t.Fatalf("sent %+v", s.msgs)
 	}
 }
+
+func TestUpdaterDownloadsFromTheBridgeTag(t *testing.T) {
+	newRelease(t, "bridge-v0.9.2", "v0.9.2")
+	var s sent
+	restarted := make(chan struct{})
+	u := &Updater{StateDir: t.TempDir(), Current: tag("v0.9.0"), Send: s.send, Restart: func() { close(restarted) }}
+	u.Handle(context.Background(), []byte(`{"version":"v0.9.2","tag":"bridge-v0.9.2"}`))
+	select {
+	case <-restarted:
+	case <-time.After(10 * time.Second):
+		t.Fatalf("no restart; sent %v", s.phases())
+	}
+}
+
+func TestUpdaterRefusesATagForAnotherVersion(t *testing.T) {
+	var s sent
+	u := &Updater{StateDir: t.TempDir(), Current: tag("v0.9.0"), Send: s.send, Restart: func() { t.Fatal("restarted") }}
+	u.Handle(context.Background(), []byte(`{"version":"v0.9.2","tag":"bridge-v0.9.3"}`))
+	if len(s.msgs) != 1 || s.msgs[0].Phase != "failed" || *s.msgs[0].Error != "the release tag does not match the version" {
+		t.Fatalf("sent %+v", s.msgs)
+	}
+}
