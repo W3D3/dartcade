@@ -522,6 +522,94 @@
       "additionalProperties": false,
       "properties": { "kind": { "type": "string", "const": "bigscreen.status" }, "data": { "$ref": "#/$defs/BigScreenStatusData" } }
     },
+    "BmPathStats": {
+      "description": "What the bridge read on one Board Manager path since it started: counters only, never a dart's position.",
+      "type": "object",
+      "required": ["frames", "darts", "refused", "beds_upper", "beds_camel"],
+      "additionalProperties": false,
+      "properties": {
+        "frames": { "type": "integer", "minimum": 0, "description": "State frames read." },
+        "darts": { "type": "integer", "minimum": 0, "description": "Darts the bridge reported (dart.detected) from this path's frames." },
+        "refused": { "type": "integer", "minimum": 0, "description": "State frames the bridge could not read." },
+        "beds_upper": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "New darts whose bed Board Manager spelled capitalised (\"SingleInner\")."
+        },
+        "beds_camel": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "New darts whose bed Board Manager spelled in lower camel case (\"singleInner\")."
+        },
+        "last_bed": { "type": "string", "maxLength": 32, "description": "The last new dart's bed exactly as Board Manager spelled it." }
+      }
+    },
+    "BridgeDiagnosticsData": {
+      "description": "What the bridge, its machine and its Board Manager are, and what the bridge read from it. For troubleshooting: no names, addresses, images or dart positions.",
+      "type": "object",
+      "required": [
+        "bridge_version",
+        "os",
+        "arch",
+        "run_mode",
+        "container",
+        "uptime_s",
+        "bm_version",
+        "bm_flavour",
+        "bm_flavour_from",
+        "cameras",
+        "paths"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "bridge_version": { "type": "string", "maxLength": 64 },
+        "os": { "type": "string", "maxLength": 32 },
+        "arch": { "type": "string", "maxLength": 32 },
+        "run_mode": {
+          "type": "string",
+          "enum": ["service", "foreground"],
+          "description": "service: started by the service manager (systemd, launchd, Windows services). foreground: started by hand in a terminal or container."
+        },
+        "container": { "type": "boolean", "description": "The bridge runs in a container (Docker, Podman)." },
+        "uptime_s": { "type": "integer", "minimum": 0 },
+        "bm_version": { "type": "string", "maxLength": 64 },
+        "bm_flavour": {
+          "type": "string",
+          "enum": ["headless", "desktop", "unknown"],
+          "description": "headless: the Board Manager service (autodarts). desktop: the Autodarts Desktop app, which runs the same board core inside the app."
+        },
+        "bm_flavour_from": {
+          "type": "string",
+          "enum": ["process", "remote", "none"],
+          "description": "How bm_flavour was found. process: an Autodarts process on the bridge's machine. remote: Board Manager runs on another machine, so the bridge cannot tell. none: it runs on this machine but no Autodarts process was visible (a container, or hidden from the bridge's user)."
+        },
+        "cameras": {
+          "type": "object",
+          "required": ["count"],
+          "additionalProperties": false,
+          "properties": {
+            "count": { "type": "integer", "minimum": 0 },
+            "width": { "type": "integer", "minimum": 0 },
+            "height": { "type": "integer", "minimum": 0 },
+            "fps": { "type": "number", "minimum": 0 }
+          }
+        },
+        "paths": {
+          "type": "object",
+          "description": "ws: the /api/events socket. poll: GET /api/state every 2 s, read only when the socket sent nothing meanwhile.",
+          "required": ["ws", "poll"],
+          "additionalProperties": false,
+          "properties": { "ws": { "$ref": "#/$defs/BmPathStats" }, "poll": { "$ref": "#/$defs/BmPathStats" } }
+        }
+      }
+    },
+    "BridgeDiagnosticsMessage": {
+      "description": "Bridge to backend, on each connect and every 5 minutes. Not an event: no envelope, never acked; the backend keeps the latest per board.",
+      "type": "object",
+      "required": ["kind", "data"],
+      "additionalProperties": false,
+      "properties": { "kind": { "type": "string", "const": "bridge.diagnostics" }, "data": { "$ref": "#/$defs/BridgeDiagnosticsData" } }
+    },
     "BmRequestData": {
       "description": "Backend → bridge (kind bm.request): call the board's Board Manager. The backend never reaches the board's network itself; the bridge makes the call and answers with a bm.response carrying the same id.",
       "type": "object",
