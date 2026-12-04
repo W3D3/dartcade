@@ -572,6 +572,11 @@
         },
         "container": { "type": "boolean", "description": "The bridge runs in a container (Docker, Podman)." },
         "uptime_s": { "type": "integer", "minimum": 0 },
+        "sent_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The bridge machine's clock when it sent this: the backend compares it with its own to show a clock that is off."
+        },
         "bm_version": { "type": "string", "maxLength": 64 },
         "bm_flavour": {
           "type": "string",
@@ -602,6 +607,66 @@
           "properties": { "ws": { "$ref": "#/$defs/BmPathStats" }, "poll": { "$ref": "#/$defs/BmPathStats" } }
         }
       }
+    },
+    "BridgeTelemetryLog": {
+      "description": "A warning or error the bridge logged, its text stripped of addresses, URLs and tokens.",
+      "type": "object",
+      "required": ["at", "level", "msg"],
+      "additionalProperties": false,
+      "properties": {
+        "at": { "type": "string", "format": "date-time" },
+        "level": { "type": "string", "enum": ["warn", "error"] },
+        "msg": { "type": "string", "maxLength": 300 }
+      }
+    },
+    "BridgeTelemetryData": {
+      "description": "What the bridge counted since its last batch was delivered, sent every minute while connected (off with DARTCADE_BRIDGE_TELEMETRY=off or the board's setting). Counters and durations only: no names, addresses, images or dart positions.",
+      "type": "object",
+      "required": ["sent_at", "window_s", "counters", "takeout_ms", "outbox", "logs", "logs_dropped"],
+      "additionalProperties": false,
+      "properties": {
+        "sent_at": { "type": "string", "format": "date-time" },
+        "window_s": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Seconds the batch covers (longer after an outage: it kept counting)."
+        },
+        "counters": {
+          "type": "object",
+          "required": ["bm_connects", "bm_disconnects", "ws_frames", "poll_frames", "darts", "refused_frames", "takeouts"],
+          "additionalProperties": false,
+          "properties": {
+            "bm_connects": { "type": "integer", "minimum": 0, "description": "Times the events socket to Board Manager came up." },
+            "bm_disconnects": { "type": "integer", "minimum": 0 },
+            "ws_frames": { "type": "integer", "minimum": 0 },
+            "poll_frames": { "type": "integer", "minimum": 0 },
+            "darts": { "type": "integer", "minimum": 0 },
+            "refused_frames": { "type": "integer", "minimum": 0 },
+            "takeouts": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "takeout_ms": {
+          "type": "array",
+          "maxItems": 100,
+          "items": { "type": "integer", "minimum": 0 },
+          "description": "Each takeout's duration (takeout.finished), the latest 100."
+        },
+        "outbox": { "type": "integer", "minimum": 0, "description": "Game events waiting for the backend's ack now." },
+        "ack_lag_ms": { "type": "integer", "minimum": 0, "description": "Age of the oldest of them; absent when none waits." },
+        "logs": { "type": "array", "maxItems": 50, "items": { "$ref": "#/$defs/BridgeTelemetryLog" } },
+        "logs_dropped": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Warnings and errors left out: over 50 per batch, or over the 100 kept while the backend was unreachable."
+        }
+      }
+    },
+    "BridgeTelemetryMessage": {
+      "description": "Bridge to backend. Not an event: no envelope, never acked or stored; the backend re-emits it as its own logs and metrics.",
+      "type": "object",
+      "required": ["kind", "data"],
+      "additionalProperties": false,
+      "properties": { "kind": { "type": "string", "const": "bridge.telemetry" }, "data": { "$ref": "#/$defs/BridgeTelemetryData" } }
     },
     "BridgeDiagnosticsMessage": {
       "description": "Bridge to backend, on each connect and every 5 minutes. Not an event: no envelope, never acked; the backend keeps the latest per board.",
