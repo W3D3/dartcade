@@ -64,3 +64,5 @@ export const minigolfBenchTrail = (): BreadcrumbItem[] => [ADMIN, { label: 'Mini
 export const dungeonPlaygroundTrail = (): BreadcrumbItem[] => [ADMIN, { label: 'Dungeons & Darts playground' }]
 
 export const dungeonSegmentsTrail = (): BreadcrumbItem[] => [ADMIN, { label: 'Dungeons & Darts segments' }]
+
+export const dungeonEnemiesTrail = (): BreadcrumbItem[] => [ADMIN, { label: 'Dungeons & Darts enemies' }]

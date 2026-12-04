@@ -6,6 +6,7 @@ import {
   GraduationCap,
   Image as ImageIcon,
   Gamepad2,
+  Ghost,
   Map as MapIcon,
   Palette,
   ScanEye,
@@ -46,6 +47,13 @@ export const ADMIN_TOOLS: AdminTool[] = [
     title: 'Dungeons & Darts playground',
     desc: 'Set up any situation and throw darts at the engine',
     icon: Skull,
+  },
+  {
+    category: 'Content & cosmetics',
+    href: '/admin/dungeon/enemies',
+    title: 'Dungeons & Darts enemies',
+    desc: 'Prototype enemies: stats, patterns, defences, where they show up',
+    icon: Ghost,
   },
   {
     category: 'Content & cosmetics',

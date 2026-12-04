@@ -13,8 +13,8 @@ description and a hook or a modifier, and no id is used by two kinds of content.
 ## Content edited at runtime
 
 The code's content is the default and the source of truth. To prototype and balance without a deploy,
-an admin can override some of it on the admin pages under `#/admin/dungeon/` (today the segment items,
-at `#/admin/dungeon/segments`). Each page edits a form that holds only what differs from the code, tests
+an admin can override some of it on the admin pages under `#/admin/dungeon/`: the segment items
+(`#/admin/dungeon/segments`) and the enemies (`#/admin/dungeon/enemies`). Each page edits a form that holds only what differs from the code, tests
 it (Simulate plays bot runs on the server on the unsaved form, Play it starts a run on the admin's board
 with the saved set) and saves it. The schemas in `content/overrides.ts` decide what may be saved; the
 saved documents live in the `dungeon_content` table (`backend/src/db/dungeonContent.ts`, API
@@ -25,7 +25,11 @@ starts (`init` in `backend/src/games/dungeon.ts`, into `RunState.content`). Noth
 with it: a stored run replays with what is saved now, and one that no longer replays after a restart is
 aborted by the engine's rebuild. That is fine for a prototyping tool and is why final numbers belong in
 the code. Only what the pages can edit is read this way: content with code hooks (artifacts, classes)
-still comes from the registries.
+still comes from the registries. The engine reads enemies from the run's content (`RunState.content.enemies`)
+through a `roster` argument (`defencesAt`, `planIntents`, `enemyTurn`, `intentView`), which defaults to the
+code's `ENEMIES` for the playground and tests. An admin's enemy borrows a built-in `sprite`, may pick another
+intent's animation (`Intent.fx`) and `appears` alone in extra encounters (`encounterPool` in `content/rooms.ts`);
+the view carries each enemy's `name`, `sprite` and its intent's `fx`, so the SPA never looks a kind up.
 
 ## Add an artifact
 
