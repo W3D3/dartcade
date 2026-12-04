@@ -1,4 +1,5 @@
-# The first draft of the release notes (git-cliff, run by .github/workflows/release.yml): one line per
+# The first draft of the release notes (git-cliff, run by .github/workflows/release.yml for the app
+# and release-bridge.yml for the bridge, each limiting the commits to its own paths): one line per
 # merged PR, from its title, sorted into New and Fixed; then rewritten by hand (see AGENTS.md). PRs about CI, docs, tests, refactors, chores and the dev setup are
 # left out, so a PR title is written for players and self-hosters.
 
@@ -45,5 +46,6 @@ trim = true
 [git]
 conventional_commits = false
 filter_unconventional = false
-tag_pattern = "v[0-9]*"
+# A regex, so anchored: the app's vX.Y.Z only. release-bridge.yml sets GIT_CLIFF_TAG_PATTERN to "^bridge-v[0-9]"
+tag_pattern = "^v[0-9]"
 sort_commits = "oldest"
