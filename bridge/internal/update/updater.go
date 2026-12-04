@@ -43,8 +43,15 @@ func (u *Updater) Handle(ctx context.Context, data json.RawMessage) {
 		u.status(d.Version, schema.BridgeUpdateStatusDataPhaseFailed, &u.Unavailable)
 		return
 	}
-	if _, ok := ParseTag(d.Version); !ok {
+	tag, ok := ParseTag(d.Version)
+	if !ok {
 		msg := "not a release version"
+		u.status(d.Version, schema.BridgeUpdateStatusDataPhaseFailed, &msg)
+		return
+	}
+	release, ok := ReleaseTag(tag, deref(d.Tag))
+	if !ok {
+		msg := "the release tag does not match the version"
 		u.status(d.Version, schema.BridgeUpdateStatusDataPhaseFailed, &msg)
 		return
 	}
@@ -53,7 +60,7 @@ func (u *Updater) Handle(ctx context.Context, data json.RawMessage) {
 	}
 	go func() {
 		defer u.busy.Store(false)
-		if err := u.run(ctx, d.Version); err != nil {
+		if err := u.run(ctx, tag, release); err != nil {
 			log.Error("update failed, this bridge keeps running", "version", d.Version, "err", err)
 			msg := err.Error()
 			u.status(d.Version, schema.BridgeUpdateStatusDataPhaseFailed, &msg)
@@ -61,11 +68,11 @@ func (u *Updater) Handle(ctx context.Context, data json.RawMessage) {
 	}()
 }
 
-func (u *Updater) run(ctx context.Context, version string) error {
-	tag, _ := ParseTag(version) // Handle checked it
+func (u *Updater) run(ctx context.Context, tag Tag, release string) error {
+	version := tag.String()
 	log.Info("updating the bridge", "from", u.Current, "to", tag)
 	dir := Dir(u.StateDir)
-	if err := Stage(ctx, dir, u.Current, tag, func(p Phase) { u.status(version, schema.BridgeUpdateStatusDataPhase(p), nil) }); err != nil {
+	if err := Stage(ctx, dir, release, u.Current, tag, func(p Phase) { u.status(version, schema.BridgeUpdateStatusDataPhase(p), nil) }); err != nil {
 		return err
 	}
 	if u.Executable != "" {
@@ -87,4 +94,11 @@ func (u *Updater) status(version string, phase schema.BridgeUpdateStatusDataPhas
 		"kind": "bridge.update.status",
 		"data": schema.BridgeUpdateStatusData{Version: version, Phase: phase, Error: errMsg},
 	})
+}
+
+func deref(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return *s
 }

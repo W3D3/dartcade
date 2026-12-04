@@ -104,8 +104,9 @@ const HelloSchema = z
     bm_url: BmOrigin.nullable().catch(null).default(null),
     updatable: z.boolean().catch(false).default(false),
     bm_up: z.boolean().nullable().catch(null).default(null),
+    level: z.number().int().min(1).catch(1).default(1),
   })
-  .catch({ bridge_version: null, bm_version: null, bm_url: null, updatable: false, bm_up: null })
+  .catch({ bridge_version: null, bm_version: null, bm_url: null, updatable: false, bm_up: null, level: 1 })
 
 export function parseHello(data: unknown): {
   bridgeVersion: string | null
@@ -113,9 +114,17 @@ export function parseHello(data: unknown): {
   bmUrl: string | null
   updatable: boolean
   bmUp: boolean | null
+  level: number
 } {
   const h = HelloSchema.parse(data)
-  return { bridgeVersion: h.bridge_version, bmVersion: h.bm_version, bmUrl: h.bm_url, updatable: h.updatable, bmUp: h.bm_up }
+  return {
+    bridgeVersion: h.bridge_version,
+    bmVersion: h.bm_version,
+    bmUrl: h.bm_url,
+    updatable: h.updatable,
+    bmUp: h.bm_up,
+    level: h.level,
+  }
 }
 
 // The bridge's keepalive (bridge/internal/transport): not an event, never acked. Only our
@@ -305,6 +314,7 @@ export function handleBridgeConnection(
           conn.bridgeVersion = hello.bridgeVersion
           conn.bmUrl = hello.bmUrl
           conn.bridgeUpdatable = hello.updatable
+          conn.bridgeLevel = hello.level
           conn.bmUp = hello.bmUp
           bridgeUpdates.hello(boardDbId, hello.bridgeVersion)
           log.info(
@@ -314,6 +324,7 @@ export function handleBridgeConnection(
               bmVersion: hello.bmVersion,
               bmUp: hello.bmUp,
               updatable: hello.updatable,
+              level: hello.level,
             },
             'bridge connected',
           )

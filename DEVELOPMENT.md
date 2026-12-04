@@ -610,10 +610,20 @@ all options.
 
 A bridge installed as a service (`install-bridge.sh --service`, `install-bridge.ps1`, or
 `dartcade-bridge install`) can update itself: the Boards page shows **Update bridge** when the
-server offers a newer release. The server offers the newest GitHub release whose major is not above
-its own `APP_VERSION` (on 0.x, whose minor is not above its own either); a `dev` server offers
-nothing. It sends the bridge only the version (`bridge.update`); the bridge builds the download URL
-itself, refuses anything that isn't newer than its own version, checks the release's `SHA256SUMS`
+server offers a newer release. Which one depends on the adbridge level the bridge says in its
+hello (`x-adbridge-level` in `schema/adbridge-v1.json`; design in
+`docs/superpowers/specs/2026-12-04-bridge-releases-design.md`):
+
+- A level 2 bridge gets the newest signed `bridge-vX.Y.Z` release whose `bridge-compat.json`
+  asks for no higher server level than this server's (`ADBRIDGE_LEVEL` in
+  `backend/src/boards/bridgeRelease.ts`), or a newer signed `vX.Y.Z` release that still carried
+  the bridge.
+- A level 1 bridge (no `level` in its hello, up to v0.19.1) can only download from a `vX.Y.Z` tag,
+  so it gets the newest signed app release that carried the bridge; that one is level 2.
+
+A `dev` server offers nothing. It sends the bridge the version and, to a level 2 bridge, the
+release tag (`bridge.update`); the bridge builds the download URL from them, refuses a tag that is
+neither the version nor `bridge-<version>` and anything that isn't newer than its own version, checks the release's `SHA256SUMS`
 against its `SHA256SUMS.sig` and the public key built into it (`bridge/internal/update/release.pub`),
 checks the binary against the sums, and runs it once to see that it reports that version. Then:
 

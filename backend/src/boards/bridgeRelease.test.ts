@@ -1,83 +1,146 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
-import { bridgeReleases, bridgeUpdateFor, pickBridgeRelease, type Release } from './bridgeRelease.js'
+import { ADBRIDGE_LEVEL, bridgeReleases, bridgeUpdateFor, pickBridgeReleases, type BridgeOffers, type Release } from './bridgeRelease.js'
+
+const asset = (name: string) => ({ name, browser_download_url: `https://example.test/${name}` })
+const compatUrl = (tag: string) => `https://example.test/${tag}/bridge-compat.json`
 
 const signed = (tag: string, extra: Partial<Release> = {}): Release => ({
   tag_name: tag,
   draft: false,
   prerelease: false,
-  assets: [{ name: 'dartcade-bridge_linux_arm64' }, { name: 'SHA256SUMS' }, { name: 'SHA256SUMS.sig' }],
+  assets: [
+    asset('dartcade-bridge_linux_arm64'),
+    asset('SHA256SUMS'),
+    asset('SHA256SUMS.sig'),
+    ...(tag.startsWith('bridge-') ? [{ name: 'bridge-compat.json', browser_download_url: compatUrl(tag) }] : []),
+  ],
   ...extra,
 })
 
-describe('pickBridgeRelease', () => {
-  const all = ['v0.8.0', 'v0.9.0', 'v0.9.2', 'v0.10.0', 'v1.0.0', 'v1.4.1', 'v2.0.0'].map(t => signed(t))
-
-  it('never offers a major above the backend', () => {
-    expect(pickBridgeRelease('v1.2.0', all)).toBe('v1.4.1')
-    expect(pickBridgeRelease('1.2.0', all)).toBe('v1.4.1')
-    expect(pickBridgeRelease('v2.3.0', all)).toBe('v2.0.0')
-    expect(pickBridgeRelease('v3.0.0', all)).toBe('v2.0.0')
+/** Answers each compat URL with the level given for its tag; anything else 404s. */
+const compat = (levels: Record<string, unknown>) =>
+  vi.fn((url: string) => {
+    const tag = Object.keys(levels).find(t => url === compatUrl(t))
+    if (!tag) return Promise.reject(new Error('404'))
+    const level = levels[tag]
+    return Promise.resolve(typeof level === 'number' ? { min_server_level: level } : level)
   })
 
-  it('caps the minor of a 0.x backend, but not the patch', () => {
-    expect(pickBridgeRelease('v0.9.0', all)).toBe('v0.9.2')
-    expect(pickBridgeRelease('v0.10.0', all)).toBe('v0.10.0')
-    expect(pickBridgeRelease('v0.8.5', all)).toBe('v0.8.0')
-    expect(pickBridgeRelease('v0.7.0', all)).toBeNull()
+it('pins ADBRIDGE_LEVEL to the schema', () => {
+  const schema = JSON.parse(readFileSync(new URL('../../../schema/adbridge-v1.json', import.meta.url), 'utf8'))
+  expect(ADBRIDGE_LEVEL).toBe(schema['x-adbridge-level'])
+})
+
+describe('pickBridgeReleases', () => {
+  it('gives level 1 bridges the newest app release that carried the bridge, level 2 ones the newest of either', async () => {
+    const releases = ['v0.18.0', 'v0.20.0', 'v0.21.0', 'bridge-v0.20.1', 'bridge-v0.20.4', 'bridge-v0.20.10'].map(t => signed(t))
+    // v0.21.0 is an app release after the split: no bridge on it
+    releases[2] = signed('v0.21.0', { assets: [] })
+    const offers = await pickBridgeReleases(releases, compat({ 'bridge-v0.20.1': 2, 'bridge-v0.20.4': 2, 'bridge-v0.20.10': 2 }))
+    expect(offers).toEqual({ level1: { version: 'v0.20.0', tag: 'v0.20.0' }, level2: { version: 'v0.20.10', tag: 'bridge-v0.20.10' } })
   })
 
-  it('offers nothing from a dev or unparseable backend version', () => {
-    for (const v of ['dev', '', 'dev+b503493-dirty', 'v1', 'latest', 'v1.0.0-rc.1']) expect(pickBridgeRelease(v, all)).toBeNull()
+  it('gives level 2 bridges an app release that is newer than every bridge release', async () => {
+    const offers = await pickBridgeReleases([signed('v0.20.1'), signed('bridge-v0.20.0')], compat({ 'bridge-v0.20.0': 2 }))
+    expect(offers.level2).toEqual({ version: 'v0.20.1', tag: 'v0.20.1' })
   })
 
-  it('skips drafts, prereleases, odd tags and releases without signed checksums', () => {
+  it('offers the newest bridge release that works with this server', async () => {
+    const releases = ['v0.20.0', 'bridge-v0.21.0', 'bridge-v0.22.0', 'bridge-v0.23.0'].map(t => signed(t))
+    const fetchJson = compat({ 'bridge-v0.21.0': 2, 'bridge-v0.22.0': ADBRIDGE_LEVEL, 'bridge-v0.23.0': ADBRIDGE_LEVEL + 1 })
+    expect((await pickBridgeReleases(releases, fetchJson)).level2).toEqual({ version: 'v0.22.0', tag: 'bridge-v0.22.0' })
+    // Newest first, stopping at the first that fits
+    expect(fetchJson.mock.calls.map(c => c[0])).toEqual([compatUrl('bridge-v0.23.0'), compatUrl('bridge-v0.22.0')])
+  })
+
+  it('skips drafts, prereleases, odd tags, unsigned releases and missing or malformed compat files', async () => {
     const releases = [
-      signed('v1.0.0'),
-      signed('v1.3.0', { draft: true }),
-      signed('v1.2.0', { prerelease: true }),
-      signed('v1.1.5-rc.1'),
-      signed('1.1.4'),
-      signed('v1.1.3', { assets: [{ name: 'SHA256SUMS' }] }),
+      signed('bridge-v0.20.1'),
+      signed('bridge-v0.20.9', { draft: true }),
+      signed('bridge-v0.20.8', { prerelease: true }),
+      signed('bridge-v0.20.7-rc.1'),
+      signed('bridge-0.20.6'),
+      signed('xbridge-v0.20.5'),
+      signed('bridge-v0.20.4', {
+        assets: [asset('SHA256SUMS'), { name: 'bridge-compat.json', browser_download_url: compatUrl('bridge-v0.20.4') }],
+      }),
+      signed('bridge-v0.20.3', { assets: [asset('SHA256SUMS'), asset('SHA256SUMS.sig')] }),
+      signed('bridge-v0.20.2'),
+      signed('v0.19.9', { draft: true }),
+      signed('v0.19.8', { assets: [asset('SHA256SUMS')] }),
+      signed('v0.19.1'),
     ]
-    expect(pickBridgeRelease('v1.9.0', releases)).toBe('v1.0.0')
+    const levels = Object.fromEntries(releases.map(r => [r.tag_name, 1]))
+    const offers = await pickBridgeReleases(releases, compat({ ...levels, 'bridge-v0.20.2': { min_server_level: 'two' } }))
+    expect(offers).toEqual({ level1: { version: 'v0.19.1', tag: 'v0.19.1' }, level2: { version: 'v0.20.1', tag: 'bridge-v0.20.1' } })
+  })
+
+  it('fails rather than fall back to an older release when a compat file cannot be fetched', async () => {
+    await expect(pickBridgeReleases([signed('bridge-v0.20.2'), signed('bridge-v0.20.1')], compat({ 'bridge-v0.20.1': 2 }))).rejects.toThrow(
+      '404',
+    )
+  })
+
+  it('offers nothing when there is nothing', async () => {
+    expect(await pickBridgeReleases([], compat({}))).toEqual({ level1: null, level2: null })
   })
 })
 
 describe('bridgeUpdateFor', () => {
+  const offers: BridgeOffers = { level1: { version: 'v0.20.0', tag: 'v0.20.0' }, level2: { version: 'v0.20.3', tag: 'bridge-v0.20.3' } }
+
+  it('gives a level 1 bridge its offer without a tag it would not understand', () => {
+    expect(bridgeUpdateFor({ bridgeVersion: 'v0.19.1' }, offers)).toEqual({ version: 'v0.20.0' })
+    expect(bridgeUpdateFor({ bridgeVersion: 'v0.19.1', bridgeLevel: 1 }, offers)).toEqual({ version: 'v0.20.0' })
+    expect(bridgeUpdateFor({ bridgeVersion: 'v0.20.0' }, offers)).toBeNull()
+  })
+
+  it('gives a level 2 bridge its offer with the tag', () => {
+    expect(bridgeUpdateFor({ bridgeVersion: 'v0.20.0', bridgeLevel: 2 }, offers)).toEqual({ version: 'v0.20.3', tag: 'bridge-v0.20.3' })
+    expect(bridgeUpdateFor({ bridgeVersion: 'v0.19.1', bridgeLevel: 2 }, { ...offers, level2: null })).toBeNull()
+  })
+
   it('offers only an update newer than the bridge', () => {
-    expect(bridgeUpdateFor('v0.9.0', 'v0.9.2')).toBe('v0.9.2')
-    expect(bridgeUpdateFor('v0.9.2', 'v0.9.2')).toBeNull()
-    expect(bridgeUpdateFor('v0.10.0', 'v0.9.2')).toBeNull()
-    expect(bridgeUpdateFor('dev+b503493', 'v0.9.2')).toBeNull()
-    expect(bridgeUpdateFor(null, 'v0.9.2')).toBeNull()
-    expect(bridgeUpdateFor('v0.9.0', null)).toBeNull()
+    expect(bridgeUpdateFor({ bridgeVersion: 'v0.20.3', bridgeLevel: 2 }, offers)).toBeNull()
+    expect(bridgeUpdateFor({ bridgeVersion: 'v0.21.0', bridgeLevel: 2 }, offers)).toBeNull()
+    expect(bridgeUpdateFor({ bridgeVersion: 'dev+b503493', bridgeLevel: 2 }, offers)).toBeNull()
+    expect(bridgeUpdateFor({ bridgeVersion: null }, offers)).toBeNull()
+    expect(bridgeUpdateFor(undefined, offers)).toBeNull()
   })
 })
 
 describe('bridgeReleases', () => {
+  const github = (releases: Release[], levels: Record<string, number> = {}) => {
+    const compatFetch = compat(levels)
+    return vi.fn((url: string) => (url.startsWith('https://api.github.com/') ? Promise.resolve(releases) : compatFetch(url)))
+  }
+  const none = { level1: null, level2: null }
+
   it('answers from the cache, fetching once in the background', async () => {
-    const fetchReleases = vi.fn(() => Promise.resolve([signed('v0.9.2')]))
-    const releases = bridgeReleases('v0.9.0', fetchReleases)
-    expect(releases.offered()).toBeNull()
-    expect(releases.offered()).toBeNull()
+    const fetchJson = github([signed('v0.9.2'), signed('bridge-v0.9.3')], { 'bridge-v0.9.3': 2 })
+    const releases = bridgeReleases('v0.9.0', fetchJson)
+    expect(releases.offers()).toEqual(none)
+    expect(releases.offers()).toEqual(none)
     await releases.refresh()
-    expect(releases.offered()).toBe('v0.9.2')
-    expect(fetchReleases).toHaveBeenCalledTimes(1)
+    expect(releases.offers()).toEqual({ level1: { version: 'v0.9.2', tag: 'v0.9.2' }, level2: { version: 'v0.9.3', tag: 'bridge-v0.9.3' } })
+    expect(fetchJson).toHaveBeenCalledTimes(2)
   })
 
   it('never asks GitHub from a dev backend', () => {
-    const fetchReleases = vi.fn(() => Promise.resolve([]))
-    expect(bridgeReleases('dev', fetchReleases).offered()).toBeNull()
-    expect(fetchReleases).not.toHaveBeenCalled()
+    const fetchJson = github([])
+    expect(bridgeReleases('dev', fetchJson).offers()).toEqual(none)
+    expect(fetchJson).not.toHaveBeenCalled()
   })
 
   it('keeps the last answer when GitHub fails', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     let fail = false
-    const releases = bridgeReleases('v0.9.0', () => (fail ? Promise.reject(new Error('down')) : Promise.resolve([signed('v0.9.1')])))
+    const ok = github([signed('v0.9.1')])
+    const releases = bridgeReleases('v0.9.0', url => (fail ? Promise.reject(new Error('down')) : ok(url)))
     await releases.refresh()
     fail = true
     await releases.refresh()
-    expect(releases.offered()).toBe('v0.9.1')
+    expect(releases.offers().level1).toEqual({ version: 'v0.9.1', tag: 'v0.9.1' })
   })
 })

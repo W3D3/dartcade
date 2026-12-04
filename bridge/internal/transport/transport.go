@@ -27,6 +27,8 @@ import (
 const (
 	outboxMax     = 1000
 	schemaVersion = "adbridge/1.0"
+	// The adbridge level this bridge implements: x-adbridge-level in schema/adbridge-v1.json (pinned by a test)
+	level = 2
 	// How long one write to the backend may take before the connection is dropped
 	writeTimeout = 10 * time.Second
 	// BridgeCloseCode.Unauthorized in schema/adbridge-v1.json: the backend does not know the bridge's token (pinned by a test)
@@ -233,6 +235,7 @@ func redact(err error, token string) error {
 
 func (t *Transport) runConn(ctx context.Context, conn *websocket.Conn) {
 	// Send bridge.hello on every connect (not seq-numbered, not in outbox).
+	lvl := level
 	data := schema.BridgeHelloData{
 		BridgeVersion: t.cfg.BridgeVersion,
 		Schema:        schemaVersion,
@@ -241,6 +244,7 @@ func (t *Transport) runConn(ctx context.Context, conn *websocket.Conn) {
 		BmVersion:     t.cfg.BMVersion,
 		BmUrl:         t.cfg.BMUrl,
 		Updatable:     &t.cfg.Updatable,
+		Level:         &lvl,
 	}
 	if t.cfg.BMUp != nil {
 		up := t.cfg.BMUp()
