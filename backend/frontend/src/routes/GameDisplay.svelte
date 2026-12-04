@@ -612,9 +612,9 @@
       {:else if dungeon && dungeonSummary}
         <!-- From lg up the summary scrolls inside the screen, which never scrolls itself -->
         <main
-          class="flex min-h-0 grow flex-col overflow-y-auto bg-dg-bg p-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:p-5 lg:overflow-hidden"
+          class="flex min-h-0 grow flex-col overflow-y-auto bg-dg-bg p-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:p-5 portrait:overflow-hidden portrait:p-2 lg:overflow-hidden"
         >
-          <div class="lg:min-h-0 lg:overflow-y-auto">
+          <div class="portrait:min-h-0 portrait:flex-1 lg:min-h-0 lg:landscape:overflow-y-auto">
             <RunSummary summary={dungeonSummary} names={snapshot.players.map(p => p.name)} darts={dungeon.totalDarts} timeMs={dungeonTime}>
               {#snippet actions()}
                 {#if winSecondaryButton}
