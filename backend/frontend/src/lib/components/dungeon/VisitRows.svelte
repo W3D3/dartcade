@@ -35,11 +35,11 @@
 {#snippet equals(value: number | null, gold: boolean, testid: string)}
   <span class="ml-auto inline-flex shrink-0 items-center gap-1.5">
     <span class="text-dg-muted {compact ? 'text-xs' : ''}">=</span>
-    <span class="flex justify-end {compact ? 'w-[60px]' : 'w-[84px]'}">
+    <span class="flex justify-end {compact ? 'w-[48px]' : 'w-[84px]'}">
       {#if value !== null}
         {#key value}
           <span
-            class="settle font-display leading-none font-bold [text-shadow:0_2px_0_#0e0a14] {compact ? 'text-2xl' : 'text-3xl'} {gold
+            class="settle font-display leading-none font-bold [text-shadow:0_2px_0_#0e0a14] {compact ? 'text-xl' : 'text-3xl'} {gold
               ? 'text-dg-gold'
               : 'text-dg-text'}"
             data-testid={testid}>{value}</span
@@ -50,19 +50,30 @@
   </span>
 {/snippet}
 
-<section aria-label="This visit" class="flex flex-col {compact ? 'gap-1.5' : 'gap-2'}" data-testid="visit-rows">
+<!-- Compact (phones, portrait): one line a dart and the total beside the title, so three darts and a bonus fit
+     under the stage; on a short screen (the slots show each dart's damage) only a screen reader gets the rows -->
+<section
+  aria-label="This visit"
+  class="flex flex-col {compact ? 'gap-1 portrait:[@media(max-height:739px)]:sr-only' : 'gap-2'}"
+  data-testid="visit-rows"
+>
   <div class="flex items-baseline justify-between gap-2">
-    <span class="font-display font-bold tracking-wide text-dg-muted uppercase {compact ? 'text-base' : 'text-xl'}"
+    <span class="font-display font-bold tracking-wide text-dg-muted uppercase {compact ? 'truncate text-sm' : 'text-xl'}"
       >{thrower} · This visit</span
     >
-    <span class="text-dg-muted {compact ? 'text-xs' : 'text-sm'}">Every modifier lands here</span>
+    {#if compact}
+      <span class="shrink-0 font-display text-sm font-bold tracking-wide text-dg-gold uppercase"
+        >Total
+        {#key pop.total}<span class="settle" data-testid="visit-total">{pop.total}</span>{/key}</span
+      >
+    {:else}<span class="text-sm text-dg-muted">Every modifier lands here</span>{/if}
   </div>
-  <ol class="flex flex-col p-0 {compact ? 'gap-1.5' : 'gap-2'}">
+  <ol class="flex flex-col p-0 {compact ? 'gap-1' : 'gap-2'}">
     {#each pop.rows as row, i (i)}
       {@const d = trace.darts[i]}
       {@const lit = pop.active === i}
       <li
-        class="rounded-xl border transition-colors duration-200 {compact ? 'px-2 py-1.5' : 'px-3.5 py-2.5'} {lit
+        class="rounded-xl border transition-colors duration-200 {compact ? 'px-2 py-px' : 'px-3.5 py-2.5'} {lit
           ? 'border-dg-gold bg-[#2c2410]'
           : 'border-dg-line bg-dg-panel'}"
         aria-label="Dart {i + 1}, {row.label}{row.damage !== null ? `: ${row.damage} damage` : ''}{row.blocked
@@ -74,18 +85,17 @@
         <div class="flex min-w-0 items-center {compact ? 'gap-2' : 'gap-3'}">
           <span
             class="inline-flex shrink-0 items-center justify-center rounded-lg border border-[#6f6285] bg-[#0e0a14] font-display font-bold tracking-wide uppercase {compact
-              ? 'h-7 min-w-11 text-base'
+              ? 'h-6 min-w-10 text-sm'
               : 'h-[34px] min-w-14 text-xl'}">{row.label}</span
           >
           <span class="settle inline-flex shrink-0 items-center gap-2">
-            <span class="font-display font-bold {compact ? 'text-lg' : 'text-2xl'}">{row.base}</span>
+            <span class="font-display font-bold {compact ? 'text-base' : 'text-2xl'}">{row.base}</span>
             {#if row.damage !== null && row.chips.length === 0}<span class="text-xs text-dg-muted">plain hit</span>{/if}
           </span>
-          {#if !compact}
-            <span class="flex min-w-0 flex-wrap gap-1.5">
-              {#each row.chips as step, k (k)}<span class="settle"><PopChip {step} dart={d} {items} size="row" /></span>{/each}
-            </span>
-          {/if}
+          <span class="flex min-w-0 {compact ? 'gap-1 overflow-hidden' : 'flex-wrap gap-1.5'}">
+            {#each row.chips as step, k (k)}<span class="settle"><PopChip {step} dart={d} {items} size={compact ? 'small' : 'row'} /></span
+              >{/each}
+          </span>
           {#if row.blocked}
             <span class="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-dg-block" data-testid="row-blocked"
               ><Shield class="size-3.5" aria-hidden="true" />{row.blocked} blocked</span
@@ -93,16 +103,11 @@
           {/if}
           {@render equals(row.damage, row.damage !== row.base, 'row-damage')}
         </div>
-        {#if compact && row.chips.length}
-          <div class="mt-1.5 flex flex-wrap gap-1.5 pl-[52px]">
-            {#each row.chips as step, k (k)}<span class="settle"><PopChip {step} dart={d} {items} {size} /></span>{/each}
-          </div>
-        {/if}
       </li>
     {/each}
     {#each { length: toCome } as _, k (k)}
       <li
-        class="rounded-xl border border-dg-line bg-dg-panel {compact ? 'px-2 py-1.5' : 'px-3.5 py-2.5'}"
+        class="rounded-xl border border-dg-line bg-dg-panel {compact ? 'px-2 py-0.5' : 'px-3.5 py-2.5'}"
         aria-label="Dart {pop.rows.length + k + 1}, not thrown yet"
       >
         <span
@@ -115,7 +120,7 @@
     {#if pop.bonus.length}
       {@const extra = pop.bonus.filter(s => s.effect === 'damage').reduce((n, s) => n + s.value, 0)}
       <li
-        class="rounded-xl border border-dg-line bg-dg-panel {compact ? 'px-2 py-1.5' : 'px-3.5 py-2.5'}"
+        class="rounded-xl border border-dg-line bg-dg-panel {compact ? 'px-2 py-0.5' : 'px-3.5 py-2.5'}"
         aria-label="Visit bonus{extra ? `: ${extra} damage` : ''}"
         data-testid="visit-bonus"
       >
@@ -129,12 +134,12 @@
       </li>
     {/if}
   </ol>
-  <div class="flex items-center justify-between {compact ? 'px-2 py-0.5' : 'px-3.5 py-1'}">
-    <span class="font-display font-bold tracking-wide text-dg-gold uppercase {compact ? 'text-base' : 'text-xl'}">Visit total</span>
-    {#key pop.total}
-      <span class="settle font-bold text-dg-gold {compact ? 'text-base' : 'text-xl'}" data-testid="visit-total">{pop.total}</span>
-    {/key}
-  </div>
+  {#if !compact}<div class="flex items-center justify-between px-3.5 py-1">
+      <span class="font-display text-xl font-bold tracking-wide text-dg-gold uppercase">Visit total</span>
+      {#key pop.total}
+        <span class="settle text-xl font-bold text-dg-gold" data-testid="visit-total">{pop.total}</span>
+      {/key}
+    </div>{/if}
 </section>
 
 <style>

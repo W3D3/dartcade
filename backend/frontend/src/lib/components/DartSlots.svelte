@@ -12,6 +12,7 @@
     showPopover = true,
     popoverAbove = false,
     lockedSlots = false,
+    short = false,
   }: {
     slots: Slot[]
     /** Tapping a thrown dart corrects it; without it the slots are view-only. */
@@ -29,6 +30,8 @@
     popoverAbove?: boolean
     /** Someone else's visit in a ranked game: darts show as they land but cannot be corrected from here. */
     lockedSlots?: boolean
+    /** A screen that fits the viewport (Dungeons & Darts): the slots keep their phone size at every width. */
+    short?: boolean
   } = $props()
 
   let mode = $state<'quick' | 'full'>('quick')
@@ -69,9 +72,17 @@
   const nums = Array.from({ length: 20 }, (_, i) => i + 1)
   const multNames: Record<string, string> = { S: 'Single', D: 'Double', T: 'Treble' }
   // Phones: 58 px slots per Mobile-Match; desktop as before
-  const slotBox =
-    'h-[58px] md:h-[min(124px,14vh)] box-border rounded-lg md:rounded-card px-1 md:px-[14px] py-1 md:pt-[10px] md:pb-3 flex flex-col items-center justify-center gap-[2px] md:gap-2'
-  const slotLabel = 'font-display font-bold text-[26px] md:text-[min(66px,7.5vh)] leading-[0.9]'
+  const slotBox = $derived(
+    short
+      ? 'h-[52px] [@media(max-height:700px)]:h-11 box-border rounded-lg px-1 py-1 flex flex-col items-center justify-center gap-[2px]'
+      : 'h-[58px] md:h-[min(124px,14vh)] box-border rounded-lg md:rounded-card px-1 md:px-[14px] py-1 md:pt-[10px] md:pb-3 flex flex-col items-center justify-center gap-[2px] md:gap-2',
+  )
+  const slotLabel = $derived(
+    short
+      ? 'font-display font-bold text-[24px] leading-[0.9]'
+      : 'font-display font-bold text-[26px] md:text-[min(66px,7.5vh)] leading-[0.9]',
+  )
+  const slotPoints = $derived(short ? 'text-[14px]' : 'text-[14px] md:text-[30px]')
 </script>
 
 <svelte:window
@@ -97,7 +108,7 @@
               >{slot.points}<span class="max-md:hidden"> · just landed</span></span
             >
           {:else}
-            <span class="font-display font-bold text-[14px] md:text-[30px] leading-none text-text-muted">{slot.points}</span>
+            <span class="font-display font-bold {slotPoints} leading-none text-text-muted">{slot.points}</span>
           {/if}
         </div>
       {:else if slot.kind === 'thrown' || slot.kind === 'miss'}
@@ -117,10 +128,8 @@
           class:fx-pop={popIndex === i}
         >
           <span class="{slotLabel} {slot.struck ? 'line-through decoration-[3px] text-text-muted' : ''}">{slot.label}</span>
-          <span
-            class="font-display font-bold text-[14px] md:text-[30px] leading-none whitespace-nowrap {slot.kind === 'miss'
-              ? 'text-text-muted'
-              : ''}">{slot.points}</span
+          <span class="font-display font-bold {slotPoints} leading-none whitespace-nowrap {slot.kind === 'miss' ? 'text-text-muted' : ''}"
+            >{slot.points}</span
           >
         </button>
       {:else}

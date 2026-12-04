@@ -34,7 +34,7 @@
            column under the screen, not over it: laid on the bottom-left it covered Undo on a phone -->
       <button
         type="button"
-        class="m-1 shrink-0 self-start rounded-lg border-2 border-dashed border-dg-hp bg-dg-bg px-3 py-1 font-display text-sm font-bold uppercase text-dg-hp"
+        class="m-1 shrink-0 self-start rounded-lg portrait:m-0.5 portrait:text-xs border-2 border-dashed border-dg-hp bg-dg-bg px-3 py-1 font-display text-sm font-bold uppercase text-dg-hp portrait:py-0.5"
         onclick={() => props.send({ type: 'dungeon_dev_resolve' })}>DEV: resolve this room</button
       >
     {/if}
