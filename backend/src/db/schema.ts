@@ -192,6 +192,22 @@ export interface DartSamplesTable {
   captured_at: ColumnType<Date, Date | undefined, never>
 }
 
+export interface DungeonArtTable {
+  id: Generated<string>
+  slug: string
+  name: string
+  kind: 'png' | 'gif'
+  static_png: Buffer
+  animated_gif: Buffer | null
+  width: number
+  height: number
+  bytes: number
+  duration_ms: number | null
+  etag: string
+  uploaded_by: string | null
+  created_at: ColumnType<Date, Date | undefined, never>
+}
+
 export interface DartSampleStillsTable {
   sample_id: string
   phase: 'before' | 'after'
@@ -857,6 +873,7 @@ export interface Database {
   bridge_events: BridgeEventsTable
   dart_samples: DartSamplesTable
   dart_sample_stills: DartSampleStillsTable
+  dungeon_art: DungeonArtTable
   lobbies: LobbiesTable
   lobby_people: LobbyPeopleTable
   lobby_invites: LobbyInvitesTable

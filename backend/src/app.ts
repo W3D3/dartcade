@@ -52,6 +52,7 @@ import { adminDungeonApiPlugin } from './api/adminDungeon.js'
 import { systemApiPlugin } from './api/system.js'
 import { adminActivityApiPlugin } from './api/adminActivity.js'
 import { adminDartSamplesApiPlugin } from './api/adminDartSamples.js'
+import { adminDungeonArtApiPlugin } from './api/adminDungeonArt.js'
 import { bridgeConnections } from './bridge-gw/connections.js'
 import { getOpenLobbyIds } from './db/lobbies.js'
 import { boardsWithWledDevices, rehostWledDevices } from './db/lights.js'
@@ -396,6 +397,7 @@ export async function buildApp({
   await app.register(adminFlagsApiPlugin, { db, onFlagChanged })
   await app.register(adminDungeonApiPlugin, { db, engine })
   await app.register(adminDartSamplesApiPlugin, { db, maxBytes: samples ? maxSampleBytes() : 0 })
+  await app.register(adminDungeonArtApiPlugin, { db })
   await app.register(systemApiPlugin, {
     db,
     live: async () => {

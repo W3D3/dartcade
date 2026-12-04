@@ -1266,6 +1266,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/dungeon/art": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The Dungeons & Darts art library (signed in)
+         * @description What the game needs to draw an image, with the artifact definitions that use each one.
+         */
+        get: operations["listDungeonArt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/dungeon/art/{file}": {
+        parameters: {
+            query?: {
+                /** @description The image's etag; a changed image has a new one, so the answer can be cached for good */
+                v?: string;
+            };
+            header?: never;
+            path: {
+                file: string;
+            };
+            cookie?: never;
+        };
+        /** One image of the library, its static PNG or its animated GIF */
+        get: operations["getDungeonArtImage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/dungeon/art": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add an image to the art library (admin)
+         * @description A PNG, with an optional GIF of the same size that plays when the artifact triggers. Both are told by their bytes (not their name or content type), at most 128 KB and 256 pixels each way.
+         */
+        post: operations["uploadDungeonArt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/dungeon/art/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete an image (admin)
+         * @description Refused with 409 while an artifact definition uses the slug.
+         */
+        delete: operations["deleteDungeonArt"];
+        options?: never;
+        head?: never;
+        /** Rename an image (admin) */
+        patch: operations["renameDungeonArt"];
+        trace?: never;
+    };
     "/api/admin/dart-samples": {
         parameters: {
             query?: never;
@@ -6245,6 +6330,40 @@ export interface components {
             /** @description Number flags only: the code default, used without FLAG_VALUES */
             value?: number;
         };
+        DungeonArt: {
+            slug: string;
+            name: string;
+            /**
+             * @description A gif plays when its artifact triggers; a png never animates
+             * @enum {string}
+             */
+            kind: "png" | "gif";
+            width: number;
+            height: number;
+            /** @description Stored size, the PNG and the GIF together */
+            bytes: number;
+            /** @description One play of the GIF */
+            durationMs: number | null;
+            etag: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** @description Ids of the artifact definitions that show this image */
+            uses: string[];
+        };
+        DungeonArtList: {
+            items: components["schemas"]["DungeonArt"][];
+            /** @description How many images the library holds at most */
+            max: number;
+        };
+        DungeonArtUpload: {
+            name: string;
+            /** @description Taken from the name when left out */
+            slug?: string;
+            /** @description The static image, base64 */
+            png: string;
+            /** @description The animation, base64; the same size as the PNG */
+            gif?: string;
+        };
         AdminFlag: {
             key: string;
             /** @enum {string} */
@@ -10303,6 +10422,144 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listDungeonArt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Every image, by name */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DungeonArtList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getDungeonArtImage: {
+        parameters: {
+            query?: {
+                /** @description The image's etag; a changed image has a new one, so the answer can be cached for good */
+                v?: string;
+            };
+            header?: never;
+            path: {
+                file: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The image bytes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": string;
+                    "image/gif": string;
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    uploadDungeonArt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DungeonArtUpload"];
+            };
+        };
+        responses: {
+            /** @description The image as stored */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DungeonArt"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    deleteDungeonArt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    renameDungeonArt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The image as it is now */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DungeonArt"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             429: components["responses"]["TooManyRequests"];
         };
     };

@@ -72,6 +72,8 @@ export type ContentEntry = {
   trigger: Trigger
   hooks: Hooks
   modifiers?: Modifiers
+  /** The art library image the entry shows (slug, see api/adminDungeonArt.ts); none, or one the library lacks, shows its pixel sprite. */
+  art?: string
 }
 
 /** An enemy's defences: what doubles, halves or stops a dart. */
