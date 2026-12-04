@@ -37,7 +37,7 @@
   }
 </script>
 
-<div class="relative size-full min-h-80" role="img" aria-label="Map: floor {game.floor} of {game.floors}">
+<div class="relative size-full min-h-80 portrait:min-h-0" role="img" aria-label="Map: floor {game.floor} of {game.floors}">
   <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="absolute inset-0 size-full" aria-hidden="true">
     {#each layout.edges as e (`${e[0].floor}-${e[0].lane}-${e[1].lane}`)}
       {@const t = edgeTone(e)}
@@ -60,7 +60,10 @@
   {/each}
   {#each layout.nodes as n (`${n.floor}-${n.lane}`)}
     {@const Icon = ROOMS[n.type].icon}
-    {@const size = n.type === 'boss' ? 'size-14 md:size-[72px]' : 'size-9 md:size-12'}
+    {@const size =
+      n.type === 'boss'
+        ? 'size-14 md:size-[72px] portrait:size-10 portrait:md:size-12'
+        : 'size-9 md:size-12 portrait:size-7 portrait:md:size-9'}
     <div class="absolute flex -translate-1/2 items-center gap-2" style:left="{pad(n.x)}%" style:top="{pad(n.y)}%">
       <span
         class="relative flex {size} items-center justify-center rounded-full border-2 {tone(n)}"
