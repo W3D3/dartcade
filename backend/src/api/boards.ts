@@ -324,6 +324,21 @@ export function boardsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: E
     },
   )
 
+  // What the bridge last reported about itself and its Board Manager, kept while it is offline
+  app.get<Route<'getBoardDiagnostics'>>(
+    '/api/boards/:id/diagnostics',
+    { preValidation: requireAuth, schema: fromSpec('getBoardDiagnostics') },
+    async (req, reply) => {
+      const board = await ownBoard(req.params.id, req.userId, reply)
+      if (!board) return reply
+      return reply.send({
+        online: bridgeConnections.isOnline(board.id),
+        receivedAt: board.diagnostics_at?.toISOString() ?? null,
+        ...(board.diagnostics && { diagnostics: board.diagnostics }),
+      })
+    },
+  )
+
   // Per-board BM actions
   for (const [operationId, action] of ACTIONS) {
     app.post<Route<typeof operationId>>(

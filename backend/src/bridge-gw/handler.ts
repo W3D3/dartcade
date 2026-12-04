@@ -7,6 +7,7 @@ import type { WebSocket } from 'ws'
 import { bridgeConnections, type BridgeConn } from './connections.js'
 import type { SessionEngine } from '../session/engine.js'
 import { insertBridgeEvent, getBoardByTokenHash, updateBoardHardwareId } from '../db/queries.js'
+import { saveDiagnostics } from '../db/boardDiagnostics.js'
 import type { Kysely } from 'kysely'
 import type { Database } from '../db/schema.js'
 import { BridgeCloseCode } from '../schema/bridge-close.js'
@@ -15,6 +16,7 @@ import {
   BaseEnvelopeSchema,
   BigScreenStatusMessageSchema,
   BmResponseMessageSchema,
+  BridgeDiagnosticsMessageSchema,
   BridgeUpdateStatusMessageSchema,
   CameraStillMessageSchema,
   WledEffectsMessageSchema,
@@ -104,8 +106,10 @@ const HelloSchema = z
     bm_url: BmOrigin.nullable().catch(null).default(null),
     updatable: z.boolean().catch(false).default(false),
     bm_up: z.boolean().nullable().catch(null).default(null),
+    os: nonEmpty.default(null),
+    arch: nonEmpty.default(null),
   })
-  .catch({ bridge_version: null, bm_version: null, bm_url: null, updatable: false, bm_up: null })
+  .catch({ bridge_version: null, bm_version: null, bm_url: null, updatable: false, bm_up: null, os: null, arch: null })
 
 export function parseHello(data: unknown): {
   bridgeVersion: string | null
@@ -113,9 +117,19 @@ export function parseHello(data: unknown): {
   bmUrl: string | null
   updatable: boolean
   bmUp: boolean | null
+  os: string | null
+  arch: string | null
 } {
   const h = HelloSchema.parse(data)
-  return { bridgeVersion: h.bridge_version, bmVersion: h.bm_version, bmUrl: h.bm_url, updatable: h.updatable, bmUp: h.bm_up }
+  return {
+    bridgeVersion: h.bridge_version,
+    bmVersion: h.bm_version,
+    bmUrl: h.bm_url,
+    updatable: h.updatable,
+    bmUp: h.bm_up,
+    os: h.os,
+    arch: h.arch,
+  }
 }
 
 // The bridge's keepalive (bridge/internal/transport): not an event, never acked. Only our
@@ -131,6 +145,9 @@ const MotionStateSchema = z.object({
   state: z.enum(['stable', 'waiting', 'dart', 'hand', 'takeout']),
   takeout: z.enum(['partial', 'full']).optional(),
 })
+
+/** Diagnostics closer together than this are dropped: a bridge sends one per connect and every 5 minutes. */
+const DIAGNOSTICS_MIN_GAP_MS = 30_000
 
 const MessageKindSchema = z.object({ kind: z.string(), data: z.unknown() }).partial()
 
@@ -226,6 +243,37 @@ export function handleBridgeConnection(
   const tokenHash = hashBoardToken(query.token ?? '')
   let ownerUserId: string | null = null
 
+  // bridge.diagnostics: the latest is kept for the owner's Boards page and bug reports. A bridge
+  // sends one per connect and every 5 minutes; anything faster is dropped rather than written
+  let diagnosticsSavedAt = 0
+  const takeDiagnostics = (boardId: string, msg: unknown) => {
+    const r = BridgeDiagnosticsMessageSchema.safeParse(msg)
+    if (!r.success) {
+      warn('Ignoring bridge diagnostics that do not match the schema', { boardId, issues: r.error.issues.slice(0, 3) })
+      return
+    }
+    const now = Date.now()
+    if (now - diagnosticsSavedAt < DIAGNOSTICS_MIN_GAP_MS) return
+    const d = r.data.data
+    if (diagnosticsSavedAt === 0)
+      log.info(
+        {
+          boardId,
+          bridgeVersion: d.bridge_version,
+          bmVersion: d.bm_version,
+          bmFlavour: d.bm_flavour,
+          bmFlavourFrom: d.bm_flavour_from,
+          os: d.os,
+          arch: d.arch,
+          runMode: d.run_mode,
+          container: d.container,
+        },
+        'bridge diagnostics',
+      )
+    diagnosticsSavedAt = now
+    saveDiagnostics(db, boardId, d, new Date(now)).catch((err: unknown) => log.error({ boardId, err }, 'saving bridge diagnostics failed'))
+  }
+
   const conn: BridgeConn = {
     ws: socket,
     boardDbId: null,
@@ -312,6 +360,8 @@ export function handleBridgeConnection(
               boardId: boardDbId,
               bridgeVersion: hello.bridgeVersion,
               bmVersion: hello.bmVersion,
+              os: hello.os,
+              arch: hello.arch,
               bmUp: hello.bmUp,
               updatable: hello.updatable,
             },
@@ -362,6 +412,11 @@ export function handleBridgeConnection(
         if (earlyKind === 'wled.status') {
           const m = WledStatusMessageSchema.safeParse(parsed)
           if (m.success) lights.setStatus(boardDbId, m.data.data.device_id, { reachable: m.data.data.reachable, error: m.data.data.error })
+          return
+        }
+
+        if (earlyKind === 'bridge.diagnostics') {
+          takeDiagnostics(boardDbId, parsed)
           return
         }
 

@@ -6,7 +6,9 @@ import type { Database } from '../db/schema.js'
 import { openTestSchema } from '../db/testSchema.js'
 import { createFastify } from './fastify.js'
 import { systemApiPlugin } from './system.js'
-import { insertUsers } from '../test/fixtures.js'
+import { insertBoard, insertUsers } from '../test/fixtures.js'
+import { saveDiagnostics } from '../db/boardDiagnostics.js'
+import { sampleDiagnostics } from '../test/diagnostics.js'
 
 const SECRETS = {
   BETTER_AUTH_SECRET: 'secret-auth-value',
@@ -67,6 +69,18 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('GET /api/admin/system', { timeo
     expect(body.live).toEqual(live)
     expect(body.config.values.FLAGS_ON).toBe('matchmaking.enabled')
     expect(body.config.secrets).toEqual(Object.fromEntries(Object.keys(SECRETS).map(k => [k, true])))
+  })
+
+  it('counts the bridges that reported in the last 30 days by version, flavour and OS', async () => {
+    for (const id of ['b1', 'b2', 'b3', 'b-old']) await insertBoard(db, { id, owner_user_id: 'player' })
+    await saveDiagnostics(db, 'b1', sampleDiagnostics, new Date())
+    await saveDiagnostics(db, 'b2', { ...sampleDiagnostics, uptime_s: 5 }, new Date())
+    await saveDiagnostics(db, 'b3', { ...sampleDiagnostics, bm_flavour: 'headless', os: 'linux' }, new Date())
+    await saveDiagnostics(db, 'b-old', sampleDiagnostics, new Date(Date.now() - 31 * 24 * 60 * 60 * 1000))
+    expect((await get('admin')).json().bridges).toEqual([
+      { bridgeVersion: '0.19.1', bmVersion: '2.2.0', bmFlavour: 'desktop', os: 'windows', boards: 2 },
+      { bridgeVersion: '0.19.1', bmVersion: '2.2.0', bmFlavour: 'headless', os: 'linux', boards: 1 },
+    ])
   })
 
   it('never answers a secret value', async () => {
