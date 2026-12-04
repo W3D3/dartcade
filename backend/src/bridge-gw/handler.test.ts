@@ -20,6 +20,9 @@ vi.mock('../db/queries.js', () => ({
   updateBoardHardwareId: vi.fn().mockResolvedValue(undefined),
 }))
 import * as queries from '../db/queries.js'
+vi.mock('../db/boardDiagnostics.js', () => ({ saveDiagnostics: vi.fn().mockResolvedValue(undefined) }))
+import { saveDiagnostics } from '../db/boardDiagnostics.js'
+import { sampleDiagnostics } from '../test/diagnostics.js'
 import { BridgeUpdates } from '../boards/bridgeUpdate.js'
 import { handleBridgeConnection, bridgeConnections, parseEnvelope, parseHello, bridgeToken } from './handler.js'
 
@@ -1083,14 +1086,24 @@ describe('bridge message parsing', () => {
   })
 
   it('hello keeps each valid field even when another is broken', () => {
-    expect(parseHello({ bridge_version: '1.2', bm_version: 3, bm_url: 'http://bm' })).toEqual({
+    expect(parseHello({ bridge_version: '1.2', bm_version: 3, bm_url: 'http://bm', os: 'linux', arch: 7 })).toEqual({
       bridgeVersion: '1.2',
       bmVersion: null,
       bmUrl: 'http://bm',
       updatable: false,
       bmUp: null,
+      os: 'linux',
+      arch: null,
     })
-    expect(parseHello(null)).toEqual({ bridgeVersion: null, bmVersion: null, bmUrl: null, updatable: false, bmUp: null })
+    expect(parseHello(null)).toEqual({
+      bridgeVersion: null,
+      bmVersion: null,
+      bmUrl: null,
+      updatable: false,
+      bmUp: null,
+      os: null,
+      arch: null,
+    })
     expect(parseHello({ updatable: true }).updatable).toBe(true)
     expect(parseHello({ updatable: 'yes' }).updatable).toBe(false)
   })
@@ -1115,6 +1128,8 @@ describe('bridge message parsing', () => {
         bmUrl: null,
         updatable: false,
         bmUp: null,
+        os: null,
+        arch: null,
       })
     }
   })
@@ -1161,5 +1176,30 @@ describe('bridge updates from the bridge', () => {
     await flush()
     await flush()
     expect(updates.get('board-u3')).toBeNull()
+  })
+})
+
+describe('bridge.diagnostics', () => {
+  it('keeps the first report of a connection, drops one that follows too soon and one that is malformed', async () => {
+    vi.mocked(queries.getBoardByTokenHash).mockResolvedValue({ id: 'board-diag', hardware_id: null, owner_user_id: 'u-d' } as any)
+    vi.mocked(saveDiagnostics).mockClear()
+    const info = vi.spyOn(log, 'info')
+    const socket = new FakeSocket()
+    handleBridgeConnection(
+      socket as any,
+      { token: 'tok' },
+      { db: {} as any, engine: { onBridgeEvent: vi.fn(), onBoardPresence: vi.fn() } as any },
+    )
+    const send = (data: unknown) => socket.emit('message', Buffer.from(JSON.stringify({ kind: 'bridge.diagnostics', data })))
+    socket.emit('message', Buffer.from(JSON.stringify({ kind: 'bridge.hello', data: { os: 'windows', arch: 'amd64' } })))
+    await flush()
+    send({ ...sampleDiagnostics, bm_flavour: 'kiosk' })
+    send(sampleDiagnostics)
+    send({ ...sampleDiagnostics, uptime_s: 3601 })
+    await flush()
+    expect(vi.mocked(saveDiagnostics).mock.calls.map(c => [c[1], c[2]])).toEqual([['board-diag', sampleDiagnostics]])
+    expect(info).toHaveBeenCalledWith(expect.objectContaining({ boardId: 'board-diag', os: 'windows', arch: 'amd64' }), 'bridge connected')
+    expect(info).toHaveBeenCalledWith(expect.objectContaining({ bmFlavour: 'desktop', bmFlavourFrom: 'process' }), 'bridge diagnostics')
+    info.mockRestore()
   })
 })

@@ -7,7 +7,9 @@ import { openTestSchema } from '../db/testSchema.js'
 import type { Mail } from '../mail/transport.js'
 import { createFastify } from './fastify.js'
 import { feedbackAddress, feedbackApiPlugin } from './feedback.js'
-import { insertUsers } from '../test/fixtures.js'
+import { insertBoard, insertUsers } from '../test/fixtures.js'
+import { saveDiagnostics } from '../db/boardDiagnostics.js'
+import { sampleDiagnostics } from '../test/diagnostics.js'
 
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0xff, 0xd9])
 const context = {
@@ -83,6 +85,23 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('POST /api/feedback', { timeout:
       expect(m.text).toContain(v)
     expect(m.text).toContain('The board froze')
     expect(m.attachments).toEqual([{ filename: 'screenshot.jpg', content: JPEG, contentType: 'image/jpeg' }])
+  })
+
+  it("adds what the bridges of the reporter's own boards last reported, and no one else's", async () => {
+    await insertBoard(db, { id: 'b-lena', name: 'Lena room', owner_user_id: 'lena' })
+    await insertBoard(db, { id: 'b-lena-new', name: 'Garage', owner_user_id: 'lena' })
+    await insertBoard(db, { id: 'b-max', name: 'Max room', owner_user_id: 'max' })
+    await saveDiagnostics(db, 'b-lena', sampleDiagnostics, new Date('2026-12-04T08:00:00Z'))
+    await saveDiagnostics(db, 'b-max', { ...sampleDiagnostics, bm_version: '9.9.9' }, new Date())
+    const { sent, post } = await setup()
+    await post(report(), 'lena')
+    const { text } = sent[0]
+    expect(text).toContain('Board Lena room: offline, reported 2026-12-04T08:00:00.000Z')
+    expect(text).toContain('Board Manager: 2.2.0, Autodarts Desktop app')
+    expect(text).toContain('beds 0 Capitalised / 57 camelCase, last "singleInner"')
+    expect(text).toContain('Board Garage: offline, reported never')
+    expect(text).not.toContain('Max room')
+    expect(text).not.toContain('9.9.9')
   })
 
   it('escapes the message and the name in the html', async () => {
