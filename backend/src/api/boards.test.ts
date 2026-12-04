@@ -5,6 +5,7 @@ import { boardsApiPlugin } from './boards.js'
 import { CameraStills } from '../camera/store.js'
 import type { Session } from '../session/types.js'
 import { BridgeUpdates } from '../boards/bridgeUpdate.js'
+import type { BridgeOffers } from '../boards/bridgeRelease.js'
 import { hashBoardToken } from '../boards/token.js'
 import { BigScreenState } from '../boards/bigScreenState.js'
 import { MotionState } from '../boards/motionState.js'
@@ -52,7 +53,7 @@ function makeApp(
     getSessionByBoard?: (boardId: string) => Session | undefined
     isLobbyMember?: (lobbyId: string, userId: string) => Promise<boolean>
     liveCameraTimeoutMs?: number
-    bridgeReleases?: { offered: () => string | null }
+    bridgeReleases?: { offers: () => BridgeOffers }
     bridgeUpdates?: BridgeUpdates
     bigScreen?: { revoke: (boardId: string, code?: number) => void }
     bigScreenState?: BigScreenState
@@ -880,7 +881,7 @@ describe('POST /api/boards/:id/bridge-update', () => {
   const bridge = (conn: object) =>
     vi.mocked(connections.bridgeConnections).get.mockReturnValue({ helloReceived: true, bridgeUpdatable: true, ...conn } as any)
   const post = (app: ReturnType<typeof makeApp>) => app.inject({ method: 'POST', url: '/api/boards/board-1/bridge-update' })
-  const offering = (v: string | null) => ({ offered: () => v })
+  const offering = (v: string | null) => ({ offers: () => ({ level1: v ? { version: v, tag: v } : null, level2: null }) })
 
   it('sends the bridge the offered version and reports the update in the list', async () => {
     ownBoard()
@@ -901,6 +902,15 @@ describe('POST /api/boards/:id/bridge-update', () => {
     expect(again.statusCode).toBe(409)
     const after = JSON.parse((await app.inject({ method: 'GET', url: '/api/boards' })).body)
     expect(after.boards[0].bridgeUpdate.status.phase).toBe('requested')
+  })
+
+  it('sends a level 2 bridge the bridge release and its tag', async () => {
+    ownBoard()
+    bridge({ bridgeVersion: 'v0.20.0', bridgeLevel: 2 })
+    const offers = { level1: { version: 'v0.20.0', tag: 'v0.20.0' }, level2: { version: 'v0.20.3', tag: 'bridge-v0.20.3' } }
+    const res = await post(makeApp({ bridgeReleases: { offers: () => offers }, bridgeUpdates: new BridgeUpdates() }))
+    expect(res.statusCode).toBe(202)
+    expect(send).toHaveBeenCalledWith('board-1', { kind: 'bridge.update', data: { version: 'v0.20.3', tag: 'bridge-v0.20.3' } })
   })
 
   it('refuses when there is nothing to update to', async () => {

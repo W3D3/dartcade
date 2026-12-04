@@ -108,8 +108,9 @@ const HelloSchema = z
     bm_up: z.boolean().nullable().catch(null).default(null),
     os: nonEmpty.default(null),
     arch: nonEmpty.default(null),
+    level: z.number().int().min(1).catch(1).default(1),
   })
-  .catch({ bridge_version: null, bm_version: null, bm_url: null, updatable: false, bm_up: null, os: null, arch: null })
+  .catch({ bridge_version: null, bm_version: null, bm_url: null, updatable: false, bm_up: null, os: null, arch: null, level: 1 })
 
 export function parseHello(data: unknown): {
   bridgeVersion: string | null
@@ -119,6 +120,7 @@ export function parseHello(data: unknown): {
   bmUp: boolean | null
   os: string | null
   arch: string | null
+  level: number
 } {
   const h = HelloSchema.parse(data)
   return {
@@ -129,6 +131,7 @@ export function parseHello(data: unknown): {
     bmUp: h.bm_up,
     os: h.os,
     arch: h.arch,
+    level: h.level,
   }
 }
 
@@ -353,6 +356,7 @@ export function handleBridgeConnection(
           conn.bridgeVersion = hello.bridgeVersion
           conn.bmUrl = hello.bmUrl
           conn.bridgeUpdatable = hello.updatable
+          conn.bridgeLevel = hello.level
           conn.bmUp = hello.bmUp
           bridgeUpdates.hello(boardDbId, hello.bridgeVersion)
           log.info(
@@ -364,6 +368,7 @@ export function handleBridgeConnection(
               arch: hello.arch,
               bmUp: hello.bmUp,
               updatable: hello.updatable,
+              level: hello.level,
             },
             'bridge connected',
           )

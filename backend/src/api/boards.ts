@@ -45,7 +45,7 @@ type Opts = FastifyPluginOptions & {
   /** How long the live camera route waits for the bridge's frame (5 s; the bridge gives the camera 3 s). */
   liveCameraTimeoutMs?: number
   /** The bridge release this server offers (none without it). */
-  bridgeReleases?: Pick<BridgeReleases, 'offered'>
+  bridgeReleases?: Pick<BridgeReleases, 'offers'>
   /** The boards' Update bridge progress (tests pass their own). */
   bridgeUpdates?: BridgeUpdates
   /** Cuts off open big-screen token sockets when the token is revoked or the board deleted. */
@@ -74,7 +74,7 @@ export function boardsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: E
     isLobbyMember = noLobbies,
     stills = cameraStills,
     liveCameraTimeoutMs = 5000,
-    bridgeReleases = { offered: () => null },
+    bridgeReleases = { offers: () => ({ level1: null, level2: null }) },
     bridgeUpdates = defaultBridgeUpdates,
     bigScreen,
     bigScreenState = defaultBigScreenState,
@@ -107,7 +107,7 @@ export function boardsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: E
 
   app.get<Route<'listBoards'>>('/api/boards', { preValidation: requireAuth, schema: fromSpec('listBoards') }, async req => {
     const rows = await getBoardsByOwner(db, req.userId)
-    const offered = bridgeReleases.offered()
+    const offers = bridgeReleases.offers()
     return {
       boards: rows.map(b => {
         const conn = bridgeConnections.get(b.id)
@@ -138,7 +138,7 @@ export function boardsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: E
           shareTrainingImages: b.share_training_images,
           bigScreen: { mode: b.big_screen_mode, running: screen.running, helper: screen.helper },
           bridgeUpdate: {
-            available: bridgeUpdateFor(conn?.bridgeVersion, offered),
+            available: bridgeUpdateFor(conn, offers)?.version ?? null,
             updatable: conn?.bridgeUpdatable ?? false,
             status: bridgeUpdates.get(b.id) ?? undefined,
           },
@@ -365,12 +365,12 @@ export function boardsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: E
       if (!(await ownBoard(id, req.userId, reply))) return reply
       const conn = bridgeConnections.get(id)
       if (!conn?.helloReceived) return reply.code(503).send({ error: 'board offline' })
-      const version = bridgeUpdateFor(conn.bridgeVersion, bridgeReleases.offered())
-      if (!version) return reply.code(409).send({ error: 'the bridge is up to date' })
+      const update = bridgeUpdateFor(conn, bridgeReleases.offers())
+      if (!update) return reply.code(409).send({ error: 'the bridge is up to date' })
       if (!conn.bridgeUpdatable) return reply.code(409).send({ error: 'this bridge cannot update itself: run its install command again' })
       if (bridgeUpdates.inFlight(id)) return reply.code(409).send({ error: 'an update is already running' })
-      if (!bridgeConnections.send(id, { kind: 'bridge.update', data: { version } })) return reply.code(503).send({ error: 'board offline' })
-      return reply.code(202).send(bridgeUpdates.request(id, version))
+      if (!bridgeConnections.send(id, { kind: 'bridge.update', data: update })) return reply.code(503).send({ error: 'board offline' })
+      return reply.code(202).send(bridgeUpdates.request(id, update.version))
     },
   )
 
