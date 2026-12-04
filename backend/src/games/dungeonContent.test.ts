@@ -28,6 +28,8 @@ function play(): RunState {
   return game.onBoardEvent(s, { kind: 'takeout.finished', data: {} }).state
 }
 
+const runeStep = (s: RunState) => s.trace?.darts[0].steps.find(st => st.source === 'segment' && st.id === 'whetstoneRune')?.value
+
 afterEach(() => setDungeonContent(DEFAULT_CONTENT))
 
 describe('the saved content', () => {
@@ -49,6 +51,8 @@ describe('the saved content', () => {
     setDungeonContent(resolveContent({ segments: rune(30) }))
     const before = play()
     setDungeonContent(resolveContent({ segments: rune(150) }))
-    expect(play().stats[0].damage).toBeGreaterThan(before.stats[0].damage)
+    // The rune's own step in the first dart, not damage or HP: those depend on the enemies' balance
+    expect(runeStep(before)).toBe(30)
+    expect(runeStep(play())).toBe(150)
   })
 })
