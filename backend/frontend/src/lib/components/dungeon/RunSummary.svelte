@@ -43,7 +43,8 @@
   const party = $derived(names.slice(0, summary.heroes.length).join(', '))
 </script>
 
-<div class="flex flex-col gap-3 text-dg-text" data-testid="dungeon-summary">
+<!-- Portrait: the heroes' cards are the one list that scrolls; the header, the totals and the buttons stay on screen -->
+<div class="flex flex-col gap-3 text-dg-text portrait:h-full portrait:min-h-0 portrait:gap-2" data-testid="dungeon-summary">
   <header class="flex flex-wrap items-end justify-between gap-2">
     <div>
       <h2 class="font-display text-2xl font-bold uppercase text-dg-gold md:text-3xl">Run summary</h2>
@@ -57,16 +58,19 @@
     {/if}
   </header>
 
-  <ul class="grid grid-cols-2 gap-2 p-0 sm:grid-cols-3 xl:grid-cols-6">
+  <ul class="grid grid-cols-2 gap-2 p-0 sm:grid-cols-3 xl:grid-cols-6 portrait:grid-cols-3 portrait:gap-1.5 portrait:xl:grid-cols-3">
     {#each tiles as t (t.label)}
-      <li class="flex flex-col rounded-xl border border-dg-line bg-dg-panel px-4 py-3">
+      <li class="flex flex-col rounded-xl border border-dg-line bg-dg-panel px-4 py-3 portrait:px-2.5 portrait:py-1.5">
         <span class="text-sm text-dg-muted">{t.label}</span>
         <span class="font-display text-2xl font-bold uppercase {t.accent ? 'text-dg-gold' : ''}">{t.value}</span>
       </li>
     {/each}
   </ul>
 
-  <section class="hidden rounded-xl border border-dg-line bg-dg-panel px-4 py-3 md:block" aria-label="Path taken">
+  <section
+    class="hidden rounded-xl border border-dg-line bg-dg-panel px-4 py-3 md:block portrait:[@media(max-height:899px)]:hidden"
+    aria-label="Path taken"
+  >
     <h3 class="mb-2 font-display text-sm font-bold uppercase text-dg-muted">Path taken</h3>
     <ol class="flex items-start p-0">
       {#each summary.path as room, i (i)}
@@ -82,7 +86,10 @@
     </ol>
   </section>
 
-  <ul class="grid gap-3 p-0 md:grid-cols-[repeat(auto-fit,minmax(18rem,1fr))]">
+  <ul
+    class="grid gap-3 p-0 md:grid-cols-[repeat(auto-fit,minmax(18rem,1fr))] portrait:min-h-0 portrait:flex-1 portrait:content-start portrait:gap-2 portrait:overflow-y-auto"
+    data-testid="summary-heroes"
+  >
     {#each summary.heroes as h (h.seat)}
       {@const classId = h.classId && isClassId(h.classId) ? h.classId : null}
       {@const peak = Math.max(1, ...h.damageByFloor)}
@@ -143,7 +150,7 @@
     {/each}
   </ul>
 
-  <section class="flex flex-wrap items-center gap-3 rounded-xl border-2 border-dg-gold bg-dg-gold/10 px-4 py-3">
+  <section class="flex flex-wrap items-center gap-3 rounded-xl border-2 border-dg-gold bg-dg-gold/10 px-4 py-3 portrait:px-3 portrait:py-2">
     <Flame class="size-5 text-dg-gold" />
     <div class="flex min-w-0 flex-1 flex-col">
       <span class="font-display text-sm font-bold uppercase text-dg-gold">Best visit of the run</span>

@@ -42,7 +42,7 @@
 </script>
 
 <main
-  class="relative flex min-h-0 grow flex-col items-center justify-center gap-5 overflow-y-auto overflow-x-hidden p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-center text-dg-text md:gap-7 md:p-8 {won
+  class="relative flex min-h-0 grow flex-col items-center justify-center gap-5 overflow-y-auto overflow-x-hidden p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-center text-dg-text md:gap-7 md:p-8 portrait:gap-2 portrait:overflow-hidden portrait:p-2 {won
     ? 'bg-[radial-gradient(ellipse_at_50%_45%,#3a2f12_0%,#1a1420_60%,#0e0a14_100%)]'
     : 'bg-[radial-gradient(ellipse_at_50%_40%,#2a1018_0%,#140e18_60%,#0a070e_100%)]'}"
   data-testid="dungeon-end"
@@ -63,7 +63,9 @@
   {/if}
   <div class="relative flex flex-col items-center gap-1.5">
     <h2
-      class="font-display text-6xl font-bold uppercase leading-none tracking-wordmark md:text-hero {won ? 'text-dg-gold' : 'text-dg-hp'}"
+      class="font-display text-6xl font-bold uppercase leading-none tracking-wordmark md:text-hero portrait:text-5xl {won
+        ? 'text-dg-gold'
+        : 'text-dg-hp'}"
       style:text-shadow="0 6px 0 #0e0a14, 0 0 40px {won ? '#f2c14e66' : '#e0463c66'}"
     >
       {won ? 'Victory' : 'Defeated'}
@@ -106,9 +108,9 @@
   </div>
 
   {#if won}
-    <ul class="relative flex w-full max-w-[620px] gap-3 p-0">
+    <ul class="relative flex w-full max-w-[620px] gap-3 p-0 portrait:gap-1.5">
       {#each [{ icon: ArrowUp, value: `${fmt(xp)} XP`, label: 'run worth, each hero', tone: 'text-dg-gold' }, { icon: CircleDollarSign, value: fmt(game.gold), label: 'gold left', tone: 'text-dg-gold' }, { icon: Crown, value: 'Act 1', label: 'cleared', tone: 'text-[#ff9a90]' }] as t (t.label)}
-        <li class="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl border border-dg-line bg-dg-panel p-3 md:px-4">
+        <li class="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl border border-dg-line bg-dg-panel p-3 md:px-4 portrait:p-1.5">
           <t.icon class="size-5 {t.tone}" />
           <span class="font-display text-xl font-bold uppercase md:text-2xl {t.tone}">{t.value}</span>
           <span class="text-sm text-dg-muted">{t.label}</span>
@@ -117,14 +119,16 @@
     </ul>
     {#if xp > 0}<p class="relative -mt-2 text-sm text-dg-muted md:-mt-4">{RUN_XP_LIMIT}</p>{/if}
     {#if log.length}
-      <ol class="relative max-w-2xl text-left font-mono text-sm text-dg-muted" data-testid="trace">
+      <ol class="relative max-w-2xl text-left font-mono text-sm text-dg-muted portrait:sr-only" data-testid="trace">
         {#each log as line, i (i)}<li>&gt; {line}</li>{/each}
       </ol>
     {/if}
   {:else}
-    <ul class="relative flex w-full max-w-[560px] flex-col gap-2 p-0">
+    <ul class="relative flex w-full max-w-[560px] flex-col gap-2 p-0 portrait:grid portrait:grid-cols-2 portrait:gap-1">
       {#each heroes as h (h.seat)}
-        <li class="flex items-center gap-2.5 rounded-xl border border-dg-line bg-dg-panel px-3 py-2">
+        <li
+          class="flex items-center gap-2.5 rounded-xl border border-dg-line bg-dg-panel px-3 py-2 portrait:gap-1.5 portrait:px-2 portrait:py-1"
+        >
           <span class="flex h-[30px] w-[34px] justify-center overflow-hidden grayscale-[.85]">
             {#if h.classId}<PixelSprite id={h.classId} scale={2} />{/if}
           </span>
