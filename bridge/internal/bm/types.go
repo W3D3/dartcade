@@ -76,8 +76,16 @@ func sentenceCase(s string) string {
 	return b.String()
 }
 
+func upperFirst(s string) string {
+	if s == "" {
+		return s
+	}
+	return strings.ToUpper(s[:1]) + s[1:]
+}
+
 // UnmarshalJSON reads both formats: 1.x nests segment and coords, Board Manager 2 flattens
-// them (segmentName, segmentNumber, bed, multiplier, coordsX, coordsY).
+// them (segmentName, segmentNumber, bed, multiplier, coordsX, coordsY). Board Manager 2 may also
+// camelCase the bed ("singleInner") in either shape: it is turned back into the name ("SingleInner") the schema has.
 func (t *BMThrow) UnmarshalJSON(b []byte) error {
 	type plain BMThrow
 	var raw struct {
@@ -96,6 +104,7 @@ func (t *BMThrow) UnmarshalJSON(b []byte) error {
 	if raw.SegmentName != "" {
 		t.Segment = BMSegment{Name: raw.SegmentName, Number: raw.SegmentNumber, Bed: raw.Bed, Multiplier: raw.Multiplier}
 	}
+	t.Segment.Bed = upperFirst(t.Segment.Bed)
 	if raw.CoordsX != nil && raw.CoordsY != nil {
 		t.Coords = &BMCoords{X: *raw.CoordsX, Y: *raw.CoordsY}
 	}
