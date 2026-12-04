@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest'
+import { ENEMIES, ENEMY_IDS, defencesAt } from './content/enemies.js'
+import type { Defences } from './content/types.js'
+import { defenceMark } from './defence.js'
+import type { Hit, Ring } from './hit.js'
+import { resolveDart } from './resolve.js'
+import type { Hero } from './state.js'
+
+const hitAt = (number: number, ring: Ring, mult: number): Hit => ({ number, ring, score: number * mult })
+const HITS: Hit[] = [
+  ...Array.from({ length: 20 }, (_, i) => i + 1).flatMap(n => [hitAt(n, 'single', 1), hitAt(n, 'double', 2), hitAt(n, 'treble', 3)]),
+  hitAt(25, 'bull', 1),
+  hitAt(25, 'bullseye', 2),
+  hitAt(0, 'miss', 0),
+]
+
+/** What the engine multiplies a bare dart by against an enemy at this HP. */
+function engineMult(kind: (typeof ENEMY_IDS)[number], hp: number, hit: Hit): number {
+  const maxHp = ENEMIES[kind].hp
+  const hero: Hero = { seat: 0, classId: null, healSegment: null, hp: 80, maxHp: 80, block: 0, artifacts: [] }
+  const r = resolveDart({
+    seat: 0,
+    heroes: [hero],
+    enemies: [{ uid: 'e0', kind, hp, maxHp, burn: 0, chilled: false }],
+    items: [],
+    gold: 0,
+    visit: [hit],
+    dealt: [],
+  })
+  return r.dart.steps.at(-1)!.mult
+}
+
+const markOfMult = (m: number) => (m === 0 ? 'immune' : m > 1 ? 'weak' : m < 1 ? 'resist' : null)
+
+describe('defenceMark', () => {
+  // Every defence set an enemy can have: its base and each boss phase, at an HP that selects it
+  const cases = ENEMY_IDS.flatMap(kind => {
+    const entry = ENEMIES[kind]
+    const sets: { label: string; hp: number }[] = [{ label: 'base', hp: entry.hp }]
+    for (const p of (entry as { phases?: { below: number }[] }).phases ?? []) {
+      sets.push({ label: `below ${p.below}`, hp: Math.floor(p.below * entry.hp) })
+    }
+    return sets.map(s => ({ kind, ...s }))
+  })
+
+  it.each(cases)('marks every board spot of the $kind ($label) as the engine damages it', ({ kind, hp }) => {
+    const d: Defences = defencesAt(kind, hp, ENEMIES[kind].hp)
+    for (const hit of HITS) expect(defenceMark(d, hit), `${kind} ${hit.ring} ${hit.number}`).toBe(markOfMult(engineMult(kind, hp, hit)))
+  })
+
+  it('reads the content: the skeleton is weak to doubles and immune to 7 and 3, the Slime weak to 19', () => {
+    const skeleton = defencesAt('skeleton', 90, 90)
+    expect(defenceMark(skeleton, { number: 20, ring: 'double', score: 40 })).toBe('weak')
+    expect(defenceMark(skeleton, { number: 7, ring: 'treble', score: 21 })).toBe('immune')
+    expect(defenceMark(skeleton, { number: 7, ring: 'double', score: 14 })).toBe('immune')
+    expect(defenceMark(skeleton, { number: 20, ring: 'single', score: 20 })).toBeNull()
+    expect(defenceMark(defencesAt('slime', 60, 60), { number: 19, ring: 'single', score: 19 })).toBe('weak')
+  })
+
+  it('follows the Dungeon Warden through its phases', () => {
+    const bull: Hit = { number: 25, ring: 'bullseye', score: 50 }
+    const five: Hit = { number: 5, ring: 'single', score: 5 }
+    const at = (hp: number) => defencesAt('dungeonWarden', hp, 600)
+    expect([defenceMark(at(600), five), defenceMark(at(600), bull)]).toEqual(['resist', null])
+    expect([defenceMark(at(400), five), defenceMark(at(400), bull)]).toEqual(['immune', null])
+    expect([defenceMark(at(200), five), defenceMark(at(200), bull)]).toEqual(['resist', 'weak'])
+  })
+
+  it('lets a weakness and a resist on the same spot cancel out', () => {
+    expect(
+      defenceMark({ weak: [{ ring: 'double' }], resist: [{ number: 20 }], immune: [] }, { number: 20, ring: 'double', score: 40 }),
+    ).toBeNull()
+  })
+})
