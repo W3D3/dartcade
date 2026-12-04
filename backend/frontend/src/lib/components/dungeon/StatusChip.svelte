@@ -6,7 +6,7 @@
   const LOOK = {
     weak: { icon: ArrowUp, colour: '#5bd37a' },
     immune: { icon: Ban, colour: '#c9bfd8' },
-    resist: { icon: Shield, colour: '#f2a33a' },
+    resist: { icon: Shield, colour: '#9cc4f0' },
     chill: { icon: Snowflake, colour: '#5aa0e8' },
     burn: { icon: Flame, colour: '#ff8a4c' },
   } as const satisfies Record<StatusKind, unknown>

@@ -1,0 +1,80 @@
+import { afterEach, describe, expect, it } from 'vitest'
+import { flushSync, mount, unmount } from 'svelte'
+import type { DungeonGame } from '$lib/api/game-ws'
+import DungeonBattleHost from './DungeonBattleHost.svelte'
+import { game, skeleton, slime, view } from './dungeonFixtures'
+
+// The battle board marks the next dart's target: the front enemy, with the defences it has now
+const withDefences = (
+  g: DungeonGame,
+  target: string,
+  defences: Record<string, Pick<ReturnType<typeof view>, 'weak' | 'resist' | 'immune'>>,
+) => ({
+  ...g,
+  battle: {
+    ...g.battle!,
+    target,
+    enemies: g.battle!.enemies.map(e => ({ ...e, ...(defences[e.uid] ?? {}) })),
+  },
+})
+const base = game({ battle: { ...game().battle!, enemies: [view(slime), view(skeleton)] } })
+const DEFENCES = {
+  e0: { weak: [{ number: 19 }], resist: [], immune: [] },
+  e1: { weak: [], resist: [{ ring: 'single' as const }], immune: [{ number: 7 }] },
+}
+
+const mounted: Array<() => void> = []
+afterEach(() => mounted.splice(0).forEach(f => f()))
+function setup(initial: DungeonGame) {
+  const target = document.createElement('div')
+  document.body.append(target)
+  const app = mount(DungeonBattleHost, { target, props: { initial } })
+  mounted.push(() => {
+    void unmount(app)
+    target.remove()
+  })
+  flushSync()
+  return {
+    set: (g: DungeonGame) => {
+      app.set(g)
+      flushSync()
+    },
+    regions: (mark: string) =>
+      [...target.querySelectorAll(`[data-testid="defence-segment"][data-mark="${mark}"]`)].map(p => p.getAttribute('data-region')),
+    legend: () => target.querySelector('[data-testid="defence-legend"]')?.textContent.replace(/\s+/g, ' ').trim() ?? null,
+    overlayPointerEvents: () => target.querySelector<SVGElement>('[data-testid="defence-overlay"]')?.style.pointerEvents,
+  }
+}
+
+describe('the defence marks on the battle board', () => {
+  it('marks the front enemy’s weak segments across all three rings of its number, and never takes a tap', () => {
+    const ui = setup(withDefences(base, 'e0', DEFENCES))
+    expect(ui.regions('weak')).toEqual(['19-single', '19-double', '19-treble'])
+    expect(ui.regions('resist')).toEqual([])
+    expect(ui.overlayPointerEvents()).toBe('none')
+    expect(ui.legend()).toBe('Weak: 19')
+  })
+
+  it('switches to the next enemy when the front one dies', () => {
+    const ui = setup(withDefences(base, 'e0', DEFENCES))
+    ui.set(withDefences(base, 'e1', DEFENCES))
+    expect(ui.regions('weak')).toEqual([])
+    expect(ui.regions('immune')).toEqual(['7-single', '7-double', '7-treble'])
+    expect(ui.regions('resist')).toEqual(expect.arrayContaining(['20-single', '1-single']))
+    expect(ui.regions('resist')).not.toContain('7-single')
+    expect(ui.legend()).toBe('Strong: singles Immune: 7')
+  })
+
+  it('follows a boss phase: the same enemy gets new marks as its defences change', () => {
+    const ui = setup(withDefences(base, 'e1', DEFENCES))
+    ui.set(withDefences(base, 'e1', { e1: { weak: [{ ring: 'bull' }], resist: [], immune: [] } }))
+    expect(ui.regions('weak')).toEqual(['bull', 'bullseye'])
+    expect(ui.regions('immune')).toEqual([])
+  })
+
+  it('marks nothing once no enemy is left', () => {
+    const ui = setup({ ...base, battle: { ...base.battle!, target: null } })
+    expect(ui.regions('weak')).toEqual([])
+    expect(ui.legend()).toBeNull()
+  })
+})

@@ -163,7 +163,19 @@ export const toKill = (battle: NonNullable<DungeonGame['battle']>): number | nul
 
 /** A spot list as text: "doubles", "7, 3", "bull". */
 export const spotsText = (spots: DungeonEnemy['weak']): string =>
-  spots.map(s => ('number' in s ? String(s.number) : s.ring === 'treble' ? 'trebles' : s.ring === 'double' ? 'doubles' : s.ring)).join(', ')
+  spots
+    .map(s =>
+      'number' in s
+        ? String(s.number)
+        : s.ring === 'treble'
+          ? 'trebles'
+          : s.ring === 'double'
+            ? 'doubles'
+            : s.ring === 'single'
+              ? 'singles'
+              : s.ring,
+    )
+    .join(', ')
 
 /** A spot list as a chip's short value: "D", "T", "7·3", "B". */
 export const spotsShort = (spots: DungeonEnemy['weak']): string =>

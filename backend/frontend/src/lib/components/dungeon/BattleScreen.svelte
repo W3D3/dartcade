@@ -31,6 +31,8 @@
   import BattleStage from './BattleStage.svelte'
   import BossIntro from './BossIntro.svelte'
   import DartPop from './DartPop.svelte'
+  import DefenceLegend from './DefenceLegend.svelte'
+  import DefenceOverlay from './DefenceOverlay.svelte'
   import VisitPanel from './VisitPanel.svelte'
   import TurnOrder from './TurnOrder.svelte'
   import VisitRows from './VisitRows.svelte'
@@ -53,6 +55,8 @@
   const log = $derived(game.trace ? traceLines(game.trace, names[game.trace.seat] ?? '', battle.enemies) : [])
   const enemyLog = $derived(battle.lastEnemyTurn ? enemyTurnLines(battle.lastEnemyTurn, names, battle.enemies) : [])
   const kill = $derived(toKill(battle))
+  // The next dart hits the engine's front enemy, with the defences it has after the darts already thrown
+  const aim = $derived(battle.enemies.find(e => e.uid === battle.target) ?? null)
   const event = $derived(fresh(game.lastEvent, game))
 
   // The boss's entrance stays up until Fight or a dart, once per boss fight
@@ -94,6 +98,7 @@
 <svelte:window onclick={skip} onkeydown={(e: KeyboardEvent) => e.key === 'Escape' && skip()} />
 
 {#snippet overlay()}
+  {#if aim}<DefenceOverlay defences={aim} />{/if}
   {#each lit as d, i (i)}
     <path {d} fill="var(--color-dg-gold)" fill-opacity="0.6" stroke="var(--color-dg-gold)" stroke-width="0.01" data-testid="lit-segment" />
   {/each}
@@ -222,6 +227,7 @@
           {#if !game.visitLocked && kill !== null}
             <p class="text-center text-sm text-dg-muted">{kill} to kill the front enemy</p>
           {/if}
+          {#if aim}<DefenceLegend enemy={aim} />{/if}
         </VisitPanel>
         {#if pop && !compact}
           <div class="flex flex-col gap-2" data-testid="how-to-read">
