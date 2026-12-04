@@ -21,6 +21,7 @@ The controller for data processed by Dartcade is {{operator.name}}, {{address}},
 | Camera stills of each dart (see 3.)                                                 | Training our own dart detection                                                       | Art. 6(1)(f) — legitimate interest |
 | Country, derived once at sign-up (see below)                                        | Pre-filling the country shown next to your name                                       | Art. 6(1)(f) — legitimate interest |
 | Server logs (IP address, request, time)                                             | Keeping the service running and secure                                                | Art. 6(1)(f) — legitimate interest |
+| Operational logs, metrics and traces, only if the operator sets this up (see 5.)    | Finding faults and watching how the service runs                                      | Art. 6(1)(f) — legitimate interest |
 
 Your games are visible to your friends. A friend can see that you are in a running game and watch it
 live: the score, the darts thrown and the result, as the players see them. Camera stills are not
@@ -60,6 +61,16 @@ and no tracking of any kind.
   there under the EU–US Data Privacy Framework and/or Standard Contractual Clauses.
 - **Hosting**: Dartcade runs on the operator's own server, at home, in Austria. No other hosting
   provider is involved.
+
+- **An observability service**, only if the operator has configured an OpenTelemetry endpoint for
+  this server. It then receives operational logs, metrics and traces. Log lines can carry random
+  identifiers that stand for a user, a board, a game or a lobby, and technical data such as
+  versions, diagnostics, request routes and error messages. They don't carry names, email
+  addresses, passwords, session tokens or IP addresses, and never camera images. Traces and
+  metrics carry no such identifiers, only things like the game mode and counts. The identifiers
+  are not your name, but whoever runs the service can link them to your account. How long the
+  data is kept is set by the operator's observability service. The operator's own privacy text
+  should name that service. If no endpoint is configured, nothing is sent.
 
 Nobody else receives your data. It isn't sold, rented or used for advertising.
 

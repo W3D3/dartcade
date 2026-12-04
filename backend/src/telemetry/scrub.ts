@@ -1,8 +1,8 @@
 import type { AnyValue } from '@opentelemetry/api'
 
 /**
- * Telemetry is operator infrastructure data, not user analytics (the privacy text promises no
- * tracking): whatever the instrumentations record that can name a person, a token or a raw URL is
+ * Telemetry is operator infrastructure data, not user analytics (the privacy text lists what is
+ * sent): whatever the instrumentations record that can name a person, a token or a raw URL is
  * removed here, in the one place every span and log record passes through before it is exported.
  */
 
