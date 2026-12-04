@@ -315,7 +315,8 @@ and log fields named like a secret (authorization, cookie, token, password, emai
 `log.ts` also redacts credentials on stdout. `telemetry/telemetry.test.ts` starts the real app through `--import`, sends a request
 carrying an e-mail, a token, a cookie and an id, and checks the bytes the collector received. A new attribute that could name a person
 belongs in `scrub.ts`, not in a span. If your deployment text (`legal/defaults/privacy.md`) says there is no tracking, add that
-operational telemetry without personal data is sent to your observability provider; the default text is unchanged.
+operational telemetry is sent to your observability provider and name that provider; the default text (section 5) says what is sent
+(pseudonymous user, board, game and lobby ids in log records only, no names, e-mails, IPs or images) but names no vendor.
 
 ### Looking at it locally
 
