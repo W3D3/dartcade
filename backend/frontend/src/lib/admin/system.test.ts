@@ -58,6 +58,7 @@ const system: AdminSystem = {
     pool: { total: 3, idle: 2, waiting: 0 },
   },
   live: { browsers: 5, bridges: 2, boardsOnline: 2, runningGames: 1, openLobbies: 3 },
+  bridges: [{ bridgeVersion: '0.19.1', bmVersion: '2.2.0', bmFlavour: 'desktop', os: 'windows', boards: 4 }],
   config: { values: { FLAGS_ON: 'a', PUBLIC_URL: null }, secrets: { BRIDGE_SECRET: true, ADMIN_PASSWORD: false } },
 }
 
@@ -72,6 +73,7 @@ describe('debugMarkdown', () => {
       'Memory: rss 120 MB, heap 50 MB / 80 MB',
       'Pool: 3 total, 2 idle, 0 waiting',
       'Bridges: 2 (2 boards online)',
+      'Bridge 0.19.1 · Board Manager 2.2.0 (Autodarts Desktop app) · windows: 4 boards',
       'FLAGS_ON: a',
       'PUBLIC_URL: (unset)',
       'BRIDGE_SECRET: set',
