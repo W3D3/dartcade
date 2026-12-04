@@ -8115,6 +8115,11 @@ export interface components {
             /** @description The bridge runs in a container (Docker, Podman). */
             container: boolean;
             uptime_s: number;
+            /**
+             * Format: date-time
+             * @description The bridge machine's clock when it sent this: the backend compares it with its own to show a clock that is off.
+             */
+            sent_at?: string;
             bm_version: string;
             /**
              * @description headless: the Board Manager service (autodarts). desktop: the Autodarts Desktop app, which runs the same board core inside the app.

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -21,6 +22,7 @@ import (
 	"dartcade/bridge/internal/diag"
 	"dartcade/bridge/internal/differ"
 	"dartcade/bridge/internal/schema"
+	"dartcade/bridge/internal/telemetry"
 	"dartcade/bridge/internal/transport"
 	"dartcade/bridge/internal/update"
 	"dartcade/bridge/internal/wled"
@@ -143,17 +145,25 @@ func main() {
 	setLogLevel(level)
 
 	out := os.Stdout
+	var logOut io.Writer = os.Stderr
 	if runtime.GOOS == "windows" && !service.Interactive() && cfgPath != "" {
 		if f, err := openServiceLog(cfgPath); err == nil {
 			out = f
-			log.SetOutput(f)
+			logOut = f
 		}
 	}
+	// The bridge's warnings and counters go to the backend too, unless the owner turned it off
+	var tel *telemetry.Recorder
+	if cfg.BridgeTelemetry != "off" {
+		tel = telemetry.New(time.Now())
+		logOut = io.MultiWriter(logOut, tel)
+	}
+	log.SetOutput(logOut)
 	con := newConsole(out)
 	con.banner(buildVersion())
 	log.Debug("autodarts-bridge starting", "bridge_id", cfg.BridgeID)
 
-	svc, err := service.New(&program{run: func(ctx context.Context) { run(ctx, cfg, cfgPath, con, *helperAddr) }}, serviceConfig(nil))
+	svc, err := service.New(&program{run: func(ctx context.Context) { run(ctx, cfg, cfgPath, con, *helperAddr, tel) }}, serviceConfig(nil))
 	if err != nil {
 		log.Fatal("service error", "err", err)
 	}
@@ -163,7 +173,8 @@ func main() {
 }
 
 // run is the bridge itself: it blocks until ctx is cancelled.
-func run(ctx context.Context, cfg Config, cfgPath string, con *console, helperAddr string) {
+// tel is nil when telemetry is off.
+func run(ctx context.Context, cfg Config, cfgPath string, con *console, helperAddr string, tel *telemetry.Recorder) {
 	// Ended early by an update: program.Start then exits for the service manager to start the new binary
 	ctx, restart := context.WithCancel(ctx)
 	defer restart()
@@ -300,6 +311,9 @@ func run(ctx context.Context, cfg Config, cfgPath string, con *console, helperAd
 		stills.Trigger(ctx, 0)
 		go reportDiagnostics()
 	})
+	if tel != nil {
+		go flushTelemetry(ctx, tel, paths, tr)
+	}
 	go func() {
 		tick := time.NewTicker(diagnosticsEvery)
 		defer tick.Stop()
@@ -323,6 +337,9 @@ func run(ctx context.Context, cfg Config, cfgPath string, con *console, helperAd
 	go func() {
 		for evs := range eventCh {
 			seq := tr.Send(evs)
+			if tel != nil {
+				tel.Events(evs)
+			}
 			if calibrationChanged(evs) {
 				combined.CalibrationChanged()
 			}
@@ -353,6 +370,27 @@ func outboxPath(cfgPath string) string {
 
 // diagnosticsEvery is how often bridge.diagnostics goes out besides each connect.
 const diagnosticsEvery = 5 * time.Minute
+
+// telemetryEvery is how often bridge.telemetry goes out while the backend is connected.
+const telemetryEvery = time.Minute
+
+// flushTelemetry sends a bridge.telemetry batch every minute until ctx ends; a batch the backend
+// can't take now stays counted for the next.
+func flushTelemetry(ctx context.Context, tel *telemetry.Recorder, paths *diag.Paths, tr *transport.Transport) {
+	tick := time.NewTicker(telemetryEvery)
+	defer tick.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case now := <-tick.C:
+			p := paths.Snapshot()
+			n, oldest := tr.Backlog()
+			totals := telemetry.Totals{WSFrames: p.Ws.Frames, PollFrames: p.Poll.Frames, Darts: p.Ws.Darts + p.Poll.Darts, Refused: p.Ws.Refused + p.Poll.Refused}
+			tel.Flush(now, totals, n, oldest, tr.SendMessage)
+		}
+	}
+}
 
 // runDiffer turns Board Manager frames into event batches on eventCh until ctx ends or
 // frames is closed, counting each frame in paths. A signal on resendMotion sends the current

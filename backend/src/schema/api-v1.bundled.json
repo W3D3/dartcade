@@ -26171,6 +26171,11 @@
             "type": "integer",
             "minimum": 0
           },
+          "sent_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The bridge machine's clock when it sent this: the backend compares it with its own to show a clock that is off."
+          },
           "bm_version": {
             "type": "string",
             "maxLength": 64
