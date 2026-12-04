@@ -22,7 +22,7 @@ const report = {
   },
 }
 
-async function online(page: Page) {
+async function online(page: Page, clockSkewS: number | null = null) {
   await page.route('**/api/boards', async route => {
     const res = await route.fetch()
     const body = (await res.json()) as { boards: Record<string, unknown>[] }
@@ -38,7 +38,19 @@ async function online(page: Page) {
     route.fulfill({ json: { motion: { state: 'stable', since: new Date(Date.now() - 40_000).toISOString() } } }),
   )
   await page.route(/\/api\/boards\/[^/]+\/diagnostics$/, route =>
-    route.fulfill({ json: { online: true, receivedAt: new Date(Date.now() - 90_000).toISOString(), diagnostics: report } }),
+    route.fulfill({
+      json: (() => {
+        const receivedAt = new Date(Date.now() - 90_000)
+        const sentAt = new Date(receivedAt.getTime() + (clockSkewS ?? 0) * 1000)
+        return {
+          online: true,
+          receivedAt: receivedAt.toISOString(),
+          clockSkewS,
+          telemetry: true,
+          diagnostics: { ...report, sent_at: sentAt.toISOString() },
+        }
+      })(),
+    }),
   )
 }
 
@@ -56,6 +68,28 @@ for (const [view, name] of [
     await expect(card.getByTestId('bridge-diagnostics')).toContainText('Autodarts Desktop app')
     await card.getByTestId('bridge-diagnostics').scrollIntoViewIfNeeded()
     await shot(page, `bridge-diagnostics/card-${name}.png`)
+    await ctx.close()
+  })
+}
+
+// A bridge whose computer's clock runs 15 minutes ahead: the card warns about it
+for (const [view, name] of [
+  [VIEW.wide, 'desktop'],
+  [VIEW.phone, 'phone'],
+] as const) {
+  test(`Diagnostics card warning about the bridge clock, ${name}`, async ({ browser }) => {
+    const { ctx, page } = await open(browser, 'admin', view)
+    await online(page, 900)
+    await page.goto('/#/settings/boards')
+    const card = page.getByRole('region', { name: 'Diagnostics' })
+    await card.scrollIntoViewIfNeeded()
+    await card.getByRole('button', { name: 'Show' }).click()
+    const report = card.getByTestId('bridge-diagnostics')
+    await expect(report).toContainText('15 min ahead of the server')
+    await report.getByRole('status').scrollIntoViewIfNeeded()
+    await shot(page, `bridge-diagnostics/clock-${name}.png`)
+    await report.getByText('Send troubleshooting data').scrollIntoViewIfNeeded()
+    await shot(page, `bridge-diagnostics/telemetry-switch-${name}.png`)
     await ctx.close()
   })
 }
