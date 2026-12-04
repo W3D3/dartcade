@@ -79,6 +79,7 @@ export const hrefs = {
   adminMinigolf: (query?: string) => at('/admin/minigolf', query),
   adminDungeon: () => at('/admin/dungeon'),
   adminDungeonSegments: () => at('/admin/dungeon/segments'),
+  adminDungeonArt: () => at('/admin/dungeon/art'),
   adminMinigolfReports: () => at('/admin/minigolf/reports'),
   adminMinigolfCourses: () => at('/admin/minigolf/courses'),
   minigolfBrowse: () => at('/minigolf/browse'),

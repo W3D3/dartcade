@@ -4,6 +4,7 @@ import {
   Flag,
   FlagTriangleRight,
   GraduationCap,
+  Image as ImageIcon,
   Gamepad2,
   Map as MapIcon,
   Palette,
@@ -52,6 +53,13 @@ export const ADMIN_TOOLS: AdminTool[] = [
     title: 'Dungeons & Darts segments',
     desc: 'Prototype segment items and the start board, test and save them',
     icon: Target,
+  },
+  {
+    category: 'Content & cosmetics',
+    href: '/admin/dungeon/art',
+    title: 'Dungeon art',
+    desc: 'The images artifacts show, with their animations',
+    icon: ImageIcon,
   },
   { category: 'People & moderation', href: '/admin/users', title: 'Users', desc: 'Search accounts and set their role', icon: Users },
   {
