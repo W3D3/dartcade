@@ -3,6 +3,7 @@ package transport
 import (
 	"encoding/json"
 	"testing"
+	"time"
 
 	"dartcade/bridge/internal/differ"
 	"dartcade/bridge/internal/schema"
@@ -81,5 +82,19 @@ func TestSendReturnsTheBatchFrameSeq(t *testing.T) {
 	}
 	if seq := tr.Send([]differ.Event{{Kind: "visit.opened", Data: &schema.VisitOpenedData{VisitId: "v"}}}); seq != 0 {
 		t.Errorf("a batch without a frame returned %d, want 0", seq)
+	}
+}
+
+// Backlog counts what waits for an ack and dates the oldest by when the bridge saw it.
+func TestBacklog(t *testing.T) {
+	tr := New(Config{BridgeID: "br", BootID: "bt"})
+	if n, oldest := tr.Backlog(); n != 0 || !oldest.IsZero() {
+		t.Fatalf("empty: %d %v", n, oldest)
+	}
+	seen := time.Date(2026, 12, 4, 9, 0, 0, 0, time.UTC)
+	tr.enqueue([]differ.Event{{Kind: "visit.opened", Data: &schema.VisitOpenedData{VisitId: "v"}, RecvWall: seen}})
+	tr.enqueue([]differ.Event{{Kind: "dart.detected", Data: &schema.DartDetectedData{VisitId: "v"}, RecvWall: seen.Add(time.Second)}})
+	if n, oldest := tr.Backlog(); n != 2 || !oldest.Equal(seen) {
+		t.Errorf("got %d from %v, want 2 from %v", n, oldest, seen)
 	}
 }

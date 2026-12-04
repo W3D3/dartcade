@@ -98,10 +98,9 @@ func (p *Paths) Data(s Setup) schema.BridgeDiagnosticsData {
 	if s.Service {
 		runMode = schema.BridgeDiagnosticsDataRunModeService
 	}
-	p.mu.Lock()
-	paths := schema.BridgeDiagnosticsDataPaths{Ws: p.ws, Poll: p.poll}
-	p.mu.Unlock()
+	now := time.Now().UTC()
 	return schema.BridgeDiagnosticsData{
+		SentAt:        &now,
 		BridgeVersion: s.BridgeVersion,
 		Os:            runtime.GOOS,
 		Arch:          runtime.GOARCH,
@@ -112,8 +111,15 @@ func (p *Paths) Data(s Setup) schema.BridgeDiagnosticsData {
 		BmFlavour:     flavour,
 		BmFlavourFrom: from,
 		Cameras:       s.Cameras,
-		Paths:         paths,
+		Paths:         p.Snapshot(),
 	}
+}
+
+// Snapshot is a copy of the counters so far.
+func (p *Paths) Snapshot() schema.BridgeDiagnosticsDataPaths {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return schema.BridgeDiagnosticsDataPaths{Ws: p.ws, Poll: p.poll}
 }
 
 // inContainer: Docker and Podman each leave a marker file at the root.

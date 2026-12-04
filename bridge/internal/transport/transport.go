@@ -160,6 +160,22 @@ func (t *Transport) SendMessage(v any) bool {
 	}
 }
 
+// Backlog is how many game events wait for the backend's ack, and when the oldest of them was seen
+// (zero when none waits).
+func (t *Transport) Backlog() (int, time.Time) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	first := t.replay
+	if len(first) == 0 && len(t.outbox) > 0 {
+		first = []Envelope{t.outbox[0].env}
+	}
+	if len(first) == 0 {
+		return 0, time.Time{}
+	}
+	oldest, _ := time.Parse(time.RFC3339Nano, first[0].RecvWall)
+	return len(t.replay) + len(t.outbox), oldest
+}
+
 // Send adds a batch of events to the outbox for delivery to the backend. It works whether
 // or not the backend is connected: the outbox is replayed on the next connection. It returns
 // the seq of the batch's bm.frame (its events' source_seq), 0 when it has none.

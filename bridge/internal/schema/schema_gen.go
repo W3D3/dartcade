@@ -663,6 +663,10 @@ type BridgeDiagnosticsData struct {
 	// foreground: started by hand in a terminal or container.
 	RunMode BridgeDiagnosticsDataRunMode `json:"run_mode" yaml:"run_mode" mapstructure:"run_mode"`
 
+	// The bridge machine's clock when it sent this: the backend compares it with its
+	// own to show a clock that is off.
+	SentAt *time.Time `json:"sent_at,omitempty,omitzero" yaml:"sent_at,omitempty" mapstructure:"sent_at,omitempty"`
+
 	// UptimeS corresponds to the JSON schema field "uptime_s".
 	UptimeS int `json:"uptime_s" yaml:"uptime_s" mapstructure:"uptime_s"`
 }
@@ -997,6 +1001,274 @@ func (j *BridgeHelloData) UnmarshalJSON(value []byte) error {
 		return fmt.Errorf("field %s: must be equal to %s", "schema", "adbridge/1.0")
 	}
 	*j = BridgeHelloData(plain)
+	return nil
+}
+
+// What the bridge counted since its last batch was delivered, sent every minute
+// while connected (off with DARTCADE_BRIDGE_TELEMETRY=off or the board's setting).
+// Counters and durations only: no names, addresses, images or dart positions.
+type BridgeTelemetryData struct {
+	// Age of the oldest of them; absent when none waits.
+	AckLagMs *int `json:"ack_lag_ms,omitempty,omitzero" yaml:"ack_lag_ms,omitempty" mapstructure:"ack_lag_ms,omitempty"`
+
+	// Counters corresponds to the JSON schema field "counters".
+	Counters BridgeTelemetryDataCounters `json:"counters" yaml:"counters" mapstructure:"counters"`
+
+	// Logs corresponds to the JSON schema field "logs".
+	Logs []BridgeTelemetryLog `json:"logs" yaml:"logs" mapstructure:"logs"`
+
+	// Warnings and errors left out: over 50 per batch, or over the 100 kept while the
+	// backend was unreachable.
+	LogsDropped int `json:"logs_dropped" yaml:"logs_dropped" mapstructure:"logs_dropped"`
+
+	// Game events waiting for the backend's ack now.
+	Outbox int `json:"outbox" yaml:"outbox" mapstructure:"outbox"`
+
+	// SentAt corresponds to the JSON schema field "sent_at".
+	SentAt time.Time `json:"sent_at" yaml:"sent_at" mapstructure:"sent_at"`
+
+	// Each takeout's duration (takeout.finished), the latest 100.
+	TakeoutMs []int `json:"takeout_ms" yaml:"takeout_ms" mapstructure:"takeout_ms"`
+
+	// Seconds the batch covers (longer after an outage: it kept counting).
+	WindowS int `json:"window_s" yaml:"window_s" mapstructure:"window_s"`
+}
+
+type BridgeTelemetryDataCounters struct {
+	// Times the events socket to Board Manager came up.
+	BmConnects int `json:"bm_connects" yaml:"bm_connects" mapstructure:"bm_connects"`
+
+	// BmDisconnects corresponds to the JSON schema field "bm_disconnects".
+	BmDisconnects int `json:"bm_disconnects" yaml:"bm_disconnects" mapstructure:"bm_disconnects"`
+
+	// Darts corresponds to the JSON schema field "darts".
+	Darts int `json:"darts" yaml:"darts" mapstructure:"darts"`
+
+	// PollFrames corresponds to the JSON schema field "poll_frames".
+	PollFrames int `json:"poll_frames" yaml:"poll_frames" mapstructure:"poll_frames"`
+
+	// RefusedFrames corresponds to the JSON schema field "refused_frames".
+	RefusedFrames int `json:"refused_frames" yaml:"refused_frames" mapstructure:"refused_frames"`
+
+	// Takeouts corresponds to the JSON schema field "takeouts".
+	Takeouts int `json:"takeouts" yaml:"takeouts" mapstructure:"takeouts"`
+
+	// WsFrames corresponds to the JSON schema field "ws_frames".
+	WsFrames int `json:"ws_frames" yaml:"ws_frames" mapstructure:"ws_frames"`
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *BridgeTelemetryDataCounters) UnmarshalJSON(value []byte) error {
+	var raw map[string]interface{}
+	if err := json.Unmarshal(value, &raw); err != nil {
+		return err
+	}
+	if _, ok := raw["bm_connects"]; raw != nil && !ok {
+		return fmt.Errorf("field bm_connects in BridgeTelemetryDataCounters: required")
+	}
+	if _, ok := raw["bm_disconnects"]; raw != nil && !ok {
+		return fmt.Errorf("field bm_disconnects in BridgeTelemetryDataCounters: required")
+	}
+	if _, ok := raw["darts"]; raw != nil && !ok {
+		return fmt.Errorf("field darts in BridgeTelemetryDataCounters: required")
+	}
+	if _, ok := raw["poll_frames"]; raw != nil && !ok {
+		return fmt.Errorf("field poll_frames in BridgeTelemetryDataCounters: required")
+	}
+	if _, ok := raw["refused_frames"]; raw != nil && !ok {
+		return fmt.Errorf("field refused_frames in BridgeTelemetryDataCounters: required")
+	}
+	if _, ok := raw["takeouts"]; raw != nil && !ok {
+		return fmt.Errorf("field takeouts in BridgeTelemetryDataCounters: required")
+	}
+	if _, ok := raw["ws_frames"]; raw != nil && !ok {
+		return fmt.Errorf("field ws_frames in BridgeTelemetryDataCounters: required")
+	}
+	type Plain BridgeTelemetryDataCounters
+	var plain Plain
+	if err := json.Unmarshal(value, &plain); err != nil {
+		return err
+	}
+	if 0 > plain.BmConnects {
+		return fmt.Errorf("field %s: must be >= %v", "bm_connects", 0)
+	}
+	if 0 > plain.BmDisconnects {
+		return fmt.Errorf("field %s: must be >= %v", "bm_disconnects", 0)
+	}
+	if 0 > plain.Darts {
+		return fmt.Errorf("field %s: must be >= %v", "darts", 0)
+	}
+	if 0 > plain.PollFrames {
+		return fmt.Errorf("field %s: must be >= %v", "poll_frames", 0)
+	}
+	if 0 > plain.RefusedFrames {
+		return fmt.Errorf("field %s: must be >= %v", "refused_frames", 0)
+	}
+	if 0 > plain.Takeouts {
+		return fmt.Errorf("field %s: must be >= %v", "takeouts", 0)
+	}
+	if 0 > plain.WsFrames {
+		return fmt.Errorf("field %s: must be >= %v", "ws_frames", 0)
+	}
+	*j = BridgeTelemetryDataCounters(plain)
+	return nil
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *BridgeTelemetryData) UnmarshalJSON(value []byte) error {
+	var raw map[string]interface{}
+	if err := json.Unmarshal(value, &raw); err != nil {
+		return err
+	}
+	if _, ok := raw["counters"]; raw != nil && !ok {
+		return fmt.Errorf("field counters in BridgeTelemetryData: required")
+	}
+	if _, ok := raw["logs"]; raw != nil && !ok {
+		return fmt.Errorf("field logs in BridgeTelemetryData: required")
+	}
+	if _, ok := raw["logs_dropped"]; raw != nil && !ok {
+		return fmt.Errorf("field logs_dropped in BridgeTelemetryData: required")
+	}
+	if _, ok := raw["outbox"]; raw != nil && !ok {
+		return fmt.Errorf("field outbox in BridgeTelemetryData: required")
+	}
+	if _, ok := raw["sent_at"]; raw != nil && !ok {
+		return fmt.Errorf("field sent_at in BridgeTelemetryData: required")
+	}
+	if _, ok := raw["takeout_ms"]; raw != nil && !ok {
+		return fmt.Errorf("field takeout_ms in BridgeTelemetryData: required")
+	}
+	if _, ok := raw["window_s"]; raw != nil && !ok {
+		return fmt.Errorf("field window_s in BridgeTelemetryData: required")
+	}
+	type Plain BridgeTelemetryData
+	var plain Plain
+	if err := json.Unmarshal(value, &plain); err != nil {
+		return err
+	}
+	if plain.AckLagMs != nil && 0 > *plain.AckLagMs {
+		return fmt.Errorf("field %s: must be >= %v", "ack_lag_ms", 0)
+	}
+	if len(plain.Logs) > 50 {
+		return fmt.Errorf("field %s length: must be <= %d", "logs", 50)
+	}
+	if 0 > plain.LogsDropped {
+		return fmt.Errorf("field %s: must be >= %v", "logs_dropped", 0)
+	}
+	if 0 > plain.Outbox {
+		return fmt.Errorf("field %s: must be >= %v", "outbox", 0)
+	}
+	if len(plain.TakeoutMs) > 100 {
+		return fmt.Errorf("field %s length: must be <= %d", "takeout_ms", 100)
+	}
+	if 0 > plain.WindowS {
+		return fmt.Errorf("field %s: must be >= %v", "window_s", 0)
+	}
+	*j = BridgeTelemetryData(plain)
+	return nil
+}
+
+// A warning or error the bridge logged, its text stripped of addresses, URLs and
+// tokens.
+type BridgeTelemetryLog struct {
+	// At corresponds to the JSON schema field "at".
+	At time.Time `json:"at" yaml:"at" mapstructure:"at"`
+
+	// Level corresponds to the JSON schema field "level".
+	Level BridgeTelemetryLogLevel `json:"level" yaml:"level" mapstructure:"level"`
+
+	// Msg corresponds to the JSON schema field "msg".
+	Msg string `json:"msg" yaml:"msg" mapstructure:"msg"`
+}
+
+type BridgeTelemetryLogLevel string
+
+const BridgeTelemetryLogLevelError BridgeTelemetryLogLevel = "error"
+const BridgeTelemetryLogLevelWarn BridgeTelemetryLogLevel = "warn"
+
+var enumValues_BridgeTelemetryLogLevel = []interface{}{
+	"warn",
+	"error",
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *BridgeTelemetryLogLevel) UnmarshalJSON(value []byte) error {
+	var v string
+	if err := json.Unmarshal(value, &v); err != nil {
+		return err
+	}
+	var ok bool
+	for _, expected := range enumValues_BridgeTelemetryLogLevel {
+		if reflect.DeepEqual(v, expected) {
+			ok = true
+			break
+		}
+	}
+	if !ok {
+		return fmt.Errorf("invalid value (expected one of %#v): %#v", enumValues_BridgeTelemetryLogLevel, v)
+	}
+	*j = BridgeTelemetryLogLevel(v)
+	return nil
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *BridgeTelemetryLog) UnmarshalJSON(value []byte) error {
+	var raw map[string]interface{}
+	if err := json.Unmarshal(value, &raw); err != nil {
+		return err
+	}
+	if _, ok := raw["at"]; raw != nil && !ok {
+		return fmt.Errorf("field at in BridgeTelemetryLog: required")
+	}
+	if _, ok := raw["level"]; raw != nil && !ok {
+		return fmt.Errorf("field level in BridgeTelemetryLog: required")
+	}
+	if _, ok := raw["msg"]; raw != nil && !ok {
+		return fmt.Errorf("field msg in BridgeTelemetryLog: required")
+	}
+	type Plain BridgeTelemetryLog
+	var plain Plain
+	if err := json.Unmarshal(value, &plain); err != nil {
+		return err
+	}
+	if utf8.RuneCountInString(string(plain.Msg)) > 300 {
+		return fmt.Errorf("field %s length: must be <= %d", "msg", 300)
+	}
+	*j = BridgeTelemetryLog(plain)
+	return nil
+}
+
+// Bridge to backend. Not an event: no envelope, never acked or stored; the backend
+// re-emits it as its own logs and metrics.
+type BridgeTelemetryMessage struct {
+	// Data corresponds to the JSON schema field "data".
+	Data BridgeTelemetryData `json:"data" yaml:"data" mapstructure:"data"`
+
+	// Kind corresponds to the JSON schema field "kind".
+	Kind string `json:"kind" yaml:"kind" mapstructure:"kind"`
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *BridgeTelemetryMessage) UnmarshalJSON(value []byte) error {
+	var raw map[string]interface{}
+	if err := json.Unmarshal(value, &raw); err != nil {
+		return err
+	}
+	if _, ok := raw["data"]; raw != nil && !ok {
+		return fmt.Errorf("field data in BridgeTelemetryMessage: required")
+	}
+	if _, ok := raw["kind"]; raw != nil && !ok {
+		return fmt.Errorf("field kind in BridgeTelemetryMessage: required")
+	}
+	type Plain BridgeTelemetryMessage
+	var plain Plain
+	if err := json.Unmarshal(value, &plain); err != nil {
+		return err
+	}
+	if plain.Kind != "bridge.telemetry" {
+		return fmt.Errorf("field %s: must be equal to %s", "kind", "bridge.telemetry")
+	}
+	*j = BridgeTelemetryMessage(plain)
 	return nil
 }
 
