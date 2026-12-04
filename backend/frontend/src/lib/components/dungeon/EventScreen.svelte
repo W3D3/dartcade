@@ -31,12 +31,12 @@
 
 {#if event}
   <main
-    class="flex min-h-0 grow flex-col gap-3 overflow-y-auto bg-dg-bg p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-dg-text md:p-5 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)] lg:gap-5 lg:overflow-hidden"
+    class="flex min-h-0 grow flex-col gap-3 overflow-y-auto bg-dg-bg p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-dg-text md:p-5 portrait:gap-2 portrait:overflow-hidden portrait:p-2 lg:landscape:grid lg:landscape:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)] lg:landscape:gap-5 lg:landscape:overflow-hidden"
     data-testid="dungeon-event"
   >
-    <div class="flex flex-col gap-3.5 lg:min-h-0 lg:overflow-y-auto">
+    <div class="flex flex-col gap-3.5 portrait:gap-2 lg:min-h-0 lg:landscape:overflow-y-auto">
       <RoomStage
-        class="h-[220px] shrink-0 md:h-[320px] lg:h-[420px]"
+        class="h-[220px] shrink-0 md:h-[320px] lg:h-[420px] [--stage-h:clamp(80px,12dvh,200px)] portrait:h-(--stage-h) portrait:md:h-(--stage-h) portrait:lg:h-(--stage-h)"
         label="Event room: a stone well in front of the party"
         heroes={game.heroes}
         prop="well"
@@ -44,13 +44,13 @@
         glow="111,98,133"
       />
       <section
-        class="flex shrink-0 flex-col gap-2.5 rounded-xl border border-dg-dim bg-[#0e0a14] px-5 py-4 md:px-[22px] md:py-[18px]"
+        class="flex shrink-0 flex-col gap-2.5 rounded-xl border border-dg-dim bg-[#0e0a14] px-5 py-4 md:px-[22px] md:py-[18px] portrait:gap-1 portrait:px-3 portrait:py-2"
         aria-label="Event: {event.title}"
       >
-        <h2 class="font-display text-xl font-bold uppercase tracking-wider text-dg-gold">Event · {event.title}</h2>
-        <p class="text-base md:text-lg">{event.text}</p>
+        <h2 class="font-display text-xl font-bold uppercase tracking-wider text-dg-gold portrait:text-base/tight">Event · {event.title}</h2>
+        <p class="text-base md:text-lg portrait:text-sm">{event.text}</p>
       </section>
-      <ul class="flex shrink-0 flex-col gap-3 p-0 md:flex-row">
+      <ul class="flex shrink-0 flex-col gap-3 p-0 md:flex-row portrait:grid portrait:grid-cols-2 portrait:gap-2">
         {#each event.decisions as d, decision (d.label)}
           {@const who = voters.filter(s => votes[s] === decision)}
           {@const leading = who.length > 0 && who.length === most}
@@ -59,19 +59,19 @@
               type="button"
               disabled={voting === undefined}
               onclick={() => voting !== undefined && send({ type: 'dungeon_vote', seat: voting, decision })}
-              class="flex min-h-[150px] w-full min-w-0 flex-col gap-2.5 rounded-xl p-4 text-left enabled:cursor-pointer enabled:hover:-translate-y-0.5 enabled:focus-visible:outline-2 enabled:focus-visible:outline-dg-gold md:min-h-[200px] md:px-[18px] {leading
+              class="flex min-h-[150px] w-full min-w-0 flex-col gap-2.5 rounded-xl p-4 text-left portrait:min-h-0 portrait:gap-1 portrait:p-2.5 enabled:cursor-pointer enabled:hover:-translate-y-0.5 enabled:focus-visible:outline-2 enabled:focus-visible:outline-dg-gold md:min-h-[200px] md:px-[18px] {leading
                 ? 'border-2 border-dg-gold bg-[#2c2410]'
                 : 'border border-dg-dim bg-dg-raised'} items-start"
             >
               <span
-                class="flex items-center gap-2 font-display text-sm font-bold uppercase tracking-wider {leading
+                class="flex items-center gap-2 font-display text-sm font-bold uppercase tracking-wider portrait:[@media(max-height:739px)]:hidden {leading
                   ? 'text-dg-gold'
                   : 'text-dg-muted'}"
               >
                 Option {decision + 1}
               </span>
-              <span class="font-display text-2xl/tight font-bold uppercase tracking-wider">{d.label}</span>
-              <span class="text-sm text-dg-muted">{outcomeText(d.outcomes, game.itemNames)}</span>
+              <span class="font-display text-2xl/tight font-bold uppercase tracking-wider portrait:text-base/tight">{d.label}</span>
+              <span class="text-sm text-dg-muted portrait:text-xs/tight">{outcomeText(d.outcomes, game.itemNames)}</span>
               {#if who.length}
                 <span class="mt-auto flex flex-col gap-1.5 items-start">
                   <span class="font-display text-xs font-bold uppercase tracking-wider {leading ? 'text-dg-gold' : 'text-dg-muted'}"
@@ -95,30 +95,32 @@
         {/each}
       </ul>
     </div>
-    <aside class="flex flex-col gap-3 lg:min-h-0" aria-label="Vote">
+    <aside class="flex flex-col gap-3 portrait:gap-1.5 lg:min-h-0" aria-label="Vote">
       <div class="flex items-baseline justify-between gap-2">
-        <h3 class="font-display text-xl font-bold uppercase tracking-wider text-dg-gold">Vote · What do you do?</h3>
-        <span class="text-sm text-dg-muted"
+        <h3 class="font-display text-xl font-bold uppercase tracking-wider text-dg-gold portrait:text-base">Vote · What do you do?</h3>
+        <span class="text-sm text-dg-muted portrait:text-xs"
           >{voted} of {voters.length} voted{voting !== undefined ? ' · ' : ''}<span class="text-dg-text"
             >{voting !== undefined ? `${names[voting]} votes` : voted < voters.length ? ' · waiting for the party' : ''}</span
           ></span
         >
       </div>
-      <ul class="flex flex-col gap-2 rounded-xl border border-dg-line bg-dg-panel p-3">
+      <ul
+        class="flex flex-col gap-2 rounded-xl border border-dg-line bg-dg-panel p-3 portrait:grid portrait:grid-cols-2 portrait:gap-1 portrait:p-2"
+      >
         {#each voters as seat (seat)}
           {@const c = classOf(game.heroes[seat])}
-          <li class="flex items-center gap-3">
-            <span class="flex h-[34px] w-10 items-center justify-center overflow-hidden rounded-lg border border-dg-line bg-dg-bg">
+          <li class="flex min-w-0 items-center gap-3 portrait:gap-1.5">
+            <span class="flex h-[34px] w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-dg-line bg-dg-bg">
               {#if c}<PixelSprite id={c} scale={2} />{/if}
             </span>
-            <span class="font-display text-base font-bold uppercase tracking-wider">{names[seat]}</span>
-            <span class="ml-auto text-sm {votes[seat] !== null ? 'text-dg-gold' : 'text-dg-muted'}">
+            <span class="truncate font-display text-base font-bold uppercase tracking-wider portrait:text-sm">{names[seat]}</span>
+            <span class="ml-auto truncate text-sm portrait:text-xs {votes[seat] !== null ? 'text-dg-gold' : 'text-dg-muted'}">
               {votes[seat] !== null ? `Voted: ${event.decisions[votes[seat]].label}` : seat === voting ? 'Voting now' : 'Waiting'}
             </span>
           </li>
         {/each}
       </ul>
-      <p class="text-sm text-dg-muted">Tap a card to vote. Most votes win; a tie is decided at random.</p>
+      <p class="text-sm text-dg-muted portrait:sr-only">Tap a card to vote. Most votes win; a tie is decided at random.</p>
     </aside>
   </main>
 {/if}
