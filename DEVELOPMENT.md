@@ -217,6 +217,8 @@ readable. `LOG_LEVEL` and `LOG_FORMAT` override both (see the variables above).
 - **Events.** Startup (`backend starting` with version and what is configured, each `migration applied`),
   `bridge connected` (versions, Board Manager up) and `bridge disconnected` (close code, `connectedMs`),
   `bridge refused`, `game started` / `game finished` / `game aborted` (`sessionId`, `mode`, `players`, `forfeit`),
+  `visit committed` (`visit`, `seat`, `darts`, `source`), `board event dropped` (a dart or takeout the game
+  did not take, with its `reason` and `bridgeEventId`; `: no game on the board` when no game holds the board),
   `ranked match found` / `declined` / `expired` / `started`, `signed in` / `signed up` (with `via`, the
   auth path) / `account deleted`, `impersonation started`, admin and moderator actions, `flag override`,
   `mail sent` (subject only, never the address), `slow query`, `idle lobbies closed`, and crashes
