@@ -1,5 +1,5 @@
 <script lang="ts">
-  // A dart landed on your board while someone else is up: it wasn't counted. Shows for 6 s
+  // A dart on your board wasn't counted (someone else is up, or it couldn't be read). Shows for 6 s
   // (lib/toast.ts); the bar along the bottom runs out with it.
   import { Ban, X } from '@lucide/svelte'
   import type { NoticeLines } from '$lib/remote'

@@ -1,4 +1,5 @@
 import { log, type Warn } from '../log.js'
+import type { NoticeMessage } from '../schema/game-ws.js'
 import { ulid } from 'ulid'
 import { games } from '../games/index.js'
 import { applyInput, awaitsFinish, isManualReset, overflowsVisit, takeoutWins, type GameInput } from './apply.js'
@@ -23,7 +24,7 @@ import type { SystemAction } from './systemInput.js'
 
 type PushFn = (sessionId: string) => void
 
-export type Notice = { type: 'notice'; code: 'not_your_turn'; boardId: string; throwerName: string; throwerBoard: string | null }
+export type Notice = NoticeMessage
 export type NotifyFn = (sessionId: string, userIds: string[], notice: Notice) => void
 
 export type ActionResult = { ok: true } | { ok: false; code: 'forbidden' }
@@ -206,6 +207,7 @@ function seatViews(session: Session, view: SnapshotView) {
 
 export class SessionEngine {
   private byBoard: Map<string, Session> = new Map()
+  private warnedUnreadable = new WeakSet<Session>()
   private byId: Map<string, Session> = new Map()
   private byUser: Map<string, Session> = new Map()
   // Running lobby games, by lobby
@@ -383,7 +385,12 @@ export class SessionEngine {
     }
     const event = parseBoardEvent(kind, data)
     if (!event && (kind === 'dart.detected' || kind === 'dart.corrected')) {
-      this.warn(`ignored ${kind} event: data does not match the bridge schema`, { boardId, data })
+      // Once per game: a board whose darts don't match the schema sends hundreds a day
+      if (!this.warnedUnreadable.has(session)) {
+        this.warnedUnreadable.add(session)
+        this.warn(`ignored ${kind} event: data does not match the bridge schema`, { boardId, sessionId: session.id, data })
+      }
+      if (kind === 'dart.detected') this.notifyBoard(session, boardId, { type: 'notice', code: 'unreadable_dart', boardId })
     }
     // board.status only feeds the status pill: kept per board, not logged
     let changed = false
@@ -525,11 +532,15 @@ export class SessionEngine {
     return false
   }
 
+  // Whoever throws at the board: the controllers of its seats
+  private notifyBoard(session: Session, boardId: string, notice: Notice): void {
+    this.notify(session.id, [...new Set(session.seats.filter(s => s.boardId === boardId).map(s => s.controllerUserId))], notice)
+  }
+
   // A dart on a board whose seat isn't up: whoever throws at that board hears whose turn it is
   private notifyNotYourTurn(session: Session, boardId: string): void {
     const up = session.seats[currentSeat(session)]
-    const users = [...new Set(session.seats.filter(s => s.boardId === boardId).map(s => s.controllerUserId))]
-    this.notify(session.id, users, {
+    this.notifyBoard(session, boardId, {
       type: 'notice',
       code: 'not_your_turn',
       boardId,

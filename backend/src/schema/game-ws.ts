@@ -227,6 +227,13 @@ export type Avatar =
  */
 export type SessionStatus = 'active' | 'finished' | 'aborted'
 /**
+ * A transient hint for this viewer about a dart that wasn't counted.
+ *
+ * This interface was referenced by `GameWs`'s JSON-Schema
+ * via the `definition` "NoticeMessage".
+ */
+export type NoticeMessage = NotYourTurnNotice | UnreadableDartNotice
+/**
  * This interface was referenced by `GameWs`'s JSON-Schema
  * via the `definition` "X01Snapshot".
  */
@@ -1134,12 +1141,12 @@ export interface SeatInfo {
   } | null
 }
 /**
- * A transient hint for this viewer, e.g. a dart thrown on a board that isn't up.
+ * A dart thrown on a board that isn't up.
  *
  * This interface was referenced by `GameWs`'s JSON-Schema
- * via the `definition` "NoticeMessage".
+ * via the `definition` "NotYourTurnNotice".
  */
-export interface NoticeMessage {
+export interface NotYourTurnNotice {
   type: 'notice'
   code: 'not_your_turn'
   boardId: string
@@ -1151,6 +1158,17 @@ export interface NoticeMessage {
    * Name of the board they throw on; null when they enter darts by hand.
    */
   throwerBoard: string | null
+}
+/**
+ * The board sent a dart the server could not read (its data doesn't match the bridge schema), so it wasn't counted.
+ *
+ * This interface was referenced by `GameWs`'s JSON-Schema
+ * via the `definition` "UnreadableDartNotice".
+ */
+export interface UnreadableDartNotice {
+  type: 'notice'
+  code: 'unreadable_dart'
+  boardId: string
 }
 /**
  * An action of this viewer was refused.

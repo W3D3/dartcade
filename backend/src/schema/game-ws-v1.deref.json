@@ -2408,7 +2408,70 @@
     },
     "NoticeMessage": {
       "title": "NoticeMessage",
-      "description": "A transient hint for this viewer, e.g. a dart thrown on a board that isn't up.",
+      "description": "A transient hint for this viewer about a dart that wasn't counted.",
+      "oneOf": [
+        {
+          "title": "NotYourTurnNotice",
+          "description": "A dart thrown on a board that isn't up.",
+          "type": "object",
+          "required": [
+            "type",
+            "code",
+            "boardId",
+            "throwerName",
+            "throwerBoard"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "notice"
+            },
+            "code": {
+              "const": "not_your_turn"
+            },
+            "boardId": {
+              "type": "string"
+            },
+            "throwerName": {
+              "type": "string",
+              "description": "The player who is up."
+            },
+            "throwerBoard": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Name of the board they throw on; null when they enter darts by hand."
+            }
+          }
+        },
+        {
+          "title": "UnreadableDartNotice",
+          "description": "The board sent a dart the server could not read (its data doesn't match the bridge schema), so it wasn't counted.",
+          "type": "object",
+          "required": [
+            "type",
+            "code",
+            "boardId"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "notice"
+            },
+            "code": {
+              "const": "unreadable_dart"
+            },
+            "boardId": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "NotYourTurnNotice": {
+      "title": "NotYourTurnNotice",
+      "description": "A dart thrown on a board that isn't up.",
       "type": "object",
       "required": [
         "type",
@@ -2423,10 +2486,7 @@
           "const": "notice"
         },
         "code": {
-          "type": "string",
-          "enum": [
-            "not_your_turn"
-          ]
+          "const": "not_your_turn"
         },
         "boardId": {
           "type": "string"
@@ -2441,6 +2501,28 @@
             "null"
           ],
           "description": "Name of the board they throw on; null when they enter darts by hand."
+        }
+      }
+    },
+    "UnreadableDartNotice": {
+      "title": "UnreadableDartNotice",
+      "description": "The board sent a dart the server could not read (its data doesn't match the bridge schema), so it wasn't counted.",
+      "type": "object",
+      "required": [
+        "type",
+        "code",
+        "boardId"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "notice"
+        },
+        "code": {
+          "const": "unreadable_dart"
+        },
+        "boardId": {
+          "type": "string"
         }
       }
     },

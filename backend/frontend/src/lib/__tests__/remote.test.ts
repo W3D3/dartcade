@@ -298,6 +298,10 @@ describe('noticeLines', () => {
       'Lena is on manual entry.',
     )
   })
+
+  it('asks for a bug report when the board sent a dart the server could not read', () => {
+    expect(noticeLines({ type: 'notice', code: 'unreadable_dart', boardId: 'b' }).title).toBe("Dart couldn't be read.")
+  })
 })
 
 describe('startsOnKeypad and isManualTurn', () => {

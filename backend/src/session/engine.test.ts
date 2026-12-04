@@ -149,18 +149,23 @@ describe('onBridgeEvent', () => {
     expect(push).not.toHaveBeenCalled()
   })
 
-  it('warns about dart events whose data does not match the bridge schema, and ignores them', async () => {
+  it('ignores a dart whose data does not match the bridge schema, tells the thrower each time and warns once a game', async () => {
     const warn = vi.fn()
-    const engine = new SessionEngine(makeStore(), push, warn)
+    const notify = vi.fn()
+    const engine = new SessionEngine(makeStore(), push, warn, notify)
     const { sessionId } = await engine.create('user-1', 'board-1', 'atc', {}, [{ name: 'Alice' }])
     await engine.onBridgeEvent('board-1', 'visit.opened', { visit_id: 'v1' })
-    await engine.onBridgeEvent('board-1', 'dart.detected', {
-      visit_id: 'v1',
-      index: 0,
-      source_seq: 1,
-      dart: { segment: { name: 'X1', number: 1, bed: 'Weird', multiplier: 1 }, score: 1 },
-    })
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining('dart.detected'), expect.anything())
+    for (const index of [0, 1])
+      await engine.onBridgeEvent('board-1', 'dart.detected', {
+        visit_id: 'v1',
+        index,
+        source_seq: 1,
+        dart: { segment: { name: 'X1', number: 1, bed: 'Weird', multiplier: 1 }, score: 1 },
+      })
+    expect(warn).toHaveBeenCalledTimes(1)
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('dart.detected'), expect.objectContaining({ boardId: 'board-1', sessionId }))
+    expect(notify).toHaveBeenCalledTimes(2)
+    expect(notify).toHaveBeenCalledWith(sessionId, ['user-1'], { type: 'notice', code: 'unreadable_dart', boardId: 'board-1' })
     expect(engine.getSession(sessionId)!.openVisitEvents.filter(e => e.kind === 'dart.detected')).toHaveLength(0)
   })
 
