@@ -74,26 +74,30 @@
 {/snippet}
 
 <main
-  class="flex min-h-0 grow flex-col gap-3 overflow-y-auto bg-dg-bg p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-dg-text md:p-5 lg:flex-row lg:overflow-hidden"
+  class="flex min-h-0 grow flex-col gap-3 overflow-y-auto bg-dg-bg p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-dg-text md:p-5 portrait:gap-2 portrait:overflow-hidden portrait:p-2 lg:landscape:flex-row lg:landscape:overflow-hidden"
   data-testid="dungeon-map"
 >
-  <div class="flex flex-col gap-2 md:hidden">
+  <div class="flex flex-col gap-2 md:hidden portrait:flex">
     <PartyPanel {game} {names} compact />
     <ArtifactsPanel {game} {names} compact />
   </div>
   <section
-    class="flex min-h-[420px] min-w-0 flex-col max-lg:flex-none lg:min-h-0 lg:flex-1 gap-2 rounded-xl border border-dg-line bg-dg-panel p-3 md:p-4"
+    class="flex min-h-[420px] min-w-0 flex-col max-lg:flex-none portrait:min-h-0 portrait:flex-1 lg:min-h-0 lg:flex-1 gap-2 rounded-xl border border-dg-line bg-dg-panel p-3 md:p-4 portrait:gap-1 portrait:p-2"
   >
     <span class="font-display text-sm font-bold uppercase text-dg-muted">{cleared}</span>
-    <h2 class="font-display text-2xl font-bold uppercase text-dg-gold md:text-3xl">Choose your path</h2>
+    <h2 class="font-display text-2xl font-bold uppercase text-dg-gold md:text-3xl portrait:text-xl">Choose your path</h2>
     {#if reward}<p class="text-dg-gold" data-testid="reward">+{reward.gold} gold from the fight</p>{/if}
     {#if event}
       <ul class="text-sm" data-testid="event-outcome">
         {#each eventOutcomeLines(event, names, game.itemNames) as line, i (i)}<li>{line}</li>{/each}
       </ul>
     {/if}
-    <div class="min-h-[560px] flex-1 rounded-lg border border-dg-line bg-dg-bg p-4 pl-6 md:min-h-0"><DungeonMap {game} /></div>
-    <ul class="flex flex-wrap gap-x-4 gap-y-1 p-0 text-sm text-dg-muted" aria-label="Room types">
+    <div
+      class="min-h-[560px] flex-1 rounded-lg border border-dg-line bg-dg-bg p-4 pl-6 md:min-h-0 portrait:min-h-0 portrait:p-2 portrait:pl-5"
+    >
+      <DungeonMap {game} />
+    </div>
+    <ul class="flex flex-wrap gap-x-4 gap-y-1 p-0 text-sm text-dg-muted portrait:[@media(max-height:899px)]:hidden" aria-label="Room types">
       {#each LEGEND as type (type)}
         {@const Icon = ROOMS[type].icon}
         <li class="flex items-center gap-1.5"><Icon class="size-3.5" style="color: {ROOM_TONE[type]}" />{ROOMS[type].label}</li>
@@ -103,12 +107,17 @@
 
   <!-- From lg up the vote fills the column and its board takes the height left (up to its column's width);
        on a short screen the party and its artifacts give way, scrolling inside their panels -->
-  <div class="flex shrink-0 flex-col gap-3 lg:min-h-0 lg:w-[640px]">
-    <div class="hidden gap-3 md:grid md:grid-cols-2 lg:max-h-[25%] lg:min-h-0 lg:overflow-y-auto">
+  <div class="flex shrink-0 flex-col gap-3 portrait:gap-2 lg:landscape:min-h-0 lg:landscape:w-[640px]">
+    <div
+      class="hidden gap-3 md:grid md:grid-cols-2 portrait:hidden lg:landscape:max-h-[25%] lg:landscape:min-h-0 lg:landscape:overflow-y-auto portrait:max-h-[20dvh] portrait:overflow-y-auto"
+    >
       <PartyPanel {game} {names} />
       <ArtifactsPanel {game} {names} />
     </div>
-    <section class="flex shrink-0 flex-col gap-3 rounded-xl border border-dg-line bg-dg-panel p-3 lg:min-h-0 lg:flex-1" aria-label="Vote">
+    <section
+      class="flex shrink-0 flex-col gap-3 rounded-xl border border-dg-line bg-dg-panel p-3 portrait:gap-1.5 portrait:p-2 lg:landscape:min-h-0 lg:landscape:flex-1"
+      aria-label="Vote"
+    >
       <div class="flex items-baseline justify-between gap-2">
         <h3 class="font-display text-lg font-bold uppercase text-dg-gold">Vote · where next?</h3>
         <span class="text-sm text-dg-muted">{vote.voted} of {vote.voters} threw · <span class="text-dg-text">{thrower} throws</span></span>
@@ -126,17 +135,17 @@
           onclick={controls.onNext}>{controls.next.label}</button
         >
       {/if}
-      <div class="hidden items-stretch gap-3 md:flex lg:min-h-0 lg:flex-1">
+      <div class="hidden items-stretch gap-3 md:flex lg:landscape:min-h-0 lg:landscape:flex-1">
         {#each vote.sides.filter(s => s.side === 'left') as s (s.side)}{@render sideCard(s, false)}{/each}
         <!-- One dart per hero: it shows as the hero's class icon on the board (no dart slots), then Undo and Next to hand over -->
-        <div class="flex w-72 shrink-0 flex-col gap-2.5 lg:min-h-0">
+        <div class="flex w-72 shrink-0 flex-col gap-2.5 lg:landscape:min-h-0">
           <BoardOrKeypad
             {...controls}
             keypad={false}
             onDart={controls.onDart ?? (() => {})}
             darts={[]}
             board={{ overlay: axis }}
-            class="max-lg:aspect-square lg:min-h-0"
+            class="aspect-square lg:min-h-0"
           />
           {#if !controls.viewOnly}
             {#if controls.turn}
@@ -144,6 +153,7 @@
             {:else}
               <ControlBar
                 canUndo={controls.canUndo}
+                compact
                 label={controls.next.label}
                 prominent={controls.next.prominent}
                 enabled={controls.next.enabled}
@@ -156,7 +166,7 @@
         {#each vote.sides.filter(s => s.side === 'right') as s (s.side)}{@render sideCard(s, false)}{/each}
       </div>
       <TurnOrder {game} {names} hint={false} />
-      <p class="text-sm text-dg-muted">
+      <p class="text-sm text-dg-muted portrait:[@media(max-height:899px)]:sr-only">
         Throw one dart at the left or the right half of the board. Most darts win; a tie is decided at random. Closest to the bull throws
         first in the next room.
       </p>
