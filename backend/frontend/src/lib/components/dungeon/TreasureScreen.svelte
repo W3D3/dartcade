@@ -62,7 +62,7 @@
     {/if}
   {/snippet}
   {@const frame = [
-    'relative flex min-w-0 flex-1 items-start gap-3 rounded-xl p-3 text-left text-dg-text md:h-[150px] md:gap-3.5 md:px-3.5',
+    'relative flex min-w-0 flex-1 items-start gap-3 rounded-xl p-3 text-left text-dg-text md:h-[150px] md:gap-3.5 md:px-3.5 portrait:h-auto portrait:p-2',
     picked ? 'border-2 border-dg-gold bg-[#2c2410]' : 'border bg-dg-raised',
     open && 'cursor-pointer transition hover:-translate-y-1 hover:shadow-xl focus-visible:outline-2 focus-visible:outline-dg-gold',
   ]}
@@ -82,47 +82,56 @@
 {/snippet}
 
 <main
-  class="flex min-h-0 grow flex-col gap-3 overflow-y-auto bg-dg-bg p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-dg-text md:p-5 lg:overflow-hidden"
+  class="flex min-h-0 grow flex-col gap-3 overflow-y-auto bg-dg-bg p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-dg-text md:p-5 portrait:gap-2 portrait:overflow-hidden portrait:p-2 lg:overflow-hidden"
   data-testid="dungeon-treasure"
 >
-  <header class="md:hidden">
+  <header class="md:hidden portrait:block">
     <h2 class="font-display text-2xl font-bold uppercase tracking-wider text-dg-gold">Treasure</h2>
-    <p class="text-sm text-dg-muted">Each hero picks one of three artifacts.</p>
+    <p class="text-sm text-dg-muted portrait:sr-only">Each hero picks one of three artifacts.</p>
   </header>
   <RoomStage
-    class="h-[260px] shrink-0 md:h-[220px]"
+    class="h-[260px] shrink-0 md:h-[220px] [--stage-h:clamp(80px,13dvh,200px)] portrait:h-(--stage-h) portrait:md:h-(--stage-h)"
     label="Treasure room: an open chest in front of the party"
     heroes={game.heroes}
     prop="chest"
     glow="242,193,78"
   >
-    <div class="absolute left-6 top-5 hidden max-w-[420px] flex-col gap-1.5 md:flex">
+    <div class="absolute left-6 top-5 hidden max-w-[420px] flex-col gap-1.5 md:flex portrait:hidden">
       <h2 class="font-display text-3xl font-bold uppercase tracking-wider text-dg-gold">Treasure</h2>
       <p class="text-sm text-dg-muted">Every hero picks one of three artifacts, one after another in throwing order.</p>
     </div>
   </RoomStage>
-  <div class="flex flex-col gap-3 lg:min-h-0 lg:overflow-y-auto">
+  <div
+    class="flex flex-col gap-3 portrait:min-h-0 portrait:flex-1 portrait:gap-1.5 portrait:overflow-y-auto lg:min-h-0 lg:overflow-y-auto"
+    data-testid="seats"
+  >
     {#each seats as h (h.seat)}
       {@const s = state(h.seat)}
       {@const classId = classOf(h)}
       {@const picked = pickedId(h.seat)}
       <section
         aria-label="{names[h.seat]}'s treasure"
-        class="flex flex-col gap-3 rounded-xl bg-dg-panel p-3 md:grid md:grid-cols-[150px_minmax(0,1fr)] md:items-center md:gap-4 md:px-3.5 {s ===
+        class="flex flex-col gap-3 rounded-xl bg-dg-panel p-3 md:grid md:grid-cols-[150px_minmax(0,1fr)] md:items-center md:gap-4 md:px-3.5 portrait:flex portrait:flex-col portrait:gap-1.5 portrait:p-2 {s ===
           'choosing' && offers[h.seat]
           ? 'border-2 border-dg-gold'
           : 'border border-dg-line'}"
       >
-        <div class="flex items-center gap-3 md:flex-col md:items-start md:gap-1.5">
+        <div class="flex items-center gap-3 md:flex-col md:items-start md:gap-1.5 portrait:flex-row portrait:items-center portrait:gap-3">
           <span
-            class="flex h-[60px] w-16 items-center justify-center overflow-hidden rounded-xl border border-dg-line bg-dg-bg max-md:h-9 max-md:w-10"
+            class="flex h-[60px] w-16 items-center justify-center overflow-hidden rounded-xl border border-dg-line bg-dg-bg max-md:h-9 max-md:w-10 portrait:h-9 portrait:w-10"
           >
-            {#if classId}<PixelSprite id={classId} scale={3} class="max-md:scale-50" />{/if}
+            {#if classId}<PixelSprite id={classId} scale={3} class="max-md:scale-50 portrait:scale-50" />{/if}
           </span>
           <span class="font-display text-base font-bold uppercase tracking-wider">{names[h.seat]}</span>
-          <span class="text-sm max-md:ml-auto {s === 'picked' ? 'text-dg-gold' : s === 'choosing' ? 'text-dg-text' : 'text-dg-muted'}">
+          <span
+            class="text-sm max-md:ml-auto portrait:ml-auto {s === 'picked'
+              ? 'text-dg-gold'
+              : s === 'choosing'
+                ? 'text-dg-text'
+                : 'text-dg-muted'}"
+          >
             {#if s === 'picked'}{picked ? `Picked ${ARTIFACTS[picked].name}` : 'Picked'}
-            {:else if s === 'waiting'}Up next<span class="max-md:hidden">: revealed on their turn</span>
+            {:else if s === 'waiting'}Up next<span class="max-md:hidden portrait:hidden">: revealed on their turn</span>
             {:else if choosesFor(h.seat, who)}<span class="md:hidden">Tap a card</span><span class="max-md:hidden"
                 >Choosing now: tap one</span
               >
@@ -130,11 +139,11 @@
           </span>
         </div>
         {#if s === 'picked'}
-          <div class="flex gap-3">
+          <div class="flex gap-3 portrait:hidden">
             {#if picked}{@render card(picked, h.seat, null, true)}{/if}<span class="hidden flex-2 md:block"></span>
           </div>
         {:else if s === 'waiting'}
-          <div class="hidden gap-3 md:flex">
+          <div class="hidden gap-3 md:flex portrait:hidden">
             {#each [0, 1, 2] as i (i)}
               <div
                 aria-label="Hidden artifact"
@@ -145,7 +154,7 @@
             {/each}
           </div>
         {:else}
-          <div class="flex flex-col gap-2 md:flex-row md:gap-3">
+          <div class="flex flex-col gap-2 md:flex-row md:gap-3 portrait:flex-col portrait:gap-1.5">
             {#each offers[h.seat] ?? [] as id, index (id)}{@render card(id, h.seat, index, false)}{/each}
           </div>
         {/if}
