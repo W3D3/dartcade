@@ -101,6 +101,10 @@
       "description": "Named teams that register for team tournaments (tournaments.enabled)"
     },
     {
+      "name": "dungeon",
+      "description": "Dungeons & Darts art library (images for artifacts)"
+    },
+    {
       "name": "admin",
       "description": "Admin-only account management (list users, promote or demote admins) and feature flag overrides"
     },
@@ -3556,6 +3560,236 @@
           },
           "403": {
             "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/api/dungeon/art": {
+      "get": {
+        "operationId": "listDungeonArt",
+        "summary": "The Dungeons & Darts art library (signed in)",
+        "description": "What the game needs to draw an image, with the artifact definitions that use each one.",
+        "tags": [
+          "dungeon"
+        ],
+        "responses": {
+          "200": {
+            "description": "Every image, by name",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DungeonArtList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/api/dungeon/art/{file}": {
+      "parameters": [
+        {
+          "name": "file",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*\\.(png|gif)$"
+          }
+        },
+        {
+          "name": "v",
+          "in": "query",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "description": "The image's etag; a changed image has a new one, so the answer can be cached for good"
+        }
+      ],
+      "get": {
+        "operationId": "getDungeonArtImage",
+        "summary": "One image of the library, its static PNG or its animated GIF",
+        "tags": [
+          "dungeon"
+        ],
+        "responses": {
+          "200": {
+            "description": "The image bytes",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/gif": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/api/admin/dungeon/art": {
+      "post": {
+        "operationId": "uploadDungeonArt",
+        "summary": "Add an image to the art library (admin)",
+        "description": "A PNG, with an optional GIF of the same size that plays when the artifact triggers. Both are told by their bytes (not their name or content type), at most 128 KB and 256 pixels each way.",
+        "tags": [
+          "admin"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DungeonArtUpload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The image as stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DungeonArt"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/api/admin/dungeon/art/{slug}": {
+      "parameters": [
+        {
+          "name": "slug",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "maxLength": 60
+          }
+        }
+      ],
+      "patch": {
+        "operationId": "renameDungeonArt",
+        "summary": "Rename an image (admin)",
+        "tags": [
+          "admin"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The image as it is now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DungeonArt"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteDungeonArt",
+        "summary": "Delete an image (admin)",
+        "description": "Refused with 409 while an artifact definition uses the slug.",
+        "tags": [
+          "admin"
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
@@ -19631,6 +19865,117 @@
           "value": {
             "type": "number",
             "description": "Number flags only: the code default, used without FLAG_VALUES"
+          }
+        }
+      },
+      "DungeonArt": {
+        "type": "object",
+        "required": [
+          "slug",
+          "name",
+          "kind",
+          "width",
+          "height",
+          "bytes",
+          "durationMs",
+          "etag",
+          "createdAt",
+          "uses"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "png",
+              "gif"
+            ],
+            "description": "A gif plays when its artifact triggers; a png never animates"
+          },
+          "width": {
+            "type": "integer"
+          },
+          "height": {
+            "type": "integer"
+          },
+          "bytes": {
+            "type": "integer",
+            "description": "Stored size, the PNG and the GIF together"
+          },
+          "durationMs": {
+            "type": "integer",
+            "nullable": true,
+            "description": "One play of the GIF"
+          },
+          "etag": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "uses": {
+            "type": "array",
+            "description": "Ids of the artifact definitions that show this image",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "DungeonArtList": {
+        "type": "object",
+        "required": [
+          "items",
+          "max"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DungeonArt"
+            }
+          },
+          "max": {
+            "type": "integer",
+            "description": "How many images the library holds at most"
+          }
+        }
+      },
+      "DungeonArtUpload": {
+        "type": "object",
+        "required": [
+          "name",
+          "png"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          },
+          "slug": {
+            "type": "string",
+            "maxLength": 60,
+            "description": "Taken from the name when left out"
+          },
+          "png": {
+            "type": "string",
+            "maxLength": 180000,
+            "description": "The static image, base64"
+          },
+          "gif": {
+            "type": "string",
+            "maxLength": 180000,
+            "description": "The animation, base64; the same size as the PNG"
           }
         }
       },
