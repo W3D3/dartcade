@@ -618,6 +618,29 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
 
+  /api/boards/{id}/telemetry:
+    parameters:
+      - $ref: '#/components/parameters/BoardId'
+    patch:
+      operationId: setBoardTelemetry
+      summary: Set whether the board's bridge forwards its warnings and counters for troubleshooting (owner only)
+      tags: [boards]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BoardTelemetryRequest' }
+      responses:
+        '200':
+          description: The new setting
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BoardTelemetryRequest' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /api/boards/{id}/events:
     parameters:
       - $ref: '#/components/parameters/BoardId'
@@ -7468,6 +7491,12 @@ components:
       additionalProperties: false
       properties:
         resetOnNext: { type: boolean }
+    BoardTelemetryRequest:
+      type: object
+      required: [telemetry]
+      additionalProperties: false
+      properties:
+        telemetry: { type: boolean }
     BoardShareTrainingImagesRequest:
       type: object
       required: [shareTrainingImages]
@@ -7653,10 +7682,15 @@ components:
     BridgeDiagnostics: { $ref: 'adbridge-v1.json#/$defs/BridgeDiagnosticsData' }
     BoardDiagnostics:
       type: object
-      required: [online, receivedAt]
+      required: [online, receivedAt, clockSkewS, telemetry]
       additionalProperties: false
       properties:
         online: { type: boolean }
+        clockSkewS:
+          type: number
+          nullable: true
+          description: How far the bridge machine's clock was ahead of the server's (negative behind) when it sent the report; null when it did not say
+        telemetry: { type: boolean, description: The bridge's warnings and counters are kept for troubleshooting }
         receivedAt:
           { type: string, format: date-time, nullable: true, description: When the bridge sent the report; null when it never did }
         diagnostics: { $ref: '#/components/schemas/BridgeDiagnostics' }

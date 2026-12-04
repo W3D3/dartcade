@@ -7,7 +7,7 @@ import type { WebSocket } from 'ws'
 import { bridgeConnections, type BridgeConn } from './connections.js'
 import type { SessionEngine } from '../session/engine.js'
 import { insertBridgeEvent, getBoardByTokenHash, updateBoardHardwareId } from '../db/queries.js'
-import { saveDiagnostics } from '../db/boardDiagnostics.js'
+import { BridgeReports } from './reports.js'
 import type { Kysely } from 'kysely'
 import type { Database } from '../db/schema.js'
 import { BridgeCloseCode } from '../schema/bridge-close.js'
@@ -16,7 +16,6 @@ import {
   BaseEnvelopeSchema,
   BigScreenStatusMessageSchema,
   BmResponseMessageSchema,
-  BridgeDiagnosticsMessageSchema,
   BridgeUpdateStatusMessageSchema,
   CameraStillMessageSchema,
   WledEffectsMessageSchema,
@@ -146,9 +145,6 @@ const MotionStateSchema = z.object({
   takeout: z.enum(['partial', 'full']).optional(),
 })
 
-/** Diagnostics closer together than this are dropped: a bridge sends one per connect and every 5 minutes. */
-const DIAGNOSTICS_MIN_GAP_MS = 30_000
-
 const MessageKindSchema = z.object({ kind: z.string(), data: z.unknown() }).partial()
 
 /** A camera.still message: like bridge.hello, not an event (no seq, never acked or stored). */
@@ -243,36 +239,7 @@ export function handleBridgeConnection(
   const tokenHash = hashBoardToken(query.token ?? '')
   let ownerUserId: string | null = null
 
-  // bridge.diagnostics: the latest is kept for the owner's Boards page and bug reports. A bridge
-  // sends one per connect and every 5 minutes; anything faster is dropped rather than written
-  let diagnosticsSavedAt = 0
-  const takeDiagnostics = (boardId: string, msg: unknown) => {
-    const r = BridgeDiagnosticsMessageSchema.safeParse(msg)
-    if (!r.success) {
-      warn('Ignoring bridge diagnostics that do not match the schema', { boardId, issues: r.error.issues.slice(0, 3) })
-      return
-    }
-    const now = Date.now()
-    if (now - diagnosticsSavedAt < DIAGNOSTICS_MIN_GAP_MS) return
-    const d = r.data.data
-    if (diagnosticsSavedAt === 0)
-      log.info(
-        {
-          boardId,
-          bridgeVersion: d.bridge_version,
-          bmVersion: d.bm_version,
-          bmFlavour: d.bm_flavour,
-          bmFlavourFrom: d.bm_flavour_from,
-          os: d.os,
-          arch: d.arch,
-          runMode: d.run_mode,
-          container: d.container,
-        },
-        'bridge diagnostics',
-      )
-    diagnosticsSavedAt = now
-    saveDiagnostics(db, boardId, d, new Date(now)).catch((err: unknown) => log.error({ boardId, err }, 'saving bridge diagnostics failed'))
-  }
+  const reports = new BridgeReports(db)
 
   const conn: BridgeConn = {
     ws: socket,
@@ -354,6 +321,7 @@ export function handleBridgeConnection(
           conn.bmUrl = hello.bmUrl
           conn.bridgeUpdatable = hello.updatable
           conn.bmUp = hello.bmUp
+          reports.hello(hello)
           bridgeUpdates.hello(boardDbId, hello.bridgeVersion)
           log.info(
             {
@@ -415,8 +383,14 @@ export function handleBridgeConnection(
           return
         }
 
+        if (earlyKind === 'bridge.telemetry') {
+          reports
+            .telemetry(boardDbId, raw, parsed)
+            .catch((err: unknown) => log.error({ boardId: boardDbId, err }, 'bridge telemetry failed'))
+          return
+        }
         if (earlyKind === 'bridge.diagnostics') {
-          takeDiagnostics(boardDbId, parsed)
+          reports.diagnostics(boardDbId, parsed)
           return
         }
 

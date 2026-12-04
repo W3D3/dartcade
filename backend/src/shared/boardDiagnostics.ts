@@ -18,6 +18,7 @@ export interface DiagnosticsReport {
   run_mode: 'service' | 'foreground'
   container: boolean
   uptime_s: number
+  sent_at?: string
   bm_version: string
   bm_flavour: 'headless' | 'desktop' | 'unknown'
   bm_flavour_from: 'process' | 'remote' | 'none'
@@ -49,8 +50,26 @@ function path(p: PathStats): string {
   return `${p.frames} frames, ${p.darts} darts, ${p.refused} refused; beds ${p.beds_upper} Capitalised / ${p.beds_camel} camelCase${last}`
 }
 
-/** The report as label and value rows. */
-export function diagnosticsLines(d: DiagnosticsReport): [string, string][] {
+/** A bridge clock further off than this gets a warning: its events' times are wrong by as much. */
+export const CLOCK_SKEW_WARN_S = 60
+
+/** How far the bridge's clock was ahead of the server's when it sent the report, in seconds; null when it did not say. */
+export function clockSkewS(d: DiagnosticsReport, receivedAt: Date): number | null {
+  if (!d.sent_at) return null
+  return Math.round((Date.parse(d.sent_at) - receivedAt.getTime()) / 100) / 10
+}
+
+/** "4 min 10 s ahead of the server", "in step with the server" (within 2 s, a round trip). */
+export function clockText(skewS: number): string {
+  const s = Math.round(Math.abs(skewS))
+  if (s <= 2) return 'in step with the server'
+  const m = Math.floor(s / 60)
+  const amount = m > 0 ? `${m} min${s % 60 ? ` ${s % 60} s` : ''}` : `${s} s`
+  return `${amount} ${skewS > 0 ? 'ahead of' : 'behind'} the server`
+}
+
+/** The report as label and value rows; with the time it arrived, how far the bridge's clock was off. */
+export function diagnosticsLines(d: DiagnosticsReport, receivedAt: Date | null): [string, string][] {
   const { count, width, height, fps } = d.cameras
   const size = width && height ? ` at ${width}×${height}` : ''
   const rate = fps ? `, ${fps} fps` : ''
@@ -63,14 +82,20 @@ export function diagnosticsLines(d: DiagnosticsReport): [string, string][] {
     ['Cameras', `${count}${size}${rate}`],
     ['Events socket', path(d.paths.ws)],
     ['State poll', path(d.paths.poll)],
+    ...clockRow(d, receivedAt),
   ]
+}
+
+function clockRow(d: DiagnosticsReport, receivedAt: Date | null): [string, string][] {
+  const skew = receivedAt && clockSkewS(d, receivedAt)
+  return skew === null ? [] : [['Clock', clockText(skew)]]
 }
 
 /** A plain-text block of one board's report, to paste into a bug report. */
 export function diagnosticsText(board: string, d: DiagnosticsReport | null, receivedAt: string | null, online: boolean): string {
   const head = [`Board: ${board} (${online ? 'online' : 'offline'})`, `Reported: ${receivedAt ?? 'never'}`]
   const rows = d
-    ? diagnosticsLines(d).map(([k, v]) => `${k}: ${v}`)
+    ? diagnosticsLines(d, receivedAt === null ? null : new Date(receivedAt)).map(([k, v]) => `${k}: ${v}`)
     : ['No report from its bridge yet (bridge too old or never connected).']
   return [...head, ...rows].join('\n')
 }

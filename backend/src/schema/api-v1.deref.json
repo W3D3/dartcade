@@ -11369,12 +11369,23 @@
                   "type": "object",
                   "required": [
                     "online",
-                    "receivedAt"
+                    "receivedAt",
+                    "clockSkewS",
+                    "telemetry"
                   ],
                   "additionalProperties": false,
                   "properties": {
                     "online": {
                       "type": "boolean"
+                    },
+                    "clockSkewS": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "How far the bridge machine's clock was ahead of the server's (negative behind) when it sent the report; null when it did not say"
+                    },
+                    "telemetry": {
+                      "type": "boolean",
+                      "description": "The bridge's warnings and counters are kept for troubleshooting"
                     },
                     "receivedAt": {
                       "type": "string",
@@ -11577,6 +11588,222 @@
                                 }
                               }
                             }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The resource belongs to another user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/boards/{id}/telemetry": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ],
+      "patch": {
+        "operationId": "setBoardTelemetry",
+        "summary": "Set whether the board's bridge forwards its warnings and counters for troubleshooting (owner only)",
+        "tags": [
+          "boards"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "telemetry"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "telemetry": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The new setting",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "telemetry"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "telemetry": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request doesn't match the spec",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
                           }
                         }
                       }
@@ -112846,6 +113073,18 @@
           }
         }
       },
+      "BoardTelemetryRequest": {
+        "type": "object",
+        "required": [
+          "telemetry"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "telemetry": {
+            "type": "boolean"
+          }
+        }
+      },
       "BoardShareTrainingImagesRequest": {
         "type": "object",
         "required": [
@@ -113879,12 +114118,23 @@
         "type": "object",
         "required": [
           "online",
-          "receivedAt"
+          "receivedAt",
+          "clockSkewS",
+          "telemetry"
         ],
         "additionalProperties": false,
         "properties": {
           "online": {
             "type": "boolean"
+          },
+          "clockSkewS": {
+            "type": "number",
+            "nullable": true,
+            "description": "How far the bridge machine's clock was ahead of the server's (negative behind) when it sent the report; null when it did not say"
+          },
+          "telemetry": {
+            "type": "boolean",
+            "description": "The bridge's warnings and counters are kept for troubleshooting"
           },
           "receivedAt": {
             "type": "string",

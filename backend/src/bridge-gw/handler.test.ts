@@ -20,11 +20,17 @@ vi.mock('../db/queries.js', () => ({
   updateBoardHardwareId: vi.fn().mockResolvedValue(undefined),
 }))
 import * as queries from '../db/queries.js'
-vi.mock('../db/boardDiagnostics.js', () => ({ saveDiagnostics: vi.fn().mockResolvedValue(undefined) }))
-import { saveDiagnostics } from '../db/boardDiagnostics.js'
+vi.mock('../db/boardDiagnostics.js', () => ({
+  saveDiagnostics: vi.fn().mockResolvedValue(undefined),
+  telemetryEnabled: vi.fn().mockResolvedValue(true),
+}))
+import { saveDiagnostics, telemetryEnabled } from '../db/boardDiagnostics.js'
+vi.mock('./telemetry.js', () => ({ emitTelemetry: vi.fn() }))
+import { emitTelemetry } from './telemetry.js'
 import { sampleDiagnostics } from '../test/diagnostics.js'
 import { BridgeUpdates } from '../boards/bridgeUpdate.js'
 import { handleBridgeConnection, bridgeConnections, parseEnvelope, parseHello, bridgeToken } from './handler.js'
+import { MAX_TELEMETRY_BYTES } from './reports.js'
 
 describe('bridge-gw token auth', () => {
   it('SHA-256 of token produces consistent hash', () => {
@@ -1201,5 +1207,55 @@ describe('bridge.diagnostics', () => {
     expect(info).toHaveBeenCalledWith(expect.objectContaining({ boardId: 'board-diag', os: 'windows', arch: 'amd64' }), 'bridge connected')
     expect(info).toHaveBeenCalledWith(expect.objectContaining({ bmFlavour: 'desktop', bmFlavourFrom: 'process' }), 'bridge diagnostics')
     info.mockRestore()
+  })
+})
+
+describe('bridge.telemetry', () => {
+  const data = {
+    sent_at: '2026-12-04T09:00:00Z',
+    window_s: 60,
+    counters: { bm_connects: 0, bm_disconnects: 0, ws_frames: 1, poll_frames: 0, darts: 0, refused_frames: 0, takeouts: 0 },
+    takeout_ms: [],
+    outbox: 0,
+    logs: [],
+    logs_dropped: 0,
+  }
+  async function connect(boardId: string) {
+    vi.mocked(queries.getBoardByTokenHash).mockResolvedValue({ id: boardId, hardware_id: null, owner_user_id: 'u-t' } as any)
+    vi.mocked(emitTelemetry).mockClear()
+    const socket = new FakeSocket()
+    handleBridgeConnection(
+      socket as any,
+      { token: 'tok' },
+      { db: {} as any, engine: { onBridgeEvent: vi.fn(), onBoardPresence: vi.fn() } as any },
+    )
+    socket.emit('message', Buffer.from(JSON.stringify({ kind: 'bridge.hello', data: { bridge_version: '0.20.0', os: 'linux' } })))
+    await flush()
+    const send = async (d: unknown) => {
+      socket.emit('message', Buffer.from(JSON.stringify({ kind: 'bridge.telemetry', data: d })))
+      await flush()
+    }
+    return send
+  }
+
+  it('re-emits a batch with its source, and drops one that follows too soon or does not match', async () => {
+    const send = await connect('board-tel')
+    await send({ ...data, counters: { nope: 1 } })
+    await send(data)
+    await send(data)
+    expect(vi.mocked(emitTelemetry).mock.calls).toEqual([
+      [data, { boardId: 'board-tel', bridgeVersion: '0.20.0', bmVersion: null, os: 'linux', bmFlavour: null }],
+    ])
+  })
+
+  it('keeps nothing while the owner turned it off, and nothing over the size cap', async () => {
+    vi.mocked(telemetryEnabled).mockResolvedValueOnce(false)
+    await (
+      await connect('board-off')
+    )(data)
+    await (
+      await connect('board-big')
+    )({ ...data, logs: [{ at: data.sent_at, level: 'warn', msg: 'x'.repeat(MAX_TELEMETRY_BYTES) }] })
+    expect(emitTelemetry).not.toHaveBeenCalled()
   })
 })
