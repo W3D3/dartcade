@@ -139,8 +139,17 @@
   // An enemy's block as far as the darts and the enemies' turn played (a Stone Skin still to land shows none yet)
   const blockOf = (e: { uid: string; block: number }) => (turn?.unblocked.includes(e.uid) ? 0 : e.block + (soaking?.[e.uid] ?? 0))
   // The sprites' room above the floor and their sizes: the phone's, the full scene
+  // The compact stage's sprites shrink with the screen's height and, below, with the width each of
+  // the party's and the enemies' columns has (--uh, --ue, --ub: pixels per sprite pixel)
+  let innerHeight = $state(800)
   const look = $derived(
-    compact ? { pad: 16, room: 132, hero: 2.5, enemy: 3.5, boss: 2 } : { pad: 32, room: 250, hero: 5, enemy: 7, boss: 4 },
+    !compact
+      ? { pad: 32, room: 250, hero: 5, enemy: 7, boss: 4 }
+      : { pad: 8, room: innerHeight < 700 ? 76 : innerHeight < 860 ? 104 : 132, hero: 2.5, enemy: 3.5, boss: 2 },
+  )
+  const columns = $derived(game.heroes.length + battle.enemies.length)
+  const fitVars = $derived(
+    `--n:${columns};--uh:min(${look.hero}px, calc((100cqw - 16px) / ${columns} / 18));--ue:min(${look.enemy}px, calc((100cqw - 16px) / ${columns} / 18));--ub:min(${look.boss}px, calc((100cqw - 16px) / ${columns} / 34))`,
   )
   const enemyScale = (kind: string) => (kind === 'dungeonWarden' ? look.boss : look.enemy)
   const plateOf = (e: { uid: string; hp: number; maxHp: number }) => {
@@ -163,18 +172,22 @@
 
 {#snippet enemyPlate(e: (typeof battle.enemies)[number], isFront: boolean)}
   <div
-    class="flex min-w-0 flex-col gap-1.5 rounded-xl bg-dg-panel px-2.5 py-2 {isFront
+    class="flex min-w-0 flex-col rounded-xl bg-dg-panel {compact ? 'gap-1 px-1.5 py-1' : 'gap-1.5 px-2.5 py-2'} {isFront
       ? 'border-2 border-dg-gold'
       : 'border border-dg-line'} {hpOf(e.uid, e.hp) === 0 ? 'opacity-40' : ''} {offStage(e.uid) ? 'invisible' : ''}"
     data-testid="enemy"
     data-front={isFront || undefined}
   >
-    <div class="flex items-baseline justify-between gap-2 font-display text-lg/tight font-bold uppercase tracking-wide">
+    <div
+      class="flex items-baseline justify-between gap-2 font-display font-bold uppercase tracking-wide {compact
+        ? 'text-sm/tight'
+        : 'text-lg/tight'}"
+    >
       <span class="truncate">{enemyName(e.kind)}</span>
       <span class="shrink-0">{plateOf(e)}</span>
     </div>
     <!-- A dead enemy has no HP bar: its greyed sprite and plate say it -->
-    {#if hpOf(e.uid, e.hp) > 0}<HpBar hp={hpOf(e.uid, e.hp)} maxHp={e.maxHp} tall />{/if}
+    {#if hpOf(e.uid, e.hp) > 0}<HpBar hp={hpOf(e.uid, e.hp)} maxHp={e.maxHp} tall={!compact} />{/if}
     {#if blockOf(e) > 0 && hpOf(e.uid, e.hp) > 0}
       {@render blockRow(blockOf(e))}
     {/if}
@@ -184,11 +197,13 @@
   </div>
 {/snippet}
 
+<svelte:window bind:innerHeight />
+
 <section
   bind:this={root}
   aria-label="Battle: {game.heroes.map(h => names[h.seat]).join(', ')} against {battle.enemies.map(e => enemyName(e.kind)).join(', ')}"
   class="relative shrink-0 overflow-hidden rounded-md border-2 border-dg-line bg-dg-bg bg-[radial-gradient(ellipse_at_50%_30%,#2d2438_0%,#1a1420_70%)] {compact
-    ? 'z-20 px-2 pb-2 [@media(min-height:700px)]:sticky [@media(min-height:700px)]:top-0'
+    ? 'z-20 px-2 pb-1.5 @container landscape:[@media(min-height:700px)]:sticky landscape:[@media(min-height:700px)]:top-0'
     : 'px-3 pb-4'}"
   style:padding-top="{look.pad}px"
   data-testid="battle-stage"
@@ -203,14 +218,18 @@
     style:top="{look.pad + look.room}px"
   ></span>
 
-  <div class="relative flex items-start justify-between gap-2">
-    <ul class="flex min-w-0 items-start gap-2 p-0 {compact ? '' : 'md:gap-3'}" aria-label="Party">
+  <div class="relative flex items-start justify-between gap-1" style={compact ? fitVars : undefined}>
+    <ul
+      class="flex min-w-0 items-start p-0 {compact ? 'basis-0 gap-1' : 'gap-2 md:gap-3'}"
+      style:flex-grow={compact ? game.heroes.length : undefined}
+      aria-label="Party"
+    >
       {#each game.heroes as hero (hero.seat)}
         {@const h = { ...hero, ...turn?.heroes[hero.seat] }}
         {@const hit = turn?.hits.find(x => x.seat === hero.seat)}
         {@const up = h.seat === game.currentPlayer && h.hp > 0}
         {@const Icon = h.classId && isClassId(h.classId) ? CLASS_ICON[h.classId] : null}
-        <li class="flex min-w-0 flex-col items-center {h.hp === 0 ? 'opacity-50' : ''}" data-testid="hero">
+        <li class="flex min-w-0 flex-col items-center {compact ? 'flex-1' : ''} {h.hp === 0 ? 'opacity-50' : ''}" data-testid="hero">
           <div class="relative flex flex-col items-center justify-end" style:height="{look.room}px">
             {#if up}
               <span
@@ -240,16 +259,22 @@
                   >
                 {/key}
               {/if}
-              {#if h.classId && isClassId(h.classId)}<PixelSprite id={h.classId} scale={look.hero} shadow />{/if}
+              {#if h.classId && isClassId(h.classId)}<PixelSprite
+                  id={h.classId}
+                  scale={compact ? 'fluid' : look.hero}
+                  class={compact ? '[--u:var(--uh)]' : ''}
+                  shadow
+                />{/if}
             </span>
           </div>
           {#if compact}
-            <HeroLoadout hero={h} name={names[h.seat]} class="mt-1.5 flex w-[84px] max-w-full flex-col gap-1 text-center">
-              <span class="truncate font-display text-sm font-bold uppercase {up ? 'text-dg-gold' : ''}">{names[h.seat]}</span>
+            <HeroLoadout hero={h} name={names[h.seat]} class="mt-1 flex w-full max-w-[84px] flex-col gap-0.5 text-center">
+              <span class="truncate font-display text-sm/tight font-bold uppercase {up ? 'text-dg-gold' : ''}">{names[h.seat]}</span>
               <HpBar hp={h.block} maxHp={Math.max(1, h.block)} colour="var(--color-dg-block)" class="h-1! bg-[#1a2433]!" />
               <HpBar hp={h.hp} maxHp={h.maxHp} />
-              <span class="text-xs">{h.hp}/{h.maxHp}</span>
-              {#if h.block}<span class="text-xs text-dg-block">+{h.block} block</span>{/if}
+              <span class="truncate text-xs/tight"
+                >{h.hp}/{h.maxHp}{#if h.block}<span class="text-dg-block"> +{h.block}</span>{/if}</span
+              >
             </HeroLoadout>
           {:else}
             <HeroLoadout
@@ -273,12 +298,16 @@
       {/each}
     </ul>
 
-    <ul class="flex min-w-0 items-start justify-end gap-2 p-0 {compact ? '' : 'md:gap-3'}" aria-label="Enemies">
+    <ul
+      class="flex min-w-0 items-start justify-end p-0 {compact ? 'basis-0 gap-1' : 'gap-2 md:gap-3'}"
+      style:flex-grow={compact ? battle.enemies.length : undefined}
+      aria-label="Enemies"
+    >
       {#each battle.enemies as e (e.uid)}
         {@const isFront = e.uid === front}
         {@const alive = hpOf(e.uid, e.hp) > 0}
         <li
-          class="flex min-w-0 flex-col items-center {isFront && !compact ? 'w-[226px]' : compact ? '' : 'w-[136px]'} {offStage(e.uid)
+          class="flex min-w-0 flex-col items-center {isFront && !compact ? 'w-[226px]' : compact ? 'flex-1' : 'w-[136px]'} {offStage(e.uid)
             ? 'invisible'
             : ''}"
         >
@@ -302,18 +331,28 @@
             {/if}
             <span
               bind:this={spots[`e:${e.uid}`]}
-              class="relative p-3 {alive ? '' : 'opacity-40 grayscale'} {animOf(e.uid) ? `enemy-${animOf(e.uid)}` : ''}"
+              class="relative {compact ? 'p-1' : 'p-3'} {alive ? '' : 'opacity-40 grayscale'} {animOf(e.uid)
+                ? `enemy-${animOf(e.uid)}`
+                : ''}"
               data-acting={animOf(e.uid)}
             >
               {#if isFront && alive}
                 {#each ['top-0 left-0 border-t-4 border-l-4', 'top-0 right-0 border-t-4 border-r-4', 'bottom-0 left-0 border-b-4 border-l-4', 'bottom-0 right-0 border-b-4 border-r-4'] as corner (corner)}
                   <span
                     aria-hidden="true"
-                    class="absolute size-5 animate-blink rounded-md motion-reduce:animate-none border-dg-gold {corner}"
+                    class="absolute {compact
+                      ? 'size-3'
+                      : 'size-5'} animate-blink rounded-md motion-reduce:animate-none border-dg-gold {corner}"
                   ></span>
                 {/each}
               {/if}
-              {#if isEnemyId(e.kind)}<PixelSprite id={e.kind} scale={enemyScale(e.kind)} flip shadow />{/if}
+              {#if isEnemyId(e.kind)}<PixelSprite
+                  id={e.kind}
+                  scale={compact ? 'fluid' : enemyScale(e.kind)}
+                  class={compact ? (e.kind === 'dungeonWarden' ? '[--u:var(--ub)]' : '[--u:var(--ue)]') : ''}
+                  flip
+                  shadow
+                />{/if}
             </span>
             {#if popAt === e.uid}{@render children?.()}{/if}
           </div>
@@ -326,7 +365,11 @@
 </section>
 
 {#if compact}
-  <div class="grid gap-2" style:grid-template-columns="repeat({battle.enemies.length}, minmax(0, 1fr))" aria-label="Enemies">
+  <div
+    class="grid gap-1.5 landscape:gap-2"
+    style:grid-template-columns="repeat({battle.enemies.length}, minmax(0, 1fr))"
+    aria-label="Enemies"
+  >
     {#each battle.enemies as e (e.uid)}{@render enemyPlate(e, e.uid === front)}{/each}
   </div>
 {/if}

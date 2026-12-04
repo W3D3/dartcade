@@ -36,7 +36,8 @@
 <section
   aria-label={label}
   style:--pu="calc(var(--u) * {propScale})"
-  class="relative flex items-end justify-center gap-[calc(var(--u)*3)] overflow-hidden rounded-xl border-2 border-dg-line bg-[radial-gradient(ellipse_at_50%_30%,#2d2438_0%,#1a1420_70%)] pb-[calc(var(--u)*6)] [--u:4px] md:[--u:6px] {className}"
+  style:--n={classes.length}
+  class="relative flex items-end justify-center gap-[calc(var(--u)*3)] overflow-hidden rounded-xl border-2 border-dg-line bg-[radial-gradient(ellipse_at_50%_30%,#2d2438_0%,#1a1420_70%)] pb-[calc(var(--u)*6)] [--u:4px] md:[--u:6px] portrait:[--u:min(4px,calc(var(--stage-h,240px)/28),calc((100vw-24px)/(var(--n)*19+23)))] {className}"
 >
   <span aria-hidden="true" class="absolute inset-x-0 bottom-0 top-[72%] bg-linear-to-b from-[#241d2e] to-[#15111b]"></span>
   <span

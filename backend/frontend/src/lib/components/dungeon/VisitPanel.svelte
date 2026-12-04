@@ -22,6 +22,8 @@
     overlay,
     children,
     smallBoard = false,
+    fit = false,
+    square = false,
     canThrow,
     locked,
     canUndo,
@@ -42,6 +44,10 @@
     /** Between the slots and the controls. */
     children?: Snippet
     smallBoard?: boolean
+    /** Portrait and phones: the board takes the height the column has left, the controls are 44 px, a correction opens over the board. */
+    fit?: boolean
+    /** The board is a square as wide as the column, at every width (the map's vote beside its two cards); the controls are as with `fit`. */
+    square?: boolean
   } = $props()
   let openDart = $state<number | null>(null)
 </script>
@@ -60,16 +66,26 @@
   {onDartMove}
   bind:openDart
   board={{ overlay }}
-  class="max-lg:aspect-square lg:min-h-0 {smallBoard ? 'mx-auto w-full max-w-[226px]' : ''}"
+  class="lg:min-h-0 {square
+    ? 'aspect-square'
+    : fit
+      ? 'portrait:min-h-0 max-lg:landscape:aspect-square'
+      : 'max-lg:aspect-square'} {smallBoard ? `mx-auto w-full ${fit ? 'landscape:max-w-[226px]' : 'max-w-[226px]'}` : ''}"
 />
 <div class="relative">
-  <DartSlots slots={dungeonSlots({ darts, damage })} onCorrect={viewOnly ? undefined : onCorrect} bind:openDart />
+  <DartSlots
+    slots={dungeonSlots({ darts, damage })}
+    onCorrect={viewOnly ? undefined : onCorrect}
+    popoverAbove={fit || square}
+    short={fit || square}
+    bind:openDart
+  />
 </div>
 {@render children?.()}
 {#if !viewOnly}
   {#if turn}
     <TurnStatusBar status={turn} />
   {:else}
-    <ControlBar {canUndo} label={next.label} prominent={next.prominent} enabled={next.enabled} {onUndo} {onNext} />
+    <ControlBar {canUndo} label={next.label} prominent={next.prominent} enabled={next.enabled} compact={fit || square} {onUndo} {onNext} />
   {/if}
 {/if}

@@ -103,8 +103,18 @@
   {/each}
 {/snippet}
 
+{#snippet artifactIcons()}
+  {#each hero.artifacts.filter(isArtifactId) as a (a)}
+    {#key firing === a ? pop?.now?.id : null}
+      <span class="inline-flex {firing === a ? 'artifact-fire' : ''}" data-firing={firing === a || undefined}
+        ><ArtifactIcon id={a} owner={thrower} scale={compact ? 2 : 3} /></span
+      >
+    {/key}
+  {/each}
+{/snippet}
+
 <main
-  class="dg-theme flex min-h-0 grow flex-col gap-3 overflow-y-auto bg-dg-bg p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-dg-text lg:px-5 lg:py-3.5"
+  class="dg-theme flex min-h-0 grow flex-col gap-3 overflow-y-auto bg-dg-bg p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] text-dg-text portrait:gap-1.5 portrait:overflow-hidden portrait:p-2 portrait:pb-[calc(0.5rem+env(safe-area-inset-bottom))] lg:px-5 lg:py-3.5 portrait:lg:px-5 portrait:lg:py-3"
   data-testid="dungeon-battle"
 >
   {#if intro && front}
@@ -113,24 +123,27 @@
     <!-- From lg up the screen is the viewport's height: the board takes what its column has left and the
          stage's column scrolls inside itself, so nothing scrolls the screen on a wide monitor -->
     <div
-      class="flex min-w-0 flex-col gap-3 lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,860fr)_minmax(0,520fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-5"
+      class="flex min-w-0 flex-col gap-3 portrait:min-h-0 portrait:flex-1 portrait:gap-1.5 lg:min-h-0 lg:flex-1 lg:landscape:grid lg:landscape:grid-cols-[minmax(0,860fr)_minmax(0,520fr)] lg:landscape:grid-rows-[minmax(0,1fr)] lg:landscape:gap-5"
     >
       <!-- phones: the artifacts and the log go under the board (contents lets them reorder) -->
-      <div class="flex min-w-0 flex-col gap-3 max-lg:contents lg:min-h-0 lg:overflow-y-auto">
-        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <div class="flex min-w-0 flex-col gap-3 max-lg:contents portrait:contents lg:landscape:min-h-0 lg:landscape:overflow-y-auto">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 portrait:flex-nowrap portrait:gap-x-2">
           {#if boss}<span class="rounded-md bg-dg-hp px-2 font-display text-sm font-bold text-dg-text uppercase">Boss</span>{/if}
-          <span class="text-dg-muted">Floor {game.floor} of {game.floors}</span>
+          <span class="text-dg-muted portrait:text-sm"
+            >Floor {game.floor}<span class="portrait:hidden"> of </span><span class="hidden portrait:inline">/</span>{game.floors}</span
+          >
           <span
-            class="inline-flex h-[34px] items-center rounded-xl border-2 border-dg-gold bg-dg-bg px-2.5 font-display text-lg font-bold tracking-wide text-dg-gold uppercase"
+            class="inline-flex h-[34px] items-center rounded-xl border-2 border-dg-gold bg-dg-bg px-2.5 font-display text-lg font-bold tracking-wide text-dg-gold uppercase portrait:h-7 portrait:px-2 portrait:text-sm"
           >
             Round {battle.round}
           </span>
-          <span class="ml-auto inline-flex items-center gap-1.5 text-lg text-dg-gold"
+          {#if compact}<span class="ml-auto"><TurnOrder {game} {names} hint={false} small /></span>{/if}
+          <span class="{compact ? '' : 'ml-auto'} inline-flex items-center gap-1.5 text-lg text-dg-gold"
             ><CircleDollarSign class="size-5" aria-hidden="true" />{game.gold}</span
           >
         </div>
 
-        <TurnOrder {game} {names} />
+        {#if !compact}<TurnOrder {game} {names} />{/if}
 
         <BattleStage
           {game}
@@ -151,7 +164,7 @@
 
         {#if pop && open}
           <VisitRows {pop} trace={open} {thrower} over={game.visitLocked} {compact} items={game.itemNames} />
-          <details class="rounded-xl border border-dg-line bg-[#0e0a14] px-4 py-2 text-dg-text max-lg:order-last">
+          <details class="rounded-xl border border-dg-line bg-[#0e0a14] px-4 py-2 text-dg-text max-lg:order-last portrait:sr-only">
             <summary class="cursor-pointer text-sm text-dg-muted">Details</summary>
             <ol class="mt-1 flex flex-col gap-1 p-0" data-testid="trace">
               {#each log as line, i (i)}<li>&gt; {line}</li>{/each}
@@ -159,7 +172,7 @@
           </details>
         {:else}
           <section
-            class="flex flex-col gap-1 rounded-xl border border-[#6f6285] bg-[#0e0a14] px-4 py-2.5 max-lg:order-last"
+            class="flex flex-col gap-1 rounded-xl border border-[#6f6285] bg-[#0e0a14] px-4 py-2.5 max-lg:order-last portrait:sr-only"
             aria-label="Battle log"
             role="status"
           >
@@ -186,29 +199,22 @@
         {/if}
         {#if hero.artifacts.length}
           <div
-            class="flex flex-wrap items-center gap-x-3.5 gap-y-1 rounded-xl border border-dg-line bg-dg-panel px-3 py-2 max-lg:order-last"
+            class="flex flex-wrap items-center gap-x-3.5 gap-y-1 rounded-xl border border-dg-line bg-dg-panel px-3 py-2 max-lg:order-last portrait:hidden"
           >
             <span class="font-display text-lg font-bold tracking-wide uppercase">{thrower}</span>
-            <span class="text-dg-muted">Artifacts</span>
-            <span class="flex flex-wrap gap-2 sm:ml-auto">
-              {#each hero.artifacts.filter(isArtifactId) as a (a)}
-                {#key firing === a ? pop?.now?.id : null}
-                  <span class="inline-flex {firing === a ? 'artifact-fire' : ''}" data-firing={firing === a || undefined}
-                    ><ArtifactIcon id={a} owner={thrower} /></span
-                  >
-                {/key}
-              {/each}
-            </span>
+            <span class="text-dg-muted portrait:hidden">Artifacts</span>
+            <span class="flex flex-wrap gap-2 sm:ml-auto">{@render artifactIcons()}</span>
           </div>
         {/if}
       </div>
 
-      <section class="flex min-w-0 flex-col gap-2.5 lg:min-h-0" aria-label="Visit">
+      <section class="flex min-w-0 flex-col gap-2.5 portrait:min-h-0 portrait:flex-1 portrait:gap-1 lg:min-h-0" aria-label="Visit">
         <div class="flex flex-wrap items-baseline justify-between gap-x-2.5">
           <span class="font-display text-xl font-bold tracking-wide text-dg-gold uppercase">
             {front ? `${thrower} throws · ${DUNGEON_RULES.dartsPerVisit} darts` : 'No target left'}
           </span>
-          <span class="text-sm text-dg-muted">
+          {#if hero.artifacts.length}<span class="hidden items-center gap-1 portrait:flex">{@render artifactIcons()}</span>{/if}
+          <span class="text-sm text-dg-muted portrait:hidden">
             {running || turn.running
               ? compact
                 ? 'Tap to skip'
@@ -224,6 +230,7 @@
           damage={open ? open.darts.map(d => d.damage) : null}
           {overlay}
           smallBoard={controls.layout === 'phone'}
+          fit={compact}
         >
           {#if aim}<DefenceLegend enemy={aim} />{/if}
         </VisitPanel>
