@@ -8,17 +8,7 @@
   // with a small board. The boss fight opens behind its entrance screen until Fight or a dart.
   import type { DungeonGame } from '$lib/api/game-ws'
   import type { MatchControls } from '$lib/components/match/types'
-  import {
-    contentName,
-    enemyName,
-    enemyTurnLines,
-    eventOutcomeLines,
-    fresh,
-    itemSpot,
-    litPath,
-    toKill,
-    traceLines,
-  } from '$lib/dungeon/battle'
+  import { contentName, enemyName, enemyTurnLines, eventOutcomeLines, fresh, itemSpot, litPath, traceLines } from '$lib/dungeon/battle'
   import type { FxCue } from '$lib/dungeon/fx/effects'
   import { TurnPlayer } from '$lib/dungeon/turnPlayer.svelte'
   import { PopPlayer } from '$lib/dungeon/popPlayer.svelte'
@@ -54,7 +44,6 @@
   const lit = $derived(darts.map(d => hitOf(d.segment)).flatMap(h => litPath(h.number, h.ring) ?? []))
   const log = $derived(game.trace ? traceLines(game.trace, names[game.trace.seat] ?? '', battle.enemies) : [])
   const enemyLog = $derived(battle.lastEnemyTurn ? enemyTurnLines(battle.lastEnemyTurn, names, battle.enemies) : [])
-  const kill = $derived(toKill(battle))
   // The next dart hits the engine's front enemy, with the defences it has after the darts already thrown
   const aim = $derived(battle.enemies.find(e => e.uid === battle.target) ?? null)
   const event = $derived(fresh(game.lastEvent, game))
@@ -218,9 +207,6 @@
           {overlay}
           smallBoard={controls.layout === 'phone'}
         >
-          {#if !game.visitLocked && kill !== null}
-            <p class="text-center text-sm text-dg-muted">{kill} to kill the front enemy</p>
-          {/if}
           {#if aim}<DefenceLegend enemy={aim} />{/if}
         </VisitPanel>
       </section>

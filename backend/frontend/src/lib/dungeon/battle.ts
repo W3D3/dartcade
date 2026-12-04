@@ -157,10 +157,6 @@ export function outcomeText(outcomes: readonly Outcome[]): string {
 export const choosesFor = (seat: number, o: { mySeats: readonly number[]; host: boolean; viewOnly: boolean }): boolean =>
   !o.viewOnly && (o.host || o.mySeats.includes(seat))
 
-/** The front enemy's HP: what the open visit still has to deal to kill it. */
-export const toKill = (battle: NonNullable<DungeonGame['battle']>): number | null =>
-  battle.enemies.find(e => e.uid === battle.target)?.hp ?? null
-
 /** A spot list as text: "doubles", "7, 3", "bull". */
 export const spotsText = (spots: DungeonEnemy['weak']): string =>
   spots
