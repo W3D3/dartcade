@@ -11342,6 +11342,597 @@
         }
       }
     },
+    "/api/boards/{id}/diagnostics": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getBoardDiagnostics",
+        "summary": "What the board's bridge last reported about itself and its Board Manager (diagnostics)",
+        "tags": [
+          "boards"
+        ],
+        "responses": {
+          "200": {
+            "description": "The latest report, kept while the board is offline; no diagnostics when its bridge never sent one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "online",
+                    "receivedAt",
+                    "clockSkewS",
+                    "telemetry"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "online": {
+                      "type": "boolean"
+                    },
+                    "clockSkewS": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "How far the bridge machine's clock was ahead of the server's (negative behind) when it sent the report; null when it did not say"
+                    },
+                    "telemetry": {
+                      "type": "boolean",
+                      "description": "The bridge's warnings and counters are kept for troubleshooting"
+                    },
+                    "receivedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true,
+                      "description": "When the bridge sent the report; null when it never did"
+                    },
+                    "diagnostics": {
+                      "description": "What the bridge, its machine and its Board Manager are, and what the bridge read from it. For troubleshooting: no names, addresses, images or dart positions.",
+                      "type": "object",
+                      "required": [
+                        "bridge_version",
+                        "os",
+                        "arch",
+                        "run_mode",
+                        "container",
+                        "uptime_s",
+                        "bm_version",
+                        "bm_flavour",
+                        "bm_flavour_from",
+                        "cameras",
+                        "paths"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "bridge_version": {
+                          "type": "string",
+                          "maxLength": 64
+                        },
+                        "os": {
+                          "type": "string",
+                          "maxLength": 32
+                        },
+                        "arch": {
+                          "type": "string",
+                          "maxLength": 32
+                        },
+                        "run_mode": {
+                          "type": "string",
+                          "enum": [
+                            "service",
+                            "foreground"
+                          ],
+                          "description": "service: started by the service manager (systemd, launchd, Windows services). foreground: started by hand in a terminal or container."
+                        },
+                        "container": {
+                          "type": "boolean",
+                          "description": "The bridge runs in a container (Docker, Podman)."
+                        },
+                        "uptime_s": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sent_at": {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "The bridge machine's clock when it sent this: the backend compares it with its own to show a clock that is off."
+                        },
+                        "bm_version": {
+                          "type": "string",
+                          "maxLength": 64
+                        },
+                        "bm_flavour": {
+                          "type": "string",
+                          "enum": [
+                            "headless",
+                            "desktop",
+                            "unknown"
+                          ],
+                          "description": "headless: the Board Manager service (autodarts). desktop: the Autodarts Desktop app, which runs the same board core inside the app."
+                        },
+                        "bm_flavour_from": {
+                          "type": "string",
+                          "enum": [
+                            "process",
+                            "remote",
+                            "none"
+                          ],
+                          "description": "How bm_flavour was found. process: an Autodarts process on the bridge's machine. remote: Board Manager runs on another machine, so the bridge cannot tell. none: it runs on this machine but no Autodarts process was visible (a container, or hidden from the bridge's user)."
+                        },
+                        "cameras": {
+                          "type": "object",
+                          "required": [
+                            "count"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "count": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "width": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "height": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "fps": {
+                              "type": "number",
+                              "minimum": 0
+                            }
+                          }
+                        },
+                        "paths": {
+                          "type": "object",
+                          "description": "ws: the /api/events socket. poll: GET /api/state every 2 s, read only when the socket sent nothing meanwhile.",
+                          "required": [
+                            "ws",
+                            "poll"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "ws": {
+                              "description": "What the bridge read on one Board Manager path since it started: counters only, never a dart's position.",
+                              "type": "object",
+                              "required": [
+                                "frames",
+                                "darts",
+                                "refused",
+                                "beds_upper",
+                                "beds_camel"
+                              ],
+                              "additionalProperties": false,
+                              "properties": {
+                                "frames": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "description": "State frames read."
+                                },
+                                "darts": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "description": "Darts the bridge reported (dart.detected) from this path's frames."
+                                },
+                                "refused": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "description": "State frames the bridge could not read."
+                                },
+                                "beds_upper": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "description": "New darts whose bed Board Manager spelled capitalised (\"SingleInner\")."
+                                },
+                                "beds_camel": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "description": "New darts whose bed Board Manager spelled in lower camel case (\"singleInner\")."
+                                },
+                                "last_bed": {
+                                  "type": "string",
+                                  "maxLength": 32,
+                                  "description": "The last new dart's bed exactly as Board Manager spelled it."
+                                }
+                              }
+                            },
+                            "poll": {
+                              "description": "What the bridge read on one Board Manager path since it started: counters only, never a dart's position.",
+                              "type": "object",
+                              "required": [
+                                "frames",
+                                "darts",
+                                "refused",
+                                "beds_upper",
+                                "beds_camel"
+                              ],
+                              "additionalProperties": false,
+                              "properties": {
+                                "frames": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "description": "State frames read."
+                                },
+                                "darts": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "description": "Darts the bridge reported (dart.detected) from this path's frames."
+                                },
+                                "refused": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "description": "State frames the bridge could not read."
+                                },
+                                "beds_upper": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "description": "New darts whose bed Board Manager spelled capitalised (\"SingleInner\")."
+                                },
+                                "beds_camel": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "description": "New darts whose bed Board Manager spelled in lower camel case (\"singleInner\")."
+                                },
+                                "last_bed": {
+                                  "type": "string",
+                                  "maxLength": 32,
+                                  "description": "The last new dart's bed exactly as Board Manager spelled it."
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The resource belongs to another user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/boards/{id}/telemetry": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ],
+      "patch": {
+        "operationId": "setBoardTelemetry",
+        "summary": "Set whether the board's bridge forwards its warnings and counters for troubleshooting (owner only)",
+        "tags": [
+          "boards"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "telemetry"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "telemetry": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The new setting",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "telemetry"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "telemetry": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request doesn't match the spec",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The resource belongs to another user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/boards/{id}/events": {
       "parameters": [
         {
@@ -21054,10 +21645,49 @@
                     "runtime",
                     "database",
                     "live",
-                    "config"
+                    "config",
+                    "bridges"
                   ],
                   "additionalProperties": false,
                   "properties": {
+                    "bridges": {
+                      "type": "array",
+                      "description": "The boards whose bridge reported in the last 30 days, counted by bridge version, Board Manager version and flavour, and OS; most boards first",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "bridgeVersion",
+                          "bmVersion",
+                          "bmFlavour",
+                          "os",
+                          "boards"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "bridgeVersion": {
+                            "type": "string"
+                          },
+                          "bmVersion": {
+                            "type": "string"
+                          },
+                          "bmFlavour": {
+                            "type": "string",
+                            "enum": [
+                              "headless",
+                              "desktop",
+                              "unknown"
+                            ]
+                          },
+                          "os": {
+                            "type": "string"
+                          },
+                          "boards": {
+                            "type": "integer",
+                            "minimum": 1
+                          }
+                        }
+                      }
+                    },
                     "build": {
                       "type": "object",
                       "required": [
@@ -98929,10 +99559,49 @@
           "runtime",
           "database",
           "live",
-          "config"
+          "config",
+          "bridges"
         ],
         "additionalProperties": false,
         "properties": {
+          "bridges": {
+            "type": "array",
+            "description": "The boards whose bridge reported in the last 30 days, counted by bridge version, Board Manager version and flavour, and OS; most boards first",
+            "items": {
+              "type": "object",
+              "required": [
+                "bridgeVersion",
+                "bmVersion",
+                "bmFlavour",
+                "os",
+                "boards"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "bridgeVersion": {
+                  "type": "string"
+                },
+                "bmVersion": {
+                  "type": "string"
+                },
+                "bmFlavour": {
+                  "type": "string",
+                  "enum": [
+                    "headless",
+                    "desktop",
+                    "unknown"
+                  ]
+                },
+                "os": {
+                  "type": "string"
+                },
+                "boards": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
           "build": {
             "type": "object",
             "required": [
@@ -112404,6 +113073,18 @@
           }
         }
       },
+      "BoardTelemetryRequest": {
+        "type": "object",
+        "required": [
+          "telemetry"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "telemetry": {
+            "type": "boolean"
+          }
+        }
+      },
       "BoardShareTrainingImagesRequest": {
         "type": "object",
         "required": [
@@ -113231,6 +113912,434 @@
           "event": {
             "type": "string",
             "nullable": true
+          }
+        }
+      },
+      "BridgeDiagnostics": {
+        "description": "What the bridge, its machine and its Board Manager are, and what the bridge read from it. For troubleshooting: no names, addresses, images or dart positions.",
+        "type": "object",
+        "required": [
+          "bridge_version",
+          "os",
+          "arch",
+          "run_mode",
+          "container",
+          "uptime_s",
+          "bm_version",
+          "bm_flavour",
+          "bm_flavour_from",
+          "cameras",
+          "paths"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "bridge_version": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "os": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "arch": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "run_mode": {
+            "type": "string",
+            "enum": [
+              "service",
+              "foreground"
+            ],
+            "description": "service: started by the service manager (systemd, launchd, Windows services). foreground: started by hand in a terminal or container."
+          },
+          "container": {
+            "type": "boolean",
+            "description": "The bridge runs in a container (Docker, Podman)."
+          },
+          "uptime_s": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sent_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The bridge machine's clock when it sent this: the backend compares it with its own to show a clock that is off."
+          },
+          "bm_version": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "bm_flavour": {
+            "type": "string",
+            "enum": [
+              "headless",
+              "desktop",
+              "unknown"
+            ],
+            "description": "headless: the Board Manager service (autodarts). desktop: the Autodarts Desktop app, which runs the same board core inside the app."
+          },
+          "bm_flavour_from": {
+            "type": "string",
+            "enum": [
+              "process",
+              "remote",
+              "none"
+            ],
+            "description": "How bm_flavour was found. process: an Autodarts process on the bridge's machine. remote: Board Manager runs on another machine, so the bridge cannot tell. none: it runs on this machine but no Autodarts process was visible (a container, or hidden from the bridge's user)."
+          },
+          "cameras": {
+            "type": "object",
+            "required": [
+              "count"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "width": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "fps": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          },
+          "paths": {
+            "type": "object",
+            "description": "ws: the /api/events socket. poll: GET /api/state every 2 s, read only when the socket sent nothing meanwhile.",
+            "required": [
+              "ws",
+              "poll"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "ws": {
+                "description": "What the bridge read on one Board Manager path since it started: counters only, never a dart's position.",
+                "type": "object",
+                "required": [
+                  "frames",
+                  "darts",
+                  "refused",
+                  "beds_upper",
+                  "beds_camel"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "frames": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "State frames read."
+                  },
+                  "darts": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Darts the bridge reported (dart.detected) from this path's frames."
+                  },
+                  "refused": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "State frames the bridge could not read."
+                  },
+                  "beds_upper": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "New darts whose bed Board Manager spelled capitalised (\"SingleInner\")."
+                  },
+                  "beds_camel": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "New darts whose bed Board Manager spelled in lower camel case (\"singleInner\")."
+                  },
+                  "last_bed": {
+                    "type": "string",
+                    "maxLength": 32,
+                    "description": "The last new dart's bed exactly as Board Manager spelled it."
+                  }
+                }
+              },
+              "poll": {
+                "description": "What the bridge read on one Board Manager path since it started: counters only, never a dart's position.",
+                "type": "object",
+                "required": [
+                  "frames",
+                  "darts",
+                  "refused",
+                  "beds_upper",
+                  "beds_camel"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "frames": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "State frames read."
+                  },
+                  "darts": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Darts the bridge reported (dart.detected) from this path's frames."
+                  },
+                  "refused": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "State frames the bridge could not read."
+                  },
+                  "beds_upper": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "New darts whose bed Board Manager spelled capitalised (\"SingleInner\")."
+                  },
+                  "beds_camel": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "New darts whose bed Board Manager spelled in lower camel case (\"singleInner\")."
+                  },
+                  "last_bed": {
+                    "type": "string",
+                    "maxLength": 32,
+                    "description": "The last new dart's bed exactly as Board Manager spelled it."
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "BoardDiagnostics": {
+        "type": "object",
+        "required": [
+          "online",
+          "receivedAt",
+          "clockSkewS",
+          "telemetry"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "online": {
+            "type": "boolean"
+          },
+          "clockSkewS": {
+            "type": "number",
+            "nullable": true,
+            "description": "How far the bridge machine's clock was ahead of the server's (negative behind) when it sent the report; null when it did not say"
+          },
+          "telemetry": {
+            "type": "boolean",
+            "description": "The bridge's warnings and counters are kept for troubleshooting"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the bridge sent the report; null when it never did"
+          },
+          "diagnostics": {
+            "description": "What the bridge, its machine and its Board Manager are, and what the bridge read from it. For troubleshooting: no names, addresses, images or dart positions.",
+            "type": "object",
+            "required": [
+              "bridge_version",
+              "os",
+              "arch",
+              "run_mode",
+              "container",
+              "uptime_s",
+              "bm_version",
+              "bm_flavour",
+              "bm_flavour_from",
+              "cameras",
+              "paths"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "bridge_version": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "os": {
+                "type": "string",
+                "maxLength": 32
+              },
+              "arch": {
+                "type": "string",
+                "maxLength": 32
+              },
+              "run_mode": {
+                "type": "string",
+                "enum": [
+                  "service",
+                  "foreground"
+                ],
+                "description": "service: started by the service manager (systemd, launchd, Windows services). foreground: started by hand in a terminal or container."
+              },
+              "container": {
+                "type": "boolean",
+                "description": "The bridge runs in a container (Docker, Podman)."
+              },
+              "uptime_s": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "sent_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "The bridge machine's clock when it sent this: the backend compares it with its own to show a clock that is off."
+              },
+              "bm_version": {
+                "type": "string",
+                "maxLength": 64
+              },
+              "bm_flavour": {
+                "type": "string",
+                "enum": [
+                  "headless",
+                  "desktop",
+                  "unknown"
+                ],
+                "description": "headless: the Board Manager service (autodarts). desktop: the Autodarts Desktop app, which runs the same board core inside the app."
+              },
+              "bm_flavour_from": {
+                "type": "string",
+                "enum": [
+                  "process",
+                  "remote",
+                  "none"
+                ],
+                "description": "How bm_flavour was found. process: an Autodarts process on the bridge's machine. remote: Board Manager runs on another machine, so the bridge cannot tell. none: it runs on this machine but no Autodarts process was visible (a container, or hidden from the bridge's user)."
+              },
+              "cameras": {
+                "type": "object",
+                "required": [
+                  "count"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "count": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "width": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "height": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "fps": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                }
+              },
+              "paths": {
+                "type": "object",
+                "description": "ws: the /api/events socket. poll: GET /api/state every 2 s, read only when the socket sent nothing meanwhile.",
+                "required": [
+                  "ws",
+                  "poll"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "ws": {
+                    "description": "What the bridge read on one Board Manager path since it started: counters only, never a dart's position.",
+                    "type": "object",
+                    "required": [
+                      "frames",
+                      "darts",
+                      "refused",
+                      "beds_upper",
+                      "beds_camel"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "frames": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "State frames read."
+                      },
+                      "darts": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Darts the bridge reported (dart.detected) from this path's frames."
+                      },
+                      "refused": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "State frames the bridge could not read."
+                      },
+                      "beds_upper": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "New darts whose bed Board Manager spelled capitalised (\"SingleInner\")."
+                      },
+                      "beds_camel": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "New darts whose bed Board Manager spelled in lower camel case (\"singleInner\")."
+                      },
+                      "last_bed": {
+                        "type": "string",
+                        "maxLength": 32,
+                        "description": "The last new dart's bed exactly as Board Manager spelled it."
+                      }
+                    }
+                  },
+                  "poll": {
+                    "description": "What the bridge read on one Board Manager path since it started: counters only, never a dart's position.",
+                    "type": "object",
+                    "required": [
+                      "frames",
+                      "darts",
+                      "refused",
+                      "beds_upper",
+                      "beds_camel"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "frames": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "State frames read."
+                      },
+                      "darts": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Darts the bridge reported (dart.detected) from this path's frames."
+                      },
+                      "refused": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "State frames the bridge could not read."
+                      },
+                      "beds_upper": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "New darts whose bed Board Manager spelled capitalised (\"SingleInner\")."
+                      },
+                      "beds_camel": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "New darts whose bed Board Manager spelled in lower camel case (\"singleInner\")."
+                      },
+                      "last_bed": {
+                        "type": "string",
+                        "maxLength": 32,
+                        "description": "The last new dart's bed exactly as Board Manager spelled it."
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       },
@@ -134986,6 +136095,249 @@
             }
           }
         ]
+      },
+      "BmPathStats": {
+        "description": "What the bridge read on one Board Manager path since it started: counters only, never a dart's position.",
+        "type": "object",
+        "required": [
+          "frames",
+          "darts",
+          "refused",
+          "beds_upper",
+          "beds_camel"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "frames": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "State frames read."
+          },
+          "darts": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Darts the bridge reported (dart.detected) from this path's frames."
+          },
+          "refused": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "State frames the bridge could not read."
+          },
+          "beds_upper": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "New darts whose bed Board Manager spelled capitalised (\"SingleInner\")."
+          },
+          "beds_camel": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "New darts whose bed Board Manager spelled in lower camel case (\"singleInner\")."
+          },
+          "last_bed": {
+            "type": "string",
+            "maxLength": 32,
+            "description": "The last new dart's bed exactly as Board Manager spelled it."
+          }
+        }
+      },
+      "BridgeDiagnosticsData": {
+        "description": "What the bridge, its machine and its Board Manager are, and what the bridge read from it. For troubleshooting: no names, addresses, images or dart positions.",
+        "type": "object",
+        "required": [
+          "bridge_version",
+          "os",
+          "arch",
+          "run_mode",
+          "container",
+          "uptime_s",
+          "bm_version",
+          "bm_flavour",
+          "bm_flavour_from",
+          "cameras",
+          "paths"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "bridge_version": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "os": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "arch": {
+            "type": "string",
+            "maxLength": 32
+          },
+          "run_mode": {
+            "type": "string",
+            "enum": [
+              "service",
+              "foreground"
+            ],
+            "description": "service: started by the service manager (systemd, launchd, Windows services). foreground: started by hand in a terminal or container."
+          },
+          "container": {
+            "type": "boolean",
+            "description": "The bridge runs in a container (Docker, Podman)."
+          },
+          "uptime_s": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "sent_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The bridge machine's clock when it sent this: the backend compares it with its own to show a clock that is off."
+          },
+          "bm_version": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "bm_flavour": {
+            "type": "string",
+            "enum": [
+              "headless",
+              "desktop",
+              "unknown"
+            ],
+            "description": "headless: the Board Manager service (autodarts). desktop: the Autodarts Desktop app, which runs the same board core inside the app."
+          },
+          "bm_flavour_from": {
+            "type": "string",
+            "enum": [
+              "process",
+              "remote",
+              "none"
+            ],
+            "description": "How bm_flavour was found. process: an Autodarts process on the bridge's machine. remote: Board Manager runs on another machine, so the bridge cannot tell. none: it runs on this machine but no Autodarts process was visible (a container, or hidden from the bridge's user)."
+          },
+          "cameras": {
+            "type": "object",
+            "required": [
+              "count"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "width": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "height": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "fps": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          },
+          "paths": {
+            "type": "object",
+            "description": "ws: the /api/events socket. poll: GET /api/state every 2 s, read only when the socket sent nothing meanwhile.",
+            "required": [
+              "ws",
+              "poll"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "ws": {
+                "description": "What the bridge read on one Board Manager path since it started: counters only, never a dart's position.",
+                "type": "object",
+                "required": [
+                  "frames",
+                  "darts",
+                  "refused",
+                  "beds_upper",
+                  "beds_camel"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "frames": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "State frames read."
+                  },
+                  "darts": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Darts the bridge reported (dart.detected) from this path's frames."
+                  },
+                  "refused": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "State frames the bridge could not read."
+                  },
+                  "beds_upper": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "New darts whose bed Board Manager spelled capitalised (\"SingleInner\")."
+                  },
+                  "beds_camel": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "New darts whose bed Board Manager spelled in lower camel case (\"singleInner\")."
+                  },
+                  "last_bed": {
+                    "type": "string",
+                    "maxLength": 32,
+                    "description": "The last new dart's bed exactly as Board Manager spelled it."
+                  }
+                }
+              },
+              "poll": {
+                "description": "What the bridge read on one Board Manager path since it started: counters only, never a dart's position.",
+                "type": "object",
+                "required": [
+                  "frames",
+                  "darts",
+                  "refused",
+                  "beds_upper",
+                  "beds_camel"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "frames": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "State frames read."
+                  },
+                  "darts": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Darts the bridge reported (dart.detected) from this path's frames."
+                  },
+                  "refused": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "State frames the bridge could not read."
+                  },
+                  "beds_upper": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "New darts whose bed Board Manager spelled capitalised (\"SingleInner\")."
+                  },
+                  "beds_camel": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "New darts whose bed Board Manager spelled in lower camel case (\"singleInner\")."
+                  },
+                  "last_bed": {
+                    "type": "string",
+                    "maxLength": 32,
+                    "description": "The last new dart's bed exactly as Board Manager spelled it."
+                  }
+                }
+              }
+            }
+          }
+        }
       },
       "Coords": {
         "title": "Coords",

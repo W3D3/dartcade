@@ -490,6 +490,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/boards/{id}/diagnostics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["BoardId"];
+            };
+            cookie?: never;
+        };
+        /** What the board's bridge last reported about itself and its Board Manager (diagnostics) */
+        get: operations["getBoardDiagnostics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/boards/{id}/telemetry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["BoardId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Set whether the board's bridge forwards its warnings and counters for troubleshooting (owner only) */
+        patch: operations["setBoardTelemetry"];
+        trace?: never;
+    };
     "/api/boards/{id}/events": {
         parameters: {
             query?: never;
@@ -4921,6 +4959,15 @@ export interface components {
             };
         };
         AdminSystem: {
+            /** @description The boards whose bridge reported in the last 30 days, counted by bridge version, Board Manager version and flavour, and OS; most boards first */
+            bridges: {
+                bridgeVersion: string;
+                bmVersion: string;
+                /** @enum {string} */
+                bmFlavour: "headless" | "desktop" | "unknown";
+                os: string;
+                boards: number;
+            }[];
             build: {
                 version: string;
                 commit: string | null;
@@ -5778,6 +5825,9 @@ export interface components {
         BoardResetOnNextRequest: {
             resetOnNext: boolean;
         };
+        BoardTelemetryRequest: {
+            telemetry: boolean;
+        };
         BoardShareTrainingImagesRequest: {
             shareTrainingImages: boolean;
         };
@@ -5901,6 +5951,20 @@ export interface components {
             status: string | null;
             running: boolean;
             event: string | null;
+        };
+        BridgeDiagnostics: components["schemas"]["BridgeDiagnosticsData"];
+        BoardDiagnostics: {
+            online: boolean;
+            /** @description How far the bridge machine's clock was ahead of the server's (negative behind) when it sent the report; null when it did not say */
+            clockSkewS: number | null;
+            /** @description The bridge's warnings and counters are kept for troubleshooting */
+            telemetry: boolean;
+            /**
+             * Format: date-time
+             * @description When the bridge sent the report; null when it never did
+             */
+            receivedAt: string | null;
+            diagnostics?: components["schemas"]["BridgeDiagnosticsData"];
         };
         BoardMotion: {
             motion: {
@@ -8049,6 +8113,62 @@ export interface components {
          * @description One step of a mission (backend/src/shared/missions/types.ts is the authority).
          */
         MissionStep: components["schemas"]["MissionCheckoutStep"] | components["schemas"]["MissionHitStep"] | components["schemas"]["MissionMarksStep"] | components["schemas"]["MissionVisitsStep"] | components["schemas"]["MissionScoreStep"] | components["schemas"]["MissionAverageStep"] | components["schemas"]["MissionLegStep"];
+        /** @description What the bridge read on one Board Manager path since it started: counters only, never a dart's position. */
+        BmPathStats: {
+            /** @description State frames read. */
+            frames: number;
+            /** @description Darts the bridge reported (dart.detected) from this path's frames. */
+            darts: number;
+            /** @description State frames the bridge could not read. */
+            refused: number;
+            /** @description New darts whose bed Board Manager spelled capitalised ("SingleInner"). */
+            beds_upper: number;
+            /** @description New darts whose bed Board Manager spelled in lower camel case ("singleInner"). */
+            beds_camel: number;
+            /** @description The last new dart's bed exactly as Board Manager spelled it. */
+            last_bed?: string;
+        };
+        /** @description What the bridge, its machine and its Board Manager are, and what the bridge read from it. For troubleshooting: no names, addresses, images or dart positions. */
+        BridgeDiagnosticsData: {
+            bridge_version: string;
+            os: string;
+            arch: string;
+            /**
+             * @description service: started by the service manager (systemd, launchd, Windows services). foreground: started by hand in a terminal or container.
+             * @enum {string}
+             */
+            run_mode: "service" | "foreground";
+            /** @description The bridge runs in a container (Docker, Podman). */
+            container: boolean;
+            uptime_s: number;
+            /**
+             * Format: date-time
+             * @description The bridge machine's clock when it sent this: the backend compares it with its own to show a clock that is off.
+             */
+            sent_at?: string;
+            bm_version: string;
+            /**
+             * @description headless: the Board Manager service (autodarts). desktop: the Autodarts Desktop app, which runs the same board core inside the app.
+             * @enum {string}
+             */
+            bm_flavour: "headless" | "desktop" | "unknown";
+            /**
+             * @description How bm_flavour was found. process: an Autodarts process on the bridge's machine. remote: Board Manager runs on another machine, so the bridge cannot tell. none: it runs on this machine but no Autodarts process was visible (a container, or hidden from the bridge's user).
+             * @enum {string}
+             */
+            bm_flavour_from: "process" | "remote" | "none";
+            cameras: {
+                count: number;
+                width?: number;
+                height?: number;
+                fps?: number;
+            };
+            /** @description ws: the /api/events socket. poll: GET /api/state every 2 s, read only when the socket sent nothing meanwhile. */
+            paths: {
+                ws: components["schemas"]["BmPathStats"];
+                poll: components["schemas"]["BmPathStats"];
+            };
+        };
         /**
          * Coords
          * @description Bull-centred, r = 1 at the outer double wire, x right, y up.
@@ -9144,6 +9264,61 @@ export interface operations {
                     "application/json": components["schemas"]["BoardMotion"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getBoardDiagnostics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["BoardId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The latest report, kept while the board is offline; no diagnostics when its bridge never sent one */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardDiagnostics"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setBoardTelemetry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["BoardId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BoardTelemetryRequest"];
+            };
+        };
+        responses: {
+            /** @description The new setting */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardTelemetryRequest"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];

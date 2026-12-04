@@ -14,7 +14,7 @@
   import { currentUser } from '$lib/auth'
   import { SPA_BUILD, commitUrl, isStale, serverVersion, shortCommit } from '$lib/version'
   import { systemTrail } from '$lib/admin/breadcrumbs'
-  import { buildLabel, debugMarkdown, formatBytes, formatDuration, loadSystem, type AdminSystem } from '$lib/admin/system'
+  import { bridgeLabel, buildLabel, debugMarkdown, formatBytes, formatDuration, loadSystem, type AdminSystem } from '$lib/admin/system'
 
   // Not an admin: nothing to see here (signed-out users are sent to the login page by App)
   $effect(() => {
@@ -65,6 +65,10 @@
   const stale = $derived(isStale(SPA_BUILD, $serverVersion))
 </script>
 
+{#snippet heading(id: string, title: string)}
+  <h2 {id} class="text-[17px] font-semibold">{title}</h2>
+{/snippet}
+
 {#snippet row(label: string, value: string)}
   <div class="flex flex-col gap-[2px] sm:flex-row sm:items-baseline sm:gap-4 py-2 border-b border-line last:border-b-0">
     <dt class="sm:w-[190px] shrink-0 text-[13px] text-text-muted">{label}</dt>
@@ -104,7 +108,7 @@
         {@const { build, runtime, database, live, config } = system}
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-5 items-start">
           <section class="card p-4 md:p-5 flex flex-col gap-2" aria-labelledby="sys-build">
-            <h2 id="sys-build" class="text-[17px] font-semibold">Build</h2>
+            {@render heading('sys-build', 'Build')}
             <dl class="flex flex-col">
               {@render row('Version', build.version)}
               <div class="flex flex-col gap-[2px] sm:flex-row sm:items-baseline sm:gap-4 py-2 border-b border-line">
@@ -129,7 +133,7 @@
           </section>
 
           <section class="card p-4 md:p-5 flex flex-col gap-2" aria-labelledby="sys-live">
-            <h2 id="sys-live" class="text-[17px] font-semibold">Live</h2>
+            {@render heading('sys-live', 'Live')}
             <dl class="flex flex-col">
               {@render row('Browsers connected', String(live.browsers))}
               {@render row('Bridges connected', String(live.bridges))}
@@ -139,8 +143,20 @@
             </dl>
           </section>
 
+          <section class="card p-4 md:p-5 flex flex-col gap-2" aria-labelledby="sys-bridges">
+            {@render heading('sys-bridges', 'Bridges')}
+            <p class="text-[13px] text-text-muted">Boards whose bridge reported in the last 30 days.</p>
+            <dl class="flex flex-col">
+              {#each system.bridges as b (bridgeLabel(b))}
+                {@render row(bridgeLabel(b), `${b.boards} ${b.boards === 1 ? 'board' : 'boards'}`)}
+              {:else}
+                {@render row('None yet', 'No bridge has sent diagnostics yet.')}
+              {/each}
+            </dl>
+          </section>
+
           <section class="card p-4 md:p-5 flex flex-col gap-2" aria-labelledby="sys-runtime">
-            <h2 id="sys-runtime" class="text-[17px] font-semibold">Runtime</h2>
+            {@render heading('sys-runtime', 'Runtime')}
             <dl class="flex flex-col">
               {@render row('Node', `${runtime.node} (${runtime.platform}/${runtime.arch})`)}
               {@render row('Host', runtime.hostname)}
@@ -154,7 +170,7 @@
           </section>
 
           <section class="card p-4 md:p-5 flex flex-col gap-2" aria-labelledby="sys-db">
-            <h2 id="sys-db" class="text-[17px] font-semibold">Database</h2>
+            {@render heading('sys-db', 'Database')}
             <dl class="flex flex-col">
               {@render row('Postgres', database.serverVersion)}
               {@render row('Latest migration', database.latestMigration ?? '–')}
@@ -166,7 +182,7 @@
           </section>
 
           <section class="card p-4 md:p-5 flex flex-col gap-2 lg:col-span-2" aria-labelledby="sys-config">
-            <h2 id="sys-config" class="text-[17px] font-semibold">Config</h2>
+            {@render heading('sys-config', 'Config')}
             <dl class="flex flex-col">
               {#each Object.entries(config.values) as [key, value] (key)}
                 <div class="flex flex-col gap-[2px] sm:flex-row sm:items-baseline sm:gap-4 py-2 border-b border-line">

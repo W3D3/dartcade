@@ -33,6 +33,9 @@ type Config struct {
 	Token      string `koanf:"token"`
 	// InstallToken is the one-time token from the install command; it is swapped for Token on first start.
 	InstallToken string `koanf:"install_token"`
+	// BridgeTelemetry "off" (DARTCADE_BRIDGE_TELEMETRY=off) stops bridge.telemetry: the bridge's warnings
+	// and counters forwarded to the backend for troubleshooting
+	BridgeTelemetry string `koanf:"bridge_telemetry"`
 }
 
 // loadConfig builds Config from: defaults → TOML file → env vars → overrides.

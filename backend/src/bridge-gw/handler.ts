@@ -7,6 +7,7 @@ import type { WebSocket } from 'ws'
 import { bridgeConnections, type BridgeConn } from './connections.js'
 import type { SessionEngine } from '../session/engine.js'
 import { insertBridgeEvent, getBoardByTokenHash, updateBoardHardwareId } from '../db/queries.js'
+import { BridgeReports } from './reports.js'
 import type { Kysely } from 'kysely'
 import type { Database } from '../db/schema.js'
 import { BridgeCloseCode } from '../schema/bridge-close.js'
@@ -104,8 +105,10 @@ const HelloSchema = z
     bm_url: BmOrigin.nullable().catch(null).default(null),
     updatable: z.boolean().catch(false).default(false),
     bm_up: z.boolean().nullable().catch(null).default(null),
+    os: nonEmpty.default(null),
+    arch: nonEmpty.default(null),
   })
-  .catch({ bridge_version: null, bm_version: null, bm_url: null, updatable: false, bm_up: null })
+  .catch({ bridge_version: null, bm_version: null, bm_url: null, updatable: false, bm_up: null, os: null, arch: null })
 
 export function parseHello(data: unknown): {
   bridgeVersion: string | null
@@ -113,9 +116,19 @@ export function parseHello(data: unknown): {
   bmUrl: string | null
   updatable: boolean
   bmUp: boolean | null
+  os: string | null
+  arch: string | null
 } {
   const h = HelloSchema.parse(data)
-  return { bridgeVersion: h.bridge_version, bmVersion: h.bm_version, bmUrl: h.bm_url, updatable: h.updatable, bmUp: h.bm_up }
+  return {
+    bridgeVersion: h.bridge_version,
+    bmVersion: h.bm_version,
+    bmUrl: h.bm_url,
+    updatable: h.updatable,
+    bmUp: h.bm_up,
+    os: h.os,
+    arch: h.arch,
+  }
 }
 
 // The bridge's keepalive (bridge/internal/transport): not an event, never acked. Only our
@@ -226,6 +239,8 @@ export function handleBridgeConnection(
   const tokenHash = hashBoardToken(query.token ?? '')
   let ownerUserId: string | null = null
 
+  const reports = new BridgeReports(db)
+
   const conn: BridgeConn = {
     ws: socket,
     boardDbId: null,
@@ -306,12 +321,15 @@ export function handleBridgeConnection(
           conn.bmUrl = hello.bmUrl
           conn.bridgeUpdatable = hello.updatable
           conn.bmUp = hello.bmUp
+          reports.hello(hello)
           bridgeUpdates.hello(boardDbId, hello.bridgeVersion)
           log.info(
             {
               boardId: boardDbId,
               bridgeVersion: hello.bridgeVersion,
               bmVersion: hello.bmVersion,
+              os: hello.os,
+              arch: hello.arch,
               bmUp: hello.bmUp,
               updatable: hello.updatable,
             },
@@ -362,6 +380,17 @@ export function handleBridgeConnection(
         if (earlyKind === 'wled.status') {
           const m = WledStatusMessageSchema.safeParse(parsed)
           if (m.success) lights.setStatus(boardDbId, m.data.data.device_id, { reachable: m.data.data.reachable, error: m.data.data.error })
+          return
+        }
+
+        if (earlyKind === 'bridge.telemetry') {
+          reports
+            .telemetry(boardDbId, raw, parsed)
+            .catch((err: unknown) => log.error({ boardId: boardDbId, err }, 'bridge telemetry failed'))
+          return
+        }
+        if (earlyKind === 'bridge.diagnostics') {
+          reports.diagnostics(boardDbId, parsed)
           return
         }
 

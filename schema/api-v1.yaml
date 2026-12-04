@@ -601,6 +601,46 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
 
+  /api/boards/{id}/diagnostics:
+    parameters:
+      - $ref: '#/components/parameters/BoardId'
+    get:
+      operationId: getBoardDiagnostics
+      summary: What the board's bridge last reported about itself and its Board Manager (diagnostics)
+      tags: [boards]
+      responses:
+        '200':
+          description: The latest report, kept while the board is offline; no diagnostics when its bridge never sent one
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BoardDiagnostics' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/boards/{id}/telemetry:
+    parameters:
+      - $ref: '#/components/parameters/BoardId'
+    patch:
+      operationId: setBoardTelemetry
+      summary: Set whether the board's bridge forwards its warnings and counters for troubleshooting (owner only)
+      tags: [boards]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BoardTelemetryRequest' }
+      responses:
+        '200':
+          description: The new setting
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BoardTelemetryRequest' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /api/boards/{id}/events:
     parameters:
       - $ref: '#/components/parameters/BoardId'
@@ -6229,9 +6269,22 @@ components:
 
     AdminSystem:
       type: object
-      required: [build, runtime, database, live, config]
+      required: [build, runtime, database, live, config, bridges]
       additionalProperties: false
       properties:
+        bridges:
+          type: array
+          description: The boards whose bridge reported in the last 30 days, counted by bridge version, Board Manager version and flavour, and OS; most boards first
+          items:
+            type: object
+            required: [bridgeVersion, bmVersion, bmFlavour, os, boards]
+            additionalProperties: false
+            properties:
+              bridgeVersion: { type: string }
+              bmVersion: { type: string }
+              bmFlavour: { type: string, enum: [headless, desktop, unknown] }
+              os: { type: string }
+              boards: { type: integer, minimum: 1 }
         build:
           type: object
           required: [version, commit, buildTime, preview]
@@ -7438,6 +7491,12 @@ components:
       additionalProperties: false
       properties:
         resetOnNext: { type: boolean }
+    BoardTelemetryRequest:
+      type: object
+      required: [telemetry]
+      additionalProperties: false
+      properties:
+        telemetry: { type: boolean }
     BoardShareTrainingImagesRequest:
       type: object
       required: [shareTrainingImages]
@@ -7620,6 +7679,21 @@ components:
         status: { type: string, nullable: true }
         running: { type: boolean }
         event: { type: string, nullable: true }
+    BridgeDiagnostics: { $ref: 'adbridge-v1.json#/$defs/BridgeDiagnosticsData' }
+    BoardDiagnostics:
+      type: object
+      required: [online, receivedAt, clockSkewS, telemetry]
+      additionalProperties: false
+      properties:
+        online: { type: boolean }
+        clockSkewS:
+          type: number
+          nullable: true
+          description: How far the bridge machine's clock was ahead of the server's (negative behind) when it sent the report; null when it did not say
+        telemetry: { type: boolean, description: The bridge's warnings and counters are kept for troubleshooting }
+        receivedAt:
+          { type: string, format: date-time, nullable: true, description: When the bridge sent the report; null when it never did }
+        diagnostics: { $ref: '#/components/schemas/BridgeDiagnostics' }
     BoardMotion:
       type: object
       required: [motion]

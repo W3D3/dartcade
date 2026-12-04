@@ -1,9 +1,10 @@
 <script lang="ts">
-  // Diagnostics: the live motion state the board's bridge reports (stable, waiting, dart, hand, takeout).
-  // Collapsed by default; polls only while open and the board is online.
+  // Diagnostics: the live motion state the board's bridge reports (stable, waiting, dart, hand, takeout),
+  // and what the bridge last reported about itself. Collapsed by default; polls only while open and the board is online.
   import { api, type Board } from '$lib/api'
   import { Stethoscope } from '@lucide/svelte'
   import SectionCard from './SectionCard.svelte'
+  import BridgeDiagnostics from './BridgeDiagnostics.svelte'
   import { motionLabel, motionSince, type Motion } from '$lib/motion'
 
   let { board }: { board: Board } = $props()
@@ -59,7 +60,8 @@
     <p class="text-sm leading-[1.45] text-text-muted">
       What the board's motion detection sees right now. Unknown means the bridge is too old to report it.
     </p>
+    <BridgeDiagnostics {board} />
   {:else}
-    <p class="text-sm leading-[1.45] text-text-muted">Live motion state of the board, for troubleshooting.</p>
+    <p class="text-sm leading-[1.45] text-text-muted">Live motion state of the board and what its bridge reports, for troubleshooting.</p>
   {/if}
 </SectionCard>

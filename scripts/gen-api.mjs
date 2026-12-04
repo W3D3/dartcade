@@ -120,6 +120,8 @@ async function genZod() {
     WledStatusMessageSchema: ab.$defs.WledStatusMessage,
     WledEffectsMessageSchema: ab.$defs.WledEffectsMessage,
     BigScreenStatusMessageSchema: ab.$defs.BigScreenStatusMessage,
+    BridgeDiagnosticsMessageSchema: ab.$defs.BridgeDiagnosticsMessage,
+    BridgeTelemetryMessageSchema: ab.$defs.BridgeTelemetryMessage,
     BmRequestDataSchema: ab.$defs.BmRequestData,
     BmResponseMessageSchema: ab.$defs.BmResponseMessage,
     BridgeUpdateStatusMessageSchema: ab.$defs.BridgeUpdateStatusMessage,
