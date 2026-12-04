@@ -27,7 +27,7 @@ async function boardRows(db: Kysely<Database>, userId: string): Promise<[string,
   const boards = await ownDiagnostics(db, userId)
   return boards.flatMap(b => {
     const state = `${bridgeConnections.isOnline(b.id) ? 'online' : 'offline'}, reported ${b.diagnosticsAt?.toISOString() ?? 'never'}`
-    const rows: [string, string][] = b.diagnostics ? diagnosticsLines(b.diagnostics).map(([k, v]) => [`· ${k}`, v]) : []
+    const rows: [string, string][] = b.diagnostics ? diagnosticsLines(b.diagnostics, b.diagnosticsAt).map(([k, v]) => [`· ${k}`, v]) : []
     return [[`Board ${b.name}`, state], ...rows]
   })
 }

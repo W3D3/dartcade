@@ -509,6 +509,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/boards/{id}/telemetry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["BoardId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Set whether the board's bridge forwards its warnings and counters for troubleshooting (owner only) */
+        patch: operations["setBoardTelemetry"];
+        trace?: never;
+    };
     "/api/boards/{id}/events": {
         parameters: {
             query?: never;
@@ -5806,6 +5825,9 @@ export interface components {
         BoardResetOnNextRequest: {
             resetOnNext: boolean;
         };
+        BoardTelemetryRequest: {
+            telemetry: boolean;
+        };
         BoardShareTrainingImagesRequest: {
             shareTrainingImages: boolean;
         };
@@ -5933,6 +5955,10 @@ export interface components {
         BridgeDiagnostics: components["schemas"]["BridgeDiagnosticsData"];
         BoardDiagnostics: {
             online: boolean;
+            /** @description How far the bridge machine's clock was ahead of the server's (negative behind) when it sent the report; null when it did not say */
+            clockSkewS: number | null;
+            /** @description The bridge's warnings and counters are kept for troubleshooting */
+            telemetry: boolean;
             /**
              * Format: date-time
              * @description When the bridge sent the report; null when it never did
@@ -9263,6 +9289,36 @@ export interface operations {
                     "application/json": components["schemas"]["BoardDiagnostics"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setBoardTelemetry: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["BoardId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BoardTelemetryRequest"];
+            };
+        };
+        responses: {
+            /** @description The new setting */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardTelemetryRequest"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];

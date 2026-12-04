@@ -87,6 +87,8 @@ export interface BoardsTable {
   /** The latest bridge.diagnostics of its bridge (migration 082); null until a bridge sent one. */
   diagnostics: ColumnType<BridgeDiagnostics | null, never, string>
   diagnostics_at: ColumnType<Date | null, never, Date>
+  /** Keep its bridge's bridge.telemetry (migration 083). */
+  telemetry_enabled: ColumnType<boolean, boolean | undefined, boolean>
 }
 
 export interface BridgeInstallTokensTable {

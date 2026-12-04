@@ -12,6 +12,8 @@ import { MotionState } from '../boards/motionState.js'
 const request = vi.hoisted(() => vi.fn())
 const { send } = vi.hoisted(() => ({ send: vi.fn().mockReturnValue(true) }))
 import { sampleDiagnostics } from '../test/diagnostics.js'
+vi.mock('../db/boardDiagnostics.js', () => ({ setTelemetry: vi.fn().mockResolvedValue(undefined) }))
+import { setTelemetry } from '../db/boardDiagnostics.js'
 vi.mock('../bridge-gw/connections.js', () => ({
   bridgeConnections: {
     isOnline: vi.fn().mockReturnValue(false),
@@ -92,6 +94,7 @@ describe('GET /api/boards', () => {
         big_screen_token_hash: null,
         diagnostics: null,
         diagnostics_at: null,
+        telemetry_enabled: true,
       },
     ])
     const app = makeApp()
@@ -226,6 +229,7 @@ describe('GET /api/boards - bridgeVersion', () => {
         big_screen_token_hash: null,
         diagnostics: null,
         diagnostics_at: null,
+        telemetry_enabled: true,
       },
     ])
     vi.mocked(connections.bridgeConnections).isOnline.mockReturnValue(true)
@@ -262,6 +266,7 @@ describe('GET /api/boards - bridgeVersion', () => {
         big_screen_token_hash: null,
         diagnostics: null,
         diagnostics_at: null,
+        telemetry_enabled: true,
       },
     ])
     vi.mocked(connections.bridgeConnections).get.mockReturnValue({ bmVersion: '1.0.7', bmUrl: 'http://192.168.0.109:3180' } as any)
@@ -292,6 +297,7 @@ describe('GET /api/boards - bridgeVersion', () => {
         big_screen_token_hash: null,
         diagnostics: null,
         diagnostics_at: null,
+        telemetry_enabled: true,
       },
     ])
     vi.mocked(connections.bridgeConnections).get.mockReturnValue(undefined)
@@ -509,6 +515,7 @@ describe('PATCH /api/boards/:id', () => {
     big_screen_token_hash: null,
     diagnostics: null,
     diagnostics_at: null,
+    telemetry_enabled: true,
   }
 
   it('renames an owned board', async () => {
@@ -553,6 +560,7 @@ describe('PATCH /api/boards/:id/big-screen', () => {
     big_screen_token_hash: null,
     diagnostics: null,
     diagnostics_at: null,
+    telemetry_enabled: true,
   }
   const patch = (app: ReturnType<typeof makeApp>, payload: unknown) =>
     app.inject({ method: 'PATCH', url: '/api/boards/b1/big-screen', payload: payload as any })
@@ -743,6 +751,7 @@ describe('GET /api/boards/:id/events', () => {
     big_screen_token_hash: null,
     diagnostics: null,
     diagnostics_at: null,
+    telemetry_enabled: true,
   }
 
   it('returns the recent event feed', async () => {
@@ -787,20 +796,46 @@ describe('GET /api/boards/:id/motion', () => {
 })
 
 describe('GET /api/boards/:id/diagnostics', () => {
-  const row = { id: 'board-1', name: 'Board', owner_user_id: 'user-1', diagnostics: null, diagnostics_at: null } as any
+  const row = {
+    id: 'board-1',
+    name: 'Board',
+    owner_user_id: 'user-1',
+    diagnostics: null,
+    diagnostics_at: null,
+    telemetry_enabled: true,
+  } as any
   const get = () => makeApp().inject({ method: 'GET', url: '/api/boards/board-1/diagnostics' })
 
   it('answers the kept report, also while offline, and none before a bridge sent one', async () => {
     vi.mocked(connections.bridgeConnections).isOnline.mockReturnValue(false)
     vi.mocked(queries.getBoardById).mockResolvedValue(row)
-    expect((await get()).json()).toEqual({ online: false, receivedAt: null })
+    expect((await get()).json()).toEqual({ online: false, receivedAt: null, clockSkewS: null, telemetry: true })
 
+    const diagnostics = { ...sampleDiagnostics, sent_at: '2026-12-04T08:15:00.000Z' }
     vi.mocked(queries.getBoardById).mockResolvedValue({
       ...row,
-      diagnostics: sampleDiagnostics,
+      diagnostics,
       diagnostics_at: new Date('2026-12-04T08:00:00Z'),
+      telemetry_enabled: false,
     })
-    expect((await get()).json()).toEqual({ online: false, receivedAt: '2026-12-04T08:00:00.000Z', diagnostics: sampleDiagnostics })
+    expect((await get()).json()).toEqual({
+      online: false,
+      receivedAt: '2026-12-04T08:00:00.000Z',
+      clockSkewS: 900,
+      telemetry: false,
+      diagnostics,
+    })
+  })
+
+  it('lets the owner turn the telemetry off and on', async () => {
+    vi.mocked(queries.getBoardById).mockResolvedValue(row)
+    const res = await makeApp().inject({ method: 'PATCH', url: '/api/boards/board-1/telemetry', payload: { telemetry: false } })
+    expect(res.json()).toEqual({ telemetry: false })
+    expect(setTelemetry).toHaveBeenCalledWith(expect.anything(), 'board-1', false)
+    vi.mocked(queries.getBoardById).mockResolvedValue({ ...row, owner_user_id: 'user-2' })
+    expect(
+      (await makeApp().inject({ method: 'PATCH', url: '/api/boards/board-1/telemetry', payload: { telemetry: true } })).statusCode,
+    ).toBe(403)
   })
 
   it("returns 403 for another user's board", async () => {
@@ -828,6 +863,7 @@ describe('boards: spec enforcement', () => {
     big_screen_token_hash: null,
     diagnostics: null,
     diagnostics_at: null,
+    telemetry_enabled: true,
   }
 
   it('checks auth before the body: signed-out + invalid body is 401, not 400', async () => {
@@ -876,6 +912,7 @@ describe('POST /api/boards/:id/bridge-update', () => {
       big_screen_token_hash: null,
       diagnostics: null,
       diagnostics_at: null,
+      telemetry_enabled: true,
     })
   const bridge = (conn: object) =>
     vi.mocked(connections.bridgeConnections).get.mockReturnValue({ helloReceived: true, bridgeUpdatable: true, ...conn } as any)
