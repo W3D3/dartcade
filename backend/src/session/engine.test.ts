@@ -867,6 +867,29 @@ describe('a visit put back by Undo', () => {
   })
 })
 
+describe('darts left on the board from before the game', () => {
+  it('their takeout ends no visit, so the first visit scores for the first player', async () => {
+    const store = makeStore()
+    const engine = new SessionEngine(store, push)
+    const { sessionId } = await engine.create('user-1', 'board-1', 'x01', x01Module.defaultConfig, [{ name: 'A' }, { name: 'B' }])
+    const T20 = { name: 'T20', number: 20, bed: 'Triple', multiplier: 3 } as const
+
+    // The warm-up darts were thrown before the game started: only their takeout reaches it
+    await engine.onBridgeEvent('board-1', 'takeout.finished', { visit_id: 'warm-up', trigger: 'numThrows.zero', duration_ms: 900 })
+    expect(store.appendEvent).not.toHaveBeenCalled()
+
+    await engine.onBridgeEvent('board-1', 'visit.opened', { visit_id: 'a' })
+    for (const index of [0, 1, 2])
+      await engine.onBridgeEvent('board-1', 'dart.detected', { visit_id: 'a', index, source_seq: index, dart: { segment: T20, score: 60 } })
+    await engine.onBridgeEvent('board-1', 'takeout.finished', { visit_id: 'a', trigger: 'numThrows.zero', duration_ms: 900 })
+
+    const game = engine.getSnapshot(sessionId)!.game as X01Game
+    expect(game.scores).toEqual([321, 501])
+    expect(game.currentPlayer).toBe(1)
+    expect(store.insertDarts).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('rebuild', () => {
   it('aborts a session whose events fail to load, and restores the other', async () => {
     const good: StoredGameSession = {

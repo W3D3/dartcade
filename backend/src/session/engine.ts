@@ -477,6 +477,9 @@ export class SessionEngine {
       session.dartsLeftOnBoard = false
       return this.dropped(session, input, origin, 'darts of a visit Next player ended')
     }
+    // Pulling darts the game never took (thrown before it started) ends no visit: the first one goes on
+    if (input.source === 'board' && TAKEOUTS.has(input.event.kind) && !isManualReset(input.event) && session.openVisitEvents.length === 0)
+      return this.dropped(session, input, origin, 'no visit open')
     // The board's darts after a visit's third, or its new visit while one is open, are dropped
     // unlogged too (older logs replay as played)
     if (input.source === 'board' && overflowsVisit(session, input.event)) return this.dropped(session, input, origin, 'visit is full')
