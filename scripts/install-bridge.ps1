@@ -7,7 +7,7 @@
 # -InstallToken  one-time token from the dashboard's install command (pairs the bridge)
 # -BackendUrl    dartcade server (default: the hosted one)
 # -BoardUrl      Board Manager address (default: http://localhost:3180)
-# -Version       a release tag, e.g. v0.8.0 (default: latest)
+# -Version       a release tag, e.g. bridge-v0.20.1 or v0.19.1 (default: the newest bridge release)
 # -Uninstall     remove the service (keeps its config and pairing); add -Purge to delete those too
 param(
   [string]$InstallToken = '',
@@ -45,6 +45,16 @@ if ($Uninstall) {
 if (Test-Path $exe) { Invoke-Bridge uninstall }
 
 $asset = 'dartcade-bridge_windows_amd64.exe'
+if ($Version -eq 'latest') {
+  # The bridge has its own releases (bridge-vX.Y.Z); "latest" on GitHub is the app's. Drafts are
+  # hidden from this API; before the first bridge release the latest app release still carries it.
+  $newest = Invoke-RestMethod -UseBasicParsing -Uri 'https://api.github.com/repos/W3D3/dartcade/releases?per_page=100' |
+    ForEach-Object { $_ } |
+    Where-Object { -not $_.prerelease -and $_.tag_name -match '^bridge-v(\d+\.\d+\.\d+)$' } |
+    Sort-Object { [version]($_.tag_name -replace '^bridge-v', '') } |
+    Select-Object -Last 1
+  if ($newest) { $Version = $newest.tag_name }
+}
 if ($Version -eq 'latest') { $url = "https://github.com/W3D3/dartcade/releases/latest/download/$asset" }
 else { $url = "https://github.com/W3D3/dartcade/releases/download/$Version/$asset" }
 
