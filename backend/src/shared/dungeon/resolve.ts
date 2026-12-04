@@ -8,7 +8,8 @@ import { CLASSES } from './content/classes.js'
 import { defencesAt } from './content/enemies.js'
 import { SEGMENT_ITEMS } from './content/segmentItems.js'
 import type { ContentEntry, DamageContext, DartContext, Effect, EffectKind, HeroContext } from './content/types.js'
-import { onSpot, type Hit, type Ring } from './hit.js'
+import { DEFENCE_FACTOR, defencesFiring } from './defence.js'
+import type { Hit, Ring } from './hit.js'
 import { alive, type Enemy, type Hero, type PlacedItem } from './state.js'
 
 export type TraceSource = 'dart' | 'segment' | 'artifact' | 'class' | 'weakness' | 'resist' | 'immune' | 'afterVisit'
@@ -161,9 +162,7 @@ export function resolveDart(input: Field & { visit: readonly Hit[]; dealt: reado
 
   if (target) {
     const d = defencesAt(target.kind, target.hp, target.maxHp)
-    if (d.weak.some(spot => onSpot(hit, spot))) fire('weakness', target.kind, { effect: 'mult_mul', value: 2 })
-    if (d.resist.some(spot => onSpot(hit, spot))) fire('resist', target.kind, { effect: 'mult_mul', value: 0.5 })
-    if (d.immune.some(spot => onSpot(hit, spot))) fire('immune', target.kind, { effect: 'mult_mul', value: 0 })
+    for (const kind of defencesFiring(d, hit)) fire(kind, target.kind, { effect: 'mult_mul', value: DEFENCE_FACTOR[kind] })
   }
 
   const hpBefore = target?.hp ?? 0
