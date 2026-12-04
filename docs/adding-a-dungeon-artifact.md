@@ -179,3 +179,11 @@ logs every action by that id, and the battle screen plays it from `ATTACK_FX` in
 (on each hero it hits, on the enemy itself, across the party's floor), how the enemy moves and how hard the
 screen shakes. A new id fails the typecheck until it has an entry there; `'default'` plays the generic
 lunge and hit.
+
+## Tooltips
+
+An artifact, segment item or class shows its own `name`, `rarity`, `trigger` and `description` as its tooltip,
+so a new entry needs no extra text: write the description from what the hooks do. A new kind of effect, intent,
+room or ring has to be named in `backend/frontend/src/lib/dungeon/glossary.ts` (`EFFECT_TERM`, `INTENT_TERM`,
+`ROOM_TERM`, `RING_TERM`, plus a `TERMS` entry): the typecheck fails until it is. Build a term's text from
+`DUNGEON_RULES` and the other engine constants, never a copied number, so a balance change keeps it true.
