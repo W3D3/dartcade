@@ -90,6 +90,19 @@ func (t Tag) Newer(o Tag) bool {
 	return false
 }
 
+// ReleaseTag is the GitHub release a version is downloaded from. tag comes from bridge.update: a
+// level 2 server names the version itself or bridge-<version>, an older one sends nothing (the
+// version is the tag). Any other tag is refused.
+func ReleaseTag(version Tag, tag string) (string, bool) {
+	switch tag {
+	case "", version.String():
+		return version.String(), true
+	case "bridge-" + version.String():
+		return tag, true
+	}
+	return "", false
+}
+
 // AssetName is the release asset built for this OS and arch (.github/workflows/release.yml).
 func AssetName() string {
 	return "dartcade-bridge_" + runtime.GOOS + "_" + runtime.GOARCH + exeSuffix()
@@ -107,9 +120,10 @@ const (
 	Installing  Phase = "installing"
 )
 
-// Stage downloads and verifies the release tag into dir, replacing whatever was staged there.
-// It refuses a tag that isn't newer than current. On success dir holds a ready update.
-func Stage(ctx context.Context, dir string, current, tag Tag, report func(Phase)) error {
+// Stage downloads version tag from the GitHub release named release (ReleaseTag) and verifies it
+// into dir, replacing whatever was staged there. It refuses a tag that isn't newer than current.
+// On success dir holds a ready update.
+func Stage(ctx context.Context, dir, release string, current, tag Tag, report func(Phase)) error {
 	if !tag.Newer(current) {
 		return fmt.Errorf("%s is not newer than this bridge (%s)", tag, current)
 	}
@@ -126,7 +140,7 @@ func Stage(ctx context.Context, dir string, current, tag Tag, report func(Phase)
 		name, asset string
 		max         int64
 	}{{sumsName, sumsName, maxSmall}, {sigName, sigName, maxSmall}, {binName, AssetName(), maxBinary}} {
-		if err := download(ctx, releaseBase+tag.String()+"/"+f.asset, filepath.Join(dir, f.name), f.max); err != nil {
+		if err := download(ctx, releaseBase+release+"/"+f.asset, filepath.Join(dir, f.name), f.max); err != nil {
 			return fmt.Errorf("download %s: %w", f.asset, err)
 		}
 	}

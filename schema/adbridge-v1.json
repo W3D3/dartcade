@@ -3,6 +3,8 @@
   "$id": "adbridge/v1",
   "title": "adbridge/v1 — bridge → backend envelope",
   "description": "Every message the autodarts-bridge sends to the backend over WSS. The `kind` field is the discriminator; `data` shape depends on it. Raw BM frames are forwarded separately as bm.frame. See diff-rules.md for how the bridge derives dart/takeout/visit events from consecutive BM state snapshots.",
+  "x-adbridge-level": 2,
+  "$comment": "x-adbridge-level: the features of adbridge/v1 this schema describes. Raise it when the server gains something a bridge may rely on; that bridge then raises min_server_level in bridge/compat.json. The server keeps serving every lower level. 1: before bridge releases were split. 2: bridge.hello.level, bridge.update.tag. See docs/superpowers/specs/2026-12-04-bridge-releases-design.md.",
 
   "$defs": {
     "BridgeCloseCode": {
@@ -131,6 +133,11 @@
         "bm_up": {
           "type": "boolean",
           "description": "The bridge's events socket to its Board Manager is up as it connects; bm.link events report each change after that. Absent (older bridges): unknown until their next bm.link."
+        },
+        "level": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The adbridge level this bridge implements (x-adbridge-level). Absent (older bridges): 1."
         }
       }
     },
@@ -459,7 +466,14 @@
       "type": "object",
       "required": ["version"],
       "additionalProperties": false,
-      "properties": { "version": { "type": "string", "pattern": "^v[0-9]+\\.[0-9]+\\.[0-9]+$" } }
+      "properties": {
+        "version": { "type": "string", "pattern": "^v[0-9]+\\.[0-9]+\\.[0-9]+$" },
+        "tag": {
+          "type": "string",
+          "pattern": "^(bridge-)?v[0-9]+\\.[0-9]+\\.[0-9]+$",
+          "description": "The release tag to download from: the version itself or bridge-<version>. Sent only to level 2 bridges; absent: the version is the tag."
+        }
+      }
     },
     "BridgeUpdateStatusData": {
       "type": "object",

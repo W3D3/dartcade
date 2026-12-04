@@ -573,6 +573,10 @@ type BridgeHelloData struct {
 	// BridgeVersion corresponds to the JSON schema field "bridge_version".
 	BridgeVersion string `json:"bridge_version" yaml:"bridge_version" mapstructure:"bridge_version"`
 
+	// The adbridge level this bridge implements (x-adbridge-level). Absent (older
+	// bridges): 1.
+	Level *int `json:"level,omitempty,omitzero" yaml:"level,omitempty" mapstructure:"level,omitempty"`
+
 	// Os corresponds to the JSON schema field "os".
 	Os string `json:"os" yaml:"os" mapstructure:"os"`
 
@@ -613,6 +617,9 @@ func (j *BridgeHelloData) UnmarshalJSON(value []byte) error {
 	if err := json.Unmarshal(value, &plain); err != nil {
 		return err
 	}
+	if plain.Level != nil && 1 > *plain.Level {
+		return fmt.Errorf("field %s: must be >= %v", "level", 1)
+	}
 	if plain.Schema != "adbridge/1.0" {
 		return fmt.Errorf("field %s: must be equal to %s", "schema", "adbridge/1.0")
 	}
@@ -624,6 +631,10 @@ func (j *BridgeHelloData) UnmarshalJSON(value []byte) error {
 // builds the download URL itself, verifies the signed SHA256SUMS of the release
 // and refuses a version that isn't newer than its own.
 type BridgeUpdateData struct {
+	// The release tag to download from: the version itself or bridge-<version>. Sent
+	// only to level 2 bridges; absent: the version is the tag.
+	Tag *string `json:"tag,omitempty,omitzero" yaml:"tag,omitempty" mapstructure:"tag,omitempty"`
+
 	// Version corresponds to the JSON schema field "version".
 	Version string `json:"version" yaml:"version" mapstructure:"version"`
 }
@@ -641,6 +652,11 @@ func (j *BridgeUpdateData) UnmarshalJSON(value []byte) error {
 	var plain Plain
 	if err := json.Unmarshal(value, &plain); err != nil {
 		return err
+	}
+	if plain.Tag != nil {
+		if matched, _ := regexp.MatchString(`^(bridge-)?v[0-9]+\.[0-9]+\.[0-9]+$`, string(*plain.Tag)); !matched {
+			return fmt.Errorf("field %s pattern match: must match %s", "Tag", `^(bridge-)?v[0-9]+\.[0-9]+\.[0-9]+$`)
+		}
 	}
 	if matched, _ := regexp.MatchString(`^v[0-9]+\.[0-9]+\.[0-9]+$`, string(plain.Version)); !matched {
 		return fmt.Errorf("field %s pattern match: must match %s", "Version", `^v[0-9]+\.[0-9]+\.[0-9]+$`)
