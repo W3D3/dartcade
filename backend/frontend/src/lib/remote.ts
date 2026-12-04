@@ -149,8 +149,14 @@ export function formatElapsed(fromIso: string, nowMs: number): string {
 
 export type NoticeLines = { title: string; body: string; detail: string }
 
-/** The not-your-turn toast's three lines. */
+/** The uncounted-dart toast's three lines. */
 export function noticeLines(n: NoticeMessage): NoticeLines {
+  if (n.code === 'unreadable_dart')
+    return {
+      title: "Dart couldn't be read.",
+      body: "Your board sent a dart we couldn't read, so it wasn't counted.",
+      detail: 'Enter it by hand, and please report a bug so we can fix it.',
+    }
   return {
     title: 'Not your turn.',
     body: "That dart wasn't counted.",

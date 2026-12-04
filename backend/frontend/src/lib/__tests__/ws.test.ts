@@ -42,7 +42,12 @@ describe('parseNotice', () => {
   })
 
   it('takes a thrower who enters darts by hand', () => {
-    expect(parseNotice({ ...notice, throwerBoard: null })?.throwerBoard).toBeNull()
+    expect(parseNotice({ ...notice, throwerBoard: null })).toEqual({ ...notice, throwerBoard: null })
+  })
+
+  it('parses an unreadable-dart notice', () => {
+    const unreadable = { type: 'notice', code: 'unreadable_dart', boardId: 'b' }
+    expect(parseNotice(unreadable)).toEqual(unreadable)
   })
 
   it('ignores anything else, silently', () => {
