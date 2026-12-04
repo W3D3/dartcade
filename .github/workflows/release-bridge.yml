@@ -1,0 +1,135 @@
+name: Release bridge
+
+# The bridge release: tag bridge-vX.Y.Z, independent of the app's vX.Y.Z (release.yml). The binary
+# reports vX.Y.Z; the server offers it to the boards whose bridge it fits (backend/src/boards/
+# bridgeRelease.ts). Design: docs/superpowers/specs/2026-12-04-bridge-releases-design.md
+on:
+  push:
+    tags:
+      - 'bridge-v*'
+  # With dry_run, builds the notes, binaries and image of any ref without publishing or pushing
+  # anything; the binaries, signed with a throwaway key, are kept as the run's artifact
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release tag to build (e.g. bridge-v0.20.1); for a dry run any branch or tag
+        required: true
+      dry_run:
+        description: Build only; create no release and push no image
+        type: boolean
+        default: false
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+  # What the bridge ships; the notes list the merged PRs that touched any of it
+  BRIDGE_PATHS: bridge/** schema/adbridge-v1.json scripts/install-bridge.* scripts/pin-dartcade-vision.sh
+
+jobs:
+  # The draft release: notes (one line per merged PR since the last bridge-vX.Y.Z, cliff.toml), the
+  # binaries (the bridge's and dartcade-vision's), bridge-compat.json and SHA256SUMS signed with BRIDGE_SIGNING_KEY (a bridge verifies
+  # both before it runs the new binary: bridge/internal/update, which embeds release.pub). Never
+  # marked Latest: /releases/latest stays the app release
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ env.TAG }}
+          fetch-depth: 0
+      - name: Read the version
+        id: version
+        # bridge-v0.20.1 is v0.20.1; a dry run of a branch builds a dev bridge
+        run: |
+          if [[ "$TAG" =~ ^bridge-(v[0-9]+\.[0-9]+\.[0-9]+)$ ]]; then version="${BASH_REMATCH[1]}"
+          elif [ "${{ inputs.dry_run }}" = true ]; then version=dev
+          else echo "::error::$TAG is not a bridge-vX.Y.Z tag"; exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Write the notes
+        uses: orhun/git-cliff-action@a9a95522b26fe6403f7bb24031f21fb573d0f5ff # v4.9.1
+        with:
+          args: ${{ inputs.dry_run && '--unreleased' || '--current' }} --strip all
+        env:
+          OUTPUT: NOTES.md
+          # Through git-cliff's env, not args: no shell sees the globs, so none can expand them
+          GIT_CLIFF_TAG_PATTERN: ^bridge-v[0-9]
+          GIT_CLIFF_INCLUDE_PATH: ${{ env.BRIDGE_PATHS }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
+      - name: Build
+        working-directory: bridge
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          CGO_ENABLED: '0'
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p ../dist
+          for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64; do
+            os="${target%/*}" arch="${target#*/}" ext=""
+            [ "$os" = windows ] && ext=.exe
+            GOOS="$os" GOARCH="$arch" go build -ldflags "-X main.version=$VERSION" -o "../dist/dartcade-bridge_${os}_${arch}$ext" ./cmd/bridge
+            # The camera source's detector ships beside the bridge: the dartcade-vision release
+            # dartcade-vision.version pins, checked against dartcade-vision.sha256 and renamed like
+            # the bridge. A platform with no pinned sum ships the bridge alone (its update skips it)
+            asset="dartcade-vision-$os-$arch$ext"
+            if ! awk -v a="$asset" '$2 == a { found = 1 } END { exit !found }' dartcade-vision.sha256; then
+              echo "No dartcade-vision for $os/$arch: the bridge ships alone"
+              continue
+            fi
+            gh release download "$(cat dartcade-vision.version)" --repo W3D3/dartcade-vision --pattern "$asset"
+            awk -v a="$asset" '$2 == a' dartcade-vision.sha256 | sha256sum -c --strict - || {
+              echo "::error::$asset doesn't match bridge/dartcade-vision.sha256 (scripts/pin-dartcade-vision.sh writes it)"
+              exit 1
+            }
+            mv "$asset" "../dist/dartcade-vision_${os}_${arch}$ext"
+          done
+          cp compat.json ../dist/bridge-compat.json
+      - name: Write and sign the checksums
+        working-directory: dist
+        env:
+          # An ed25519 private key (PEM), the pair of bridge/internal/update/release.pub
+          SIGNING_KEY: ${{ secrets.BRIDGE_SIGNING_KEY }}
+        run: |
+          if [ "${{ inputs.dry_run }}" = true ]; then
+            openssl genpkey -algorithm ed25519 -out ../key.pem
+          elif [ -z "$SIGNING_KEY" ]; then
+            echo "::error::The BRIDGE_SIGNING_KEY secret is not set, so bridges can't update themselves to $TAG (see DEVELOPMENT.md)"
+            exit 1
+          else
+            printf '%s\n' "$SIGNING_KEY" > ../key.pem
+          fi
+          sha256sum * > SHA256SUMS
+          openssl pkeyutl -sign -rawin -inkey ../key.pem -in SHA256SUMS -out SHA256SUMS.sig
+          rm ../key.pem
+      - name: Keep the dry run's files
+        if: inputs.dry_run
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: bridge-dry-run
+          path: |
+            dist/*
+            NOTES.md
+          retention-days: 7
+      - name: Create the release
+        if: ${{ !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "$TAG" dist/* --title "$TAG" --notes-file NOTES.md --verify-tag --draft --latest=false
+
+  image:
+    needs: release
+    uses: ./.github/workflows/image.yml
+    permissions:
+      contents: read
+      packages: write
+    with:
+      name: dartcade-bridge
+      context: bridge
+      ref: ${{ inputs.tag || github.ref_name }}
+      version: ${{ needs.release.outputs.version }}
+      dry_run: ${{ inputs.dry_run || false }}
