@@ -107,7 +107,7 @@ Backend-only (set automatically by the dev compose, documented here for manual r
 | `RUM_CONSENT_REQUIRED`                                        | `true` or `1`: with `RUM_SCRIPT_URL`, no script tag; the page gets `<meta name="dartcade-rum" content="…">` instead and the SPA (`lib/consent.ts`, `ConsentBanner.svelte`) loads the script only after the visitor accepts in the banner (choice in localStorage `dartcade.consent`, bump `CONSENT_VERSION` to ask again). Cookie settings (`ConsentLink.svelte`) reopens it; withdrawing calls `dtrum.disable()`, removes the `dt*`/`rx*` cookies and storage and reloads. The big screen never asks and follows the stored choice. Unset: the script loads without asking |
 | `FLAGS_ON`                                                    | Comma-separated feature flags turned on for everyone (e.g. `lights.enabled`); otherwise each flag's own rule decides (`backend/src/flags/definitions.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `FLAG_VALUES`                                                 | Comma-separated `key=number` pairs for number flags, e.g. `matchmaking.visitSeconds=45,matchmaking.reserveSeconds=120` (the ranked time limit; defaults 60 and 180). An unknown key or a value that isn't a number stops the backend from starting                                                                                                                                                                                                                                                                                                                          |
-| `APP_VERSION`, `APP_COMMIT`, `APP_BUILD_TIME`                 | The build stamp: the release tag, git commit and build time. The image build sets them from its `VERSION`, `COMMIT` and `BUILD_TIME` args (`.github/workflows/release.yml`); unset (`dev`) in development. Shown in Settings and on `#/admin/system`                                                                                                                                                                                                                                                                                                                        |
+| `APP_VERSION`, `APP_COMMIT`, `APP_BUILD_TIME`                 | The build stamp: the release tag, git commit and build time. The image build sets them from its `VERSION`, `COMMIT` and `BUILD_TIME` args (`.github/workflows/release.yml`, `image.yml`); unset (`dev`) in development. Shown in Settings and on `#/admin/system`                                                                                                                                                                                                                                                                                                           |
 | `SMTP_URL`                                                    | e.g. `smtps://resend:<key>@smtp.resend.com:465`. Unset means no mail                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `MAIL_FROM`                                                   | e.g. `Dartcade <noreply@example.org>`. Required with `SMTP_URL`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `FEEDBACK_EMAIL`                                              | Where in-app bug reports and feedback are mailed (with the user's account, page, browser and an optional screenshot). Unset: `LEGAL_CONTACT_EMAIL`; with neither, or without `SMTP_URL`, the app hides reporting                                                                                                                                                                                                                                                                                                                                                            |
@@ -617,7 +617,7 @@ In production the bridge runs on a machine on the same network as the board (oft
 itself) and connects out to your dartcade backend.
 
 1. Download the bridge for your platform from [GitHub Releases](https://github.com/W3D3/dartcade/releases)
-   (Linux, macOS and Windows builds are published for every `v*` tag), or use the
+   (Linux, macOS and Windows builds are published for every `bridge-v*` tag), or use the
    `ghcr.io/w3d3/dartcade-bridge` image.
 2. Start it:
    ```bash
@@ -664,7 +664,7 @@ Bridges installed before this run the old service definition: running the instal
 more moves them to the new one. A bridge started by hand, the Docker image and dev builds don't
 update themselves; the Boards page tells their owner to re-run the install command.
 
-**Release signing.** The Release workflow signs `SHA256SUMS` with the `BRIDGE_SIGNING_KEY` repo
+**Release signing.** The Release bridge workflow signs `SHA256SUMS` with the `BRIDGE_SIGNING_KEY` repo
 secret, an ed25519 private key in PEM; without it the signing job fails and bridges can't update to
 that release. To make a new key pair (and replace `release.pub` in the same PR, a release before the
 first one signed with the new key):
@@ -677,18 +677,53 @@ gh secret set BRIDGE_SIGNING_KEY < bridge-signing-key.pem
 
 ## Releasing
 
-The Release workflow only ever creates a **draft**: it writes the first notes from the merged PR
-titles (`cliff.toml`), attaches the bridge binaries, `SHA256SUMS` and its signature, builds the
-images, and stops. Drafts are invisible to the public API, so the bridge's update check and the
-Discord post see nothing until you publish.
+The app (server image) and the bridge are released separately, each from its own tag. Design:
+`docs/superpowers/specs/2026-12-04-bridge-releases-design.md`.
+
+|                  | App                                                   | Bridge                                                                                 |
+| ---------------- | ----------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| Tag              | `vX.Y.Z`                                              | `bridge-vX.Y.Z`                                                                        |
+| Workflow         | `.github/workflows/release.yml`                       | `.github/workflows/release-bridge.yml`                                                 |
+| Ships            | `ghcr.io/w3d3/dartcade`                               | binaries, `bridge-compat.json`, signed `SHA256SUMS`, `ghcr.io/w3d3/dartcade-bridge`    |
+| Notes            | every merged PR except those touching only the bridge | merged PRs touching `bridge/`, `schema/adbridge-v1.json` or `scripts/install-bridge.*` |
+| Latest on GitHub | yes                                                   | never                                                                                  |
+
+Both workflows only ever create a **draft**: they write the first notes from the merged PR titles
+(`cliff.toml`), attach what they build, build the image, and stop. Drafts are invisible to the
+public API, so the server's bridge offer and the Discord post see nothing until you publish.
 
 ```bash
-git tag vX.Y.Z origin/main && git push origin vX.Y.Z   # starts the run
-gh run watch --exit-status                              # wait for it to go green
-gh release view vX.Y.Z --json isDraft,assets            # still a draft, all assets there
-gh release edit vX.Y.Z --notes-file notes.md            # rewrite the notes (AGENTS.md, Commits and merging)
-gh release edit vX.Y.Z --draft=false --latest           # publish: now bridges are offered the update
+# The app
+git tag vX.Y.Z origin/main && git push origin vX.Y.Z
+gh run watch --exit-status
+gh release edit vX.Y.Z --notes-file notes.md              # rewrite the notes (AGENTS.md, Commits and merging)
+gh release edit vX.Y.Z --draft=false --latest
+
+# The bridge
+git tag bridge-vX.Y.Z origin/main && git push origin bridge-vX.Y.Z
+gh run watch --exit-status
+gh release view bridge-vX.Y.Z --json isDraft,assets       # binaries, bridge-compat.json, SHA256SUMS(.sig)
+gh release edit bridge-vX.Y.Z --notes-file notes.md
+gh release edit bridge-vX.Y.Z --draft=false --latest=false # now servers offer it to the boards
 ```
+
+Publish a bridge release with `--latest=false`: GitHub otherwise marks a newly published release
+Latest, and the README badge and the app's links mean the app.
+
+**Version numbers.** The two lines are independent. A bridge release must be newer than every
+earlier bridge, including the last app release that still carried one, because servers compare
+bridge versions as semver.
+
+**When both change.** Release the side the other needs first. If a bridge change needs something
+new in the server, raise `x-adbridge-level` in `schema/adbridge-v1.json` (and `ADBRIDGE_LEVEL`, the
+bridge's `level`) in the server change, and `min_server_level` in `bridge/compat.json` in the
+bridge change. Release and deploy the server first; servers below that level never offer the
+bridge. A bridge change that an older server simply ignores needs neither.
+
+**Dry runs.** Each workflow has a manual run (Actions → Release / Release bridge → Run workflow)
+with `dry_run`: it builds the notes (from the unreleased commits on a branch), the binaries and the
+image of any branch or tag, and publishes, pushes and tags nothing. The bridge's dry run signs with
+a throwaway key and keeps the files as the run's artifact.
 
 ## Production build
 
