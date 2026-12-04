@@ -26,4 +26,8 @@ describe('nextButton', () => {
     expect(nextButton({ ...base, active: false, finish: true }).enabled).toBe(false)
     expect(nextButton({ ...base, active: false, legWon: true }).enabled).toBe(false)
   })
+  it('the last hero of the round ends the turn, once their visit is over', () => {
+    expect(nextButton({ ...base, dartCount: 3, endsRound: true })).toEqual({ label: 'End turn', prominent: true, enabled: true })
+    expect(nextButton({ ...base, dartCount: 1, endsRound: true }).label).toBe('Skip to next')
+  })
 })
