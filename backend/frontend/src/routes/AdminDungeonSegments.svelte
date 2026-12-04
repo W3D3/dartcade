@@ -10,14 +10,14 @@
   import Layout from '$lib/components/Layout.svelte'
   import { Breadcrumb } from '$lib/components/ui/breadcrumb/index.js'
   import { dungeonSegmentsTrail } from '$lib/admin/breadcrumbs'
-  import { createSegmentsEditor } from '$lib/dungeon/content/segments.svelte'
-  import { CARD, H2 } from '$lib/dungeon/playground/ui'
+  import { SegmentsEditor } from '$lib/dungeon/content/segments.svelte'
   import ContentToolbar from '$lib/components/dungeon/content/ContentToolbar.svelte'
   import SegmentBoard from '$lib/components/dungeon/content/SegmentBoard.svelte'
   import ItemEditor from '$lib/components/dungeon/content/ItemEditor.svelte'
   import TestPanel from '$lib/components/dungeon/content/TestPanel.svelte'
+  import ChangesCard from '$lib/components/dungeon/content/ChangesCard.svelte'
 
-  const ed = createSegmentsEditor()
+  const ed = new SegmentsEditor()
 
   $effect(() => {
     if ($currentUser && !$currentUser.isAdmin) void push('/')
@@ -55,28 +55,17 @@
         <ItemEditor {ed} />
       </div>
 
-      <section class={CARD} aria-label="Changes from the built-in content">
-        <h2 class={H2}>Changes from the built-in content</h2>
-        {#if ed.changes.length === 0 && ed.draft.board.length === 0}
-          <p class="text-sm text-text-muted">None: the form is the built-in content.</p>
-        {:else}
-          <ul class="flex flex-col gap-2 p-0 text-sm" data-testid="changes">
-            {#each ed.changes as c (c.id)}
-              <li>
-                <span class="font-semibold">{c.kind === 'added' ? 'New' : 'Changed'}</span>
-                {#if c.before}<span class="text-text-muted line-through">{c.before}</span> →{/if}
-                {c.after}
-              </li>
-            {/each}
-            {#if ed.draft.board.length > 0}
-              <li>
-                <span class="font-semibold">Start board</span>
-                {ed.draft.board.length} item{ed.draft.board.length === 1 ? '' : 's'} placed (built-in: none)
-              </li>
-            {/if}
-          </ul>
-        {/if}
-      </section>
+      <ChangesCard
+        changes={ed.changes}
+        extra={ed.draft.board.length > 0
+          ? [
+              {
+                label: 'Start board',
+                text: `${ed.draft.board.length} item${ed.draft.board.length === 1 ? '' : 's'} placed (built-in: none)`,
+              },
+            ]
+          : []}
+      />
 
       <TestPanel busy={ed.busy} dirty={ed.dirty} disabled={ed.problems.length > 0} simulate={ed.simulate} play={ed.play} />
     </main>

@@ -80,6 +80,7 @@ export const hrefs = {
   adminDungeon: () => at('/admin/dungeon'),
   adminDungeonSegments: () => at('/admin/dungeon/segments'),
   adminDungeonArt: () => at('/admin/dungeon/art'),
+  adminDungeonEnemies: () => at('/admin/dungeon/enemies'),
   adminMinigolfReports: () => at('/admin/minigolf/reports'),
   adminMinigolfCourses: () => at('/admin/minigolf/courses'),
   minigolfBrowse: () => at('/minigolf/browse'),

@@ -33,3 +33,22 @@ for (const [name, view] of [
     await ctx.close()
   })
 }
+
+for (const [name, view] of [
+  ['desktop', { ...VIEW.wide, height: 2200 }],
+  ['phone', { ...VIEW.phone, height: 5200 }],
+] as const) {
+  test(`the enemies page, ${name}`, async ({ browser }) => {
+    const { ctx, page } = await open(browser, 'admin', view)
+    await page.goto('/#/admin/dungeon/enemies')
+    await expect(page.getByTestId('content-status')).toContainText('Nothing saved')
+    // The Warden: its rhythm with a block and a summon move, the preview's rounds and lab links
+    await page.getByRole('button', { name: /^Dungeon Warden/ }).click()
+    await page.getByLabel('HP', { exact: true }).fill('420')
+    await page.getByLabel('Move 2 block').fill('60')
+    await page.getByRole('button', { name: 'Simulate' }).click()
+    await expect(page.getByTestId('sim-result')).toBeVisible()
+    await shot(page, `dungeon-admin/enemies-${name}.png`)
+    await ctx.close()
+  })
+}

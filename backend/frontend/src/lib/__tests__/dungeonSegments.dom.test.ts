@@ -19,7 +19,7 @@ vi.mock('$lib/api', () => ({
   },
 }))
 
-const { createSegmentsEditor } = await import('$lib/dungeon/content/segments.svelte')
+const { SegmentsEditor } = await import('$lib/dungeon/content/segments.svelte')
 const ContentToolbar = (await import('$lib/components/dungeon/content/ContentToolbar.svelte')).default
 const ItemEditor = (await import('$lib/components/dungeon/content/ItemEditor.svelte')).default
 const SegmentBoard = (await import('$lib/components/dungeon/content/SegmentBoard.svelte')).default
@@ -27,7 +27,7 @@ const SegmentBoard = (await import('$lib/components/dungeon/content/SegmentBoard
 describe('the segments page', () => {
   let target: HTMLElement
   let apps: ReturnType<typeof mount>[]
-  let ed: ReturnType<typeof createSegmentsEditor>
+  let ed: InstanceType<typeof SegmentsEditor>
   const $ = (sel: string) => target.querySelector<HTMLElement>(sel)!
   const field = (sel: string) => target.querySelector<HTMLInputElement | HTMLSelectElement>(sel)!
   const button = (name: string) => [...target.querySelectorAll('button')].find(b => b.textContent.trim().startsWith(name))!
@@ -41,7 +41,7 @@ describe('the segments page', () => {
     calls.length = 0
     target = document.createElement('div')
     document.body.append(target)
-    ed = createSegmentsEditor()
+    ed = new SegmentsEditor()
     const props = (extra: object = {}) => ({ props: { ed, ...extra }, target })
     apps = [
       mount(ContentToolbar, {
