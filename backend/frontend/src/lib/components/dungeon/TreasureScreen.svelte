@@ -8,6 +8,7 @@
   import { choosesFor } from '$lib/dungeon/battle'
   import { classOf, RARITY_COLOR } from '$lib/dungeon/view'
   import { ARTIFACTS, isArtifactId, type ArtifactId } from '$shared/dungeon/content/artifacts'
+  import ArtifactArt from './ArtifactArt.svelte'
   import PixelSprite from './PixelSprite.svelte'
   import RoomStage from './RoomStage.svelte'
 
@@ -40,7 +41,7 @@
       class="flex size-[52px] shrink-0 items-center justify-center rounded-xl bg-dg-bg md:size-[72px]"
       style:filter="drop-shadow(0 0 8px {colour}66)"
     >
-      {#if isArtifactId(id)}<PixelSprite {id} scale={4} class="max-md:scale-[.7]" />{/if}
+      {#if isArtifactId(id)}<span class="max-md:scale-[.7]"><ArtifactArt {id} scale={4} /></span>{/if}
     </span>
     <span class="flex min-w-0 flex-col gap-1">
       <span class="flex flex-wrap items-baseline gap-x-2">

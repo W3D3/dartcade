@@ -12,6 +12,7 @@ const allThree = (visit: readonly { number: number; ring: string }[]) => visit.l
 export const ARTIFACTS = {
   pinCushion: {
     name: 'Pin Cushion',
+    art: 'magic-charm',
     rarity: 'common',
     status: 'accepted',
     description: 'Each dart on the same segment as your previous dart deals +10 damage.',
@@ -22,6 +23,7 @@ export const ARTIFACTS = {
   },
   twinBuckler: {
     name: 'Twin Buckler',
+    art: 'ancient-idol',
     rarity: 'common',
     status: 'draft',
     description: 'Every double you hit also gives you 8 block.',
@@ -30,6 +32,7 @@ export const ARTIFACTS = {
   },
   piercingSword: {
     name: 'Piercing Sword',
+    art: 'magic-feather',
     rarity: 'uncommon',
     status: 'accepted',
     description: 'Double damage when all three darts hit the same segment: the third deals double and hits again for the first two.',
@@ -45,6 +48,7 @@ export const ARTIFACTS = {
   },
   tinderbox: {
     name: 'Tinderbox',
+    art: 'fire-potion',
     rarity: 'uncommon',
     status: 'accepted',
     description: 'Trebles apply Burn: 10 damage at the end of each round, stacking.',
@@ -53,6 +57,7 @@ export const ARTIFACTS = {
   },
   frostbiteDagger: {
     name: 'Frostbite Dagger',
+    art: 'ice-crystal',
     rarity: 'rare',
     status: 'draft',
     description: `Doubles apply Chill (enemy attacks -${chillPercent}%). A treble on a chilled enemy shatters it for x2.`,
@@ -68,6 +73,7 @@ export const ARTIFACTS = {
   },
   spikedBuckler: {
     name: 'Spiked Buckler',
+    art: 'cursed-skull',
     rarity: 'rare',
     status: 'accepted',
     description: 'Your last dart each visit deals bonus damage equal to your current block.',

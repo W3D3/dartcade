@@ -23,6 +23,7 @@
   import DartPop from './DartPop.svelte'
   import DefenceLegend from './DefenceLegend.svelte'
   import DefenceOverlay from './DefenceOverlay.svelte'
+  import { fireArtifact } from '$lib/dungeon/art/trigger'
   import VisitPanel from './VisitPanel.svelte'
   import TurnOrder from './TurnOrder.svelte'
   import VisitRows from './VisitRows.svelte'
@@ -65,6 +66,12 @@
   const behind = $derived(battle.enemies.filter(e => e.hp > 0 && e.uid !== front?.uid))
   const playing = $derived(pop?.active ?? null)
   const firing = $derived(pop?.now?.chip?.id ?? null)
+  // An artifact's chip is its trigger: every picture of it on screen plays its art's animation (after the plates re-keyed above)
+  const triggerBeat = $derived(pop?.now?.chip?.source === 'artifact' ? pop.now.id : null)
+  $effect(() => {
+    const id = untrack(() => firing)
+    if (triggerBeat !== null && id) fireArtifact(id)
+  })
 
   // The pixel effects for the stage, newest last: each dart's from the pop, each action's from the enemies' turn
   let cues = $state<FxCue[]>([])
