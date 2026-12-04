@@ -20,6 +20,27 @@ describe('parseBoardEvent', () => {
     expect(parseBoardEvent('dart.detected', detected(dart))?.kind).toBe('dart.detected')
   })
 
+  // Board Manager 2 (2.1.1) camelCases the bed; bridges from before the fix pass it on as is
+  it.each([
+    ['singleInner', 'SingleInner'],
+    ['singleOuter', 'SingleOuter'],
+    ['single', 'Single'],
+    ['double', 'Double'],
+    ['triple', 'Triple'],
+    ['outside', 'Outside'],
+    ['SingleInner', 'SingleInner'],
+  ])('reads the bed %s as %s, also in a correction', (bed, want) => {
+    const dart = { segment: { name: 'T18', number: 18, bed, multiplier: 3 }, score: 54, polar: { r: 1.25, theta_deg: 45 } }
+    const read = { ...dart, segment: { ...dart.segment, bed: want } }
+    expect(parseBoardEvent('dart.detected', detected(dart))).toEqual({ kind: 'dart.detected', data: detected(read) })
+    const corrected = { ...detected(dart), previous: dart }
+    expect(parseBoardEvent('dart.corrected', corrected)).toEqual({ kind: 'dart.corrected', data: { ...detected(read), previous: read } })
+  })
+
+  it('still refuses a bed the schema does not have', () => {
+    expect(parseBoardEvent('dart.detected', detected({ segment: { ...segment, bed: 'rim' }, score: 20 }))).toBeNull()
+  })
+
   it("drops a bounce-out's position at the board's centre, also in a correction", () => {
     const miss = { name: 'Miss', number: 0, bed: 'Outside', multiplier: 0 }
     const stored = { segment: miss, score: 0, bouncer: true, coords: { x: 0, y: 0 }, polar: { r: 0, theta_deg: 0 } }
