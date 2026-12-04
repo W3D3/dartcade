@@ -1100,6 +1100,7 @@ describe('bridge message parsing', () => {
       bmUp: null,
       os: 'linux',
       arch: null,
+      level: 1,
     })
     expect(parseHello(null)).toEqual({
       bridgeVersion: null,
@@ -1109,9 +1110,12 @@ describe('bridge message parsing', () => {
       bmUp: null,
       os: null,
       arch: null,
+      level: 1,
     })
     expect(parseHello({ updatable: true }).updatable).toBe(true)
     expect(parseHello({ updatable: 'yes' }).updatable).toBe(false)
+    expect(parseHello({ level: 2 }).level).toBe(2)
+    expect(parseHello({ level: 0 }).level).toBe(1)
   })
 
   it('hello keeps only the origin of the Board Manager URL', () => {
@@ -1136,6 +1140,7 @@ describe('bridge message parsing', () => {
         bmUp: null,
         os: null,
         arch: null,
+        level: 1,
       })
     }
   })

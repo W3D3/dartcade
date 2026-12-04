@@ -17,6 +17,8 @@ export type BridgeConn = {
   bmUrl: string | null
   /** From bridge.hello: it can update itself (bridge.update). */
   bridgeUpdatable: boolean
+  /** From bridge.hello: the adbridge level it implements (1 for bridges that don't say). */
+  bridgeLevel?: number
   /** Its socket to the Board Manager is up (bridge.hello, then each bm.link); null: the bridge doesn't say (0.13 and older). */
   bmUp?: boolean | null
   helloReceived: boolean
