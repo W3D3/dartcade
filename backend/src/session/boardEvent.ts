@@ -1,11 +1,23 @@
 import { z } from 'zod'
-import { DartCorrectedDataSchema, DartDetectedDataSchema } from '../schema/zod.js'
+import { DartCorrectedDataSchema, DartDetectedDataSchema, DartSchema } from '../schema/zod.js'
 import { withoutFalsePosition } from '../shared/board.js'
 import type { BoardEvent } from './types.js'
 
 // Bridge events arrive as untyped JSON (live or from the DB). The dart events, whose data
 // the games read, are parsed with the zod schemas generated from schema/adbridge-v1.json;
 // unknown fields are stripped.
+
+// Board Manager 2 camelCases the bed ("singleInner"), and bridges from before they named it the
+// schema's way pass that on: any casing of a schema bed reads as that bed
+const BED = DartSchema.shape.segment.shape.bed
+const BEDS = new Map(BED.options.map(b => [b.toLowerCase(), b]))
+const AnyCaseBed = z
+  .string()
+  .transform(b => BEDS.get(b.toLowerCase()) ?? b)
+  .pipe(BED)
+const DartIn = DartSchema.extend({ segment: DartSchema.shape.segment.extend({ bed: AnyCaseBed }) })
+const DartDetectedIn = DartDetectedDataSchema.extend({ dart: DartIn })
+const DartCorrectedIn = DartCorrectedDataSchema.extend({ dart: DartIn, previous: DartIn })
 
 /**
  * The board event for a bridge event of this kind, or null when the games don't use
@@ -14,11 +26,11 @@ import type { BoardEvent } from './types.js'
 export function parseBoardEvent(kind: string, data: unknown): BoardEvent | null {
   switch (kind) {
     case 'dart.detected': {
-      const r = DartDetectedDataSchema.safeParse(data)
+      const r = DartDetectedIn.safeParse(data)
       return r.success ? { kind, data: { ...r.data, dart: withoutFalsePosition(r.data.dart) } } : null
     }
     case 'dart.corrected': {
-      const r = DartCorrectedDataSchema.safeParse(data)
+      const r = DartCorrectedIn.safeParse(data)
       if (!r.success) return null
       return { kind, data: { ...r.data, dart: withoutFalsePosition(r.data.dart), previous: withoutFalsePosition(r.data.previous) } }
     }
