@@ -1,7 +1,6 @@
 // The pieces of a run's state that the rules pass around.
 import type { ArtifactId } from './content/artifacts.js'
 import type { ClassId } from './content/classes.js'
-import type { EnemyId } from './content/enemies.js'
 import type { Intent } from './content/types.js'
 
 export type Hero = {
@@ -20,7 +19,8 @@ export type Hero = {
 export type Enemy = {
   /** Unique within the fight (`e0`, `e1`, …): the trace and the target refer to it. */
   uid: string
-  kind: EnemyId
+  /** An id of the run's enemies (`DungeonContent.enemies`). */
+  kind: string
   hp: number
   maxHp: number
   /** Damage it takes at the end of each round. */

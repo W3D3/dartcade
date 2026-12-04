@@ -30,6 +30,7 @@ const (
 
 // Defines values for DungeonContentPart.
 const (
+	Enemies  DungeonContentPart = "enemies"
 	Segments DungeonContentPart = "segments"
 )
 

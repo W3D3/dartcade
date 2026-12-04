@@ -74,7 +74,9 @@ describe('enemyTurn', () => {
     expect(knight.intent).toEqual({ kind: 'none', id: 'raiseShield', name: 'Raise Shield' })
     const r = turn([hero()], [knight])
     expect(r.heroes[0].hp).toBe(80)
-    expect(r.log.actions).toEqual([{ uid: 'e0', id: 'raiseShield', name: 'Raise Shield', hits: [], block: 0, summoned: null }])
+    expect(r.log.actions).toEqual([
+      { uid: 'e0', id: 'raiseShield', fx: 'raiseShield', name: 'Raise Shield', hits: [], block: 0, summoned: null },
+    ])
     expect(r.enemies[0].intent).toEqual({ kind: 'attack', id: 'heavySwing', name: 'Heavy Swing', value: 17 })
     // the block before the turn; the heroes after it have had the round's reset
     expect(turn([hero({ block: 9 })], [knight]).log.blockBefore).toEqual([9])
@@ -172,7 +174,9 @@ describe('Summon Skeleton', () => {
     expect(r.enemies.map(e => e.uid)).toEqual(['e1', 'e0'])
     expect(r.enemies[0]).toMatchObject({ kind: 'skeleton', hp: 48, maxHp: 48, block: 0 })
     expect(r.enemies[0].intent.id).toBe('boneSlash')
-    expect(r.log.actions).toEqual([{ uid: 'e0', id: 'summonSkeleton', name: 'Summon Skeleton', hits: [], block: 0, summoned: 'e1' }])
+    expect(r.log.actions).toEqual([
+      { uid: 'e0', id: 'summonSkeleton', fx: 'summonSkeleton', name: 'Summon Skeleton', hits: [], block: 0, summoned: 'e1' },
+    ])
     expect(r.heroes[0].hp).toBe(80)
   })
 

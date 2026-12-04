@@ -5057,7 +5057,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DungeonSegmentsDoc"
+                "$ref": "#/components/schemas/DungeonContentDoc"
               }
             }
           }
@@ -11249,7 +11249,8 @@
         "schema": {
           "type": "string",
           "enum": [
-            "segments"
+            "segments",
+            "enemies"
           ]
         },
         "description": "The admin page's part of the content"
@@ -20258,6 +20259,35 @@
           }
         }
       },
+      "DungeonEnemiesDoc": {
+        "type": "object",
+        "description": "What the enemies differ from the code in, by id (EnemiesDocSchema in shared/dungeon/content/overrides.ts and enemySchema.ts is the authority and checks every field)",
+        "required": [
+          "enemies"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "enemies": {
+            "type": "object",
+            "maxProperties": 40,
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          }
+        }
+      },
+      "DungeonContentDoc": {
+        "description": "A part's document, by the part in the path",
+        "anyOf": [
+          {
+            "$ref": "#/components/schemas/DungeonSegmentsDoc"
+          },
+          {
+            "$ref": "#/components/schemas/DungeonEnemiesDoc"
+          }
+        ]
+      },
       "DungeonContentState": {
         "type": "object",
         "required": [
@@ -20272,13 +20302,14 @@
           "part": {
             "type": "string",
             "enum": [
-              "segments"
+              "segments",
+              "enemies"
             ]
           },
           "saved": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/DungeonSegmentsDoc"
+                "$ref": "#/components/schemas/DungeonContentDoc"
               },
               {
                 "type": "string",
@@ -20316,6 +20347,9 @@
         "properties": {
           "segments": {
             "$ref": "#/components/schemas/DungeonSegmentsDoc"
+          },
+          "enemies": {
+            "$ref": "#/components/schemas/DungeonEnemiesDoc"
           }
         }
       },

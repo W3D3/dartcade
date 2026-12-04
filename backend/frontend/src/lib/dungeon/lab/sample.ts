@@ -6,7 +6,7 @@ import { CLASSES, type ClassId } from '$shared/dungeon/content/classes'
 import { intentView, planIntents } from '$shared/dungeon/enemyTurn'
 import { DUNGEON_RULES } from '$shared/dungeon/rules'
 import { seededRng } from '$shared/rng'
-import { DEFAULT_CONTENT } from '$shared/dungeon/content/overrides.js'
+import { CODE_ENEMIES, DEFAULT_CONTENT } from '$shared/dungeon/content/overrides.js'
 import { resolveVisit } from '$shared/dungeon/resolve'
 import type { Enemy, Hero } from '$shared/dungeon/state'
 import { onNumber } from '../playground/script'
@@ -47,6 +47,8 @@ export function viewOf(e: Enemy): DungeonEnemy {
   const d = defencesAt(e.kind, e.hp, e.maxHp)
   return {
     ...e,
+    name: CODE_ENEMIES[e.kind].name,
+    sprite: e.kind,
     intent: intentView(e, 'medium', DUNGEON_RULES),
     weak: d.weak,
     resist: d.resist,

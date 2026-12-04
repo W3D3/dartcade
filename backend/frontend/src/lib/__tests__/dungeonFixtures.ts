@@ -22,7 +22,9 @@ export const slime: Enemy = { uid: 'e0', kind: 'slime', hp: 40, maxHp: 40, burn:
 export const skeleton: Enemy = { uid: 'e1', kind: 'skeleton', hp: 30, maxHp: 30, burn: 0, chilled: false, block: 0, intent: slam }
 export const view = (e: Enemy): DungeonEnemy => ({
   ...e,
-  intent: { kind: 'attack', id: 'slimeSlam', name: 'Slime Slam', value: 6, pierce: false, then: null },
+  name: e.kind === 'slime' ? 'Slime' : 'Skeleton',
+  sprite: e.kind,
+  intent: { kind: 'attack', id: 'slimeSlam', fx: 'slimeSlam', name: 'Slime Slam', value: 6, pierce: false, then: null },
   weak: [{ ring: 'double' }],
   resist: [],
   immune: [{ number: 7 }],

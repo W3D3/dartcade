@@ -8,10 +8,11 @@ import { CONTROL_CHARS } from '../../names.js'
 import { ARTIFACTS } from './artifacts.js'
 import { CLASSES } from './classes.js'
 import { ENEMIES } from './enemies.js'
+import { ENEMY_LIMITS, EnemyDefSchema } from './enemySchema.js'
 import { ITEM_RINGS, SEGMENT_ITEMS, type SegmentItemDef } from './segmentItems.js'
-import type { EffectKind } from './types.js'
+import type { EffectKind, EnemyDef } from './types.js'
 
-export const CONTENT_PARTS = ['segments'] as const
+export const CONTENT_PARTS = ['segments', 'enemies'] as const
 export type ContentPart = (typeof CONTENT_PARTS)[number]
 
 export const CONTENT_LIMITS = { items: 40, effects: 6, name: 40, id: 32 } as const
@@ -74,13 +75,29 @@ export const SegmentItemSchema = z
   .strict()
 
 // Ids of other kinds are taken: the SPA's sprites and names are keyed by id
-const TAKEN = new Set([...Object.keys(ARTIFACTS), ...Object.keys(CLASSES), ...Object.keys(ENEMIES)])
+const IDS = {
+  artifacts: Object.keys(ARTIFACTS),
+  classes: Object.keys(CLASSES),
+  enemies: Object.keys(ENEMIES),
+  items: Object.keys(SEGMENT_ITEMS),
+}
 
-export const ContentId = z
-  .string()
-  .regex(/^[a-z][a-zA-Z0-9]*$/, 'Letters and digits, starting lower case')
-  .max(CONTENT_LIMITS.id)
-  .refine(id => !TAKEN.has(id), 'Another kind of content has this id')
+/** An id for a piece of content of kind `own`: an id of any other kind is taken. */
+const contentId = (own: 'enemies' | 'items') => {
+  const taken = new Set(Object.entries(IDS).flatMap(([kind, ids]) => (kind === own ? [] : ids)))
+  return z
+    .string()
+    .regex(/^[a-z][a-zA-Z0-9]*$/, 'Letters and digits, starting lower case')
+    .max(CONTENT_LIMITS.id)
+    .refine(id => !taken.has(id), 'Another kind of content has this id')
+}
+
+// A record's ids, checked here rather than as its key schema: zod reports a bad key only as "Invalid key in record"
+function checkIds(ids: string[], own: 'enemies' | 'items', path: string, ctx: z.RefinementCtx): void {
+  const schema = contentId(own)
+  for (const id of ids)
+    for (const issue of schema.safeParse(id).error?.issues ?? []) ctx.addIssue({ code: 'custom', path: [path, id], message: issue.message })
+}
 
 /** The segments page's document: item overrides and the items on the board when a run starts. */
 export const SegmentsDocSchema = z
@@ -92,10 +109,7 @@ export const SegmentsDocSchema = z
   })
   .strict()
   .superRefine((doc, ctx) => {
-    // Here, not as the record's key schema: zod reports a bad key only as "Invalid key in record"
-    for (const id of Object.keys(doc.items))
-      for (const issue of ContentId.safeParse(id).error?.issues ?? [])
-        ctx.addIssue({ code: 'custom', path: ['items', id], message: issue.message })
+    checkIds(Object.keys(doc.items), 'items', 'items', ctx)
     const items = { ...SEGMENT_ITEMS, ...doc.items }
     const seen = new Set<number>()
     doc.board.forEach((p, i) => {
@@ -112,35 +126,73 @@ export type SegmentsDoc = z.infer<typeof SegmentsDocSchema>
 /** One reason a document is refused: where (`items.x.effects.0.value`) and why. */
 export type Issue = { path: string; message: string }
 
-/** A segments document from outside (a request, a file, the database): the document, or every issue. */
-export function checkSegments(doc: unknown): { doc: SegmentsDoc; issues: [] } | { doc: null; issues: Issue[] } {
-  const r = SegmentsDocSchema.safeParse(doc)
-  return r.success
-    ? { doc: r.data, issues: [] }
-    : { doc: null, issues: r.error.issues.map(i => ({ path: i.path.join('.'), message: i.message })) }
-}
+/** The enemies page's document: enemy overrides by id (a built-in id replaces it, a new one adds an enemy). */
+export const EnemiesDocSchema = z
+  .object({
+    enemies: z
+      .record(z.string(), EnemyDefSchema)
+      .refine(r => Object.keys(r).length <= ENEMY_LIMITS.enemies, `At most ${ENEMY_LIMITS.enemies} enemies`),
+  })
+  .strict()
+  .superRefine((doc, ctx) => {
+    checkIds(Object.keys(doc.enemies), 'enemies', 'enemies', ctx)
+    const known = (id: string) => Object.hasOwn(ENEMIES, id) || Object.hasOwn(doc.enemies, id)
+    for (const [id, e] of Object.entries(doc.enemies)) {
+      const intents = Array.isArray(e.pattern) ? e.pattern : [...e.pattern.moves.map(m => m.intent), e.pattern.prep, e.pattern.hard]
+      for (const intent of intents)
+        if (intent.kind === 'summon' && !known(intent.enemy))
+          ctx.addIssue({
+            code: 'custom',
+            path: ['enemies', id, 'pattern'],
+            message: `${intent.name} summons ${intent.enemy}, which is no enemy`,
+          })
+    }
+  })
+
+/** Typed as the engine's EnemyDef (readonly arrays); the schema checks it field by field. */
+export type EnemiesDoc = { enemies: Record<string, EnemyDef> }
+
+/** Each part's document, by the part. */
+export type PartDoc = { segments: SegmentsDoc; enemies: EnemiesDoc }
+
+export type Checked<T> = { doc: T; issues: [] } | { doc: null; issues: Issue[] }
+
+const checked = <T>(r: z.ZodSafeParseResult<T>): Checked<T> =>
+  r.success ? { doc: r.data, issues: [] } : { doc: null, issues: r.error.issues.map(i => ({ path: i.path.join('.'), message: i.message })) }
+
+/** A document from outside (a request, a file, the database): the document, or every issue. */
+export const checkSegments = (doc: unknown): Checked<SegmentsDoc> => checked(SegmentsDocSchema.safeParse(doc))
+export const checkEnemies = (doc: unknown): Checked<EnemiesDoc> => checked(EnemiesDocSchema.safeParse(doc))
 
 export const issueText = (i: Issue): string => `${i.path}: ${i.message}`
 
 export const EMPTY_SEGMENTS: SegmentsDoc = { items: {}, board: [] }
 
+export const EMPTY_ENEMIES: EnemiesDoc = { enemies: {} }
+
 /** The saved document of each part; null: the code's content. */
-export type SavedContent = { segments: SegmentsDoc | null }
+export type SavedContent = { segments?: SegmentsDoc | null; enemies?: EnemiesDoc | null }
 
 /** Everything a run plays with: the code's content with the saved documents over it. */
 export type DungeonContent = {
   items: Record<string, SegmentItemDef>
   /** Items on the board before the first dart. */
   board: { number: number; item: string }[]
+  enemies: Record<string, EnemyDef>
 }
+
+/** The code's enemies as runs play them: each shows its own sprite and appears only in the code's encounters. */
+export const CODE_ENEMIES: Record<string, EnemyDef> = Object.fromEntries(
+  Object.entries(ENEMIES).map(([id, e]) => [id, { ...e, sprite: id, appears: [] }]),
+)
 
 /** The code's content with the saved documents over it. */
 export function resolveContent(saved: SavedContent): DungeonContent {
   const seg = saved.segments ?? EMPTY_SEGMENTS
-  return { items: { ...SEGMENT_ITEMS, ...seg.items }, board: seg.board }
+  return { items: { ...SEGMENT_ITEMS, ...seg.items }, board: seg.board, enemies: { ...CODE_ENEMIES, ...saved.enemies?.enemies } }
 }
 
-export const DEFAULT_CONTENT: DungeonContent = resolveContent({ segments: null })
+export const DEFAULT_CONTENT: DungeonContent = resolveContent({ segments: null, enemies: null })
 
 /** What a document changes against the code: the ids it overrides, the ids it adds, and the board. */
 export function segmentsDiff(doc: SegmentsDoc): { changed: string[]; added: string[]; board: boolean } {
@@ -150,4 +202,10 @@ export function segmentsDiff(doc: SegmentsDoc): { changed: string[]; added: stri
     added: ids.filter(id => !Object.hasOwn(SEGMENT_ITEMS, id)),
     board: doc.board.length > 0,
   }
+}
+
+/** The enemies a document changes and the ones it adds. */
+export function enemiesDiff(doc: EnemiesDoc): { changed: string[]; added: string[] } {
+  const ids = Object.keys(doc.enemies)
+  return { changed: ids.filter(id => Object.hasOwn(ENEMIES, id)), added: ids.filter(id => !Object.hasOwn(ENEMIES, id)) }
 }

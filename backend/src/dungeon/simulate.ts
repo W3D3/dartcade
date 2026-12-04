@@ -5,7 +5,6 @@
 // decision of an event.
 import { pointFor, throwAt } from '../bots/accuracy.js'
 import type { DungeonContent } from '../shared/dungeon/content/overrides.js'
-import { ENEMIES } from '../shared/dungeon/content/enemies.js'
 import { hitOf } from '../shared/dungeon/hit.js'
 import type { Difficulty, DungeonConfig } from '../shared/dungeon/rules.js'
 import {
@@ -64,7 +63,7 @@ function oneRun(input: SimInput, rng: Rng, log: string[] | null) {
   s = beginRun(s)
   const enemyName = (uid: string | null, st: RunState) => {
     const e = st.scene.phase === 'battle' ? st.scene.battle.enemies.find(x => x.uid === uid) : undefined
-    return e ? ENEMIES[e.kind].name : '-'
+    return e ? st.content.enemies[e.kind].name : '-'
   }
   let fights = 0
   let rounds = 0

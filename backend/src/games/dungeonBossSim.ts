@@ -33,7 +33,7 @@ function aim(s: RunState): string {
   if (s.scene.phase !== 'battle') return 'T20'
   const front = s.scene.battle.enemies.find(alive)
   if (!front) return 'T20'
-  const d = defencesAt(front.kind, front.hp, front.maxHp)
+  const d = defencesAt(front.kind, front.hp, front.maxHp, s.content.enemies)
   const bull: Hit = { number: 25, ring: 'bullseye', score: 50 }
   if (d.weak.some(spot => onSpot(bull, spot))) return 'Bull'
   const t20: Hit = { number: 20, ring: 'treble', score: 60 }

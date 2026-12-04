@@ -168,7 +168,7 @@ export function resolveDart(input: Field & { visit: readonly Hit[]; dealt: reado
   for (const s of sources) for (const e of s.entry.hooks.onDart?.(ctx()) ?? []) fire(s.source, s.id, e)
 
   if (target) {
-    const d = defencesAt(target.kind, target.hp, target.maxHp)
+    const d = defencesAt(target.kind, target.hp, target.maxHp, input.content.enemies)
     for (const kind of defencesFiring(d, hit)) fire(kind, target.kind, { effect: 'mult_mul', value: DEFENCE_FACTOR[kind] })
   }
 

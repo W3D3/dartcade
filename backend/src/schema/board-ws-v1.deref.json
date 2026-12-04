@@ -11799,6 +11799,8 @@
                                             "required": [
                                               "uid",
                                               "kind",
+                                              "name",
+                                              "sprite",
                                               "hp",
                                               "maxHp",
                                               "burn",
@@ -11816,7 +11818,15 @@
                                               },
                                               "kind": {
                                                 "type": "string",
-                                                "description": "Enemy id (shared/dungeon/content/enemies.ts)."
+                                                "description": "Enemy id of the run's content (shared/dungeon/content/enemies.ts, or an admin's enemy)."
+                                              },
+                                              "name": {
+                                                "type": "string",
+                                                "description": "Its name in the run's content (an admin may rename an enemy or add one)."
+                                              },
+                                              "sprite": {
+                                                "type": "string",
+                                                "description": "The built-in enemy whose sprite it shows (itself for a code enemy; an admin's borrows one)."
                                               },
                                               "hp": {
                                                 "type": "integer",
@@ -11843,6 +11853,7 @@
                                                 "required": [
                                                   "kind",
                                                   "id",
+                                                  "fx",
                                                   "name",
                                                   "value",
                                                   "pierce",
@@ -11858,6 +11869,10 @@
                                                       "summon",
                                                       "none"
                                                     ]
+                                                  },
+                                                  "fx": {
+                                                    "type": "string",
+                                                    "description": "The intent id whose animation the screen plays (its own id, or the one an admin picked for theirs)."
                                                   },
                                                   "id": {
                                                     "type": "string",
@@ -12069,6 +12084,7 @@
                                                     "required": [
                                                       "uid",
                                                       "id",
+                                                      "fx",
                                                       "name",
                                                       "hits",
                                                       "block",
@@ -12081,7 +12097,11 @@
                                                       },
                                                       "id": {
                                                         "type": "string",
-                                                        "description": "The intent's stable id (content/enemies.ts): the screen's animation is keyed by it."
+                                                        "description": "The intent's stable id (content/enemies.ts)."
+                                                      },
+                                                      "fx": {
+                                                        "type": "string",
+                                                        "description": "The intent id whose animation the screen plays (its own id, or the one an admin picked)."
                                                       },
                                                       "name": {
                                                         "type": "string",
@@ -24713,6 +24733,8 @@
                                             "required": [
                                               "uid",
                                               "kind",
+                                              "name",
+                                              "sprite",
                                               "hp",
                                               "maxHp",
                                               "burn",
@@ -24730,7 +24752,15 @@
                                               },
                                               "kind": {
                                                 "type": "string",
-                                                "description": "Enemy id (shared/dungeon/content/enemies.ts)."
+                                                "description": "Enemy id of the run's content (shared/dungeon/content/enemies.ts, or an admin's enemy)."
+                                              },
+                                              "name": {
+                                                "type": "string",
+                                                "description": "Its name in the run's content (an admin may rename an enemy or add one)."
+                                              },
+                                              "sprite": {
+                                                "type": "string",
+                                                "description": "The built-in enemy whose sprite it shows (itself for a code enemy; an admin's borrows one)."
                                               },
                                               "hp": {
                                                 "type": "integer",
@@ -24757,6 +24787,7 @@
                                                 "required": [
                                                   "kind",
                                                   "id",
+                                                  "fx",
                                                   "name",
                                                   "value",
                                                   "pierce",
@@ -24772,6 +24803,10 @@
                                                       "summon",
                                                       "none"
                                                     ]
+                                                  },
+                                                  "fx": {
+                                                    "type": "string",
+                                                    "description": "The intent id whose animation the screen plays (its own id, or the one an admin picked for theirs)."
                                                   },
                                                   "id": {
                                                     "type": "string",
@@ -24983,6 +25018,7 @@
                                                     "required": [
                                                       "uid",
                                                       "id",
+                                                      "fx",
                                                       "name",
                                                       "hits",
                                                       "block",
@@ -24995,7 +25031,11 @@
                                                       },
                                                       "id": {
                                                         "type": "string",
-                                                        "description": "The intent's stable id (content/enemies.ts): the screen's animation is keyed by it."
+                                                        "description": "The intent's stable id (content/enemies.ts)."
+                                                      },
+                                                      "fx": {
+                                                        "type": "string",
+                                                        "description": "The intent id whose animation the screen plays (its own id, or the one an admin picked)."
                                                       },
                                                       "name": {
                                                         "type": "string",
@@ -37698,6 +37738,8 @@
                                                 "required": [
                                                   "uid",
                                                   "kind",
+                                                  "name",
+                                                  "sprite",
                                                   "hp",
                                                   "maxHp",
                                                   "burn",
@@ -37715,7 +37757,15 @@
                                                   },
                                                   "kind": {
                                                     "type": "string",
-                                                    "description": "Enemy id (shared/dungeon/content/enemies.ts)."
+                                                    "description": "Enemy id of the run's content (shared/dungeon/content/enemies.ts, or an admin's enemy)."
+                                                  },
+                                                  "name": {
+                                                    "type": "string",
+                                                    "description": "Its name in the run's content (an admin may rename an enemy or add one)."
+                                                  },
+                                                  "sprite": {
+                                                    "type": "string",
+                                                    "description": "The built-in enemy whose sprite it shows (itself for a code enemy; an admin's borrows one)."
                                                   },
                                                   "hp": {
                                                     "type": "integer",
@@ -37742,6 +37792,7 @@
                                                     "required": [
                                                       "kind",
                                                       "id",
+                                                      "fx",
                                                       "name",
                                                       "value",
                                                       "pierce",
@@ -37757,6 +37808,10 @@
                                                           "summon",
                                                           "none"
                                                         ]
+                                                      },
+                                                      "fx": {
+                                                        "type": "string",
+                                                        "description": "The intent id whose animation the screen plays (its own id, or the one an admin picked for theirs)."
                                                       },
                                                       "id": {
                                                         "type": "string",
@@ -37968,6 +38023,7 @@
                                                         "required": [
                                                           "uid",
                                                           "id",
+                                                          "fx",
                                                           "name",
                                                           "hits",
                                                           "block",
@@ -37980,7 +38036,11 @@
                                                           },
                                                           "id": {
                                                             "type": "string",
-                                                            "description": "The intent's stable id (content/enemies.ts): the screen's animation is keyed by it."
+                                                            "description": "The intent's stable id (content/enemies.ts)."
+                                                          },
+                                                          "fx": {
+                                                            "type": "string",
+                                                            "description": "The intent id whose animation the screen plays (its own id, or the one an admin picked)."
                                                           },
                                                           "name": {
                                                             "type": "string",
@@ -50612,6 +50672,8 @@
                                                 "required": [
                                                   "uid",
                                                   "kind",
+                                                  "name",
+                                                  "sprite",
                                                   "hp",
                                                   "maxHp",
                                                   "burn",
@@ -50629,7 +50691,15 @@
                                                   },
                                                   "kind": {
                                                     "type": "string",
-                                                    "description": "Enemy id (shared/dungeon/content/enemies.ts)."
+                                                    "description": "Enemy id of the run's content (shared/dungeon/content/enemies.ts, or an admin's enemy)."
+                                                  },
+                                                  "name": {
+                                                    "type": "string",
+                                                    "description": "Its name in the run's content (an admin may rename an enemy or add one)."
+                                                  },
+                                                  "sprite": {
+                                                    "type": "string",
+                                                    "description": "The built-in enemy whose sprite it shows (itself for a code enemy; an admin's borrows one)."
                                                   },
                                                   "hp": {
                                                     "type": "integer",
@@ -50656,6 +50726,7 @@
                                                     "required": [
                                                       "kind",
                                                       "id",
+                                                      "fx",
                                                       "name",
                                                       "value",
                                                       "pierce",
@@ -50671,6 +50742,10 @@
                                                           "summon",
                                                           "none"
                                                         ]
+                                                      },
+                                                      "fx": {
+                                                        "type": "string",
+                                                        "description": "The intent id whose animation the screen plays (its own id, or the one an admin picked for theirs)."
                                                       },
                                                       "id": {
                                                         "type": "string",
@@ -50882,6 +50957,7 @@
                                                         "required": [
                                                           "uid",
                                                           "id",
+                                                          "fx",
                                                           "name",
                                                           "hits",
                                                           "block",
@@ -50894,7 +50970,11 @@
                                                           },
                                                           "id": {
                                                             "type": "string",
-                                                            "description": "The intent's stable id (content/enemies.ts): the screen's animation is keyed by it."
+                                                            "description": "The intent's stable id (content/enemies.ts)."
+                                                          },
+                                                          "fx": {
+                                                            "type": "string",
+                                                            "description": "The intent id whose animation the screen plays (its own id, or the one an admin picked)."
                                                           },
                                                           "name": {
                                                             "type": "string",

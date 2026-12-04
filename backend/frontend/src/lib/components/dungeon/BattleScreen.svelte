@@ -8,7 +8,7 @@
   // with a small board. The boss fight opens behind its entrance screen until Fight or a dart.
   import type { DungeonGame } from '$lib/api/game-ws'
   import type { MatchControls } from '$lib/components/match/types'
-  import { contentName, enemyName, enemyTurnLines, eventOutcomeLines, fresh, itemSpot, litPath, traceLines } from '$lib/dungeon/battle'
+  import { contentName, enemyTurnLines, eventOutcomeLines, fresh, itemSpot, litPath, traceLines } from '$lib/dungeon/battle'
   import type { FxCue } from '$lib/dungeon/fx/effects'
   import { TurnPlayer } from '$lib/dungeon/turnPlayer.svelte'
   import { PopPlayer } from '$lib/dungeon/popPlayer.svelte'
@@ -220,7 +220,7 @@
                 ? 'Tap to skip'
                 : 'Tap to speed up'
               : behind.length
-                ? `Then the ${enemyName(behind[0]?.kind ?? '')}`
+                ? `Then the ${behind[0]?.name ?? ''}`
                 : ''}
           </span>
         </div>
