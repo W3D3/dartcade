@@ -8,6 +8,7 @@
   import type { DungeonGame } from '$lib/api/game-ws'
   import { loadoutOf } from '$lib/dungeon/loadout'
   import { RARITY_COLOR } from '$lib/dungeon/view'
+  import ArtifactArt from './ArtifactArt.svelte'
   import PixelSprite from './PixelSprite.svelte'
 
   let {
@@ -83,7 +84,7 @@
       <ul class="flex flex-col gap-2 p-0">
         {#each l.artifacts as a (a.id)}
           <li class="flex gap-2" data-testid="loadout-artifact">
-            <PixelSprite id={a.id} scale={3} outline={RARITY_COLOR[a.rarity]} />
+            <ArtifactArt id={a.id} scale={3} outline={RARITY_COLOR[a.rarity]} />
             <span class="flex min-w-0 flex-col">
               <span class="font-display font-bold uppercase leading-tight">{a.name}</span>
               <span class="text-xs" style:color={RARITY_COLOR[a.rarity]}>{a.rarity} · hero</span>

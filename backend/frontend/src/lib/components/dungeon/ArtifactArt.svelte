@@ -1,0 +1,73 @@
+<!-- An artifact's picture: its art library image (the still, in whole-number pixel scaling) when the library has it,
+     else its pixel sprite. It plays the image's GIF once when the artifact triggers (lib/dungeon/art/trigger.ts),
+     then rests on the still; with reduced motion, or for a still image, a ring flashes instead. -->
+<script lang="ts">
+  import { onDestroy, onMount } from 'svelte'
+  import { ARTIFACTS, type ArtifactId } from '$shared/dungeon/content/artifacts'
+  import { artLibrary, artUrl, ensureArtLibrary } from '$lib/dungeon/art/library'
+  import { OnePlay, FALLBACK_MS, freshGifUrl } from '$lib/dungeon/art/playback'
+  import { artifactFired } from '$lib/dungeon/art/trigger'
+  import { reducedMotion } from '$lib/dungeon/fx/effects'
+  import { ALL_SPRITES } from '$lib/dungeon/sprites'
+  import PixelSprite from './PixelSprite.svelte'
+
+  let { id, scale = 3, outline = null }: { id: ArtifactId; scale?: number; outline?: string | null } = $props()
+
+  const slug = $derived<string | undefined>(ARTIFACTS[id].art)
+  const art = $derived(slug ? $artLibrary.items.find(a => a.slug === slug) : undefined)
+  // About the size the artifact's pixel sprite has at this scale (14 px wide: scale 2 is 28 px, 3 is 42, 4 is 56), in
+  // whole pixels of the art: half size for a small sprite, else 1x, 2x, ...
+  const size = $derived.by(() => {
+    if (!art) return 0
+    const sprite = ALL_SPRITES[id].w * scale
+    return sprite < art.width * 0.75 ? art.width / 2 : art.width * Math.max(1, Math.round(sprite / art.width))
+  })
+
+  let shown = $state<{ src: string; ring: boolean } | null>(null)
+  let play: OnePlay | null = null
+  let seen = 0
+
+  onMount(() => void ensureArtLibrary())
+
+  $effect(() => {
+    const a = art
+    play?.destroy()
+    play = null
+    shown = null
+    if (!a) return
+    const still = artUrl(a, 'png')
+    shown = { src: still, ring: false }
+    play = new OnePlay({
+      still,
+      gif: a.kind === 'gif' ? { ms: a.durationMs ?? FALLBACK_MS, url: () => freshGifUrl(a), revoke: u => URL.revokeObjectURL(u) } : null,
+      reduced: reducedMotion,
+      show: v => (shown = v),
+    })
+  })
+
+  // A trigger of this artifact; one that fired before this one was drawn doesn't play
+  seen = $artifactFired.n
+  $effect(() => {
+    const f = $artifactFired
+    if (f.n === seen) return
+    seen = f.n
+    if (f.id === id) play?.trigger()
+  })
+
+  onDestroy(() => play?.destroy())
+</script>
+
+{#if art && shown}
+  <img
+    src={shown.src}
+    alt=""
+    width={size}
+    height={(size * art.height) / art.width}
+    data-testid="artifact-art"
+    data-ring={shown.ring || undefined}
+    class="block rounded-sm [image-rendering:pixelated]"
+    style:box-shadow={shown.ring ? '0 0 0 3px var(--color-dg-gold, #f2c14e)' : outline ? `0 0 0 2px ${outline}` : null}
+  />
+{:else}
+  <PixelSprite {id} {scale} {outline} />
+{/if}

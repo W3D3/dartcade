@@ -4,7 +4,7 @@
   import { Popover } from 'bits-ui'
   import { ARTIFACTS, type ArtifactId } from '$shared/dungeon/content/artifacts'
   import { RARITY_COLOR } from '$lib/dungeon/view'
-  import PixelSprite from './PixelSprite.svelte'
+  import ArtifactArt from './ArtifactArt.svelte'
 
   let { id, owner = null, scale = 3 }: { id: ArtifactId; owner?: string | null; scale?: number } = $props()
   const entry = $derived(ARTIFACTS[id])
@@ -22,7 +22,7 @@
     onpointerenter={(e: PointerEvent) => e.pointerType === 'mouse' && (open = true)}
     onpointerleave={(e: PointerEvent) => e.pointerType === 'mouse' && (open = false)}
   >
-    <PixelSprite {id} {scale} outline={colour} />
+    <ArtifactArt {id} {scale} outline={colour} />
   </Popover.Trigger>
   <Popover.Portal>
     <Popover.Content
@@ -31,7 +31,7 @@
       collisionPadding={8}
       class="z-60 flex w-[260px] gap-3 rounded-lg border-2 border-dg-line bg-dg-panel p-3 text-dg-text shadow-tooltip"
     >
-      <PixelSprite {id} scale={4} outline={colour} />
+      <ArtifactArt {id} scale={4} outline={colour} />
       <div class="flex min-w-0 flex-col gap-1">
         <span class="font-display text-lg font-bold uppercase leading-none">{entry.name}</span>
         <span class="text-sm" style:color={colour}>{entry.rarity}{owner ? ` · ${owner}` : ''}</span>

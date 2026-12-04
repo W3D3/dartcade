@@ -437,6 +437,11 @@ the pack, copies, frames or screenshots that show it at a readable size; tests g
 - Admins manage the library at `#/admin/dungeon/art` (upload a PNG, a GIF or both, rename, delete). An upload is checked
   by its bytes (PNG or GIF only, at most 128 KB and 256 pixels each way, at most 500 images); the picker for editors is
   `lib/components/dungeon/ArtPicker.svelte`.
+- An artifact shows the library image named by its `art` slug in `shared/dungeon/content/artifacts.ts` (the still, in
+  whole pixels; no slug, or a slug the library lacks, shows its pixel sprite). `ArtifactArt.svelte` plays the GIF once when
+  the artifact triggers (the battle's chip beat, `lib/dungeon/art/trigger.ts`), each play from a fresh object URL because
+  a GIF restarts reliably only as a new resource, then rests on the still. With reduced motion, or for a PNG-only image,
+  a ring flashes instead.
 - Once per deployment, import a folder of `NAME.png` + `NAME.gif` pairs with an admin's session cookie (copy the `Cookie`
   header of a signed-in tab from the browser's dev tools):
 

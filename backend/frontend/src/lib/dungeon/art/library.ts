@@ -13,10 +13,19 @@ export const artLibrary = writable<Library>({ items: [], max: 0, loaded: false }
 
 /** Loads (or reloads) the library; the previous list stays on a failure. */
 export async function loadArtLibrary(): Promise<boolean> {
-  const res = await api.GET('/api/dungeon/art')
-  if (!res.data) return false
+  // A network failure is a failed load too: the game then shows its pixel sprites
+  const res = await api.GET('/api/dungeon/art').catch(() => null)
+  if (!res?.data) return false
   artLibrary.set({ items: res.data.items, max: res.data.max, loaded: true })
   return true
+}
+
+let loading: Promise<boolean> | null = null
+/** Loads the library the first time it is asked for; a failed load is tried again on the next ask. */
+export function ensureArtLibrary(): Promise<boolean> {
+  if (get(artLibrary).loaded) return Promise.resolve(true)
+  loading ??= loadArtLibrary().finally(() => (loading = null))
+  return loading
 }
 
 export const findArt = (slug: string | undefined | null): DungeonArt | undefined =>

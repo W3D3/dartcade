@@ -47,7 +47,14 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('dungeon art API', { timeout: 20
     const gif = makeGif(8, 8, [10, 30])
     const still = await upload({ name: 'Fire Potion', png: b64(png) })
     expect(still.statusCode).toBe(201)
-    expect(still.json()).toMatchObject({ slug: 'fire-potion', name: 'Fire Potion', kind: 'png', width: 8, durationMs: null, uses: [] })
+    expect(still.json()).toMatchObject({
+      slug: 'fire-potion',
+      name: 'Fire Potion',
+      kind: 'png',
+      width: 8,
+      durationMs: null,
+      uses: ['tinderbox'],
+    })
     const moving = await upload({ name: 'Magic Ring', slug: 'magic-ring', png: b64(png), gif: b64(gif) })
     expect(moving.json()).toMatchObject({ kind: 'gif', durationMs: 400, bytes: png.length + gif.length })
 
@@ -93,7 +100,14 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('dungeon art API', { timeout: 20
     const renamed = await call('PATCH', '/api/admin/dungeon/art/fire-potion', 'admin', { name: 'Red Potion' })
     expect(renamed.json()).toMatchObject({ slug: 'fire-potion', name: 'Red Potion' })
     expect((await call('PATCH', '/api/admin/dungeon/art/missing', 'admin', { name: 'x' })).statusCode).toBe(404)
-    expect((await call('DELETE', '/api/admin/dungeon/art/fire-potion', 'admin')).statusCode).toBe(204)
-    expect((await call('DELETE', '/api/admin/dungeon/art/fire-potion', 'admin')).statusCode).toBe(404)
+    // Tinderbox shows fire-potion (shared/dungeon/content/artifacts.ts): it cannot be deleted while it does
+    const used = await call('DELETE', '/api/admin/dungeon/art/fire-potion', 'admin')
+    expect(used.statusCode).toBe(409)
+    expect(used.json().error).toContain('tinderbox')
+    expect(
+      (await call('GET', '/api/dungeon/art', 'player')).json().items.find((i: { slug: string }) => i.slug === 'fire-potion').uses,
+    ).toEqual(['tinderbox'])
+    expect((await call('DELETE', '/api/admin/dungeon/art/magic-ring', 'admin')).statusCode).toBe(204)
+    expect((await call('DELETE', '/api/admin/dungeon/art/magic-ring', 'admin')).statusCode).toBe(404)
   })
 })
