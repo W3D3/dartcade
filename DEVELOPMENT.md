@@ -427,6 +427,26 @@ A failing run leaves expected, actual and a diff of each screen in `e2e/visual-r
 the `visual-report` artifact). A few pixels of anti-aliasing flicker are tolerated (`maxDiffPixels` in
 `e2e/visual.config.ts`); a changed word is about 200 pixels.
 
+## Dungeon art
+
+The artifact images of Dungeons & Darts live in the database (table `dungeon_art`), not in git: the pixel pack they
+come from may be used in the game but its files must not be redistributed, and this repository is public. Never commit
+the pack, copies, frames or screenshots that show it at a readable size; tests generate tiny images in code
+(`backend/src/dungeon/art.test.ts`). Credit: `backend/frontend/src/lib/dungeon/art/NOTICE.md`.
+
+- Admins manage the library at `#/admin/dungeon/art` (upload a PNG, a GIF or both, rename, delete). An upload is checked
+  by its bytes (PNG or GIF only, at most 128 KB and 256 pixels each way, at most 500 images); the picker for editors is
+  `lib/components/dungeon/ArtPicker.svelte`.
+- Once per deployment, import a folder of `NAME.png` + `NAME.gif` pairs with an admin's session cookie (copy the `Cookie`
+  header of a signed-in tab from the browser's dev tools):
+
+  ```bash
+  DARTCADE_URL=https://your.host DARTCADE_COOKIE='better-auth.session_token=…' \
+    node scripts/import-dungeon-art.mjs /path/to/extracted/pack
+  ```
+
+  A file name becomes the slug (`magic ring.png` gives `magic-ring`); images already in the library are skipped.
+
 ## Bridge (Go)
 
 ```bash
