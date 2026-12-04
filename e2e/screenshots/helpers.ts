@@ -271,7 +271,7 @@ export const docPath = (file: string) => path.join(root, 'docs', file)
 export async function shot(
   page: Page,
   file: string,
-  opts: { fullPage?: boolean; keepToasts?: boolean; animations?: 'allow' | 'disabled'; settle?: number } = {},
+  opts: { fullPage?: boolean; keepToasts?: boolean; keepPointer?: boolean; animations?: 'allow' | 'disabled'; settle?: number } = {},
 ): Promise<void> {
   if (!opts.keepToasts) await closeToasts(page)
   await page.evaluate(() => document.fonts.ready)
@@ -281,7 +281,8 @@ export async function shot(
     .catch(() => undefined)
   await hideDevOnly(page)
   const vp = page.viewportSize()
-  if (vp) await page.mouse.move(vp.width - 2, vp.height - 2)
+  // the pointer goes to a corner so no hover shows, unless the shot is of a hover
+  if (vp && !opts.keepPointer) await page.mouse.move(vp.width - 2, vp.height - 2)
   await page.waitForTimeout(opts.settle ?? 600)
   await page.screenshot({ path: docPath(file), fullPage: opts.fullPage, animations: opts.animations ?? 'disabled', caret: 'hide' })
 }
