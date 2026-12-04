@@ -157,10 +157,13 @@ export const dungeonModule: GameModule<RunState, DungeonConfig, DungeonView, 'du
         target: battle.enemies.find(alive)?.uid ?? null,
         enemies: battle.enemies.map(e => {
           // A boss phase carries its threshold (`below`): only its spots go to the view
-          const { weak, resist, immune } = defencesAt(e.kind, e.hp, e.maxHp)
+          const { weak, resist, immune } = defencesAt(e.kind, e.hp, e.maxHp, s.content.enemies)
+          const def = s.content.enemies[e.kind]
           return {
             ...e,
-            intent: intentView(e, s.cfg.difficulty, DUNGEON_RULES),
+            name: def.name,
+            sprite: def.sprite,
+            intent: intentView(e, s.cfg.difficulty, DUNGEON_RULES, s.content.enemies),
             weak,
             resist,
             immune,

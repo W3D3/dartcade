@@ -793,9 +793,13 @@ export type DungeonGame = EngineGameFields & {
       actions: {
         uid: string
         /**
-         * The intent's stable id (content/enemies.ts): the screen's animation is keyed by it.
+         * The intent's stable id (content/enemies.ts).
          */
         id: string
+        /**
+         * The intent id whose animation the screen plays (its own id, or the one an admin picked).
+         */
+        fx: string
         /**
          * The attack's name (the intent it carried out).
          */
@@ -1707,9 +1711,17 @@ export interface DungeonHero {
 export interface DungeonEnemy {
   uid: string
   /**
-   * Enemy id (shared/dungeon/content/enemies.ts).
+   * Enemy id of the run's content (shared/dungeon/content/enemies.ts, or an admin's enemy).
    */
   kind: string
+  /**
+   * Its name in the run's content (an admin may rename an enemy or add one).
+   */
+  name: string
+  /**
+   * The built-in enemy whose sprite it shows (itself for a code enemy; an admin's borrows one).
+   */
+  sprite: string
   hp: number
   maxHp: number
   burn: number
@@ -1723,6 +1735,10 @@ export interface DungeonEnemy {
    */
   intent: {
     kind: 'attack' | 'block' | 'summon' | 'none'
+    /**
+     * The intent id whose animation the screen plays (its own id, or the one an admin picked for theirs).
+     */
+    fx: string
     /**
      * The intent's stable id (content/enemies.ts): the screen's icon and animation are keyed by it.
      */

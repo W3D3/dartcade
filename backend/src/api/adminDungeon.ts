@@ -11,7 +11,7 @@ import { ownBoardSeats } from '../db/lobbies.js'
 import { simulate } from '../dungeon/simulate.js'
 import { setDungeonContent } from '../games/dungeonContent.js'
 import type { SessionEngine } from '../session/engine.js'
-import { checkSegments, issueText, resolveContent, type ContentPart, type SegmentsDoc } from '../shared/dungeon/content/overrides.js'
+import { checkEnemies, checkSegments, issueText, resolveContent, type ContentPart } from '../shared/dungeon/content/overrides.js'
 import { ApiError } from './errors.js'
 import { engineApiError } from './engineErrors.js'
 import { requireFlag } from './flagGate.js'
@@ -24,16 +24,18 @@ type Opts = FastifyPluginOptions & { db: Kysely<Database>; engine: SessionEngine
 // A segments document is a few KB; this leaves room for the later parts
 const BODY_LIMIT = 64 * 1024
 
-/** A document from the request, checked against its schema; 400 with every issue in `details`. */
-function parseDoc(doc: unknown): SegmentsDoc {
-  const r = checkSegments(doc)
+const CHECK = { segments: checkSegments, enemies: checkEnemies } satisfies Record<ContentPart, (doc: unknown) => unknown>
+
+/** A part's document from the request, checked against its schema; 400 with every issue in `details`. */
+function parseDoc<P extends ContentPart>(part: P, doc: unknown): NonNullable<ReturnType<(typeof CHECK)[P]>['doc']> {
+  const r = CHECK[part](doc)
   if (r.doc) return r.doc
   throw new ApiError(400, { error: 'invalid content', details: r.issues })
 }
 
 async function state(db: Kysely<Database>, part: ContentPart) {
   const row = await savedRow(db, part)
-  const checked = row && checkSegments(row.doc)
+  const checked = row && CHECK[part](row.doc)
   return {
     part,
     saved: checked?.doc ?? null,
@@ -57,7 +59,7 @@ export function adminDungeonApiPlugin(app: FastifyInstance, opts: Opts, done: (e
     '/api/admin/dungeon/content/:part',
     { preValidation: gate, schema: fromSpec('saveDungeonContent'), bodyLimit: BODY_LIMIT, config: { rateLimit: RATE.poll } },
     async req => {
-      await saveContent(db, req.params.part, parseDoc(req.body), req.userId)
+      await saveContent(db, req.params.part, parseDoc(req.params.part, req.body), req.userId)
       setDungeonContent(resolveContent(await savedContent(db)))
       return state(db, req.params.part)
     },
@@ -69,7 +71,11 @@ export function adminDungeonApiPlugin(app: FastifyInstance, opts: Opts, done: (e
     async req => {
       const { drafts, runs, party, difficulty, floors, average } = req.body
       // The unsaved documents given, the saved ones for every other part
-      const content = resolveContent({ ...(await savedContent(db)), ...(drafts.segments && { segments: parseDoc(drafts.segments) }) })
+      const content = resolveContent({
+        ...(await savedContent(db)),
+        ...(drafts.segments && { segments: parseDoc('segments', drafts.segments) }),
+        ...(drafts.enemies && { enemies: parseDoc('enemies', drafts.enemies) }),
+      })
       return simulate({ content, runs, party, difficulty, floors, average, seed: Date.now() })
     },
   )

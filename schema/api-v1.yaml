@@ -2311,7 +2311,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: '#/components/schemas/DungeonSegmentsDoc' }
+            schema: { $ref: '#/components/schemas/DungeonContentDoc' }
       responses:
         '200':
           description: The part
@@ -5034,7 +5034,7 @@ components:
         name: part,
         in: path,
         required: true,
-        schema: { type: string, enum: [segments] },
+        schema: { type: string, enum: [segments, enemies] },
         description: The admin page's part of the content,
       }
     ActivityGamesUsersIn:
@@ -8348,15 +8348,27 @@ components:
             properties:
               number: { type: integer }
               item: { type: string, maxLength: 32 }
+    DungeonEnemiesDoc:
+      type: object
+      description: 'What the enemies differ from the code in, by id (EnemiesDocSchema in shared/dungeon/content/overrides.ts and enemySchema.ts is the authority and checks every field)'
+      required: [enemies]
+      additionalProperties: false
+      properties:
+        enemies: { type: object, maxProperties: 40, additionalProperties: { type: object, additionalProperties: true } }
+    DungeonContentDoc:
+      description: A part's document, by the part in the path
+      anyOf:
+        - { $ref: '#/components/schemas/DungeonSegmentsDoc' }
+        - { $ref: '#/components/schemas/DungeonEnemiesDoc' }
     DungeonContentState:
       type: object
       required: [part, saved, problems, savedBy, savedAt]
       additionalProperties: false
       properties:
-        part: { type: string, enum: [segments] }
+        part: { type: string, enum: [segments, enemies] }
         saved:
           {
-            anyOf: [{ $ref: '#/components/schemas/DungeonSegmentsDoc' }, { type: string, nullable: true, enum: [null] }],
+            anyOf: [{ $ref: '#/components/schemas/DungeonContentDoc' }, { type: string, nullable: true, enum: [null] }],
             description: 'Null: the code content',
           }
         problems:
@@ -8373,6 +8385,7 @@ components:
       additionalProperties: false
       properties:
         segments: { $ref: '#/components/schemas/DungeonSegmentsDoc' }
+        enemies: { $ref: '#/components/schemas/DungeonEnemiesDoc' }
     DungeonSimulateRequest:
       type: object
       required: [drafts, runs, party, difficulty, floors, average]

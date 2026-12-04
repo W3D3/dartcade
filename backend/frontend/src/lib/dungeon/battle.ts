@@ -28,8 +28,6 @@ export function dartName(number: number, ring: Ring): string {
   }
 }
 
-export const enemyName = (kind: string): string => (isEnemyId(kind) ? ENEMIES[kind].name : kind)
-
 /** A run's segment item names by id (the view's `itemNames`): its content may rename or add items. */
 export type ItemNames = Readonly<Record<string, string>>
 
@@ -77,10 +75,10 @@ function stepText(step: DungeonTraceStep, target: (uid: string | null) => string
 export function traceLines(
   trace: DungeonTrace,
   thrower: string,
-  enemies: readonly Pick<DungeonEnemy, 'uid' | 'kind'>[],
+  enemies: readonly Pick<DungeonEnemy, 'uid' | 'name'>[],
   items: ItemNames = {},
 ): string[] {
-  const target = (uid: string | null) => enemyName(enemies.find(e => e.uid === uid)?.kind ?? '') || 'the enemy'
+  const target = (uid: string | null) => enemies.find(e => e.uid === uid)?.name ?? 'the enemy'
   const darts = trace.darts.map(d => {
     const effects = d.steps.filter(s => s.source !== 'dart').map(s => stepText(s, target, items))
     const hit = d.target === null ? 'nothing is left to hit' : `${d.damage} damage to ${target(d.target)}${d.killed ? ', killed' : ''}`
@@ -110,9 +108,9 @@ export function intentText(intent: DungeonEnemy['intent']): string {
 export function enemyTurnLines(
   log: NonNullable<NonNullable<DungeonGame['battle']>['lastEnemyTurn']>,
   names: readonly string[],
-  enemies: readonly Pick<DungeonEnemy, 'uid' | 'kind'>[],
+  enemies: readonly Pick<DungeonEnemy, 'uid' | 'name'>[],
 ): string[] {
-  const nameOf = (uid: string) => enemyName(enemies.find(e => e.uid === uid)?.kind ?? '')
+  const nameOf = (uid: string) => enemies.find(e => e.uid === uid)?.name ?? ''
   const actions = log.actions.map(a => {
     const hits = a.hits.map(h => `${names[h.seat] ?? `Hero ${h.seat + 1}`} takes ${h.damage}${h.blocked ? ` (${h.blocked} blocked)` : ''}`)
     const raised = a.block ? `: ${a.block} block` : ''

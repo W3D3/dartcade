@@ -86,11 +86,15 @@ export type Defences = { weak: Spot[]; resist: Spot[]; immune: Spot[] }
  * base HP, while fewer than `cap` other enemies are alive; `none` does nothing.
  * Block and a summon's HP scale with the summoner's own HP scaling (party size, difficulty).
  */
-export type Intent =
+export type Intent = (
   | { kind: 'attack'; id: string; name: string; value: number; pierce?: true }
   | { kind: 'block'; id: string; name: string; value: number }
   | { kind: 'summon'; id: string; name: string; enemy: string; hp: number; cap: number }
   | { kind: 'none'; id: string; name: string }
+) & {
+  /** The animation the screen plays for it (an intent id with an entry in the SPA's ATTACK_FX); absent: its own id. */
+  fx?: string
+}
 
 /**
  * A boss's rhythm: `regular` rounds each drawn from `moves` by weight, then the `prep` round that
@@ -115,3 +119,9 @@ export type EnemyEntry = {
   phases?: (Defences & { below: number })[]
   note: string
 }
+
+/** Where an enemy shows up beyond the code's encounters: alone, in `room` from floor `from` up, `weight` times in the pool. */
+export type Appearance = { room: 'fight' | 'elite' | 'boss'; from: number; weight: number }
+
+/** An enemy as a run plays it: the code's entry, or an admin's (content/overrides.ts), with the sprite it borrows. */
+export type EnemyDef = EnemyEntry & { sprite: string; appears: readonly Appearance[] }

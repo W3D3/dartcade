@@ -6432,11 +6432,21 @@ export interface components {
                 item: string;
             }[];
         };
+        /** @description What the enemies differ from the code in, by id (EnemiesDocSchema in shared/dungeon/content/overrides.ts and enemySchema.ts is the authority and checks every field) */
+        DungeonEnemiesDoc: {
+            enemies: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+        };
+        /** @description A part's document, by the part in the path */
+        DungeonContentDoc: components["schemas"]["DungeonSegmentsDoc"] | components["schemas"]["DungeonEnemiesDoc"];
         DungeonContentState: {
             /** @enum {string} */
-            part: "segments";
+            part: "segments" | "enemies";
             /** @description Null: the code content */
-            saved: components["schemas"]["DungeonSegmentsDoc"] | (null);
+            saved: components["schemas"]["DungeonContentDoc"] | (null);
             /** @description Why the stored document no longer passes the schema (then runs play the code content) */
             problems: string[];
             /** @description Who saved it last (name) */
@@ -6447,6 +6457,7 @@ export interface components {
         /** @description Unsaved documents to try; a part left out is the saved one */
         DungeonDrafts: {
             segments?: components["schemas"]["DungeonSegmentsDoc"];
+            enemies?: components["schemas"]["DungeonEnemiesDoc"];
         };
         DungeonSimulateRequest: {
             drafts: components["schemas"]["DungeonDrafts"];
@@ -8328,7 +8339,7 @@ export interface components {
     };
     parameters: {
         /** @description The admin page's part of the content */
-        DungeonContentPart: "segments";
+        DungeonContentPart: "segments" | "enemies";
         /** @description Account ids (comma separated); keeps games any of them played */
         ActivityGamesUsersIn: string;
         /** @description Account ids (comma separated); drops games any of them played */
@@ -11321,7 +11332,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DungeonSegmentsDoc"];
+                "application/json": components["schemas"]["DungeonContentDoc"];
             };
         };
         responses: {

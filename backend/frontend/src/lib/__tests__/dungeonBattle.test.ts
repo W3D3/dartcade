@@ -13,7 +13,7 @@ import { controls, dart, fight, game, names, resolved, send, skeleton, slime, vi
 
 describe('the battle log', () => {
   it('writes each dart with what fired, the damage and the kill, then the total', () => {
-    const lines = traceLines(resolved.trace, 'Lena', [slime, skeleton])
+    const lines = traceLines(resolved.trace, 'Lena', [view(slime), view(skeleton)])
     expect(lines[0]).toBe('Lena throws S19. Whetstone Rune +10, Brawler x1.5, Weak x2: 87 damage to Slime, killed.')
     expect(lines.some(l => l.includes('killed'))).toBe(true)
     expect(lines.at(-1)).toBe(`Visit: ${resolved.trace.total} damage.`)
@@ -25,6 +25,7 @@ describe('the battle log', () => {
         {
           uid: 'e0',
           id: 'slimeSlam',
+          fx: 'slimeSlam',
           name: 'Slime Slam',
           hits: [
             { seat: 0, blocked: 4, damage: 2 },
@@ -37,22 +38,22 @@ describe('the battle log', () => {
       burns: [{ uid: 'e1', damage: 3 }],
       blockBefore: [4, 0],
     }
-    expect(enemyTurnLines(log, names, [slime, skeleton])).toEqual([
+    expect(enemyTurnLines(log, names, [view(slime), view(skeleton)])).toEqual([
       'Slime uses Slime Slam: Lena takes 2 (4 blocked), Max takes 6.',
       'Skeleton burns for 3.',
     ])
   })
   it('says the block an enemy raised and the enemy it summoned', () => {
-    const warden = { uid: 'e0', kind: 'dungeonWarden' }
+    const warden = { uid: 'e0', kind: 'dungeonWarden', name: 'Dungeon Warden' }
     const log = {
       actions: [
-        { uid: 'e0', id: 'stoneSkin', name: 'Stone Skin', hits: [], block: 40, summoned: null },
-        { uid: 'e0', id: 'summonSkeleton', name: 'Summon Skeleton', hits: [], block: 0, summoned: 'e1' },
+        { uid: 'e0', id: 'stoneSkin', fx: 'stoneSkin', name: 'Stone Skin', hits: [], block: 40, summoned: null },
+        { uid: 'e0', id: 'summonSkeleton', fx: 'summonSkeleton', name: 'Summon Skeleton', hits: [], block: 0, summoned: 'e1' },
       ],
       burns: [],
       blockBefore: [0],
     }
-    expect(enemyTurnLines(log, names, [warden, { uid: 'e1', kind: 'skeleton' }])).toEqual([
+    expect(enemyTurnLines(log, names, [warden, { uid: 'e1', kind: 'skeleton', name: 'Skeleton' }])).toEqual([
       'Dungeon Warden uses Stone Skin: 40 block.',
       'Dungeon Warden uses Summon Skeleton: a Skeleton steps in front.',
     ])
@@ -134,23 +135,24 @@ describe('BattleScreen', () => {
     const bubble = (intent: (typeof warden)['intent']) =>
       render(BattleScreen, { props: { ...fight(game({ battle: { ...game().battle!, enemies: [{ ...warden, intent }] } })) } }).body
     const move = { pierce: false, then: null }
-    expect(bubble({ ...move, kind: 'block', id: 'stoneSkin', name: 'Stone Skin', value: 40 })).toContain(
+    expect(bubble({ ...move, kind: 'block', id: 'stoneSkin', fx: 'stoneSkin', name: 'Stone Skin', value: 40 })).toContain(
       'Next: Stone Skin. Gains 40 block: your darts break it before they hurt',
     )
-    expect(bubble({ ...move, kind: 'summon', id: 'summonSkeleton', name: 'Summon Skeleton', value: null })).toContain(
+    expect(bubble({ ...move, kind: 'summon', id: 'summonSkeleton', fx: 'summonSkeleton', name: 'Summon Skeleton', value: null })).toContain(
       'Next: Summon Skeleton. Calls a skeleton in front of it',
     )
     const windUp = bubble({
       ...move,
       kind: 'none',
       id: 'gatherPower',
+      fx: 'gatherPower',
       name: 'Gather Power',
       value: null,
       then: { id: 'wardenSlam', name: 'Warden Slam', value: 20 },
     })
     expect(windUp).toContain('Next: Gather Power. Winds up: Warden Slam next round, 20 damage to every hero')
     expect(windUp).toContain('aria-label="Block 30"')
-    expect(bubble({ ...move, kind: 'attack', id: 'boneJab', name: 'Bone Jab', value: 13 })).toContain(
+    expect(bubble({ ...move, kind: 'attack', id: 'boneJab', fx: 'boneJab', name: 'Bone Jab', value: 13 })).toContain(
       'Next: Bone Jab. 13 damage to every hero',
     )
   })
@@ -188,7 +190,17 @@ describe('BattleScreen', () => {
   })
   it('marks the boss and shows the last enemy turn', () => {
     const lastEnemyTurn = {
-      actions: [{ uid: 'e0', id: 'slimeSlam', name: 'Slime Slam', hits: [{ seat: 1, blocked: 0, damage: 9 }], block: 0, summoned: null }],
+      actions: [
+        {
+          uid: 'e0',
+          id: 'slimeSlam',
+          fx: 'slimeSlam',
+          name: 'Slime Slam',
+          hits: [{ seat: 1, blocked: 0, damage: 9 }],
+          block: 0,
+          summoned: null,
+        },
+      ],
       burns: [],
       blockBefore: [0, 0],
     }

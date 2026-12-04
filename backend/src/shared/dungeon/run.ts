@@ -4,7 +4,6 @@
 // between visits. All randomness comes from the generator position stored in `rng`.
 import { ARTIFACT_IDS, type ArtifactId } from './content/artifacts.js'
 import { CLASSES, isClassId, modifiersOf } from './content/classes.js'
-import { ENEMIES, type EnemyId } from './content/enemies.js'
 import { DEFAULT_CONTENT, type DungeonContent } from './content/overrides.js'
 import { EVENTS, EVENT_IDS, type EventId, type Outcome } from './content/events.js'
 import { encounterPool, isBattleRoom, type BattleRoom } from './content/rooms.js'
@@ -62,7 +61,7 @@ export type SeatStats = {
 }
 
 /** The run's best visit, for the summary. */
-export type BestVisit = { seat: number; darts: { number: number; ring: Ring }[]; damage: number; enemy: EnemyId | null }
+export type BestVisit = { seat: number; darts: { number: number; ring: Ring }[]; damage: number; enemy: string | null }
 
 /** What the last event did, for the screen; `cleared` is the run's rooms cleared once it was over, so it is news until another room is. */
 export type EventResult = {
@@ -214,12 +213,12 @@ function enterRoom(s: RunState, room: MapRoom): RunState {
   const type = room.type
   if (isBattleRoom(type)) {
     const [enemies, rng] = withRng(at, r => {
-      const pool = encounterPool(type, floor)
+      const pool = encounterPool(type, floor, s.content.enemies)
       const fresh = pool[pick(r, pool.length)].map((kind, i) => {
-        const hp = enemyHp(ENEMIES[kind].hp, s.heroes.length, s.cfg.difficulty)
+        const hp = enemyHp(s.content.enemies[kind].hp, s.heroes.length, s.cfg.difficulty)
         return { uid: `e${i}`, kind, hp, maxHp: hp, burn: 0, chilled: false, block: 0 }
       })
-      return planIntents(fresh, 1, r)
+      return planIntents(fresh, 1, r, s.content.enemies)
     })
     return {
       ...at,
@@ -417,7 +416,9 @@ function afterVisit(s: RunState, battle: Battle): RunState {
   if (!battle.enemies.some(alive)) return winFight(s, battle.room)
   const next = nextLiving(s, s.turn)
   if (!next.wrapped) return { ...s, turn: next.seat, scene: { phase: 'battle', battle } }
-  const [turn, rng] = withRng(s, r => enemyTurn(s.heroes, battle.enemies, battle.round, s.cfg.difficulty, rulesOf(s.cfg), r))
+  const [turn, rng] = withRng(s, r =>
+    enemyTurn(s.heroes, battle.enemies, battle.round, s.cfg.difficulty, rulesOf(s.cfg), r, s.content.enemies),
+  )
   const acted: RunState = { ...s, rng, heroes: turn.heroes }
   if (!turn.enemies.some(alive)) return winFight(acted, battle.room)
   if (!turn.heroes.some(alive)) return { ...acted, scene: { phase: 'ended', outcome: 'defeat' } }

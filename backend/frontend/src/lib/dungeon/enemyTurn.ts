@@ -25,7 +25,7 @@ export const turnBeats = (log: Log): TurnBeat[] => [
 ]
 
 export const holdOf = (beat: TurnBeat, log: Log): number =>
-  TURN_MS[beat.kind] + (beat.kind === 'impact' ? attackFxOf(log.actions[beat.action].id).react.hitStopMs : 0)
+  TURN_MS[beat.kind] + (beat.kind === 'impact' ? attackFxOf(log.actions[beat.action].fx).react.hitStopMs : 0)
 
 export type TurnView = {
   /** Each hero's HP and block as far as the turn played. */
@@ -75,7 +75,7 @@ export function turnAt(log: Log, heroes: readonly Hero[], n: number): TurnView {
   const last = shown.at(-1)
   if (!last || last.kind === 'burn' || done) return { ...still, acting: null }
   const action = log.actions[last.action]
-  const fx = attackFxOf(action.id)
+  const fx = attackFxOf(action.fx)
   const acting = { uid: action.uid, anim: fx.enemyAnim, key: shown.length }
   if (last.kind === 'wind') return { ...still, acting }
   const hits = action.hits.map(h => ({ ...h, key: shown.length }))
@@ -94,7 +94,7 @@ export function turnCues(beat: TurnBeat, log: Log): Omit<FxCue, 'id'>[] {
   if (beat.kind === 'burn') return [{ kind: 'scorch', at: { enemy: log.burns[beat.index].uid } }]
   if (beat.kind === 'wind') return []
   const action = log.actions[beat.action]
-  const fx = attackFxOf(action.id)
+  const fx = attackFxOf(action.fx)
   if (fx.at === 'floor') return [{ kind: fx.effect, at: { floor: true } }]
   if (fx.at === 'enemy') return [{ kind: fx.effect, at: { enemy: action.uid } }]
   if (fx.at === 'summoned') return action.summoned ? [{ kind: fx.effect, at: { enemy: action.summoned } }] : []

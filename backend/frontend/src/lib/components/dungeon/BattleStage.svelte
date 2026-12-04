@@ -22,7 +22,7 @@
   import { ArrowDown } from '@lucide/svelte'
   import type { Snippet } from 'svelte'
   import type { DungeonGame } from '$lib/api/game-ws'
-  import { enemyChips, enemyName, intentText } from '$lib/dungeon/battle'
+  import { enemyChips, intentText } from '$lib/dungeon/battle'
   import { isClassId } from '$shared/dungeon/content/classes'
   import { isEnemyId } from '$shared/dungeon/content/enemies'
   import { FX, type FxCue, type FxShot } from '$lib/dungeon/fx/effects'
@@ -122,7 +122,7 @@
   // A body effect's feet and the sprite it draws on, from the drawn sprite (its shadow rows below the feet)
   function bodyOf(cue: FxCue, el: HTMLElement, k: number) {
     const at = cue.at
-    const id = 'enemy' in at ? battle.enemies.find(e => e.uid === at.enemy)?.kind : 'hero' in at ? game.heroes[at.hero]?.classId : null
+    const id = 'enemy' in at ? battle.enemies.find(e => e.uid === at.enemy)?.sprite : 'hero' in at ? game.heroes[at.hero]?.classId : null
     const svg = el.querySelector('svg')
     if (!id || !svg || !isSpriteId(id)) return null
     const sprite = ALL_SPRITES[id]
@@ -183,7 +183,7 @@
         ? 'text-sm/tight'
         : 'text-lg/tight'}"
     >
-      <span class="truncate">{enemyName(e.kind)}</span>
+      <span class="truncate">{e.name}</span>
       <span class="shrink-0">{plateOf(e)}</span>
     </div>
     <!-- A dead enemy has no HP bar: its greyed sprite and plate say it -->
@@ -201,7 +201,7 @@
 
 <section
   bind:this={root}
-  aria-label="Battle: {game.heroes.map(h => names[h.seat]).join(', ')} against {battle.enemies.map(e => enemyName(e.kind)).join(', ')}"
+  aria-label="Battle: {game.heroes.map(h => names[h.seat]).join(', ')} against {battle.enemies.map(e => e.name).join(', ')}"
   class="relative shrink-0 overflow-hidden rounded-md border-2 border-dg-line bg-dg-bg bg-[radial-gradient(ellipse_at_50%_30%,#2d2438_0%,#1a1420_70%)] {compact
     ? 'z-20 px-2 pb-1.5 @container landscape:[@media(min-height:700px)]:sticky landscape:[@media(min-height:700px)]:top-0'
     : 'px-3 pb-4'}"
@@ -346,10 +346,10 @@
                   ></span>
                 {/each}
               {/if}
-              {#if isEnemyId(e.kind)}<PixelSprite
-                  id={e.kind}
-                  scale={compact ? 'fluid' : enemyScale(e.kind)}
-                  class={compact ? (e.kind === 'dungeonWarden' ? '[--u:var(--ub)]' : '[--u:var(--ue)]') : ''}
+              {#if isEnemyId(e.sprite)}<PixelSprite
+                  id={e.sprite}
+                  scale={compact ? 'fluid' : enemyScale(e.sprite)}
+                  class={compact ? (e.sprite === 'dungeonWarden' ? '[--u:var(--ub)]' : '[--u:var(--ue)]') : ''}
                   flip
                   shadow
                 />{/if}

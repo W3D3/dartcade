@@ -86,9 +86,12 @@ export const INTENT_IDS: IntentId[] = [...new Set(Object.values(ENEMIES).flatMap
 export const isEnemyId = (id: string): id is EnemyId => Object.hasOwn(ENEMIES, id)
 export const ENEMY_IDS: EnemyId[] = Object.keys(ENEMIES).filter(isEnemyId)
 
+/** The enemies a run knows by kind: the code's, or its content's (DungeonContent.enemies). */
+export type Roster = Readonly<Record<string, EnemyEntry>>
+
 /** The defences an enemy has at this HP (a boss changes them by phase). */
-export function defencesAt(id: EnemyId, hp: number, maxHp: number): Defences {
-  const entry: EnemyEntry = ENEMIES[id]
+export function defencesAt(id: string, hp: number, maxHp: number, roster: Roster = ENEMIES): Defences {
+  const entry = roster[id]
   const phase = (entry.phases ?? []).filter(p => hp <= p.below * maxHp).at(-1)
   return phase ?? entry.defences
 }

@@ -299,6 +299,7 @@ export class LabController {
       const action = {
         uid,
         id: intent,
+        fx: intent,
         name: content?.name ?? intent,
         hits: hits ? seats.map(seat => ({ seat, damage: 6, blocked: 0 })) : [],
         block: content?.kind === 'block' ? content.value : 0,

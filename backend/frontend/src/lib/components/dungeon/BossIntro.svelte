@@ -3,7 +3,7 @@
   // red spotlights, its weak and immune spots and HP, what it opens with, the party, and Fight. It
   // stands in front of the boss fight until Fight or the first dart; the fight is already on.
   import type { DungeonGame } from '$lib/api/game-ws'
-  import { enemyName, intentText, spotsText } from '$lib/dungeon/battle'
+  import { intentText, spotsText } from '$lib/dungeon/battle'
   import { ENEMIES, isEnemyId } from '$shared/dungeon/content/enemies'
   import { isClassId } from '$shared/dungeon/content/classes'
   import IntentBadge from './IntentBadge.svelte'
@@ -32,7 +32,7 @@
 
 <section
   class="relative flex min-h-full flex-col items-center gap-3 overflow-hidden rounded-xl bg-[radial-gradient(ellipse_at_50%_35%,#3a1a22_0%,#1a1420_60%,#14101a_100%)] px-4 pt-6 pb-5"
-  aria-label="Boss: {enemyName(boss.kind)}"
+  aria-label="Boss: {boss.name}"
   data-testid="dungeon-boss"
 >
   <!-- the spotlights: soft red beams falling on the boss -->
@@ -44,12 +44,12 @@
   <h2
     class="relative text-center font-display text-6xl leading-none font-bold text-dg-text uppercase [text-shadow:0_6px_0_#0e0a14] md:text-7xl"
   >
-    {enemyName(boss.kind)}
+    {boss.name}
   </h2>
   {#if tagline}<p class="relative max-w-md text-center text-dg-muted">{tagline}</p>{/if}
   <span class="relative my-1 drop-shadow-[0_0_40px_rgba(224,70,60,0.45)]">
-    {#if isEnemyId(boss.kind)}<PixelSprite id={boss.kind} scale={5} flip shadow class="max-md:hidden" /><PixelSprite
-        id={boss.kind}
+    {#if isEnemyId(boss.sprite)}<PixelSprite id={boss.sprite} scale={5} flip shadow class="max-md:hidden" /><PixelSprite
+        id={boss.sprite}
         scale={4}
         flip
         shadow

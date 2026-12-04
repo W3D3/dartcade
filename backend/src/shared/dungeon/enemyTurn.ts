@@ -4,8 +4,8 @@
 // ticks, Chill wears off, the heroes' block resets (a class may keep part of it) and every living enemy
 // plans what it shows for the next round.
 import { modifiersOf } from './content/classes.js'
-import { ENEMIES, isEnemyId, isRhythm, type EnemyId } from './content/enemies.js'
-import type { EnemyEntry, Intent } from './content/types.js'
+import { ENEMIES, isRhythm, type Roster } from './content/enemies.js'
+import type { Intent } from './content/types.js'
 import { attackDamage, type Difficulty, type Rules } from './rules.js'
 import { alive, type Enemy, type Hero } from './state.js'
 import type { Rng } from '../rng.js'
@@ -14,8 +14,8 @@ import type { Rng } from '../rng.js'
  * What an enemy of this kind does in `round` (1-based): the next intent of its cycle, or its rhythm's
  * slot, a regular round drawn by weight. `others`: the other living enemies, against a summon's cap.
  */
-export function planIntent(kind: EnemyId, round: number, others: number, rng: Rng): Intent {
-  const pattern: EnemyEntry['pattern'] = ENEMIES[kind].pattern
+export function planIntent(kind: string, round: number, others: number, rng: Rng, roster: Roster = ENEMIES): Intent {
+  const pattern = roster[kind].pattern
   if (!isRhythm(pattern)) return pattern[(round - 1) % pattern.length]
   const slot = (round - 1) % (pattern.regular + 2)
   if (slot === pattern.regular) return pattern.prep
@@ -26,38 +26,44 @@ export function planIntent(kind: EnemyId, round: number, others: number, rng: Rn
 }
 
 /** Each enemy's intent for `round`, so the screen shows it before the heroes throw (a new fight's enemies have none yet). */
-export function planIntents<E extends Omit<Enemy, 'intent'>>(enemies: readonly E[], round: number, rng: Rng): (E & { intent: Intent })[] {
+export function planIntents<E extends Omit<Enemy, 'intent'>>(
+  enemies: readonly E[],
+  round: number,
+  rng: Rng,
+  roster: Roster = ENEMIES,
+): (E & { intent: Intent })[] {
   const others = enemies.filter(alive).length - 1
-  return enemies.map(e => ({ ...e, intent: planIntent(e.kind, round, others, rng) }))
+  return enemies.map(e => ({ ...e, intent: planIntent(e.kind, round, others, rng, roster) }))
 }
 
 /** The hard hit a boss's wind-up announces (Gather Power shows the Warden Slam to come); null otherwise. */
-export function telegraphOf(enemy: Enemy): Intent | null {
-  const pattern: EnemyEntry['pattern'] = ENEMIES[enemy.kind].pattern
+export function telegraphOf(enemy: Enemy, roster: Roster = ENEMIES): Intent | null {
+  const pattern = roster[enemy.kind].pattern
   return isRhythm(pattern) && enemy.intent.id === pattern.prep.id ? pattern.hard : null
 }
 
 // The enemy's HP scaling (party size, difficulty) as a factor of its base HP: its block and summons scale alike
-const scaleOf = (enemy: Enemy): number => enemy.maxHp / ENEMIES[enemy.kind].hp
+const scaleOf = (enemy: Enemy, roster: Roster): number => enemy.maxHp / roster[enemy.kind].hp
 
 /** An intent's number as the screen shows it: an attack's damage per hero (after Chill, before block), a block's amount; null for the rest. */
-export function intentValue(intent: Intent, enemy: Enemy, difficulty: Difficulty, rules: Rules): number | null {
+export function intentValue(intent: Intent, enemy: Enemy, difficulty: Difficulty, rules: Rules, roster: Roster = ENEMIES): number | null {
   if (intent.kind === 'attack') return attackDamage(intent.value, difficulty, enemy.chilled, rules)
-  if (intent.kind === 'block') return Math.round(intent.value * scaleOf(enemy))
+  if (intent.kind === 'block') return Math.round(intent.value * scaleOf(enemy, roster))
   return null
 }
 
 /** The intent as the screen shows it: its number, and the hard hit a wind-up announces (unchilled: Chill wears off in the wind-up). */
-export function intentView(enemy: Enemy, difficulty: Difficulty, rules: Rules) {
+export function intentView(enemy: Enemy, difficulty: Difficulty, rules: Rules, roster: Roster = ENEMIES) {
   const { intent } = enemy
-  const then = telegraphOf(enemy)
+  const then = telegraphOf(enemy, roster)
   return {
     kind: intent.kind,
     id: intent.id,
     name: intent.name,
-    value: intentValue(intent, enemy, difficulty, rules),
+    fx: intent.fx ?? intent.id,
+    value: intentValue(intent, enemy, difficulty, rules, roster),
     pierce: intent.kind === 'attack' && intent.pierce === true,
-    then: then && { id: then.id, name: then.name, value: intentValue(then, { ...enemy, chilled: false }, difficulty, rules) },
+    then: then && { id: then.id, name: then.name, value: intentValue(then, { ...enemy, chilled: false }, difficulty, rules, roster) },
   }
 }
 
@@ -70,6 +76,8 @@ export type EnemyTurnLog = {
   actions: {
     uid: string
     id: string
+    /** The intent id whose animation plays (`Intent.fx`, else its own id). */
+    fx: string
     name: string
     hits: { seat: number; blocked: number; damage: number }[]
     block: number
@@ -90,6 +98,7 @@ export function enemyTurn(
   difficulty: Difficulty,
   rules: Rules,
   rng: Rng,
+  roster: Roster = ENEMIES,
 ): EnemyTurnResult {
   const heroes = heroesIn.map(h => ({ ...h }))
   const enemies = enemiesIn.map(e => ({ ...e }))
@@ -97,7 +106,15 @@ export function enemyTurn(
 
   for (const enemy of enemies.filter(alive)) {
     const intent = enemy.intent
-    const action: EnemyTurnLog['actions'][number] = { uid: enemy.uid, id: intent.id, name: intent.name, hits: [], block: 0, summoned: null }
+    const action: EnemyTurnLog['actions'][number] = {
+      uid: enemy.uid,
+      id: intent.id,
+      fx: intent.fx ?? intent.id,
+      name: intent.name,
+      hits: [],
+      block: 0,
+      summoned: null,
+    }
     enemy.block = 0
     switch (intent.kind) {
       case 'attack': {
@@ -112,13 +129,13 @@ export function enemyTurn(
         break
       }
       case 'block':
-        action.block = Math.round(intent.value * scaleOf(enemy))
+        action.block = Math.round(intent.value * scaleOf(enemy, roster))
         enemy.block = action.block
         break
       case 'summon': {
         const kind = intent.enemy
-        if (!isEnemyId(kind) || enemies.filter(alive).length - 1 >= intent.cap) break
-        const hp = Math.max(1, Math.round(ENEMIES[kind].hp * intent.hp * scaleOf(enemy)))
+        if (!Object.hasOwn(roster, kind) || enemies.filter(alive).length - 1 >= intent.cap) break
+        const hp = Math.max(1, Math.round(roster[kind].hp * intent.hp * scaleOf(enemy, roster)))
         // Front of the line, so the party's darts meet it first; enemies stay in the line once dead, so the count is a new uid; it plans below
         const uid = `e${enemies.length}`
         enemies.unshift({ uid, kind, hp, maxHp: hp, burn: 0, chilled: false, block: 0, intent })
@@ -141,5 +158,5 @@ export function enemyTurn(
   for (const h of heroes) {
     h.block = Math.floor(h.block * (modifiersOf(h.classId).blockCarry ?? 0))
   }
-  return { heroes, enemies: planIntents(enemies, round + 1, rng), log }
+  return { heroes, enemies: planIntents(enemies, round + 1, rng, roster), log }
 }

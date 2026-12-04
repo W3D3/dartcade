@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import type { BoardEvent } from '../session/types.js'
-import { DEFAULT_CONTENT, resolveContent, type SegmentsDoc } from '../shared/dungeon/content/overrides.js'
+import { CODE_ENEMIES, DEFAULT_CONTENT, resolveContent, type SegmentsDoc } from '../shared/dungeon/content/overrides.js'
+import type { EnemyDef } from '../shared/dungeon/content/types.js'
 import { SEGMENT_ITEMS } from '../shared/dungeon/content/segmentItems.js'
 import type { RunState } from '../shared/dungeon/run.js'
 import { seededRng } from '../shared/rng.js'
@@ -54,5 +55,33 @@ describe('the saved content', () => {
     // The rune's own step in the first dart, not damage or HP: those depend on the enemies' balance
     expect(runeStep(before)).toBe(30)
     expect(runeStep(play())).toBe(150)
+  })
+
+  it("plays an admin's enemies: a new one shows up with its sprite and name, an override its numbers, an intent its animation", () => {
+    const imp: EnemyDef = {
+      name: 'Imp',
+      rarity: 'common',
+      hp: 50,
+      sprite: 'slime',
+      pattern: [{ kind: 'attack', id: 'impBite', name: 'Bite', value: 6, fx: 'boneSlash' }],
+      defences: { weak: [], resist: [], immune: [] },
+      note: '',
+      appears: [{ room: 'fight', from: 1, weight: 10 }],
+    }
+    setDungeonContent(resolveContent({ enemies: { enemies: { imp, slime: { ...CODE_ENEMIES.slime, hp: 7 } } } }))
+    const kinds = new Set<string>()
+    for (let seed = 1; seed <= 20; seed++) {
+      let s = game.init(cfg, players, seededRng(seed))
+      s = game.onUserAction(s, { type: 'dungeon_pick_class', seat: 0, classId: 'brawler' }).state
+      s = game.onUserAction(s, { type: 'dungeon_start' }).state
+      const view = game.view(s, players)
+      for (const e of view.battle?.enemies ?? []) {
+        kinds.add(e.kind)
+        if (e.kind === 'imp')
+          expect(e).toMatchObject({ name: 'Imp', sprite: 'slime', maxHp: 50, intent: { name: 'Bite', fx: 'boneSlash' } })
+        if (e.kind === 'slime') expect(e.maxHp).toBe(7)
+      }
+    }
+    expect(kinds).toContain('imp')
   })
 })

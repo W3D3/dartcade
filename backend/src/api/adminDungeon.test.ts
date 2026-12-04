@@ -7,7 +7,7 @@ import { openTestSchema } from '../db/testSchema.js'
 import { setupFlags } from '../flags/index.js'
 import { dungeonContent, setDungeonContent } from '../games/dungeonContent.js'
 import type { NewSessionSpec, SessionEngine } from '../session/engine.js'
-import { DEFAULT_CONTENT } from '../shared/dungeon/content/overrides.js'
+import { CODE_ENEMIES, DEFAULT_CONTENT } from '../shared/dungeon/content/overrides.js'
 import { insertUsers } from '../test/fixtures.js'
 import { adminDungeonApiPlugin } from './adminDungeon.js'
 import { createFastify } from './fastify.js'
@@ -111,6 +111,21 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('admin dungeon content API', { t
     expect(r.json()).toMatchObject({ runs: 3 })
     expect(r.json().log.length).toBeGreaterThan(0)
     expect((await call('GET', '/content/segments')).json().saved).toBeNull()
+  })
+
+  it('saves the enemies part the same way, and refuses a summon of no enemy', async () => {
+    const imp = { ...CODE_ENEMIES.slime, name: 'Imp', hp: 40, appears: [{ room: 'fight', from: 1, weight: 2 }] }
+    expect((await call('PUT', '/content/enemies', { enemies: { imp } })).json()).toMatchObject({
+      part: 'enemies',
+      saved: { enemies: { imp } },
+    })
+    expect(dungeonContent().enemies.imp).toMatchObject({ name: 'Imp', hp: 40, sprite: 'slime' })
+    expect(dungeonContent().items).toEqual(DEFAULT_CONTENT.items)
+
+    const call2 = { ...imp, pattern: [{ kind: 'summon', id: 'call', name: 'Call', enemy: 'dragon', hp: 0.5, cap: 1 }] }
+    const bad = await call('PUT', '/content/enemies', { enemies: { imp: call2 } })
+    expect(bad.statusCode).toBe(400)
+    expect(bad.json().details).toContainEqual({ path: 'enemies.imp.pattern', message: 'Call summons dragon, which is no enemy' })
   })
 
   it("starts a run on the admin's own seat", async () => {

@@ -189,7 +189,17 @@ describe('damage per dart in the browser', () => {
     vi.useFakeTimers()
     const s = setup(game())
     const lastEnemyTurn = {
-      actions: [{ uid: 'e1', id: 'boneSlash', name: 'Bone Slash', hits: [{ seat: 0, blocked: 0, damage: 8 }], block: 0, summoned: null }],
+      actions: [
+        {
+          uid: 'e1',
+          id: 'boneSlash',
+          fx: 'boneSlash',
+          name: 'Bone Slash',
+          hits: [{ seat: 0, blocked: 0, damage: 8 }],
+          block: 0,
+          summoned: null,
+        },
+      ],
       burns: [],
       blockBefore: [0, 0],
     }
@@ -213,7 +223,11 @@ describe('damage per dart in the browser', () => {
     vi.useFakeTimers()
     for (const id of INTENT_IDS) {
       const hits = attackFxOf(id).at === 'hero' || attackFxOf(id).at === 'floor' ? [{ seat: 0, blocked: 0, damage: 5 }] : []
-      const lastEnemyTurn = { actions: [{ uid: 'e1', id, name: id, hits, block: 0, summoned: null }], burns: [], blockBefore: [0, 0] }
+      const lastEnemyTurn = {
+        actions: [{ uid: 'e1', id, fx: id, name: id, hits, block: 0, summoned: null }],
+        burns: [],
+        blockBefore: [0, 0],
+      }
       const s = setup(game())
       s.set(game({ battle: { ...game().battle!, round: 3, lastEnemyTurn } }))
       s.tick(400)
@@ -230,6 +244,7 @@ describe('damage per dart in the browser', () => {
     const actions = Array.from({ length: 40 }, () => ({
       uid: 'e1',
       id: 'wardenSlam',
+      fx: 'wardenSlam',
       name: 'Warden Slam',
       hits: [{ seat: 0, blocked: 0, damage: 1 }],
       block: 0,
@@ -249,7 +264,15 @@ describe('damage per dart in the browser', () => {
     vi.useFakeTimers()
     const lastEnemyTurn = {
       actions: [
-        { uid: 'e1', id: 'wardenSlam', name: 'Warden Slam', hits: [{ seat: 0, blocked: 0, damage: 25 }], block: 0, summoned: null },
+        {
+          uid: 'e1',
+          id: 'wardenSlam',
+          fx: 'wardenSlam',
+          name: 'Warden Slam',
+          hits: [{ seat: 0, blocked: 0, damage: 25 }],
+          block: 0,
+          summoned: null,
+        },
       ],
       burns: [],
       blockBefore: [0, 0],

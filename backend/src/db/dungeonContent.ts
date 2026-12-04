@@ -2,7 +2,14 @@
 // (api/adminDungeon.ts) writes it and reloads the live content (games/dungeonContent.ts); index.ts loads
 // it at startup.
 import type { Kysely } from 'kysely'
-import { checkSegments, type ContentPart, type SavedContent, type SegmentsDoc } from '../shared/dungeon/content/overrides.js'
+import {
+  checkEnemies,
+  checkSegments,
+  type ContentPart,
+  type EnemiesDoc,
+  type SavedContent,
+  type SegmentsDoc,
+} from '../shared/dungeon/content/overrides.js'
 import type { Database } from './schema.js'
 
 /** A part's saved document as stored (unchecked), who saved it (their name) and when; null before the first save. */
@@ -17,7 +24,7 @@ export async function savedRow(db: Kysely<Database>, part: ContentPart): Promise
 }
 
 /** Saves a part's document (already checked against its schema), with an audit row. */
-export async function saveContent(db: Kysely<Database>, part: ContentPart, doc: SegmentsDoc, by: string): Promise<void> {
+export async function saveContent(db: Kysely<Database>, part: ContentPart, doc: SegmentsDoc | EnemiesDoc, by: string): Promise<void> {
   const values = { doc: JSON.stringify(doc), updated_by: by, updated_at: new Date() }
   await db.transaction().execute(async trx => {
     await trx
@@ -35,6 +42,8 @@ export async function saveContent(db: Kysely<Database>, part: ContentPart, doc: 
 /** Every part's saved document. One the schema no longer accepts (the code changed since) counts as none. */
 export async function savedContent(db: Kysely<Database>): Promise<SavedContent> {
   const rows = await db.selectFrom('dungeon_content').select(['part', 'doc']).execute()
-  const segments = rows.find(r => r.part === 'segments')
-  return { segments: segments ? checkSegments(segments.doc).doc : null }
+  const doc = (part: ContentPart) => rows.find(r => r.part === part)?.doc ?? null
+  const segments = doc('segments')
+  const enemies = doc('enemies')
+  return { segments: segments === null ? null : checkSegments(segments).doc, enemies: enemies === null ? null : checkEnemies(enemies).doc }
 }

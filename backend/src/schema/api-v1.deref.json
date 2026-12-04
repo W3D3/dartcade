@@ -34633,7 +34633,8 @@
           "schema": {
             "type": "string",
             "enum": [
-              "segments"
+              "segments",
+              "enemies"
             ]
           },
           "description": "The admin page's part of the content"
@@ -34664,133 +34665,157 @@
                     "part": {
                       "type": "string",
                       "enum": [
-                        "segments"
+                        "segments",
+                        "enemies"
                       ]
                     },
                     "saved": {
                       "anyOf": [
                         {
-                          "type": "object",
-                          "description": "What the segments differ from the code in (SegmentsDocSchema in shared/dungeon/content/overrides.ts is the authority)",
-                          "required": [
-                            "items",
-                            "board"
-                          ],
-                          "additionalProperties": false,
-                          "properties": {
-                            "items": {
+                          "description": "A part's document, by the part in the path",
+                          "anyOf": [
+                            {
                               "type": "object",
-                              "maxProperties": 40,
-                              "additionalProperties": {
-                                "type": "object",
-                                "required": [
-                                  "name",
-                                  "rarity",
-                                  "rings",
-                                  "effects"
-                                ],
-                                "additionalProperties": false,
-                                "properties": {
-                                  "name": {
-                                    "type": "string",
-                                    "maxLength": 40
-                                  },
-                                  "rarity": {
-                                    "type": "string",
-                                    "enum": [
-                                      "common",
-                                      "uncommon",
-                                      "rare",
-                                      "epic",
-                                      "legendary"
-                                    ]
-                                  },
-                                  "rings": {
-                                    "type": "array",
-                                    "maxItems": 5,
-                                    "items": {
-                                      "type": "string",
-                                      "enum": [
-                                        "single",
-                                        "double",
-                                        "treble",
-                                        "bull",
-                                        "bullseye"
-                                      ]
-                                    },
-                                    "description": "Empty: any ring"
-                                  },
-                                  "effects": {
-                                    "type": "array",
-                                    "maxItems": 6,
-                                    "items": {
-                                      "type": "object",
-                                      "description": "One change an item makes (shared/dungeon/content/types.ts); bounds per effect in shared/dungeon/content/overrides.ts",
-                                      "required": [
-                                        "effect",
-                                        "value"
-                                      ],
-                                      "additionalProperties": false,
-                                      "properties": {
-                                        "effect": {
+                              "description": "What the segments differ from the code in (SegmentsDocSchema in shared/dungeon/content/overrides.ts is the authority)",
+                              "required": [
+                                "items",
+                                "board"
+                              ],
+                              "additionalProperties": false,
+                              "properties": {
+                                "items": {
+                                  "type": "object",
+                                  "maxProperties": 40,
+                                  "additionalProperties": {
+                                    "type": "object",
+                                    "required": [
+                                      "name",
+                                      "rarity",
+                                      "rings",
+                                      "effects"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "name": {
+                                        "type": "string",
+                                        "maxLength": 40
+                                      },
+                                      "rarity": {
+                                        "type": "string",
+                                        "enum": [
+                                          "common",
+                                          "uncommon",
+                                          "rare",
+                                          "epic",
+                                          "legendary"
+                                        ]
+                                      },
+                                      "rings": {
+                                        "type": "array",
+                                        "maxItems": 5,
+                                        "items": {
                                           "type": "string",
                                           "enum": [
-                                            "base_add",
-                                            "mult_add",
-                                            "mult_mul",
-                                            "block",
-                                            "heal",
-                                            "burn",
-                                            "chill",
-                                            "gold",
-                                            "damage"
+                                            "single",
+                                            "double",
+                                            "treble",
+                                            "bull",
+                                            "bullseye"
                                           ]
                                         },
-                                        "value": {
-                                          "type": "number"
-                                        },
-                                        "party": {
-                                          "type": "boolean",
-                                          "enum": [
-                                            true
-                                          ]
-                                        },
-                                        "second": {
-                                          "type": "boolean",
-                                          "enum": [
-                                            true
-                                          ]
+                                        "description": "Empty: any ring"
+                                      },
+                                      "effects": {
+                                        "type": "array",
+                                        "maxItems": 6,
+                                        "items": {
+                                          "type": "object",
+                                          "description": "One change an item makes (shared/dungeon/content/types.ts); bounds per effect in shared/dungeon/content/overrides.ts",
+                                          "required": [
+                                            "effect",
+                                            "value"
+                                          ],
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "effect": {
+                                              "type": "string",
+                                              "enum": [
+                                                "base_add",
+                                                "mult_add",
+                                                "mult_mul",
+                                                "block",
+                                                "heal",
+                                                "burn",
+                                                "chill",
+                                                "gold",
+                                                "damage"
+                                              ]
+                                            },
+                                            "value": {
+                                              "type": "number"
+                                            },
+                                            "party": {
+                                              "type": "boolean",
+                                              "enum": [
+                                                true
+                                              ]
+                                            },
+                                            "second": {
+                                              "type": "boolean",
+                                              "enum": [
+                                                true
+                                              ]
+                                            }
+                                          }
                                         }
+                                      }
+                                    }
+                                  },
+                                  "description": "By id: a built-in id overrides it, a new one adds an item"
+                                },
+                                "board": {
+                                  "type": "array",
+                                  "maxItems": 21,
+                                  "description": "Items on the board when a run starts",
+                                  "items": {
+                                    "type": "object",
+                                    "required": [
+                                      "number",
+                                      "item"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "number": {
+                                        "type": "integer"
+                                      },
+                                      "item": {
+                                        "type": "string",
+                                        "maxLength": 32
                                       }
                                     }
                                   }
                                 }
-                              },
-                              "description": "By id: a built-in id overrides it, a new one adds an item"
+                              }
                             },
-                            "board": {
-                              "type": "array",
-                              "maxItems": 21,
-                              "description": "Items on the board when a run starts",
-                              "items": {
-                                "type": "object",
-                                "required": [
-                                  "number",
-                                  "item"
-                                ],
-                                "additionalProperties": false,
-                                "properties": {
-                                  "number": {
-                                    "type": "integer"
-                                  },
-                                  "item": {
-                                    "type": "string",
-                                    "maxLength": 32
+                            {
+                              "type": "object",
+                              "description": "What the enemies differ from the code in, by id (EnemiesDocSchema in shared/dungeon/content/overrides.ts and enemySchema.ts is the authority and checks every field)",
+                              "required": [
+                                "enemies"
+                              ],
+                              "additionalProperties": false,
+                              "properties": {
+                                "enemies": {
+                                  "type": "object",
+                                  "maxProperties": 40,
+                                  "additionalProperties": {
+                                    "type": "object",
+                                    "additionalProperties": true
                                   }
                                 }
                               }
                             }
-                          }
+                          ]
                         },
                         {
                           "type": "string",
@@ -34955,127 +34980,150 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "description": "What the segments differ from the code in (SegmentsDocSchema in shared/dungeon/content/overrides.ts is the authority)",
-                "required": [
-                  "items",
-                  "board"
-                ],
-                "additionalProperties": false,
-                "properties": {
-                  "items": {
+                "description": "A part's document, by the part in the path",
+                "anyOf": [
+                  {
                     "type": "object",
-                    "maxProperties": 40,
-                    "additionalProperties": {
-                      "type": "object",
-                      "required": [
-                        "name",
-                        "rarity",
-                        "rings",
-                        "effects"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "name": {
-                          "type": "string",
-                          "maxLength": 40
-                        },
-                        "rarity": {
-                          "type": "string",
-                          "enum": [
-                            "common",
-                            "uncommon",
-                            "rare",
-                            "epic",
-                            "legendary"
-                          ]
-                        },
-                        "rings": {
-                          "type": "array",
-                          "maxItems": 5,
-                          "items": {
-                            "type": "string",
-                            "enum": [
-                              "single",
-                              "double",
-                              "treble",
-                              "bull",
-                              "bullseye"
-                            ]
-                          },
-                          "description": "Empty: any ring"
-                        },
-                        "effects": {
-                          "type": "array",
-                          "maxItems": 6,
-                          "items": {
-                            "type": "object",
-                            "description": "One change an item makes (shared/dungeon/content/types.ts); bounds per effect in shared/dungeon/content/overrides.ts",
-                            "required": [
-                              "effect",
-                              "value"
-                            ],
-                            "additionalProperties": false,
-                            "properties": {
-                              "effect": {
+                    "description": "What the segments differ from the code in (SegmentsDocSchema in shared/dungeon/content/overrides.ts is the authority)",
+                    "required": [
+                      "items",
+                      "board"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "items": {
+                        "type": "object",
+                        "maxProperties": 40,
+                        "additionalProperties": {
+                          "type": "object",
+                          "required": [
+                            "name",
+                            "rarity",
+                            "rings",
+                            "effects"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "maxLength": 40
+                            },
+                            "rarity": {
+                              "type": "string",
+                              "enum": [
+                                "common",
+                                "uncommon",
+                                "rare",
+                                "epic",
+                                "legendary"
+                              ]
+                            },
+                            "rings": {
+                              "type": "array",
+                              "maxItems": 5,
+                              "items": {
                                 "type": "string",
                                 "enum": [
-                                  "base_add",
-                                  "mult_add",
-                                  "mult_mul",
-                                  "block",
-                                  "heal",
-                                  "burn",
-                                  "chill",
-                                  "gold",
-                                  "damage"
+                                  "single",
+                                  "double",
+                                  "treble",
+                                  "bull",
+                                  "bullseye"
                                 ]
                               },
-                              "value": {
-                                "type": "number"
-                              },
-                              "party": {
-                                "type": "boolean",
-                                "enum": [
-                                  true
-                                ]
-                              },
-                              "second": {
-                                "type": "boolean",
-                                "enum": [
-                                  true
-                                ]
+                              "description": "Empty: any ring"
+                            },
+                            "effects": {
+                              "type": "array",
+                              "maxItems": 6,
+                              "items": {
+                                "type": "object",
+                                "description": "One change an item makes (shared/dungeon/content/types.ts); bounds per effect in shared/dungeon/content/overrides.ts",
+                                "required": [
+                                  "effect",
+                                  "value"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                  "effect": {
+                                    "type": "string",
+                                    "enum": [
+                                      "base_add",
+                                      "mult_add",
+                                      "mult_mul",
+                                      "block",
+                                      "heal",
+                                      "burn",
+                                      "chill",
+                                      "gold",
+                                      "damage"
+                                    ]
+                                  },
+                                  "value": {
+                                    "type": "number"
+                                  },
+                                  "party": {
+                                    "type": "boolean",
+                                    "enum": [
+                                      true
+                                    ]
+                                  },
+                                  "second": {
+                                    "type": "boolean",
+                                    "enum": [
+                                      true
+                                    ]
+                                  }
+                                }
                               }
+                            }
+                          }
+                        },
+                        "description": "By id: a built-in id overrides it, a new one adds an item"
+                      },
+                      "board": {
+                        "type": "array",
+                        "maxItems": 21,
+                        "description": "Items on the board when a run starts",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "number",
+                            "item"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "number": {
+                              "type": "integer"
+                            },
+                            "item": {
+                              "type": "string",
+                              "maxLength": 32
                             }
                           }
                         }
                       }
-                    },
-                    "description": "By id: a built-in id overrides it, a new one adds an item"
+                    }
                   },
-                  "board": {
-                    "type": "array",
-                    "maxItems": 21,
-                    "description": "Items on the board when a run starts",
-                    "items": {
-                      "type": "object",
-                      "required": [
-                        "number",
-                        "item"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "number": {
-                          "type": "integer"
-                        },
-                        "item": {
-                          "type": "string",
-                          "maxLength": 32
+                  {
+                    "type": "object",
+                    "description": "What the enemies differ from the code in, by id (EnemiesDocSchema in shared/dungeon/content/overrides.ts and enemySchema.ts is the authority and checks every field)",
+                    "required": [
+                      "enemies"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "enemies": {
+                        "type": "object",
+                        "maxProperties": 40,
+                        "additionalProperties": {
+                          "type": "object",
+                          "additionalProperties": true
                         }
                       }
                     }
                   }
-                }
+                ]
               }
             }
           }
@@ -35099,133 +35147,157 @@
                     "part": {
                       "type": "string",
                       "enum": [
-                        "segments"
+                        "segments",
+                        "enemies"
                       ]
                     },
                     "saved": {
                       "anyOf": [
                         {
-                          "type": "object",
-                          "description": "What the segments differ from the code in (SegmentsDocSchema in shared/dungeon/content/overrides.ts is the authority)",
-                          "required": [
-                            "items",
-                            "board"
-                          ],
-                          "additionalProperties": false,
-                          "properties": {
-                            "items": {
+                          "description": "A part's document, by the part in the path",
+                          "anyOf": [
+                            {
                               "type": "object",
-                              "maxProperties": 40,
-                              "additionalProperties": {
-                                "type": "object",
-                                "required": [
-                                  "name",
-                                  "rarity",
-                                  "rings",
-                                  "effects"
-                                ],
-                                "additionalProperties": false,
-                                "properties": {
-                                  "name": {
-                                    "type": "string",
-                                    "maxLength": 40
-                                  },
-                                  "rarity": {
-                                    "type": "string",
-                                    "enum": [
-                                      "common",
-                                      "uncommon",
-                                      "rare",
-                                      "epic",
-                                      "legendary"
-                                    ]
-                                  },
-                                  "rings": {
-                                    "type": "array",
-                                    "maxItems": 5,
-                                    "items": {
-                                      "type": "string",
-                                      "enum": [
-                                        "single",
-                                        "double",
-                                        "treble",
-                                        "bull",
-                                        "bullseye"
-                                      ]
-                                    },
-                                    "description": "Empty: any ring"
-                                  },
-                                  "effects": {
-                                    "type": "array",
-                                    "maxItems": 6,
-                                    "items": {
-                                      "type": "object",
-                                      "description": "One change an item makes (shared/dungeon/content/types.ts); bounds per effect in shared/dungeon/content/overrides.ts",
-                                      "required": [
-                                        "effect",
-                                        "value"
-                                      ],
-                                      "additionalProperties": false,
-                                      "properties": {
-                                        "effect": {
+                              "description": "What the segments differ from the code in (SegmentsDocSchema in shared/dungeon/content/overrides.ts is the authority)",
+                              "required": [
+                                "items",
+                                "board"
+                              ],
+                              "additionalProperties": false,
+                              "properties": {
+                                "items": {
+                                  "type": "object",
+                                  "maxProperties": 40,
+                                  "additionalProperties": {
+                                    "type": "object",
+                                    "required": [
+                                      "name",
+                                      "rarity",
+                                      "rings",
+                                      "effects"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "name": {
+                                        "type": "string",
+                                        "maxLength": 40
+                                      },
+                                      "rarity": {
+                                        "type": "string",
+                                        "enum": [
+                                          "common",
+                                          "uncommon",
+                                          "rare",
+                                          "epic",
+                                          "legendary"
+                                        ]
+                                      },
+                                      "rings": {
+                                        "type": "array",
+                                        "maxItems": 5,
+                                        "items": {
                                           "type": "string",
                                           "enum": [
-                                            "base_add",
-                                            "mult_add",
-                                            "mult_mul",
-                                            "block",
-                                            "heal",
-                                            "burn",
-                                            "chill",
-                                            "gold",
-                                            "damage"
+                                            "single",
+                                            "double",
+                                            "treble",
+                                            "bull",
+                                            "bullseye"
                                           ]
                                         },
-                                        "value": {
-                                          "type": "number"
-                                        },
-                                        "party": {
-                                          "type": "boolean",
-                                          "enum": [
-                                            true
-                                          ]
-                                        },
-                                        "second": {
-                                          "type": "boolean",
-                                          "enum": [
-                                            true
-                                          ]
+                                        "description": "Empty: any ring"
+                                      },
+                                      "effects": {
+                                        "type": "array",
+                                        "maxItems": 6,
+                                        "items": {
+                                          "type": "object",
+                                          "description": "One change an item makes (shared/dungeon/content/types.ts); bounds per effect in shared/dungeon/content/overrides.ts",
+                                          "required": [
+                                            "effect",
+                                            "value"
+                                          ],
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "effect": {
+                                              "type": "string",
+                                              "enum": [
+                                                "base_add",
+                                                "mult_add",
+                                                "mult_mul",
+                                                "block",
+                                                "heal",
+                                                "burn",
+                                                "chill",
+                                                "gold",
+                                                "damage"
+                                              ]
+                                            },
+                                            "value": {
+                                              "type": "number"
+                                            },
+                                            "party": {
+                                              "type": "boolean",
+                                              "enum": [
+                                                true
+                                              ]
+                                            },
+                                            "second": {
+                                              "type": "boolean",
+                                              "enum": [
+                                                true
+                                              ]
+                                            }
+                                          }
                                         }
+                                      }
+                                    }
+                                  },
+                                  "description": "By id: a built-in id overrides it, a new one adds an item"
+                                },
+                                "board": {
+                                  "type": "array",
+                                  "maxItems": 21,
+                                  "description": "Items on the board when a run starts",
+                                  "items": {
+                                    "type": "object",
+                                    "required": [
+                                      "number",
+                                      "item"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "number": {
+                                        "type": "integer"
+                                      },
+                                      "item": {
+                                        "type": "string",
+                                        "maxLength": 32
                                       }
                                     }
                                   }
                                 }
-                              },
-                              "description": "By id: a built-in id overrides it, a new one adds an item"
+                              }
                             },
-                            "board": {
-                              "type": "array",
-                              "maxItems": 21,
-                              "description": "Items on the board when a run starts",
-                              "items": {
-                                "type": "object",
-                                "required": [
-                                  "number",
-                                  "item"
-                                ],
-                                "additionalProperties": false,
-                                "properties": {
-                                  "number": {
-                                    "type": "integer"
-                                  },
-                                  "item": {
-                                    "type": "string",
-                                    "maxLength": 32
+                            {
+                              "type": "object",
+                              "description": "What the enemies differ from the code in, by id (EnemiesDocSchema in shared/dungeon/content/overrides.ts and enemySchema.ts is the authority and checks every field)",
+                              "required": [
+                                "enemies"
+                              ],
+                              "additionalProperties": false,
+                              "properties": {
+                                "enemies": {
+                                  "type": "object",
+                                  "maxProperties": 40,
+                                  "additionalProperties": {
+                                    "type": "object",
+                                    "additionalProperties": true
                                   }
                                 }
                               }
                             }
-                          }
+                          ]
                         },
                         {
                           "type": "string",
@@ -35605,6 +35677,24 @@
                                   "maxLength": 32
                                 }
                               }
+                            }
+                          }
+                        }
+                      },
+                      "enemies": {
+                        "type": "object",
+                        "description": "What the enemies differ from the code in, by id (EnemiesDocSchema in shared/dungeon/content/overrides.ts and enemySchema.ts is the authority and checks every field)",
+                        "required": [
+                          "enemies"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "enemies": {
+                            "type": "object",
+                            "maxProperties": 40,
+                            "additionalProperties": {
+                              "type": "object",
+                              "additionalProperties": true
                             }
                           }
                         }
@@ -91269,7 +91359,8 @@
         "schema": {
           "type": "string",
           "enum": [
-            "segments"
+            "segments",
+            "enemies"
           ]
         },
         "description": "The admin page's part of the content"
@@ -116522,6 +116613,170 @@
           }
         }
       },
+      "DungeonEnemiesDoc": {
+        "type": "object",
+        "description": "What the enemies differ from the code in, by id (EnemiesDocSchema in shared/dungeon/content/overrides.ts and enemySchema.ts is the authority and checks every field)",
+        "required": [
+          "enemies"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "enemies": {
+            "type": "object",
+            "maxProperties": 40,
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          }
+        }
+      },
+      "DungeonContentDoc": {
+        "description": "A part's document, by the part in the path",
+        "anyOf": [
+          {
+            "type": "object",
+            "description": "What the segments differ from the code in (SegmentsDocSchema in shared/dungeon/content/overrides.ts is the authority)",
+            "required": [
+              "items",
+              "board"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "items": {
+                "type": "object",
+                "maxProperties": 40,
+                "additionalProperties": {
+                  "type": "object",
+                  "required": [
+                    "name",
+                    "rarity",
+                    "rings",
+                    "effects"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "name": {
+                      "type": "string",
+                      "maxLength": 40
+                    },
+                    "rarity": {
+                      "type": "string",
+                      "enum": [
+                        "common",
+                        "uncommon",
+                        "rare",
+                        "epic",
+                        "legendary"
+                      ]
+                    },
+                    "rings": {
+                      "type": "array",
+                      "maxItems": 5,
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "single",
+                          "double",
+                          "treble",
+                          "bull",
+                          "bullseye"
+                        ]
+                      },
+                      "description": "Empty: any ring"
+                    },
+                    "effects": {
+                      "type": "array",
+                      "maxItems": 6,
+                      "items": {
+                        "type": "object",
+                        "description": "One change an item makes (shared/dungeon/content/types.ts); bounds per effect in shared/dungeon/content/overrides.ts",
+                        "required": [
+                          "effect",
+                          "value"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "effect": {
+                            "type": "string",
+                            "enum": [
+                              "base_add",
+                              "mult_add",
+                              "mult_mul",
+                              "block",
+                              "heal",
+                              "burn",
+                              "chill",
+                              "gold",
+                              "damage"
+                            ]
+                          },
+                          "value": {
+                            "type": "number"
+                          },
+                          "party": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
+                          },
+                          "second": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "description": "By id: a built-in id overrides it, a new one adds an item"
+              },
+              "board": {
+                "type": "array",
+                "maxItems": 21,
+                "description": "Items on the board when a run starts",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "number",
+                    "item"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "number": {
+                      "type": "integer"
+                    },
+                    "item": {
+                      "type": "string",
+                      "maxLength": 32
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "description": "What the enemies differ from the code in, by id (EnemiesDocSchema in shared/dungeon/content/overrides.ts and enemySchema.ts is the authority and checks every field)",
+            "required": [
+              "enemies"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "enemies": {
+                "type": "object",
+                "maxProperties": 40,
+                "additionalProperties": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        ]
+      },
       "DungeonContentState": {
         "type": "object",
         "required": [
@@ -116536,133 +116791,157 @@
           "part": {
             "type": "string",
             "enum": [
-              "segments"
+              "segments",
+              "enemies"
             ]
           },
           "saved": {
             "anyOf": [
               {
-                "type": "object",
-                "description": "What the segments differ from the code in (SegmentsDocSchema in shared/dungeon/content/overrides.ts is the authority)",
-                "required": [
-                  "items",
-                  "board"
-                ],
-                "additionalProperties": false,
-                "properties": {
-                  "items": {
+                "description": "A part's document, by the part in the path",
+                "anyOf": [
+                  {
                     "type": "object",
-                    "maxProperties": 40,
-                    "additionalProperties": {
-                      "type": "object",
-                      "required": [
-                        "name",
-                        "rarity",
-                        "rings",
-                        "effects"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "name": {
-                          "type": "string",
-                          "maxLength": 40
-                        },
-                        "rarity": {
-                          "type": "string",
-                          "enum": [
-                            "common",
-                            "uncommon",
-                            "rare",
-                            "epic",
-                            "legendary"
-                          ]
-                        },
-                        "rings": {
-                          "type": "array",
-                          "maxItems": 5,
-                          "items": {
-                            "type": "string",
-                            "enum": [
-                              "single",
-                              "double",
-                              "treble",
-                              "bull",
-                              "bullseye"
-                            ]
-                          },
-                          "description": "Empty: any ring"
-                        },
-                        "effects": {
-                          "type": "array",
-                          "maxItems": 6,
-                          "items": {
-                            "type": "object",
-                            "description": "One change an item makes (shared/dungeon/content/types.ts); bounds per effect in shared/dungeon/content/overrides.ts",
-                            "required": [
-                              "effect",
-                              "value"
-                            ],
-                            "additionalProperties": false,
-                            "properties": {
-                              "effect": {
+                    "description": "What the segments differ from the code in (SegmentsDocSchema in shared/dungeon/content/overrides.ts is the authority)",
+                    "required": [
+                      "items",
+                      "board"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "items": {
+                        "type": "object",
+                        "maxProperties": 40,
+                        "additionalProperties": {
+                          "type": "object",
+                          "required": [
+                            "name",
+                            "rarity",
+                            "rings",
+                            "effects"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "name": {
+                              "type": "string",
+                              "maxLength": 40
+                            },
+                            "rarity": {
+                              "type": "string",
+                              "enum": [
+                                "common",
+                                "uncommon",
+                                "rare",
+                                "epic",
+                                "legendary"
+                              ]
+                            },
+                            "rings": {
+                              "type": "array",
+                              "maxItems": 5,
+                              "items": {
                                 "type": "string",
                                 "enum": [
-                                  "base_add",
-                                  "mult_add",
-                                  "mult_mul",
-                                  "block",
-                                  "heal",
-                                  "burn",
-                                  "chill",
-                                  "gold",
-                                  "damage"
+                                  "single",
+                                  "double",
+                                  "treble",
+                                  "bull",
+                                  "bullseye"
                                 ]
                               },
-                              "value": {
-                                "type": "number"
-                              },
-                              "party": {
-                                "type": "boolean",
-                                "enum": [
-                                  true
-                                ]
-                              },
-                              "second": {
-                                "type": "boolean",
-                                "enum": [
-                                  true
-                                ]
+                              "description": "Empty: any ring"
+                            },
+                            "effects": {
+                              "type": "array",
+                              "maxItems": 6,
+                              "items": {
+                                "type": "object",
+                                "description": "One change an item makes (shared/dungeon/content/types.ts); bounds per effect in shared/dungeon/content/overrides.ts",
+                                "required": [
+                                  "effect",
+                                  "value"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                  "effect": {
+                                    "type": "string",
+                                    "enum": [
+                                      "base_add",
+                                      "mult_add",
+                                      "mult_mul",
+                                      "block",
+                                      "heal",
+                                      "burn",
+                                      "chill",
+                                      "gold",
+                                      "damage"
+                                    ]
+                                  },
+                                  "value": {
+                                    "type": "number"
+                                  },
+                                  "party": {
+                                    "type": "boolean",
+                                    "enum": [
+                                      true
+                                    ]
+                                  },
+                                  "second": {
+                                    "type": "boolean",
+                                    "enum": [
+                                      true
+                                    ]
+                                  }
+                                }
                               }
+                            }
+                          }
+                        },
+                        "description": "By id: a built-in id overrides it, a new one adds an item"
+                      },
+                      "board": {
+                        "type": "array",
+                        "maxItems": 21,
+                        "description": "Items on the board when a run starts",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "number",
+                            "item"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "number": {
+                              "type": "integer"
+                            },
+                            "item": {
+                              "type": "string",
+                              "maxLength": 32
                             }
                           }
                         }
                       }
-                    },
-                    "description": "By id: a built-in id overrides it, a new one adds an item"
+                    }
                   },
-                  "board": {
-                    "type": "array",
-                    "maxItems": 21,
-                    "description": "Items on the board when a run starts",
-                    "items": {
-                      "type": "object",
-                      "required": [
-                        "number",
-                        "item"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "number": {
-                          "type": "integer"
-                        },
-                        "item": {
-                          "type": "string",
-                          "maxLength": 32
+                  {
+                    "type": "object",
+                    "description": "What the enemies differ from the code in, by id (EnemiesDocSchema in shared/dungeon/content/overrides.ts and enemySchema.ts is the authority and checks every field)",
+                    "required": [
+                      "enemies"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "enemies": {
+                        "type": "object",
+                        "maxProperties": 40,
+                        "additionalProperties": {
+                          "type": "object",
+                          "additionalProperties": true
                         }
                       }
                     }
                   }
-                }
+                ]
               },
               {
                 "type": "string",
@@ -116820,6 +117099,24 @@
                 }
               }
             }
+          },
+          "enemies": {
+            "type": "object",
+            "description": "What the enemies differ from the code in, by id (EnemiesDocSchema in shared/dungeon/content/overrides.ts and enemySchema.ts is the authority and checks every field)",
+            "required": [
+              "enemies"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "enemies": {
+                "type": "object",
+                "maxProperties": 40,
+                "additionalProperties": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           }
         }
       },
@@ -116959,6 +117256,24 @@
                           "maxLength": 32
                         }
                       }
+                    }
+                  }
+                }
+              },
+              "enemies": {
+                "type": "object",
+                "description": "What the enemies differ from the code in, by id (EnemiesDocSchema in shared/dungeon/content/overrides.ts and enemySchema.ts is the authority and checks every field)",
+                "required": [
+                  "enemies"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "enemies": {
+                    "type": "object",
+                    "maxProperties": 40,
+                    "additionalProperties": {
+                      "type": "object",
+                      "additionalProperties": true
                     }
                   }
                 }
