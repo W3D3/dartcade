@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"dartcade/bridge/internal/backoff"
+	"dartcade/bridge/internal/schema"
 
 	"github.com/charmbracelet/log"
 	"github.com/coder/websocket"
@@ -38,6 +39,7 @@ type Client struct {
 	boardID   atomic.Value // string
 	bmVersion string
 	cameras   atomic.Int32
+	camSetup  atomic.Pointer[schema.BridgeDiagnosticsDataCameras]
 	linked    atomic.Bool
 	frames    chan BMFrame
 	startTime time.Time
@@ -70,6 +72,14 @@ func (c *Client) Linked() bool { return c.linked.Load() }
 
 // CameraCount returns the number of cameras reported by /api/config.
 func (c *Client) CameraCount() int { return int(c.cameras.Load()) }
+
+// Cameras returns the camera setup /api/config reported: count, resolution and frame rate.
+func (c *Client) Cameras() schema.BridgeDiagnosticsDataCameras {
+	if p := c.camSetup.Load(); p != nil {
+		return *p
+	}
+	return schema.BridgeDiagnosticsDataCameras{}
+}
 
 // Init fetches /api/version and /api/config synchronously so that BoardID
 // and BMVersion are available before the transport is constructed.
@@ -150,7 +160,10 @@ func (c *Client) fetchConfig(ctx context.Context) error {
 			BoardIDv2 string `json:"boardId"`
 		} `json:"auth"`
 		Cam struct {
-			Cams []string `json:"cams"`
+			Cams   []string `json:"cams"`
+			Width  *int     `json:"width"`
+			Height *int     `json:"height"`
+			Fps    *float64 `json:"fps"`
 		} `json:"cam"`
 	}
 	if err := json.Unmarshal(raw, &cfg); err != nil {
@@ -166,6 +179,7 @@ func (c *Client) fetchConfig(ctx context.Context) error {
 	}
 	c.boardID.Store(cfg.Auth.BoardID)
 	c.cameras.Store(int32(len(cfg.Cam.Cams)))
+	c.camSetup.Store(&schema.BridgeDiagnosticsDataCameras{Count: len(cfg.Cam.Cams), Width: cfg.Cam.Width, Height: cfg.Cam.Height, Fps: cfg.Cam.Fps})
 
 	c.emit(BMFrame{Kind: "startup_config", Data: redacted, RecvWall: time.Now(), RecvMonoNs: c.mono()})
 	return nil

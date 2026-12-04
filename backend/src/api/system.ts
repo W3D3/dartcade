@@ -4,10 +4,14 @@ import type { Kysely } from 'kysely'
 import type { Database } from '../db/schema.js'
 import { requireAdmin } from '../auth/admin.js'
 import { requireAuth } from '../auth/middleware.js'
+import { bridgeBreakdown } from '../db/boardDiagnostics.js'
 import { buildInfo, configInfo, databaseInfo, runtimeInfo, type AdminSystem } from '../system/info.js'
 import { parsePreview } from './preview.js'
 import { fromSpec } from './spec.js'
 import type { Route } from './route.js'
+
+/** The System page counts the bridges that reported in this window. */
+const BRIDGES_SINCE_MS = 30 * 24 * 60 * 60 * 1000
 
 type Opts = FastifyPluginOptions & {
   db: Kysely<Database>
@@ -30,6 +34,7 @@ export function systemApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: E
       database: await databaseInfo(db),
       live: await live(),
       config: configInfo(env),
+      bridges: await bridgeBreakdown(db, new Date(Date.now() - BRIDGES_SINCE_MS)),
     }),
   )
 

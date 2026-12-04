@@ -1,6 +1,7 @@
 // The admin System page (`#/admin/system`): its data and how it reads (schema/api-v1.yaml, getAdminSystem).
 import { api, type AdminSystem } from '$lib/api'
 import { shortCommit, type BuildInfo } from '$lib/version'
+import { FLAVOUR } from '$shared/boardDiagnostics.js'
 
 export type { AdminSystem }
 
@@ -38,6 +39,11 @@ export function formatDuration(seconds: number): string {
     .join(' ')
 }
 
+/** One group of the Bridges card: "Bridge 0.19.1 · Board Manager 2.2.0 (Autodarts Desktop app) · windows". */
+export function bridgeLabel(b: AdminSystem['bridges'][number]): string {
+  return `Bridge ${b.bridgeVersion} · Board Manager ${b.bmVersion} (${FLAVOUR[b.bmFlavour]}) · ${b.os}`
+}
+
 /** "v0.3.0 · abc1234", or just the version without a commit. */
 export function buildLabel(b: BuildInfo): string {
   return b.commit ? `${b.version} · ${shortCommit(b.commit)}` : b.version
@@ -72,6 +78,7 @@ export function debugMarkdown(s: AdminSystem, browser: { userAgent: string; spa:
     ['Bridges', `${live.bridges} (${live.boardsOnline} boards online)`],
     ['Running games', String(live.runningGames)],
     ['Open lobbies', String(live.openLobbies)],
+    ...s.bridges.map((b): [string, string] => [bridgeLabel(b), `${b.boards} boards`]),
     ...Object.entries(config.values).map(([k, v]): [string, string] => [k, v ?? '(unset)']),
     ...Object.entries(config.secrets).map(([k, set]): [string, string] => [k, set ? 'set' : 'not set']),
     ['SPA build', buildLabel(browser.spa)],

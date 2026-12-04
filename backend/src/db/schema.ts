@@ -11,6 +11,7 @@ import type { RankedRules } from '../session/rankedClock.js'
 import type { RankedEntry } from '../session/types.js'
 
 type BigScreenMode = components['schemas']['BigScreenMode']
+type BridgeDiagnostics = components['schemas']['BridgeDiagnostics']
 
 // Column names match better-auth's camelCase schema
 export interface UserTable {
@@ -83,6 +84,9 @@ export interface BoardsTable {
   big_screen_mode: ColumnType<BigScreenMode, BigScreenMode | undefined, BigScreenMode>
   /** SHA-256 of the token the bridge machine's big-screen window signs in with; null when none is out. */
   big_screen_token_hash: string | null
+  /** The latest bridge.diagnostics of its bridge (migration 082); null until a bridge sent one. */
+  diagnostics: ColumnType<BridgeDiagnostics | null, never, string>
+  diagnostics_at: ColumnType<Date | null, never, Date>
 }
 
 export interface BridgeInstallTokensTable {
