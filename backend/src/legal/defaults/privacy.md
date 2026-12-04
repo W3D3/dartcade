@@ -22,6 +22,7 @@ The controller for data processed by Dartcade is {{operator.name}}, {{address}},
 | Country, derived once at sign-up (see below)                                        | Pre-filling the country shown next to your name                                       | Art. 6(1)(f) — legitimate interest |
 | Server logs (IP address, request, time)                                             | Keeping the service running and secure                                                | Art. 6(1)(f) — legitimate interest |
 | Operational logs, metrics and traces, only if the operator sets this up (see 5.)    | Finding faults and watching how the service runs                                      | Art. 6(1)(f) — legitimate interest |
+| Board diagnostics and troubleshooting data from your bridge (see below)             | Finding and fixing faults with your board                                             | Art. 6(1)(f) — legitimate interest |
 
 Your games are visible to your friends. A friend can see that you are in a running game and watch it
 live: the score, the darts thrown and the result, as the players see them. Camera stills are not
@@ -32,6 +33,20 @@ When you sign up, we derive your country once from your connection, either from 
 our proxy adds or from a local country database. The IP address is used only for this lookup, is
 never sent to anyone else and is not stored for it. The result only pre-fills the country on your
 profile. You can change or remove it any time in Settings, and it is not set again afterwards.
+
+The bridge on your board's computer tells our server what it is and how it is doing, so we can
+find out why a board misbehaves without asking you. It sends the versions of the bridge and of the
+Autodarts software, the operating system, whether Autodarts runs as the headless service or as the
+Autodarts Desktop app, how many cameras the board has and their resolution, the time on that
+computer, and counts of what it read from the board (for example how many darts and how many
+messages it could not read). Once a minute it also sends the warnings and errors it logged and how
+long takeouts took, with addresses, links, passwords and folder names taken out first. None of it
+contains camera images, names, e-mail or IP addresses, or where your darts landed. The latest
+report is kept with your board and shown to you in Settings → Boards → Diagnostics; you can copy
+it into a bug report, and a bug report you send includes it. The per-minute data goes into our
+server's logs and monitoring like the server's own (see 5.) and is not kept with your board. You can turn
+the per-minute data off any time (Settings → Boards → Diagnostics, or `DARTCADE_BRIDGE_TELEMETRY=off`
+on the bridge).
 
 ## 3. Camera stills
 

@@ -45,3 +45,13 @@ export async function bridgeBreakdown(db: Kysely<Database>, since: Date): Promis
     .execute()
   return rows.map(r => ({ ...r, boards: Number(r.boards) }))
 }
+
+/** Whether the board's owner lets the backend keep its bridge's telemetry. */
+export async function telemetryEnabled(db: Kysely<Database>, boardId: string): Promise<boolean> {
+  const row = await db.selectFrom('boards').select('telemetry_enabled').where('id', '=', boardId).executeTakeFirst()
+  return row?.telemetry_enabled ?? false
+}
+
+export async function setTelemetry(db: Kysely<Database>, boardId: string, on: boolean): Promise<void> {
+  await db.updateTable('boards').set({ telemetry_enabled: on }).where('id', '=', boardId).execute()
+}

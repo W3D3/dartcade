@@ -307,6 +307,29 @@ side searched); the http server duration (`http.server.request.duration` with `h
 Logs: every pino line at or above `LOG_LEVEL` (level mapped to severity, `err` as the exception) with `trace_id` and `span_id` when written inside a span.
 Dynatrace and other backends that want delta temporality: set `OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE=delta`.
 
+### Bridges
+
+Bridges run on players' machines, so they get no collector endpoint or credentials. Once a minute, while connected, a
+bridge sends `bridge.telemetry` (`schema/adbridge-v1.json`, `bridge/internal/telemetry`) over its existing socket. It
+holds what the bridge counted since its last delivered batch and its warnings and errors, scrubbed on the bridge of
+addresses, URLs, tokens, MACs and user folders, at most 50 per batch, 300 characters each. The backend
+(`bridge-gw/telemetry.ts`) re-emits each batch as its own:
+
+- metrics `dartcade.bridge.bm.links{bm.link}`, `dartcade.bridge.frames{bm.path}`, `dartcade.bridge.darts`,
+  `dartcade.bridge.frames.refused`, `dartcade.bridge.takeout.duration`, `dartcade.bridge.backlog`,
+  `dartcade.bridge.ack.lag`, `dartcade.bridge.logs{log.level}`, and from `bridge.diagnostics`
+  `dartcade.bridge.clock.skew`, all with `bridge.version`, `bm.flavour` and `os` (no board id);
+- pino lines `bridge: <message>` at the bridge's level, with `source: 'bridge'`, `boardId`, the versions,
+  flavour and OS. At most 20 per batch, the rest counted as `dropped`.
+
+So they reach stdout and, when an endpoint is set, the OTLP export, like the server's own. The bridge keeps
+at most 100 warnings and its counters in memory while the backend is unreachable, and never sends on the
+throw path. The backend drops batches over 64 KB or closer than 20 s apart. It keeps nothing while the
+board's owner turned "Send troubleshooting data" off (`boards.telemetry_enabled`, migration `083`).
+`DARTCADE_BRIDGE_TELEMETRY=off` (or `bridge_telemetry = "off"` in `bridge.toml`) stops a bridge from sending.
+Bridge traces are not forwarded. The bridge's one pipeline (Board Manager frame, event, ack) is already
+measured end to end by `dartcade.bridge.event.lag` and the backend's `bridge.event` spans.
+
 ### Privacy
 
 Everything passes through `telemetry/exporters.ts` and `scrub.ts` just before export: span names are method and route template,

@@ -6,6 +6,8 @@ import { WsCloseCode } from '../schema/game-ws.js'
 import type { BigScreenService } from '../bigscreen/service.js'
 import { requireAuth } from '../auth/middleware.js'
 import { setBoardShares } from '../db/dartSamples.js'
+import { setTelemetry } from '../db/boardDiagnostics.js'
+import { clockSkewS } from '../shared/boardDiagnostics.js'
 import { bridgeConnections, type BmRequest } from '../bridge-gw/connections.js'
 import { askBoard, BM_TIMEOUT_MS, stateOf } from '../boards/bmState.js'
 import {
@@ -331,11 +333,26 @@ export function boardsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: E
     async (req, reply) => {
       const board = await ownBoard(req.params.id, req.userId, reply)
       if (!board) return reply
+      const { diagnostics, diagnostics_at: at } = board
       return reply.send({
         online: bridgeConnections.isOnline(board.id),
-        receivedAt: board.diagnostics_at?.toISOString() ?? null,
-        ...(board.diagnostics && { diagnostics: board.diagnostics }),
+        receivedAt: at?.toISOString() ?? null,
+        clockSkewS: diagnostics && at ? clockSkewS(diagnostics, at) : null,
+        telemetry: board.telemetry_enabled,
+        ...(diagnostics && { diagnostics }),
       })
+    },
+  )
+
+  app.patch<Route<'setBoardTelemetry'>>(
+    '/api/boards/:id/telemetry',
+    { preValidation: requireAuth, schema: fromSpec('setBoardTelemetry') },
+    async (req, reply) => {
+      const { id } = req.params
+      const { telemetry } = req.body
+      if (!(await ownBoard(id, req.userId, reply))) return reply
+      await setTelemetry(db, id, telemetry)
+      return reply.send({ telemetry })
     },
   )
 

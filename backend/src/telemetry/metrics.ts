@@ -28,6 +28,36 @@ export const matchmakingWait = meter.createHistogram('dartcade.matchmaking.wait'
   unit: 's',
 })
 
+// What bridges forward as bridge.telemetry (bridge-gw/telemetry.ts), by bridge.version, bm.flavour and os
+export const bridgeBmLinks = meter.createCounter('dartcade.bridge.bm.links', {
+  description: 'Board Manager events socket going up or down, by bm.link (up, down)',
+})
+export const bridgeFrames = meter.createCounter('dartcade.bridge.frames', {
+  description: 'Board Manager state frames a bridge read, by bm.path (ws, poll)',
+})
+export const bridgeDarts = meter.createCounter('dartcade.bridge.darts', { description: 'Darts bridges reported' })
+export const bridgeRefusedFrames = meter.createCounter('dartcade.bridge.frames.refused', {
+  description: 'Board Manager state frames a bridge could not read',
+})
+export const bridgeTakeoutDuration = meter.createHistogram('dartcade.bridge.takeout.duration', {
+  description: 'From takeout started to finished',
+  unit: 's',
+})
+export const bridgeBacklog = meter.createHistogram('dartcade.bridge.backlog', {
+  description: 'Game events a bridge holds unacked, per batch',
+})
+export const bridgeAckLag = meter.createHistogram('dartcade.bridge.ack.lag', {
+  description: 'Age of the oldest unacked game event on a bridge',
+  unit: 's',
+})
+export const bridgeLogs = meter.createCounter('dartcade.bridge.logs', {
+  description: 'Warnings and errors bridges logged, by log.level (dropped: left out of a batch)',
+})
+export const bridgeClockSkew = meter.createHistogram('dartcade.bridge.clock.skew', {
+  description: "How far a bridge machine's clock is ahead of the server's (negative behind)",
+  unit: 's',
+})
+
 /** What the observable gauges read; set once the services exist (index.ts). */
 export interface GaugeSources {
   onlineUsers: () => number
