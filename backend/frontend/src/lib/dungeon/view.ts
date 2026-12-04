@@ -200,3 +200,7 @@ export function sceneOf(game: Pick<DungeonGame, 'phase' | 'battle' | 'outcome'>)
       return game.phase
   }
 }
+
+/** The seat up is the last living hero in this round's throwing order (the map vote sets it), so after them the enemies act. */
+export const endsRound = (game: Pick<DungeonGame, 'phase' | 'currentPlayer' | 'order' | 'heroes'>): boolean =>
+  game.phase === 'battle' && !game.order.slice(game.order.indexOf(game.currentPlayer) + 1).some(seat => (game.heroes[seat]?.hp ?? 0) > 0)

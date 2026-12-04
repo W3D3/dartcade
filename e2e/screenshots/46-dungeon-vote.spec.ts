@@ -30,7 +30,7 @@ for (const [view, name] of [
     for (let i = 0; i < 30 && !(await page.getByTestId('dungeon-map').isVisible()); i++) {
       for (const label of ['D19', 'D19', 'D19']) if (!(await page.getByTestId('dungeon-map').isVisible())) await boardDart(page, label)
       await page
-        .getByRole('button', { name: /Next|Finish/ })
+        .getByRole('button', { name: /Next|End turn|Finish/ })
         .first()
         .click()
       await page.waitForTimeout(600)

@@ -60,7 +60,7 @@ test('party select, then the map after the first fight', async ({ browser }) => 
     for (let i = 0; i < 12 && !(await page.getByTestId('dungeon-map').isVisible()); i++) {
       for (const label of ['D19', 'D19', 'D19']) if (!(await page.getByTestId('dungeon-map').isVisible())) await dart(page, label)
       await page
-        .getByRole('button', { name: /Next|Finish/ })
+        .getByRole('button', { name: /Next|End turn|Finish/ })
         .first()
         .click()
       await page.waitForTimeout(600)

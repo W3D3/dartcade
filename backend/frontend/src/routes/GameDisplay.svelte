@@ -31,6 +31,7 @@
   import { bullOffOf, gameState } from '../lib/gameState.js'
   import { whoOf } from '$lib/face'
   import { nextButton } from '../lib/controls.js'
+  import { endsRound } from '$lib/dungeon/view'
   import { labelToSegment } from '../lib/dartUtils.js'
   import { me } from '$lib/lobby/sockets'
   import { debounced } from '$lib/utils'
@@ -349,7 +350,15 @@
       (cricket?.visitLocked === true && cricket.nextPlayer !== null),
   )
   const next = $derived(
-    nextButton({ manual: isManualTurn(snapshot), dartCount: darts.length, locked, active: canThrow, finish: finishPending, legWon }),
+    nextButton({
+      manual: isManualTurn(snapshot),
+      dartCount: darts.length,
+      locked,
+      active: canThrow,
+      finish: finishPending,
+      legWon,
+      endsRound: current.dungeon !== null && endsRound(current.dungeon),
+    }),
   )
   const addManualDart = (segment: Segment) => send({ type: 'add_dart', segment })
   // Clicking the board keeps the exact spot, so the dart shows where it landed

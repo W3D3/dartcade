@@ -29,7 +29,7 @@ async function screen(page: Page): Promise<Screen> {
 
 const next = (page: Page) =>
   page
-    .getByRole('button', { name: /Next|Finish/ })
+    .getByRole('button', { name: /Next|End turn|Finish/ })
     .first()
     .click()
 
@@ -506,7 +506,7 @@ for (const [label, size] of PHONES) {
         await shot(page, `dungeon/mobile-bottom-${process.env.DND_SHOT ?? 'after'}-390x844.png`)
       }
       await expectReachable(page, /^Undo/, state)
-      await expectReachable(page, /^(Next|Finish)/, state)
+      await expectReachable(page, /^(Next|End turn|Finish)/, state)
     }
     await reset()
     await startRun(page, 'phone', easy)
@@ -557,7 +557,7 @@ async function expectFits(page: Page, where: string): Promise<void> {
     const root = document.querySelector('[data-testid^="dungeon-"]')
     const main = root?.closest('main') ?? null
     const board = document.querySelector('svg[aria-label="Dartboard"]')?.getBoundingClientRect() ?? null
-    const next = [...document.querySelectorAll('button')].find(b => /^(Next|Finish)/.test(b.textContent.trim()))
+    const next = [...document.querySelectorAll('button')].find(b => /^(Next|End turn|Finish)/.test(b.textContent.trim()))
     const nb = next?.getBoundingClientRect() ?? null
     const stage = document.querySelector('[data-testid="battle-stage"]')
     return {
