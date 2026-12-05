@@ -115,6 +115,7 @@ function deviceView(d: WledDeviceRow, store: LightsStore) {
     segments: d.segments,
     segmentMode: d.segment_mode,
     maxBri: d.max_bri,
+    role: d.role,
     reachable: status?.reachable ?? null,
     ...(status?.error !== undefined && { error: status.error }),
     ...(status && { since: status.since.toISOString() }),
@@ -456,7 +457,7 @@ export function lightsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: E
       const { id } = req.params
       const board = await ownBoard(id, req.userId, reply)
       if (!board) return reply
-      const { mac, name, segmentMode, maxBri } = req.body
+      const { mac, name, segmentMode, maxBri, role } = req.body
       const found = store.found(id).devices.find(d => d.mac === mac)
       if (!found) return reply.code(400).send({ error: 'not found by a scan or probe' })
       let row: WledDeviceRow
@@ -471,6 +472,7 @@ export function lightsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: E
           segments: found.segments,
           segment_mode: segmentMode,
           max_bri: maxBri,
+          role,
         })
       } catch (err) {
         if (pgErrorCode(err) === UNIQUE_VIOLATION) return reply.code(409).send({ error: 'already paired' })
@@ -488,11 +490,12 @@ export function lightsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: E
       const { id, deviceId } = req.params
       const board = await ownBoard(id, req.userId, reply)
       if (!board) return reply
-      const { name, segmentMode, maxBri } = req.body
-      const patch: Partial<Pick<WledDeviceRow, 'name' | 'segment_mode' | 'max_bri'>> = {}
+      const { name, segmentMode, maxBri, role } = req.body
+      const patch: Partial<Pick<WledDeviceRow, 'name' | 'segment_mode' | 'max_bri' | 'role'>> = {}
       if (name !== undefined) patch.name = name
       if (segmentMode !== undefined) patch.segment_mode = segmentMode
       if (maxBri !== undefined) patch.max_bri = maxBri
+      if (role !== undefined) patch.role = role
       const row = await updateWledDeviceRow(db, id, deviceId, patch)
       if (!row) return reply.code(404).send({ error: 'not found' })
       notifyChanged(id, req.log)

@@ -9,7 +9,7 @@
 // stops resolving (the device went offline, or got paired to another board first), the dialog
 // looks that up itself and shows it as gone rather than silently substituting another device.
 import type { FoundWledDevice, WledDevice } from '$lib/api'
-import type { SegmentMode } from './view'
+import type { DeviceRole, SegmentMode } from './view'
 
 export type PairStep = 'check' | 'details'
 
@@ -21,6 +21,7 @@ export type PairState = {
   boardId: string
   segmentMode: SegmentMode
   maxBri: number
+  role: DeviceRole
 }
 
 const DEFAULT_MAX_BRI = 178
@@ -34,11 +35,11 @@ function eligible(found: FoundWledDevice[]): FoundWledDevice[] {
  * substitutes a different device. */
 export function startPair(found: FoundWledDevice[], mac: string, boardId: string): PairState {
   const match = found.find(d => d.mac === mac)
-  return { step: 'check', mac, name: match?.name ?? '', boardId, segmentMode: 'whole', maxBri: DEFAULT_MAX_BRI }
+  return { step: 'check', mac, name: match?.name ?? '', boardId, segmentMode: 'whole', maxBri: DEFAULT_MAX_BRI, role: 'board' }
 }
 
 export function startEdit(d: WledDevice, boardId: string): PairState {
-  return { step: 'details', mac: d.mac, name: d.name, boardId, segmentMode: d.segmentMode, maxBri: d.maxBri }
+  return { step: 'details', mac: d.mac, name: d.name, boardId, segmentMode: d.segmentMode, maxBri: d.maxBri, role: d.role }
 }
 
 /** "No, show me another": the next eligible found device after the current mac, wrapping; the
