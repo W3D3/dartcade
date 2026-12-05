@@ -333,3 +333,33 @@ Design: `project/Settings-Lights-Rules.dc.html`. Screenshots: `docs/lights/rules
 - **Allowlist:** the keys a light may set (`shared/lights/wledState.ts`, and the bridge's own copy in
   `bridge/internal/wled/allow.go`, which drops anything else from a `wled.apply`); both are tested against
   `schema/wled-state-allowlist.json`.
+
+## 8. Board lights and ambient lights (detection-safe lighting)
+
+Board Manager finds a dart by comparing camera frames with the empty board it saw at the start of
+the visit. The cameras adjust exposure and white balance to the light on the board, so a light
+that changes colour, brightness or animates while darts are thrown makes the frames differ
+everywhere: darts go undetected, or Board Manager reports a takeout that isn't one. The old
+lights did exactly that (a breathing yellow during the takeout, the next seat's colour the moment
+the next visit started, flashes on a visit's last dart), and turning the lights off fixed it.
+
+So every paired device has a role (`wled_devices.role`, migration `084`):
+
+- **Board light** (`board`, the default, also for devices paired before): it lights the board
+  the cameras read. Every scene shows one steady look (`BOARD_LIGHT_SCENE` in
+  `shared/lights/profile.ts`: solid white at full brightness, capped by the device's max
+  brightness). Flashes are dropped, except the ones that come once the game is over
+  (`game.won`, `dungeon.victory`, `dungeon.defeat`; `boardLightRule`). The service applies this
+  per device in `fire` (`lights/service.ts`); Test still plays a rule as it is.
+- **Ambient** (`ambient`): the cameras don't see it, every rule plays as before.
+
+The bridge is the second guard (`Manager.Observe` in `bridge/internal/wled/manager.go`, fed with
+the differ's events in `cmd/bridge/main.go`): from `visit.opened` until `takeout.finished`,
+`visit.cleared` or a `bm.link`, nothing is sent to a board light (not released by `takeout.started`:
+Board Manager compares frames during the takeout until the board is empty again, so the game-over
+flash a board light still plays waits until then). A newer
+pending scene or flash replaces the held one, so only the latest goes out when the hold ends.
+`wled.devices` carries each device's `role`; a device without one is a board light.
+
+The Settings page explains the role where it is set (the pair/edit dialog's What it lights) and,
+while a board light is paired, over the effects (`BoardLightNote.svelte`).
