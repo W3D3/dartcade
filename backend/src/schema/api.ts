@@ -1350,7 +1350,7 @@ export interface paths {
         delete: operations["deleteWledDevice"];
         options?: never;
         head?: never;
-        /** Rename a device or change its segments or brightness cap */
+        /** Rename a device or change its segments, brightness cap or role */
         patch: operations["updateWledDevice"];
         trace?: never;
     };
@@ -7590,6 +7590,7 @@ export interface components {
             /** @enum {string} */
             segmentMode: "whole" | "perSeat" | "wled";
             maxBri: number;
+            role: components["schemas"]["WledDeviceRole"];
             /** @description null until the bridge has sent to it */
             reachable: boolean | null;
             error?: string;
@@ -7600,6 +7601,11 @@ export interface components {
             /** @description The palette names the device reported, by WLED id */
             palettes?: string[];
         };
+        /**
+         * @description board (the default): it lights the board the cameras read, so Dartcade keeps it steady while darts are thrown and plays only the end of a game on it. ambient: the cameras don't see it, every effect plays.
+         * @enum {string}
+         */
+        WledDeviceRole: "board" | "ambient";
         FoundWledDevice: {
             mac: string;
             host: string;
@@ -12528,6 +12534,7 @@ export interface operations {
                     /** @enum {string} */
                     segmentMode: "whole" | "perSeat" | "wled";
                     maxBri: number;
+                    role?: components["schemas"]["WledDeviceRole"];
                 };
             };
         };
@@ -12591,6 +12598,7 @@ export interface operations {
                     /** @enum {string} */
                     segmentMode?: "whole" | "perSeat" | "wled";
                     maxBri?: number;
+                    role?: components["schemas"]["WledDeviceRole"];
                 };
             };
         };
