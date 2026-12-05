@@ -247,3 +247,58 @@ func TestCloseDuringFlashSkipsRestore(t *testing.T) {
 	m.Close()
 	none(t, f, 400*time.Millisecond) // the restore, due ~150ms later, must not be sent
 }
+
+// The cameras read the board under a board light: nothing reaches it while a visit is open, and
+// only the latest scene goes out once the takeout is over (Board Manager watches the takeout too).
+func TestBoardLightHeldWhileVisitOpen(t *testing.T) {
+	f := newFakeWLED(t, "aa")
+	m, _ := newTestManager(t)
+	m.SetDevices([]Device{{ID: "d1", Mac: "aa", Host: f.host(), MaxBri: 255}})
+	m.Observe("visit.opened")
+	m.Apply("d1", json.RawMessage(`{"bri":10}`), 0)
+	m.Apply("d1", json.RawMessage(`{"bri":20}`), 0)
+	none(t, f, 300*time.Millisecond)
+	m.Observe("takeout.started")
+	none(t, f, 300*time.Millisecond)
+	m.Observe("takeout.finished")
+	if p := recv(t, f); p != `{"bri":20}` {
+		t.Errorf("posted %s, want only the latest scene", p)
+	}
+	none(t, f, 200*time.Millisecond)
+}
+
+func TestBoardLightFlashWaitsForTheTakeout(t *testing.T) {
+	f := newFakeWLED(t, "aa")
+	m, _ := newTestManager(t)
+	m.SetDevices([]Device{{ID: "d1", Mac: "aa", Host: f.host(), MaxBri: 255}})
+	m.Observe("visit.opened")
+	m.Apply("d1", json.RawMessage(`{"bri":30}`), 50)
+	none(t, f, 300*time.Millisecond)
+	m.Observe("visit.cleared")
+	if p := recv(t, f); p != `{"bri":30}` {
+		t.Errorf("posted %s", p)
+	}
+}
+
+func TestAmbientLightNotHeld(t *testing.T) {
+	f := newFakeWLED(t, "aa")
+	m, _ := newTestManager(t)
+	m.SetDevices([]Device{{ID: "d1", Mac: "aa", Host: f.host(), MaxBri: 255, Ambient: true}})
+	m.Observe("visit.opened")
+	m.Apply("d1", json.RawMessage(`{"bri":40}`), 0)
+	if p := recv(t, f); p != `{"bri":40}` {
+		t.Errorf("posted %s", p)
+	}
+}
+
+// A Board Manager that went away can't be detecting: its board lights are free again.
+func TestBoardLightReleasedWhenBoardManagerDrops(t *testing.T) {
+	f := newFakeWLED(t, "aa")
+	m, _ := newTestManager(t)
+	m.SetDevices([]Device{{ID: "d1", Mac: "aa", Host: f.host(), MaxBri: 255}})
+	m.Observe("visit.opened")
+	m.Apply("d1", json.RawMessage(`{"on":false}`), 0)
+	none(t, f, 200*time.Millisecond)
+	m.Observe("bm.link")
+	recv(t, f)
+}
