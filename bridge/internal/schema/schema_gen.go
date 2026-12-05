@@ -2389,6 +2389,41 @@ type WledDevice struct {
 
 	// MaxBri corresponds to the JSON schema field "max_bri".
 	MaxBri int `json:"max_bri" yaml:"max_bri" mapstructure:"max_bri"`
+
+	// board (also when unset): it lights the board the cameras read, so the bridge
+	// holds every change to it while a visit is open. ambient: the cameras don't see
+	// it.
+	Role *WledDeviceRole `json:"role,omitempty,omitzero" yaml:"role,omitempty" mapstructure:"role,omitempty"`
+}
+
+type WledDeviceRole string
+
+const WledDeviceRoleAmbient WledDeviceRole = "ambient"
+const WledDeviceRoleBoard WledDeviceRole = "board"
+
+var enumValues_WledDeviceRole = []interface{}{
+	"board",
+	"ambient",
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *WledDeviceRole) UnmarshalJSON(value []byte) error {
+	var v string
+	if err := json.Unmarshal(value, &v); err != nil {
+		return err
+	}
+	var ok bool
+	for _, expected := range enumValues_WledDeviceRole {
+		if reflect.DeepEqual(v, expected) {
+			ok = true
+			break
+		}
+	}
+	if !ok {
+		return fmt.Errorf("invalid value (expected one of %#v): %#v", enumValues_WledDeviceRole, v)
+	}
+	*j = WledDeviceRole(v)
+	return nil
 }
 
 // UnmarshalJSON implements json.Unmarshaler.

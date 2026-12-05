@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/charmbracelet/log"
@@ -14,6 +15,8 @@ import (
 type Device struct {
 	ID, Mac, Host string
 	MaxBri        int
+	// Ambient: the cameras don't see it. Otherwise it is a board light, held while a visit is open.
+	Ambient bool
 }
 
 // Report sends a telemetry message ({"kind", "data"}) to the backend; it must not block.
@@ -27,6 +30,10 @@ type Manager struct {
 
 	mu      sync.Mutex
 	workers map[string]*worker // by device id
+
+	// A visit is open (darts on the board, Board Manager detecting): board lights are held, since a
+	// change in light makes the cameras adjust and miss darts or see a takeout that isn't one.
+	visitOpen atomic.Bool
 
 	blinkMu  sync.Mutex
 	blinking map[string]bool // by host: a blink is running for it right now
@@ -125,6 +132,25 @@ func (m *Manager) Apply(deviceID string, state json.RawMessage, holdMs int) {
 		return
 	}
 	w.push(state, time.Duration(holdMs)*time.Millisecond)
+}
+
+// Observe follows the board's events: a visit opening holds the board lights, and the end of its
+// takeout or its clearing (or Board Manager going away) releases them; what was held goes out then.
+// Not the takeout's start: Board Manager compares frames until the board is empty again.
+func (m *Manager) Observe(kind string) {
+	switch kind {
+	case "visit.opened":
+		m.visitOpen.Store(true)
+	case "takeout.finished", "visit.cleared", "bm.link":
+		if !m.visitOpen.Swap(false) {
+			return
+		}
+		m.mu.Lock()
+		for _, w := range m.workers {
+			w.poke()
+		}
+		m.mu.Unlock()
+	}
 }
 
 // Rehost points the device with this MAC at a new host (mDNS found it there).
@@ -274,6 +300,11 @@ func (w *worker) step() time.Duration {
 	if gap := w.m.minGap - now.Sub(w.lastSend); gap > 0 {
 		w.mu.Unlock()
 		return gap
+	}
+	if !w.dev.Ambient && w.m.visitOpen.Load() {
+		// Pending scenes and flashes wait (a newer one replaces them) until Observe pokes
+		w.mu.Unlock()
+		return 0
 	}
 	if w.removing {
 		// Leaving the allowlist: never flash or restore on the way out, only flush a pending scene.
