@@ -3,7 +3,7 @@ import { sql, type Kysely } from 'kysely'
 import { ulid } from 'ulid'
 import type { Database } from './schema.js'
 import { DEFAULT_PROFILE, DEFAULT_SEAT_COLORS, ruleKey } from '../shared/lights/profile.js'
-import type { Profile, Rule, SegmentMode } from '../shared/lights/types.js'
+import type { DeviceRole, Profile, Rule, SegmentMode } from '../shared/lights/types.js'
 
 export type WledDeviceRow = {
   id: string
@@ -16,9 +16,10 @@ export type WledDeviceRow = {
   segments: number
   segment_mode: SegmentMode
   max_bri: number
+  role: DeviceRole
   created_at: Date
 }
-export type NewWledDevice = Omit<WledDeviceRow, 'id' | 'created_at'>
+export type NewWledDevice = Omit<WledDeviceRow, 'id' | 'created_at' | 'role'> & { role?: DeviceRole }
 
 export async function listWledDevices(db: Kysely<Database>, boardId: string): Promise<WledDeviceRow[]> {
   return db.selectFrom('wled_devices').selectAll().where('board_id', '=', boardId).orderBy('created_at').orderBy('id').execute()
@@ -37,7 +38,7 @@ export async function updateWledDevice(
   db: Kysely<Database>,
   boardId: string,
   id: string,
-  patch: Partial<Pick<WledDeviceRow, 'name' | 'segment_mode' | 'max_bri'>>,
+  patch: Partial<Pick<WledDeviceRow, 'name' | 'segment_mode' | 'max_bri' | 'role'>>,
 ): Promise<WledDeviceRow | undefined> {
   return db.updateTable('wled_devices').set(patch).where('id', '=', id).where('board_id', '=', boardId).returningAll().executeTakeFirst()
 }

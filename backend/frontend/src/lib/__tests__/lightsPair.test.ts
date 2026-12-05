@@ -54,11 +54,12 @@ describe('pair flow', () => {
         segments: 1,
         segmentMode: 'perSeat',
         maxBri: 255,
+        role: 'ambient',
         reachable: true,
       },
       'b1',
     )
-    expect(s).toMatchObject({ step: 'details', name: 'Ring', segmentMode: 'perSeat', maxBri: 255 })
+    expect(s).toMatchObject({ step: 'details', name: 'Ring', segmentMode: 'perSeat', maxBri: 255, role: 'ambient' })
   })
 
   it('brightness round-trips through percent', () => {

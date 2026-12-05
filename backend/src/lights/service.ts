@@ -6,6 +6,7 @@ import type { Warn } from '../log.js'
 import type { WledDeviceRow } from '../db/lights.js'
 import type { Snapshot } from '../schema/game-ws.js'
 import {
+  boardLightRule,
   CALIBRATED_HOLD_MS,
   match,
   patchFor,
@@ -48,6 +49,8 @@ type RememberedScene = { t: BoardTrigger; game: GameId | null; layout: SeatLayou
 
 /** Statuses that end Calibrating without the calibration having finished. */
 const NOT_CALIBRATED = new Set(['Offline', 'Stopping', 'Stopped'])
+
+const bridgeDevice = (d: WledDeviceRow) => ({ id: d.id, mac: d.mac, host: d.host, max_bri: d.max_bri, role: d.role })
 
 const toLightDevice = (d: WledDeviceRow): LightDevice => ({ leds: d.leds, segmentMode: d.segment_mode, segments: d.segments })
 
@@ -324,7 +327,7 @@ export class LightsService {
       const devices = await this.deps.devices(boardId)
       this.deps.send(boardId, {
         kind: 'wled.devices',
-        data: { devices: devices.map(d => ({ id: d.id, mac: d.mac, host: d.host, max_bri: d.max_bri })) },
+        data: { devices: devices.map(bridgeDevice) },
       })
     } catch (err) {
       this.deps.warn('lights devices send failed', { err })
@@ -375,7 +378,7 @@ export class LightsService {
       const devices = await this.deps.devices(boardId)
       this.deps.send(boardId, {
         kind: 'wled.devices',
-        data: { devices: devices.map(d => ({ id: d.id, mac: d.mac, host: d.host, max_bri: d.max_bri })) },
+        data: { devices: devices.map(bridgeDevice) },
       })
       for (const d of devices) this.deps.send(boardId, { kind: 'wled.apply', data: { device_id: d.id, state: { on: false } } })
       this.deps.send(boardId, { kind: 'wled.devices', data: { devices: [] } })
@@ -402,8 +405,10 @@ export class LightsService {
         if (remember) this.scene.set(board, { t, game, layout })
         return 'unavailable'
       }
-      for (const device of devices)
-        this.send(board, device, rule, t, layout, profile.seatColors, rule.type === 'flash' ? rule.holdMs : undefined)
+      for (const device of devices) {
+        const played = device.role === 'board' ? boardLightRule(rule) : rule
+        if (played) this.send(board, device, played, t, layout, profile.seatColors, played.type === 'flash' ? played.holdMs : undefined)
+      }
       if (remember) this.scene.set(board, { t, game, layout })
       return 'sent'
     } catch (err) {

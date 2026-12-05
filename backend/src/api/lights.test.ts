@@ -204,6 +204,7 @@ describe('GET /api/boards/:id/lights', () => {
         segments: 1,
         segment_mode: 'whole',
         max_bri: 178,
+        role: 'board',
         created_at: new Date(),
       },
     ] as any)
@@ -274,6 +275,7 @@ describe('POST /api/boards/:id/lights/devices', () => {
       segments: 1,
       segment_mode: 'whole',
       max_bri: 178,
+      role: 'board',
       created_at: new Date(),
     } as any)
     const { app, lights } = makeApp({ store })
@@ -340,19 +342,22 @@ describe('PATCH /api/boards/:id/lights/devices/:deviceId', () => {
       segments: 1,
       segment_mode: 'perSeat',
       max_bri: 200,
+      role: 'ambient',
       created_at: new Date(),
     } as any)
     const { app, lights } = makeApp()
     const res = await app.inject({
       method: 'PATCH',
       url: '/api/boards/board-1/lights/devices/d1',
-      payload: { name: 'New name', segmentMode: 'perSeat', maxBri: 200 },
+      payload: { name: 'New name', segmentMode: 'perSeat', maxBri: 200, role: 'ambient' },
     })
     expect(res.statusCode).toBe(200)
+    expect(res.json()).toMatchObject({ role: 'ambient' })
     expect(dbLights.updateWledDevice).toHaveBeenCalledWith(expect.anything(), 'board-1', 'd1', {
       name: 'New name',
       segment_mode: 'perSeat',
       max_bri: 200,
+      role: 'ambient',
     })
     expect(lights.devicesChanged).toHaveBeenCalledWith('board-1')
   })
@@ -656,6 +661,7 @@ describe('seat colours', () => {
         segments: 1,
         segment_mode: 'whole',
         max_bri: 178,
+        role: 'board',
         created_at: new Date(),
       },
     ])

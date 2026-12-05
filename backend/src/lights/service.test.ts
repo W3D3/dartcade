@@ -5,7 +5,8 @@ import { LightsService, type LightsDeps } from './service.js'
 
 type Sent = { board: string; msg: { kind: string; data: Record<string, unknown> } }
 
-const dev = (id: string, board: string) => ({
+// Most tests check the effects themselves, so they play on an ambient strip; board lights have their own tests
+const dev = (id: string, board: string, role: 'board' | 'ambient' = 'ambient') => ({
   id,
   board_id: board,
   mac: id,
@@ -16,6 +17,7 @@ const dev = (id: string, board: string) => ({
   segments: 1,
   segment_mode: 'whole' as const,
   max_bri: 178,
+  role,
   created_at: new Date(),
 })
 
@@ -231,6 +233,65 @@ describe('LightsService', () => {
     expect(back.state).toEqual(turn)
   })
 
+  describe('a board light (the cameras read the board under it) stays steady', () => {
+    const twoStrips = () => setup({ devices: board => Promise.resolve([dev('ring', board, 'board'), dev('shelf', board, 'ambient')]) })
+    const of = (sent: Sent[], id: string) => applies(sent, 'b1').filter(a => a.device_id === id)
+    const WHITE = [[255, 255, 255]]
+
+    it('shows one steady white look for every scene: turns, the takeout, the next turn', async () => {
+      const { svc, sent, snaps, sessions } = twoStrips()
+      sessions.set('s', { boardId: 'b1', seats: [{ boardId: null }, { boardId: null }] })
+      snaps.set('s', x01({}))
+      await svc.onPush('s')
+      await svc.onBoardEvent('b1', 'takeout.started')
+      snaps.set('s', x01({ currentPlayer: 1, totalVisits: [1, 0] }))
+      await svc.onPush('s')
+      const ring = of(sent, 'ring')
+      expect(ring).toHaveLength(3)
+      expect(new Set(ring.map(a => JSON.stringify(a.state))).size).toBe(1)
+      expect(col(ring[0])).toEqual(WHITE)
+      expect(ring.every(a => a.hold_ms === undefined)).toBe(true)
+      // The ambient strip plays them all: seat 1, takeout yellow, seat 2 (waiting dimmed for a local board is the seat colour)
+      expect(of(sent, 'shelf').map(col)).toEqual([[[86, 212, 232]], [[255, 214, 10]], [[239, 238, 230]]])
+    })
+
+    it('plays no flash while the game is on: a big visit, a bust, a checkout, Calibrated', async () => {
+      const { svc, sent, snaps, sessions } = twoStrips()
+      sessions.set('s', { boardId: 'b1', seats: [{ boardId: null }, { boardId: null }] })
+      snaps.set('s', x01({ currentVisitDarts: [{}, {}], scores: [341, 501], visitStartScores: [501, 501] }))
+      await svc.onPush('s')
+      sent.length = 0
+      snaps.set('s', x01({ currentVisitDarts: [{}, {}, {}], scores: [321, 501], visitStartScores: [501, 501] }))
+      await svc.onPush('s')
+      await svc.onBoardEvent('b1', 'board.status', status('Calibrating'))
+      await svc.onBoardEvent('b1', 'board.status', status('Running'))
+      expect(of(sent, 'shelf').filter(a => a.hold_ms !== undefined)).toHaveLength(2) // 180 and Calibrated
+      expect(of(sent, 'ring').filter(a => a.hold_ms !== undefined)).toEqual([])
+    })
+
+    it('celebrates the win: the game is over, nothing is detected any more', async () => {
+      const { svc, sent, snaps, sessions } = twoStrips()
+      sessions.set('s', { boardId: 'b1', seats: [{ boardId: null }, { boardId: null }] })
+      snaps.set('s', x01({ currentVisitDarts: [{}], scores: [40, 501], visitStartScores: [40, 501], firstTo: 1, legs: [0, 0] }))
+      await svc.onPush('s')
+      sent.length = 0
+      snaps.set(
+        's',
+        x01({
+          currentVisitDarts: [{}, {}],
+          scores: [0, 501],
+          visitStartScores: [40, 501],
+          visitLocked: true,
+          winner: 0,
+          firstTo: 1,
+          legs: [0, 0],
+        }),
+      )
+      await svc.onPush('s')
+      expect(of(sent, 'ring').map(a => a.hold_ms)).toEqual([5000])
+    })
+  })
+
   const status = (s: string) => ({ status: s, event: '', running: true, connected: true })
 
   const withGame = async (over: Partial<LightsDeps> = {}) => {
@@ -394,7 +455,7 @@ describe('LightsService', () => {
     // A restarted bridge has no workers yet: the devices list goes first, so the off applies land
     // on real workers instead of being dropped as unpaired, before the allowlist is cleared.
     expect(sent.map(s => s.msg.kind)).toEqual(['wled.devices', 'wled.apply', 'wled.devices'])
-    expect(sent[0].msg.data).toEqual({ devices: [{ id: 'dev-b1', mac: 'dev-b1', host: '192.168.1.2', max_bri: 178 }] })
+    expect(sent[0].msg.data).toEqual({ devices: [{ id: 'dev-b1', mac: 'dev-b1', host: '192.168.1.2', max_bri: 178, role: 'ambient' }] })
     expect(sent[1].msg.data).toEqual({ device_id: 'dev-b1', state: { on: false } })
     expect(sent[2].msg.data).toEqual({ devices: [] })
   })
@@ -419,7 +480,7 @@ describe('LightsService', () => {
     sent.length = 0
     await svc.onBridgeHello('b1')
     expect(sent.map(s => s.msg.kind)).toEqual(['wled.devices', 'wled.apply'])
-    expect(sent[0].msg.data).toEqual({ devices: [{ id: 'dev-b1', mac: 'dev-b1', host: '192.168.1.2', max_bri: 178 }] })
+    expect(sent[0].msg.data).toEqual({ devices: [{ id: 'dev-b1', mac: 'dev-b1', host: '192.168.1.2', max_bri: 178, role: 'ambient' }] })
   })
 
   it('the Lobby scene is off by default: a board in a lobby with no game goes dark on hello', async () => {
@@ -480,7 +541,7 @@ describe('LightsService', () => {
     const { svc, sent } = setup({ enabled: () => Promise.resolve(false) })
     await svc.devicesChanged('b1')
     expect(sent.map(s => s.msg.kind)).toEqual(['wled.devices', 'wled.apply', 'wled.devices'])
-    expect(sent[0].msg.data).toEqual({ devices: [{ id: 'dev-b1', mac: 'dev-b1', host: '192.168.1.2', max_bri: 178 }] })
+    expect(sent[0].msg.data).toEqual({ devices: [{ id: 'dev-b1', mac: 'dev-b1', host: '192.168.1.2', max_bri: 178, role: 'ambient' }] })
     expect(sent[1].msg.data.state).toEqual({ on: false })
     expect(sent[2].msg.data).toEqual({ devices: [] })
   })
