@@ -4,6 +4,7 @@
   import BoardStatusPanel from '$lib/components/BoardStatusPanel.svelte'
   import { Button } from '$lib/components/ui/button/index.js'
   import RankedPill from '$lib/components/ranked/RankedPill.svelte'
+  import DungeonAudioButton from '$lib/components/dungeon/audio/DungeonAudioButton.svelte'
   import ReportBugButton from '$lib/components/feedback/ReportBugButton.svelte'
   import WatchingPill from '$lib/components/watch/WatchingPill.svelte'
   import SettingsDrawer from '$lib/components/SettingsDrawer.svelte'
@@ -115,6 +116,7 @@
       {/if}
       <WatchingPill count={watching} />
       {#each boards as b (b.id)}<BoardStatusPanel board={b} compact />{/each}
+      {#if gameId === 'dungeon'}<DungeonAudioButton bind:settings />{/if}
       <ReportBugButton />
       <Button
         variant="outline"
@@ -189,6 +191,7 @@
         <BoardStatusPanel board={b} />
       {/each}
 
+      {#if gameId === 'dungeon'}<DungeonAudioButton bind:settings />{/if}
       <ReportBugButton variant="labelled" />
 
       <Button
