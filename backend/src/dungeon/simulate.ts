@@ -13,8 +13,10 @@ import type { RoomType } from '../shared/dungeon/content/rooms.js'
 import { hitOf, type Hit } from '../shared/dungeon/hit.js'
 import { roomsAbove } from '../shared/dungeon/map.js'
 import { resolveDart } from '../shared/dungeon/resolve.js'
-import type { Difficulty, DungeonConfig } from '../shared/dungeon/rules.js'
-import { alive } from '../shared/dungeon/state.js'
+import { enemyScale, type Difficulty, type DungeonConfig } from '../shared/dungeon/rules.js'
+import { alive, spawnEnemies } from '../shared/dungeon/state.js'
+import { planIntents } from '../shared/dungeon/enemyTurn.js'
+import type { BattleRoom, Encounter } from '../shared/dungeon/content/rooms.js'
 import {
   beginRun,
   endVisit,
@@ -179,27 +181,70 @@ function voteAim(s: RunState): string {
 const ringLabel = (r: string, n: number) =>
   r === 'miss' ? 'miss' : r === 'bullseye' ? 'Bull' : r === 'bull' ? '25' : `${r === 'treble' ? 'T' : r === 'double' ? 'D' : 'S'}${n}`
 
-/** One bot-played run from `seed`; `log` collects it visit by visit. */
-export function playRun(input: Omit<SimInput, 'runs' | 'seed'>, rng: Rng, log: string[] | null = null): RunStats {
-  const sigma = sigmaForAverage(input.average)
+type RunInput = Omit<SimInput, 'runs' | 'seed'>
+
+// A started run with the party's classes picked
+function party(input: RunInput, rng: Rng): RunState {
   const cfg: DungeonConfig = { difficulty: input.difficulty, floors: input.floors }
   const classes = input.classes ?? DEFAULT_CLASSES.slice(0, input.party)
   let s: RunState = startRun(cfg, input.party, Math.floor(rng() * 2 ** 32), input.content)
   classes.forEach((c, seat) => (s = pickClass(s, seat, c, c === 'healer' ? HEAL_SEGMENT : null)))
-  s = beginRun(s)
+  return beginRun(s)
+}
+
+// Where the bots throw the next dart: memoised, as the best aim depends on little (aimKey)
+function aimer(sigma: number): (s: RunState) => string {
+  const aims = new Map<string, string>()
+  return s => {
+    if (s.scene.phase === 'map') return voteAim(s)
+    if (s.scene.phase !== 'battle') return 'T20'
+    const key = aimKey(s, s.scene.battle)
+    const aim = aims.get(key) ?? bestAim(s, s.scene.battle, sigma)
+    aims.set(key, aim)
+    return aim
+  }
+}
+
+// One visit of three darts by the hero up, as thrown and after its takeout
+function throwVisit(s: RunState, aimOf: (s: RunState) => string, sigma: number, rng: Rng): { thrown: RunState; after: RunState } {
+  let thrown = openVisit(s)
+  for (let i = 0; i < 3; i++) thrown = throwDart(thrown, hitOf(throwAt(pointFor(aimOf(thrown)), sigma, rng).segment))
+  return { thrown, after: endVisit(thrown) }
+}
+
+/** What one fight costs a fresh party: its HP lost per hero, whether it fell, and the rounds it took. */
+export type FightStats = { hpLost: number; defeat: boolean; rounds: number }
+
+/** The party at full HP fights `encounter` in a `room` on `floor`, and nothing else. */
+export function playFight(input: RunInput, room: BattleRoom, encounter: Encounter, floor: number, rng: Rng): FightStats {
+  const sigma = sigmaForAverage(input.average)
+  const aimOf = aimer(sigma)
+  const start = party(input, rng)
+  const scale = enemyScale(input.party, floor, input.difficulty)
+  const enemies = planIntents(spawnEnemies(encounter, scale, input.content.enemies), 1, rng, input.content.enemies)
+  let s: RunState = {
+    ...start,
+    floor,
+    scene: { phase: 'battle', battle: { room, enemies, round: 1, resolved: false, lastEnemyTurn: null } },
+  }
+  let rounds = 0
+  for (let visits = 0; visits < MAX_VISITS && s.scene.phase === 'battle' && s.floor === floor; visits++) {
+    rounds = s.scene.battle.round
+    s = throwVisit(s, aimOf, sigma, rng).after
+  }
+  const lost = start.heroes.reduce((n, h) => n + h.hp - s.heroes[h.seat].hp, 0)
+  return { hpLost: lost / input.party, defeat: !s.heroes.some(alive), rounds }
+}
+
+/** One bot-played run from `seed`; `log` collects it visit by visit. */
+export function playRun(input: RunInput, rng: Rng, log: string[] | null = null): RunStats {
+  const sigma = sigmaForAverage(input.average)
+  let s = party(input, rng)
   const enemyName = (uid: string | null, st: RunState) => {
     const e = st.scene.phase === 'battle' ? st.scene.battle.enemies.find(x => x.uid === uid) : undefined
     return e ? st.content.enemies[e.kind].name : '-'
   }
-  const aims = new Map<string, string>()
-  const aimOf = (st: RunState): string => {
-    if (st.scene.phase === 'map') return voteAim(st)
-    if (st.scene.phase !== 'battle') return 'T20'
-    const key = aimKey(st, st.scene.battle)
-    const aim = aims.get(key) ?? bestAim(st, st.scene.battle, sigma)
-    aims.set(key, aim)
-    return aim
-  }
+  const aimOf = aimer(sigma)
   const visitsBySeat: RunStats['visits'] = s.heroes.map(() => ({}))
   let fights = 0
   let rounds = 0
@@ -210,10 +255,8 @@ export function playRun(input: Omit<SimInput, 'runs' | 'seed'>, rng: Rng, log: s
     else if (scene.phase === 'event') s = voteEvent(s, s.turn, 0)
     else {
       const before = s
-      s = openVisit(s)
-      for (let i = 0; i < 3; i++) s = throwDart(s, hitOf(throwAt(pointFor(aimOf(s)), sigma, rng).segment))
-      const thrown = s
-      s = endVisit(s)
+      const { thrown, after } = throwVisit(s, aimOf, sigma, rng)
+      s = after
       if (before.scene.phase === 'battle') {
         const round = before.scene.battle.round
         const t = thrown.trace

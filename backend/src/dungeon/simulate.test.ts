@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { DEFAULT_CONTENT, resolveContent } from '../shared/dungeon/content/overrides.js'
 import { SEGMENT_ITEMS } from '../shared/dungeon/content/segmentItems.js'
 import { CLASS_IDS, type ClassId } from '../shared/dungeon/content/classes.js'
-import { simulate, type SimInput } from './simulate.js'
+import { ENCOUNTERS, type BattleRoom } from '../shared/dungeon/content/rooms.js'
+import { seededRng } from '../shared/rng.js'
+import { playFight, simulate, type SimInput } from './simulate.js'
 
 const base: SimInput = { content: DEFAULT_CONTENT, runs: 20, party: 2, difficulty: 'medium', floors: 5, average: 50, seed: 3 }
 
@@ -36,5 +38,25 @@ describe('simulate', () => {
     const rate = (c: ClassId) => simulate({ ...base, party: 1, classes: [c], runs: 60, average: 60 }).victories / 60
     const rates = CLASS_IDS.map(rate)
     expect(Math.max(...rates) - Math.min(...rates)).toBeLessThanOrEqual(0.35)
+  }, 60_000)
+
+  it('ranks the tiers: an elite costs more HP than any regular fight on its floor, the boss more than any elite', () => {
+    // HP a fresh hero loses to each encounter of the room's pool on `floor`, mean over the classes
+    const costs = (room: BattleRoom, floor: number) =>
+      (ENCOUNTERS[room].filter(b => floor >= b.from).at(-1)?.pool ?? []).map(encounter => {
+        const rng = seededRng(7)
+        const lost = CLASS_IDS.flatMap(c =>
+          Array.from(
+            { length: 30 },
+            () => playFight({ ...base, party: 1, floors: 9, average: 60, classes: [c] }, room, encounter, floor, rng).hpLost,
+          ),
+        )
+        return lost.reduce((n, x) => n + x, 0) / lost.length
+      })
+    const fights = costs('fight', 7)
+    const elites = costs('elite', 7)
+    const boss = costs('boss', 9)
+    expect(Math.min(...elites)).toBeGreaterThan(Math.max(...fights))
+    expect(Math.min(...boss)).toBeGreaterThan(Math.max(...elites))
   }, 60_000)
 })
