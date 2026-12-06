@@ -6685,6 +6685,15 @@ export interface components {
             coachTarget?: "auto" | "beginner" | "pub" | "intermediate" | "semipro" | "pro" | "worldclass";
             /** @description The bot level you added last, preselected the next time */
             botLevel?: number | null;
+            /** @description Your answer to the performance-monitoring banner, so it applies on your other devices; the newest one wins */
+            rumConsent?: {
+                /** @enum {string} */
+                choice: "accepted" | "declined";
+                /** Format: date-time */
+                at: string;
+                /** @description The wording of the policy it was given for; a changed one asks again */
+                version: number;
+            };
             /** @description IANA time zone the day streak and daily limits count days in */
             timeZone?: string;
             /** @description The perks worn on the profile card; read-only here, set through PUT /api/progress/equip */
