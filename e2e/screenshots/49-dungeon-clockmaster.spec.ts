@@ -11,6 +11,14 @@ const VIEWS = [
   [VIEW.phone, 'phone'],
 ] as const
 
+// Ending a game needs the wide header's End button: reset at a desktop size, then back to the scene's
+async function reset(page: Page, view: { width: number; height: number }): Promise<void> {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await endActiveGames(page)
+  await leaveLobby(page)
+  await page.setViewportSize({ width: view.width, height: view.height })
+}
+
 async function intoBattle(page: Page): Promise<void> {
   const lobby = await hostLobby(page, "Admin's dungeon", { gameId: 'dungeon', config: { difficulty: 'easy', floors: 5 } })
   await addGuest(page, lobby, 'Lena')
@@ -52,8 +60,7 @@ for (const [view, name] of VIEWS) {
       const front = page.locator('[data-testid="enemy"][data-front]')
       // The fight room draws from the code's encounters too: try again until the Clockmaster stands in front
       for (let tries = 0; ; tries++) {
-        await endActiveGames(page)
-        await leaveLobby(page)
+        await reset(page, view)
         await intoBattle(page)
         if ((await front.textContent())?.includes('Clockmaster')) break
         expect(tries, 'a fight with the Clockmaster').toBeLessThan(6)
@@ -78,8 +85,7 @@ for (const [view, name] of VIEWS) {
       await shot(page, `dungeon-clockmaster/stunned-${name}.png`)
     } finally {
       await http.put('/api/admin/dungeon/content/enemies', saved)
-      await endActiveGames(page)
-      await leaveLobby(page)
+      await reset(page, view)
       await ctx.close()
     }
   })
