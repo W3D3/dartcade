@@ -103,7 +103,8 @@ thrower's artifacts. No two heroes in a run may share a class. Give it a sprite 
 Add an entry to `ENEMIES` in `content/enemies.ts` and a sprite (facing right; the battle screen turns it) in
 `SPRITES`, then name it in an encounter in `content/rooms.ts`:
 
-- `hp`: base HP for one player on Medium. `enemyHp` in `rules.ts` scales it by party size and difficulty.
+- `hp`: base HP for one player on floor 1. `enemyScale` in `rules.ts` scales it, and the attacks, by party size, floor and
+  difficulty; the enemy keeps its scale (`maxHp`, `power`) from the moment it appears.
 - `pattern`: the intents it cycles through, one per round. An `attack` hits every living hero. `pierce`
   ignores block.
 - `defences`: the spots it is `weak` to (x2), `resist`s (x0.5) and is `immune` to (x0). A spot is a number

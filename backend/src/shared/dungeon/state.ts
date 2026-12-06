@@ -2,6 +2,7 @@
 import type { ArtifactId } from './content/artifacts.js'
 import type { ClassId } from './content/classes.js'
 import type { Intent } from './content/types.js'
+import type { EnemyScale } from './rules.js'
 
 export type Hero = {
   seat: number
@@ -23,6 +24,8 @@ export type Enemy = {
   kind: string
   hp: number
   maxHp: number
+  /** What its attacks are multiplied by (party, floor, difficulty: rules.enemyScale), fixed when it appears. */
+  power: number
   /** Damage it takes at the end of each round. */
   burn: number
   /** Its next attack does less (rules.chill); cleared once it acts. */
@@ -37,3 +40,15 @@ export type Enemy = {
 export type PlacedItem = { number: number; item: string }
 
 export const alive = (x: { hp: number }): boolean => x.hp > 0
+
+/** An encounter's enemies as they appear, front first, at this scale; they plan their intents next (planIntents). */
+export function spawnEnemies(
+  kinds: readonly string[],
+  scale: EnemyScale,
+  roster: Readonly<Record<string, { hp: number }>>,
+): Omit<Enemy, 'intent'>[] {
+  return kinds.map((kind, i) => {
+    const hp = Math.round(roster[kind].hp * scale.hp)
+    return { uid: `e${i}`, kind, hp, maxHp: hp, power: scale.power, burn: 0, chilled: false, block: 0 }
+  })
+}

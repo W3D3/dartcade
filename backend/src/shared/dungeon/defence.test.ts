@@ -23,7 +23,17 @@ function engineMult(kind: (typeof ENEMY_IDS)[number], hp: number, hit: Hit): num
     seat: 0,
     heroes: [hero],
     enemies: [
-      { uid: 'e0', kind, hp, maxHp, burn: 0, chilled: false, block: 0, intent: { kind: 'none', id: 'gatherPower', name: 'Gather Power' } },
+      {
+        uid: 'e0',
+        kind,
+        hp,
+        maxHp,
+        power: 1,
+        burn: 0,
+        chilled: false,
+        block: 0,
+        intent: { kind: 'none', id: 'gatherPower', name: 'Gather Power' },
+      },
     ],
     items: [],
     gold: 0,

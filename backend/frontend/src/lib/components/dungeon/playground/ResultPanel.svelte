@@ -126,7 +126,7 @@
     </div>
     <ul class="p-0 text-xs text-text-muted" aria-label="Intents this round">
       {#each st.enemies.filter(alive) as e, i (e.uid)}
-        {@const v = intentValue(e.intent, e, pg.setup.cfg.difficulty, rules)}
+        {@const v = intentValue(e.intent, e, rules)}
         <li>
           Enemy {i + 1}
           {cat.enemies[e.kind]?.name}: {e.intent.kind === 'attack'

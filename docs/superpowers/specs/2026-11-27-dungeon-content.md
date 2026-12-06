@@ -135,8 +135,9 @@ Player-count scaling of enemy HP:
 | 3       | 2.4  | Elites and bosses get one extra attack per round on a second target (see the spec's open points). |
 | 4       | 3.2  | Bosses gain an extra phase or adds instead of more HP alone.                                      |
 
-The rule behind it: HP = base x 0.8 x players, never below base. Damage per attack does not scale
-with players. Example: a Skeleton for 3 players on Medium has 90 x 2.4 = 216 HP, a Slime 60 x 2.4 = 144.
+The rule behind it (superseded by the 2026-12-06 balance overhaul: `enemyScale` in `rules.ts`, HP x players, both HP and
+damage x 1.05 per floor after the first, then the difficulty): HP = base x 0.8 x players, never below base. Damage per
+attack does not scale with players. Example: a Skeleton for 3 players on Medium has 90 x 2.4 = 216 HP, a Slime 60 x 2.4 = 144.
 
 Auto difficulty: suggest a level from the party's average visit score over recent games; the party
 can override. The multiplier is roughly the average divided by 35, clamped between 0.7 and 1.8, and
