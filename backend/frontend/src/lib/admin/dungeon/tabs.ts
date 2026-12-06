@@ -1,5 +1,5 @@
 import type { Component } from 'svelte'
-import { Ghost, Boxes, FlaskConical, Gauge, LayoutDashboard, Music, Sparkles } from '@lucide/svelte'
+import { Boxes, FlaskConical, Gauge, Ghost, Image as ImageIcon, LayoutDashboard, Music, Sparkles, Target } from '@lucide/svelte'
 
 type Loaded = { default: Component }
 
@@ -45,6 +45,13 @@ export const DUNGEON_TABS: readonly DungeonTab[] = [
     icon: Target,
     blurb: 'What a dart on a number does, and the start board',
     load: () => import('$lib/components/dungeon/admin/SegmentsTab.svelte'),
+  },
+  {
+    id: 'art',
+    title: 'Art library',
+    icon: ImageIcon,
+    blurb: 'The images artifacts show, with their animations',
+    load: () => import('$lib/components/dungeon/admin/ArtTab.svelte'),
   },
   {
     id: 'animations',
