@@ -48,7 +48,7 @@ for (const [name, view] of SCENES) {
   test(`the Dungeon playground, ${name}`, async ({ browser }) => {
     const { ctx, page } = await open(browser, null, view)
     await mockAdmin(page)
-    await page.goto('/#/admin/dungeon')
+    await page.goto('/#/admin/dungeon/playground')
     const setup = page.getByRole('region', { name: 'Setup' })
     await expect(setup.getByRole('group', { name: 'Hero 1' })).toBeVisible()
     await expect(page.getByLabel('Class of hero 1')).toHaveValue('brawler')
@@ -72,7 +72,7 @@ for (const [name, view] of SCENES) {
 test('throwing by hand: the board and an open visit', async ({ browser }) => {
   const { ctx, page } = await open(browser, null, { ...VIEW.wide, height: 1500 })
   await mockAdmin(page)
-  await page.goto('/#/admin/dungeon')
+  await page.goto('/#/admin/dungeon/playground')
   const board = page.getByRole('region', { name: 'Throw' })
   await expect(board).toBeVisible()
   await page.getByRole('button', { name: 'Random throw' }).click()

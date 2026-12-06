@@ -5,7 +5,7 @@ import { ADMIN_TOOLS } from '../admin/tools.js'
 describe('getGameView', () => {
   it('Dungeon reads Dungeons & Darts, D&D where space is tight', () => {
     expect(getGameView('dungeon')).toMatchObject({ title: 'Dungeons & Darts', shortTitle: 'D&D' })
-    expect(ADMIN_TOOLS.find(t => t.href === '/admin/dungeon')?.title).toBe('Dungeons & Darts playground')
+    expect(ADMIN_TOOLS.find(t => t.href === '/admin/dungeon')?.title).toBe('Dungeons & Darts')
   })
 
   it('an unknown game has a plain title and no meta line', () => {

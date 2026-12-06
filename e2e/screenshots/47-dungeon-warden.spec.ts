@@ -16,7 +16,7 @@ const SCENES = [
 
 // The lab's address state (lib/dungeon/lab/url.ts), read once on load: the Warden (enemy 1) behind a skeleton
 const labHash = (entry: string) =>
-  `#/admin/dungeon?tab=animations&s=${Buffer.from(
+  `#/admin/dungeon/animations?s=${Buffer.from(
     JSON.stringify({
       entry,
       values: { enemy: 1, heroes: 2 },

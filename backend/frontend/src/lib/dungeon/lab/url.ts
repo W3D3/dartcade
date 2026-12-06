@@ -1,4 +1,4 @@
-// The lab's state in the page address, so a scenario can be linked: `#/admin/dungeon?tab=animations&s=…`,
+// The lab's state in the page address, so a scenario can be linked: `#/admin/dungeon/animations?s=…`,
 // the state as base64url JSON (the same text the Copy button gives). Whatever does not parse falls back to
 // the defaults, per field.
 import { z } from 'zod'
@@ -96,12 +96,13 @@ const b64 = (t: string) =>
 const unb64 = (t: string) =>
   new TextDecoder().decode(Uint8Array.from(atob(t.replaceAll('-', '+').replaceAll('_', '/')), c => c.charCodeAt(0)))
 
-export const hashFor = (s: LabState): string => `#/admin/dungeon?tab=animations&s=${b64(toJson(s))}`
+export const hashFor = (s: LabState): string => `#/admin/dungeon/animations?s=${b64(toJson(s))}`
 
-/** The lab state in a hash like `#/admin/dungeon?tab=animations&s=…`; null when it is not the lab's. */
+/** The lab state in a hash like `#/admin/dungeon/animations?s=…`; null when it is not the lab's. */
 export function fromHash(hash: string): LabState | null {
-  const q = new URLSearchParams(hash.split('?')[1] ?? '')
-  if (q.get('tab') !== 'animations') return null
+  const [path, query = ''] = hash.split('?')
+  if (path !== '#/admin/dungeon/animations') return null
+  const q = new URLSearchParams(query)
   try {
     const s = q.get('s')
     return fromJson(s ? unb64(s) : '{}')

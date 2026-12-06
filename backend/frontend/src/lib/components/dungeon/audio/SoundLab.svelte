@@ -1,4 +1,4 @@
-<!-- The sound lab (#/admin/dungeon?tab=sounds): every music track and sound effect with its file, play and stop, a
+<!-- The sound lab (#/admin/dungeon/sounds): every music track and sound effect with its file, play and stop, a
      volume each, a loop, and presets that play a few in game order. Its own engine, on the device's volumes. -->
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte'

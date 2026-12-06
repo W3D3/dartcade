@@ -28,7 +28,7 @@ export const systemTrail = (): BreadcrumbItem[] => [ADMIN, { label: 'System' }]
 
 export const dartSamplesTrail = (): BreadcrumbItem[] => [ADMIN, { label: 'Dart samples' }]
 
-export const dungeonArtTrail = (): BreadcrumbItem[] => [ADMIN, { label: 'Dungeons & Darts', href: hrefs.adminDungeon() }, { label: 'Art' }]
+export const dungeonTrail = (): BreadcrumbItem[] => [ADMIN, { label: 'Dungeons & Darts' }]
 
 export const coachTrail = (): BreadcrumbItem[] => [ADMIN, { label: 'Coach sandbox' }]
 
@@ -60,9 +60,3 @@ export const minigolfHoleTrail = (
 ]
 
 export const minigolfBenchTrail = (): BreadcrumbItem[] => [ADMIN, { label: 'Minigolf bench' }]
-
-export const dungeonPlaygroundTrail = (): BreadcrumbItem[] => [ADMIN, { label: 'Dungeons & Darts playground' }]
-
-export const dungeonSegmentsTrail = (): BreadcrumbItem[] => [ADMIN, { label: 'Dungeons & Darts segments' }]
-
-export const dungeonEnemiesTrail = (): BreadcrumbItem[] => [ADMIN, { label: 'Dungeons & Darts enemies' }]

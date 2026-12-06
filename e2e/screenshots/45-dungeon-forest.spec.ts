@@ -53,8 +53,7 @@ for (const [name, view, stageWidth] of SIZES) {
   test(`the Forest stage, ${name}`, async ({ browser }) => {
     const { ctx, page } = await open(browser, null, view)
     await mockAdmin(page)
-    await page.goto('/#/admin/dungeon')
-    await page.getByRole('link', { name: 'Animations' }).click()
+    await page.goto('/#/admin/dungeon/animations')
     const stage = page.getByTestId('battle-stage')
     await expect(stage).toBeVisible()
     // out of the lab's scroll box into a full-width wrapper with the Dungeon's colours

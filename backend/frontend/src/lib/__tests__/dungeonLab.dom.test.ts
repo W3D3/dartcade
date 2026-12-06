@@ -30,7 +30,7 @@ describe('the animation lab', () => {
 
   beforeEach(() => {
     vi.useFakeTimers()
-    history.replaceState(null, '', '#/admin/dungeon?tab=animations')
+    history.replaceState(null, '', '#/admin/dungeon/animations')
     target = document.createElement('div')
     document.body.append(target)
     ctl = new LabController()
@@ -135,7 +135,7 @@ describe('the animation lab', () => {
 
   it('keeps its address in step with the state', () => {
     click('[data-id="fx.chill"]')
-    expect(location.hash).toContain('tab=animations')
+    expect(location.hash).toContain('/admin/dungeon/animations?s=')
     expect(decodeURIComponent(atob(location.hash.split('s=')[1].replaceAll('-', '+').replaceAll('_', '/')))).toContain('fx.chill')
   })
 

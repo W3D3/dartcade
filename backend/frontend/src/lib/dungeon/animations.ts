@@ -1,4 +1,4 @@
-// The animation registry the admin playground's lab (#/admin/dungeon?tab=animations) plays. A new animation
+// The animation registry the admin playground's lab (#/admin/dungeon/animations) plays. A new animation
 // is one entry in `ANIMATIONS` and it shows up in the lab: an id, a label, a category, a description, the
 // parameters it takes (the lab builds its panel from them) and `play`, which drives the lab's stage through
 // `LabScene` on the lab's clock. Hit effects need no entry of their own: one is made for every `FxKind`

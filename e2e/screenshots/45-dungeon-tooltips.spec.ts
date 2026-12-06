@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { VIEW, open, shot } from './helpers.js'
 
-// The mechanics' tooltips on the battle stage, shown in the animation lab (#/admin/dungeon?tab=animations); docs/dungeon-tooltips/<scene>-<size>.png.
+// The mechanics' tooltips on the battle stage, shown in the animation lab (#/admin/dungeon/animations); docs/dungeon-tooltips/<scene>-<size>.png.
 // Client only, so the only answers it needs are the signed-in admin's, mocked here: the scene works against any
 // served frontend, with or without a backend.
 const ME = {
@@ -49,8 +49,7 @@ for (const [name, view] of SCENES) {
   test(`the mechanics' tooltips, ${name}`, async ({ browser }) => {
     const { ctx, page } = await open(browser, null, view)
     await mockAdmin(page)
-    await page.goto('/#/admin/dungeon')
-    await page.getByRole('link', { name: 'Animations' }).click()
+    await page.goto('/#/admin/dungeon/animations')
     const stage = page.getByTestId('battle-stage').first()
     await expect(stage).toBeVisible()
     const tip = page.getByTestId('dg-tip')
