@@ -14,6 +14,7 @@
     "lint": "oxlint && depcruise src --config .dependency-cruiser.cjs",
     "calibrate:bots": "tsx src/bots/calibrate.ts",
     "balance:dungeon": "tsx src/dungeon/balanceReport.ts",
+    "balance:targets": "tsx src/dungeon/balanceTargets.ts",
     "gen:coach": "tsx src/coach/genLanding.ts"
   },
   "dependencies": {
