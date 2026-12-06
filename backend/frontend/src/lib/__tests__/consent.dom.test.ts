@@ -149,6 +149,25 @@ describe('RUM consent', () => {
       expect(api.PUT).toHaveBeenCalledWith('/api/me/preferences', { body: { rumConsent: dec('declined', 1) } })
     })
 
+    it("another account's device decision is not uploaded: the banner asks instead", async () => {
+      localStorage.setItem('dartcade.consent', JSON.stringify({ ...dec('accepted', 1), userId: 'alice' }))
+      const api = fakeApi()
+      const c = await load()
+      await c.syncAccountConsent('bob', api as unknown as Api)
+      expect(api.PUT).not.toHaveBeenCalled()
+      expect(c.storedChoice()).toBeNull()
+      expect(get(c.consentOpen)).toBe(true)
+    })
+
+    it("another account's device decision gives way to this account's own", async () => {
+      localStorage.setItem('dartcade.consent', JSON.stringify({ ...dec('accepted', 5), userId: 'alice' }))
+      const api = fakeApi(dec('declined', 1))
+      const c = await load()
+      await c.syncAccountConsent('bob', api as unknown as Api)
+      expect(c.storedChoice()).toBe('declined')
+      expect(api.PUT).not.toHaveBeenCalled()
+    })
+
     it('Accept and a withdrawal are saved to the account', async () => {
       const api = fakeApi()
       const c = await load()
