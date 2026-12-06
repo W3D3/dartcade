@@ -10,6 +10,7 @@
   import { afterGameRoute, endControl, leaveRefused, winActions, type WinAction } from '../lib/endControl.js'
   import { getGameView } from '../lib/gameViews/index.js'
   import GameHeader from '../lib/components/GameHeader.svelte'
+  import DungeonAudioHost from '$lib/components/dungeon/audio/DungeonAudioHost.svelte'
   import MatchScreen from '$lib/components/match/MatchScreen.svelte'
   import PracticeSummaryScreen from '$lib/components/practice/PracticeSummaryScreen.svelte'
   import { hasPracticeSummary } from '$lib/practice'
@@ -537,6 +538,7 @@
       <span class="text-text-muted text-lg">Connecting…</span>
     </div>
   {:else}
+    {#if gameId === 'dungeon'}<DungeonAudioHost {settings} />{/if}
     {#if unlocksOpenFor === sessionId && unlocks.length > 0}
       <GameAchievements {unlocks} primary={winPrimaryButton} secondary={winSecondaryButton} />
     {:else if win}

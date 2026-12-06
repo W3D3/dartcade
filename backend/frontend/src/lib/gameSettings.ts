@@ -65,6 +65,12 @@ export interface GameSettings {
   x01BullOff: 'off' | 'wdc' | 'pdc'
   /** The tier the coach grades you as (shared/coach/tiers.ts); auto: the one your 30-day average suggests. */
   coachTarget: CoachTarget
+  /** Dungeons & Darts: the music and sound effects volumes (0-1), muting both, and pausing them while the tab is hidden.
+   *  Per device like the caller's volume. */
+  dungeonMusic: number
+  dungeonSfx: number
+  dungeonMuted: boolean
+  dungeonAudioFocusOnly: boolean
   /** The bot level (1-20, one scale for every mode) the player added last; null: never chose one. */
   botLevel: number | null
 }
@@ -118,6 +124,10 @@ export const defaultSettings: GameSettings = {
   x01FirstTo: 3,
   x01BullOff: 'off',
   coachTarget: 'auto',
+  dungeonMusic: 0.4,
+  dungeonSfx: 0.7,
+  dungeonMuted: false,
+  dungeonAudioFocusOnly: true,
   botLevel: null,
 }
 
@@ -191,6 +201,10 @@ const SettingsSchema = z
       .enum(['auto', ...COACH_TIER_IDS])
       .catch(d.coachTarget)
       .default(d.coachTarget),
+    dungeonMusic: unit(d.dungeonMusic),
+    dungeonSfx: unit(d.dungeonSfx),
+    dungeonMuted: flag(d.dungeonMuted),
+    dungeonAudioFocusOnly: flag(d.dungeonAudioFocusOnly),
     // A level outside today's scale (it changed) falls back to null: the picker's default
     botLevel: z.number().int().min(1).max(LEVEL_AVERAGE.length).nullable().catch(null).default(null),
   })

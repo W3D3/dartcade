@@ -10,11 +10,13 @@
   import SegmentedControl from '$lib/components/SegmentedControl.svelte'
   import Stepper from '$lib/components/Stepper.svelte'
   import CoachTargetSelect from '$lib/components/coach/CoachTargetSelect.svelte'
+  import DungeonAudioControls from '$lib/components/dungeon/audio/DungeonAudioControls.svelte'
   import { flag } from '$lib/flags'
 
   let { settings = $bindable() }: { settings: GameSettings } = $props()
 
   const coach = flag('coach.enabled')
+  const dungeon = flag('gamemode.dungeon.enabled')
 
   const during = [
     { key: 'checkoutSuggestions', label: 'Checkout suggestions', sub: 'In the dart slots when you can finish' },
@@ -72,6 +74,15 @@
             onchange={v => set('x01BullOff', v)}
           />
         </fieldset>
+      </SettingsCard>
+    {/if}
+    {#if $dungeon}
+      <SettingsCard
+        id="dungeon-sound"
+        title="Dungeons &amp; Darts sound"
+        description="Music and sound effects in a dungeon run. Only on this device."
+      >
+        <DungeonAudioControls bind:settings idPrefix="pref-dungeon-audio" />
       </SettingsCard>
     {/if}
     {#if $coach}
