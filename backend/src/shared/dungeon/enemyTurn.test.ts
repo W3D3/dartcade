@@ -69,15 +69,15 @@ describe('enemyTurn', () => {
     expect(r.log.burns).toEqual([{ uid: 'e0', damage: 12 }])
   })
 
-  it('an every-other-round attacker rests on its off round, and plans the next round as it ends', () => {
-    const knight = enemy('armoredKnight')
-    expect(knight.intent).toEqual({ kind: 'none', id: 'raiseShield', name: 'Raise Shield' })
+  it('the Armored Knight raises its shield on its off round, and plans the next round as it ends', () => {
+    const knight = enemy('armoredKnight', { hp: 220, maxHp: 220 })
+    expect(knight.intent).toEqual({ kind: 'block', id: 'raiseShield', name: 'Raise Shield', value: 30 })
     const r = turn([hero()], [knight])
     expect(r.heroes[0].hp).toBe(80)
     expect(r.log.actions).toEqual([
-      { uid: 'e0', id: 'raiseShield', fx: 'raiseShield', name: 'Raise Shield', hits: [], block: 0, summoned: null },
+      { uid: 'e0', id: 'raiseShield', fx: 'raiseShield', name: 'Raise Shield', hits: [], block: 30, summoned: null },
     ])
-    expect(r.enemies[0].intent).toEqual({ kind: 'attack', id: 'heavySwing', name: 'Heavy Swing', value: 17 })
+    expect(r.enemies[0]).toMatchObject({ block: 30, intent: { kind: 'attack', id: 'heavySwing', name: 'Heavy Swing', value: 20 } })
     // the block before the turn; the heroes after it have had the round's reset
     expect(turn([hero({ block: 9 })], [knight]).log.blockBefore).toEqual([9])
   })
