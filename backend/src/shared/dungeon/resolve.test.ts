@@ -151,8 +151,8 @@ describe('resolveVisit', () => {
   })
 
   it('Pin Cushion needs the same number as the dart before', () => {
-    const r = run([S(20), S(20), S(19)], { artifacts: ['pinCushion'], enemies: plain() })
-    expect(r.trace.darts.map(d => d.damage)).toEqual([20, 30, 19])
+    const r = run([S(20), S(20), S(18)], { artifacts: ['pinCushion'], enemies: plain() })
+    expect(r.trace.darts.map(d => d.damage)).toEqual([20, 30, 18])
   })
 
   it('Piercing Sword doubles the visit at its third dart when all three share a number', () => {
@@ -161,7 +161,7 @@ describe('resolveVisit', () => {
     expect(r.trace.darts.map(d => d.damage)).toEqual([20, 80, 120])
     expect(r.trace.darts[2].steps.at(-1)).toMatchObject({ id: 'piercingSword', effect: 'damage', value: 100, target: 'e0' })
     expect(r.trace.total).toBe(2 * (20 + 80 + 60))
-    expect(run([S(20), S(19), S(20)], { artifacts: ['piercingSword'], enemies: plain() }).trace.total).toBe(59)
+    expect(run([S(20), S(18), S(20)], { artifacts: ['piercingSword'], enemies: plain() }).trace.total).toBe(58)
     expect(run([S(20), S(20)], { artifacts: ['piercingSword'], enemies: plain() }).trace.total).toBe(40)
     expect(run([MISS, MISS, MISS], { artifacts: ['piercingSword'], enemies: plain() }).trace.total).toBe(0)
   })
@@ -225,8 +225,11 @@ describe('resolveVisit', () => {
     // Below a third of its HP the Warden is weak to the bull
     const r = run([{ number: 25, ring: 'bull', score: 25 }], { enemies: [{ ...enemy('dungeonWarden', 600), hp: 150 }] })
     expect(r.trace.darts[0].damage).toBe(50)
-    const armoured = run([S(20)], { enemies: [{ ...enemy('dungeonWarden', 600), hp: 350 }] })
-    expect(armoured.trace.darts[0].damage).toBe(0)
+    const armoured = run([S(20)], { enemies: [enemy('dungeonWarden', 600)] })
+    expect(armoured.trace.darts[0].damage).toBe(10)
+    // Below two thirds 19 is weak between the immune 7 and 3
+    const cracked = run([T(19), S(7)], { enemies: [{ ...enemy('dungeonWarden', 600), hp: 350 }] })
+    expect(cracked.trace.darts.map(d => d.damage)).toEqual([114, 0])
   })
 
   it('leaves its input untouched', () => {

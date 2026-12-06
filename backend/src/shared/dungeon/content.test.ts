@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { SEGS } from '../board.js'
 import { ARTIFACTS } from './content/artifacts.js'
 import { CLASSES } from './content/classes.js'
 import { ENEMIES, intentsOf, isEnemyId, isRhythm } from './content/enemies.js'
@@ -57,6 +58,15 @@ describe('content registries', () => {
     [id, e.defences],
     ...('phases' in e ? e.phases.map((p, i): [string, Defences] => [`${id} phase ${i + 2}`, p]) : []),
   ])
+  const numbers = (spots: Defences['weak']) => spots.flatMap(s => ('number' in s ? [s.number] : []))
+  const beside = (n: number) => [SEGS[(SEGS.indexOf(n) + 19) % 20], SEGS[(SEGS.indexOf(n) + 1) % 20]]
+
+  it.each(defenceSets)('%s: immune numbers make a number beside them weak, so aiming between them pays', (_, d) => {
+    const immune = numbers(d.immune)
+    if (immune.length === 0) return
+    expect(numbers(d.weak).some(n => !immune.includes(n) && immune.some(i => beside(i).includes(n)))).toBe(true)
+  })
+
   it('no regular fight enemy resists singles (an elite or the boss may)', () => {
     const regular = new Set(ENCOUNTERS.fight.flatMap(b => b.pool.flat()))
     for (const [id, d] of defenceSets.filter(([id]) => regular.has(id.split(' ')[0])))

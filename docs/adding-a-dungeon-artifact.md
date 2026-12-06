@@ -109,6 +109,9 @@ Add an entry to `ENEMIES` in `content/enemies.ts` and a sprite (facing right; th
 - `defences`: the spots it is `weak` to (x2), `resist`s (x0.5) and is `immune` to (x0). A spot is a number
   (`{ number: 19 }`) or a ring of any number (`{ ring: 'double' }`; `bull` covers both bulls).
 - `phases` (optional): defences that replace the base ones once its HP falls to `below` of its max HP.
+- If you make a number immune, make a number beside it weak, best the one it flanks (immune 7 and 3: weak
+  19, which sits between them), so aiming next to the immune numbers is a risk worth taking. A regular
+  fight enemy never resists singles; leave that to elites and bosses. `content.test.ts` checks both.
 
 `ENCOUNTERS` lists each battle room's encounters by floor. An encounter is the enemies front first; the
 front one is the target.

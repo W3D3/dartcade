@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
+import { defencesAt, ENEMIES } from '$shared/dungeon/content/enemies'
 import { flushSync, mount, unmount } from 'svelte'
 import type { DungeonGame } from '$lib/api/game-ws'
 import DungeonBattleHost from './DungeonBattleHost.svelte'
@@ -70,6 +71,14 @@ describe('the defence marks on the battle board', () => {
     ui.set(withDefences(base, 'e1', { e1: { weak: [{ ring: 'bull' }], resist: [], immune: [] } }))
     expect(ui.regions('weak')).toEqual(['bull', 'bullseye'])
     expect(ui.regions('immune')).toEqual([])
+  })
+
+  it('shows the Warden’s middle phase from the content: 19 weak between the immune 7 and 3', () => {
+    const hp = ENEMIES.dungeonWarden.hp
+    const ui = setup(withDefences(base, 'e1', { e1: defencesAt('dungeonWarden', hp / 2, hp) }))
+    expect(ui.regions('weak')).toEqual(['19-double', '19-treble'])
+    expect(ui.regions('immune')).toEqual(expect.arrayContaining(['7-single', '7-treble', '3-single', '3-double']))
+    expect(ui.legend()).toBe('Weak: 19 Strong: singles Immune: 7, 3')
   })
 
   it('marks nothing once no enemy is left', () => {

@@ -52,22 +52,29 @@ describe('defenceMark', () => {
     for (const hit of HITS) expect(defenceMark(d, hit), `${kind} ${hit.ring} ${hit.number}`).toBe(markOfMult(engineMult(kind, hp, hit)))
   })
 
-  it('reads the content: the skeleton is weak to doubles and immune to 7 and 3, the Slime weak to 19', () => {
+  it('reads the content: the skeleton is weak to doubles and to 19 between its immune 7 and 3, the Slime weak to 19', () => {
     const skeleton = defencesAt('skeleton', 90, 90)
     expect(defenceMark(skeleton, { number: 20, ring: 'double', score: 40 })).toBe('weak')
     expect(defenceMark(skeleton, { number: 7, ring: 'treble', score: 21 })).toBe('immune')
     expect(defenceMark(skeleton, { number: 7, ring: 'double', score: 14 })).toBe('immune')
     expect(defenceMark(skeleton, { number: 20, ring: 'single', score: 20 })).toBeNull()
+    expect(defenceMark(skeleton, { number: 19, ring: 'single', score: 19 })).toBe('weak')
     expect(defenceMark(defencesAt('slime', 60, 60), { number: 19, ring: 'single', score: 19 })).toBe('weak')
   })
 
   it('follows the Dungeon Warden through its phases', () => {
-    const bull: Hit = { number: 25, ring: 'bullseye', score: 50 }
-    const five: Hit = { number: 5, ring: 'single', score: 5 }
-    const at = (hp: number) => defencesAt('dungeonWarden', hp, 600)
-    expect([defenceMark(at(600), five), defenceMark(at(600), bull)]).toEqual(['resist', null])
-    expect([defenceMark(at(400), five), defenceMark(at(400), bull)]).toEqual(['immune', null])
-    expect([defenceMark(at(200), five), defenceMark(at(200), bull)]).toEqual(['resist', 'weak'])
+    const hits: Hit[] = [
+      { number: 7, ring: 'single', score: 7 },
+      { number: 20, ring: 'single', score: 20 },
+      { number: 19, ring: 'treble', score: 57 },
+      { number: 19, ring: 'single', score: 19 },
+      { number: 25, ring: 'bullseye', score: 50 },
+    ]
+    const marks = (hp: number) => hits.map(h => defenceMark(defencesAt('dungeonWarden', hp, 600), h))
+    expect(marks(600)).toEqual(['resist', 'resist', null, 'resist', null])
+    // 19 between the immune 7 and 3 is weak; on a single the armour's resist cancels it
+    expect(marks(400)).toEqual(['immune', 'resist', 'weak', null, null])
+    expect(marks(200)).toEqual(['resist', 'resist', null, 'resist', 'weak'])
   })
 
   it('lets a weakness and a resist on the same spot cancel out', () => {
