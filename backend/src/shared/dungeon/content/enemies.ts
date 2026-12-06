@@ -17,8 +17,9 @@ export const ENEMIES = {
     rarity: 'common',
     hp: 120,
     pattern: [{ kind: 'attack', id: 'boneSlash', name: 'Bone Slash', value: 10 }],
-    defences: { weak: [{ ring: 'double' }], resist: [], immune: [{ number: 7 }, { number: 3 }] },
-    note: 'Teaches immunities.',
+    // 19 sits between the immune 7 and 3: the weak spot is worth the risk
+    defences: { weak: [{ ring: 'double' }, { number: 19 }], resist: [], immune: [{ number: 7 }, { number: 3 }] },
+    note: 'Teaches immunities: 19, between them, is its weak spot.',
   },
   ghost: {
     name: 'Ghost',
@@ -57,10 +58,11 @@ export const ENEMIES = {
     },
     defences: { ...none, resist: [{ ring: 'single' }] },
     phases: [
-      { below: 2 / 3, weak: [], resist: [{ ring: 'single' }], immune: [{ number: 1 }, { number: 5 }, { number: 20 }] },
+      // 19, between the immune 7 and 3, is weak: the armour still halves a single there, a double or treble pays double
+      { below: 2 / 3, weak: [{ number: 19 }], resist: [{ ring: 'single' }], immune: [{ number: 7 }, { number: 3 }] },
       { below: 1 / 3, weak: [{ ring: 'bull' }], resist: [{ ring: 'single' }], immune: [] },
     ],
-    note: 'Act 1 boss: armoured, then a bull-weak core.',
+    note: 'Act 1 boss: armoured, then weak on 19 between immune 7 and 3, then a bull-weak core.',
   },
 } as const satisfies Record<string, EnemyEntry>
 
