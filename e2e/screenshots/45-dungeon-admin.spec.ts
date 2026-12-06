@@ -10,7 +10,7 @@ for (const [name, view] of [
   test(`the segments page, ${name}`, async ({ browser }) => {
     const { ctx, page } = await open(browser, 'admin', view)
     await page.goto('/#/admin')
-    await expect(page.getByText('Dungeons & Darts segments')).toBeVisible()
+    await expect(page.getByText('Content, art, animations, sounds and testing')).toBeVisible()
     if (name === 'desktop') await shot(page, `dungeon-admin/hub-${name}.png`)
 
     await page.goto('/#/admin/dungeon/segments')
