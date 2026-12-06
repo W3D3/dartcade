@@ -67,7 +67,6 @@
   import AdminActivity from './routes/AdminActivity.svelte'
   import AdminSystem from './routes/AdminSystem.svelte'
   import AdminDartSamples from './routes/AdminDartSamples.svelte'
-  import AdminDungeonArt from './routes/AdminDungeonArt.svelte'
   import AdminCosmetics from './routes/AdminCosmetics.svelte'
   import FeedbackDialog from '$lib/components/feedback/FeedbackDialog.svelte'
   import ConsentBanner from '$lib/components/ConsentBanner.svelte'
@@ -225,7 +224,6 @@
     '/admin/cosmetics': AdminCosmetics,
     '/admin/coach': wrap({ asyncComponent: loadAdminCoach }),
     '/admin/minigolf': wrap({ asyncComponent: loadMinigolfBench }),
-    '/admin/dungeon/art': AdminDungeonArt,
     '/admin/dungeon/:tab?': wrap({ asyncComponent: loadDungeonPlayground }),
     '/admin/minigolf/courses': minigolfCourses,
     '/admin/minigolf/courses/:id': minigolfCourses,
