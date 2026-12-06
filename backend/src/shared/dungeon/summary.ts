@@ -10,6 +10,8 @@ export type RunSummary = {
   floors: number
   cleared: number
   gold: number
+  /** What fights gave: segment items dropped, artifacts taken from elites. */
+  earned: RunState['earned']
   /** The rooms taken, from floor 1. */
   path: MapRoom[]
   heroes: (Pick<Hero, 'seat' | 'classId' | 'hp' | 'maxHp' | 'artifacts'> & SeatStats)[]
@@ -27,6 +29,7 @@ export function runSummary(s: RunState): RunSummary {
     floors: s.cfg.floors,
     cleared: s.cleared,
     gold: s.gold,
+    earned: s.earned,
     path,
     heroes: s.heroes.map(h => ({ seat: h.seat, classId: h.classId, hp: h.hp, maxHp: h.maxHp, artifacts: h.artifacts, ...s.stats[h.seat] })),
     best: s.best,

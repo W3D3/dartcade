@@ -3,7 +3,7 @@
 // (bots/accuracy.ts): a Gaussian spread around its aim, sized for a 3-dart average. In a fight each
 // dart aims where the engine says it does the most (damage, Burn, heal, block) for this hero against
 // the front enemy, so every class plays to its strength; the Healer names the 20. On the map the
-// party heads for fights, or a rest once it is down to half its HP; it takes the first artifact it can pay for and
+// party heads for fights, or a rest once it is down to half its HP; it takes the rarest artifact it can pay for (treasure, shop and an elite's reward) and
 // votes the first decision of an event it can pay for; a rest, and the dart that places an item, aims at the treble 20.
 import { pointFor, throwAt } from '../bots/accuracy.js'
 import type { ClassId } from '../shared/dungeon/content/classes.js'
@@ -252,8 +252,12 @@ export function playRun(input: RunInput, rng: Rng, log: string[] | null = null):
   for (let visits = 0; visits < MAX_VISITS && s.scene.phase !== 'ended'; visits++) {
     const scene = s.scene
     if (scene.phase === 'treasure') {
-      // The first artifact the party can pay for (a treasure's are free), else nothing
-      const index = (scene.offers[s.turn] ?? []).findIndex(a => !scene.shop || priceOf(a) <= s.gold)
+      // The best artifact (the rarest: a shop's price ranks them) the party can pay for (a treasure's and an elite's are free), else nothing
+      const offer = scene.offers[s.turn] ?? []
+      const index = offer.reduce(
+        (best, a, i) => ((!scene.shop || priceOf(a) <= s.gold) && (best < 0 || priceOf(a) > priceOf(offer[best])) ? i : best),
+        -1,
+      )
       s = index < 0 ? passTreasure(s, s.turn) : pickTreasure(s, s.turn, index)
     } else if (scene.phase === 'event')
       s = voteEvent(

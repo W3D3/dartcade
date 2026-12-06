@@ -39,10 +39,13 @@ export type Scene =
   /** `votes`: the half each hero's one dart landed in; `darts`: where it landed (the vote's dart only, `pointOf`). */
   | { phase: 'map'; votes: (Side | null)[]; darts: (Pt | null)[] }
   | { phase: 'battle'; battle: Battle }
-  /** Each seat's artifacts to pick from; null once picked or passed (or for a downed hero), `taken` what each picked (null: nothing). In a shop each costs gold (rules.shop.prices). */
-  | { phase: 'treasure'; offers: (ArtifactId[] | null)[]; shop: boolean; taken: (ArtifactId | null)[] }
-  /** An event gave a segment item: the next dart's number takes it (`placed`), the takeout moves on. */
-  | { phase: 'place'; item: string; placed: PlacedItem | null }
+  /**
+   * Each seat's artifacts to pick from; null once picked or passed (or for a downed hero), `taken` what each picked (null: nothing). In a shop each costs gold (rules.shop.prices).
+   * `elite`: the reward of a won elite fight; `then`: the segment item that same fight dropped, placed once every pick is made.
+   */
+  | { phase: 'treasure'; offers: (ArtifactId[] | null)[]; shop: boolean; taken: (ArtifactId | null)[]; elite: boolean; then: string | null }
+  /** An event or a won fight gave a segment item: the next dart's number takes it (`placed`), the takeout moves on. */
+  | { phase: 'place'; item: string; placed: PlacedItem | null; fight: boolean }
   | { phase: 'rest' }
   | { phase: 'event'; event: EventId; votes: (number | null)[] }
   | { phase: 'ended'; outcome: 'victory' | 'defeat' }
@@ -104,8 +107,10 @@ export type RunState = {
   trace: Trace | null
   lastEvent: EventResult | null
   lastHeal: { seat: number; amount: number } | null
-  /** The gold the last won fight paid; `cleared` as in EventResult, so it is news until another room is cleared. */
-  lastReward: { gold: number; cleared: number } | null
+  /** What the last won fight gave (gold, an elite's artifact pick, a dropped segment item's id); `cleared` as in EventResult, so it is news until another room is cleared. */
+  lastReward: { gold: number; artifact: boolean; item: string | null; cleared: number } | null
+  /** What fights gave the run, for the summary: segment items dropped, artifacts taken from elites. */
+  earned: { items: number; artifacts: number }
   stats: SeatStats[]
   best: BestVisit | null
   /** A DEV shortcut (devResolveRoom) resolved a room: the run pays no XP. */
@@ -160,6 +165,7 @@ export function startRun(cfg: DungeonConfig, seats: number, seed: number, conten
     lastEvent: null,
     lastHeal: null,
     lastReward: null,
+    earned: { items: 0, artifacts: 0 },
     stats: perSeat(() => ({ damage: 0, bestVisit: 0, healed: 0, blocked: 0, bestDart: null, damageByFloor: [] })),
     best: null,
     dev: false,
@@ -235,7 +241,9 @@ function enterRoom(s: RunState, room: MapRoom): RunState {
       const open = offers.map(o => (o.length > 0 ? o : null))
       const first = open.findIndex(o => o !== null)
       const taken = at.heroes.map(() => null)
-      return first < 0 ? finishRoom({ ...at, rng }) : { ...at, rng, turn: first, scene: { phase: 'treasure', offers: open, shop, taken } }
+      return first < 0
+        ? finishRoom({ ...at, rng })
+        : { ...at, rng, turn: first, scene: { phase: 'treasure', offers: open, shop, taken, elite: false, then: null } }
     }
     case 'rest':
       return { ...at, scene: { phase: 'rest' } }
@@ -246,11 +254,16 @@ function enterRoom(s: RunState, room: MapRoom): RunState {
   }
 }
 
-// Up to n artifacts the hero doesn't own yet, without repeats
-function drawArtifacts(rng: Rng, owned: readonly ArtifactId[], n: number): ArtifactId[] {
+// Up to n artifacts the hero doesn't own yet, without repeats; the first `better` come from the uncommon and above while any are left
+function drawArtifacts(rng: Rng, owned: readonly ArtifactId[], n: number, better = 0): ArtifactId[] {
   const pool = OFFERED_IDS.filter(id => !owned.includes(id))
   const out: ArtifactId[] = []
-  while (out.length < n && pool.length > 0) out.push(...pool.splice(pick(rng, pool.length), 1))
+  while (out.length < n && pool.length > 0) {
+    const uncommonUp = out.length < better ? pool.filter(id => ARTIFACTS[id].rarity !== 'common') : []
+    const from = uncommonUp.length > 0 ? uncommonUp : pool
+    const id = from[pick(rng, from.length)]
+    out.push(...pool.splice(pool.indexOf(id), 1))
+  }
   return out
 }
 
@@ -434,13 +447,38 @@ function afterVisit(s: RunState, battle: Battle): RunState {
   return { ...acted, turn: firstLiving(acted), scene: { phase: 'battle', battle: round } }
 }
 
+// A won fight pays in this order: gold at once, an elite's artifact pick, then the dropped item's placement
 function winFight(s: RunState, room: BattleRoom): RunState {
   if (room === 'boss') return { ...s, cleared: s.cleared + 1, scene: { phase: 'ended', outcome: 'victory' } }
-  const pay = rulesOf(s.cfg).gold[room]
+  const rules = rulesOf(s.cfg)
+  const pay = rules.gold[room]
   // Paid to the nearest 5, like every number the screen shows
   const gold = roundTo(pay.base + pay.perFloor * s.floor, 5)
-  return finishRoom({ ...s, gold: s.gold + gold, lastReward: { gold, cleared: s.cleared + 1 } })
+  const elite = room === 'elite'
+  const itemIds = Object.keys(s.content.items)
+  const [[item, offers], rng] = withRng(s, r => {
+    const dropped = itemIds.length > 0 && r() < rules.itemDrop[room] ? itemIds[pick(r, itemIds.length)] : null
+    const open = elite ? s.heroes.map(h => (alive(h) ? drawArtifacts(r, h.artifacts, rules.offerSize, rules.eliteBetter) : [])) : []
+    return [dropped, open.map(o => (o.length > 0 ? o : null))] as const
+  })
+  const first = offers.findIndex(o => o !== null)
+  const paid: RunState = {
+    ...s,
+    rng,
+    gold: s.gold + gold,
+    lastReward: { gold, artifact: first >= 0, item, cleared: s.cleared + 1 },
+    earned: { ...s.earned, items: s.earned.items + (item ? 1 : 0) },
+  }
+  if (first >= 0) {
+    const taken = s.heroes.map(() => null)
+    return { ...paid, turn: first, visit: [], scene: { phase: 'treasure', offers, shop: false, taken, elite: true, then: item } }
+  }
+  return afterPicks(paid, item)
 }
+
+// The reward's artifact picks are over: the dropped item goes on the board, else the room is done
+const afterPicks = (s: RunState, item: string | null): RunState =>
+  item ? { ...s, turn: firstLiving(s), visit: [], scene: { phase: 'place', item, placed: null, fight: true } } : finishRoom(s)
 
 /** What an artifact costs in a shop; a class artifact is never for sale. */
 export function priceOf(artifact: ArtifactId, rules: Rules = DUNGEON_RULES): number {
@@ -458,7 +496,7 @@ export function pickTreasure(s: RunState, seat: number, index: number): RunState
   if (price > s.gold) return s
   const heroes = s.heroes.map(h => (h.seat === seat ? { ...h, artifacts: [...h.artifacts, artifact] } : h))
   return nextOffer(
-    { ...s, heroes, gold: s.gold - price },
+    { ...s, heroes, gold: s.gold - price, earned: scene.elite ? { ...s.earned, artifacts: s.earned.artifacts + 1 } : s.earned },
     { ...scene, taken: scene.taken.map((t, i) => (i === seat ? artifact : t)) },
     seat,
   )
@@ -474,7 +512,7 @@ export function passTreasure(s: RunState, seat: number): RunState {
 function nextOffer(s: RunState, scene: Extract<Scene, { phase: 'treasure' }>, seat: number): RunState {
   const offers = scene.offers.map((o, i) => (i === seat ? null : o))
   const waiting = offers.findIndex(o => o !== null)
-  return waiting < 0 ? finishRoom(s) : { ...s, turn: waiting, scene: { ...scene, offers } }
+  return waiting < 0 ? afterPicks(s, scene.then) : { ...s, turn: waiting, scene: { ...scene, offers } }
 }
 
 /** The number an item hit on `number` goes on: that one, else the next one clockwise with a free slot; null when the board is full. */
@@ -525,7 +563,7 @@ export function voteEvent(s: RunState, seat: number, decision: number): RunState
   })
   const item = decisionOf(scene.event, chosen).outcomes.find(o => o.kind === 'item')
   return item
-    ? { ...result, rng, turn: firstLiving(result), scene: { phase: 'place', item: item.item, placed: null } }
+    ? { ...result, rng, turn: firstLiving(result), scene: { phase: 'place', item: item.item, placed: null, fight: false } }
     : finishRoom({ ...result, rng })
 }
 

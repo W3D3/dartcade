@@ -243,7 +243,14 @@ describe('the view matches schema/game-ws-v1.json in every phase', () => {
       'treasure',
       (): RunState => ({
         ...start(),
-        scene: { phase: 'treasure', shop: false, taken: [null], offers: [['pinCushion', 'tinderbox', 'twinBuckler']] },
+        scene: {
+          phase: 'treasure',
+          shop: false,
+          elite: false,
+          then: null,
+          taken: [null],
+          offers: [['pinCushion', 'tinderbox', 'twinBuckler']],
+        },
       }),
     ],
     ['event', (): RunState => ({ ...start(), scene: { phase: 'event', event: 'shrine', votes: [null] } })],
@@ -263,7 +270,7 @@ describe('placing an item through the session', () => {
       seed: 1,
       createdAt: new Date(0),
     })
-    const placing: RunState = { ...start(), scene: { phase: 'place', item: 'stoneWall', placed: null } }
+    const placing: RunState = { ...start(), scene: { phase: 'place', item: 'stoneWall', placed: null, fight: false } }
     session.committedState = placing
     session.currentState = placing
     const board = (event: BoardEvent) => applyInput(session, { source: 'board', event }, new Date(1000))
