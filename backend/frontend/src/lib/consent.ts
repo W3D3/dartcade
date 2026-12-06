@@ -27,10 +27,12 @@ const Stored = z.object({
   version: z.literal(CONSENT_VERSION),
   choice: z.enum(['accepted', 'declined']),
   at: z.string().default(new Date(0).toISOString()),
+  // Who chose, when signed in: consent is per person, so another account never inherits it
+  userId: z.string().nullable().default(null),
 })
 
 /** This browser's decision for the current version; null when it never chose (or chose for an older version). */
-export function storedDecision(): Decision | null {
+export function storedDecision(): (Decision & { userId: string | null }) | null {
   try {
     return Stored.safeParse(JSON.parse(deviceStore()?.getItem(CONSENT_KEY) ?? 'null')).data ?? null
   } catch {
@@ -40,9 +42,9 @@ export function storedDecision(): Decision | null {
 
 export const storedChoice = (): ConsentChoice | null => storedDecision()?.choice ?? null
 
-function writeDevice(d: Decision): void {
+function writeDevice(d: Decision, userId: string | null): void {
   try {
-    deviceStore()?.setItem(CONSENT_KEY, JSON.stringify(d))
+    deviceStore()?.setItem(CONSENT_KEY, JSON.stringify({ ...d, userId }))
   } catch {
     // Not remembered (storage blocked): the choice applies until the page is left, and the banner asks again
   }
@@ -69,8 +71,8 @@ const settled = new Promise<void>(resolve => (settle = resolve))
 /** Nobody is signed in (or it is known the account holds nothing to wait for): the banner may show. */
 export const settleConsent = (): void => settle()
 
-async function putAccount(d: Decision, api: Api): Promise<void> {
-  await api.PUT('/api/me/preferences', { body: { rumConsent: d } })
+async function putAccount({ choice, at, version }: Decision, api: Api): Promise<void> {
+  await api.PUT('/api/me/preferences', { body: { rumConsent: { choice, at, version } } })
 }
 
 /**
@@ -85,12 +87,26 @@ export async function syncAccountConsent(userId: string | null, api: Api = defau
     const { data } = await api.GET('/api/me/preferences')
     if (accountId !== userId) return
     const account = data?.rumConsent ?? null
-    const device = storedDecision()
+    const stored = storedDecision()
+    // Another account's choice on this browser is nobody's here: forget it and ask this person
+    const foreign = stored?.userId != null && stored.userId !== userId
+    const device = foreign ? null : stored
     const { use, upload } = reconcile(device, account)
-    if (use && use !== device) writeDevice(use)
+    if (use && use !== device) writeDevice(use, userId)
+    else if (upload) writeDevice(upload, userId)
+    else if (foreign) {
+      try {
+        deviceStore()?.removeItem(CONSENT_KEY)
+      } catch {
+        // Not removable (storage blocked): the banner below still asks
+      }
+    }
     if (use) {
       consentOpen.set(false)
       apply(use.choice)
+    } else if (foreign) {
+      apply(null)
+      consentOpen.set(true)
     }
     if (upload) await putAccount(upload, api)
   } finally {
@@ -170,7 +186,7 @@ export function startConsent({ ask, wait = false }: { ask: boolean; wait?: boole
 /** Accept or Decline from the banner; stored for this browser and, when signed in, the account. Declining after accepting stops the script. */
 export function decide(choice: ConsentChoice, api: Api = defaultApi): void {
   const d: Decision = { choice, at: new Date().toISOString(), version: CONSENT_VERSION }
-  writeDevice(d)
+  writeDevice(d, accountId)
   consentOpen.set(false)
   if (!accountId) return apply(choice)
   // Saved before applying: withdrawing reloads the page, which would cut the request off
