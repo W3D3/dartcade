@@ -6,7 +6,7 @@
 import { modifiersOf } from './content/classes.js'
 import { ENEMIES, isRhythm, type Roster } from './content/enemies.js'
 import type { Intent } from './content/types.js'
-import { attackDamage, type Rules } from './rules.js'
+import { attackDamage, roundTo, scaledHp, type Rules } from './rules.js'
 import { alive, type Enemy, type Hero } from './state.js'
 import type { Rng } from '../rng.js'
 
@@ -45,10 +45,13 @@ export function telegraphOf(enemy: Enemy, roster: Roster = ENEMIES): Intent | nu
 // The enemy's HP scaling (party size, floor, difficulty) as a factor of its base HP: its block and summons scale alike
 const scaleOf = (enemy: Enemy, roster: Roster): number => enemy.maxHp / roster[enemy.kind].hp
 
+// The block an enemy raises, scaled like its HP and shown to the nearest 5
+const enemyBlock = (value: number, enemy: Enemy, roster: Roster): number => roundTo(value * scaleOf(enemy, roster), 5)
+
 /** An intent's number as the screen shows it: an attack's damage per hero (after Chill, before block), a block's amount; null for the rest. */
 export function intentValue(intent: Intent, enemy: Enemy, rules: Rules, roster: Roster = ENEMIES): number | null {
   if (intent.kind === 'attack') return attackDamage(intent.value, enemy.power, enemy.chilled, rules)
-  if (intent.kind === 'block') return Math.round(intent.value * scaleOf(enemy, roster))
+  if (intent.kind === 'block') return enemyBlock(intent.value, enemy, roster)
   return null
 }
 
@@ -128,13 +131,13 @@ export function enemyTurn(
         break
       }
       case 'block':
-        action.block = Math.round(intent.value * scaleOf(enemy, roster))
+        action.block = enemyBlock(intent.value, enemy, roster)
         enemy.block = action.block
         break
       case 'summon': {
         const kind = intent.enemy
         if (!Object.hasOwn(roster, kind) || enemies.filter(alive).length - 1 >= intent.cap) break
-        const hp = Math.max(1, Math.round(roster[kind].hp * intent.hp * scaleOf(enemy, roster)))
+        const hp = scaledHp(roster[kind].hp * intent.hp, scaleOf(enemy, roster))
         // Front of the line, so the party's darts meet it first; enemies stay in the line once dead, so the count is a new uid; it plans below
         const uid = `e${enemies.length}`
         enemies.unshift({ uid, kind, hp, maxHp: hp, power: enemy.power, burn: 0, chilled: false, block: 0, intent })

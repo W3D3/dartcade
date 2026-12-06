@@ -2,8 +2,9 @@ import { test, expect } from '@playwright/test'
 import { BASE, VIEW, addGuest, api, hostLobby, leaveLobby, open, shot, startLobbyGame } from './helpers.js'
 
 // The Dungeons & Darts balance overhaul (docs/superpowers/specs/2026-12-06-dungeon-balance-overhaul-design.md):
-// the class pick with the classes' rules. OVERHAUL_SHOTS=before names the shots for the code before it.
-const STAGE = process.env.OVERHAUL_SHOTS === 'before' ? 'before' : 'after'
+// the class pick with the classes' rules. OVERHAUL_SHOTS=before names the shots for the code before it;
+// OVERHAUL_SHOTS=v2 names them for the class artifacts that replaced the passives
+const STAGE = process.env.OVERHAUL_SHOTS ?? 'after'
 const DUNGEON = { gameId: 'dungeon', config: { difficulty: 'medium', floors: 9 } }
 
 test('the class pick', async ({ browser }) => {

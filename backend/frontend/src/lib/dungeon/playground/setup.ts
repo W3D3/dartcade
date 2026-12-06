@@ -1,7 +1,15 @@
 // A situation to play with: the party, the enemies, the board's items, the round and the seed. It is
 // plain JSON (presets, export and import go through `SetupSchema`) and maps to the engine's own types.
 import { z } from 'zod'
-import { DEFAULT_CONFIG, DIFFICULTIES, DUNGEON_RULES, FLOOR_COUNTS, enemyScale, type DungeonConfig } from '$shared/dungeon/rules.js'
+import {
+  DEFAULT_CONFIG,
+  DIFFICULTIES,
+  DUNGEON_RULES,
+  FLOOR_COUNTS,
+  enemyScale,
+  scaledHp,
+  type DungeonConfig,
+} from '$shared/dungeon/rules.js'
 import type { Enemy, Hero, PlacedItem } from '$shared/dungeon/state.js'
 import { isArtifactId } from '$shared/dungeon/content/artifacts.js'
 import { isClassId } from '$shared/dungeon/content/classes.js'
@@ -63,7 +71,7 @@ export const newHero = (): HeroSetup => ({
 /** A fresh enemy with the HP the run would give it on floor 1 for this party and difficulty. */
 export function newEnemy(kind: string, cat: Catalogue, players: number, cfg: DungeonConfig): EnemySetup {
   const entry = cat.enemies[kind]
-  const hp = entry ? Math.round(entry.hp * enemyScale(players, 1, cfg.difficulty).hp) : 1
+  const hp = entry ? scaledHp(entry.hp, enemyScale(players, 1, cfg.difficulty).hp) : 1
   return { kind, hp, maxHp: hp, burn: 0, chilled: false, block: 0 }
 }
 
@@ -145,10 +153,10 @@ export function checks(s: Setup, cat: Catalogue = liveCatalogue()): Check[] {
       bad(`${name(i)} owns ${[...new Set(dup)].map(a => cat.artifacts[a]?.name ?? a).join(', ')} twice: an artifact is owned once per hero`)
     for (const a of h.artifacts) if (!knows(cat.artifacts, a)) bad(`${name(i)}: unknown artifact ${a}`)
     const cls = h.classId ? cat.classes[h.classId] : undefined
-    if (cls && !h.artifacts.includes(cls.startingArtifact))
+    if (cls && !h.artifacts.includes(cls.artifact))
       out.push({
         level: 'info',
-        message: `${name(i)}: a ${cls.name} starts a run with ${cat.artifacts[cls.startingArtifact]?.name ?? cls.startingArtifact}`,
+        message: `${name(i)}: a ${cls.name} starts a run with ${cat.artifacts[cls.artifact]?.name ?? cls.artifact}`,
       })
   })
 

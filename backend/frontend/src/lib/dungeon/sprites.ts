@@ -555,6 +555,12 @@ export const SPRITES = {
   magicRing: recolour(BASE.spikedBuckler, ['#120c1a', '#e6e9ff', '#9b7fe0', '#6a4fb8', '#3f2a73', '#c9b8ff', '#ffffff']),
   bomb: recolour(BASE.pinCushion, ['#ffd76a', '#120c1a', '#3a3a46', '#6a6a7a', '#1f1f28']),
   crystalBall: recolour(BASE.pinCushion, ['#ffffff', '#120c1a', '#5aa3d0', '#b2e6ff', '#2f6a8f']),
+  // The class artifacts
+  huntersQuiver: recolour(BASE.piercingSword, ['#120c1a', '#e8f5d0', '#7cb342', '#c28a4a', '#5a3a1c']),
+  ironKnuckles: recolour(BASE.spikedBuckler, ['#120c1a', '#d8dde6', '#8a8f99', '#5a5f69', '#3a3f49', '#b0b5bf', '#f2f0e6']),
+  chainTome: recolour(BASE.frostbiteDagger, ['#120c1a', '#f0e6ff', '#c9a8ff', '#9b6bff', '#5a3a8a', '#8a5ad0', '#3f2a73']),
+  towerShield: recolour(BASE.twinBuckler, ['#120c1a', '#dfe8f2', '#4b7bd0', '#2f5aa8', '#1c3a73', '#9aa0aa', '#f2f0e6']),
+  prayerBeads: recolour(BASE.twinBuckler, ['#120c1a', '#fff8dc', '#f2c14e', '#c28a2a', '#7a5a1c', '#ffe9a8', '#ffffff']),
   wraith: recolour(BASE.ghost, ['#120c1a', '#7fc4c9', '#3f7f86', '#5aa3a9', '#b2eef0', '#6fb8bd', '#e8ffff', '#356a70', '#d0fbfb']),
 } as const satisfies Record<ClassId | EnemyId | ArtifactId, Sprite>
 

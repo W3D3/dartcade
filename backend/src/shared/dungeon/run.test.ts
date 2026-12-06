@@ -114,10 +114,10 @@ describe('setup', () => {
 
   it('gives each class its starting artifact and lets no two heroes share a class', () => {
     let s = pickClass(startRun(DEFAULT_CONFIG, 2, 1), 0, 'archer', null)
-    expect(s.heroes[0].artifacts).toEqual(['twinBuckler'])
+    expect(s.heroes[0].artifacts).toEqual(['huntersQuiver'])
     expect(pickClass(s, 1, 'archer', null)).toBe(s)
     s = pickClass(s, 0, 'mage', null)
-    expect(s.heroes[0]).toMatchObject({ classId: 'mage', artifacts: ['tinderbox'] })
+    expect(s.heroes[0]).toMatchObject({ classId: 'mage', artifacts: ['chainTome'] })
   })
 
   it('ignores an unknown class', () => {
@@ -274,13 +274,13 @@ describe('a fight', () => {
     const s = win(ready({ difficulty: 'easy' }))
     expect(s.scene.phase).toBe('map')
     expect(s.cleared).toBe(1)
-    expect(s.gold).toBe(12)
-    expect(s.lastReward).toEqual({ gold: 12, cleared: 1 })
+    expect(s.gold).toBe(10)
+    expect(s.lastReward).toEqual({ gold: 10, cleared: 1 })
   })
 
   it("keeps each hero's numbers for the summary", () => {
     // A weak front enemy, so the double 19 overkills it
-    const s = visit(withFrontHp(ready({}, 2), 10), [S(1), D(19)])
+    const s = visit(withFrontHp(ready({}, 2), 10), [D(1), D(19)])
     const st = s.stats[0]
     // Overkill is wasted: the damage is the HP the front enemy lost, not the rolled total
     expect(st.damage).toBe(s.trace?.enemies.reduce((n, e) => n + e.hpBefore - e.hpAfter, 0))
@@ -296,7 +296,7 @@ describe('a fight', () => {
       seat: 0,
       damage: st.damage,
       darts: [
-        { number: 1, ring: 'single' },
+        { number: 1, ring: 'double' },
         { number: 19, ring: 'double' },
       ],
     })
@@ -326,7 +326,7 @@ describe('rooms', () => {
     expect(s.scene.offers.map(o => o?.length)).toEqual([3, 3])
     const offer = s.scene.offers[1]?.[2]
     s = pickTreasure(s, 1, 2)
-    expect(s.heroes[1].artifacts).toEqual(['pinCushion', offer])
+    expect(s.heroes[1].artifacts).toEqual(['ironKnuckles', offer])
     expect(s.turn).toBe(0)
     s = pickTreasure(s, 0, 0)
     expect(s.cleared).toBe(2)
@@ -388,7 +388,8 @@ describe('rooms', () => {
         2,
         gold,
       )
-    expect(priceOf(shop(0), 'pinCushion')).toBe(DUNGEON_RULES.shop.prices.common)
+    expect(priceOf('pinCushion')).toBe(DUNGEON_RULES.shop.prices.common)
+    expect(priceOf('ironKnuckles')).toBe(Infinity)
     expect(pickTreasure(shop(30), 0, 0)).toMatchObject({ gold: 30, turn: shop(30).turn })
     let s = pickTreasure(shop(100), 0, 0)
     expect(s).toMatchObject({ gold: 60, turn: 1 })
@@ -438,7 +439,7 @@ describe('the boss room', () => {
 describe('DEV: resolve this room', () => {
   it('wins a fight with its gold, skips treasure, rest and event, and wins the run at the boss, for no XP', () => {
     let s = devResolveRoom(ready({ floors: 5, difficulty: 'easy' }))
-    expect(s).toMatchObject({ scene: { phase: 'map' }, cleared: 1, gold: 12, dev: true })
+    expect(s).toMatchObject({ scene: { phase: 'map' }, cleared: 1, gold: 10, dev: true })
     for (let i = 0; i < 20 && s.scene.phase !== 'ended'; i++) s = s.scene.phase === 'map' ? visit(s, [LEFT]) : devResolveRoom(s)
     expect(s.scene).toEqual({ phase: 'ended', outcome: 'victory' })
     expect(s.cleared).toBe(5)

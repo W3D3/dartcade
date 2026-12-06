@@ -68,6 +68,7 @@
     <ul class="grid grid-cols-1 gap-3 p-0 sm:grid-cols-2 xl:min-h-0 xl:flex-1 xl:grid-cols-5">
       {#each CLASS_IDS as id (id)}
         {@const entry = CLASSES[id]}
+        {@const own = ARTIFACTS[entry.artifact]}
         {@const owner = takenBy(id)}
         {@const hp = Math.round(DUNGEON_RULES.startHp * (modifiersOf(id).maxHp ?? 1))}
         {@const Glyph = GLYPH[id]}
@@ -95,13 +96,12 @@
               <span class="text-sm text-dg-muted max-xl:hidden">Hit points</span>
               <span class="text-base xl:text-dg-text max-xl:text-sm max-xl:text-dg-muted">{hp}<span class="xl:hidden"> HP</span></span>
             </div>
-            <div class="flex flex-col gap-1">
-              <span class="font-display text-xs font-bold uppercase tracking-wider text-dg-gold">Passive</span>
-              <span class="text-sm">{entry.description}</span>
-            </div>
-            <div class="flex items-center gap-2.5 text-sm text-dg-muted">
-              <ArtifactIcon id={entry.startingArtifact} scale={2} />
-              Starts with {ARTIFACTS[entry.startingArtifact].name}
+            <div class="flex items-start gap-2.5">
+              <ArtifactIcon id={entry.artifact} scale={2} />
+              <div class="flex min-w-0 flex-col gap-1">
+                <span class="font-display text-xs font-bold uppercase tracking-wider text-dg-gold">{own.name}</span>
+                <span class="text-sm">{own.description}</span>
+              </div>
             </div>
             {#if healerFor !== null && id === 'healer'}
               <div class="flex flex-col gap-1" role="group" aria-label="Healing number">

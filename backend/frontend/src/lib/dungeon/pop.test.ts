@@ -4,14 +4,14 @@ import { resolveVisit } from '$shared/dungeon/resolve'
 import type { Enemy, Hero } from '$shared/dungeon/state'
 import { beatsOf, chipOf, fxOf, popAt, signature, stacks } from './pop'
 
-const brawler: Hero = {
+const archer: Hero = {
   seat: 0,
-  classId: 'brawler',
+  classId: 'archer',
   healSegment: null,
   hp: 70,
   maxHp: 80,
   block: 3,
-  artifacts: ['tinderbox', 'spikedBuckler'],
+  artifacts: ['huntersQuiver', 'tinderbox', 'spikedBuckler'],
 }
 const none = { kind: 'none', id: 'gatherPower', name: 'Gather Power' } as const
 const slime: Enemy = { uid: 'e0', kind: 'slime', hp: 30, maxHp: 30, power: 1, burn: 0, chilled: false, block: 0, intent: none }
@@ -24,7 +24,7 @@ const { trace } = resolveVisit({
     { number: 19, ring: 'single', score: 19 },
     { number: 20, ring: 'treble', score: 60 },
   ],
-  heroes: [brawler],
+  heroes: [archer],
   enemies: [slime, skeleton],
   items: [{ number: 19, item: 'whetstoneRune' }],
   gold: 0,
@@ -36,7 +36,7 @@ describe('the beats', () => {
     expect(beatsOf(trace).map(b => (b.kind === 'chip' || b.kind === 'bonus' ? `${b.kind}:${b.step.id}` : `${b.kind}:${b.dart}`))).toEqual([
       'pop:0',
       'chip:whetstoneRune',
-      'chip:brawler',
+      'chip:huntersQuiver',
       'chip:slime',
       'land:0',
       'pop:1',
@@ -55,7 +55,7 @@ describe('popAt', () => {
     const landed = popAt(trace, 5)
     expect(landed.now).toMatchObject({ value: trace.darts[0].damage, landing: true })
     expect(landed.rows[0].damage).toBe(trace.darts[0].damage)
-    expect(landed.rows[0].chips.map(c => c.id)).toEqual(['whetstoneRune', 'brawler', 'slime'])
+    expect(landed.rows[0].chips.map(c => c.id)).toEqual(['whetstoneRune', 'huntersQuiver', 'slime'])
   })
 
   it('drains the target only when its dart lands, so the kill moves the front on after it', () => {
@@ -83,9 +83,9 @@ describe('popAt', () => {
 
 describe('chips', () => {
   it('say the change in its colour and who made it; a defence names its spot', () => {
-    const [, rune, brawlerStep, weak] = trace.darts[0].steps
+    const [, rune, quiver, weak] = trace.darts[0].steps
     expect(chipOf(rune, trace.darts[0])).toMatchObject({ change: '+10', name: 'Whetstone Rune', line: '#5aa0e8' })
-    expect(chipOf(brawlerStep, trace.darts[0])).toMatchObject({ change: '×1.5', name: 'Brawler', line: '#ff6a5e' })
+    expect(chipOf(quiver, trace.darts[0])).toMatchObject({ change: '+10', name: "Hunter's Quiver", artifact: 'huntersQuiver' })
     // A run's own names: an admin may rename an item or add one
     expect(chipOf(rune, trace.darts[0], { whetstoneRune: 'Grindstone' }).name).toBe('Grindstone')
     expect(chipOf({ ...rune, id: 'sharpRune' }, trace.darts[0], { sharpRune: 'Sharp Rune' }).name).toBe('Sharp Rune')
@@ -125,7 +125,7 @@ describe('status effects', () => {
         { number: 1, ring: 'single', score: 1 },
         { number: 1, ring: 'treble', score: 3 },
       ],
-      heroes: [{ ...brawler, artifacts: ['tinderbox'] }],
+      heroes: [{ ...archer, artifacts: ['tinderbox'] }],
       enemies: [skeleton],
       items: [],
       gold: 0,
@@ -139,7 +139,7 @@ describe('status effects', () => {
     const r = resolveVisit({
       seat: 0,
       visit: [{ number: 1, ring: 'double', score: 2 }],
-      heroes: [{ ...brawler, artifacts: ['frostbiteDagger'] }],
+      heroes: [{ ...archer, artifacts: ['frostbiteDagger'] }],
       enemies: [skeleton],
       items: [],
       gold: 0,
@@ -169,7 +169,7 @@ describe('a dart into block', () => {
     const walled = resolveVisit({
       seat: 0,
       visit: [{ number: 20, ring: 'treble', score: 60 }],
-      heroes: [{ ...brawler, artifacts: [] }],
+      heroes: [{ ...archer, artifacts: [] }],
       enemies: [{ ...skeleton, block: 30 }],
       items: [],
       gold: 0,

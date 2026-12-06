@@ -2,7 +2,7 @@
 import type { ArtifactId } from './content/artifacts.js'
 import type { ClassId } from './content/classes.js'
 import type { Intent } from './content/types.js'
-import type { EnemyScale } from './rules.js'
+import { scaledHp, type EnemyScale } from './rules.js'
 
 export type Hero = {
   seat: number
@@ -48,7 +48,7 @@ export function spawnEnemies(
   roster: Readonly<Record<string, { hp: number }>>,
 ): Omit<Enemy, 'intent'>[] {
   return kinds.map((kind, i) => {
-    const hp = Math.round(roster[kind].hp * scale.hp)
+    const hp = scaledHp(roster[kind].hp, scale.hp)
     return { uid: `e${i}`, kind, hp, maxHp: hp, power: scale.power, burn: 0, chilled: false, block: 0 }
   })
 }
