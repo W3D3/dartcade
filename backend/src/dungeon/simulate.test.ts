@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_CONTENT, resolveContent } from '../shared/dungeon/content/overrides.js'
 import { SEGMENT_ITEMS } from '../shared/dungeon/content/segmentItems.js'
+import { CLASS_IDS, type ClassId } from '../shared/dungeon/content/classes.js'
 import { simulate, type SimInput } from './simulate.js'
 
 const base: SimInput = { content: DEFAULT_CONTENT, runs: 20, party: 2, difficulty: 'medium', floors: 5, average: 50, seed: 3 }
@@ -30,4 +31,10 @@ describe('simulate', () => {
     expect(boosted.victories).toBeGreaterThan(weak.victories)
     expect(boosted.roundsPerFight).toBeLessThan(weak.roundsPerFight)
   })
+
+  it('plays each class to its strength: no class runs away with the act (a 60 average alone, 5 floors)', () => {
+    const rate = (c: ClassId) => simulate({ ...base, party: 1, classes: [c], runs: 60, average: 60 }).victories / 60
+    const rates = CLASS_IDS.map(rate)
+    expect(Math.max(...rates) - Math.min(...rates)).toBeLessThanOrEqual(0.2)
+  }, 60_000)
 })

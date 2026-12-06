@@ -10,11 +10,11 @@ export const CLASSES = {
     name: 'Archer',
     rarity: 'epic',
     status: 'accepted',
-    description: 'Doubles deal x4 damage. Treble damage -25%.',
+    description: 'Doubles deal x3 damage. Treble damage -25%.',
     trigger: 'On each dart',
     hooks: {
       onDart: ({ hit }) =>
-        hit.ring === 'double' ? [{ effect: 'mult_mul', value: 4 }] : hit.ring === 'treble' ? [{ effect: 'mult_mul', value: 0.75 }] : [],
+        hit.ring === 'double' ? [{ effect: 'mult_mul', value: 3 }] : hit.ring === 'treble' ? [{ effect: 'mult_mul', value: 0.75 }] : [],
     },
     startingArtifact: 'tinderbox',
   },
@@ -32,11 +32,11 @@ export const CLASSES = {
     name: 'Mage',
     rarity: 'rare',
     status: 'accepted',
-    description: 'Trebles chain: also deal 50% to a second enemy.',
+    description: 'Trebles deal x2 damage and chain: a second enemy takes the same.',
     trigger: 'On a treble',
     hooks: {
-      afterDart: ({ hit, damage }) =>
-        hit.ring === 'treble' && damage > 0 ? [{ effect: 'damage', value: Math.floor(damage / 2), second: true }] : [],
+      onDart: ({ hit }) => (hit.ring === 'treble' ? [{ effect: 'mult_mul', value: 2 }] : []),
+      afterDart: ({ hit, damage }) => (hit.ring === 'treble' && damage > 0 ? [{ effect: 'damage', value: damage, second: true }] : []),
     },
     startingArtifact: 'piercingSword',
   },
@@ -45,9 +45,9 @@ export const CLASSES = {
     rarity: 'rare',
     status: 'accepted',
     // shortcut: the second half ("hitting an ally's number gives them block") is left out until an ally's number is defined
-    description: 'Keep 50% of unused block each round.',
-    trigger: 'After your visit',
-    hooks: {},
+    description: 'Every dart that scores gives you 1 block. Keep 50% of unused block each round.',
+    trigger: 'On each dart',
+    hooks: { onDart: ({ hit }) => (hit.ring !== 'miss' ? [{ effect: 'block', value: 1 }] : []) },
     modifiers: { blockCarry: 0.5 },
     startingArtifact: 'spikedBuckler',
   },
@@ -55,11 +55,11 @@ export const CLASSES = {
     name: 'Healer',
     rarity: 'rare',
     status: 'accepted',
-    description: 'Pick a segment at run start: hitting it heals the party for 10.',
+    description: 'Pick a segment at run start: hitting it heals the party for 2.',
     trigger: 'On each dart',
     hooks: {
       onDart: ({ hit, hero }) =>
-        hit.ring !== 'miss' && hit.number === hero.healSegment ? [{ effect: 'heal', value: 10, party: true }] : [],
+        hit.ring !== 'miss' && hit.number === hero.healSegment ? [{ effect: 'heal', value: 2, party: true }] : [],
     },
     startingArtifact: 'twinBuckler',
   },
