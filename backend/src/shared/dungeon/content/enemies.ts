@@ -25,7 +25,7 @@ export const ENEMIES = {
     rarity: 'uncommon',
     hp: 135,
     pattern: [{ kind: 'attack', id: 'soulTouch', name: 'Soul Touch', value: 10, pierce: true }],
-    defences: { weak: [{ ring: 'double' }], resist: [{ ring: 'single' }, { ring: 'treble' }], immune: [] },
+    defences: { weak: [{ ring: 'double' }], resist: [{ ring: 'treble' }], immune: [] },
     note: 'Ignores your block. Doubles hunters.',
   },
   armoredKnight: {
@@ -36,7 +36,7 @@ export const ENEMIES = {
       { kind: 'none', id: 'raiseShield', name: 'Raise Shield' },
       { kind: 'attack', id: 'heavySwing', name: 'Heavy Swing', value: 17 },
     ],
-    // shortcut: singles are resisted (half), not the catalogue's flat 1, until a damage cap effect exists
+    // An elite may resist singles, a regular enemy never does. shortcut: half, not the catalogue's flat 1, until a damage cap effect exists
     defences: { weak: [{ ring: 'treble' }], resist: [{ ring: 'single' }], immune: [] },
     note: 'Only trebles do real damage. Armor tier.',
   },
