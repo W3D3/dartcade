@@ -1,0 +1,34 @@
+import { test, expect } from '@playwright/test'
+import { BASE, VIEW, addGuest, api, hostLobby, leaveLobby, open, shot, startLobbyGame } from './helpers.js'
+
+// The Dungeons & Darts balance overhaul (docs/superpowers/specs/2026-12-06-dungeon-balance-overhaul-design.md):
+// the class pick with the classes' rules. OVERHAUL_SHOTS=before names the shots for the code before it.
+const STAGE = process.env.OVERHAUL_SHOTS === 'before' ? 'before' : 'after'
+const DUNGEON = { gameId: 'dungeon', config: { difficulty: 'medium', floors: 9 } }
+
+test('the class pick', async ({ browser }) => {
+  for (const [view, name] of [
+    [VIEW.wide, 'desktop'],
+    [VIEW.phone, 'phone'],
+  ] as const) {
+    const { ctx, page } = await open(browser, 'admin', view)
+    // A run in its class pick has no End button, so the account's games end through the API
+    const { sessions } = (await api(page).get('/api/sessions')) as { sessions: { id: string; status: string }[] }
+    for (const s of sessions.filter(x => x.status === 'active'))
+      await page.request.delete(`/api/sessions/${s.id}`, { headers: { Origin: BASE } })
+    await leaveLobby(page)
+    const lobby = await hostLobby(page, "Admin's dungeon", DUNGEON)
+    await addGuest(page, lobby, 'Lena')
+    await startLobbyGame(page, lobby)
+    await expect(page.getByTestId('dungeon-party')).toBeVisible()
+    // The Healer's number picker shows once the Healer is picked
+    await page
+      .locator('[data-class="healer"]')
+      .getByRole('button', { name: /^Pick for/ })
+      .first()
+      .click()
+    await expect(page.getByRole('group', { name: 'Healing number' })).toBeVisible()
+    await shot(page, `dungeon-overhaul/classes-${STAGE}-${name}.png`, { fullPage: true })
+    await ctx.close()
+  }
+})
