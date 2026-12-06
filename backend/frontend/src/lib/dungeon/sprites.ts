@@ -1,7 +1,8 @@
 // Pixel sprites for Dungeon's characters, enemies and artifacts, keyed by content id. Each row is one
 // pixel row: a character is an index into `palette` ('.' is transparent). Copied from the
 // Dungeon-Pixel artboards (the canvas in AGENTS.md, 'UI design'); Mage, Guardian, Ghost, Armored
-// Knight and the Dungeon Warden are recolours or compositions of those. Artifacts carry no outline:
+// Knight and the Dungeon Warden are recolours or compositions of those, the Stone Golem, Slime King and
+// Wraith recolours of the Knight, Slime and Ghost. Artifacts carry no outline:
 // the rarity outline is drawn around the silhouette (PixelSprite.svelte). Heroes and enemies face
 // right. A new piece of content fails the typecheck until it has a sprite here.
 import type { ArtifactId } from '$shared/dungeon/content/artifacts'
@@ -10,7 +11,7 @@ import type { EnemyId } from '$shared/dungeon/content/enemies'
 
 export type Sprite = { w: number; h: number; palette: readonly string[]; rows: readonly string[] }
 
-export const SPRITES = {
+const BASE = {
   archer: {
     w: 16,
     h: 14,
@@ -514,6 +515,41 @@ export const SPRITES = {
       '........000000....000000........',
     ],
   },
+} as const
+
+// A recolour: the same pixels with another palette, index for index
+const recolour = (sprite: Sprite, palette: readonly string[]): Sprite => ({ ...sprite, palette })
+
+export const SPRITES = {
+  ...BASE,
+  stoneGolem: recolour(BASE.armoredKnight, [
+    '#120c1a',
+    '#a89a86',
+    '#6b5d4c',
+    '#958775',
+    '#7cb342',
+    '#6e6152',
+    '#544838',
+    '#857766',
+    '#4a3f31',
+    '#6d604f',
+    '#8a6a48',
+    '#5e4630',
+    '#584536',
+  ]),
+  slimeKing: recolour(BASE.slime, [
+    '#120c1a',
+    '#9a6ad0',
+    '#6f4a9a',
+    '#7d4fb8',
+    '#b58cf0',
+    '#8a5cc4',
+    '#eadcff',
+    '#ffffff',
+    '#4b2d73',
+    '#cfa8ff',
+  ]),
+  wraith: recolour(BASE.ghost, ['#120c1a', '#7fc4c9', '#3f7f86', '#5aa3a9', '#b2eef0', '#6fb8bd', '#e8ffff', '#356a70', '#d0fbfb']),
 } as const satisfies Record<ClassId | EnemyId | ArtifactId, Sprite>
 
 /** Scenery and props: the room pictures' chest, campfire, well and the Bone Lord's crown (the Dungeon-Pixel artboards). Not content, so no id lists them. */

@@ -45,6 +45,18 @@ export const ATTACK_FX: Record<IntentId, AttackFx | 'default'> = {
   stoneSkin: { kind: 'self', effect: 'stone', at: 'enemy', enemyAnim: 'glow', react: { shake: 0, hitStopMs: 0, flinch: false } },
   // The warden rears; a bone-white burst where the skeleton rises in front of it
   summonSkeleton: { kind: 'summon', effect: 'bones', at: 'summoned', enemyAnim: 'rear', react: { shake: 1, hitStopMs: 0, flinch: false } },
+  // The golem's skin turns to stone; nobody is hit
+  harden: { kind: 'self', effect: 'stone', at: 'enemy', enemyAnim: 'glow', react: { shake: 0, hitStopMs: 0, flinch: false } },
+  // A heavy stone fist on each hero
+  pound: { kind: 'melee', effect: 'hit', at: 'hero', enemyAnim: 'lunge', react: { shake: 2, hitStopMs: 100, flinch: true } },
+  // The king rears and a splat of goo lands where the new slime stands
+  split: { kind: 'summon', effect: 'goo', at: 'summoned', enemyAnim: 'rear', react: { shake: 1, hitStopMs: 0, flinch: false } },
+  // The king jumps onto the party: goo on each hero, a hard shake
+  crush: { kind: 'melee', effect: 'goo', at: 'hero', enemyAnim: 'jump', react: { shake: 2, hitStopMs: 120, flinch: true } },
+  // Like the Ghost's touch: orbs drain from each hero back to the wraith
+  lifeDrain: { kind: 'projectile', effect: 'drain', at: 'enemy', enemyAnim: 'rise', react: { shake: 0, hitStopMs: 40, flinch: true } },
+  // A frost wave across the party's floor
+  chillingWail: { kind: 'aoe', effect: 'chill', at: 'floor', enemyAnim: 'rear', react: { shake: 1, hitStopMs: 60, flinch: true } },
 }
 
 /** The look of an action by its intent id; anything unknown or 'default' plays the generic attack. */

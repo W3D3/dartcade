@@ -19,7 +19,7 @@ export const DEFAULT_CONFIG: DungeonConfig = { difficulty: 'medium', floors: 9 }
 export const DIFFICULTY_SCALE: Record<Difficulty, { hp: number; damage: number }> = {
   easy: { hp: 0.6, damage: 0.6 },
   medium: { hp: 1.05, damage: 1.05 },
-  hard: { hp: 1.25, damage: 1.25 },
+  hard: { hp: 1.2, damage: 1.2 },
   expert: { hp: 1.6, damage: 1.6 },
 }
 
