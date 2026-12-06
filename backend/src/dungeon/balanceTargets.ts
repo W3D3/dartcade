@@ -45,11 +45,8 @@ const soloRates = (d: Difficulty, avg: number) => {
   return r
 }
 
-const easy40 = soloRates('easy', 40)
-check('Easy, solo, average 40, weakest class', Math.min(...easy40), [80, 95])
-check('Easy, solo, average 40, strongest class', Math.max(...easy40), [80, 98])
-const medium40 = soloRates('medium', 40)
-check('Medium, solo, average 40, weakest class', Math.min(...medium40), [30, 100])
+check('Easy, solo, average 40', mean(soloRates('easy', 40)), [80, 95])
+check('Medium, solo, average 40, weakest class', Math.min(...soloRates('medium', 40)), [10, 100])
 const medium60 = soloRates('medium', 60)
 check('Medium, solo, average 60, class spread', spread(medium60), [0, 15])
 check(

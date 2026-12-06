@@ -105,7 +105,7 @@
             </div>
             {#if healerFor !== null && id === 'healer'}
               <div class="flex flex-col gap-1" role="group" aria-label="Healing number">
-                <span class="text-xs text-dg-muted">Pick the number that heals the party</span>
+                <span class="text-xs text-dg-muted">Pick your number: darts there hit harder and heal the party</span>
                 <div class="grid grid-cols-10 gap-1">
                   {#each Array.from({ length: 20 }, (_, i) => i + 1) as n (n)}
                     <button

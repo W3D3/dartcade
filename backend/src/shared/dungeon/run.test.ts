@@ -111,10 +111,10 @@ describe('setup', () => {
 
   it('gives each class its starting artifact and lets no two heroes share a class', () => {
     let s = pickClass(startRun(DEFAULT_CONFIG, 2, 1), 0, 'archer', null)
-    expect(s.heroes[0].artifacts).toEqual(['tinderbox'])
+    expect(s.heroes[0].artifacts).toEqual(['twinBuckler'])
     expect(pickClass(s, 1, 'archer', null)).toBe(s)
     s = pickClass(s, 0, 'mage', null)
-    expect(s.heroes[0]).toMatchObject({ classId: 'mage', artifacts: ['piercingSword'] })
+    expect(s.heroes[0]).toMatchObject({ classId: 'mage', artifacts: ['tinderbox'] })
   })
 
   it('ignores an unknown class', () => {

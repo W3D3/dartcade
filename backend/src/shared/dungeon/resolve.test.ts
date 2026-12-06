@@ -197,24 +197,38 @@ describe('resolveVisit', () => {
     expect(applied).toEqual([[['tinderbox', 'e0', 10]], [], [['tinderbox', 'e0', 10]]])
   })
 
-  it('the Mage doubles a treble and chains it whole to a second enemy', () => {
+  it('the Mage hits a treble x1.35 and chains it whole to a second enemy', () => {
     const r = run([T(10)], { classId: 'mage', enemies: [enemy('skeleton', 500, 'e0'), enemy('skeleton', 500, 'e1')] })
-    expect(r.enemies.map(e => e.hp)).toEqual([440, 440])
-    expect(r.trace.total).toBe(120)
+    expect(r.enemies.map(e => e.hp)).toEqual([460, 460])
+    expect(r.trace.total).toBe(80)
   })
 
-  it('the Archer triples a double and cuts a treble by a quarter', () => {
-    expect(run([D(10), T(18)], { classId: 'archer', enemies: [enemy('slime', 1000)] }).trace.darts.map(d => d.damage)).toEqual([60, 40])
+  it('the Mage, with no enemy to chain to, burns the target for a third; a chilled one takes x1.25 more', () => {
+    const alone = run([T(10)], { classId: 'mage', enemies: [enemy('skeleton', 500)] })
+    expect(alone.enemies[0]).toMatchObject({ hp: 460, burn: 13 })
+    const chilled = run([T(10)], { classId: 'mage', enemies: [{ ...enemy('skeleton', 500), chilled: true }] })
+    expect(chilled.trace.darts[0].damage).toBe(50)
   })
 
-  it('the Guardian gains 1 block for every dart that scores', () => {
-    expect(run([S(5), MISS, D(20)], { classId: 'guardian', enemies: plain() }).heroes[0].block).toBe(2)
+  it('the Archer hits a double x2.5 and cuts a treble by a quarter', () => {
+    expect(run([D(10), T(18)], { classId: 'archer', enemies: [enemy('slime', 1000)] }).trace.darts.map(d => d.damage)).toEqual([50, 40])
   })
 
-  it('the Healer heals the living party on their number, capped at max HP', () => {
+  it('the Brawler hits a single x1.5, +1 for every 4 block it holds', () => {
+    const heroes = [hero({ classId: 'brawler', block: 9 })]
+    expect(run([S(20), T(20)], { heroes, enemies: plain() }).trace.darts.map(d => d.damage)).toEqual([33, 60])
+  })
+
+  it('the Guardian gains 2 block for every dart that scores and gives every other living hero 1', () => {
+    const heroes = [hero({ classId: 'guardian' }), hero({ seat: 1 }), hero({ seat: 2, hp: 0 })]
+    expect(run([S(5), MISS, D(20)], { heroes, enemies: plain() }).heroes.map(h => h.block)).toEqual([4, 2, 0])
+  })
+
+  it('the Healer hits its number x1.5 and heals the living party 1, 2 or 3 by the ring, capped at max HP', () => {
     const heroes = [hero({ classId: 'healer', healSegment: 6, hp: 50 }), hero({ seat: 1, hp: 79 }), hero({ seat: 2, hp: 0 })]
-    const r = run([S(6)], { heroes, enemies: plain() })
-    expect(r.heroes.map(h => h.hp)).toEqual([52, 80, 0])
+    const r = run([S(6), T(6), S(5)], { heroes, enemies: plain() })
+    expect(r.heroes.map(h => h.hp)).toEqual([54, 80, 0])
+    expect(r.trace.darts.map(d => d.damage)).toEqual([9, 27, 5])
   })
 
   it('a segment item fires for the number only', () => {

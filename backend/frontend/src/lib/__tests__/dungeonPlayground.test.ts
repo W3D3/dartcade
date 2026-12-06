@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
+import { DUNGEON_RULES, attackDamage, enemyScale } from '$shared/dungeon/rules.js'
 import { ARTIFACTS } from '$shared/dungeon/content/artifacts.js'
 import { liveCatalogue, pickables } from '../dungeon/playground/catalogue.js'
 import { exportPreset, importPreset, SCENARIOS } from '../dungeon/playground/presets.js'
@@ -64,7 +65,9 @@ describe('setup and engine state', () => {
     }
     const state = replay(s, [...throwAll('s1'), { t: 'enemyTurn' }])
     expect(state.round).toBe(2)
-    expect(state.heroes.map(h => h.hp)).toEqual([72, 72])
+    // The Slime's 8 as two heroes on floor 1 of Medium take it
+    const slam = attackDamage(8, enemyScale(2, 1, s.cfg.difficulty).power, false, DUNGEON_RULES)
+    expect(state.heroes.map(h => h.hp)).toEqual([80 - slam, 80 - slam])
     expect(state.turn!.actions[0].hits).toHaveLength(2)
   })
 

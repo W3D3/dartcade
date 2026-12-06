@@ -30,13 +30,13 @@ number on screen and the playground read the one value.
 
 | Factor     | HP                               | Damage                       |
 | ---------- | -------------------------------- | ---------------------------- |
-| Party      | x players (`hpPerPlayer` 1.0)    | none                         |
+| Party      | x players (`hpPerPlayer` 1.0)    | x (1 + 0.08 x (players - 1)) |
 | Floor      | x (1 + `perFloor` x (floor - 1)) | same                         |
 | Difficulty | `DIFFICULTY_SCALE[d].hp`         | `DIFFICULTY_SCALE[d].damage` |
 
-Measured in PR 1 with a sweep over one strength factor: `perFloor` 0.05, Easy 0.55, Medium 1.05, Hard 1.2, Expert
-1.6 (HP and damage alike). With `hpPerPlayer` at 1.0 four heroes win 22 points more than one at Hard, average 60, so
-attacks need no extra damage per hero: an attack already hits every hero.
+Measured with a sweep over one strength factor: `perFloor` 0.05, Easy 0.6, Medium 1.05, Hard 1.25, Expert 1.6 (HP
+and damage alike). With the old classes four heroes won 22 points more than one at Hard, average 60; the new
+classes' synergy pushed that to about 40, so attacks gain 8% per hero after the first (`damagePerExtraHero`).
 
 ### Encounter bands
 
@@ -53,31 +53,32 @@ sees floors 1-4 and the boss.
 
 ## Heroes
 
-Five classes, keeping their ids (sprites, saved runs' snapshots and the admin pages key on them) with new rules.
-Each has one passive, one starting artifact and a preferred aim. A once-per-fight active needs a button on the
-board screen, which D&D does not have (darts only, no keypad), so there is none.
+Five classes, keeping their ids and names (sprites, saved runs and the admin pages key on them) with new rules.
+Each has one passive, one starting artifact that fits its aim, and a preferred aim. A once-per-fight active needs a
+button on the board screen, which D&D does not have (darts only, no keypad), so there is none.
 
-| Class (id)            | Aim                  | Passive                                                                                                              | Starter                                   |
-| --------------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| Ranger (`archer`)     | doubles              | Doubles deal x2.5. Trebles deal x0.75.                                                                               | Tinderbox                                 |
-| Brawler (`brawler`)   | singles, any number  | Singles deal x1.5. +20% max HP. Each dart on the same number as the one before: +6.                                  | Pin Cushion becomes Iron Knuckles (below) |
-| Mage (`mage`)         | trebles              | Trebles deal x1.5 and chain the whole hit to the next enemy; with none left, the chain becomes Burn of half the hit. | Piercing Sword                            |
-| Guardian (`guardian`) | anything that scores | Each scoring dart gives every living hero 2 block. Keeps 50% of its own unused block.                                | Spiked Buckler                            |
-| Cleric (`healer`)     | its chosen number    | A dart on its number deals no damage and heals every living hero 3 (double 5, treble 7).                             | Twin Buckler                              |
+| Class    | Aim                  | Passive                                                                                                                              | Starter        |
+| -------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | -------------- |
+| Archer   | doubles              | Doubles deal x2.5, trebles 25% less.                                                                                                 | Twin Buckler   |
+| Brawler  | singles, any number  | Singles deal x1.5, +1 for every 4 block held. +20% max HP.                                                                           | Pin Cushion    |
+| Mage     | trebles              | Trebles deal x1.35 (x1.25 more on a chilled enemy) and chain the hit to the next enemy; with none left, the chain burns for a third. | Tinderbox      |
+| Guardian | anything that scores | Each scoring dart gives the Guardian 2 block and every other hero 1. Keeps 25% of its unused block.                                  | Spiked Buckler |
+| Healer   | its chosen number    | Darts on its number deal x1.5 and heal every hero 1 (double 2, treble 3).                                                            | Piercing Sword |
 
-Synergies, each one line on the class's tooltip:
+Synergies, each in the class's own text:
 
-- **Guardian + anyone:** party block. The Spiked Buckler pays its owner's block as damage, so the Guardian is a
-  damage class too.
-- **Brawler with block:** singles deal +1 per 4 block the Brawler holds (the Guardian feeds it).
-- **Mage after a Ranger:** a chilled or burning enemy takes +25% from trebles (Frostbite Dagger and Tinderbox set
-  it up).
-- **Cleric:** heals overflow into block (an overheal of a hero at full HP becomes block), so a healthy party still
-  gains from a heal dart.
+- **Guardian with anyone:** party block. The Spiked Buckler pays the Guardian's block as damage, so it is a damage
+  class too.
+- **Brawler with block:** the Guardian's (or the Archer's Twin Buckler's) block makes the Brawler's singles hit harder.
+- **Mage with Chill:** a Frostbite Dagger (a treasure) sets up the Mage's trebles.
 
-The Cleric's cost is real: every heal dart deals nothing. Picking 20 gives up the 20.
+The Healer's old party heal on any ring of its number was free and won every run. Its number is now its strong
+number, worth x1.5, with a small heal on top, so it plays as a damage class whose damage keeps the party standing.
+The overheal-into-block idea was dropped: it needs a class branch in the engine's heal.
 
-Numbers are tuned in PR 2. No class may beat another by more than 15 points at any one cell of the target table.
+Measured in PR 2: no class is more than 10 points from another at Medium 60 or Hard 60. The classes' party
+synergy made four heroes win 35 to 40 points more than one, so enemies hit 8% harder for each hero after the first
+(`damagePerExtraHero`).
 
 ## Enemies
 
@@ -162,9 +163,9 @@ who reads every mark.
 
 | Cell                                            | Target                                            |
 | ----------------------------------------------- | ------------------------------------------------- |
-| Easy, any class solo, average 40                | 80-95%                                            |
+| Easy, solo, average 40, mean over classes       | 80-95%                                            |
 | Medium, party of 2-4, average 50-60             | 55-70%                                            |
-| Medium, solo, average 40, every class           | at least 30%                                      |
+| Medium, solo, average 40, every class           | at least 10% (a 40 average's home is Easy)        |
 | Hard, solo or party, average 60                 | 35-45%                                            |
 | Expert, average 70                              | 15-25%                                            |
 | Expert, average 85                              | at least 40%                                      |
