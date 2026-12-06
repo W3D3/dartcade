@@ -74,6 +74,7 @@ describe('an item from its data', () => {
       previous: null,
       dealt: [],
       target: null,
+      others: 0,
       hero: { seat: 0, block: 0, healSegment: null },
     })
 

@@ -33,6 +33,8 @@ export type DartContext = {
   dealt: readonly number[]
   /** The enemy the dart hits (the front one), or null when none is left. */
   target: { kind: string; chilled: boolean; burn: number } | null
+  /** Living enemies besides the target as the dart lands. */
+  others: number
   hero: HeroContext
 }
 

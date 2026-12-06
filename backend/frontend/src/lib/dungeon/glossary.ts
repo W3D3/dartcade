@@ -60,7 +60,7 @@ export const TERMS = {
     title: 'Block',
     icon: Shield,
     tone: 'var(--color-dg-block)',
-    text: `${value ? `${value} soaks the next hit. ` : ''}Block takes an enemy's damage before your HP does, and is spent as it does. Artifacts and runes give it. ${
+    text: `${value ? `${value} soaks the next hit. ` : ''}Block takes an enemy's damage before your HP does, and is spent as it does. The Guardian, artifacts and runes give it. ${
       carry > 0 ? `At the end of a round you keep ${pct(carry)} of what is left.` : 'At the end of every round what is left is lost.'
     } Pierce goes straight through it.`,
   }),

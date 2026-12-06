@@ -17,9 +17,9 @@ export const DEFAULT_CONFIG: DungeonConfig = { difficulty: 'medium', floors: 9 }
 
 /** Enemy HP and damage multipliers per difficulty (on top of the party and floor scaling). */
 export const DIFFICULTY_SCALE: Record<Difficulty, { hp: number; damage: number }> = {
-  easy: { hp: 0.55, damage: 0.55 },
+  easy: { hp: 0.6, damage: 0.6 },
   medium: { hp: 1.05, damage: 1.05 },
-  hard: { hp: 1.2, damage: 1.2 },
+  hard: { hp: 1.25, damage: 1.25 },
   expert: { hp: 1.6, damage: 1.6 },
 }
 
@@ -31,6 +31,8 @@ export const DUNGEON_RULES = {
   hpPerPlayer: 1,
   /** How much stronger (HP and damage) an enemy is on each floor after the first. */
   perFloor: 0.05,
+  /** How much harder an enemy hits for each hero after the first: heroes make each other stronger (block, Chill, heals). */
+  damagePerExtraHero: 0.08,
   /** Fixed by the engine's visit (session/apply.ts); the rules read it, never change it. */
   dartsPerVisit: 3,
   /** Segment items one number holds. */
@@ -55,14 +57,17 @@ export type Rules = typeof DUNGEON_RULES
 /** The rules a run with this config plays by. */
 export const rulesOf = (_cfg: DungeonConfig): Rules => DUNGEON_RULES
 
-/** How strong an enemy is against its base numbers: `hp` scales its HP (and its block and summons), `power` its attacks. Each hero adds HP, never damage: an attack already hits every hero. */
+/** How strong an enemy is against its base numbers: `hp` scales its HP (and its block and summons), `power` its attacks. */
 export type EnemyScale = { hp: number; power: number }
 
 /** The scale of an enemy that appears on `floor` (1-based) against this party on this difficulty. */
 export function enemyScale(players: number, floor: number, difficulty: Difficulty, rules: Rules = DUNGEON_RULES): EnemyScale {
   const deeper = 1 + rules.perFloor * (Math.max(1, floor) - 1)
   const d = DIFFICULTY_SCALE[difficulty]
-  return { hp: Math.max(1, rules.hpPerPlayer * players) * deeper * d.hp, power: deeper * d.damage }
+  return {
+    hp: Math.max(1, rules.hpPerPlayer * players) * deeper * d.hp,
+    power: (1 + rules.damagePerExtraHero * (players - 1)) * deeper * d.damage,
+  }
 }
 
 /** An attack's damage from an enemy of this `power`, after Chill. */

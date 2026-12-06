@@ -162,6 +162,7 @@ export function resolveDart(input: Field & { visit: readonly Hit[]; dealt: reado
     previous: index > 0 ? input.visit[index - 1] : null,
     dealt: input.dealt,
     target: target && { kind: target.kind, chilled: target.chilled, burn: target.burn },
+    others: f.enemies.filter(e => alive(e) && e !== target).length,
     hero: f.heroContext(),
   })
   const sources = sourcesFor(f.hero, hit, input.items, input.content)

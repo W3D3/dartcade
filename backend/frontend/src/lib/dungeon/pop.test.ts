@@ -10,7 +10,7 @@ const brawler: Hero = {
   healSegment: null,
   hp: 70,
   maxHp: 80,
-  block: 4,
+  block: 3,
   artifacts: ['tinderbox', 'spikedBuckler'],
 }
 const none = { kind: 'none', id: 'gatherPower', name: 'Gather Power' } as const
