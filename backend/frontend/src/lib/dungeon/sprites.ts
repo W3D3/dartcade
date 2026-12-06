@@ -549,6 +549,12 @@ export const SPRITES = {
     '#4b2d73',
     '#cfa8ff',
   ]),
+  healthPotion: recolour(BASE.tinderbox, ['#120c1a', '#ffe0e6', '#ff8a9a', '#e0463c', '#8b5a2b', '#c28a4a', '#5a3a1c', '#ffb3c0']),
+  manaPotion: recolour(BASE.tinderbox, ['#120c1a', '#dff1ff', '#7fb8ff', '#3f6fe0', '#8b5a2b', '#c28a4a', '#5a3a1c', '#b3d6ff']),
+  runeCoin: recolour(BASE.twinBuckler, ['#120c1a', '#fff1b0', '#f2c14e', '#c28a2a', '#7a5a1c', '#ffd76a', '#fff8dc']),
+  magicRing: recolour(BASE.spikedBuckler, ['#120c1a', '#e6e9ff', '#9b7fe0', '#6a4fb8', '#3f2a73', '#c9b8ff', '#ffffff']),
+  bomb: recolour(BASE.pinCushion, ['#ffd76a', '#120c1a', '#3a3a46', '#6a6a7a', '#1f1f28']),
+  crystalBall: recolour(BASE.pinCushion, ['#ffffff', '#120c1a', '#5aa3d0', '#b2e6ff', '#2f6a8f']),
   wraith: recolour(BASE.ghost, ['#120c1a', '#7fc4c9', '#3f7f86', '#5aa3a9', '#b2eef0', '#6fb8bd', '#e8ffff', '#356a70', '#d0fbfb']),
 } as const satisfies Record<ClassId | EnemyId | ArtifactId, Sprite>
 

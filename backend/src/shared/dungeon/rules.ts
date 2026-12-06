@@ -20,7 +20,7 @@ export const DIFFICULTY_SCALE: Record<Difficulty, { hp: number; damage: number }
   easy: { hp: 0.6, damage: 0.6 },
   medium: { hp: 1.1, damage: 1.1 },
   hard: { hp: 1.3, damage: 1.3 },
-  expert: { hp: 1.7, damage: 1.7 },
+  expert: { hp: 1.65, damage: 1.65 },
 }
 
 export const DUNGEON_RULES = {

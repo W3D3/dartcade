@@ -116,10 +116,9 @@ Every immune number keeps a weak number beside it (`content.test.ts`), and no re
 
 ## Pacing and economy
 
-- **Map vote: one shared visit** (PR 5). The hero up throws the vote's first dart, the next hero in the order the
-  second, and so on, within one visit: each dart is that hero's vote. A fourth hero throws the first dart of the next
-  visit. When every living hero has voted the room is entered and the next room's order is set by the vote darts'
-  distance to the bull (PR 775, unchanged).
+- **Map vote: unchanged** (owner decision). Every living hero throws one vote dart in turn, a visit each, and the
+  next room's order is set by the vote darts' distance to the bull (PR 775). A shared one-visit vote was built and
+  dropped before it merged.
 - **Rest rooms** and the rest before the boss stay.
 - **Shop** (PR 4). A shop is a treasure room whose offers cost gold: each hero in turn may buy one of two artifacts
   from the party's shared purse (common 40, uncommon 60, rare 90, epic 120, legendary 160) or buy nothing; what the
@@ -138,24 +137,19 @@ The economy made runs easier (more artifacts), so PR 4 raises Medium to 1.1, Har
 
 ## Artifacts
 
-The six stay, rebalanced; seven are new. Art comes from the art library by slug; without the image the pixel sprite
-shows (the pack images are not in the repo).
+The six keep their numbers: each one is a class's starter, and every change measured in PR 5 moved its class out of
+line with the others (Pin Cushion +12 lifted the Brawler to 47% at Hard 60, Twin Buckler 6 sank the Archer to 29%,
+Tinderbox 8 sank the Mage). Six are new, for the treasure and the shop. Art comes from the art library by slug; without
+the image the pixel sprite shows (a recolour; the pack images are not in the repo).
 
-| Artifact             | Rarity   | Effect                                                                 | Art slug      |
-| -------------------- | -------- | ---------------------------------------------------------------------- | ------------- |
-| Pin Cushion          | common   | a dart on the same number as the one before: +12                       | magic-charm   |
-| Twin Buckler         | common   | doubles give 6 block                                                   | ancient-idol  |
-| Piercing Sword       | uncommon | three darts on one number: the third doubles and repeats the first two | magic-feather |
-| Tinderbox            | uncommon | trebles put on 8 Burn                                                  | fire-potion   |
-| Frostbite Dagger     | rare     | doubles Chill; a treble on a chilled enemy x2                          | ice-crystal   |
-| Spiked Buckler       | rare     | after the visit, deal your block as damage                             | cursed-skull  |
-| Health Potion (new)  | common   | a bull heals you 10                                                    | health-potion |
-| Rune Coin (new)      | common   | each won fight pays +8 gold                                            | rune-coin     |
-| Bullseye Charm (new) | uncommon | the bull and bullseye deal x2                                          | magic-ring    |
-| Bomb (new)           | uncommon | a treble also hits every other enemy for 10                            | bomb          |
-| Mana Potion (new)    | rare     | the third dart of a visit with three different numbers deals x2        | mana-potion   |
-| Crystal Ball (new)   | rare     | the first dart of each fight deals x3                                  | crystal-ball  |
-| Ancient Idol (new)   | epic     | +15 max HP; heal 5 after each won fight                                | ancient-idol  |
+| Artifact (new) | Rarity   | Effect                                                        | Art slug      |
+| -------------- | -------- | ------------------------------------------------------------- | ------------- |
+| Health Potion  | common   | a dart in the bull heals you 10                               | health-potion |
+| Rune Coin      | common   | every treble earns the party 3 gold                           | rune-coin     |
+| Magic Ring     | uncommon | darts in the bull deal x2                                     | magic-ring    |
+| Bomb           | uncommon | every treble also blasts the next enemy for 10                | bomb          |
+| Mana Potion    | rare     | the third dart of a visit on three different numbers deals x2 | mana-potion   |
+| Crystal Ball   | rare     | the first dart of each of your visits deals +12               | crystal-ball  |
 
 ## Simulation tooling
 
@@ -189,7 +183,7 @@ who reads every mark.
 3. **Enemies** (Stone Golem, Slime King, Wraith; their sprites as recolours, attack animations, lab entries,
    glossary, the enemies editor's limits).
 4. **Economy** (the shop, placing items by a dart, Stone Wall, the treasure weight, the events).
-5. **The shared vote visit and the new artifacts.**
+5. **The new artifacts** (the shared vote visit was dropped: the vote stays as PR 775 made it).
 
 Each PR targets `main`, is rebased after the one before merges, and reports its measured table.
 

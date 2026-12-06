@@ -33,7 +33,8 @@
       battle: null,
       gold: 75,
       shop: true,
-      offers: ctl.state.cast.heroes.map((_, i) => ARTIFACT_IDS.slice(i, i + 2)),
+      // The newest artifacts, two a hero from the end of the registry
+      offers: ctl.state.cast.heroes.map((_, i) => ARTIFACT_IDS.slice(ARTIFACT_IDS.length - 2 * (i + 1), ARTIFACT_IDS.length - 2 * i)),
       taken: ctl.state.cast.heroes.map(() => null),
     }),
   )
