@@ -19,7 +19,7 @@ func (m *Manager) Handle(ctx context.Context, b Browser, kind string, data json.
 		}
 		ds := make([]Device, 0, len(d.Devices))
 		for _, x := range d.Devices {
-			ds = append(ds, Device{ID: x.Id, Mac: x.Mac, Host: x.Host, MaxBri: x.MaxBri})
+			ds = append(ds, Device{ID: x.Id, Mac: x.Mac, Host: x.Host, MaxBri: x.MaxBri, Ambient: x.Role != nil && *x.Role == schema.WledDeviceRoleAmbient})
 		}
 		m.SetDevices(ds)
 	case "wled.apply":

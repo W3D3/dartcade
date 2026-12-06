@@ -1,5 +1,5 @@
 import { PRESET_180, PRESET_BUSTED, PRESET_GAMESHOT, PRESET_MATCHSHOT } from './presets.js'
-import type { BoardTrigger, GameId, Profile, Rule } from './types.js'
+import type { BoardTrigger, GameId, Profile, Rule, TriggerKind } from './types.js'
 
 /** The seats' colours; seat 7 on wraps around. Checked for colour blindness (normal, deuteranopia,
  *  protanopia: CIE76 distance 17+ between any two), and none is near the takeout yellow (28+ even
@@ -119,3 +119,19 @@ export function match(profile: Profile, t: BoardTrigger, game: GameId | null): R
     ) ?? null
   )
 }
+
+/** A board light's one look: the cameras read the board under it, and a change in its colour or brightness makes
+ *  them adjust and miss darts (or see a takeout that isn't one), so every scene shows this. */
+export const BOARD_LIGHT_SCENE: Rule = {
+  when: { trigger: 'turn', seats: 'any' },
+  type: 'scene',
+  enabled: true,
+  look: { color: '#ffffff', fx: SOLID, bri: 255 },
+}
+
+/** The flashes that come once the game is over, when no dart is detected any more: the only ones a board light plays. */
+const GAME_OVER = new Set<TriggerKind>(['game.won', 'dungeon.victory', 'dungeon.defeat'])
+
+/** What a board light plays for a rule: the steady look for a scene, a game's end as it is, nothing for any other flash. */
+export const boardLightRule = (rule: Rule): Rule | null =>
+  rule.type === 'scene' ? BOARD_LIGHT_SCENE : GAME_OVER.has(rule.when.trigger) ? rule : null

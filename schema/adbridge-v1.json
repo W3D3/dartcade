@@ -365,7 +365,12 @@
         "id": { "type": "string" },
         "mac": { "type": "string", "description": "Lower-case hex without separators, as WLED's /json/info reports it." },
         "host": { "type": "string", "description": "IP or .local name, no scheme, no path." },
-        "max_bri": { "type": "integer", "minimum": 1, "maximum": 255 }
+        "max_bri": { "type": "integer", "minimum": 1, "maximum": 255 },
+        "role": {
+          "type": "string",
+          "enum": ["board", "ambient"],
+          "description": "board (also when unset): it lights the board the cameras read, so the bridge holds every change to it while a visit is open. ambient: the cameras don't see it."
+        }
       }
     },
     "WledDevicesData": {

@@ -1,7 +1,7 @@
 import type { ColumnType, Generated, RawBuilder } from 'kysely'
 import type { Handicap } from '../shared/handicap.js'
 import type { components } from '../schema/api.js'
-import type { Rule, SegmentMode } from '../shared/lights/types.js'
+import type { DeviceRole, Rule, SegmentMode } from '../shared/lights/types.js'
 import type { LegReview } from '../shared/coach/review.js'
 import type { MatchOutcome, MatchStatus, TournamentStatus } from '../shared/tournaments/state.js'
 import type { Prize } from '../shared/tournaments/prizes.js'
@@ -581,6 +581,8 @@ export interface WledDevicesTable {
   segments: ColumnType<number, number | undefined, number>
   segment_mode: SegmentMode
   max_bri: ColumnType<number, number | undefined, number>
+  /** Migration 084. */
+  role: ColumnType<DeviceRole, DeviceRole | undefined, DeviceRole>
   created_at: ColumnType<Date, never, never>
 }
 
