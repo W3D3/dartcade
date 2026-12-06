@@ -97,9 +97,9 @@ export const ARTIFACTS = {
     art: 'rune-coin',
     rarity: 'common',
     status: 'accepted',
-    description: 'Every treble you hit in a fight earns the party 3 gold.',
+    description: 'Every treble you hit in a fight earns the party 5 gold.',
     trigger: 'On a treble',
-    hooks: { onDart: ({ hit }) => (hit.ring === 'treble' ? [{ effect: 'gold', value: 3 }] : []) },
+    hooks: { onDart: ({ hit }) => (hit.ring === 'treble' ? [{ effect: 'gold', value: 5 }] : []) },
   },
   magicRing: {
     name: 'Magic Ring',
@@ -133,12 +133,87 @@ export const ARTIFACTS = {
     art: 'crystal-ball',
     rarity: 'rare',
     status: 'accepted',
-    description: 'The first dart of each of your visits deals +12 damage.',
+    description: 'The first dart of each of your visits deals +15 damage.',
     trigger: 'On each dart',
-    hooks: { onDart: ({ index, hit }) => (index === 0 && hit.ring !== 'miss' ? [{ effect: 'base_add', value: 12 }] : []) },
+    hooks: { onDart: ({ index, hit }) => (index === 0 && hit.ring !== 'miss' ? [{ effect: 'base_add', value: 15 }] : []) },
+  },
+  // Class artifacts: each class starts with its own and only it can have it (rarity 'class', never offered)
+  huntersQuiver: {
+    name: "Hunter's Quiver",
+    art: 'quiver',
+    rarity: 'class',
+    status: 'accepted',
+    description: 'Darts in the bull deal x2 damage. Every single deals +10.',
+    trigger: 'On each dart',
+    hooks: {
+      onDart: ({ hit }) =>
+        hit.number === 25 ? [{ effect: 'mult_mul', value: 2 }] : hit.ring === 'single' ? [{ effect: 'base_add', value: 10 }] : [],
+    },
+  },
+  ironKnuckles: {
+    name: 'Iron Knuckles',
+    art: 'iron-knuckles',
+    rarity: 'class',
+    status: 'accepted',
+    description: 'Every single deals +5, then x1.5 damage.',
+    trigger: 'On each dart',
+    hooks: {
+      onDart: ({ hit }) =>
+        hit.ring === 'single'
+          ? [
+              { effect: 'base_add', value: 5 },
+              { effect: 'mult_mul', value: 1.5 },
+            ]
+          : [],
+    },
+  },
+  chainTome: {
+    name: 'Chain Tome',
+    art: 'spell-book',
+    rarity: 'class',
+    status: 'accepted',
+    description: 'Trebles deal x2 damage and chain: the next enemy takes the same. Against a lone enemy a treble deals x3.',
+    trigger: 'On a treble',
+    hooks: {
+      onDart: ({ hit, others }) => (hit.ring === 'treble' ? [{ effect: 'mult_mul', value: others > 0 ? 2 : 3 }] : []),
+      afterDart: ({ hit, damage, others }) =>
+        hit.ring === 'treble' && damage > 0 && others > 0 ? [{ effect: 'damage', value: damage, second: true }] : [],
+    },
+  },
+  towerShield: {
+    name: 'Tower Shield',
+    art: 'tower-shield',
+    rarity: 'class',
+    status: 'accepted',
+    description: 'Every dart that scores gives every hero 2 block, a treble 5. You keep half your unused block each round.',
+    trigger: 'On each dart',
+    hooks: { onDart: ({ hit }) => (hit.ring === 'miss' ? [] : [{ effect: 'block', value: hit.ring === 'treble' ? 5 : 2, party: true }]) },
+  },
+  prayerBeads: {
+    name: 'Prayer Beads',
+    art: 'holy-symbol',
+    rarity: 'class',
+    status: 'accepted',
+    description: 'Pick a number at run start. Darts on it deal x2 damage and heal every hero 2, a treble 5.',
+    trigger: 'On each dart',
+    hooks: {
+      onDart: ({ hit, hero }) =>
+        hit.ring !== 'miss' && hit.number === hero.healSegment
+          ? [
+              { effect: 'mult_mul', value: 2 },
+              { effect: 'heal', value: hit.ring === 'treble' ? 5 : 2, party: true },
+            ]
+          : [],
+    },
   },
 } as const satisfies Record<string, ContentEntry>
 
 export type ArtifactId = keyof typeof ARTIFACTS
 export const isArtifactId = (id: string): id is ArtifactId => Object.hasOwn(ARTIFACTS, id)
 export const ARTIFACT_IDS: ArtifactId[] = Object.keys(ARTIFACTS).filter(isArtifactId)
+
+/** A class's own artifact: only its class starts with it, and no treasure or shop offers it. */
+export const isClassArtifact = (id: ArtifactId): boolean => ARTIFACTS[id].rarity === 'class'
+
+/** What a treasure or a shop may offer. */
+export const OFFERED_IDS: ArtifactId[] = ARTIFACT_IDS.filter(id => !isClassArtifact(id))

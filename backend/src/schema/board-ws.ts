@@ -1582,7 +1582,7 @@ export interface DungeonTrace {
  * One effect as it fired; base and mult are the dart's running values after it.
  */
 export interface DungeonTraceStep {
-  source: 'dart' | 'segment' | 'artifact' | 'class' | 'weakness' | 'resist' | 'immune' | 'afterVisit'
+  source: 'dart' | 'segment' | 'artifact' | 'weakness' | 'resist' | 'immune' | 'afterVisit'
   id: string | null
   effect: 'base_add' | 'mult_add' | 'mult_mul' | 'block' | 'heal' | 'burn' | 'chill' | 'gold' | 'damage'
   value: number

@@ -3418,7 +3418,7 @@
       "properties": {
         "source": {
           "type": "string",
-          "enum": ["dart", "segment", "artifact", "class", "weakness", "resist", "immune", "afterVisit"]
+          "enum": ["dart", "segment", "artifact", "weakness", "resist", "immune", "afterVisit"]
         },
         "id": {
           "anyOf": [

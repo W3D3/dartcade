@@ -2,7 +2,7 @@
 // event, ended) and holds only that scene's data. Darts arrive one by one (in a fight each resolves as
 // it lands) and a visit ends with the takeout; choices (class, treasure pick, event vote) arrive
 // between visits. All randomness comes from the generator position stored in `rng`.
-import { ARTIFACTS, ARTIFACT_IDS, type ArtifactId } from './content/artifacts.js'
+import { ARTIFACTS, OFFERED_IDS, type ArtifactId } from './content/artifacts.js'
 import { CLASSES, isClassId, modifiersOf } from './content/classes.js'
 import { DEFAULT_CONTENT, type DungeonContent } from './content/overrides.js'
 import { costOf, EVENTS, EVENT_IDS, type Decision, type EventId, type Outcome } from './content/events.js'
@@ -21,7 +21,7 @@ import {
   type Trace,
   type TraceDart,
 } from './resolve.js'
-import { enemyScale, rulesOf, type DungeonConfig } from './rules.js'
+import { DUNGEON_RULES, enemyScale, roundTo, rulesOf, type DungeonConfig, type Rules } from './rules.js'
 import { alive, spawnEnemies, type Enemy, type Hero, type PlacedItem } from './state.js'
 import { drawFrom, pick, type Rng } from '../rng.js'
 
@@ -188,7 +188,7 @@ export function pickClass(s: RunState, seat: number, classId: string, healSegmen
     ...h,
     classId,
     healSegment: heals ? healSegment : null,
-    artifacts: [CLASSES[classId].startingArtifact],
+    artifacts: [CLASSES[classId].artifact],
   })
   const heroes = s.heroes.map(h => (h.seat === seat ? picked(h) : h))
   const waiting = heroes.find(h => h.classId === null)
@@ -248,7 +248,7 @@ function enterRoom(s: RunState, room: MapRoom): RunState {
 
 // Up to n artifacts the hero doesn't own yet, without repeats
 function drawArtifacts(rng: Rng, owned: readonly ArtifactId[], n: number): ArtifactId[] {
-  const pool = ARTIFACT_IDS.filter(id => !owned.includes(id))
+  const pool = OFFERED_IDS.filter(id => !owned.includes(id))
   const out: ArtifactId[] = []
   while (out.length < n && pool.length > 0) out.push(...pool.splice(pick(rng, pool.length), 1))
   return out
@@ -437,12 +437,16 @@ function afterVisit(s: RunState, battle: Battle): RunState {
 function winFight(s: RunState, room: BattleRoom): RunState {
   if (room === 'boss') return { ...s, cleared: s.cleared + 1, scene: { phase: 'ended', outcome: 'victory' } }
   const pay = rulesOf(s.cfg).gold[room]
-  const gold = pay.base + pay.perFloor * s.floor
+  // Paid to the nearest 5, like every number the screen shows
+  const gold = roundTo(pay.base + pay.perFloor * s.floor, 5)
   return finishRoom({ ...s, gold: s.gold + gold, lastReward: { gold, cleared: s.cleared + 1 } })
 }
 
-/** What an artifact costs in a shop. */
-export const priceOf = (s: RunState, artifact: ArtifactId): number => rulesOf(s.cfg).shop.prices[ARTIFACTS[artifact].rarity]
+/** What an artifact costs in a shop; a class artifact is never for sale. */
+export function priceOf(artifact: ArtifactId, rules: Rules = DUNGEON_RULES): number {
+  const rarity = ARTIFACTS[artifact].rarity
+  return rarity === 'class' ? Infinity : rules.shop.prices[rarity]
+}
 
 /** A hero takes one artifact of their offer; in a shop the party's gold pays for it, and it must hold enough. */
 export function pickTreasure(s: RunState, seat: number, index: number): RunState {
@@ -450,7 +454,7 @@ export function pickTreasure(s: RunState, seat: number, index: number): RunState
   if (scene.phase !== 'treasure') return s
   const artifact = scene.offers.at(seat)?.at(index)
   if (!artifact) return s
-  const price = scene.shop ? priceOf(s, artifact) : 0
+  const price = scene.shop ? priceOf(artifact, rulesOf(s.cfg)) : 0
   if (price > s.gold) return s
   const heroes = s.heroes.map(h => (h.seat === seat ? { ...h, artifacts: [...h.artifacts, artifact] } : h))
   return nextOffer(

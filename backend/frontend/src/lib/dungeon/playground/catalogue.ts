@@ -12,7 +12,7 @@ export type Registry<T> = Readonly<Partial<Record<string, T>>>
 export type Catalogue = {
   artifacts: Registry<ContentEntry>
   items: Registry<ContentEntry>
-  classes: Registry<ContentEntry & { startingArtifact: string }>
+  classes: Registry<{ name: string; artifact: string }>
   enemies: Registry<EnemyEntry>
 }
 

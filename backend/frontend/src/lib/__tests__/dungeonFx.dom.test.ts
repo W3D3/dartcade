@@ -87,8 +87,8 @@ describe('damage per dart in the browser', () => {
       if (s.number()) seen.add(s.number()!)
       s.tick(50)
     }
-    // 19, +10 rune 29, x1.5 Brawler 43, x2 weak 87: the number grows with each chip, then lands
-    expect([...seen]).toEqual(['19', '29', '43', '87'])
+    // 19, +10 rune 29, +10 Hunter's Quiver 39, x2 weak 78: the number grows with each chip, then lands
+    expect([...seen]).toEqual(['19', '29', '39', '78'])
     expect(s.pop(), 'nothing lingers once it landed').toBeNull()
     expect(s.rows()).toEqual([damage(1, 0)])
     expect(s.shot()).toBe('crit')

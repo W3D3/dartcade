@@ -12,7 +12,7 @@
 
   let { ed, editing = $bindable('whetstoneRune') }: { ed: SegmentsEditor; editing?: string } = $props()
 
-  const RARITIES: Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary']
+  const RARITIES: Exclude<Rarity, 'class'>[] = ['common', 'uncommon', 'rare', 'epic', 'legendary']
   // A select's value as one of its options (the select only offers those)
   const oneOf = <T extends string>(list: readonly T[], v: string, keep: T): T => list.find(x => x === v) ?? keep
   const KIND_LABEL: Record<EffectKind, string> = {

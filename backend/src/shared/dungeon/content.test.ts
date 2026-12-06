@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { SEGS } from '../board.js'
-import { ARTIFACTS } from './content/artifacts.js'
+import { OFFERED_IDS, ARTIFACTS } from './content/artifacts.js'
 import { CLASSES } from './content/classes.js'
 import { ENEMIES, intentsOf, isEnemyId, isRhythm } from './content/enemies.js'
 import { EVENTS } from './content/events.js'
@@ -11,10 +11,15 @@ import type { ContentEntry, Defences } from './content/types.js'
 const entries: [string, Record<string, ContentEntry>][] = [
   ['artifacts', ARTIFACTS],
   ['segment items', Object.fromEntries(Object.entries(SEGMENT_ITEMS).map(([id, d]) => [id, itemEntry(d)]))],
-  ['classes', CLASSES],
 ]
 
 describe('content registries', () => {
+  it('every class starts with its own class artifact, which no treasure or shop offers', () => {
+    for (const c of Object.values(CLASSES)) expect(ARTIFACTS[c.artifact].rarity).toBe('class')
+    expect(new Set(Object.values(CLASSES).map(c => c.artifact)).size).toBe(Object.keys(CLASSES).length)
+    expect(OFFERED_IDS.some(id => ARTIFACTS[id].rarity === 'class')).toBe(false)
+  })
+
   it.each(entries)('every one of the %s has a name, a description and a hook or a modifier', (_, table) => {
     for (const entry of Object.values(table)) {
       expect(entry.name.length).toBeGreaterThan(0)

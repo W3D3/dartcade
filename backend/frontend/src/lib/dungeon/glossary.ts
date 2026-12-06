@@ -11,7 +11,7 @@ import { ArrowUp, Ban, Flame, Ghost, Hourglass, Shield, Snowflake, Swords } from
 import { ARTIFACTS, type ArtifactId } from '$shared/dungeon/content/artifacts'
 import { CLASSES, type ClassId } from '$shared/dungeon/content/classes'
 import type { RoomType } from '$shared/dungeon/content/rooms'
-import type { ContentEntry, EffectKind, Intent } from '$shared/dungeon/content/types'
+import type { EffectKind, Intent } from '$shared/dungeon/content/types'
 import type { Ring } from '$shared/dungeon/hit'
 import { DEFENCE_FACTOR } from '$shared/dungeon/defence'
 import { DUNGEON_RULES } from '$shared/dungeon/rules'
@@ -267,16 +267,15 @@ export const highlight = (text: string): { text: string; keyword: boolean }[] =>
     .filter(p => p.text !== '')
 
 // Content: the registry's own words, plus what is derived from its data
-const rarityKicker = (e: ContentEntry) => `${cap(e.rarity)} · ${e.trigger}`
-
 export function classEntry(id: ClassId, live: { healSegment?: number | null } = {}): Entry {
   const c = CLASSES[id]
+  const own = ARTIFACTS[c.artifact]
   const heal = id === 'healer' && live.healSegment ? ` Your number: ${live.healSegment}.` : ''
   return {
     title: c.name,
     sprite: id,
-    kicker: rarityKicker(c),
-    text: `${c.description}${heal} Starts with ${ARTIFACTS[c.startingArtifact].name}.`,
+    kicker: `Class · ${own.name}`,
+    text: `${own.description}${heal}`,
   }
 }
 

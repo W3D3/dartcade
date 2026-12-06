@@ -31,11 +31,9 @@ function whoMade(step: TraceStep, cat: Catalogue): Words {
       return { name: `${enemy} is immune`, description: 'The enemy takes no damage here.' }
     case 'segment':
       return entryWords(cat.items[id], id)
-    case 'class':
-      return entryWords(cat.classes[id], id)
     case 'artifact':
     case 'afterVisit':
-      return entryWords(cat.artifacts[id] ?? cat.items[id] ?? cat.classes[id], id)
+      return entryWords(cat.artifacts[id] ?? cat.items[id], id)
   }
 }
 

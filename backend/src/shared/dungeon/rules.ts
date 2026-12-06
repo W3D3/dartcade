@@ -17,10 +17,10 @@ export const DEFAULT_CONFIG: DungeonConfig = { difficulty: 'medium', floors: 9 }
 
 /** Enemy HP and damage multipliers per difficulty (on top of the party and floor scaling). */
 export const DIFFICULTY_SCALE: Record<Difficulty, { hp: number; damage: number }> = {
-  easy: { hp: 0.6, damage: 0.6 },
-  medium: { hp: 1.1, damage: 1.1 },
-  hard: { hp: 1.3, damage: 1.3 },
-  expert: { hp: 1.65, damage: 1.65 },
+  easy: { hp: 0.65, damage: 0.65 },
+  medium: { hp: 1.15, damage: 1.15 },
+  hard: { hp: 1.4, damage: 1.4 },
+  expert: { hp: 1.7, damage: 1.7 },
 }
 
 export const DUNGEON_RULES = {
@@ -32,7 +32,7 @@ export const DUNGEON_RULES = {
   /** How much stronger (HP and damage) an enemy is on each floor after the first. */
   perFloor: 0.05,
   /** How much harder an enemy hits for each hero after the first: heroes make each other stronger (block, Chill, heals). */
-  damagePerExtraHero: 0.08,
+  damagePerExtraHero: 0.12,
   /** Fixed by the engine's visit (session/apply.ts); the rules read it, never change it. */
   dartsPerVisit: 3,
   /** Segment items one number holds. */
@@ -72,6 +72,12 @@ export function enemyScale(players: number, floor: number, difficulty: Difficult
   }
 }
 
-/** An attack's damage from an enemy of this `power`, after Chill. */
+/** A scaled number as the player sees it: to the nearest `step`, never below one step. */
+export const roundTo = (value: number, step: number): number => Math.max(step, Math.round(value / step) * step)
+
+/** An enemy's HP once scaled: to the nearest 10. */
+export const scaledHp = (base: number, scale: number): number => roundTo(base * scale, 10)
+
+/** An attack's damage from an enemy of this `power`, after Chill: to the nearest 5. */
 export const attackDamage = (base: number, power: number, chilled: boolean, rules: Rules): number =>
-  Math.round(base * power * (chilled ? 1 - rules.chill : 1))
+  roundTo(base * power * (chilled ? 1 - rules.chill : 1), 5)

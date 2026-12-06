@@ -21,6 +21,7 @@ export const RARITY_COLOR: Record<Rarity, string> = {
   rare: '#4b9bff',
   epic: '#b66bff',
   legendary: '#f2c14e',
+  class: '#f08a5d',
 }
 
 /** A hero's class, null until they picked one. */

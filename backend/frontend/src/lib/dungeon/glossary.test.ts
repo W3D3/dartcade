@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ARTIFACT_IDS } from '$shared/dungeon/content/artifacts'
+import { ARTIFACT_IDS, ARTIFACTS } from '$shared/dungeon/content/artifacts'
 import { CLASS_IDS, CLASSES } from '$shared/dungeon/content/classes'
 import { ENEMIES, intentsOf } from '$shared/dungeon/content/enemies'
 import { EVENTS } from '$shared/dungeon/content/events'
@@ -49,7 +49,7 @@ describe('glossary coverage', () => {
   })
 
   it('every class and artifact has a tooltip with its own words', () => {
-    for (const id of CLASS_IDS) expect(classEntry(id).text).toContain(CLASSES[id].description)
+    for (const id of CLASS_IDS) expect(classEntry(id).text).toContain(ARTIFACTS[CLASSES[id].artifact].description)
     for (const id of ARTIFACT_IDS) expect(artifactEntry(id).title.length).toBeGreaterThan(0)
   })
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-  // A hero's plate as a button that opens their loadout: class passive, HP and block, and every
+  // A hero's plate as a button that opens their loadout: class, HP and block, and every
   // artifact with its effect and when it fires. A non-modal popover (a bottom sheet on phones), so the
   // board and keypad keep their pointer events; Escape, an outside click or the X close it.
   import { X } from '@lucide/svelte'
@@ -63,7 +63,7 @@
     {#if l.classId}<PixelSprite id={l.classId} scale={3} />{/if}
     <div class="flex min-w-0 flex-1 flex-col">
       <span class="truncate font-display text-xl font-bold uppercase leading-none">{l.name}</span>
-      <span class="text-sm text-dg-muted">{l.passive?.name ?? 'No class yet'}{l.dead ? ' · down' : ''}</span>
+      <span class="text-sm text-dg-muted">{l.className ?? 'No class yet'}{l.dead ? ' · down' : ''}</span>
     </div>
     <Popover.Close aria-label="Close" class="rounded-md p-1 hover:bg-dg-raised"><X class="size-5" aria-hidden="true" /></Popover.Close>
   </div>
@@ -74,13 +74,6 @@
   <ul class="flex flex-col gap-1 p-0 text-xs text-dg-muted" aria-label="What they mean" data-testid="loadout-rules">
     {#each rules as r (r.title)}<li><b class="text-dg-text">{r.title}.</b> {r.text}</li>{/each}
   </ul>
-  {#if l.passive}
-    <section class="flex flex-col gap-0.5" aria-label="Class passive">
-      <h4 class="font-display text-sm font-bold uppercase text-dg-muted">Class passive</h4>
-      <span class="text-sm">{l.passive.description}</span>
-      <span class="text-xs uppercase tracking-wide text-dg-muted">{l.passive.trigger}</span>
-    </section>
-  {/if}
   <section class="flex flex-col gap-2" aria-label="Artifacts">
     <h4 class="font-display text-sm font-bold uppercase text-dg-muted">Artifacts · {l.artifacts.length}</h4>
     {#if l.artifacts.length === 0}

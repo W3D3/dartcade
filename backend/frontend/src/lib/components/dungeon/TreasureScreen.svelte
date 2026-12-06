@@ -9,7 +9,7 @@
   import { choosesFor } from '$lib/dungeon/battle'
   import { classOf, RARITY_COLOR } from '$lib/dungeon/view'
   import { ARTIFACTS, isArtifactId, type ArtifactId } from '$shared/dungeon/content/artifacts'
-  import { DUNGEON_RULES } from '$shared/dungeon/rules'
+  import { priceOf } from '$shared/dungeon/run'
   import ArtifactArt from './ArtifactArt.svelte'
   import PixelSprite from './PixelSprite.svelte'
   import { termEntry } from '$lib/dungeon/glossary'
@@ -39,13 +39,13 @@
   }
   const room = $derived(game.shop ? 'roomShop' : 'roomTreasure')
   const title = $derived(game.shop ? 'Shop' : 'Treasure')
-  const priceOf = (id: string): number | null => (game.shop && isArtifactId(id) ? DUNGEON_RULES.shop.prices[ARTIFACTS[id].rarity] : null)
+  const priceFor = (id: string): number | null => (game.shop && isArtifactId(id) ? priceOf(id) : null)
 </script>
 
 {#snippet card(id: string, seat: number, index: number | null, picked: boolean)}
   {@const a = isArtifactId(id) ? ARTIFACTS[id] : null}
   {@const colour = a ? RARITY_COLOR[a.rarity] : RARITY_COLOR.common}
-  {@const price = priceOf(id)}
+  {@const price = priceFor(id)}
   {@const open = index !== null && choosesFor(seat, who) && seat === mine && (price ?? 0) <= game.gold}
   {#snippet body()}
     <span

@@ -23,7 +23,7 @@ const heroOf = (seat: number, classId: ClassId): Hero => ({
   hp: 70,
   maxHp: 80,
   block: 0,
-  artifacts: [CLASSES[classId].startingArtifact],
+  artifacts: [CLASSES[classId].artifact],
 })
 const enemyOf = (i: number, kind: EnemyId): Omit<Enemy, 'intent'> => ({
   uid: `e${i}`,

@@ -2,7 +2,7 @@ import { DEFAULT_CONTENT, type DungeonContent } from './content/overrides.js'
 import type { SegmentItemDef } from './content/segmentItems.js'
 import { describe, expect, it } from 'vitest'
 import type { ArtifactId } from './content/artifacts.js'
-import type { ClassId } from './content/classes.js'
+import { CLASSES, type ClassId } from './content/classes.js'
 import type { EnemyId } from './content/enemies.js'
 import type { Hit } from './hit.js'
 import { resolveVisit, type VisitInput } from './resolve.js'
@@ -47,7 +47,9 @@ function run(
     content?: DungeonContent
   } = {},
 ) {
-  const me = hero({ artifacts: opts.artifacts ?? [], classId: opts.classId ?? null, healSegment: opts.healSegment ?? null })
+  // A hero with a class carries its class artifact first, as a run gives it
+  const own = opts.classId ? [CLASSES[opts.classId].artifact] : []
+  const me = hero({ artifacts: [...own, ...(opts.artifacts ?? [])], classId: opts.classId ?? null, healSegment: opts.healSegment ?? null })
   const input: VisitInput = {
     seat: 0,
     visit,
@@ -128,10 +130,10 @@ describe('resolveVisit', () => {
     expect(r.trace.total).toBe(0)
   })
 
-  it('fires segment items, then artifacts in the order owned, then the class, then the defences', () => {
+  it('fires segment items, then the artifacts in the order owned (the class artifact first), then the defences', () => {
     const r = run([T(20), T(20), T(20)], {
       artifacts: ['piercingSword', 'pinCushion'],
-      classId: 'archer',
+      classId: 'mage',
       items: [{ number: 20, item: 'whetstoneRune' }],
       enemies: [enemy('armoredKnight', 10000)],
     })
@@ -139,14 +141,14 @@ describe('resolveVisit', () => {
     expect(third).toEqual([
       ['dart', null, 'base_add', 60, 60, 1],
       ['segment', 'whetstoneRune', 'base_add', 10, 70, 1],
-      ['artifact', 'piercingSword', 'mult_mul', 2, 70, 2],
-      ['artifact', 'pinCushion', 'base_add', 10, 80, 2],
-      ['class', 'archer', 'mult_mul', 0.75, 80, 1.5],
-      ['weakness', 'armoredKnight', 'mult_mul', 2, 80, 3],
-      // After its damage, Piercing Sword repeats the first two darts' (105 and 120)
-      ['artifact', 'piercingSword', 'damage', 225, 80, 3],
+      ['artifact', 'chainTome', 'mult_mul', 3, 70, 3],
+      ['artifact', 'piercingSword', 'mult_mul', 2, 70, 6],
+      ['artifact', 'pinCushion', 'base_add', 10, 80, 6],
+      ['weakness', 'armoredKnight', 'mult_mul', 2, 80, 12],
+      // After its damage, Piercing Sword repeats the first two darts' (420 and 480)
+      ['artifact', 'piercingSword', 'damage', 900, 80, 12],
     ])
-    expect(r.trace.darts[2].damage).toBe(240)
+    expect(r.trace.darts[2].damage).toBe(960)
     // The first dart has no previous one: no Pin Cushion
     expect(r.trace.darts[0].steps.some(s => s.id === 'pinCushion')).toBe(false)
   })
@@ -197,56 +199,56 @@ describe('resolveVisit', () => {
     expect(applied).toEqual([[['tinderbox', 'e0', 10]], [], [['tinderbox', 'e0', 10]]])
   })
 
-  it('the Mage hits a treble x1.35 and chains it whole to a second enemy', () => {
+  it('the Mage (Chain Tome) hits a treble x2 and chains it whole to a second enemy, x3 against a lone one', () => {
     const r = run([T(10)], { classId: 'mage', enemies: [enemy('skeleton', 500, 'e0'), enemy('skeleton', 500, 'e1')] })
-    expect(r.enemies.map(e => e.hp)).toEqual([460, 460])
-    expect(r.trace.total).toBe(80)
+    expect(r.enemies.map(e => e.hp)).toEqual([440, 440])
+    expect(r.trace.total).toBe(120)
+    expect(run([T(10)], { classId: 'mage', enemies: [enemy('skeleton', 500)] }).enemies[0]).toMatchObject({ hp: 410, burn: 0 })
   })
 
-  it('the Mage, with no enemy to chain to, burns the target for a third; a chilled one takes x1.25 more', () => {
-    const alone = run([T(10)], { classId: 'mage', enemies: [enemy('skeleton', 500)] })
-    expect(alone.enemies[0]).toMatchObject({ hp: 460, burn: 13 })
-    const chilled = run([T(10)], { classId: 'mage', enemies: [{ ...enemy('skeleton', 500), chilled: true }] })
-    expect(chilled.trace.darts[0].damage).toBe(50)
+  it("the Archer (Hunter's Quiver) hits the bull x2 and every single +10", () => {
+    const bull = { number: 25, ring: 'bull', score: 25 } as const
+    expect(run([S(10), bull, D(10)], { classId: 'archer', enemies: [enemy('slime', 1000)] }).trace.darts.map(d => d.damage)).toEqual([
+      20, 50, 20,
+    ])
   })
 
-  it('the Archer hits a double x2.5 and cuts a treble by a quarter', () => {
-    expect(run([D(10), T(18)], { classId: 'archer', enemies: [enemy('slime', 1000)] }).trace.darts.map(d => d.damage)).toEqual([50, 40])
+  it('the Brawler (Iron Knuckles) hits a single +5, then x1.5', () => {
+    expect(run([S(20), T(20)], { classId: 'brawler', enemies: plain() }).trace.darts.map(d => d.damage)).toEqual([37, 60])
   })
 
-  it('the Brawler hits a single x1.5, +1 for every 4 block it holds', () => {
-    const heroes = [hero({ classId: 'brawler', block: 9 })]
-    expect(run([S(20), T(20)], { heroes, enemies: plain() }).trace.darts.map(d => d.damage)).toEqual([33, 60])
+  it('the Guardian (Tower Shield) gives every living hero 2 block for every dart that scores, 5 for a treble', () => {
+    const heroes = [hero({ classId: 'guardian', artifacts: ['towerShield'] }), hero({ seat: 1 }), hero({ seat: 2, hp: 0 })]
+    expect(run([S(5), MISS, T(20)], { heroes, enemies: plain() }).heroes.map(h => h.block)).toEqual([7, 7, 0])
   })
 
-  it('the Guardian gains 2 block for every dart that scores and gives every other living hero 1', () => {
-    const heroes = [hero({ classId: 'guardian' }), hero({ seat: 1 }), hero({ seat: 2, hp: 0 })]
-    expect(run([S(5), MISS, D(20)], { heroes, enemies: plain() }).heroes.map(h => h.block)).toEqual([4, 2, 0])
-  })
-
-  it('the Healer hits its number x1.5 and heals the living party 1, 2 or 3 by the ring, capped at max HP', () => {
-    const heroes = [hero({ classId: 'healer', healSegment: 6, hp: 50 }), hero({ seat: 1, hp: 79 }), hero({ seat: 2, hp: 0 })]
+  it('the Healer (Prayer Beads) hits its number x2 and heals the living party 2, a treble 5, capped at max HP', () => {
+    const heroes = [
+      hero({ classId: 'healer', artifacts: ['prayerBeads'], healSegment: 6, hp: 50 }),
+      hero({ seat: 1, hp: 79 }),
+      hero({ seat: 2, hp: 0 }),
+    ]
     const r = run([S(6), T(6), S(5)], { heroes, enemies: plain() })
-    expect(r.heroes.map(h => h.hp)).toEqual([54, 80, 0])
-    expect(r.trace.darts.map(d => d.damage)).toEqual([9, 27, 5])
+    expect(r.heroes.map(h => h.hp)).toEqual([57, 80, 0])
+    expect(r.trace.darts.map(d => d.damage)).toEqual([12, 36, 5])
   })
 
   it('the new artifacts: Health Potion, Rune Coin, Magic Ring, Bomb, Mana Potion, Crystal Ball', () => {
     const bull = { number: 25, ring: 'bull', score: 25 } as const
     const potion = run([bull], { heroes: [hero({ artifacts: ['healthPotion'], hp: 50 })], enemies: plain() })
     expect(potion.heroes[0].hp).toBe(60)
-    expect(run([T(10), S(10)], { artifacts: ['runeCoin'], enemies: plain() }).gold).toBe(3)
+    expect(run([T(10), S(10)], { artifacts: ['runeCoin'], enemies: plain() }).gold).toBe(5)
     expect(run([bull], { artifacts: ['magicRing'], enemies: plain() }).trace.darts[0].damage).toBe(50)
     const bomb = run([T(10)], { artifacts: ['bomb'], enemies: [enemy('skeleton', 500, 'e0'), enemy('skeleton', 500, 'e1')] })
     expect(bomb.enemies.map(e => e.hp)).toEqual([470, 490])
     expect(run([S(1), S(2), S(4)], { artifacts: ['manaPotion'], enemies: plain() }).trace.darts.map(d => d.damage)).toEqual([1, 2, 8])
     expect(run([S(1), S(1), S(4)], { artifacts: ['manaPotion'], enemies: plain() }).trace.darts.map(d => d.damage)).toEqual([1, 1, 4])
-    expect(run([S(1), S(2)], { artifacts: ['crystalBall'], enemies: plain() }).trace.darts.map(d => d.damage)).toEqual([13, 2])
+    expect(run([S(1), S(2)], { artifacts: ['crystalBall'], enemies: plain() }).trace.darts.map(d => d.damage)).toEqual([16, 2])
   })
 
   it('a segment item fires for the number only', () => {
     const r = run([S(5), S(6)], { items: [{ number: 5, item: 'stoneWall' }], enemies: plain() })
-    expect(r.heroes[0].block).toBe(6)
+    expect(r.heroes[0].block).toBe(5)
   })
 
   it('a boss changes its defences by phase', () => {
