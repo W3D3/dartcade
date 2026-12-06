@@ -4722,6 +4722,13 @@ export interface components {
                 floors: number;
                 cleared: number;
                 gold: number;
+                /** @description Absent from a run stored before fights gave rewards */
+                earned?: {
+                    /** @description Segment items fights dropped */
+                    items: number;
+                    /** @description Artifacts the heroes took from elite fights */
+                    artifacts: number;
+                };
                 /** @description What the run pays each hero (shared/dungeon/xp.ts) */
                 xp: number;
                 path: {

@@ -5797,6 +5797,26 @@
                                   "type": "integer",
                                   "minimum": 0
                                 },
+                                "earned": {
+                                  "description": "Absent from a run stored before fights gave rewards",
+                                  "type": "object",
+                                  "required": [
+                                    "items",
+                                    "artifacts"
+                                  ],
+                                  "properties": {
+                                    "items": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "description": "Segment items fights dropped"
+                                    },
+                                    "artifacts": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "description": "Artifacts the heroes took from elite fights"
+                                    }
+                                  }
+                                },
                                 "xp": {
                                   "type": "integer",
                                   "minimum": 0,
@@ -28722,6 +28742,26 @@
                                 "gold": {
                                   "type": "integer",
                                   "minimum": 0
+                                },
+                                "earned": {
+                                  "description": "Absent from a run stored before fights gave rewards",
+                                  "type": "object",
+                                  "required": [
+                                    "items",
+                                    "artifacts"
+                                  ],
+                                  "properties": {
+                                    "items": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "description": "Segment items fights dropped"
+                                    },
+                                    "artifacts": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "description": "Artifacts the heroes took from elite fights"
+                                    }
+                                  }
                                 },
                                 "xp": {
                                   "type": "integer",
@@ -98436,6 +98476,26 @@
                 "type": "integer",
                 "minimum": 0
               },
+              "earned": {
+                "description": "Absent from a run stored before fights gave rewards",
+                "type": "object",
+                "required": [
+                  "items",
+                  "artifacts"
+                ],
+                "properties": {
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Segment items fights dropped"
+                  },
+                  "artifacts": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Artifacts the heroes took from elite fights"
+                  }
+                }
+              },
               "xp": {
                 "type": "integer",
                 "minimum": 0,
@@ -109191,6 +109251,26 @@
                         "type": "integer",
                         "minimum": 0
                       },
+                      "earned": {
+                        "description": "Absent from a run stored before fights gave rewards",
+                        "type": "object",
+                        "required": [
+                          "items",
+                          "artifacts"
+                        ],
+                        "properties": {
+                          "items": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "description": "Segment items fights dropped"
+                          },
+                          "artifacts": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "description": "Artifacts the heroes took from elite fights"
+                          }
+                        }
+                      },
                       "xp": {
                         "type": "integer",
                         "minimum": 0,
@@ -111956,6 +112036,26 @@
                       "gold": {
                         "type": "integer",
                         "minimum": 0
+                      },
+                      "earned": {
+                        "description": "Absent from a run stored before fights gave rewards",
+                        "type": "object",
+                        "required": [
+                          "items",
+                          "artifacts"
+                        ],
+                        "properties": {
+                          "items": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "description": "Segment items fights dropped"
+                          },
+                          "artifacts": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "description": "Artifacts the heroes took from elite fights"
+                          }
+                        }
                       },
                       "xp": {
                         "type": "integer",
@@ -138481,6 +138581,26 @@
                   "gold": {
                     "type": "integer",
                     "minimum": 0
+                  },
+                  "earned": {
+                    "description": "Absent from a run stored before fights gave rewards",
+                    "type": "object",
+                    "required": [
+                      "items",
+                      "artifacts"
+                    ],
+                    "properties": {
+                      "items": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Segment items fights dropped"
+                      },
+                      "artifacts": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "Artifacts the heroes took from elite fights"
+                      }
+                    }
                   },
                   "xp": {
                     "type": "integer",

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Hit } from './hit.js'
 import type { EnemyId } from './content/enemies.js'
 import type { RoomType } from './content/rooms.js'
@@ -17,8 +17,16 @@ import {
   type Battle,
   type RunState,
 } from './run.js'
+import { ARTIFACTS, isClassArtifact } from './content/artifacts.js'
 import { runSummary } from './summary.js'
 import { DEFAULT_CONFIG, DUNGEON_RULES, type DungeonConfig } from './rules.js'
+
+// The drop chances are rules data; the tests set them (drops off by default, so a won fight goes straight on)
+const DROPS = DUNGEON_RULES.itemDrop as { fight: number; elite: number; boss: number }
+const DEFAULT_DROPS = { ...DROPS }
+const setDrops = (chances: Partial<typeof DROPS>) => Object.assign(DROPS, chances)
+beforeEach(() => setDrops({ fight: 0, elite: 0 }))
+afterEach(() => setDrops(DEFAULT_DROPS))
 
 const T = (n: number): Hit => ({ number: n, ring: 'treble', score: 3 * n })
 const S = (n: number): Hit => ({ number: n, ring: 'single', score: n })
@@ -275,7 +283,7 @@ describe('a fight', () => {
     expect(s.scene.phase).toBe('map')
     expect(s.cleared).toBe(1)
     expect(s.gold).toBe(10)
-    expect(s.lastReward).toEqual({ gold: 10, cleared: 1 })
+    expect(s.lastReward).toEqual({ gold: 10, artifact: false, item: null, cleared: 1 })
   })
 
   it("keeps each hero's numbers for the summary", () => {
@@ -361,7 +369,7 @@ describe('rooms', () => {
     let s = at({ phase: 'event', event: 'forge', votes: [null] })
     s = { ...s, items: [{ number: 20, item: 'whetstoneRune' }] }
     s = voteEvent(s, 0, 1)
-    expect(s.scene).toEqual({ phase: 'place', item: 'stoneWall', placed: null })
+    expect(s.scene).toEqual({ phase: 'place', item: 'stoneWall', placed: null, fight: false })
     s = throwDart(s, MISS)
     expect(s.scene).toMatchObject({ placed: null })
     s = throwDart(s, T(20))
@@ -379,6 +387,8 @@ describe('rooms', () => {
         {
           phase: 'treasure',
           shop: true,
+          elite: false,
+          then: null,
           offers: [
             ['pinCushion', 'spikedBuckler'],
             ['tinderbox', 'frostbiteDagger'],
@@ -468,5 +478,92 @@ describe('a whole run', () => {
     const s = autoplay(ready({ difficulty: 'expert' }, 2, 3), [MISS, MISS, MISS])
     expect(s.scene).toEqual({ phase: 'ended', outcome: 'defeat' })
     expect(s.heroes.every(h => h.hp === 0)).toBe(true)
+  })
+})
+
+describe('fight rewards', () => {
+  // A won fight in a room of this type; `heroes` hold what the party already has
+  const wonIn = (room: 'fight' | 'elite' | 'boss', seed = 1, seats = 1): RunState => {
+    const s = ready({ difficulty: 'easy' }, seats, seed)
+    if (s.scene.phase !== 'battle') throw new Error('not in a fight')
+    return win(withRoom({ ...s, scene: { phase: 'battle', battle: { ...s.scene.battle, room } } }, 'fight'))
+  }
+
+  it('an elite win leads to a free artifact pick for every living hero, then on', () => {
+    const s = wonIn('elite', 1, 2)
+    expect(s.scene).toMatchObject({ phase: 'treasure', shop: false, elite: true, then: null })
+    expect(s.gold).toBe(30)
+    expect(s.lastReward).toMatchObject({ artifact: true, item: null })
+    const done = pickTreasure(passTreasure(s, 0), 1, 0)
+    expect(done.scene.phase).toBe('map')
+    expect(done.earned).toEqual({ items: 0, artifacts: 1 })
+    expect(done.heroes[1].artifacts.length).toBe(s.heroes[1].artifacts.length + 1)
+  })
+
+  it('an elite offer has an uncommon-or-better artifact, no repeats, nothing the hero holds and no class artifact', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const s = wonIn('elite', seed)
+      if (s.scene.phase !== 'treasure') throw new Error('no offer')
+      const offer = s.scene.offers[0] ?? []
+      expect(offer).toHaveLength(DUNGEON_RULES.offerSize)
+      expect(new Set(offer).size).toBe(offer.length)
+      expect(offer.some(a => ARTIFACTS[a].rarity !== 'common')).toBe(true)
+      for (const a of offer) {
+        expect(isClassArtifact(a)).toBe(false)
+        expect(s.heroes[0].artifacts).not.toContain(a)
+      }
+    }
+  })
+
+  it('a downed hero gets no offer', () => {
+    const s = ready({ difficulty: 'easy' }, 2)
+    if (s.scene.phase !== 'battle') throw new Error('not in a fight')
+    const downed = {
+      ...s,
+      heroes: s.heroes.map(h => (h.seat === 1 ? { ...h, hp: 0 } : h)),
+      scene: { phase: 'battle' as const, battle: { ...s.scene.battle, room: 'elite' as const } },
+    }
+    const won = win(withRoom(downed, 'fight'))
+    expect(won.scene).toMatchObject({ phase: 'treasure', offers: [expect.any(Array), null] })
+  })
+
+  it('a regular fight and the boss give no artifact pick; the boss ends the run and drops nothing', () => {
+    setDrops({ fight: 1, elite: 1, boss: 1 })
+    expect(wonIn('fight').scene.phase).toBe('place')
+    const boss = wonIn('boss')
+    expect(boss.scene).toEqual({ phase: 'ended', outcome: 'victory' })
+    expect(boss.earned).toEqual({ items: 0, artifacts: 0 })
+  })
+
+  it('the item chance is 0 or 1 at the edges and the roll is the same for the same seed', () => {
+    setDrops({ fight: 0 })
+    const none = wonIn('fight')
+    expect(none.scene.phase).toBe('map')
+    expect(none.lastReward?.item).toBeNull()
+    setDrops({ fight: 1 })
+    const some = wonIn('fight')
+    expect(some.scene).toMatchObject({ phase: 'place', placed: null, fight: true })
+    expect(some.lastReward?.item).toBe((some.scene as { item: string }).item)
+    expect(some.earned.items).toBe(1)
+    expect(wonIn('fight').scene).toEqual(some.scene)
+  })
+
+  it('chains gold, then the elite artifact pick, then the item placement', () => {
+    setDrops({ elite: 1 })
+    let s = wonIn('elite')
+    expect(s.gold).toBeGreaterThan(0)
+    expect(s.scene).toMatchObject({ phase: 'treasure', elite: true, then: expect.any(String) })
+    s = passTreasure(s, 0)
+    expect(s.scene).toMatchObject({ phase: 'place', fight: true })
+    s = endVisit(throwDart(s, T(20)))
+    expect(s.scene.phase).toBe('map')
+    expect(s.items).toHaveLength(1)
+    expect(runSummary(s).earned).toEqual({ items: 1, artifacts: 0 })
+  })
+
+  it('a fight without a drop just finishes', () => {
+    const s = wonIn('fight')
+    expect(s.scene.phase).toBe('map')
+    expect(s.cleared).toBe(1)
   })
 })

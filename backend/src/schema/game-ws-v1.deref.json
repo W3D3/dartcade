@@ -27260,6 +27260,7 @@
                         "trace",
                         "offers",
                         "shop",
+                        "elite",
                         "taken",
                         "placing",
                         "event",
@@ -28448,16 +28449,25 @@
                           "type": "boolean",
                           "description": "The offers are a shop's: each costs the party's gold by its rarity (DUNGEON_RULES.shop.prices)."
                         },
+                        "elite": {
+                          "type": "boolean",
+                          "description": "The offers are an elite fight's reward: free, one per hero, drawn with an uncommon-or-better artifact guaranteed."
+                        },
                         "placing": {
                           "anyOf": [
                             {
                               "type": "object",
                               "required": [
                                 "item",
-                                "placed"
+                                "placed",
+                                "fight"
                               ],
                               "additionalProperties": false,
                               "properties": {
+                                "fight": {
+                                  "type": "boolean",
+                                  "description": "The item dropped from a won fight (else an event gave it)."
+                                },
                                 "item": {
                                   "type": "string"
                                 },
@@ -28625,12 +28635,14 @@
                           ]
                         },
                         "lastReward": {
-                          "description": "The gold the last won fight paid; news while the run's cleared equals its cleared.",
+                          "description": "What the last won fight gave; news while the run's cleared equals its cleared.",
                           "anyOf": [
                             {
                               "type": "object",
                               "required": [
                                 "gold",
+                                "artifact",
+                                "item",
                                 "cleared"
                               ],
                               "additionalProperties": false,
@@ -28638,6 +28650,17 @@
                                 "gold": {
                                   "type": "integer",
                                   "minimum": 0
+                                },
+                                "artifact": {
+                                  "type": "boolean",
+                                  "description": "An elite fight: every living hero picks an artifact."
+                                },
+                                "item": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "description": "The id of the segment item the fight dropped, placed with a dart; null for none."
                                 },
                                 "cleared": {
                                   "type": "integer",
@@ -28669,6 +28692,7 @@
                                 "floors",
                                 "cleared",
                                 "gold",
+                                "earned",
                                 "path",
                                 "heroes",
                                 "best",
@@ -28703,6 +28727,27 @@
                                 "floors": {
                                   "type": "integer",
                                   "minimum": 0
+                                },
+                                "earned": {
+                                  "type": "object",
+                                  "required": [
+                                    "items",
+                                    "artifacts"
+                                  ],
+                                  "additionalProperties": false,
+                                  "description": "What fights gave the run.",
+                                  "properties": {
+                                    "items": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "description": "Segment items dropped."
+                                    },
+                                    "artifacts": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "description": "Artifacts the heroes took from elite fights."
+                                    }
+                                  }
                                 },
                                 "xp": {
                                   "type": "integer",
@@ -33577,6 +33622,7 @@
             "trace",
             "offers",
             "shop",
+            "elite",
             "taken",
             "placing",
             "event",
@@ -34765,16 +34811,25 @@
               "type": "boolean",
               "description": "The offers are a shop's: each costs the party's gold by its rarity (DUNGEON_RULES.shop.prices)."
             },
+            "elite": {
+              "type": "boolean",
+              "description": "The offers are an elite fight's reward: free, one per hero, drawn with an uncommon-or-better artifact guaranteed."
+            },
             "placing": {
               "anyOf": [
                 {
                   "type": "object",
                   "required": [
                     "item",
-                    "placed"
+                    "placed",
+                    "fight"
                   ],
                   "additionalProperties": false,
                   "properties": {
+                    "fight": {
+                      "type": "boolean",
+                      "description": "The item dropped from a won fight (else an event gave it)."
+                    },
                     "item": {
                       "type": "string"
                     },
@@ -34942,12 +34997,14 @@
               ]
             },
             "lastReward": {
-              "description": "The gold the last won fight paid; news while the run's cleared equals its cleared.",
+              "description": "What the last won fight gave; news while the run's cleared equals its cleared.",
               "anyOf": [
                 {
                   "type": "object",
                   "required": [
                     "gold",
+                    "artifact",
+                    "item",
                     "cleared"
                   ],
                   "additionalProperties": false,
@@ -34955,6 +35012,17 @@
                     "gold": {
                       "type": "integer",
                       "minimum": 0
+                    },
+                    "artifact": {
+                      "type": "boolean",
+                      "description": "An elite fight: every living hero picks an artifact."
+                    },
+                    "item": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "The id of the segment item the fight dropped, placed with a dart; null for none."
                     },
                     "cleared": {
                       "type": "integer",
@@ -34986,6 +35054,7 @@
                     "floors",
                     "cleared",
                     "gold",
+                    "earned",
                     "path",
                     "heroes",
                     "best",
@@ -35020,6 +35089,27 @@
                     "floors": {
                       "type": "integer",
                       "minimum": 0
+                    },
+                    "earned": {
+                      "type": "object",
+                      "required": [
+                        "items",
+                        "artifacts"
+                      ],
+                      "additionalProperties": false,
+                      "description": "What fights gave the run.",
+                      "properties": {
+                        "items": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "description": "Segment items dropped."
+                        },
+                        "artifacts": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "description": "Artifacts the heroes took from elite fights."
+                        }
+                      }
                     },
                     "xp": {
                       "type": "integer",
@@ -36006,6 +36096,7 @@
                     "trace",
                     "offers",
                     "shop",
+                    "elite",
                     "taken",
                     "placing",
                     "event",
@@ -37194,16 +37285,25 @@
                       "type": "boolean",
                       "description": "The offers are a shop's: each costs the party's gold by its rarity (DUNGEON_RULES.shop.prices)."
                     },
+                    "elite": {
+                      "type": "boolean",
+                      "description": "The offers are an elite fight's reward: free, one per hero, drawn with an uncommon-or-better artifact guaranteed."
+                    },
                     "placing": {
                       "anyOf": [
                         {
                           "type": "object",
                           "required": [
                             "item",
-                            "placed"
+                            "placed",
+                            "fight"
                           ],
                           "additionalProperties": false,
                           "properties": {
+                            "fight": {
+                              "type": "boolean",
+                              "description": "The item dropped from a won fight (else an event gave it)."
+                            },
                             "item": {
                               "type": "string"
                             },
@@ -37371,12 +37471,14 @@
                       ]
                     },
                     "lastReward": {
-                      "description": "The gold the last won fight paid; news while the run's cleared equals its cleared.",
+                      "description": "What the last won fight gave; news while the run's cleared equals its cleared.",
                       "anyOf": [
                         {
                           "type": "object",
                           "required": [
                             "gold",
+                            "artifact",
+                            "item",
                             "cleared"
                           ],
                           "additionalProperties": false,
@@ -37384,6 +37486,17 @@
                             "gold": {
                               "type": "integer",
                               "minimum": 0
+                            },
+                            "artifact": {
+                              "type": "boolean",
+                              "description": "An elite fight: every living hero picks an artifact."
+                            },
+                            "item": {
+                              "type": [
+                                "string",
+                                "null"
+                              ],
+                              "description": "The id of the segment item the fight dropped, placed with a dart; null for none."
                             },
                             "cleared": {
                               "type": "integer",
@@ -37415,6 +37528,7 @@
                             "floors",
                             "cleared",
                             "gold",
+                            "earned",
                             "path",
                             "heroes",
                             "best",
@@ -37449,6 +37563,27 @@
                             "floors": {
                               "type": "integer",
                               "minimum": 0
+                            },
+                            "earned": {
+                              "type": "object",
+                              "required": [
+                                "items",
+                                "artifacts"
+                              ],
+                              "additionalProperties": false,
+                              "description": "What fights gave the run.",
+                              "properties": {
+                                "items": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "description": "Segment items dropped."
+                                },
+                                "artifacts": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "description": "Artifacts the heroes took from elite fights."
+                                }
+                              }
                             },
                             "xp": {
                               "type": "integer",
@@ -37729,6 +37864,7 @@
         "floors",
         "cleared",
         "gold",
+        "earned",
         "path",
         "heroes",
         "best",
@@ -37763,6 +37899,27 @@
         "floors": {
           "type": "integer",
           "minimum": 0
+        },
+        "earned": {
+          "type": "object",
+          "required": [
+            "items",
+            "artifacts"
+          ],
+          "additionalProperties": false,
+          "description": "What fights gave the run.",
+          "properties": {
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Segment items dropped."
+            },
+            "artifacts": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Artifacts the heroes took from elite fights."
+            }
+          }
         },
         "xp": {
           "type": "integer",

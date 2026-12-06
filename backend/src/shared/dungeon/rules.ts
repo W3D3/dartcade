@@ -39,6 +39,10 @@ export const DUNGEON_RULES = {
   slotsPerNumber: 1,
   /** Artifacts a treasure offers each hero. */
   offerSize: 3,
+  /** The chance a won fight drops a segment item, by room (the boss ends the run). */
+  itemDrop: { fight: 0.2, elite: 0.5, boss: 0 },
+  /** How many of an elite's offered artifacts are at least uncommon (while the hero has that many left to be offered). */
+  eliteBetter: 1,
   /** Artifacts a shop offers each hero, and what each costs from the party's gold by its rarity. */
   shop: { offerSize: 2, prices: { common: 40, uncommon: 60, rare: 90, epic: 120, legendary: 160 } },
   /** How much Chill cuts an enemy's attack. */

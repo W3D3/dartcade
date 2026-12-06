@@ -791,9 +791,17 @@ export type DungeonGame = EngineGameFields & {
    */
   shop: boolean
   /**
+   * The offers are an elite fight's reward: free, one per hero, drawn with an uncommon-or-better artifact guaranteed.
+   */
+  elite: boolean
+  /**
    * Place: the segment item an event gave, which the next dart's number takes, and where it went.
    */
   placing: {
+    /**
+     * The item dropped from a won fight (else an event gave it).
+     */
+    fight: boolean
     item: string
     placed: {
       number: number
@@ -825,10 +833,18 @@ export type DungeonGame = EngineGameFields & {
     amount: number
   } | null
   /**
-   * The gold the last won fight paid; news while the run's cleared equals its cleared.
+   * What the last won fight gave; news while the run's cleared equals its cleared.
    */
   lastReward: {
     gold: number
+    /**
+     * An elite fight: every living hero picks an artifact.
+     */
+    artifact: boolean
+    /**
+     * The id of the segment item the fight dropped, placed with a dart; null for none.
+     */
+    item: string | null
     cleared: number
   } | null
   /**
@@ -1636,6 +1652,19 @@ export interface DungeonSummary {
   outcome: ('victory' | 'defeat') | null
   difficulty: 'easy' | 'medium' | 'hard' | 'expert'
   floors: number
+  /**
+   * What fights gave the run.
+   */
+  earned: {
+    /**
+     * Segment items dropped.
+     */
+    items: number
+    /**
+     * Artifacts the heroes took from elite fights.
+     */
+    artifacts: number
+  }
   /**
    * What the run pays each hero (shared/dungeon/xp.ts): 0 until it is won or lost, and for a run a DEV shortcut touched.
    */
