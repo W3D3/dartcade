@@ -1,10 +1,9 @@
 // Resolving darts (spec: "Resolving a visit"). Each dart resolves as it lands, against the front
 // living enemy: its triggers fire in a fixed order (segment items, the thrower's artifacts in the
-// order owned, the class, then the target's weakness, resistance and immunity) and every effect
+// order owned, the class artifact first, then the target's weakness, resistance and immunity) and every effect
 // becomes one trace step, so the screen can pop and explain the dart at once. The after-visit
 // triggers fire once, when the visit is over.
 import { ARTIFACTS } from './content/artifacts.js'
-import { CLASSES } from './content/classes.js'
 import { defencesAt } from './content/enemies.js'
 import type { DungeonContent } from './content/overrides.js'
 import { itemEntry } from './content/segmentItems.js'
@@ -13,7 +12,7 @@ import { DEFENCE_FACTOR, defencesFiring } from './defence.js'
 import type { Hit, Ring } from './hit.js'
 import { alive, type Enemy, type Hero, type PlacedItem } from './state.js'
 
-export type TraceSource = 'dart' | 'segment' | 'artifact' | 'class' | 'weakness' | 'resist' | 'immune' | 'afterVisit'
+export type TraceSource = 'dart' | 'segment' | 'artifact' | 'weakness' | 'resist' | 'immune' | 'afterVisit'
 
 /** One effect as it fired: `base` and `mult` are the dart's running values after it; `target` the enemy a `damage`, `burn` or `chill` went to. */
 export type TraceStep = {
@@ -64,13 +63,12 @@ export type FieldResult = { heroes: Hero[]; enemies: Enemy[]; gold: number; heal
 
 type Source = { source: TraceSource; id: string; entry: ContentEntry }
 
-// Who fires for this dart, in trigger order: the items on the number hit, the artifacts, the class
+// Who fires for this dart, in trigger order: the items on the number hit, then the artifacts (the class's own first)
 function sourcesFor(hero: Hero, hit: Hit | null, items: PlacedItem[], content: DungeonContent): Source[] {
   const onNumber = hit ? items.filter(p => hit.ring !== 'miss' && p.number === hit.number) : []
   return [
     ...onNumber.map(p => ({ source: 'segment' as const, id: p.item, entry: itemEntry(content.items[p.item]) })),
     ...hero.artifacts.map(id => ({ source: 'artifact' as const, id, entry: ARTIFACTS[id] })),
-    ...(hero.classId ? [{ source: 'class' as const, id: hero.classId, entry: CLASSES[hero.classId] }] : []),
   ]
 }
 

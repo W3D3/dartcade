@@ -1,7 +1,7 @@
 <script lang="ts">
   // The lab's stage: the game's own BattleStage, dart pop, This visit and room screens fed from the lab's state,
   // on a chosen background at an integer zoom. The animations reach it only through the controller.
-  import { ARTIFACT_IDS } from '$shared/dungeon/content/artifacts'
+  import { OFFERED_IDS } from '$shared/dungeon/content/artifacts'
   import type { LabController } from '$lib/dungeon/lab/controller.svelte'
   import { fight, NAMES, sampleGame } from '$lib/dungeon/lab/sample'
   import BattleStage from '../BattleStage.svelte'
@@ -21,7 +21,7 @@
   const screen = $derived(ctl.screenName)
   const boss = $derived(fight({ ...ctl.state.cast, enemies: ['dungeonWarden'] }, undefined, 'boss'))
   const treasure = $derived(
-    sampleGame(ctl.state.cast, { phase: 'treasure', battle: null, offers: ctl.state.cast.heroes.map(() => ARTIFACT_IDS.slice(0, 3)) }),
+    sampleGame(ctl.state.cast, { phase: 'treasure', battle: null, offers: ctl.state.cast.heroes.map(() => OFFERED_IDS.slice(0, 3)) }),
   )
   const ended = $derived(
     sampleGame(ctl.state.cast, { phase: 'ended', winner: 0, outcome: screen === 'defeat' ? 'defeat' : 'victory', battle: null }),
@@ -34,7 +34,7 @@
       gold: 75,
       shop: true,
       // The newest artifacts, two a hero from the end of the registry
-      offers: ctl.state.cast.heroes.map((_, i) => ARTIFACT_IDS.slice(ARTIFACT_IDS.length - 2 * (i + 1), ARTIFACT_IDS.length - 2 * i)),
+      offers: ctl.state.cast.heroes.map((_, i) => OFFERED_IDS.slice(OFFERED_IDS.length - 2 * (i + 1), OFFERED_IDS.length - 2 * i)),
       taken: ctl.state.cast.heroes.map(() => null),
     }),
   )

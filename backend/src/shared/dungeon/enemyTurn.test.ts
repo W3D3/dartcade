@@ -55,16 +55,17 @@ describe('enemyTurn', () => {
     ])
   })
 
-  it('a Ghost ignores block; a Guardian keeps a quarter of what is left', () => {
+  it('a Ghost ignores block; a Guardian keeps half of what is left', () => {
     const r = turn([hero({ block: 20, classId: 'guardian' })], [enemy('ghost')])
-    expect(r.heroes[0]).toMatchObject({ hp: 70, block: 5 })
+    expect(r.heroes[0]).toMatchObject({ hp: 70, block: 10 })
   })
 
-  it('hits as hard as its power, Chill cuts the attack once, Burn ticks', () => {
+  it('hits as hard as its power, to the nearest 5; Chill cuts the attack once, Burn ticks', () => {
+    expect(intentValue(enemy('skeleton').intent, enemy('skeleton', { power: 1.3 }), DUNGEON_RULES)).toBe(15)
     const chilled = enemy('skeleton', { chilled: true, burn: 12, power: 1.3 })
-    expect(intentValue(chilled.intent, chilled, DUNGEON_RULES)).toBe(7)
+    expect(intentValue(chilled.intent, chilled, DUNGEON_RULES)).toBe(5)
     const r = turn([hero()], [chilled])
-    expect(r.heroes[0].hp).toBe(73)
+    expect(r.heroes[0].hp).toBe(75)
     expect(r.enemies[0]).toMatchObject({ hp: 38, chilled: false })
     expect(r.log.burns).toEqual([{ uid: 'e0', damage: 12 }])
   })
@@ -172,7 +173,7 @@ describe('Summon Skeleton', () => {
   it('puts a smaller skeleton in front with a new uid, which acts from the next round', () => {
     const r = turn([hero()], [boss(move('summonSkeleton'))])
     expect(r.enemies.map(e => e.uid)).toEqual(['e1', 'e0'])
-    expect(r.enemies[0]).toMatchObject({ kind: 'skeleton', hp: 48, maxHp: 48, block: 0 })
+    expect(r.enemies[0]).toMatchObject({ kind: 'skeleton', hp: 50, maxHp: 50, block: 0 })
     expect(r.enemies[0].intent.id).toBe('boneSlash')
     expect(r.log.actions).toEqual([
       { uid: 'e0', id: 'summonSkeleton', fx: 'summonSkeleton', name: 'Summon Skeleton', hits: [], block: 0, summoned: 'e1' },

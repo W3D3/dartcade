@@ -256,7 +256,7 @@ export function playRun(input: RunInput, rng: Rng, log: string[] | null = null):
     const scene = s.scene
     if (scene.phase === 'treasure') {
       // The first artifact the party can pay for (a treasure's are free), else nothing
-      const index = (scene.offers[s.turn] ?? []).findIndex(a => !scene.shop || priceOf(s, a) <= s.gold)
+      const index = (scene.offers[s.turn] ?? []).findIndex(a => !scene.shop || priceOf(a) <= s.gold)
       s = index < 0 ? passTreasure(s, s.turn) : pickTreasure(s, s.turn, index)
     } else if (scene.phase === 'event')
       s = voteEvent(

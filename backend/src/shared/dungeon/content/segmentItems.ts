@@ -8,11 +8,11 @@ export const ITEM_RINGS = ['single', 'double', 'treble', 'bull', 'bullseye'] as 
 export type ItemRing = (typeof ITEM_RINGS)[number]
 
 /** A segment item: `rings` empty means a hit on any ring of its number. */
-export type SegmentItemDef = { name: string; rarity: Rarity; rings: ItemRing[]; effects: Effect[] }
+export type SegmentItemDef = { name: string; rarity: Exclude<Rarity, 'class'>; rings: ItemRing[]; effects: Effect[] }
 
 export const SEGMENT_ITEMS = {
   whetstoneRune: { name: 'Whetstone Rune', rarity: 'common', rings: [], effects: [{ effect: 'base_add', value: 10 }] },
-  stoneWall: { name: 'Stone Wall', rarity: 'common', rings: [], effects: [{ effect: 'block', value: 6 }] },
+  stoneWall: { name: 'Stone Wall', rarity: 'common', rings: [], effects: [{ effect: 'block', value: 5 }] },
 } as const satisfies Record<string, SegmentItemDef>
 
 export type SegmentItemId = keyof typeof SEGMENT_ITEMS

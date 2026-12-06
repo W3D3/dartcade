@@ -28,10 +28,10 @@ export const EVENTS = {
     decisions: [
       { label: 'Pray (heal 15)', outcomes: [{ kind: 'hp', value: 15 }] },
       {
-        label: 'Pry out the gem (+30 gold, -8 HP)',
+        label: 'Pry out the gem (+30 gold, -10 HP)',
         outcomes: [
           { kind: 'gold', value: 30 },
-          { kind: 'hp', value: -8 },
+          { kind: 'hp', value: -10 },
         ],
       },
       { label: 'Walk on', outcomes: [] },
@@ -49,7 +49,7 @@ export const EVENTS = {
     title: 'Bone Gambler',
     text: 'A skeleton rattles a cup of dice. "Blood for treasure," it grins.',
     decisions: [
-      { label: 'Roll the bones (-12 HP each, an artifact each)', outcomes: [{ kind: 'hp', value: -12 }, { kind: 'artifact' }] },
+      { label: 'Roll the bones (-10 HP each, an artifact each)', outcomes: [{ kind: 'hp', value: -10 }, { kind: 'artifact' }] },
       { label: 'Walk on', outcomes: [] },
     ],
   },

@@ -30,11 +30,11 @@ number on screen and the playground read the one value.
 
 | Factor     | HP                               | Damage                       |
 | ---------- | -------------------------------- | ---------------------------- |
-| Party      | x players (`hpPerPlayer` 1.0)    | x (1 + 0.08 x (players - 1)) |
+| Party      | x players (`hpPerPlayer` 1.0)    | x (1 + 0.12 x (players - 1)) |
 | Floor      | x (1 + `perFloor` x (floor - 1)) | same                         |
 | Difficulty | `DIFFICULTY_SCALE[d].hp`         | `DIFFICULTY_SCALE[d].damage` |
 
-Measured with a sweep over one strength factor: `perFloor` 0.05, then tuned after each PR to Easy 0.6, Medium 1.1, Hard 1.3, Expert 1.7 (HP
+Measured with a sweep over one strength factor: `perFloor` 0.05, then tuned after each PR to Easy 0.65, Medium 1.15, Hard 1.4, Expert 1.7 (HP
 and damage alike). With the old classes four heroes won 22 points more than one at Hard, average 60; the new
 classes' synergy pushed that to about 40, so attacks gain 8% per hero after the first (`damagePerExtraHero`).
 
@@ -53,32 +53,30 @@ sees floors 1-4 and the boss.
 
 ## Heroes
 
-Five classes, keeping their ids and names (sprites, saved runs and the admin pages key on them) with new rules.
-Each has one passive, one starting artifact that fits its aim, and a preferred aim. A once-per-fight active needs a
-button on the board screen, which D&D does not have (darts only, no keypad), so there is none.
+Revised after the owner's feedback (heroes v2): a class has no separate passive and no shared starting artifact.
+Each class starts with one **class artifact** of its own (rarity `class`): it holds the class's whole rule, shows in
+the loadout and on the hero plate like any artifact, and no treasure or shop ever offers it (`OFFERED_IDS`). The six
+older artifacts are ordinary treasure and shop artifacts again. Every passive pays off on hits people make (singles,
+trebles of the big numbers, any scoring dart, the bull sometimes); none needs doubles. Only round numbers.
 
-| Class    | Aim                  | Passive                                                                                                                              | Starter        |
-| -------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | -------------- |
-| Archer   | doubles              | Doubles deal x2.5, trebles 25% less.                                                                                                 | Twin Buckler   |
-| Brawler  | singles, any number  | Singles deal x1.5, +1 for every 4 block held. +20% max HP.                                                                           | Pin Cushion    |
-| Mage     | trebles              | Trebles deal x1.35 (x1.25 more on a chilled enemy) and chain the hit to the next enemy; with none left, the chain burns for a third. | Tinderbox      |
-| Guardian | anything that scores | Each scoring dart gives the Guardian 2 block and every other hero 1. Keeps 25% of its unused block.                                  | Spiked Buckler |
-| Healer   | its chosen number    | Darts on its number deal x1.5 and heal every hero 1 (double 2, treble 3).                                                            | Piercing Sword |
+| Class    | Aim                  | Class artifact  | Effect                                                                               | Slug          |
+| -------- | -------------------- | --------------- | ------------------------------------------------------------------------------------ | ------------- |
+| Archer   | singles, the bull    | Hunter's Quiver | darts in the bull deal x2; every single +10                                          | quiver        |
+| Brawler  | singles              | Iron Knuckles   | every single +5, then x1.5 (and +20% max HP, the class's own)                        | iron-knuckles |
+| Mage     | trebles              | Chain Tome      | trebles x2 and chained to the next enemy; against a lone enemy a treble deals x3     | spell-book    |
+| Guardian | anything that scores | Tower Shield    | every scoring dart gives every hero 2 block, a treble 5; keeps half its unused block | tower-shield  |
+| Healer   | its chosen number    | Prayer Beads    | darts on its number x2 and heal every hero 2, a treble 5                             | holy-symbol   |
 
-Synergies, each in the class's own text:
+No once-per-fight actives: D&D has no button on the board screen. Party synergy: the Guardian's block for everyone,
+the Healer's heals; enemies hit 12% harder for every hero after the first (`damagePerExtraHero`, an engine number
+the player never sees).
 
-- **Guardian with anyone:** party block. The Spiked Buckler pays the Guardian's block as damage, so it is a damage
-  class too.
-- **Brawler with block:** the Guardian's (or the Archer's Twin Buckler's) block makes the Brawler's singles hit harder.
-- **Mage with Chill:** a Frostbite Dagger (a treasure) sets up the Mage's trebles.
+### Numbers the player sees are round
 
-The Healer's old party heal on any ring of its number was free and won every run. Its number is now its strong
-number, worth x1.5, with a small heal on top, so it plays as a damage class whose damage keeps the party standing.
-The overheal-into-block idea was dropped: it needs a class branch in the engine's heal.
-
-Measured in PR 2: no class is more than 10 points from another at Medium 60 or Hard 60. The classes' party
-synergy made four heroes win 35 to 40 points more than one, so enemies hit 8% harder for each hero after the first
-(`damagePerExtraHero`).
+Multipliers x1.5, x2, x3; flat +5, +10, +15; block 2, 5, 10; heal 2, 5, 10; burn 5, 10. The engine scales enemies
+by party, floor and difficulty internally, then shows round numbers: an enemy's HP is rounded to the nearest 10 when
+it appears (`scaledHp`), an attack to the nearest 5 (`attackDamage`, never below 5, Chill applied first), an enemy's
+block to the nearest 5, a summon's HP to the nearest 10, and the gold a fight pays to the nearest 5.
 
 ## Enemies
 
@@ -126,10 +124,10 @@ Every immune number keeps a weak number beside it (`content.test.ts`), and no re
   a row. A treasure can be passed too. The shop sells no segment items: those come from the Forge.
 - **Segment items are placed by a dart** (PR 4). An event that gives one moves the room to a place scene: the hero
   up throws, the item goes on the number hit (a full number passes it on clockwise, a full bull onto the 20, a miss
-  throws again), the takeout moves on. Stone Wall gives 6 block, not 10.
+  throws again), the takeout moves on. Stone Wall gives 5 block, not 10.
 - **Treasure weight** 2 to 3, so a run sees about two artifact picks.
-- **Events (4)**, each choice with a cost: the Cracked Shrine (pray: heal 15, or the gem: +30 gold, -8 HP), the
-  Abandoned Forge (an item, placed by a dart), the Bone Gambler (-12 HP each for an artifact each), the Wishing Well
+- **Events (4)**, each choice with a cost: the Cracked Shrine (pray: heal 15, or the gem: +30 gold, -10 HP), the
+  Abandoned Forge (an item, placed by a dart), the Bone Gambler (-10 HP each for an artifact each), the Wishing Well
   (25 gold for 30 HP, or fish out 20 gold for 5 HP). A decision may cost gold (`Decision.cost`): the party cannot
   choose it without the gold.
 

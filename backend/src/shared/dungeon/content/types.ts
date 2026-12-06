@@ -3,7 +3,8 @@
 // trace step per effect, so a new artifact, item or class never touches the engine.
 import type { Hit, Spot } from '../hit.js'
 
-export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary'
+/** `class`: a class's own artifact, never offered. */
+export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'class'
 
 /** The catalogue's status: `accepted` is wanted, `draft` not reviewed yet (rejected entries are not built). */
 export type Status = 'accepted' | 'draft' | 'new'

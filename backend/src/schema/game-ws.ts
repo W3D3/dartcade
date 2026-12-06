@@ -1840,7 +1840,7 @@ export interface DungeonTrace {
  * via the `definition` "DungeonTraceStep".
  */
 export interface DungeonTraceStep {
-  source: 'dart' | 'segment' | 'artifact' | 'class' | 'weakness' | 'resist' | 'immune' | 'afterVisit'
+  source: 'dart' | 'segment' | 'artifact' | 'weakness' | 'resist' | 'immune' | 'afterVisit'
   id: string | null
   effect: 'base_add' | 'mult_add' | 'mult_mul' | 'block' | 'heal' | 'burn' | 'chill' | 'gold' | 'damage'
   value: number

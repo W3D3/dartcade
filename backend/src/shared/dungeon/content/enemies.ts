@@ -34,7 +34,7 @@ export const ENEMIES = {
     rarity: 'common',
     hp: 140,
     pattern: [
-      { kind: 'attack', id: 'pound', name: 'Pound', value: 14 },
+      { kind: 'attack', id: 'pound', name: 'Pound', value: 15 },
       { kind: 'block', id: 'harden', name: 'Harden', value: 25 },
     ],
     defences: { weak: [{ ring: 'treble' }], resist: [], immune: [] },
@@ -45,7 +45,7 @@ export const ENEMIES = {
     rarity: 'uncommon',
     hp: 280,
     pattern: [
-      { kind: 'attack', id: 'crush', name: 'Crush', value: 16 },
+      { kind: 'attack', id: 'crush', name: 'Crush', value: 15 },
       { kind: 'summon', id: 'split', name: 'Split', enemy: 'slime', hp: 0.4, cap: 2 },
     ],
     defences: { weak: [{ number: 19 }], resist: [{ number: 5 }, { number: 20 }], immune: [] },
@@ -56,8 +56,8 @@ export const ENEMIES = {
     rarity: 'uncommon',
     hp: 200,
     pattern: [
-      { kind: 'attack', id: 'lifeDrain', name: 'Life Drain', value: 14, pierce: true },
-      { kind: 'attack', id: 'chillingWail', name: 'Chilling Wail', value: 9 },
+      { kind: 'attack', id: 'lifeDrain', name: 'Life Drain', value: 15, pierce: true },
+      { kind: 'attack', id: 'chillingWail', name: 'Chilling Wail', value: 10 },
     ],
     defences: { weak: [{ ring: 'double' }], resist: [], immune: [] },
     phases: [{ below: 1 / 2, weak: [{ ring: 'treble' }], resist: [], immune: [{ ring: 'double' }] }],
@@ -83,7 +83,7 @@ export const ENEMIES = {
     pattern: {
       regular: 2,
       moves: [
-        { intent: { kind: 'attack', id: 'boneJab', name: 'Bone Jab', value: 16 }, weight: 5 },
+        { intent: { kind: 'attack', id: 'boneJab', name: 'Bone Jab', value: 15 }, weight: 5 },
         { intent: { kind: 'block', id: 'stoneSkin', name: 'Stone Skin', value: 40 }, weight: 3 },
         { intent: { kind: 'summon', id: 'summonSkeleton', name: 'Summon Skeleton', enemy: 'skeleton', hp: 0.4, cap: 2 }, weight: 2 },
       ],

@@ -65,7 +65,7 @@
     h.classId = id || null
     h.healSegment = id === 'healer' ? (h.healSegment ?? 20) : null
     if (id) {
-      const start = cat.classes[id]?.startingArtifact
+      const start = cat.classes[id]?.artifact
       if (start && !h.artifacts.includes(start)) h.artifacts = [start, ...h.artifacts]
       const maxHp = isClassId(id) ? modifiersOf(id).maxHp : undefined
       if (maxHp) {
@@ -169,7 +169,10 @@
             aria-label="Remove hero {i + 1}">Remove</button
           >
         </div>
-        {#if h.classId}<p class="text-xs text-text-muted">{cat.classes[h.classId]?.description}</p>{/if}
+        {#if h.classId}{@const own = cat.artifacts[cat.classes[h.classId]?.artifact ?? '']}
+          <p class="text-xs text-text-muted">
+            {own ? `${own.name}: ${own.description}` : ''}
+          </p>{/if}
         <div class="grid grid-cols-3 gap-2 text-xs">
           <label class="flex flex-col gap-1">HP<input class={FIELD} type="number" min="0" bind:value={h.hp} /></label>
           <label class="flex flex-col gap-1">Max HP<input class={FIELD} type="number" min="1" bind:value={h.maxHp} /></label>

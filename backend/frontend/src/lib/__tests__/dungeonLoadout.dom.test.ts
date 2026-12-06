@@ -45,7 +45,7 @@ describe('hero loadout popup', () => {
   })
 
   it('says so with no artifacts, and greys a downed hero', async () => {
-    const { plate, popup } = setup([hero(0), hero(1, { hp: 0 })])
+    const { plate, popup } = setup([hero(0), hero(1, { hp: 0, artifacts: [] })])
     plate('Max').click()
     await expect.poll(popup).not.toBeNull()
     expect(popup()!.textContent).toContain('No artifacts yet')

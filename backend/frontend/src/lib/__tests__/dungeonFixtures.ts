@@ -9,12 +9,12 @@ import type { Enemy, Hero } from '$shared/dungeon/state'
 export const names = ['Lena', 'Max']
 export const hero = (seat: number, over: Partial<Hero> = {}): Hero => ({
   seat,
-  classId: 'brawler',
+  classId: 'archer',
   healSegment: null,
   hp: 70,
   maxHp: 80,
   block: 0,
-  artifacts: [],
+  artifacts: ['huntersQuiver'],
   ...over,
 })
 const slam = { kind: 'attack', id: 'slimeSlam', name: 'Slime Slam', value: 6 } as const
