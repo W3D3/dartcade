@@ -30,11 +30,11 @@ number on screen and the playground read the one value.
 
 | Factor     | HP                               | Damage                       |
 | ---------- | -------------------------------- | ---------------------------- |
-| Party      | x players (`hpPerPlayer` 1.0)    | x (1 + 0.12 x (players - 1)) |
+| Party      | x players (`hpPerPlayer` 1.0)    | x (1 + 0.15 x (players - 1)) |
 | Floor      | x (1 + `perFloor` x (floor - 1)) | same                         |
 | Difficulty | `DIFFICULTY_SCALE[d].hp`         | `DIFFICULTY_SCALE[d].damage` |
 
-Measured with a sweep over one strength factor: `perFloor` 0.05, then tuned after each PR to Easy 0.65, Medium 1.15, Hard 1.4, Expert 1.7 (HP
+Measured with a sweep over one strength factor: `perFloor` 0.05, then tuned after each PR to Easy 0.7, Medium 1.25, Hard 1.45, Expert 1.85 (HP
 and damage alike). With the old classes four heroes won 22 points more than one at Hard, average 60; the new
 classes' synergy pushed that to about 40, so attacks gain 8% per hero after the first (`damagePerExtraHero`).
 
@@ -59,16 +59,33 @@ the loadout and on the hero plate like any artifact, and no treasure or shop eve
 older artifacts are ordinary treasure and shop artifacts again. Every passive pays off on hits people make (singles,
 trebles of the big numbers, any scoring dart, the bull sometimes); none needs doubles. Only round numbers.
 
-| Class    | Aim                  | Class artifact  | Effect                                                                               | Slug          |
-| -------- | -------------------- | --------------- | ------------------------------------------------------------------------------------ | ------------- |
-| Archer   | singles, the bull    | Hunter's Quiver | darts in the bull deal x2; every single +10                                          | quiver        |
-| Brawler  | singles              | Iron Knuckles   | every single +5, then x1.5 (and +20% max HP, the class's own)                        | iron-knuckles |
-| Mage     | trebles              | Chain Tome      | trebles x2 and chained to the next enemy; against a lone enemy a treble deals x3     | spell-book    |
-| Guardian | anything that scores | Tower Shield    | every scoring dart gives every hero 2 block, a treble 5; keeps half its unused block | tower-shield  |
-| Healer   | its chosen number    | Prayer Beads    | darts on its number x2 and heal every hero 2, a treble 5                             | holy-symbol   |
+Heroes v3 (the owner: one or two simple passives that reward a playstyle): each class artifact has at most two
+effects, each one short sentence with one trigger and one number, and no conditions or chains inside an effect.
+
+| Class    | Playstyle            | Class artifact  | Effects                                                                                  | Slug          |
+| -------- | -------------------- | --------------- | ---------------------------------------------------------------------------------------- | ------------- |
+| Archer   | the bull             | Hunter's Quiver | darts in the bull deal x3; every dart that scores deals +5                               | quiver        |
+| Brawler  | singles, all-rounder | Iron Knuckles   | singles deal x2; every dart that scores deals +5 (the class also has +20% max HP)        | iron-knuckles |
+| Mage     | trebles, burst       | Chain Tome      | trebles deal x4; every dart that scores deals +5                                         | spell-book    |
+| Guardian | big numbers, block   | Tower Shield    | every dart that scores gives you block, a quarter of the number hit to the nearest 5; +5 | tower-shield  |
+| Healer   | its chosen number    | Prayer Beads    | darts on its number heal every hero 5; they deal x2                                      | holy-symbol   |
+
+Block lasts one round: what is left when the enemies have acted is lost (`enemyTurn`), as in Slay the Spire. So the
+Guardian's block is sized to the attacks: a visit of three 20s gives 15 block, about one regular attack, never
+everything. Measured for the Guardian (Hard, average 60, solo / four heroes): the whole number hit for the Guardian 87
+/ 43; half the number for every hero 72 / 84; half the score for every hero 79 / 86; the owner's literal reading
+(treble the number, double twice it, single half) for every hero 74 / 86; a quarter for the Guardian alone 24 / 36; a
+quarter plus +5 a dart 42 / 40: chosen. Block for the whole party made four heroes nearly unbeatable.
+
+The Mage first had trebles only. At a 60 average trebles land too rarely for one multiplier to carry a class, and a
+bigger one mostly overkills (x4 56%, x5 54% at Medium 60), so it gets the +5 every scoring dart too (64%).
+
+Dropped from v2 for simplicity: the Mage's chain to the next enemy and its lone-enemy x3, the Guardian's half block
+kept between rounds (no class keeps block now, so the engine's carry-over is gone) and its treble bonus, the
+Brawler's +5 before x1.5.
 
 No once-per-fight actives: D&D has no button on the board screen. Party synergy: the Guardian's block for everyone,
-the Healer's heals; enemies hit 12% harder for every hero after the first (`damagePerExtraHero`, an engine number
+the Healer's heals; enemies hit 15% harder for every hero after the first (`damagePerExtraHero`, an engine number
 the player never sees).
 
 ### Numbers the player sees are round

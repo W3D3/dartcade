@@ -100,9 +100,8 @@ describe('glossary text reads live values', () => {
     expect(jab.text).toContain('Moon Bite for 31')
   })
 
-  it('Block names the class carry only when there is one', () => {
-    expect(termEntry('block', { carry: 0.5 }).text).toContain('50%')
-    expect(termEntry('block', { carry: 0 }).text).toContain('lost')
+  it('Block says what is left is lost at the end of the round', () => {
+    expect(termEntry('block').text).toContain('lost')
   })
 
   it('highlights the terms that have an entry', () => {

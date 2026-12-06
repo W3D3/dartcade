@@ -14,7 +14,7 @@ import { controls, dart, fight, game, names, resolved, send, skeleton, slime, vi
 describe('the battle log', () => {
   it('writes each dart with what fired, the damage and the kill, then the total', () => {
     const lines = traceLines(resolved.trace, 'Lena', [view(slime), view(skeleton)])
-    expect(lines[0]).toBe("Lena throws S19. Whetstone Rune +10, Hunter's Quiver +10, Weak x2: 78 damage to Slime, killed.")
+    expect(lines[0]).toBe('Lena throws S19. Whetstone Rune +10, Crystal Ball +15, Weak x2: 88 damage to Slime, killed.')
     expect(lines.some(l => l.includes('killed'))).toBe(true)
     expect(lines.at(-1)).toBe(`Visit: ${resolved.trace.total} damage.`)
     expect(lines.join(' ')).not.toMatch(/wasted|overkill/i)

@@ -280,7 +280,7 @@ describe('a fight', () => {
 
   it("keeps each hero's numbers for the summary", () => {
     // A weak front enemy, so the double 19 overkills it
-    const s = visit(withFrontHp(ready({}, 2), 10), [D(1), D(19)])
+    const s = visit(withFrontHp(ready({}, 2), 40), [D(1), D(19)])
     const st = s.stats[0]
     // Overkill is wasted: the damage is the HP the front enemy lost, not the rolled total
     expect(st.damage).toBe(s.trace?.enemies.reduce((n, e) => n + e.hpBefore - e.hpAfter, 0))

@@ -10,7 +10,7 @@ export const CLASSES = {
   archer: { name: 'Archer', status: 'accepted', artifact: 'huntersQuiver' },
   brawler: { name: 'Brawler', status: 'accepted', artifact: 'ironKnuckles', modifiers: { maxHp: 1.2 } },
   mage: { name: 'Mage', status: 'accepted', artifact: 'chainTome' },
-  guardian: { name: 'Guardian', status: 'accepted', artifact: 'towerShield', modifiers: { blockCarry: 0.5 } },
+  guardian: { name: 'Guardian', status: 'accepted', artifact: 'towerShield' },
   healer: { name: 'Healer', status: 'accepted', artifact: 'prayerBeads' },
 } as const satisfies Record<string, ClassEntry>
 

@@ -56,9 +56,9 @@ describe('enemyTurn', () => {
     ])
   })
 
-  it('a Ghost ignores block; a Guardian keeps half of what is left', () => {
+  it('a Ghost ignores block, and what is left of it is lost at the end of the round', () => {
     const r = turn([hero({ block: 20, classId: 'guardian' })], [enemy('ghost')])
-    expect(r.heroes[0]).toMatchObject({ hp: 70, block: 10 })
+    expect(r.heroes[0]).toMatchObject({ hp: 70, block: 0 })
   })
 
   it('hits as hard as its power, to the nearest 5; Chill cuts the attack once, Burn ticks', () => {

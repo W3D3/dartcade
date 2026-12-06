@@ -6,12 +6,12 @@ import { beatsOf, chipOf, fxOf, popAt, signature, stacks } from './pop'
 
 const archer: Hero = {
   seat: 0,
-  classId: 'archer',
+  classId: 'healer',
   healSegment: null,
   hp: 70,
   maxHp: 80,
   block: 3,
-  artifacts: ['huntersQuiver', 'tinderbox', 'spikedBuckler'],
+  artifacts: ['prayerBeads', 'crystalBall', 'tinderbox', 'spikedBuckler'],
 }
 const none = { kind: 'none', id: 'gatherPower', name: 'Gather Power' } as const
 const slime: Enemy = {
@@ -58,7 +58,7 @@ describe('the beats', () => {
     expect(beatsOf(trace).map(b => (b.kind === 'chip' || b.kind === 'bonus' ? `${b.kind}:${b.step.id}` : `${b.kind}:${b.dart}`))).toEqual([
       'pop:0',
       'chip:whetstoneRune',
-      'chip:huntersQuiver',
+      'chip:crystalBall',
       'chip:slime',
       'land:0',
       'pop:1',
@@ -77,7 +77,7 @@ describe('popAt', () => {
     const landed = popAt(trace, 5)
     expect(landed.now).toMatchObject({ value: trace.darts[0].damage, landing: true })
     expect(landed.rows[0].damage).toBe(trace.darts[0].damage)
-    expect(landed.rows[0].chips.map(c => c.id)).toEqual(['whetstoneRune', 'huntersQuiver', 'slime'])
+    expect(landed.rows[0].chips.map(c => c.id)).toEqual(['whetstoneRune', 'crystalBall', 'slime'])
   })
 
   it('drains the target only when its dart lands, so the kill moves the front on after it', () => {
@@ -105,9 +105,9 @@ describe('popAt', () => {
 
 describe('chips', () => {
   it('say the change in its colour and who made it; a defence names its spot', () => {
-    const [, rune, quiver, weak] = trace.darts[0].steps
+    const [, rune, ball, weak] = trace.darts[0].steps
     expect(chipOf(rune, trace.darts[0])).toMatchObject({ change: '+10', name: 'Whetstone Rune', line: '#5aa0e8' })
-    expect(chipOf(quiver, trace.darts[0])).toMatchObject({ change: '+10', name: "Hunter's Quiver", artifact: 'huntersQuiver' })
+    expect(chipOf(ball, trace.darts[0])).toMatchObject({ change: '+15', name: 'Crystal Ball', artifact: 'crystalBall' })
     // A run's own names: an admin may rename an item or add one
     expect(chipOf(rune, trace.darts[0], { whetstoneRune: 'Grindstone' }).name).toBe('Grindstone')
     expect(chipOf({ ...rune, id: 'sharpRune' }, trace.darts[0], { sharpRune: 'Sharp Rune' }).name).toBe('Sharp Rune')

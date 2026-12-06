@@ -142,14 +142,15 @@ describe('resolveVisit', () => {
     expect(third).toEqual([
       ['dart', null, 'base_add', 60, 60, 1],
       ['segment', 'whetstoneRune', 'base_add', 10, 70, 1],
-      ['artifact', 'chainTome', 'mult_mul', 3, 70, 3],
-      ['artifact', 'piercingSword', 'mult_mul', 2, 70, 6],
-      ['artifact', 'pinCushion', 'base_add', 10, 80, 6],
-      ['weakness', 'armoredKnight', 'mult_mul', 2, 80, 12],
-      // After its damage, Piercing Sword repeats the first two darts' (420 and 480)
-      ['artifact', 'piercingSword', 'damage', 900, 80, 12],
+      ['artifact', 'chainTome', 'base_add', 5, 75, 1],
+      ['artifact', 'chainTome', 'mult_mul', 4, 75, 4],
+      ['artifact', 'piercingSword', 'mult_mul', 2, 75, 8],
+      ['artifact', 'pinCushion', 'base_add', 10, 85, 8],
+      ['weakness', 'armoredKnight', 'mult_mul', 2, 85, 16],
+      // After its damage, Piercing Sword repeats the first two darts' (600 and 680)
+      ['artifact', 'piercingSword', 'damage', 1280, 85, 16],
     ])
-    expect(r.trace.darts[2].damage).toBe(960)
+    expect(r.trace.darts[2].damage).toBe(1360)
     // The first dart has no previous one: no Pin Cushion
     expect(r.trace.darts[0].steps.some(s => s.id === 'pinCushion')).toBe(false)
   })
@@ -200,37 +201,37 @@ describe('resolveVisit', () => {
     expect(applied).toEqual([[['tinderbox', 'e0', 10]], [], [['tinderbox', 'e0', 10]]])
   })
 
-  it('the Mage (Chain Tome) hits a treble x2 and chains it whole to a second enemy, x3 against a lone one', () => {
-    const r = run([T(10)], { classId: 'mage', enemies: [enemy('skeleton', 500, 'e0'), enemy('skeleton', 500, 'e1')] })
-    expect(r.enemies.map(e => e.hp)).toEqual([440, 440])
-    expect(r.trace.total).toBe(120)
-    expect(run([T(10)], { classId: 'mage', enemies: [enemy('skeleton', 500)] }).enemies[0]).toMatchObject({ hp: 410, burn: 0 })
+  it('the Mage (Chain Tome) hits every scoring dart +5 and a treble x4', () => {
+    expect(run([T(10), S(10)], { classId: 'mage', enemies: plain() }).trace.darts.map(d => d.damage)).toEqual([140, 15])
   })
 
-  it("the Archer (Hunter's Quiver) hits the bull x2 and every single +10", () => {
+  it("the Archer (Hunter's Quiver) hits the bull x3 and every dart that scores +5", () => {
     const bull = { number: 25, ring: 'bull', score: 25 } as const
-    expect(run([S(10), bull, D(10)], { classId: 'archer', enemies: [enemy('slime', 1000)] }).trace.darts.map(d => d.damage)).toEqual([
-      20, 50, 20,
+    expect(run([S(10), bull, MISS], { classId: 'archer', enemies: [enemy('slime', 1000)] }).trace.darts.map(d => d.damage)).toEqual([
+      15, 90, 0,
     ])
   })
 
-  it('the Brawler (Iron Knuckles) hits a single +5, then x1.5', () => {
-    expect(run([S(20), T(20)], { classId: 'brawler', enemies: plain() }).trace.darts.map(d => d.damage)).toEqual([37, 60])
+  it('the Brawler (Iron Knuckles) hits every scoring dart +5 and a single x2', () => {
+    expect(run([S(20), T(20), MISS], { classId: 'brawler', enemies: plain() }).trace.darts.map(d => d.damage)).toEqual([50, 65, 0])
   })
 
-  it('the Guardian (Tower Shield) gives every living hero 2 block for every dart that scores, 5 for a treble', () => {
-    const heroes = [hero({ classId: 'guardian', artifacts: ['towerShield'] }), hero({ seat: 1 }), hero({ seat: 2, hp: 0 })]
-    expect(run([S(5), MISS, T(20)], { heroes, enemies: plain() }).heroes.map(h => h.block)).toEqual([7, 7, 0])
+  it('the Guardian (Tower Shield) gets block of a quarter of the number hit, to the nearest 5, and deals +5', () => {
+    const heroes = [hero({ classId: 'guardian', artifacts: ['towerShield'] }), hero({ seat: 1 })]
+    const r = run([S(20), S(2), T(10)], { heroes, enemies: plain() })
+    // 20 gives 5, 2 gives none, 10 gives 5 (2.5 rounds up); only the Guardian
+    expect(r.heroes.map(h => h.block)).toEqual([10, 0])
+    expect(r.trace.darts.map(d => d.damage)).toEqual([25, 7, 35])
   })
 
-  it('the Healer (Prayer Beads) hits its number x2 and heals the living party 2, a treble 5, capped at max HP', () => {
+  it('the Healer (Prayer Beads) heals the living party 5 on its number and hits it x2, capped at max HP', () => {
     const heroes = [
       hero({ classId: 'healer', artifacts: ['prayerBeads'], healSegment: 6, hp: 50 }),
       hero({ seat: 1, hp: 79 }),
       hero({ seat: 2, hp: 0 }),
     ]
     const r = run([S(6), T(6), S(5)], { heroes, enemies: plain() })
-    expect(r.heroes.map(h => h.hp)).toEqual([57, 80, 0])
+    expect(r.heroes.map(h => h.hp)).toEqual([60, 80, 0])
     expect(r.trace.darts.map(d => d.damage)).toEqual([12, 36, 5])
   })
 
