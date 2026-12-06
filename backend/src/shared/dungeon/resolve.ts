@@ -3,6 +3,7 @@
 // order owned, the class artifact first, then the target's weakness, resistance and immunity) and every effect
 // becomes one trace step, so the screen can pop and explain the dart at once. The after-visit
 // triggers fire once, when the visit is over.
+import { turnClock, type Clock } from './clock.js'
 import { ARTIFACTS } from './content/artifacts.js'
 import { defencesAt } from './content/enemies.js'
 import type { DungeonContent } from './content/overrides.js'
@@ -38,6 +39,8 @@ export type TraceDart = {
   hpBefore: number
   hpAfter: number
   killed: boolean
+  /** A clock enemy's clock before the dart (its damage used it) and after, and whether the dart stunned it (it was not stunned yet); null for others. */
+  clock: { before: Clock; after: Clock; stun: boolean } | null
 }
 
 /** A visit as far as it resolved: one dart per dart that landed, then the after-visit steps once it is over. */
@@ -167,7 +170,7 @@ export function resolveDart(input: Field & { visit: readonly Hit[]; dealt: reado
   for (const s of sources) for (const e of s.entry.hooks.onDart?.(ctx()) ?? []) fire(s.source, s.id, e)
 
   if (target) {
-    const d = defencesAt(target.kind, target.hp, target.maxHp, input.content.enemies)
+    const d = defencesAt(target, input.content.enemies)
     for (const kind of defencesFiring(d, hit)) fire(kind, target.kind, { effect: 'mult_mul', value: DEFENCE_FACTOR[kind] })
   }
 
@@ -180,6 +183,14 @@ export function resolveDart(input: Field & { visit: readonly Hit[]; dealt: reado
   const damage = raw - blocked
   if (target) f.hurt(target, damage)
   const hpAfter = target?.hp ?? 0
+  // The clock turns after the damage, so the dart that hits the weak number counts as weak
+  let clock: TraceDart['clock'] = null
+  if (target?.clock) {
+    const turned = turnClock(target.clock, hit)
+    clock = { before: target.clock, after: turned.clock, stun: turned.stun && !target.stunned }
+    target.clock = turned.clock
+    if (turned.stun) target.stunned = true
+  }
   for (const s of sources) {
     for (const e of s.entry.hooks.afterDart?.({ ...ctx(), damage } satisfies DamageContext) ?? []) fire(s.source, s.id, e)
   }
@@ -193,6 +204,7 @@ export function resolveDart(input: Field & { visit: readonly Hit[]; dealt: reado
     hpBefore,
     hpAfter,
     killed: hpBefore > 0 && hpAfter === 0,
+    clock,
   }
   return { ...f.result(), dart }
 }

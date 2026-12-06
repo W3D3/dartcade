@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { SEGS } from '../board.js'
 import { OFFERED_IDS, ARTIFACTS } from './content/artifacts.js'
 import { CLASSES } from './content/classes.js'
-import { ENEMIES, intentsOf, isEnemyId, isRhythm } from './content/enemies.js'
+import { ENEMIES, defencesAt, intentsOf, isEnemyId, isRhythm } from './content/enemies.js'
 import { EVENTS } from './content/events.js'
 import { ENCOUNTERS } from './content/rooms.js'
 import { SEGMENT_ITEMS, itemEntry } from './content/segmentItems.js'
@@ -58,10 +58,16 @@ describe('content registries', () => {
     }
   })
 
-  // Each enemy's base defences and boss phases
+  // Each enemy's base defences and boss phases, and a clock enemy's on every clock number
   const defenceSets = Object.entries(ENEMIES).flatMap(([id, e]): [string, Defences][] => [
     [id, e.defences],
     ...('phases' in e ? e.phases.map((p, i): [string, Defences] => [`${id} phase ${i + 2}`, p]) : []),
+    ...('clock' in e
+      ? SEGS.map((at): [string, Defences] => [
+          `${id} clock ${at}`,
+          defencesAt({ kind: id, hp: e.hp, maxHp: e.hp, clock: { at, streak: 0 } }),
+        ])
+      : []),
   ])
   const numbers = (spots: Defences['weak']) => spots.flatMap(s => ('number' in s ? [s.number] : []))
   const beside = (n: number) => [SEGS[(SEGS.indexOf(n) + 19) % 20], SEGS[(SEGS.indexOf(n) + 1) % 20]]
@@ -70,6 +76,11 @@ describe('content registries', () => {
     const immune = numbers(d.immune)
     if (immune.length === 0) return
     expect(numbers(d.weak).some(n => !immune.includes(n) && immune.some(i => beside(i).includes(n)))).toBe(true)
+  })
+
+  it('the Clockmaster is an elite that never halves a single', () => {
+    expect(ENCOUNTERS.elite.every(b => b.pool.some(enc => enc.join() === 'clockmaster'))).toBe(true)
+    expect(defenceSets.filter(([id]) => id.startsWith('clockmaster')).every(([, d]) => d.resist.length === 0)).toBe(true)
   })
 
   it('no regular fight enemy resists singles (an elite or the boss may)', () => {

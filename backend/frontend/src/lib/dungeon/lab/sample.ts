@@ -8,7 +8,7 @@ import { DUNGEON_RULES } from '$shared/dungeon/rules'
 import { seededRng } from '$shared/rng'
 import { CODE_ENEMIES, DEFAULT_CONTENT } from '$shared/dungeon/content/overrides.js'
 import { resolveVisit } from '$shared/dungeon/resolve'
-import type { Enemy, Hero } from '$shared/dungeon/state'
+import { newEnemy, type Enemy, type Hero } from '$shared/dungeon/state'
 import { onNumber } from '../playground/script'
 
 export type Cast = { heroes: ClassId[]; enemies: EnemyId[] }
@@ -25,16 +25,7 @@ const heroOf = (seat: number, classId: ClassId): Hero => ({
   block: 0,
   artifacts: [CLASSES[classId].artifact],
 })
-const enemyOf = (i: number, kind: EnemyId): Omit<Enemy, 'intent'> => ({
-  uid: `e${i}`,
-  kind,
-  hp: ENEMIES[kind].hp,
-  maxHp: ENEMIES[kind].hp,
-  power: 1,
-  burn: 0,
-  chilled: false,
-  block: 0,
-})
+const enemyOf = (i: number, kind: EnemyId): Omit<Enemy, 'intent'> => newEnemy(`e${i}`, kind, ENEMIES[kind].hp, 1, CODE_ENEMIES[kind])
 
 export const heroesOf = (cast: Cast): Hero[] => cast.heroes.map((c, i) => heroOf(i, c))
 export const enemiesOf = (cast: Cast): Enemy[] =>
@@ -45,12 +36,13 @@ export const enemiesOf = (cast: Cast): Enemy[] =>
   )
 
 export function viewOf(e: Enemy): DungeonEnemy {
-  const d = defencesAt(e.kind, e.hp, e.maxHp)
+  const d = defencesAt(e)
   return {
     ...e,
     name: CODE_ENEMIES[e.kind].name,
     sprite: e.kind,
     intent: intentView(e, DUNGEON_RULES),
+    clock: e.clock ?? null,
     weak: d.weak,
     resist: d.resist,
     immune: d.immune,

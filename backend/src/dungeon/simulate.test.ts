@@ -21,6 +21,11 @@ describe('simulate', () => {
 
   it('is the same for the same seed', () => expect(simulate(base)).toEqual(simulate(base)))
 
+  it('plays a Clockmaster fight the same from the same seed', () => {
+    const fight = () => playFight({ ...base, party: 1, classes: ['archer'] }, 'elite', ['clockmaster'], 3, seededRng(11))
+    expect(fight()).toEqual(fight())
+  })
+
   it('feels the content: a huge rune on every number wins more, in fewer rounds', () => {
     const strong = resolveContent({
       segments: {

@@ -198,6 +198,7 @@ describe('damage per dart in the browser', () => {
           hits: [{ seat: 0, blocked: 0, damage: 8 }],
           block: 0,
           summoned: null,
+          stunned: false,
         },
       ],
       burns: [],
@@ -224,7 +225,7 @@ describe('damage per dart in the browser', () => {
     for (const id of INTENT_IDS) {
       const hits = attackFxOf(id).at === 'hero' || attackFxOf(id).at === 'floor' ? [{ seat: 0, blocked: 0, damage: 5 }] : []
       const lastEnemyTurn = {
-        actions: [{ uid: 'e1', id, fx: id, name: id, hits, block: 0, summoned: null }],
+        actions: [{ uid: 'e1', id, fx: id, name: id, hits, block: 0, summoned: null, stunned: false }],
         burns: [],
         blockBefore: [0, 0],
       }
@@ -249,6 +250,7 @@ describe('damage per dart in the browser', () => {
       hits: [{ seat: 0, blocked: 0, damage: 1 }],
       block: 0,
       summoned: null,
+      stunned: false,
     }))
     const s = setup(game())
     s.set(game({ battle: { ...game().battle!, round: 3, lastEnemyTurn: { actions, burns: [], blockBefore: [0, 0] } } }))
@@ -272,6 +274,7 @@ describe('damage per dart in the browser', () => {
           hits: [{ seat: 0, blocked: 0, damage: 25 }],
           block: 0,
           summoned: null,
+          stunned: false,
         },
       ],
       burns: [],

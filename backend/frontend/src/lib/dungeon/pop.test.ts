@@ -14,8 +14,30 @@ const archer: Hero = {
   artifacts: ['huntersQuiver', 'tinderbox', 'spikedBuckler'],
 }
 const none = { kind: 'none', id: 'gatherPower', name: 'Gather Power' } as const
-const slime: Enemy = { uid: 'e0', kind: 'slime', hp: 30, maxHp: 30, power: 1, burn: 0, chilled: false, block: 0, intent: none }
-const skeleton: Enemy = { uid: 'e1', kind: 'skeleton', hp: 200, maxHp: 200, power: 1, burn: 0, chilled: false, block: 0, intent: none }
+const slime: Enemy = {
+  uid: 'e0',
+  kind: 'slime',
+  hp: 30,
+  maxHp: 30,
+  power: 1,
+  burn: 0,
+  chilled: false,
+  block: 0,
+  stunned: false,
+  intent: none,
+}
+const skeleton: Enemy = {
+  uid: 'e1',
+  kind: 'skeleton',
+  hp: 200,
+  maxHp: 200,
+  power: 1,
+  burn: 0,
+  chilled: false,
+  block: 0,
+  stunned: false,
+  intent: none,
+}
 // S19 on the Whetstone Rune, the Brawler's x1.5 and the Slime's weak 19 kill it; T20 then burns and hits the
 // Skeleton; Spiked Buckler hits with the block once the visit is over
 const { trace } = resolveVisit({

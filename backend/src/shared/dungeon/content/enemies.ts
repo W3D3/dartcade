@@ -1,4 +1,6 @@
 // Enemies with their base HP, attack pattern and defences (1 player, Medium; balance.ts scales them).
+import { withClock } from '../clock.js'
+import type { Enemy } from '../state.js'
 import type { Defences, EnemyEntry, Intent, Rhythm } from './types.js'
 
 const none: Defences = { weak: [], resist: [], immune: [] }
@@ -75,6 +77,24 @@ export const ENEMIES = {
     defences: { weak: [{ ring: 'treble' }], resist: [{ ring: 'single' }], immune: [] },
     note: 'Only trebles do real damage. Armor tier.',
   },
+  clockmaster: {
+    name: 'Clockmaster',
+    rarity: 'uncommon',
+    hp: 200,
+    // A drawn tick or tock, the wind-up, the chime: a stun on the chime's round is worth the most
+    pattern: {
+      regular: 1,
+      moves: [
+        { intent: { kind: 'attack', id: 'tick', name: 'Tick', value: 10 }, weight: 1 },
+        { intent: { kind: 'attack', id: 'tock', name: 'Tock', value: 15 }, weight: 1 },
+      ],
+      prep: { kind: 'none', id: 'windUp', name: 'Wind Up' },
+      hard: { kind: 'attack', id: 'midnightChime', name: 'Midnight Chime', value: 25 },
+    },
+    defences: none,
+    clock: { start: 1 },
+    note: 'Elite: weak on the clock number, immune beside it. Every hit on it moves the clock; three in a row stun it.',
+  },
   dungeonWarden: {
     name: 'Dungeon Warden',
     rarity: 'legendary',
@@ -125,9 +145,10 @@ export const ENEMY_IDS: EnemyId[] = Object.keys(ENEMIES).filter(isEnemyId)
 /** The enemies a run knows by kind: the code's, or its content's (DungeonContent.enemies). */
 export type Roster = Readonly<Record<string, EnemyEntry>>
 
-/** The defences an enemy has at this HP (a boss changes them by phase). */
-export function defencesAt(id: string, hp: number, maxHp: number, roster: Roster = ENEMIES): Defences {
-  const entry = roster[id]
-  const phase = (entry.phases ?? []).filter(p => hp <= p.below * maxHp).at(-1)
-  return phase ?? entry.defences
+/** The defences an enemy has now: by its HP (a boss changes them by phase), plus its clock's. */
+export function defencesAt(enemy: Pick<Enemy, 'kind' | 'hp' | 'maxHp' | 'clock'>, roster: Roster = ENEMIES): Defences {
+  const entry = roster[enemy.kind]
+  const phase = (entry.phases ?? []).filter(p => enemy.hp <= p.below * enemy.maxHp).at(-1)
+  const d = phase ?? entry.defences
+  return enemy.clock ? withClock(d, enemy.clock) : d
 }

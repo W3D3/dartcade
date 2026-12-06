@@ -23,8 +23,9 @@ const log = {
       ],
       block: 0,
       summoned: null,
+      stunned: false,
     },
-    { uid: 'e1', id: 'raiseShield', fx: 'raiseShield', name: 'Raise Shield', hits: [], block: 0, summoned: null },
+    { uid: 'e1', id: 'raiseShield', fx: 'raiseShield', name: 'Raise Shield', hits: [], block: 0, summoned: null, stunned: false },
     {
       uid: 'e2',
       id: 'wardenSlam',
@@ -33,6 +34,7 @@ const log = {
       hits: [{ seat: 0, blocked: 0, damage: 25 }],
       block: 0,
       summoned: null,
+      stunned: false,
     },
   ],
   burns: [{ uid: 'e0', damage: 10 }],
@@ -74,7 +76,9 @@ describe('the enemies turn', () => {
   })
   it('keeps the block a hero had until a blow takes it; the round reset shows once the turn is over', () => {
     const shield = {
-      actions: [{ uid: 'e1', id: 'raiseShield', fx: 'raiseShield', name: 'Raise Shield', hits: [], block: 0, summoned: null }],
+      actions: [
+        { uid: 'e1', id: 'raiseShield', fx: 'raiseShield', name: 'Raise Shield', hits: [], block: 0, summoned: null, stunned: false },
+      ],
       burns: [],
       blockBefore: [7],
     }
@@ -93,6 +97,7 @@ describe('the enemies turn', () => {
           hits: [{ seat: 0, blocked: 8, damage: 0 }],
           block: 0,
           summoned: null,
+          stunned: false,
         },
       ],
       burns: [],
@@ -113,7 +118,16 @@ describe('the enemies turn', () => {
     expect(turnCues(beats[6], log)).toEqual([{ kind: 'scorch', at: { enemy: 'e0' } }])
     const unknown = {
       actions: [
-        { uid: 'e0', id: 'newAttack', fx: 'newAttack', name: 'New', hits: [{ seat: 0, blocked: 0, damage: 1 }], block: 0, summoned: null },
+        {
+          uid: 'e0',
+          id: 'newAttack',
+          fx: 'newAttack',
+          name: 'New',
+          hits: [{ seat: 0, blocked: 0, damage: 1 }],
+          block: 0,
+          summoned: null,
+          stunned: false,
+        },
       ],
       burns: [],
       blockBefore: [0],
@@ -122,7 +136,18 @@ describe('the enemies turn', () => {
   })
   it('keeps a summoned enemy off the stage and a raised block unseen until that action lands', () => {
     const summon = {
-      actions: [{ uid: 'e0', id: 'summonSkeleton', fx: 'summonSkeleton', name: 'Summon Skeleton', hits: [], block: 0, summoned: 'e1' }],
+      actions: [
+        {
+          uid: 'e0',
+          id: 'summonSkeleton',
+          fx: 'summonSkeleton',
+          name: 'Summon Skeleton',
+          hits: [],
+          block: 0,
+          summoned: 'e1',
+          stunned: false,
+        },
+      ],
       burns: [],
       blockBefore: [0],
     }
@@ -132,7 +157,7 @@ describe('the enemies turn', () => {
     expect(turnCues(turnBeats(summon)[1], summon)).toEqual([{ kind: 'bones', at: { enemy: 'e1' } }])
 
     const skin = {
-      actions: [{ uid: 'e0', id: 'stoneSkin', fx: 'stoneSkin', name: 'Stone Skin', hits: [], block: 40, summoned: null }],
+      actions: [{ uid: 'e0', id: 'stoneSkin', fx: 'stoneSkin', name: 'Stone Skin', hits: [], block: 40, summoned: null, stunned: false }],
       burns: [],
       blockBefore: [0],
     }

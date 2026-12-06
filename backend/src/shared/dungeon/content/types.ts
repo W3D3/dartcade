@@ -120,6 +120,8 @@ export type EnemyEntry = {
   defences: Defences
   /** Defences that replace the base ones once HP falls to `below` (a share of max HP), last match wins. */
   phases?: (Defences & { below: number })[]
+  /** A moving weak spot that starts on the number `start` (clock.ts): weak there, immune beside it, three hits on it in a row stun. */
+  clock?: { start: number }
   note: string
 }
 

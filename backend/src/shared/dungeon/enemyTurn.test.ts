@@ -27,6 +27,7 @@ const enemy = (kind: EnemyId, over: Partial<Enemy> = {}): Enemy => ({
   burn: 0,
   chilled: false,
   block: 0,
+  stunned: false,
   intent: planIntent(kind, 1, 0, seededRng(1)),
   ...over,
 })
@@ -76,7 +77,7 @@ describe('enemyTurn', () => {
     const r = turn([hero()], [knight])
     expect(r.heroes[0].hp).toBe(80)
     expect(r.log.actions).toEqual([
-      { uid: 'e0', id: 'raiseShield', fx: 'raiseShield', name: 'Raise Shield', hits: [], block: 30, summoned: null },
+      { uid: 'e0', id: 'raiseShield', fx: 'raiseShield', name: 'Raise Shield', hits: [], block: 30, summoned: null, stunned: false },
     ])
     expect(r.enemies[0]).toMatchObject({ block: 30, intent: { kind: 'attack', id: 'heavySwing', name: 'Heavy Swing', value: 20 } })
     // the block before the turn; the heroes after it have had the round's reset
@@ -176,7 +177,16 @@ describe('Summon Skeleton', () => {
     expect(r.enemies[0]).toMatchObject({ kind: 'skeleton', hp: 50, maxHp: 50, block: 0 })
     expect(r.enemies[0].intent.id).toBe('boneSlash')
     expect(r.log.actions).toEqual([
-      { uid: 'e0', id: 'summonSkeleton', fx: 'summonSkeleton', name: 'Summon Skeleton', hits: [], block: 0, summoned: 'e1' },
+      {
+        uid: 'e0',
+        id: 'summonSkeleton',
+        fx: 'summonSkeleton',
+        name: 'Summon Skeleton',
+        hits: [],
+        block: 0,
+        summoned: 'e1',
+        stunned: false,
+      },
     ])
     expect(r.heroes[0].hp).toBe(80)
   })
@@ -190,5 +200,41 @@ describe('Summon Skeleton', () => {
     const capped = turn([hero({ hp: 999 })], [...two, boss(move('summonSkeleton'))])
     expect(capped.enemies).toHaveLength(3)
     expect(capped.log.actions.at(-1)?.summoned).toBeNull()
+  })
+})
+
+describe('the Clockmaster', () => {
+  const clockmaster = (over: Partial<Enemy> = {}) => enemy('clockmaster', { hp: 200, maxHp: 200, clock: { at: 7, streak: 2 }, ...over })
+
+  it('ticks or tocks, winds up, then chimes, and the wind-up announces the chime', () => {
+    const rng = seededRng(3)
+    const ids = [1, 2, 3, 4, 5, 6].map(round => planIntent('clockmaster', round, 0, rng).id)
+    expect(ids.filter((_, i) => i % 3 === 0).every(id => id === 'tick' || id === 'tock')).toBe(true)
+    expect(ids.filter((_, i) => i % 3 === 1)).toEqual(['windUp', 'windUp'])
+    expect(ids.filter((_, i) => i % 3 === 2)).toEqual(['midnightChime', 'midnightChime'])
+    expect(telegraphOf(clockmaster({ intent: { kind: 'none', id: 'windUp', name: 'Wind Up' } }))?.id).toBe('midnightChime')
+  })
+
+  it('stunned, it skips exactly the action it showed, then acts again and its streak starts over', () => {
+    const chime: Intent = { kind: 'attack', id: 'midnightChime', name: 'Midnight Chime', value: 25 }
+    const stunned = turn([hero()], [clockmaster({ intent: chime, stunned: true, block: 10 })], 3)
+    expect(stunned.heroes[0].hp).toBe(80)
+    expect(stunned.log.actions).toEqual([
+      { uid: 'e0', id: 'midnightChime', fx: 'midnightChime', name: 'Midnight Chime', hits: [], block: 0, summoned: null, stunned: true },
+    ])
+    expect(stunned.enemies[0]).toMatchObject({ stunned: false, block: 0, clock: { at: 7, streak: 0 } })
+    // Round 4 is a tick or a tock: it lands
+    const next = turn([hero()], stunned.enemies, 4)
+    expect(next.log.actions[0].stunned).toBe(false)
+    expect(next.heroes[0].hp).toBeLessThan(80)
+  })
+
+  it('the streak never outlasts the round, stunned or not', () => {
+    expect(turn([hero()], [clockmaster()]).enemies[0].clock).toEqual({ at: 7, streak: 0 })
+  })
+
+  it('a summoned clock enemy starts with its clock', () => {
+    const call: Intent = { kind: 'summon', id: 'call', name: 'Call', enemy: 'clockmaster', hp: 0.5, cap: 2 }
+    expect(turn([hero()], [boss(call)]).enemies[0]).toMatchObject({ kind: 'clockmaster', stunned: false, clock: { at: 1, streak: 0 } })
   })
 })

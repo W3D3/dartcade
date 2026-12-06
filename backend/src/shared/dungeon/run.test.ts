@@ -419,6 +419,7 @@ describe('the boss room', () => {
     power: 1,
     chilled: false,
     block: 0,
+    stunned: false,
     intent: { kind: 'none', id: 'gatherPower', name: 'Gather Power' },
   })
 

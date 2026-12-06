@@ -824,6 +824,10 @@ export type DungeonGame = EngineGameFields & {
          * The uid of the enemy it put in front (Summon Skeleton); null for the rest.
          */
         summoned: string | null
+        /**
+         * It was stunned and skipped the intent: no hits, block or summon.
+         */
+        stunned: boolean
       }[]
       /**
        * Each hero's block before the turn, by seat (the heroes after it have the round's block reset applied).
@@ -1801,6 +1805,30 @@ export interface DungeonEnemy {
   weak: DungeonSpot[]
   resist: DungeonSpot[]
   immune: DungeonSpot[]
+  /**
+   * Three clock hits in a row: it skips the intent it shows this round.
+   */
+  stunned: boolean
+  /**
+   * A clock enemy's moving weak spot (the Clockmaster, shared/dungeon/clock.ts); null for every other enemy.
+   */
+  clock: DungeonClock | null
+}
+/**
+ * A clock enemy's moving weak spot (shared/dungeon/clock.ts).
+ *
+ * This interface was referenced by `GameWs`'s JSON-Schema
+ * via the `definition` "DungeonClock".
+ */
+export interface DungeonClock {
+  /**
+   * The number it is weak on; the two beside it on the board are immune.
+   */
+  at: number
+  /**
+   * Darts in a row this round that hit the clock number.
+   */
+  streak: number
 }
 /**
  * The open visit as far as it resolved, a dart at a time as each lands, then its after-visit steps once it is over; until its first dart, the visit before (shared/dungeon/resolve.ts).
@@ -1823,6 +1851,17 @@ export interface DungeonTrace {
     hpBefore: number
     hpAfter: number
     killed: boolean
+    /**
+     * A clock enemy's clock before the dart (its damage used it) and after, and whether the dart stunned it; null for other enemies.
+     */
+    clock: {
+      before: DungeonClock
+      after: DungeonClock
+      /**
+       * The dart stunned it (it was not stunned yet).
+       */
+      stun: boolean
+    } | null
   }[]
   afterVisit: DungeonTraceStep[]
   total: number

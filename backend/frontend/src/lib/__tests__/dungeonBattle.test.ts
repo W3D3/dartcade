@@ -33,6 +33,7 @@ describe('the battle log', () => {
           ],
           block: 0,
           summoned: null,
+          stunned: false,
         },
       ],
       burns: [{ uid: 'e1', damage: 3 }],
@@ -47,8 +48,17 @@ describe('the battle log', () => {
     const warden = { uid: 'e0', kind: 'dungeonWarden', name: 'Dungeon Warden' }
     const log = {
       actions: [
-        { uid: 'e0', id: 'stoneSkin', fx: 'stoneSkin', name: 'Stone Skin', hits: [], block: 40, summoned: null },
-        { uid: 'e0', id: 'summonSkeleton', fx: 'summonSkeleton', name: 'Summon Skeleton', hits: [], block: 0, summoned: 'e1' },
+        { uid: 'e0', id: 'stoneSkin', fx: 'stoneSkin', name: 'Stone Skin', hits: [], block: 40, summoned: null, stunned: false },
+        {
+          uid: 'e0',
+          id: 'summonSkeleton',
+          fx: 'summonSkeleton',
+          name: 'Summon Skeleton',
+          hits: [],
+          block: 0,
+          summoned: 'e1',
+          stunned: false,
+        },
       ],
       burns: [],
       blockBefore: [0],
@@ -196,6 +206,7 @@ describe('BattleScreen', () => {
           hits: [{ seat: 1, blocked: 0, damage: 9 }],
           block: 0,
           summoned: null,
+          stunned: false,
         },
       ],
       burns: [],

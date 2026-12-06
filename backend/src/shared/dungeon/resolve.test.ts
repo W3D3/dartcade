@@ -32,6 +32,7 @@ const enemy = (kind: EnemyId, hp: number, uid = 'e0', block = 0): Enemy => ({
   power: 1,
   chilled: false,
   block,
+  stunned: false,
   intent: { kind: 'none', id: 'gatherPower', name: 'Gather Power' },
 })
 
@@ -260,6 +261,39 @@ describe('resolveVisit', () => {
     // Below two thirds 19 is weak between the immune 7 and 3
     const cracked = run([T(19), S(7)], { enemies: [{ ...enemy('dungeonWarden', 600), hp: 350 }] })
     expect(cracked.trace.darts.map(d => d.damage)).toEqual([114, 0])
+  })
+
+  it('the Clockmaster takes double on its clock number, nothing beside it, plain damage elsewhere, all before the clock moves', () => {
+    const clockmaster = () => [{ ...enemy('clockmaster', 1000), clock: { at: 1, streak: 0 } }]
+    const r = run([T(1), S(20), S(5)], { enemies: clockmaster() })
+    // T1 is weak (6), then the clock stands on 4: 20 and 5 are both plain now
+    expect(r.trace.darts.map(d => d.damage)).toEqual([6, 20, 5])
+    expect(r.trace.darts.map(d => d.clock)).toEqual([
+      { before: { at: 1, streak: 0 }, after: { at: 4, streak: 1 }, stun: false },
+      { before: { at: 4, streak: 1 }, after: { at: 4, streak: 0 }, stun: false },
+      { before: { at: 4, streak: 0 }, after: { at: 4, streak: 0 }, stun: false },
+    ])
+    // On the 1, its neighbours 20 and 18 are immune
+    expect(run([T(20), D(18), S(12)], { enemies: clockmaster() }).trace.darts.map(d => d.damage)).toEqual([0, 0, 12])
+  })
+
+  it('three clock hits in a row stun the Clockmaster; a dart off the clock starts the streak over', () => {
+    const r = run([S(1), D(2), S(4)], { enemies: [{ ...enemy('clockmaster', 1000), clock: { at: 1, streak: 0 } }] })
+    expect(r.enemies[0]).toMatchObject({ stunned: true, clock: { at: 5, streak: 0 } })
+    expect(r.trace.darts.map(d => d.clock?.stun)).toEqual([false, false, true])
+    // The streak carries over from the hero before (same round)
+    const carried = run([S(3)], { enemies: [{ ...enemy('clockmaster', 1000), clock: { at: 3, streak: 2 } }] })
+    expect(carried.enemies[0].stunned).toBe(true)
+    // Stunned already, a second streak stuns no more
+    const again = run([S(3)], { enemies: [{ ...enemy('clockmaster', 1000), stunned: true, clock: { at: 3, streak: 2 } }] })
+    expect(again.trace.darts[0].clock?.stun).toBe(false)
+    expect(again.enemies[0].stunned).toBe(true)
+    const broken = run([S(1), S(9), S(2)], { enemies: [{ ...enemy('clockmaster', 1000), clock: { at: 1, streak: 1 } }] })
+    expect(broken.enemies[0]).toMatchObject({ stunned: false, clock: { at: 3, streak: 1 } })
+  })
+
+  it('other enemies have no clock', () => {
+    expect(run([S(1)], { enemies: plain() }).trace.darts[0].clock).toBeNull()
   })
 
   it('leaves its input untouched', () => {

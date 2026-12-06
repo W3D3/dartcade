@@ -85,6 +85,10 @@ export const EnemyDefSchema = z
       .array(DefencesSchema.extend({ below: z.number().gt(0).lt(1) }))
       .max(ENEMY_LIMITS.phases)
       .optional(),
+    clock: z
+      .object({ start: z.number().int().min(1).max(20) })
+      .strict()
+      .optional(),
     note: z.string().max(ENEMY_LIMITS.note),
     appears: z
       .array(

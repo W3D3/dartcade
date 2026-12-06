@@ -305,6 +305,7 @@ export class LabController {
         block: content?.kind === 'block' ? content.value : 0,
         // the lab's cast has no spare enemy: another one of it plays the one summoned
         summoned: content?.kind === 'summon' ? (this.enemies.find(e => e.uid !== uid)?.uid ?? null) : null,
+        stunned: false,
       }
       return this.#playTurn({ actions: [action], burns: [], blockBefore: this.fight.game.heroes.map(h => h.block) }, done)
     },

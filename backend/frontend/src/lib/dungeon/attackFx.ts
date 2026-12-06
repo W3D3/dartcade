@@ -57,6 +57,14 @@ export const ATTACK_FX: Record<IntentId, AttackFx | 'default'> = {
   lifeDrain: { kind: 'projectile', effect: 'drain', at: 'enemy', enemyAnim: 'rise', react: { shake: 0, hitStopMs: 40, flinch: true } },
   // A frost wave across the party's floor
   chillingWail: { kind: 'aoe', effect: 'chill', at: 'floor', enemyAnim: 'rear', react: { shake: 1, hitStopMs: 60, flinch: true } },
+  // The Clockmaster's light hand: a quick jab at each hero
+  tick: { kind: 'melee', effect: 'jab', at: 'hero', enemyAnim: 'lunge', react: { shake: 1, hitStopMs: 50, flinch: true } },
+  // Its heavy hand: a plain hit with a firmer shake
+  tock: { kind: 'melee', effect: 'hit', at: 'hero', enemyAnim: 'lunge', react: { shake: 2, hitStopMs: 90, flinch: true } },
+  // Winding its spring: a telegraph, no damage this turn
+  windUp: { kind: 'charge', effect: 'charge', at: 'enemy', enemyAnim: 'rise', react: { shake: 0, hitStopMs: 0, flinch: false } },
+  // The chime rings out across the party's floor
+  midnightChime: { kind: 'aoe', effect: 'shockwave', at: 'floor', enemyAnim: 'jump', react: { shake: 2, hitStopMs: 140, flinch: true } },
 }
 
 /** The look of an action by its intent id; anything unknown or 'default' plays the generic attack. */

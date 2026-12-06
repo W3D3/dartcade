@@ -1,13 +1,13 @@
 // The enemies' turn after every living hero threw (spec: "Enemy turn"): each living enemy drops the
-// block it raised last turn and carries out the intent it showed (an attack hits every living hero,
-// block first unless it pierces; a block raises its own; a summon puts a new enemy in front), Burn
-// ticks, Chill wears off, the heroes' block resets (a class may keep part of it) and every living enemy
-// plans what it shows for the next round.
+// block it raised last turn and carries out the intent it showed unless it is stunned (an attack hits
+// every living hero, block first unless it pierces; a block raises its own; a summon puts a new enemy
+// in front), Burn ticks, Chill wears off, the heroes' block resets (a class may keep part of it) and
+// every living enemy plans what it shows for the next round.
 import { modifiersOf } from './content/classes.js'
 import { ENEMIES, isRhythm, type Roster } from './content/enemies.js'
 import type { Intent } from './content/types.js'
 import { attackDamage, roundTo, scaledHp, type Rules } from './rules.js'
-import { alive, type Enemy, type Hero } from './state.js'
+import { alive, newEnemy, type Enemy, type Hero } from './state.js'
 import type { Rng } from '../rng.js'
 
 /**
@@ -85,6 +85,8 @@ export type EnemyTurnLog = {
     hits: { seat: number; blocked: number; damage: number }[]
     block: number
     summoned: string | null
+    /** It was stunned and skipped the intent: no hits, block or summon. */
+    stunned: boolean
   }[]
   burns: { uid: string; damage: number }[]
   /** Each hero's block before the turn, by seat (the state after it has the round's reset applied). */
@@ -107,16 +109,18 @@ export function enemyTurn(
   const log: EnemyTurnLog = { actions: [], burns: [], blockBefore: heroesIn.map(h => h.block) }
 
   for (const enemy of enemies.filter(alive)) {
-    const intent = enemy.intent
+    const shown = enemy.intent
     const action: EnemyTurnLog['actions'][number] = {
       uid: enemy.uid,
-      id: intent.id,
-      fx: intent.fx ?? intent.id,
-      name: intent.name,
+      id: shown.id,
+      fx: shown.fx ?? shown.id,
+      name: shown.name,
       hits: [],
       block: 0,
       summoned: null,
+      stunned: enemy.stunned,
     }
+    const intent: Intent = enemy.stunned ? { kind: 'none', id: shown.id, name: shown.name } : shown
     enemy.block = 0
     switch (intent.kind) {
       case 'attack': {
@@ -140,7 +144,7 @@ export function enemyTurn(
         const hp = scaledHp(roster[kind].hp * intent.hp, scaleOf(enemy, roster))
         // Front of the line, so the party's darts meet it first; enemies stay in the line once dead, so the count is a new uid; it plans below
         const uid = `e${enemies.length}`
-        enemies.unshift({ uid, kind, hp, maxHp: hp, power: enemy.power, burn: 0, chilled: false, block: 0, intent })
+        enemies.unshift({ ...newEnemy(uid, kind, hp, enemy.power, roster[kind]), intent })
         action.summoned = uid
         break
       }
@@ -149,6 +153,9 @@ export function enemyTurn(
     }
     log.actions.push(action)
     enemy.chilled = false
+    enemy.stunned = false
+    // A stun streak lasts one round
+    if (enemy.clock) enemy.clock = { ...enemy.clock, streak: 0 }
   }
 
   for (const enemy of enemies.filter(e => alive(e) && e.burn > 0)) {

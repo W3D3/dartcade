@@ -75,7 +75,7 @@ describe('the defence marks on the battle board', () => {
 
   it('shows the Warden’s middle phase from the content: 19 weak between the immune 7 and 3', () => {
     const hp = ENEMIES.dungeonWarden.hp
-    const ui = setup(withDefences(base, 'e1', { e1: defencesAt('dungeonWarden', hp / 2, hp) }))
+    const ui = setup(withDefences(base, 'e1', { e1: defencesAt({ kind: 'dungeonWarden', hp: hp / 2, maxHp: hp }) }))
     expect(ui.regions('weak')).toEqual(['19-double', '19-treble'])
     expect(ui.regions('immune')).toEqual(expect.arrayContaining(['7-single', '7-treble', '3-single', '3-double']))
     expect(ui.legend()).toBe('Weak: 19 Strong: singles Immune: 7, 3')
