@@ -2,6 +2,7 @@
 // only names the URL in <meta name="dartcade-rum">, and the script is loaded here after the visitor accepts.
 import { writable } from 'svelte/store'
 import { z } from 'zod'
+import { api as defaultApi } from './api/client.js'
 import { deviceStore } from './storage'
 
 export const CONSENT_KEY = 'dartcade.consent'
@@ -18,14 +19,82 @@ export function rumUrl(): string | null {
   return document.querySelector<HTMLMetaElement>('meta[name="dartcade-rum"]')?.content || null
 }
 
-/** This browser's choice for the current version; null when it never chose (or chose for an older version). */
-const Stored = z.object({ version: z.literal(CONSENT_VERSION), choice: z.enum(['accepted', 'declined']) })
+/** A choice with when it was made and for which wording of the policy; kept on the device and on the account. */
+export type Decision = { choice: ConsentChoice; at: string; version: number }
 
-export function storedChoice(): ConsentChoice | null {
+// A choice stored before timestamps existed counts as the oldest one
+const Stored = z.object({
+  version: z.literal(CONSENT_VERSION),
+  choice: z.enum(['accepted', 'declined']),
+  at: z.string().default(new Date(0).toISOString()),
+})
+
+/** This browser's decision for the current version; null when it never chose (or chose for an older version). */
+export function storedDecision(): Decision | null {
   try {
-    return Stored.safeParse(JSON.parse(deviceStore()?.getItem(CONSENT_KEY) ?? 'null')).data?.choice ?? null
+    return Stored.safeParse(JSON.parse(deviceStore()?.getItem(CONSENT_KEY) ?? 'null')).data ?? null
   } catch {
     return null
+  }
+}
+
+export const storedChoice = (): ConsentChoice | null => storedDecision()?.choice ?? null
+
+function writeDevice(d: Decision): void {
+  try {
+    deviceStore()?.setItem(CONSENT_KEY, JSON.stringify(d))
+  } catch {
+    // Not remembered (storage blocked): the choice applies until the page is left, and the banner asks again
+  }
+}
+
+/**
+ * Which decision applies when the device and the account may each hold one: the newest wins, and the
+ * older side is overwritten. A decision for another version of the policy is no decision.
+ */
+export function reconcile(device: Decision | null, account: Decision | null): { use: Decision | null; upload: Decision | null } {
+  const valid = (d: Decision | null) => (d?.version === CONSENT_VERSION ? d : null)
+  const dev = valid(device)
+  const acc = valid(account)
+  if (acc && (!dev || Date.parse(acc.at) > Date.parse(dev.at))) return { use: acc, upload: null }
+  if (dev && (!acc || Date.parse(dev.at) > Date.parse(acc.at))) return { use: dev, upload: dev }
+  return { use: dev, upload: null }
+}
+
+type Api = Pick<typeof defaultApi, 'GET' | 'PUT'>
+
+let accountId: string | null = null
+let settle!: () => void
+const settled = new Promise<void>(resolve => (settle = resolve))
+/** Nobody is signed in (or it is known the account holds nothing to wait for): the banner may show. */
+export const settleConsent = (): void => settle()
+
+async function putAccount(d: Decision, api: Api): Promise<void> {
+  await api.PUT('/api/me/preferences', { body: { rumConsent: d } })
+}
+
+/**
+ * For a signed-in user, makes the choice follow the account: applies the account's decision to a device
+ * that has none (and keeps the banner away), uploads a device decision the account lacks, and lets the
+ * newest win when both exist. A device that already loaded the script keeps it until the page reloads.
+ */
+export async function syncAccountConsent(userId: string | null, api: Api = defaultApi): Promise<void> {
+  accountId = userId
+  if (!userId || !rumUrl()) return
+  try {
+    const { data } = await api.GET('/api/me/preferences')
+    if (accountId !== userId) return
+    const account = data?.rumConsent ?? null
+    const device = storedDecision()
+    const { use, upload } = reconcile(device, account)
+    if (use && use !== device) writeDevice(use)
+    if (use) {
+      consentOpen.set(false)
+      apply(use.choice)
+    }
+    if (upload) await putAccount(upload, api)
+  } finally {
+    settle()
   }
 }
 
@@ -82,11 +151,15 @@ function stopRum(): void {
  * The big screen (its kiosk and the same-origin frame) never asks and follows the choice made in the app,
  * also when another tab or the frame's parent changes it.
  */
-export function startConsent({ ask }: { ask: boolean }): () => void {
+export function startConsent({ ask, wait = false }: { ask: boolean; wait?: boolean }): () => void {
   if (!rumUrl()) return () => {}
   const choice = storedChoice()
   apply(choice)
-  if (!choice && ask) consentOpen.set(true)
+  if (!choice && ask) {
+    // `wait`: hold the banner until the account's choice is known (at most 2 s), so it doesn't flash
+    if (wait) void Promise.race([settled, new Promise(r => setTimeout(r, 2000))]).then(() => storedChoice() || consentOpen.set(true))
+    else consentOpen.set(true)
+  }
   const onStorage = (e: StorageEvent) => {
     if (e.key === CONSENT_KEY) apply(storedChoice())
   }
@@ -94,13 +167,12 @@ export function startConsent({ ask }: { ask: boolean }): () => void {
   return () => window.removeEventListener('storage', onStorage)
 }
 
-/** Accept or Decline from the banner; stored for this browser. Declining after accepting stops the script. */
-export function decide(choice: ConsentChoice): void {
-  try {
-    deviceStore()?.setItem(CONSENT_KEY, JSON.stringify({ version: CONSENT_VERSION, choice }))
-  } catch {
-    // Not remembered (storage blocked): the choice applies until the page is left, and the banner asks again
-  }
+/** Accept or Decline from the banner; stored for this browser and, when signed in, the account. Declining after accepting stops the script. */
+export function decide(choice: ConsentChoice, api: Api = defaultApi): void {
+  const d: Decision = { choice, at: new Date().toISOString(), version: CONSENT_VERSION }
+  writeDevice(d)
   consentOpen.set(false)
-  apply(choice)
+  if (!accountId) return apply(choice)
+  // Saved before applying: withdrawing reloads the page, which would cut the request off
+  void putAccount(d, api).finally(() => apply(choice))
 }

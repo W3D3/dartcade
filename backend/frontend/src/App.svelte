@@ -71,7 +71,7 @@
   import AdminCosmetics from './routes/AdminCosmetics.svelte'
   import FeedbackDialog from '$lib/components/feedback/FeedbackDialog.svelte'
   import ConsentBanner from '$lib/components/ConsentBanner.svelte'
-  import { consentOpen, startConsent } from '$lib/consent'
+  import { consentOpen, settleConsent, startConsent, syncAccountConsent } from '$lib/consent'
   import MatchFound from '$lib/components/ranked/MatchFound.svelte'
   import { get } from 'svelte/store'
   import { currentUser } from '$lib/auth'
@@ -256,7 +256,7 @@
 
   onMount(async () => {
     // The big screen's kiosk and frame have nobody to answer the banner: they follow the app's choice
-    startConsent({ ask: !get(location).startsWith('/big-screen') })
+    startConsent({ ask: !get(location).startsWith('/big-screen'), wait: true })
     // better-auth's verify-email callback can land a failed link here with ?error=… before the
     // hash, aimed at whatever page verification was going to continue to, not at #/verify itself.
     const redirect = authRedirect(window.location.search, window.location.hash)
@@ -267,11 +267,13 @@
     const currentHash = redirect.hash
     if (isPublicRoute(currentHash)) {
       void startFlags(null)
+      void currentUser.refresh().then(() => get(currentUser) || settleConsent())
       checked = true
       return
     }
     await currentUser.refresh()
     void startFlags(get(currentUser)?.id ?? null)
+    if (!get(currentUser)) settleConsent()
     // A kiosk has no session and never goes to the login page; opened from the app it keeps the signed-in user.
     // The pairing page of a venue device has none either; the device's own pages go through the fallback below
     if (isBigScreenRoute(currentHash) || currentHash.startsWith(hrefs.tournamentPair())) {
@@ -342,6 +344,7 @@
     if (bigScreenFrame || id === settingsUser) return
     settingsUser = id
     void loadAccountSettings(id, deviceStore())
+    void syncAccountConsent(id)
     if (id) void syncTimeZone()
   })
 

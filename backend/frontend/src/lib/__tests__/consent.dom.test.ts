@@ -8,7 +8,7 @@ const scripts = () => [...document.querySelectorAll('script')].filter(s => s.src
 const stops: (() => void)[] = []
 const load = async () => {
   const c = await import('../consent')
-  return { ...c, startConsent: (o: { ask: boolean }) => void stops.push(c.startConsent(o)) }
+  return { ...c, startConsent: (o: { ask: boolean; wait?: boolean }) => void stops.push(c.startConsent(o)) }
 }
 
 beforeEach(() => {
@@ -105,5 +105,82 @@ describe('RUM consent', () => {
     const c = await load()
     c.startConsent({ ask: true })
     expect(get(c.consentOpen)).toBe(false)
+  })
+
+  describe('follows the account', () => {
+    const at = (m: number) => new Date(Date.UTC(2026, 11, 1, 0, m)).toISOString()
+    const dec = (choice: 'accepted' | 'declined', m: number, version = 1) => ({ choice, at: at(m), version })
+    const fakeApi = (rumConsent?: unknown) => ({
+      GET: vi.fn().mockResolvedValue({ data: rumConsent ? { rumConsent } : {} }),
+      PUT: vi.fn().mockResolvedValue({ data: {} }),
+    })
+    type Api = Parameters<typeof import('../consent').syncAccountConsent>[1]
+
+    it('reconcile: account only, device only, same, newest wins, old version, nothing', async () => {
+      const { reconcile } = await load()
+      const a = dec('accepted', 1)
+      const d = dec('declined', 2)
+      expect(reconcile(null, a)).toEqual({ use: a, upload: null })
+      expect(reconcile(d, null)).toEqual({ use: d, upload: d })
+      expect(reconcile(a, a)).toEqual({ use: a, upload: null })
+      expect(reconcile(a, d)).toEqual({ use: d, upload: null })
+      expect(reconcile(d, a)).toEqual({ use: d, upload: d })
+      expect(reconcile(null, dec('accepted', 1, 0))).toEqual({ use: null, upload: null })
+      expect(reconcile(null, null)).toEqual({ use: null, upload: null })
+    })
+
+    it("applies the account's decision to a device with none, without the banner", async () => {
+      const api = fakeApi(dec('accepted', 1))
+      const c = await load()
+      c.startConsent({ ask: true, wait: true })
+      await c.syncAccountConsent('u1', api as unknown as Api)
+      await Promise.resolve()
+      expect(scripts()).toHaveLength(1)
+      expect(c.storedChoice()).toBe('accepted')
+      expect(get(c.consentOpen)).toBe(false)
+      expect(api.PUT).not.toHaveBeenCalled()
+    })
+
+    it('uploads a device decision the account lacks, and the banner stays away', async () => {
+      localStorage.setItem('dartcade.consent', JSON.stringify(dec('declined', 1)))
+      const api = fakeApi()
+      const c = await load()
+      await c.syncAccountConsent('u1', api as unknown as Api)
+      expect(api.PUT).toHaveBeenCalledWith('/api/me/preferences', { body: { rumConsent: dec('declined', 1) } })
+    })
+
+    it('Accept and a withdrawal are saved to the account', async () => {
+      const api = fakeApi()
+      const c = await load()
+      c.startConsent({ ask: true })
+      await c.syncAccountConsent('u1', api as unknown as Api)
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      c.decide('accepted', api as unknown as Api)
+      c.decide('declined', api as unknown as Api)
+      expect(api.PUT.mock.calls.map(([, o]) => o.body.rumConsent.choice)).toEqual(['accepted', 'declined'])
+    })
+
+    it('a signed-out visitor is asked once the wait is over, nothing is sent', async () => {
+      vi.useFakeTimers()
+      const api = fakeApi()
+      const c = await load()
+      c.startConsent({ ask: true, wait: true })
+      expect(get(c.consentOpen)).toBe(false)
+      c.settleConsent()
+      await vi.advanceTimersByTimeAsync(0)
+      expect(get(c.consentOpen)).toBe(true)
+      c.decide('accepted', api as unknown as Api)
+      expect(api.PUT).not.toHaveBeenCalled()
+      vi.useRealTimers()
+    })
+
+    it('a slow account never holds the banner past two seconds', async () => {
+      vi.useFakeTimers()
+      const c = await load()
+      c.startConsent({ ask: true, wait: true })
+      await vi.advanceTimersByTimeAsync(2000)
+      expect(get(c.consentOpen)).toBe(true)
+      vi.useRealTimers()
+    })
   })
 })
