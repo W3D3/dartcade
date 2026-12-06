@@ -5,7 +5,7 @@ import { ENEMIES, intentsOf, isEnemyId, isRhythm } from './content/enemies.js'
 import { EVENTS } from './content/events.js'
 import { ENCOUNTERS } from './content/rooms.js'
 import { SEGMENT_ITEMS, itemEntry } from './content/segmentItems.js'
-import type { ContentEntry } from './content/types.js'
+import type { ContentEntry, Defences } from './content/types.js'
 
 const entries: [string, Record<string, ContentEntry>][] = [
   ['artifacts', ARTIFACTS],
@@ -50,5 +50,19 @@ describe('content registries', () => {
       expect(ev.decisions.length).toBeLessThanOrEqual(4)
       for (const d of ev.decisions) for (const o of d.outcomes) if (o.kind === 'item') expect(SEGMENT_ITEMS).toHaveProperty(o.item)
     }
+  })
+
+  // Each enemy's base defences and boss phases
+  const defenceSets = Object.entries(ENEMIES).flatMap(([id, e]): [string, Defences][] => [
+    [id, e.defences],
+    ...('phases' in e ? e.phases.map((p, i): [string, Defences] => [`${id} phase ${i + 2}`, p]) : []),
+  ])
+  it('no regular fight enemy resists singles (an elite or the boss may)', () => {
+    const regular = new Set(ENCOUNTERS.fight.flatMap(b => b.pool.flat()))
+    for (const [id, d] of defenceSets.filter(([id]) => regular.has(id.split(' ')[0])))
+      expect(
+        d.resist.some(s => 'ring' in s && s.ring === 'single'),
+        id,
+      ).toBe(false)
   })
 })
