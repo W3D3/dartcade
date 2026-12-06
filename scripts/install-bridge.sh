@@ -18,7 +18,7 @@
 #
 # Env vars:
 #   DARTCADE_INSTALL_DIR     where to install the binary (default: /usr/local/bin)
-#   DARTCADE_BRIDGE_VERSION  a release tag, e.g. v0.4.2 (default: latest)
+#   DARTCADE_BRIDGE_VERSION  a release tag, e.g. bridge-v0.20.1 or v0.19.1 (default: the newest bridge release)
 #   DARTCADE_BOARD_URL, DARTCADE_BACKEND_URL, DARTCADE_TOKEN, DARTCADE_INSTALL_TOKEN  same as the options above
 set -e
 
@@ -103,6 +103,17 @@ esac
 
 asset="${bin_name}_${os_name}_${arch_name}"
 if [ "$version" = "latest" ]; then
+  # The bridge has its own releases (bridge-vX.Y.Z); "latest" on GitHub is the app's. Drafts are
+  # hidden from this API, and the pattern leaves out a prerelease's -suffix.
+  # shortcut: reads only the first 100 releases, enough while bridge and app releases alternate
+  version="$(curl -fsSL "https://api.github.com/repos/${repo}/releases?per_page=100" |
+    grep -o '"tag_name": *"bridge-v[0-9]*\.[0-9]*\.[0-9]*"' | grep -o '[0-9]*\.[0-9]*\.[0-9]*' |
+    sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1)"
+  if [ -n "$version" ]; then version="bridge-v${version}"; fi
+fi
+if [ "$version" = "latest" ] || [ -z "$version" ]; then
+  # Before the first bridge release the latest app release still carries the bridge
+  version=latest
   url="https://github.com/${repo}/releases/latest/download/${asset}"
 else
   url="https://github.com/${repo}/releases/download/${version}/${asset}"

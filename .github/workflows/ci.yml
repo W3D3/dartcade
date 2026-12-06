@@ -64,7 +64,26 @@ jobs:
       - run: npm test
         working-directory: backend/frontend
 
+  bridge-changed:
+    # Whether the PR touches the bridge, its schema or how it is built. test-bridge is skipped
+    # otherwise (an `if:`-skipped job still satisfies a required check, see ui-changed); main and
+    # the nightly run always test it.
+    runs-on: ubuntu-latest
+    outputs:
+      bridge: ${{ steps.diff.outputs.bridge }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
+        run: |
+          if git diff --quiet "$BASE" HEAD -- bridge schema mise.toml .github/workflows/ci.yml; then echo bridge=false; else echo bridge=true; fi >> "$GITHUB_OUTPUT"
+
   test-bridge:
+    needs: bridge-changed
+    if: needs.bridge-changed.outputs.bridge == 'true' || github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
