@@ -148,7 +148,7 @@ describe('RUM consent', () => {
       expect(api.PUT).toHaveBeenCalledWith('/api/me/preferences', { body: { rumConsent: dec('declined', 1) } })
     })
 
-    it("a withdrawal made on another device is seen before the script ever loads", async () => {
+    it('a withdrawal made on another device is seen before the script ever loads', async () => {
       localStorage.setItem('dartcade.consent', JSON.stringify(dec('accepted', 1)))
       const api = fakeApi(dec('declined', 2))
       const c = await load()
