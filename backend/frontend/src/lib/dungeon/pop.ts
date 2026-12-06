@@ -3,7 +3,7 @@
 // extra hits it caused), and once the visit is over its bonus. `popAt` is what the screen shows after
 // the first n beats. Pure, so the player only counts beats; the numbers are the server's trace, never
 // recomputed here.
-import type { DungeonTrace, DungeonTraceStep } from '$lib/api/game-ws'
+import type { DungeonClock, DungeonTrace, DungeonTraceStep } from '$lib/api/game-ws'
 import { ARTIFACTS, isArtifactId } from '$shared/dungeon/content/artifacts'
 import { ENEMIES, isEnemyId } from '$shared/dungeon/content/enemies'
 import type { EnemyEntry } from '$shared/dungeon/content/types'
@@ -67,6 +67,10 @@ export type Pop = {
   hp: Record<string, number>
   /** Block the darts not landed yet still soak, by enemy: added back onto the battle's block (the state after them). */
   soaking: Record<string, number>
+  /** Each clock enemy's clock as the darts landed so far have it (the first dart's `before` until one lands). */
+  clocks: Record<string, DungeonClock>
+  /** An enemy this visit stuns: whether the stunning dart has landed yet. */
+  stuns: Record<string, boolean>
   /** The row being played; null between darts and once done. */
   active: number | null
   now: PopNow | null
@@ -156,13 +160,19 @@ export function popAt(trace: DungeonTrace, n: number): Pop {
   const done = n > beats.length
   if (done) for (const e of trace.enemies) hp[e.uid] = e.hpAfter
   const soaking: Record<string, number> = {}
+  const clocks: Record<string, DungeonClock> = {}
+  const stuns: Record<string, boolean> = {}
   trace.darts.forEach((d, i) => {
     const landed = done || (i < rows.length && rows[i].damage !== null)
-    if (!landed && d.target !== null) soaking[d.target] = (soaking[d.target] ?? 0) + d.blocked
+    if (d.target === null) return
+    if (!landed) soaking[d.target] = (soaking[d.target] ?? 0) + d.blocked
+    if (!d.clock) return
+    if (landed || !(d.target in clocks)) clocks[d.target] = landed ? d.clock.after : d.clock.before
+    if (d.clock.stun) stuns[d.target] = landed
   })
   const last = shown.at(-1)
   const active = done || !last || last.kind === 'bonus' ? null : last.dart
-  return { rows, bonus, total: done ? trace.total : total, hp, soaking, active, now: done ? null : now, done }
+  return { rows, bonus, total: done ? trace.total : total, hp, soaking, clocks, stuns, active, now: done ? null : now, done }
 }
 
 /** A trace's darts as far as they go, to tell a dart added (play on) from one changed or taken back (snap). */
@@ -234,10 +244,11 @@ export function chipOf(step: DungeonTraceStep, dart: Pick<Dart, 'number' | 'ring
 export const stacks = (step: DungeonTraceStep): boolean =>
   step.effect === 'base_add' || step.effect === 'mult_add' || step.effect === 'mult_mul'
 
-/** The pixel effect a beat plays: a landing hit (a killing or big one harder), Chill and Burn on their target, block on the thrower. */
+/** The pixel effect a beat plays: a landing hit (a killing or big one harder, a stunning one stars), Chill and Burn on their target, block on the thrower. */
 export function fxOf(beat: Beat, trace: DungeonTrace): Omit<FxCue, 'id'> | null {
   if (beat.kind === 'land') {
     const d = trace.darts[beat.dart]
+    if (d.target && d.clock?.stun) return { kind: 'stun', at: { enemy: d.target } }
     return d.target && d.damage > 0 ? { kind: d.killed || d.damage > 200 ? 'crit' : 'hit', at: { enemy: d.target } } : null
   }
   if (beat.kind === 'pop') return null

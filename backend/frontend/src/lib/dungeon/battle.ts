@@ -9,6 +9,8 @@ import { ENEMIES, isEnemyId } from '$shared/dungeon/content/enemies'
 import { EVENTS, isEventId, type Outcome } from '$shared/dungeon/content/events'
 import { SEGMENT_ITEMS, isSegmentItemId } from '$shared/dungeon/content/segmentItems'
 import type { Ring } from '$shared/dungeon/hit'
+import { moveClock, STUN_STREAK } from '$shared/dungeon/clock'
+import type { Pop } from './pop'
 import { termEntry, type Entry } from './glossary'
 
 /** A dart as the log writes it: S19, D20, T5, 25, Bull, Miss. */
@@ -116,6 +118,7 @@ export function enemyTurnLines(
     const hits = a.hits.map(h => `${names[h.seat] ?? `Hero ${h.seat + 1}`} takes ${h.damage}${h.blocked ? ` (${h.blocked} blocked)` : ''}`)
     const raised = a.block ? `: ${a.block} block` : ''
     const summoned = a.summoned ? `: a ${nameOf(a.summoned)} steps in front` : ''
+    if (a.stunned) return `${nameOf(a.uid)} is stunned and skips ${a.name}.`
     return `${nameOf(a.uid)} uses ${a.name}${hits.length ? `: ${hits.join(', ')}` : ''}${raised}${summoned}.`
   })
   const burns = log.burns.map(b => `${nameOf(b.uid)} burns for ${b.damage}.`)
@@ -205,11 +208,22 @@ export const spotsShort = (spots: DungeonEnemy['weak']): string =>
     .map(s => ('number' in s ? String(s.number) : s.ring === 'bullseye' || s.ring === 'bull' ? 'B' : s.ring.charAt(0).toUpperCase()))
     .join('·')
 
-export type StatusKind = 'weak' | 'resist' | 'immune' | 'chill' | 'burn'
+export type StatusKind = 'weak' | 'resist' | 'immune' | 'chill' | 'burn' | 'clock' | 'stun'
 
 /** An enemy's defences and statuses as the plate's icon chips: a short value and the glossary's words for the tooltip. */
-export function enemyChips(e: DungeonEnemy): { kind: StatusKind; value: string; entry: Entry }[] {
+export function enemyChips(e: DungeonEnemy): { kind: StatusKind; value: string; entry: Entry; pips?: number }[] {
   return [
+    ...(e.clock
+      ? [
+          {
+            kind: 'clock' as const,
+            value: String(e.clock.at),
+            pips: e.clock.streak,
+            entry: termEntry('clock', { value: e.clock.at, left: STUN_STREAK - e.clock.streak }),
+          },
+        ]
+      : []),
+    ...(e.stunned ? [{ kind: 'stun' as const, value: '', entry: termEntry('stunned', { next: e.intent.name }) }] : []),
     ...(e.weak.length
       ? [{ kind: 'weak' as const, value: spotsShort(e.weak), entry: termEntry('weak', { spots: spotsText(e.weak) }) }]
       : []),
@@ -222,4 +236,18 @@ export function enemyChips(e: DungeonEnemy): { kind: StatusKind; value: string; 
     ...(e.chilled ? [{ kind: 'chill' as const, value: '', entry: termEntry('chill') }] : []),
     ...(e.burn ? [{ kind: 'burn' as const, value: String(e.burn), entry: termEntry('burn', { value: e.burn }) }] : []),
   ]
+}
+
+/** The battle as the pop has played the visit so far (stagedEnemy for each enemy). */
+export const stagedBattle = <B extends { enemies: DungeonEnemy[] }>(battle: B, pop: Pick<Pop, 'clocks' | 'stuns'> | null): B => ({
+  ...battle,
+  enemies: battle.enemies.map(e => stagedEnemy(e, pop)),
+})
+
+/** The enemy as the pop has played the visit so far: its clock (with the board marks it moves) and its stun. */
+export function stagedEnemy(e: DungeonEnemy, pop: Pick<Pop, 'clocks' | 'stuns'> | null): DungeonEnemy {
+  const clock = pop?.clocks[e.uid]
+  const stunned = pop?.stuns[e.uid] ?? e.stunned
+  if (!clock || !e.clock) return stunned === e.stunned ? e : { ...e, stunned }
+  return { ...e, ...moveClock(e, clock), clock, stunned }
 }

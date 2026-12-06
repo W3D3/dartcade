@@ -316,12 +316,15 @@
           <div class="relative flex flex-col items-center justify-end" style:height="{look.room}px">
             {#if alive}
               <Tip
-                entry={intentEntry(e.intent)}
+                entry={e.stunned ? termEntry('stunned', { next: e.intent.name }) : intentEntry(e.intent)}
                 class="mb-3 gap-1.5 rounded-md border-2 border-[#0e0a14] bg-dg-text py-1 pr-2.5 pl-2 whitespace-nowrap text-dg-bg {compact
                   ? 'text-base'
                   : 'text-xl'}"
               >
-                <span class="inline-flex items-center gap-1.5" data-testid="intent"><IntentBadge intent={e.intent} /></span>
+                <span class="inline-flex items-center gap-1.5" data-testid="intent">
+                  {#if e.stunned}<Sparkles class="size-4 text-[#a8791c]" aria-hidden="true" /><span class="font-bold">Stunned</span>
+                    <span class="sr-only">, skips {e.intent.name}</span>{:else}<IntentBadge intent={e.intent} />{/if}
+                </span>
               </Tip>
             {/if}
             {#if isFront && !compact}

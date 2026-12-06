@@ -15,4 +15,5 @@ export * as spellCharge from "./fx/arcane/spell-charge.js";
 export * as groundSlam from "./fx/impacts/ground-slam.js";
 export * as thrust from "./fx/melee/thrust.js";
 export * as poof from "./fx/spawn/poof.js";
+export * as stunned from "./fx/status/stunned.js";
 export { hex } from "./core/color.js";

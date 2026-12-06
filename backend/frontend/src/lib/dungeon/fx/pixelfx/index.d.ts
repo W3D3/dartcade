@@ -20,5 +20,6 @@ export const spellCharge: FxModule
 export const groundSlam: FxModule
 export const thrust: FxModule
 export const poof: FxModule
+export const stunned: FxModule
 /** '#rrggbb' as the packed colour pixelfx draws with. */
 export function hex(h: string): number

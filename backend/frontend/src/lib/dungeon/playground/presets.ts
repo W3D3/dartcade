@@ -69,6 +69,12 @@ export const SCENARIOS: Scenario[] = [
     }),
     script: 't20 t20 s5',
   },
+  {
+    name: 'Clockmaster stun',
+    note: 'S1 is weak and moves the clock to 2, D2 to 4, S4 to 5: three clock hits in a row stun it, and the enemy turn skips its action.',
+    setup: base({ heroes: [hero('brawler', [])], enemies: [enemy('clockmaster', 400)] }),
+    script: 's1 d2 s4',
+  },
 ]
 
 const STORE_KEY = 'dartcade.dungeonPlayground.presets'

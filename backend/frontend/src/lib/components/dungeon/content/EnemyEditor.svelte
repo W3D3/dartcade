@@ -1,6 +1,6 @@
 <!--
   The enemies: built-in, changed and new ones. An enemy is its stats, the built-in sprite it borrows,
-  its pattern, defences, boss phases and where it shows up; the preview reads its rounds and links each
+  its pattern, defences, its clock, boss phases and where it shows up; the preview reads its rounds and links each
   animation to the lab. Status immunities and per-enemy rewards are code changes (no engine support).
 -->
 <script lang="ts">
@@ -119,6 +119,20 @@
           <legend class="mb-1 text-xs text-text-muted">Defences: weak doubles a dart, resists halves it, immune stops it</legend>
           {@render defencesFields(enemy.defences, d => change({ defences: d }), '')}
         </fieldset>
+
+        <label class="flex flex-col gap-1 text-xs text-text-muted"
+          >Clock: weak on a number that moves when hit, immune beside it (the Clockmaster); empty for none
+          <input
+            class="{FIELD} w-24"
+            type="number"
+            min="1"
+            max="20"
+            placeholder="none"
+            value={enemy.clock?.start ?? ''}
+            oninput={e => change({ clock: e.currentTarget.value ? { start: Number(e.currentTarget.value) } : undefined })}
+            aria-label="Clock start"
+          /></label
+        >
 
         <fieldset class="flex flex-col gap-2">
           <legend class="mb-1 text-xs text-text-muted">Boss phases: defences that replace the above once HP falls to a share of max</legend>

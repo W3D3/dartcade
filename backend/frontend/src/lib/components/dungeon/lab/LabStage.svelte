@@ -4,6 +4,7 @@
   import { OFFERED_IDS } from '$shared/dungeon/content/artifacts'
   import type { LabController } from '$lib/dungeon/lab/controller.svelte'
   import { fight, NAMES, sampleGame } from '$lib/dungeon/lab/sample'
+  import { stagedBattle } from '$lib/dungeon/battle'
   import BattleStage from '../BattleStage.svelte'
   import BossIntro from '../BossIntro.svelte'
   import DartPop from '../DartPop.svelte'
@@ -114,7 +115,7 @@
         <div class="flex flex-col gap-3 p-3">
           <BattleStage
             game={stage.game}
-            battle={stage.battle}
+            battle={stagedBattle(stage.battle, ctl.pop)}
             {names}
             hp={ctl.hp}
             front={ctl.front}

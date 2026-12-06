@@ -73,4 +73,16 @@ export function attackFxOf(id: string): AttackFx {
   return fx === 'default' ? DEFAULT_ATTACK : fx
 }
 
+/** A stunned enemy skips its action: it reels while stars circle its head, and nobody is hit. */
+export const STUNNED: AttackFx = {
+  kind: 'self',
+  effect: 'stun',
+  at: 'enemy',
+  enemyAnim: 'rear',
+  react: { shake: 0, hitStopMs: 0, flinch: false },
+}
+
+/** The look of an enemy's action in its turn: its intent's, or the stun's when it skipped it. */
+export const actionFx = (action: { fx: string; stunned: boolean }): AttackFx => (action.stunned ? STUNNED : attackFxOf(action.fx))
+
 const isMapped = (id: string): id is IntentId => Object.hasOwn(ATTACK_FX, id)

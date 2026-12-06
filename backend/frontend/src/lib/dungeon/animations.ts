@@ -46,7 +46,8 @@ export interface LabScene {
   /** A real trace of three darts of this visit popping dart by dart over the enemies and stacking in This visit. */
   playVisit(visit: Visit, done: () => void): () => void
   /** Enemy `by` acting `intent` on the first `heroes` heroes, played as the enemies' turn plays it. */
-  attack(intent: IntentId, by: number, heroes: number, done: () => void): () => void
+  /** `stunned`: the enemy skips it, as a stunned enemy does. */
+  attack(intent: IntentId, by: number, heroes: number, stunned: boolean, done: () => void): () => void
   /** One of the room and run screens in place of the stage. */
   screen(name: ScreenName): void
   /** Back to the plain stage. */
@@ -70,6 +71,12 @@ export const VISITS = {
     [20, 2],
     [19, 3],
     [0, 0],
+  ],
+  // Against a Clockmaster in front (its clock starts on 1): the clock moves to 2, 4, 5 and the third hit stuns it
+  'S1, D2, S4 (stuns a Clockmaster)': [
+    [1, 1],
+    [2, 2],
+    [4, 1],
   ],
 } as const
 export type Visit = keyof typeof VISITS
@@ -159,6 +166,7 @@ const KINDS: Record<FxKind, { note: string; category: Category }> = {
   jab: { note: "The Warden's Bone Jab: a quick bone-white stab at each hero.", category: 'attack' },
   stone: { note: "The Warden's Stone Skin: a grey shield shimmering over the Warden.", category: 'attack' },
   bones: { note: 'A bone-white burst where a summoned skeleton rises.', category: 'attack' },
+  stun: { note: 'Stars and birds circling a stunned enemy: the dart that stuns it, and the turn it skips.', category: 'status' },
 }
 const fxEntry = (kind: FxKind): Animation => ({
   id: `fx.${kind}`,
@@ -184,7 +192,7 @@ const attackEntry = (id: IntentId): Animation => {
       enemy: { type: 'number', label: 'Attacker', min: 0, max: 3, step: 1, default: 0 },
       heroes: { type: 'number', label: 'Heroes hit', min: 1, max: 4, step: 1, default: 2 },
     },
-    play: ({ scene }, p) => started(done => scene.attack(id, Number(p.enemy), Number(p.heroes), done)),
+    play: ({ scene }, p) => started(done => scene.attack(id, Number(p.enemy), Number(p.heroes), false, done)),
   }
 }
 
@@ -193,6 +201,14 @@ const visitParams: Params = { visit: { type: 'select', label: 'Visit', options: 
 export const ANIMATIONS: readonly Animation[] = [
   ...Object.keys(FX).filter(isFxKind).map(fxEntry),
   ...Object.keys(ATTACK_FX).filter(isIntent).map(attackEntry),
+  {
+    id: 'turn.stunned',
+    label: 'Stunned: a skipped turn',
+    category: 'attack',
+    description: `A stunned enemy's turn (STUNNED in attackFx.ts): it reels with stars round its head and the action it showed (here the Clockmaster's Midnight Chime) does nothing.`,
+    params: { enemy: { type: 'number', label: 'Enemy', min: 0, max: 3, step: 1, default: 0 } },
+    play: ({ scene }, p) => started(done => scene.attack('midnightChime', Number(p.enemy), 0, true, done)),
+  },
   {
     id: 'pop.visit',
     label: 'Dart pop (a visit)',

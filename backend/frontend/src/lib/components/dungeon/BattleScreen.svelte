@@ -8,7 +8,7 @@
   // with a small board. The boss fight opens behind its entrance screen until Fight or a dart.
   import type { DungeonGame } from '$lib/api/game-ws'
   import type { MatchControls } from '$lib/components/match/types'
-  import { contentName, enemyTurnLines, eventOutcomeLines, fresh, itemSpot, litPath, traceLines } from '$lib/dungeon/battle'
+  import { contentName, enemyTurnLines, eventOutcomeLines, fresh, itemSpot, litPath, stagedBattle, traceLines } from '$lib/dungeon/battle'
   import type { FxCue } from '$lib/dungeon/fx/effects'
   import { termEntry } from '$lib/dungeon/glossary'
   import { tipGate } from '$lib/dungeon/tipGate.svelte'
@@ -48,8 +48,6 @@
   const lit = $derived(darts.map(d => hitOf(d.segment)).flatMap(h => litPath(h.number, h.ring) ?? []))
   const log = $derived(game.trace ? traceLines(game.trace, names[game.trace.seat] ?? '', battle.enemies, game.itemNames) : [])
   const enemyLog = $derived(battle.lastEnemyTurn ? enemyTurnLines(battle.lastEnemyTurn, names, battle.enemies) : [])
-  // The next dart hits the engine's front enemy, with the defences it has after the darts already thrown
-  const aim = $derived(battle.enemies.find(e => e.uid === battle.target) ?? null)
   const event = $derived(fresh(game.lastEvent, game))
 
   // The boss's entrance stays up until Fight or a dart, once per boss fight
@@ -59,6 +57,10 @@
   // Each dart plays as it lands; a visit is one hero's in one round of this fight
   const player = new PopPlayer(() => (open ? { trace: open, key: `${game.cleared}:${battle.round}:${open.seat}` } : null))
   const pop = $derived(player.pop)
+  // The enemies as the darts played so far have them: a Clockmaster's clock, its marks and its stun move dart by dart
+  const staged = $derived(stagedBattle(battle, pop))
+  // The next dart hits the engine's front enemy, with the defences it has after the darts already played
+  const aim = $derived(staged.enemies.find(e => e.uid === battle.target) ?? null)
   const running = $derived(player.running)
   const skip = () => {
     player.skip()
@@ -158,7 +160,7 @@
 
         <BattleStage
           {game}
-          {battle}
+          battle={staged}
           {names}
           hp={pop?.hp ?? null}
           front={front?.uid ?? null}
