@@ -145,10 +145,7 @@ function bestAim(s: RunState, battle: Battle, sigma: number): string {
 function aimKey(s: RunState, battle: Battle): string {
   const front = battle.enemies.find(alive)
   const hero = s.heroes[s.turn]
-  // defencesAt hands back the content's own object, so its phase index names the defences
-  const d = front
-    ? (s.content.enemies[front.kind].phases ?? []).findIndex(p => p === defencesAt(front.kind, front.hp, front.maxHp, s.content.enemies))
-    : ''
+  const d = front ? JSON.stringify(defencesAt(front, s.content.enemies)) : ''
   const hurt = s.heroes.some(h => alive(h) && h.maxHp - h.hp >= 10)
   const others = battle.enemies.filter(alive).length
   return [

@@ -231,6 +231,7 @@ describe('the view matches schema/game-ws-v1.json in every phase', () => {
                 power: 1,
                 chilled: false,
                 block: 0,
+                stunned: false,
                 intent: { kind: 'none', id: 'gatherPower', name: 'Gather Power' },
               },
             ],

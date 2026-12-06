@@ -163,7 +163,7 @@ export const dungeonModule: GameModule<RunState, DungeonConfig, DungeonView, 'du
         target: battle.enemies.find(alive)?.uid ?? null,
         enemies: battle.enemies.map(e => {
           // A boss phase carries its threshold (`below`): only its spots go to the view
-          const { weak, resist, immune } = defencesAt(e.kind, e.hp, e.maxHp, s.content.enemies)
+          const { weak, resist, immune } = defencesAt(e, s.content.enemies)
           const def = s.content.enemies[e.kind]
           // The screen shows an attack's number, not the scale behind it
           const { power: _, ...shown } = e
@@ -172,6 +172,7 @@ export const dungeonModule: GameModule<RunState, DungeonConfig, DungeonView, 'du
             name: def.name,
             sprite: def.sprite,
             intent: intentView(e, DUNGEON_RULES, s.content.enemies),
+            clock: e.clock ?? null,
             weak,
             resist,
             immune,

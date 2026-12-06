@@ -18,13 +18,36 @@ export const hero = (seat: number, over: Partial<Hero> = {}): Hero => ({
   ...over,
 })
 const slam = { kind: 'attack', id: 'slimeSlam', name: 'Slime Slam', value: 6 } as const
-export const slime: Enemy = { uid: 'e0', kind: 'slime', hp: 40, maxHp: 40, power: 1, burn: 0, chilled: false, block: 0, intent: slam }
-export const skeleton: Enemy = { uid: 'e1', kind: 'skeleton', hp: 30, maxHp: 30, power: 1, burn: 0, chilled: false, block: 0, intent: slam }
+export const slime: Enemy = {
+  uid: 'e0',
+  kind: 'slime',
+  hp: 40,
+  maxHp: 40,
+  power: 1,
+  burn: 0,
+  chilled: false,
+  block: 0,
+  stunned: false,
+  intent: slam,
+}
+export const skeleton: Enemy = {
+  uid: 'e1',
+  kind: 'skeleton',
+  hp: 30,
+  maxHp: 30,
+  power: 1,
+  burn: 0,
+  chilled: false,
+  block: 0,
+  stunned: false,
+  intent: slam,
+}
 export const view = (e: Enemy): DungeonEnemy => ({
   ...e,
   name: e.kind === 'slime' ? 'Slime' : 'Skeleton',
   sprite: e.kind,
   intent: { kind: 'attack', id: 'slimeSlam', fx: 'slimeSlam', name: 'Slime Slam', value: 6, pierce: false, then: null },
+  clock: null,
   weak: [{ ring: 'double' }],
   resist: [],
   immune: [{ number: 7 }],

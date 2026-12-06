@@ -10,10 +10,11 @@ import {
   scaledHp,
   type DungeonConfig,
 } from '$shared/dungeon/rules.js'
-import type { Enemy, Hero, PlacedItem } from '$shared/dungeon/state.js'
+import { newEnemy as freshEnemy, type Enemy, type Hero, type PlacedItem } from '$shared/dungeon/state.js'
 import { isArtifactId } from '$shared/dungeon/content/artifacts.js'
 import { isClassId } from '$shared/dungeon/content/classes.js'
 import { isEnemyId } from '$shared/dungeon/content/enemies.js'
+import { CODE_ENEMIES } from '$shared/dungeon/content/overrides.js'
 import { isSegmentItemId } from '$shared/dungeon/content/segmentItems.js'
 import { planIntents } from '$shared/dungeon/enemyTurn.js'
 import { seededRng } from '$shared/rng.js'
@@ -117,7 +118,7 @@ export const enemiesOf = (s: Setup): Enemy[] =>
   planIntents(
     s.enemies.flatMap((e, i) => {
       const power = enemyScale(s.heroes.length, 1, s.cfg.difficulty).power
-      return isEnemyId(e.kind) ? [{ ...e, uid: `e${i}`, kind: e.kind, power }] : []
+      return isEnemyId(e.kind) ? [{ ...freshEnemy(`e${i}`, e.kind, e.maxHp, power, CODE_ENEMIES[e.kind]), ...e, kind: e.kind }] : []
     }),
     s.round,
     seededRng(s.seed),

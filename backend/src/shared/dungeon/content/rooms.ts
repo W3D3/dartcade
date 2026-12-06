@@ -20,8 +20,8 @@ export const ENCOUNTERS: Record<BattleRoom, { from: number; pool: Encounter[] }[
     { from: 6, pool: [['ghost'], ['stoneGolem'], ['skeleton', 'slime'], ['slime', 'slime']] },
   ],
   elite: [
-    { from: 1, pool: [['armoredKnight'], ['slimeKing']] },
-    { from: 6, pool: [['armoredKnight'], ['slimeKing'], ['wraith']] },
+    { from: 1, pool: [['armoredKnight'], ['slimeKing'], ['clockmaster']] },
+    { from: 6, pool: [['armoredKnight'], ['slimeKing'], ['wraith'], ['clockmaster']] },
   ],
   boss: [{ from: 1, pool: [['dungeonWarden']] }],
 }

@@ -27623,7 +27623,9 @@
                                       "intent",
                                       "weak",
                                       "resist",
-                                      "immune"
+                                      "immune",
+                                      "stunned",
+                                      "clock"
                                     ],
                                     "additionalProperties": false,
                                     "properties": {
@@ -27875,6 +27877,42 @@
                                             }
                                           ]
                                         }
+                                      },
+                                      "stunned": {
+                                        "type": "boolean",
+                                        "description": "Three clock hits in a row: it skips the intent it shows this round."
+                                      },
+                                      "clock": {
+                                        "anyOf": [
+                                          {
+                                            "title": "DungeonClock",
+                                            "description": "A clock enemy's moving weak spot (shared/dungeon/clock.ts).",
+                                            "type": "object",
+                                            "required": [
+                                              "at",
+                                              "streak"
+                                            ],
+                                            "additionalProperties": false,
+                                            "properties": {
+                                              "at": {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 20,
+                                                "description": "The number it is weak on; the two beside it on the board are immune."
+                                              },
+                                              "streak": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 2,
+                                                "description": "Darts in a row this round that hit the clock number."
+                                              }
+                                            }
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "A clock enemy's moving weak spot (the Clockmaster, shared/dungeon/clock.ts); null for every other enemy."
                                       }
                                     }
                                   }
@@ -27902,7 +27940,8 @@
                                               "name",
                                               "hits",
                                               "block",
-                                              "summoned"
+                                              "summoned",
+                                              "stunned"
                                             ],
                                             "additionalProperties": false,
                                             "properties": {
@@ -27962,6 +28001,10 @@
                                                   }
                                                 ],
                                                 "description": "The uid of the enemy it put in front (Summon Skeleton); null for the rest."
+                                              },
+                                              "stunned": {
+                                                "type": "boolean",
+                                                "description": "It was stunned and skipped the intent: no hits, block or summon."
                                               }
                                             }
                                           }
@@ -28040,7 +28083,8 @@
                                       "blocked",
                                       "hpBefore",
                                       "hpAfter",
-                                      "killed"
+                                      "killed",
+                                      "clock"
                                     ],
                                     "additionalProperties": false,
                                     "properties": {
@@ -28164,6 +28208,77 @@
                                       },
                                       "killed": {
                                         "type": "boolean"
+                                      },
+                                      "clock": {
+                                        "anyOf": [
+                                          {
+                                            "type": "object",
+                                            "required": [
+                                              "before",
+                                              "after",
+                                              "stun"
+                                            ],
+                                            "additionalProperties": false,
+                                            "properties": {
+                                              "before": {
+                                                "title": "DungeonClock",
+                                                "description": "A clock enemy's moving weak spot (shared/dungeon/clock.ts).",
+                                                "type": "object",
+                                                "required": [
+                                                  "at",
+                                                  "streak"
+                                                ],
+                                                "additionalProperties": false,
+                                                "properties": {
+                                                  "at": {
+                                                    "type": "integer",
+                                                    "minimum": 1,
+                                                    "maximum": 20,
+                                                    "description": "The number it is weak on; the two beside it on the board are immune."
+                                                  },
+                                                  "streak": {
+                                                    "type": "integer",
+                                                    "minimum": 0,
+                                                    "maximum": 2,
+                                                    "description": "Darts in a row this round that hit the clock number."
+                                                  }
+                                                }
+                                              },
+                                              "after": {
+                                                "title": "DungeonClock",
+                                                "description": "A clock enemy's moving weak spot (shared/dungeon/clock.ts).",
+                                                "type": "object",
+                                                "required": [
+                                                  "at",
+                                                  "streak"
+                                                ],
+                                                "additionalProperties": false,
+                                                "properties": {
+                                                  "at": {
+                                                    "type": "integer",
+                                                    "minimum": 1,
+                                                    "maximum": 20,
+                                                    "description": "The number it is weak on; the two beside it on the board are immune."
+                                                  },
+                                                  "streak": {
+                                                    "type": "integer",
+                                                    "minimum": 0,
+                                                    "maximum": 2,
+                                                    "description": "Darts in a row this round that hit the clock number."
+                                                  }
+                                                }
+                                              },
+                                              "stun": {
+                                                "type": "boolean",
+                                                "description": "The dart stunned it (it was not stunned yet)."
+                                              }
+                                            }
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ],
+                                        "description": "A clock enemy's clock before the dart (its damage used it) and after, and whether the dart stunned it; null for other enemies."
                                       }
                                     }
                                   }
@@ -32460,6 +32575,30 @@
         "miss"
       ]
     },
+    "DungeonClock": {
+      "title": "DungeonClock",
+      "description": "A clock enemy's moving weak spot (shared/dungeon/clock.ts).",
+      "type": "object",
+      "required": [
+        "at",
+        "streak"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20,
+          "description": "The number it is weak on; the two beside it on the board are immune."
+        },
+        "streak": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2,
+          "description": "Darts in a row this round that hit the clock number."
+        }
+      }
+    },
     "DungeonSpot": {
       "title": "DungeonSpot",
       "description": "A spot an enemy is weak to, resists or is immune to: a number, or a ring of any number (bull: both bulls).",
@@ -32576,7 +32715,9 @@
         "intent",
         "weak",
         "resist",
-        "immune"
+        "immune",
+        "stunned",
+        "clock"
       ],
       "additionalProperties": false,
       "properties": {
@@ -32828,6 +32969,42 @@
               }
             ]
           }
+        },
+        "stunned": {
+          "type": "boolean",
+          "description": "Three clock hits in a row: it skips the intent it shows this round."
+        },
+        "clock": {
+          "anyOf": [
+            {
+              "title": "DungeonClock",
+              "description": "A clock enemy's moving weak spot (shared/dungeon/clock.ts).",
+              "type": "object",
+              "required": [
+                "at",
+                "streak"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "at": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 20,
+                  "description": "The number it is weak on; the two beside it on the board are immune."
+                },
+                "streak": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 2,
+                  "description": "Darts in a row this round that hit the clock number."
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A clock enemy's moving weak spot (the Clockmaster, shared/dungeon/clock.ts); null for every other enemy."
         }
       }
     },
@@ -32933,7 +33110,8 @@
               "blocked",
               "hpBefore",
               "hpAfter",
-              "killed"
+              "killed",
+              "clock"
             ],
             "additionalProperties": false,
             "properties": {
@@ -33057,6 +33235,77 @@
               },
               "killed": {
                 "type": "boolean"
+              },
+              "clock": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "before",
+                      "after",
+                      "stun"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "before": {
+                        "title": "DungeonClock",
+                        "description": "A clock enemy's moving weak spot (shared/dungeon/clock.ts).",
+                        "type": "object",
+                        "required": [
+                          "at",
+                          "streak"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "at": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 20,
+                            "description": "The number it is weak on; the two beside it on the board are immune."
+                          },
+                          "streak": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 2,
+                            "description": "Darts in a row this round that hit the clock number."
+                          }
+                        }
+                      },
+                      "after": {
+                        "title": "DungeonClock",
+                        "description": "A clock enemy's moving weak spot (shared/dungeon/clock.ts).",
+                        "type": "object",
+                        "required": [
+                          "at",
+                          "streak"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "at": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 20,
+                            "description": "The number it is weak on; the two beside it on the board are immune."
+                          },
+                          "streak": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 2,
+                            "description": "Darts in a row this round that hit the clock number."
+                          }
+                        }
+                      },
+                      "stun": {
+                        "type": "boolean",
+                        "description": "The dart stunned it (it was not stunned yet)."
+                      }
+                    }
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "A clock enemy's clock before the dart (its damage used it) and after, and whether the dart stunned it; null for other enemies."
               }
             }
           }
@@ -33691,7 +33940,9 @@
                           "intent",
                           "weak",
                           "resist",
-                          "immune"
+                          "immune",
+                          "stunned",
+                          "clock"
                         ],
                         "additionalProperties": false,
                         "properties": {
@@ -33943,6 +34194,42 @@
                                 }
                               ]
                             }
+                          },
+                          "stunned": {
+                            "type": "boolean",
+                            "description": "Three clock hits in a row: it skips the intent it shows this round."
+                          },
+                          "clock": {
+                            "anyOf": [
+                              {
+                                "title": "DungeonClock",
+                                "description": "A clock enemy's moving weak spot (shared/dungeon/clock.ts).",
+                                "type": "object",
+                                "required": [
+                                  "at",
+                                  "streak"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                  "at": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 20,
+                                    "description": "The number it is weak on; the two beside it on the board are immune."
+                                  },
+                                  "streak": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 2,
+                                    "description": "Darts in a row this round that hit the clock number."
+                                  }
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "A clock enemy's moving weak spot (the Clockmaster, shared/dungeon/clock.ts); null for every other enemy."
                           }
                         }
                       }
@@ -33970,7 +34257,8 @@
                                   "name",
                                   "hits",
                                   "block",
-                                  "summoned"
+                                  "summoned",
+                                  "stunned"
                                 ],
                                 "additionalProperties": false,
                                 "properties": {
@@ -34030,6 +34318,10 @@
                                       }
                                     ],
                                     "description": "The uid of the enemy it put in front (Summon Skeleton); null for the rest."
+                                  },
+                                  "stunned": {
+                                    "type": "boolean",
+                                    "description": "It was stunned and skipped the intent: no hits, block or summon."
                                   }
                                 }
                               }
@@ -34108,7 +34400,8 @@
                           "blocked",
                           "hpBefore",
                           "hpAfter",
-                          "killed"
+                          "killed",
+                          "clock"
                         ],
                         "additionalProperties": false,
                         "properties": {
@@ -34232,6 +34525,77 @@
                           },
                           "killed": {
                             "type": "boolean"
+                          },
+                          "clock": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "required": [
+                                  "before",
+                                  "after",
+                                  "stun"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                  "before": {
+                                    "title": "DungeonClock",
+                                    "description": "A clock enemy's moving weak spot (shared/dungeon/clock.ts).",
+                                    "type": "object",
+                                    "required": [
+                                      "at",
+                                      "streak"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "at": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 20,
+                                        "description": "The number it is weak on; the two beside it on the board are immune."
+                                      },
+                                      "streak": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 2,
+                                        "description": "Darts in a row this round that hit the clock number."
+                                      }
+                                    }
+                                  },
+                                  "after": {
+                                    "title": "DungeonClock",
+                                    "description": "A clock enemy's moving weak spot (shared/dungeon/clock.ts).",
+                                    "type": "object",
+                                    "required": [
+                                      "at",
+                                      "streak"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "at": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 20,
+                                        "description": "The number it is weak on; the two beside it on the board are immune."
+                                      },
+                                      "streak": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 2,
+                                        "description": "Darts in a row this round that hit the clock number."
+                                      }
+                                    }
+                                  },
+                                  "stun": {
+                                    "type": "boolean",
+                                    "description": "The dart stunned it (it was not stunned yet)."
+                                  }
+                                }
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "A clock enemy's clock before the dart (its damage used it) and after, and whether the dart stunned it; null for other enemies."
                           }
                         }
                       }
@@ -36005,7 +36369,9 @@
                                   "intent",
                                   "weak",
                                   "resist",
-                                  "immune"
+                                  "immune",
+                                  "stunned",
+                                  "clock"
                                 ],
                                 "additionalProperties": false,
                                 "properties": {
@@ -36257,6 +36623,42 @@
                                         }
                                       ]
                                     }
+                                  },
+                                  "stunned": {
+                                    "type": "boolean",
+                                    "description": "Three clock hits in a row: it skips the intent it shows this round."
+                                  },
+                                  "clock": {
+                                    "anyOf": [
+                                      {
+                                        "title": "DungeonClock",
+                                        "description": "A clock enemy's moving weak spot (shared/dungeon/clock.ts).",
+                                        "type": "object",
+                                        "required": [
+                                          "at",
+                                          "streak"
+                                        ],
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "at": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 20,
+                                            "description": "The number it is weak on; the two beside it on the board are immune."
+                                          },
+                                          "streak": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 2,
+                                            "description": "Darts in a row this round that hit the clock number."
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "A clock enemy's moving weak spot (the Clockmaster, shared/dungeon/clock.ts); null for every other enemy."
                                   }
                                 }
                               }
@@ -36284,7 +36686,8 @@
                                           "name",
                                           "hits",
                                           "block",
-                                          "summoned"
+                                          "summoned",
+                                          "stunned"
                                         ],
                                         "additionalProperties": false,
                                         "properties": {
@@ -36344,6 +36747,10 @@
                                               }
                                             ],
                                             "description": "The uid of the enemy it put in front (Summon Skeleton); null for the rest."
+                                          },
+                                          "stunned": {
+                                            "type": "boolean",
+                                            "description": "It was stunned and skipped the intent: no hits, block or summon."
                                           }
                                         }
                                       }
@@ -36422,7 +36829,8 @@
                                   "blocked",
                                   "hpBefore",
                                   "hpAfter",
-                                  "killed"
+                                  "killed",
+                                  "clock"
                                 ],
                                 "additionalProperties": false,
                                 "properties": {
@@ -36546,6 +36954,77 @@
                                   },
                                   "killed": {
                                     "type": "boolean"
+                                  },
+                                  "clock": {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "required": [
+                                          "before",
+                                          "after",
+                                          "stun"
+                                        ],
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "before": {
+                                            "title": "DungeonClock",
+                                            "description": "A clock enemy's moving weak spot (shared/dungeon/clock.ts).",
+                                            "type": "object",
+                                            "required": [
+                                              "at",
+                                              "streak"
+                                            ],
+                                            "additionalProperties": false,
+                                            "properties": {
+                                              "at": {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 20,
+                                                "description": "The number it is weak on; the two beside it on the board are immune."
+                                              },
+                                              "streak": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 2,
+                                                "description": "Darts in a row this round that hit the clock number."
+                                              }
+                                            }
+                                          },
+                                          "after": {
+                                            "title": "DungeonClock",
+                                            "description": "A clock enemy's moving weak spot (shared/dungeon/clock.ts).",
+                                            "type": "object",
+                                            "required": [
+                                              "at",
+                                              "streak"
+                                            ],
+                                            "additionalProperties": false,
+                                            "properties": {
+                                              "at": {
+                                                "type": "integer",
+                                                "minimum": 1,
+                                                "maximum": 20,
+                                                "description": "The number it is weak on; the two beside it on the board are immune."
+                                              },
+                                              "streak": {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 2,
+                                                "description": "Darts in a row this round that hit the clock number."
+                                              }
+                                            }
+                                          },
+                                          "stun": {
+                                            "type": "boolean",
+                                            "description": "The dart stunned it (it was not stunned yet)."
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ],
+                                    "description": "A clock enemy's clock before the dart (its damage used it) and after, and whether the dart stunned it; null for other enemies."
                                   }
                                 }
                               }

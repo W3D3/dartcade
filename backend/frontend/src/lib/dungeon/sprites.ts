@@ -1,8 +1,8 @@
 // Pixel sprites for Dungeon's characters, enemies and artifacts, keyed by content id. Each row is one
 // pixel row: a character is an index into `palette` ('.' is transparent). Copied from the
 // Dungeon-Pixel artboards (the canvas in AGENTS.md, 'UI design'); Mage, Guardian, Ghost, Armored
-// Knight and the Dungeon Warden are recolours or compositions of those, the Stone Golem, Slime King and
-// Wraith recolours of the Knight, Slime and Ghost. Artifacts carry no outline:
+// Knight and the Dungeon Warden are recolours or compositions of those, the Stone Golem and Clockmaster
+// recolours of the Knight, the Slime King and Wraith of the Slime and Ghost. Artifacts carry no outline:
 // the rarity outline is drawn around the silhouette (PixelSprite.svelte). Heroes and enemies face
 // right. A new piece of content fails the typecheck until it has a sprite here.
 import type { ArtifactId } from '$shared/dungeon/content/artifacts'
@@ -561,6 +561,22 @@ export const SPRITES = {
   chainTome: recolour(BASE.frostbiteDagger, ['#120c1a', '#f0e6ff', '#c9a8ff', '#9b6bff', '#5a3a8a', '#8a5ad0', '#3f2a73']),
   towerShield: recolour(BASE.twinBuckler, ['#120c1a', '#dfe8f2', '#4b7bd0', '#2f5aa8', '#1c3a73', '#9aa0aa', '#f2f0e6']),
   prayerBeads: recolour(BASE.twinBuckler, ['#120c1a', '#fff8dc', '#f2c14e', '#c28a2a', '#7a5a1c', '#ffe9a8', '#ffffff']),
+  // Brass armour, a verdigris trim and a gold dial for a face
+  clockmaster: recolour(BASE.armoredKnight, [
+    '#120c1a',
+    '#f2d38a',
+    '#a8792c',
+    '#d9b25e',
+    '#7fd1b9',
+    '#9a6a24',
+    '#6b4a1c',
+    '#c09040',
+    '#5a3e16',
+    '#8f6428',
+    '#3f8f7a',
+    '#2f6a5a',
+    '#4a3a2a',
+  ]),
   wraith: recolour(BASE.ghost, ['#120c1a', '#7fc4c9', '#3f7f86', '#5aa3a9', '#b2eef0', '#6fb8bd', '#e8ffff', '#356a70', '#d0fbfb']),
 } as const satisfies Record<ClassId | EnemyId | ArtifactId, Sprite>
 

@@ -32,6 +32,7 @@ function engineMult(kind: (typeof ENEMY_IDS)[number], hp: number, hit: Hit): num
         burn: 0,
         chilled: false,
         block: 0,
+        stunned: false,
         intent: { kind: 'none', id: 'gatherPower', name: 'Gather Power' },
       },
     ],
@@ -58,18 +59,18 @@ describe('defenceMark', () => {
   })
 
   it.each(cases)('marks every board spot of the $kind ($label) as the engine damages it', ({ kind, hp }) => {
-    const d: Defences = defencesAt(kind, hp, ENEMIES[kind].hp)
+    const d: Defences = defencesAt({ kind, hp, maxHp: ENEMIES[kind].hp })
     for (const hit of HITS) expect(defenceMark(d, hit), `${kind} ${hit.ring} ${hit.number}`).toBe(markOfMult(engineMult(kind, hp, hit)))
   })
 
   it('reads the content: the skeleton is weak to doubles and to 19 between its immune 7 and 3, the Slime weak to 19', () => {
-    const skeleton = defencesAt('skeleton', 90, 90)
+    const skeleton = defencesAt({ kind: 'skeleton', hp: 90, maxHp: 90 })
     expect(defenceMark(skeleton, { number: 20, ring: 'double', score: 40 })).toBe('weak')
     expect(defenceMark(skeleton, { number: 7, ring: 'treble', score: 21 })).toBe('immune')
     expect(defenceMark(skeleton, { number: 7, ring: 'double', score: 14 })).toBe('immune')
     expect(defenceMark(skeleton, { number: 20, ring: 'single', score: 20 })).toBeNull()
     expect(defenceMark(skeleton, { number: 19, ring: 'single', score: 19 })).toBe('weak')
-    expect(defenceMark(defencesAt('slime', 60, 60), { number: 19, ring: 'single', score: 19 })).toBe('weak')
+    expect(defenceMark(defencesAt({ kind: 'slime', hp: 60, maxHp: 60 }), { number: 19, ring: 'single', score: 19 })).toBe('weak')
   })
 
   it('follows the Dungeon Warden through its phases', () => {
@@ -80,7 +81,7 @@ describe('defenceMark', () => {
       { number: 19, ring: 'single', score: 19 },
       { number: 25, ring: 'bullseye', score: 50 },
     ]
-    const marks = (hp: number) => hits.map(h => defenceMark(defencesAt('dungeonWarden', hp, 600), h))
+    const marks = (hp: number) => hits.map(h => defenceMark(defencesAt({ kind: 'dungeonWarden', hp, maxHp: 600 }), h))
     expect(marks(600)).toEqual(['resist', 'resist', null, 'resist', null])
     // 19 between the immune 7 and 3 is weak; on a single the armour's resist cancels it
     expect(marks(400)).toEqual(['immune', 'resist', 'weak', null, null])
