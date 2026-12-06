@@ -653,7 +653,7 @@ export type DungeonSnapshot = SnapshotBase & {
  * A Dungeon run (backend/src/games/dungeon.ts) plus the engine's per-session fields. Content is sent by id; names, texts and hooks are in shared/dungeon/content.
  */
 export type DungeonGame = EngineGameFields & {
-  phase: 'setup' | 'map' | 'battle' | 'treasure' | 'rest' | 'event' | 'ended'
+  phase: 'setup' | 'map' | 'battle' | 'treasure' | 'rest' | 'event' | 'place' | 'ended'
   difficulty: 'easy' | 'medium' | 'hard' | 'expert'
   /**
    * Floors in the act; the last is the boss.
@@ -775,9 +775,27 @@ export type DungeonGame = EngineGameFields & {
   } | null
   trace: DungeonTrace | null
   /**
-   * Treasure: each seat's artifacts to pick from; null once picked.
+   * Treasure or shop: each seat's artifacts to pick from; null once picked or passed.
    */
   offers: (string[] | null)[] | null
+  /**
+   * Treasure or shop: the artifact each seat took; null until it chose, or when it took nothing.
+   */
+  taken: (string | null)[] | null
+  /**
+   * The offers are a shop's: each costs the party's gold by its rarity (DUNGEON_RULES.shop.prices).
+   */
+  shop: boolean
+  /**
+   * Place: the segment item an event gave, which the next dart's number takes, and where it went.
+   */
+  placing: {
+    item: string
+    placed: {
+      number: number
+      item: string
+    } | null
+  } | null
   event: {
     id: string
     votes: (number | null)[]

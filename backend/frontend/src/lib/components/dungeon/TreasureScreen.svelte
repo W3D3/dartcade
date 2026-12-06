@@ -1,13 +1,15 @@
 <script lang="ts">
   // A treasure room (Dungeon-Pixel-Treasure, -Phone): each living hero takes one of the artifacts they
-  // were offered. A seat's pick is the host's or that seat's controller's. The seat choosing now shows its
+  // were offered, or passes. A shop is the same room with a price on each artifact, paid from the party's
+  // shared gold (DUNGEON_RULES.shop.prices); what the party cannot pay for stays shut. A seat's pick is the host's or that seat's controller's. The seat choosing now shows its
   // three cards; a viewer's later seats wait behind "?" until it is their turn, and a seat that picked
   // shows what it took (only that one: the engine keeps just the pick).
-  import { ArrowUp, Check } from '@lucide/svelte'
+  import { ArrowUp, Check, Coins } from '@lucide/svelte'
   import type { DungeonGame, UserAction } from '$lib/api/game-ws'
   import { choosesFor } from '$lib/dungeon/battle'
   import { classOf, RARITY_COLOR } from '$lib/dungeon/view'
   import { ARTIFACTS, isArtifactId, type ArtifactId } from '$shared/dungeon/content/artifacts'
+  import { DUNGEON_RULES } from '$shared/dungeon/rules'
   import ArtifactArt from './ArtifactArt.svelte'
   import PixelSprite from './PixelSprite.svelte'
   import { termEntry } from '$lib/dungeon/glossary'
@@ -31,13 +33,20 @@
   const mine = $derived((pending.find(h => choosesFor(h.seat, who)) ?? pending.at(0))?.seat ?? null)
   const state = (seat: number): 'picked' | 'choosing' | 'waiting' =>
     !offers[seat] ? 'picked' : !choosesFor(seat, who) || seat === mine ? 'choosing' : 'waiting'
-  const pickedId = (seat: number): ArtifactId | null => game.heroes[seat].artifacts.findLast(isArtifactId) ?? null
+  const pickedId = (seat: number): ArtifactId | null => {
+    const id = game.taken?.[seat]
+    return id && isArtifactId(id) ? id : null
+  }
+  const room = $derived(game.shop ? 'roomShop' : 'roomTreasure')
+  const title = $derived(game.shop ? 'Shop' : 'Treasure')
+  const priceOf = (id: string): number | null => (game.shop && isArtifactId(id) ? DUNGEON_RULES.shop.prices[ARTIFACTS[id].rarity] : null)
 </script>
 
 {#snippet card(id: string, seat: number, index: number | null, picked: boolean)}
   {@const a = isArtifactId(id) ? ARTIFACTS[id] : null}
   {@const colour = a ? RARITY_COLOR[a.rarity] : RARITY_COLOR.common}
-  {@const open = index !== null && choosesFor(seat, who) && seat === mine}
+  {@const price = priceOf(id)}
+  {@const open = index !== null && choosesFor(seat, who) && seat === mine && (price ?? 0) <= game.gold}
   {#snippet body()}
     <span
       class="flex size-[52px] shrink-0 items-center justify-center rounded-xl bg-dg-bg md:size-[72px]"
@@ -49,6 +58,11 @@
       <span class="flex flex-wrap items-baseline gap-x-2">
         <span class="font-display text-lg font-bold uppercase tracking-wider md:text-xl">{a?.name ?? id}</span>
         <span class="font-display text-xs font-bold uppercase tracking-wider" style:color={colour}>{a?.rarity}</span>
+        {#if price !== null && !picked}
+          <span class="flex items-center gap-1 font-display text-sm font-bold text-dg-gold" data-testid="price"
+            ><Coins class="size-3.5" aria-hidden="true" />{price}<span class="sr-only">gold</span></span
+          >
+        {/if}
       </span>
       <span class="text-sm text-dg-muted">{a?.description}</span>
       {#if a}
@@ -75,7 +89,7 @@
       type="button"
       onclick={() => send({ type: 'dungeon_choose_reward', seat, index })}
       data-testid="offer"
-      aria-label="{a?.name ?? id}, {a?.rarity}. {a?.description}"
+      aria-label="{a?.name ?? id}, {a?.rarity}{price !== null ? `, ${price} gold` : ''}. {a?.description}"
       class={frame}
       style:border-color={border}>{@render body()}</button
     >
@@ -90,22 +104,28 @@
 >
   <header class="md:hidden portrait:block">
     <h2 class="font-display text-2xl font-bold uppercase tracking-wider text-dg-gold">
-      <Tip entry={termEntry('roomTreasure')}>Treasure</Tip>
+      <Tip entry={termEntry(room)}>{title}</Tip>
     </h2>
-    <p class="text-sm text-dg-muted portrait:sr-only">Each hero picks one of three artifacts.</p>
+    <p class="text-sm text-dg-muted portrait:sr-only">
+      {game.shop ? `Each hero may buy one artifact with the party's ${game.gold} gold.` : 'Each hero picks one of three artifacts.'}
+    </p>
   </header>
   <RoomStage
     class="h-[260px] shrink-0 md:h-[220px] [--stage-h:clamp(80px,13dvh,200px)] portrait:h-(--stage-h) portrait:md:h-(--stage-h)"
-    label="Treasure room: an open chest in front of the party"
+    label={game.shop ? 'Shop: a chest of wares in front of the party' : 'Treasure room: an open chest in front of the party'}
     heroes={game.heroes}
     prop="chest"
     glow="242,193,78"
   >
     <div class="absolute left-6 top-5 hidden max-w-[420px] flex-col gap-1.5 md:flex portrait:hidden">
       <h2 class="font-display text-3xl font-bold uppercase tracking-wider text-dg-gold">
-        <Tip entry={termEntry('roomTreasure')}>Treasure</Tip>
+        <Tip entry={termEntry(room)}>{title}</Tip>
       </h2>
-      <p class="text-sm text-dg-muted">Every hero picks one of three artifacts, one after another in throwing order.</p>
+      <p class="text-sm text-dg-muted">
+        {game.shop
+          ? `Every hero may buy one artifact, in throwing order. The party has ${game.gold} gold.`
+          : 'Every hero picks one of three artifacts, one after another in throwing order.'}
+      </p>
     </div>
   </RoomStage>
   <div
@@ -117,7 +137,7 @@
       {@const classId = classOf(h)}
       {@const picked = pickedId(h.seat)}
       <section
-        aria-label="{names[h.seat]}'s treasure"
+        aria-label="{names[h.seat]}'s {game.shop ? 'shopping' : 'treasure'}"
         class="flex flex-col gap-3 rounded-xl bg-dg-panel p-3 md:grid md:grid-cols-[150px_minmax(0,1fr)] md:items-center md:gap-4 md:px-3.5 portrait:flex portrait:flex-col portrait:gap-1.5 portrait:p-2 {s ===
           'choosing' && offers[h.seat]
           ? 'border-2 border-dg-gold'
@@ -137,7 +157,7 @@
                 ? 'text-dg-text'
                 : 'text-dg-muted'}"
           >
-            {#if s === 'picked'}{picked ? `Picked ${ARTIFACTS[picked].name}` : 'Picked'}
+            {#if s === 'picked'}{picked ? `Picked ${ARTIFACTS[picked].name}` : 'Took nothing'}
             {:else if s === 'waiting'}Up next<span class="max-md:hidden portrait:hidden">: revealed on their turn</span>
             {:else if choosesFor(h.seat, who)}<span class="md:hidden">Tap a card</span><span class="max-md:hidden"
                 >Choosing now: tap one</span
@@ -161,8 +181,17 @@
             {/each}
           </div>
         {:else}
-          <div class="flex flex-col gap-2 md:flex-row md:gap-3 portrait:flex-col portrait:gap-1.5">
-            {#each offers[h.seat] ?? [] as id, index (id)}{@render card(id, h.seat, index, false)}{/each}
+          <div class="flex min-w-0 flex-col gap-2 portrait:gap-1.5">
+            <div class="flex flex-col gap-2 md:flex-row md:gap-3 portrait:flex-col portrait:gap-1.5">
+              {#each offers[h.seat] ?? [] as id, index (id)}{@render card(id, h.seat, index, false)}{/each}
+            </div>
+            {#if choosesFor(h.seat, who) && h.seat === mine}
+              <button
+                type="button"
+                class="self-end rounded-lg border border-dg-line px-4 py-1.5 font-display text-sm font-bold uppercase tracking-wider text-dg-muted hover:text-dg-text focus-visible:outline-2 focus-visible:outline-dg-gold"
+                onclick={() => send({ type: 'dungeon_pass_reward', seat: h.seat })}>{game.shop ? 'Buy nothing' : 'Take nothing'}</button
+              >
+            {/if}
           </div>
         {/if}
       </section>

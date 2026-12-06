@@ -19,6 +19,7 @@ import {
   endVisit,
   openVisit,
   pickClass,
+  passTreasure,
   pickTreasure,
   startRun,
   throwDart,
@@ -69,6 +70,9 @@ function locked(s: RunState): boolean {
       return s.scene.battle.resolved
     case 'rest':
       return false
+    // Darts count until one placed the item; then the visit waits for the takeout
+    case 'place':
+      return s.scene.placed !== null
     default:
       return true
   }
@@ -115,6 +119,8 @@ export const dungeonModule: GameModule<RunState, DungeonConfig, DungeonView, 'du
         return { state: pickClass(s, a.seat, a.classId, a.healSegment ?? null) }
       case 'dungeon_choose_reward':
         return { state: pickTreasure(s, a.seat, a.index) }
+      case 'dungeon_pass_reward':
+        return { state: passTreasure(s, a.seat) }
       case 'dungeon_vote':
         return { state: voteEvent(s, a.seat, a.decision) }
       case 'dungeon_start':
@@ -175,6 +181,9 @@ export const dungeonModule: GameModule<RunState, DungeonConfig, DungeonView, 'du
       },
       trace: s.trace,
       offers: scene.phase === 'treasure' ? scene.offers : null,
+      shop: scene.phase === 'treasure' && scene.shop,
+      taken: scene.phase === 'treasure' ? scene.taken : null,
+      placing: scene.phase === 'place' ? { item: scene.item, placed: scene.placed } : null,
       event: scene.phase === 'event' ? { id: scene.event, votes: scene.votes } : null,
       lastEvent: s.lastEvent,
       lastHeal: s.lastHeal,

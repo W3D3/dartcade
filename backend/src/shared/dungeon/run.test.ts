@@ -8,7 +8,9 @@ import {
   devResolveRoom,
   endVisit,
   pickClass,
+  passTreasure,
   pickTreasure,
+  priceOf,
   startRun,
   throwDart,
   voteEvent,
@@ -16,8 +18,9 @@ import {
   type RunState,
 } from './run.js'
 import { runSummary } from './summary.js'
-import { DEFAULT_CONFIG, type DungeonConfig } from './rules.js'
+import { DEFAULT_CONFIG, DUNGEON_RULES, type DungeonConfig } from './rules.js'
 
+const T = (n: number): Hit => ({ number: n, ring: 'treble', score: 3 * n })
 const S = (n: number): Hit => ({ number: n, ring: 'single', score: n })
 const D = (n: number): Hit => ({ number: n, ring: 'double', score: 2 * n })
 const MISS: Hit = { number: 0, ring: 'miss', score: 0 }
@@ -330,17 +333,70 @@ describe('rooms', () => {
     expect(s.scene.phase).not.toBe('treasure')
   })
 
+  // A started run (on the map after floor 1) standing in `scene`
+  const at = (scene: RunState['scene'], seats = 1, gold = 0): RunState => ({
+    ...win(withRoom(ready({ difficulty: 'easy' }, seats), 'fight')),
+    scene,
+    gold,
+  })
+
   it('an event applies the decision most heroes voted for', () => {
-    let s = win(withRoom(ready({ difficulty: 'easy' }, 3), 'event'))
-    s = visit(visit(visit(s, [LEFT]), [LEFT]), [LEFT])
-    expect(s.scene.phase).toBe('event')
-    if (s.scene.phase !== 'event') throw new Error('not in an event')
-    const id = s.scene.event
+    let s = at({ phase: 'event', event: 'shrine', votes: [null, null, null] }, 3, 10)
     s = voteEvent(s, 0, 1)
     s = voteEvent(s, 1, 1)
     s = voteEvent(s, 2, 0)
-    expect(s.lastEvent).toMatchObject({ id, decision: 1, cleared: 2 })
-    expect(s.cleared).toBe(2)
+    expect(s.lastEvent).toMatchObject({ id: 'shrine', decision: 1 })
+    expect(s.gold).toBe(40)
+    expect(s.scene.phase).not.toBe('event')
+  })
+
+  it('an event refuses a decision the party cannot pay for', () => {
+    const poor = at({ phase: 'event', event: 'well', votes: [null] }, 1, 10)
+    expect(voteEvent(poor, 0, 0)).toBe(poor)
+    const rich = voteEvent({ ...poor, gold: 30, heroes: poor.heroes.map(h => ({ ...h, hp: 20 })) }, 0, 0)
+    expect(rich).toMatchObject({ gold: 5, heroes: [{ hp: 50 }] })
+  })
+
+  it("an event's item goes on the number the next dart hits: a miss throws again, a full number spills clockwise", () => {
+    let s = at({ phase: 'event', event: 'forge', votes: [null] })
+    s = { ...s, items: [{ number: 20, item: 'whetstoneRune' }] }
+    s = voteEvent(s, 0, 1)
+    expect(s.scene).toEqual({ phase: 'place', item: 'stoneWall', placed: null })
+    s = throwDart(s, MISS)
+    expect(s.scene).toMatchObject({ placed: null })
+    s = throwDart(s, T(20))
+    expect(s.items).toContainEqual({ number: 1, item: 'stoneWall' })
+    expect(s.lastEvent?.items).toEqual([{ number: 1, item: 'stoneWall' }])
+    const cleared = s.cleared
+    s = endVisit(s)
+    expect(s.cleared).toBe(cleared + 1)
+    expect(s.scene.phase).not.toBe('place')
+  })
+
+  it('a shop sells from the shared gold by rarity, refuses what the party cannot pay, and lets a hero pass', () => {
+    const shop = (gold: number) =>
+      at(
+        {
+          phase: 'treasure',
+          shop: true,
+          offers: [
+            ['pinCushion', 'spikedBuckler'],
+            ['tinderbox', 'frostbiteDagger'],
+          ],
+          taken: [null, null],
+        },
+        2,
+        gold,
+      )
+    expect(priceOf(shop(0), 'pinCushion')).toBe(DUNGEON_RULES.shop.prices.common)
+    expect(pickTreasure(shop(30), 0, 0)).toMatchObject({ gold: 30, turn: shop(30).turn })
+    let s = pickTreasure(shop(100), 0, 0)
+    expect(s).toMatchObject({ gold: 60, turn: 1 })
+    expect(s.heroes[0].artifacts.at(-1)).toBe('pinCushion')
+    expect(s.scene).toMatchObject({ taken: ['pinCushion', null] })
+    s = passTreasure(s, 1)
+    expect(s.gold).toBe(60)
+    expect(s.scene.phase).not.toBe('treasure')
   })
 })
 

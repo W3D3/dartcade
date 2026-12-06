@@ -12,7 +12,7 @@ export type SegmentItemDef = { name: string; rarity: Rarity; rings: ItemRing[]; 
 
 export const SEGMENT_ITEMS = {
   whetstoneRune: { name: 'Whetstone Rune', rarity: 'common', rings: [], effects: [{ effect: 'base_add', value: 10 }] },
-  stoneWall: { name: 'Stone Wall', rarity: 'common', rings: [], effects: [{ effect: 'block', value: 10 }] },
+  stoneWall: { name: 'Stone Wall', rarity: 'common', rings: [], effects: [{ effect: 'block', value: 6 }] },
 } as const satisfies Record<string, SegmentItemDef>
 
 export type SegmentItemId = keyof typeof SEGMENT_ITEMS

@@ -4,6 +4,10 @@ import type { DungeonGame, DungeonSummary } from '$lib/api/game-ws'
 import MapScreen from '$lib/components/dungeon/MapScreen.svelte'
 import PartyScreen from '$lib/components/dungeon/PartyScreen.svelte'
 import RunSummary from '$lib/components/dungeon/RunSummary.svelte'
+import EventScreen from '$lib/components/dungeon/EventScreen.svelte'
+import PlaceScreen from '$lib/components/dungeon/PlaceScreen.svelte'
+import TreasureScreen from '$lib/components/dungeon/TreasureScreen.svelte'
+import { controls } from './dungeonFixtures'
 
 const names = ['Christoph', 'Lena', 'Max']
 const hero = (seat: number, classId: string | null, hp = 80) => ({
@@ -39,6 +43,9 @@ const game = (over: Partial<DungeonGame> = {}): DungeonGame => ({
   battle: null,
   trace: null,
   offers: null,
+  shop: false,
+  taken: null,
+  placing: null,
   event: null,
   lastEvent: null,
   lastHeal: null,
@@ -211,5 +218,62 @@ describe('RunSummary', () => {
     expect(given).toContain('Given up')
     expect(given).toContain('–')
     expect(given).not.toContain('Run worth')
+  })
+})
+
+describe('the economy', () => {
+  const choosing = { names, mySeats: [0, 1], host: false, viewOnly: false, send }
+  const party = [hero(0, 'brawler'), hero(1, 'mage')]
+
+  it('a shop prices each artifact, shuts what the party cannot pay for and lets the hero buy nothing', () => {
+    const shop = game({
+      phase: 'treasure',
+      heroes: party,
+      gold: 50,
+      shop: true,
+      offers: [['pinCushion', 'spikedBuckler'], null],
+      taken: [null, 'tinderbox'],
+    })
+    const out = render(TreasureScreen, { props: { game: shop, ...choosing } }).body
+    expect(out).toContain('Shop')
+    expect(out).toContain('50 gold.')
+    // Pin Cushion (common, 40) is a button, Spiked Buckler (rare, 90) is not
+    expect(out).toMatch(/<button[^>]*aria-label="Pin Cushion, common, 40 gold/)
+    expect(out).not.toMatch(/<button[^>]*aria-label="Spiked Buckler/)
+    expect(out).toContain('Buy nothing')
+    expect(out).toContain('Picked Tinderbox')
+  })
+
+  it('a treasure has no prices and says who took nothing', () => {
+    const treasure = game({ phase: 'treasure', heroes: party, offers: [['pinCushion'], null], taken: [null, null] })
+    const out = render(TreasureScreen, { props: { game: treasure, ...choosing } }).body
+    expect(out).not.toContain('data-testid="price"')
+    expect(out).toContain('Take nothing')
+    expect(out).toContain('Took nothing')
+  })
+
+  it('an event shuts a decision the party cannot pay for', () => {
+    const well = game({ phase: 'event', heroes: party, gold: 10, event: { id: 'well', votes: [null, null] } })
+    const out = render(EventScreen, { props: { game: well, ...choosing } }).body
+    expect(out).toContain('The party has only 10 gold.')
+    expect(out.match(/<button[^>]*disabled/g)).toHaveLength(1)
+  })
+
+  it('placing an item asks for a dart, then says where it went', () => {
+    const before = game({
+      phase: 'place',
+      heroes: party,
+      currentPlayer: 1,
+      itemNames: { stoneWall: 'Stone Wall' },
+      placing: { item: 'stoneWall', placed: null },
+    })
+    const out = render(PlaceScreen, { props: { game: before, names, ...controls } }).body
+    expect(out).toContain('Lena, throw one dart: the Stone Wall goes on the number you hit')
+    // The visit panel (board, darts, Next) takes the dart, for a party that enters darts by hand
+    expect(out).toContain('Next player')
+    const after = { ...before, placing: { item: 'stoneWall', placed: { number: 1, item: 'stoneWall' } } }
+    expect(render(PlaceScreen, { props: { game: after, names, ...controls } }).body).toMatch(
+      /The Stone Wall sits on .*1.*Take your darts out/s,
+    )
   })
 })

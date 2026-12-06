@@ -1,7 +1,6 @@
 // Room types on the map and the encounters a fight room draws from, by floor.
 import type { Appearance } from './types.js'
 
-/** `shop` exists in the spec but has no screen yet: the map generator's weight for it is 0. */
 export type RoomType = 'fight' | 'elite' | 'boss' | 'treasure' | 'rest' | 'event' | 'shop'
 
 export const ROOM_TYPES: readonly RoomType[] = ['fight', 'elite', 'boss', 'treasure', 'rest', 'event', 'shop']

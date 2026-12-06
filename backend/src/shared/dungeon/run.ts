@@ -2,13 +2,13 @@
 // event, ended) and holds only that scene's data. Darts arrive one by one (in a fight each resolves as
 // it lands) and a visit ends with the takeout; choices (class, treasure pick, event vote) arrive
 // between visits. All randomness comes from the generator position stored in `rng`.
-import { ARTIFACT_IDS, type ArtifactId } from './content/artifacts.js'
+import { ARTIFACTS, ARTIFACT_IDS, type ArtifactId } from './content/artifacts.js'
 import { CLASSES, isClassId, modifiersOf } from './content/classes.js'
 import { DEFAULT_CONTENT, type DungeonContent } from './content/overrides.js'
-import { EVENTS, EVENT_IDS, type EventId, type Outcome } from './content/events.js'
+import { costOf, EVENTS, EVENT_IDS, type Decision, type EventId, type Outcome } from './content/events.js'
 import { encounterPool, isBattleRoom, type BattleRoom } from './content/rooms.js'
 import { enemyTurn, planIntents, type EnemyTurnLog } from './enemyTurn.js'
-import { pointOf, sideOf, type Hit, type Pt, type Ring, type Side } from './hit.js'
+import { clockwise, pointOf, sideOf, type Hit, type Pt, type Ring, type Side } from './hit.js'
 import { generateMap, roomsAbove, tally, type DungeonMap, type MapRoom } from './map.js'
 import {
   extendTrace,
@@ -39,8 +39,10 @@ export type Scene =
   /** `votes`: the half each hero's one dart landed in; `darts`: where it landed (the vote's dart only, `pointOf`). */
   | { phase: 'map'; votes: (Side | null)[]; darts: (Pt | null)[] }
   | { phase: 'battle'; battle: Battle }
-  /** Each seat's artifacts to pick from; null once picked (or for a downed hero). */
-  | { phase: 'treasure'; offers: (ArtifactId[] | null)[] }
+  /** Each seat's artifacts to pick from; null once picked or passed (or for a downed hero), `taken` what each picked (null: nothing). In a shop each costs gold (rules.shop.prices). */
+  | { phase: 'treasure'; offers: (ArtifactId[] | null)[]; shop: boolean; taken: (ArtifactId | null)[] }
+  /** An event gave a segment item: the next dart's number takes it (`placed`), the takeout moves on. */
+  | { phase: 'place'; item: string; placed: PlacedItem | null }
   | { phase: 'rest' }
   | { phase: 'event'; event: EventId; votes: (number | null)[] }
   | { phase: 'ended'; outcome: 'victory' | 'defeat' }
@@ -225,12 +227,15 @@ function enterRoom(s: RunState, room: MapRoom): RunState {
     }
   }
   switch (type) {
-    case 'treasure': {
-      const size = rulesOf(s.cfg).offerSize
+    case 'treasure':
+    case 'shop': {
+      const shop = type === 'shop'
+      const size = shop ? rulesOf(s.cfg).shop.offerSize : rulesOf(s.cfg).offerSize
       const [offers, rng] = withRng(at, r => at.heroes.map(h => (alive(h) ? drawArtifacts(r, h.artifacts, size) : [])))
       const open = offers.map(o => (o.length > 0 ? o : null))
       const first = open.findIndex(o => o !== null)
-      return first < 0 ? finishRoom({ ...at, rng }) : { ...at, rng, turn: first, scene: { phase: 'treasure', offers: open } }
+      const taken = at.heroes.map(() => null)
+      return first < 0 ? finishRoom({ ...at, rng }) : { ...at, rng, turn: first, scene: { phase: 'treasure', offers: open, shop, taken } }
     }
     case 'rest':
       return { ...at, scene: { phase: 'rest' } }
@@ -238,9 +243,6 @@ function enterRoom(s: RunState, room: MapRoom): RunState {
       const [event, rng] = withRng(at, r => EVENT_IDS[pick(r, EVENT_IDS.length)])
       return { ...at, rng, scene: { phase: 'event', event, votes: at.heroes.map(() => null) } }
     }
-    // shortcut: a shop has no screen yet (map weight 0); one that appears is passed through
-    case 'shop':
-      return finishRoom(at)
   }
 }
 
@@ -269,6 +271,15 @@ export function throwDart(s: RunState, hit: Hit): RunState {
     }
     case 'rest':
       return { ...s, visit }
+    // The first dart that scores places the item; a miss throws again
+    case 'place': {
+      if (scene.placed || hit.ring === 'miss') return { ...s, visit }
+      const number = freeNumber(s.items, hit.number, rulesOf(s.cfg).slotsPerNumber)
+      if (number === null) return { ...s, visit }
+      const placed = { number, item: scene.item }
+      const lastEvent = s.lastEvent && { ...s.lastEvent, items: [...s.lastEvent.items, placed] }
+      return { ...s, visit, items: [...s.items, placed], lastEvent, scene: { ...scene, placed } }
+    }
     case 'battle':
       return scene.battle.resolved ? s : landDart(s, scene.battle, hit)
     default:
@@ -397,6 +408,8 @@ export function endVisit(s: RunState): RunState {
       const next = nextLiving(rested, s.turn)
       return next.wrapped ? finishRoom(rested) : { ...rested, turn: next.seat }
     }
+    case 'place':
+      return scene.placed ? finishRoom(done) : done
     case 'battle': {
       const resolved = scene.battle.resolved ? s : finishVisit(s, scene.battle)
       return resolved.scene.phase === 'battle'
@@ -428,16 +441,45 @@ function winFight(s: RunState, room: BattleRoom): RunState {
   return finishRoom({ ...s, gold: s.gold + gold, lastReward: { gold, cleared: s.cleared + 1 } })
 }
 
-/** A hero takes one artifact of their treasure offer. */
+/** What an artifact costs in a shop. */
+export const priceOf = (s: RunState, artifact: ArtifactId): number => rulesOf(s.cfg).shop.prices[ARTIFACTS[artifact].rarity]
+
+/** A hero takes one artifact of their offer; in a shop the party's gold pays for it, and it must hold enough. */
 export function pickTreasure(s: RunState, seat: number, index: number): RunState {
   const scene = s.scene
   if (scene.phase !== 'treasure') return s
   const artifact = scene.offers.at(seat)?.at(index)
   if (!artifact) return s
+  const price = scene.shop ? priceOf(s, artifact) : 0
+  if (price > s.gold) return s
   const heroes = s.heroes.map(h => (h.seat === seat ? { ...h, artifacts: [...h.artifacts, artifact] } : h))
+  return nextOffer(
+    { ...s, heroes, gold: s.gold - price },
+    { ...scene, taken: scene.taken.map((t, i) => (i === seat ? artifact : t)) },
+    seat,
+  )
+}
+
+/** A hero takes nothing from their offer. */
+export function passTreasure(s: RunState, seat: number): RunState {
+  const scene = s.scene
+  return scene.phase === 'treasure' && scene.offers.at(seat) ? nextOffer(s, scene, seat) : s
+}
+
+// The seat's offer is done: the next seat with one chooses, or the room is over
+function nextOffer(s: RunState, scene: Extract<Scene, { phase: 'treasure' }>, seat: number): RunState {
   const offers = scene.offers.map((o, i) => (i === seat ? null : o))
   const waiting = offers.findIndex(o => o !== null)
-  return waiting < 0 ? finishRoom({ ...s, heroes }) : { ...s, heroes, turn: waiting, scene: { phase: 'treasure', offers } }
+  return waiting < 0 ? finishRoom(s) : { ...s, turn: waiting, scene: { ...scene, offers } }
+}
+
+/** The number an item hit on `number` goes on: that one, else the next one clockwise with a free slot; null when the board is full. */
+function freeNumber(items: readonly PlacedItem[], number: number, slots: number): number | null {
+  const free = (n: number) => items.filter(p => p.number === n).length < slots
+  if (free(number)) return number
+  // A full bull spills onto the 20, a full number onto the next one clockwise
+  for (let n = number === 25 ? 20 : clockwise(number), i = 0; n !== null && i < 20; n = clockwise(n), i++) if (free(n)) return n
+  return null
 }
 
 /**
@@ -454,6 +496,7 @@ export function devResolveRoom(s: RunState): RunState {
     case 'treasure':
     case 'rest':
     case 'event':
+    case 'place':
       return finishRoom({ ...s, visit: [], dev: true })
     default:
       return s
@@ -465,27 +508,28 @@ export function voteEvent(s: RunState, seat: number, decision: number): RunState
   const scene = s.scene
   if (scene.phase !== 'event' || !s.heroes.at(seat) || !alive(s.heroes[seat])) return s
   if (!Number.isInteger(decision) || decision < 0 || decision >= EVENTS[scene.event].decisions.length) return s
+  if (costOf(decisionOf(scene.event, decision)) > s.gold) return s
   const votes = scene.votes.map((v, i) => (i === seat ? decision : v))
   const waiting = living(s).find(h => votes[h.seat] === null)
   if (waiting) return { ...s, turn: waiting.seat, scene: { ...scene, votes } }
-  const [result, rng] = withRng(s, r =>
-    applyOutcomes(
-      s,
-      scene.event,
-      tally(
-        living(s).flatMap(h => votes[h.seat] ?? []),
-        r,
-      ),
+  const [[chosen, result], rng] = withRng(s, r => {
+    const won = tally(
+      living(s).flatMap(h => votes[h.seat] ?? []),
       r,
-    ),
-  )
-  return finishRoom({ ...result, rng })
+    )
+    return [won, applyOutcomes(s, scene.event, won, r)] as const
+  })
+  const item = decisionOf(scene.event, chosen).outcomes.find(o => o.kind === 'item')
+  return item
+    ? { ...result, rng, turn: firstLiving(result), scene: { phase: 'place', item: item.item, placed: null } }
+    : finishRoom({ ...result, rng })
 }
 
+const decisionOf = (id: EventId, decision: number): Decision => EVENTS[id].decisions[decision]
+
 function applyOutcomes(s: RunState, id: EventId, decision: number, rng: Rng): RunState {
-  const outcomes: readonly Outcome[] = EVENTS[id].decisions[decision].outcomes
+  const outcomes: readonly Outcome[] = decisionOf(id, decision).outcomes
   const result: EventResult = { id, decision, cleared: s.cleared + 1, items: [], artifacts: [] }
-  const slots = rulesOf(s.cfg).slotsPerNumber
   let next: RunState = s
   for (const o of outcomes) {
     switch (o.kind) {
@@ -507,13 +551,9 @@ function applyOutcomes(s: RunState, id: EventId, decision: number, rng: Rng): Ru
           }),
         }
         break
-      case 'item': {
-        const free = Array.from({ length: 20 }, (_, i) => i + 1).filter(n => next.items.filter(p => p.number === n).length < slots)
-        if (free.length === 0) break
-        const placed = { number: free[pick(rng, free.length)], item: o.item }
-        result.items.push(placed)
-        next = { ...next, items: [...next.items, placed] }
-      }
+      // Placed by a dart in the place scene
+      case 'item':
+        break
     }
   }
   return { ...next, lastEvent: result }

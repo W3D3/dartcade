@@ -34,12 +34,12 @@ describe('generateMap', () => {
     }
   })
 
-  it('never has an elite reachable from an elite, no shop, and no elite before floor 3', () => {
+  it('never has an elite or a shop reachable from another, and no elite before floor 3', () => {
     for (const { floors } of maps) {
       for (let f = 1; f < floors.length; f++)
-        for (const r of floors[f].filter(r => r.type === 'elite'))
-          expect(floors[f - 1].some(b => b.type === 'elite' && Math.abs(b.lane - r.lane) === 1)).toBe(false)
-      expect(floors.flat().some(r => r.type === 'shop')).toBe(false)
+        for (const type of ['elite', 'shop'] as const)
+          for (const r of floors[f].filter(r => r.type === type))
+            expect(floors[f - 1].some(b => b.type === type && Math.abs(b.lane - r.lane) === 1)).toBe(false)
       expect(
         floors
           .slice(0, 2)
@@ -47,6 +47,7 @@ describe('generateMap', () => {
           .some(r => r.type === 'elite'),
       ).toBe(false)
     }
+    expect(maps.some(m => m.floors.flat().some(r => r.type === 'shop'))).toBe(true)
   })
 
   it('names the ways up from a room by side', () => {

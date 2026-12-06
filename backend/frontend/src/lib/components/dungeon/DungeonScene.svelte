@@ -18,6 +18,7 @@
     treasure: RoomScene,
     rest: RoomScene,
     event: RoomScene,
+    place: RoomScene,
     victory: RoomScene,
     defeat: RoomScene,
     summary: SummaryScene,

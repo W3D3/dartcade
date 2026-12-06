@@ -60,17 +60,14 @@ describe('the battle log', () => {
   })
   it("names an event's decision and what it placed", () => {
     expect(
-      eventOutcomeLines(
-        { id: 'placeholderForge', decision: 1, cleared: 3, items: [{ number: 5, item: 'stoneWall' }], artifacts: [] },
-        names,
-      ),
+      eventOutcomeLines({ id: 'forge', decision: 1, cleared: 3, items: [{ number: 5, item: 'stoneWall' }], artifacts: [] }, names),
     ).toEqual(['The party chose: Take the Stone Wall.', 'Stone Wall is now on 5.'])
   })
 })
 
 describe('the last event', () => {
   it('is news until the party clears another room', () => {
-    const lastEvent = { id: 'placeholderShrine', decision: 0, cleared: 2, items: [], artifacts: [] }
+    const lastEvent = { id: 'shrine', decision: 0, cleared: 2, items: [], artifacts: [] }
     expect(fresh(lastEvent, { cleared: 2 })).toBe(lastEvent)
     expect(fresh(lastEvent, { cleared: 3 })).toBeNull()
   })
@@ -250,7 +247,7 @@ describe('room screens', () => {
     expect(out).toContain('Healed +7 HP')
   })
   it('event: the text, the decisions with their voters, and a vote for my seat that has not voted', () => {
-    const g = game({ phase: 'event', battle: null, event: { id: 'placeholderShrine', votes: [null, 2] } })
+    const g = game({ phase: 'event', battle: null, event: { id: 'shrine', votes: [null, 2] } })
     const out = render(EventScreen, { props: { game: g, names, mySeats: [0], host: false, viewOnly: false, send } }).body
     expect(out).toContain('A cracked shrine hums')
     expect(out).toContain('1 of 2 voted')

@@ -116,7 +116,7 @@ describe('the segments page', () => {
   it('puts an item on the clicked number and says what a dart there does', () => {
     type(field('[data-testid="board-item"]'), 'stoneWall', 'change')
     expect(ed.draft.board).toEqual([{ number: 20, item: 'stoneWall' }])
-    expect($('[data-testid="board-effect"]').textContent).toBe('Hits here: 10 block.')
+    expect($('[data-testid="board-effect"]').textContent).toBe('Hits here: 6 block.')
     button('Reset to default').click()
     flushSync()
     expect(ed.draft).toEqual({ items: {}, board: [] })

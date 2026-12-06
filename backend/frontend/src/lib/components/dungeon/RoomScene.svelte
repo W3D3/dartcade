@@ -5,6 +5,7 @@
   import { gameState } from '$lib/gameState'
   import BattleScreen from './BattleScreen.svelte'
   import EventScreen from './EventScreen.svelte'
+  import PlaceScreen from './PlaceScreen.svelte'
   import RestScreen from './RestScreen.svelte'
   import RunEndScreen from './RunEndScreen.svelte'
   import TreasureScreen from './TreasureScreen.svelte'
@@ -26,6 +27,8 @@
       <RestScreen {game} {names} {...throwing} />
     {:else if game.phase === 'event'}
       <EventScreen {game} {...choosing} />
+    {:else if game.phase === 'place'}
+      <PlaceScreen {game} {names} {...throwing} />
     {:else if game.phase === 'ended'}
       <RunEndScreen {game} {names} {...props} />
     {/if}

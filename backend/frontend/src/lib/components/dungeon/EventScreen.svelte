@@ -6,7 +6,7 @@
   // the vote as an action, so the cards are the vote and are labelled Option n, never a half of the board.
   import type { DungeonGame, UserAction } from '$lib/api/game-ws'
   import { choosesFor, outcomeText } from '$lib/dungeon/battle'
-  import { EVENTS, isEventId } from '$shared/dungeon/content/events'
+  import { costOf, EVENTS, isEventId } from '$shared/dungeon/content/events'
   import { classOf } from '$lib/dungeon/view'
   import PixelSprite from './PixelSprite.svelte'
   import { termEntry } from '$lib/dungeon/glossary'
@@ -58,10 +58,11 @@
         {#each event.decisions as d, decision (d.label)}
           {@const who = voters.filter(s => votes[s] === decision)}
           {@const leading = who.length > 0 && who.length === most}
+          {@const short = costOf(d) > game.gold}
           <li class="flex min-w-0 flex-1" data-testid="decision">
             <button
               type="button"
-              disabled={voting === undefined}
+              disabled={voting === undefined || short}
               onclick={() => voting !== undefined && send({ type: 'dungeon_vote', seat: voting, decision })}
               class="flex min-h-[150px] w-full min-w-0 flex-col gap-2.5 rounded-xl p-4 text-left portrait:min-h-0 portrait:gap-1 portrait:p-2.5 enabled:cursor-pointer enabled:hover:-translate-y-0.5 enabled:focus-visible:outline-2 enabled:focus-visible:outline-dg-gold md:min-h-[200px] md:px-[18px] {leading
                 ? 'border-2 border-dg-gold bg-[#2c2410]'
@@ -75,7 +76,9 @@
                 Option {decision + 1}
               </span>
               <span class="font-display text-2xl/tight font-bold uppercase tracking-wider portrait:text-base/tight">{d.label}</span>
-              <span class="text-sm text-dg-muted portrait:text-xs/tight">{outcomeText(d.outcomes, game.itemNames)}</span>
+              <span class="text-sm text-dg-muted portrait:text-xs/tight"
+                >{short ? `The party has only ${game.gold} gold.` : outcomeText(d.outcomes, game.itemNames)}</span
+              >
               {#if who.length}
                 <span class="mt-auto flex flex-col gap-1.5 items-start">
                   <span class="font-display text-xs font-bold uppercase tracking-wider {leading ? 'text-dg-gold' : 'text-dg-muted'}"
