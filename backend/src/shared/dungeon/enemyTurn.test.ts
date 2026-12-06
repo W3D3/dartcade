@@ -23,6 +23,7 @@ const enemy = (kind: EnemyId, over: Partial<Enemy> = {}): Enemy => ({
   kind,
   hp: 50,
   maxHp: 50,
+  power: 1,
   burn: 0,
   chilled: false,
   block: 0,
@@ -37,8 +38,7 @@ const move = (id: string): Intent => {
 }
 // The Warden at its base HP, so block and summons are the content's own numbers
 const boss = (intent: Intent, over: Partial<Enemy> = {}) => enemy('dungeonWarden', { hp: 300, maxHp: 300, intent, ...over })
-const turn = (heroes: Hero[], enemies: Enemy[], round = 1, seed = 1) =>
-  enemyTurn(heroes, enemies, round, 'medium', DUNGEON_RULES, seededRng(seed))
+const turn = (heroes: Hero[], enemies: Enemy[], round = 1, seed = 1) => enemyTurn(heroes, enemies, round, DUNGEON_RULES, seededRng(seed))
 
 describe('enemyTurn', () => {
   it('an attack hits every living hero, block first, and block resets after', () => {
@@ -60,10 +60,10 @@ describe('enemyTurn', () => {
     expect(r.heroes[0]).toMatchObject({ hp: 70, block: 10 })
   })
 
-  it('scales with the difficulty, Chill cuts the attack once, Burn ticks', () => {
-    const chilled = enemy('skeleton', { chilled: true, burn: 12 })
-    expect(intentValue(chilled.intent, chilled, 'hard', DUNGEON_RULES)).toBe(7)
-    const r = enemyTurn([hero()], [chilled], 1, 'hard', DUNGEON_RULES, seededRng(1))
+  it('hits as hard as its power, Chill cuts the attack once, Burn ticks', () => {
+    const chilled = enemy('skeleton', { chilled: true, burn: 12, power: 1.3 })
+    expect(intentValue(chilled.intent, chilled, DUNGEON_RULES)).toBe(7)
+    const r = turn([hero()], [chilled])
     expect(r.heroes[0].hp).toBe(73)
     expect(r.enemies[0]).toMatchObject({ hp: 38, chilled: false })
     expect(r.log.burns).toEqual([{ uid: 'e0', damage: 12 }])
@@ -100,7 +100,7 @@ describe("the Warden's rhythm", () => {
 
   it('announces the slam at full strength even while chilled: Chill wears off in the wind-up', () => {
     const chilled = boss(warden.prep, { chilled: true })
-    expect(intentView(chilled, 'medium', DUNGEON_RULES).then).toEqual({ id: 'wardenSlam', name: 'Warden Slam', value: 20 })
+    expect(intentView(chilled, DUNGEON_RULES).then).toEqual({ id: 'wardenSlam', name: 'Warden Slam', value: 20 })
     const wound = turn([hero()], [chilled], 3)
     expect(wound.enemies[0]).toMatchObject({ chilled: false, intent: { id: 'wardenSlam' } })
     expect(turn([hero()], wound.enemies, 4).heroes[0].hp).toBe(60)
@@ -127,7 +127,7 @@ describe("the Warden's rhythm", () => {
             .map(e => e.intent.id)
             .join(','),
         )
-        const r = enemyTurn(heroes, enemies, round, 'medium', DUNGEON_RULES, g.rng)
+        const r = enemyTurn(heroes, enemies, round, DUNGEON_RULES, g.rng)
         done.push(r.log.actions.map(a => a.id).join(','))
         ;({ heroes, enemies } = r)
       }
@@ -163,7 +163,7 @@ describe('Stone Skin', () => {
 
   it('scales with the Warden: twice the HP scaling, twice the block', () => {
     const big = boss(move('stoneSkin'), { hp: 600, maxHp: 600 })
-    expect(intentValue(big.intent, big, 'medium', DUNGEON_RULES)).toBe(80)
+    expect(intentValue(big.intent, big, DUNGEON_RULES)).toBe(80)
     expect(turn([hero()], [big]).enemies[0].block).toBe(80)
   })
 })

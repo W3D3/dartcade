@@ -21,8 +21,8 @@ import {
   type Trace,
   type TraceDart,
 } from './resolve.js'
-import { enemyHp, rulesOf, type DungeonConfig } from './rules.js'
-import { alive, type Enemy, type Hero, type PlacedItem } from './state.js'
+import { enemyScale, rulesOf, type DungeonConfig } from './rules.js'
+import { alive, spawnEnemies, type Enemy, type Hero, type PlacedItem } from './state.js'
 import { drawFrom, pick, type Rng } from '../rng.js'
 
 export type Battle = {
@@ -214,11 +214,8 @@ function enterRoom(s: RunState, room: MapRoom): RunState {
   if (isBattleRoom(type)) {
     const [enemies, rng] = withRng(at, r => {
       const pool = encounterPool(type, floor, s.content.enemies)
-      const fresh = pool[pick(r, pool.length)].map((kind, i) => {
-        const hp = enemyHp(s.content.enemies[kind].hp, s.heroes.length, s.cfg.difficulty)
-        return { uid: `e${i}`, kind, hp, maxHp: hp, burn: 0, chilled: false, block: 0 }
-      })
-      return planIntents(fresh, 1, r, s.content.enemies)
+      const scale = enemyScale(s.heroes.length, floor, s.cfg.difficulty, rulesOf(s.cfg))
+      return planIntents(spawnEnemies(pool[pick(r, pool.length)], scale, s.content.enemies), 1, r, s.content.enemies)
     })
     return {
       ...at,
@@ -416,9 +413,7 @@ function afterVisit(s: RunState, battle: Battle): RunState {
   if (!battle.enemies.some(alive)) return winFight(s, battle.room)
   const next = nextLiving(s, s.turn)
   if (!next.wrapped) return { ...s, turn: next.seat, scene: { phase: 'battle', battle } }
-  const [turn, rng] = withRng(s, r =>
-    enemyTurn(s.heroes, battle.enemies, battle.round, s.cfg.difficulty, rulesOf(s.cfg), r, s.content.enemies),
-  )
+  const [turn, rng] = withRng(s, r => enemyTurn(s.heroes, battle.enemies, battle.round, rulesOf(s.cfg), r, s.content.enemies))
   const acted: RunState = { ...s, rng, heroes: turn.heroes }
   if (!turn.enemies.some(alive)) return winFight(acted, battle.room)
   if (!turn.heroes.some(alive)) return { ...acted, scene: { phase: 'ended', outcome: 'defeat' } }

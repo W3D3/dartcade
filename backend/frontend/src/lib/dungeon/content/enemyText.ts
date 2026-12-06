@@ -1,14 +1,14 @@
 // An enemy in words, for the enemies page: an intent's line, the rounds of its pattern, a one-line
-// summary for the diff. Numbers as one hero on `difficulty` sees them (attackDamage, rules.ts).
+// summary for the diff. Numbers as one hero on floor 1 of `difficulty` sees them (enemyScale, rules.ts).
 import { isRhythm } from '$shared/dungeon/content/enemies'
 import type { EnemyEntry, Intent } from '$shared/dungeon/content/types'
-import { DUNGEON_RULES, attackDamage, type Difficulty } from '$shared/dungeon/rules'
+import { DUNGEON_RULES, attackDamage, enemyScale, type Difficulty } from '$shared/dungeon/rules'
 
 /** What an intent does: "Attack 13, pierces block", "Block 40", "Summons Skeleton at 40% HP, up to 2", "Nothing". */
 export function intentText(i: Intent, difficulty: Difficulty = 'medium'): string {
   switch (i.kind) {
     case 'attack':
-      return `Attack ${attackDamage(i.value, difficulty, false, DUNGEON_RULES)}${i.pierce ? ', pierces block' : ''}`
+      return `Attack ${attackDamage(i.value, enemyScale(1, 1, difficulty).power, false, DUNGEON_RULES)}${i.pierce ? ', pierces block' : ''}`
     case 'block':
       return `Block ${i.value}`
     case 'summon':

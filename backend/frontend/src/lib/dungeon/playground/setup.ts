@@ -1,7 +1,7 @@
 // A situation to play with: the party, the enemies, the board's items, the round and the seed. It is
 // plain JSON (presets, export and import go through `SetupSchema`) and maps to the engine's own types.
 import { z } from 'zod'
-import { DEFAULT_CONFIG, DIFFICULTIES, DUNGEON_RULES, FLOOR_COUNTS, enemyHp, type DungeonConfig } from '$shared/dungeon/rules.js'
+import { DEFAULT_CONFIG, DIFFICULTIES, DUNGEON_RULES, FLOOR_COUNTS, enemyScale, type DungeonConfig } from '$shared/dungeon/rules.js'
 import type { Enemy, Hero, PlacedItem } from '$shared/dungeon/state.js'
 import { isArtifactId } from '$shared/dungeon/content/artifacts.js'
 import { isClassId } from '$shared/dungeon/content/classes.js'
@@ -60,10 +60,10 @@ export const newHero = (): HeroSetup => ({
   artifacts: [],
 })
 
-/** A fresh enemy with the HP the run would give it for this party and difficulty. */
+/** A fresh enemy with the HP the run would give it on floor 1 for this party and difficulty. */
 export function newEnemy(kind: string, cat: Catalogue, players: number, cfg: DungeonConfig): EnemySetup {
   const entry = cat.enemies[kind]
-  const hp = entry ? enemyHp(entry.hp, players, cfg.difficulty) : 1
+  const hp = entry ? Math.round(entry.hp * enemyScale(players, 1, cfg.difficulty).hp) : 1
   return { kind, hp, maxHp: hp, burn: 0, chilled: false, block: 0 }
 }
 
@@ -104,9 +104,13 @@ export const heroesOf = (s: Setup): Hero[] =>
     artifacts: h.artifacts.filter(isArtifactId),
   }))
 /** The setup's enemies with the intents they show in its round (a boss's drawn move from the seed). */
+/** The setup's enemies as the engine plays them: they hit as hard as on floor 1 for this party and difficulty. */
 export const enemiesOf = (s: Setup): Enemy[] =>
   planIntents(
-    s.enemies.flatMap((e, i) => (isEnemyId(e.kind) ? [{ ...e, uid: `e${i}`, kind: e.kind }] : [])),
+    s.enemies.flatMap((e, i) => {
+      const power = enemyScale(s.heroes.length, 1, s.cfg.difficulty).power
+      return isEnemyId(e.kind) ? [{ ...e, uid: `e${i}`, kind: e.kind, power }] : []
+    }),
     s.round,
     seededRng(s.seed),
   )

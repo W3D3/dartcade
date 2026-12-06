@@ -41,6 +41,13 @@ const picked = (cfg: Partial<DungeonConfig>, seats: number, seed: number) => {
 /** Started: the party is in the floor 1 fight (the only way up). */
 const ready = (cfg: Partial<DungeonConfig> = {}, seats = 1, seed = 1): RunState => beginRun(picked(cfg, seats, seed))
 
+/** The fight with its front enemy at `hp`. */
+function withFrontHp(s: RunState, hp: number): RunState {
+  if (s.scene.phase !== 'battle') throw new Error('not in a fight')
+  const enemies = s.scene.battle.enemies.map((e, i) => (i === 0 ? { ...e, hp } : e))
+  return { ...s, scene: { phase: 'battle', battle: { ...s.scene.battle, enemies } } }
+}
+
 /** Throws good darts until the fight is over. */
 function win(s: RunState): RunState {
   for (let i = 0; i < 50 && s.scene.phase === 'battle'; i++) s = visit(s, KILL)
@@ -269,7 +276,8 @@ describe('a fight', () => {
   })
 
   it("keeps each hero's numbers for the summary", () => {
-    const s = visit(ready({}, 2), [S(1), D(19)])
+    // A weak front enemy, so the double 19 overkills it
+    const s = visit(withFrontHp(ready({}, 2), 10), [S(1), D(19)])
     const st = s.stats[0]
     // Overkill is wasted: the damage is the HP the front enemy lost, not the rolled total
     expect(st.damage).toBe(s.trace?.enemies.reduce((n, e) => n + e.hpBefore - e.hpAfter, 0))
@@ -351,6 +359,7 @@ describe('the boss room', () => {
     hp,
     maxHp: 600,
     burn: 0,
+    power: 1,
     chilled: false,
     block: 0,
     intent: { kind: 'none', id: 'gatherPower', name: 'Gather Power' },

@@ -4,6 +4,7 @@ import { CODE_ENEMIES, DEFAULT_CONTENT, resolveContent, type SegmentsDoc } from 
 import type { EnemyDef } from '../shared/dungeon/content/types.js'
 import { SEGMENT_ITEMS } from '../shared/dungeon/content/segmentItems.js'
 import type { RunState } from '../shared/dungeon/run.js'
+import { enemyScale } from '../shared/dungeon/rules.js'
 import { seededRng } from '../shared/rng.js'
 import { dungeonModule as game, type DungeonConfig } from './dungeon.js'
 import { setDungeonContent } from './dungeonContent.js'
@@ -78,7 +79,12 @@ describe('the saved content', () => {
       for (const e of view.battle?.enemies ?? []) {
         kinds.add(e.kind)
         if (e.kind === 'imp')
-          expect(e).toMatchObject({ name: 'Imp', sprite: 'slime', maxHp: 50, intent: { name: 'Bite', fx: 'boneSlash' } })
+          expect(e).toMatchObject({
+            name: 'Imp',
+            sprite: 'slime',
+            maxHp: Math.round(50 * enemyScale(1, 1, cfg.difficulty).hp),
+            intent: { name: 'Bite', fx: 'boneSlash' },
+          })
         if (e.kind === 'slime') expect(e.maxHp).toBe(7)
       }
     }

@@ -29,6 +29,7 @@ const enemy = (kind: EnemyId, hp: number, uid = 'e0', block = 0): Enemy => ({
   hp,
   maxHp: hp,
   burn: 0,
+  power: 1,
   chilled: false,
   block,
   intent: { kind: 'none', id: 'gatherPower', name: 'Gather Power' },

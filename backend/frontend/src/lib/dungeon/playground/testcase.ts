@@ -23,7 +23,7 @@ export function testCase(setup: Setup, log: readonly Action[], title = 'playgrou
       )
     } else if (a.t === 'enemyTurn') {
       lines.push(
-        `  ;({ heroes, enemies } = enemyTurn(heroes, enemies, ${before.round}, '${setup.cfg.difficulty}', DUNGEON_RULES))`,
+        `  ;({ heroes, enemies } = enemyTurn(heroes, enemies, ${before.round}, DUNGEON_RULES))`,
         `  expect(heroes.map(h => [h.hp, h.block])).toEqual(${lit(after.heroes.map(h => [h.hp, h.block]))})`,
       )
     }
