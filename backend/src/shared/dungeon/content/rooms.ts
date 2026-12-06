@@ -13,12 +13,17 @@ export const isBattleRoom = (t: RoomType): t is BattleRoom => t === 'fight' || t
 export type Encounter = readonly string[]
 
 /** The encounters a room may draw, for floors from `from` up (the last match wins). */
+// Three bands, so each step brings one new idea and no floor is a cliff
 export const ENCOUNTERS: Record<BattleRoom, { from: number; pool: Encounter[] }[]> = {
   fight: [
     { from: 1, pool: [['slime'], ['skeleton'], ['slime', 'slime']] },
-    { from: 4, pool: [['skeleton', 'slime'], ['ghost'], ['ghost', 'slime']] },
+    { from: 3, pool: [['skeleton'], ['ghost'], ['slime', 'slime'], ['skeleton', 'slime']] },
+    { from: 6, pool: [['ghost'], ['skeleton'], ['skeleton', 'slime'], ['slime', 'slime']] },
   ],
-  elite: [{ from: 1, pool: [['armoredKnight'], ['ghost', 'skeleton']] }],
+  elite: [
+    { from: 1, pool: [['armoredKnight']] },
+    { from: 6, pool: [['armoredKnight'], ['ghost', 'slime']] },
+  ],
   boss: [{ from: 1, pool: [['dungeonWarden']] }],
 }
 

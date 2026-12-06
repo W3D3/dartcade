@@ -32,10 +32,10 @@ export const ENEMIES = {
   armoredKnight: {
     name: 'Armored Knight',
     rarity: 'uncommon',
-    hp: 160,
+    hp: 220,
     pattern: [
-      { kind: 'none', id: 'raiseShield', name: 'Raise Shield' },
-      { kind: 'attack', id: 'heavySwing', name: 'Heavy Swing', value: 17 },
+      { kind: 'block', id: 'raiseShield', name: 'Raise Shield', value: 30 },
+      { kind: 'attack', id: 'heavySwing', name: 'Heavy Swing', value: 20 },
     ],
     // An elite may resist singles, a regular enemy never does. shortcut: half, not the catalogue's flat 1, until a damage cap effect exists
     defences: { weak: [{ ring: 'treble' }], resist: [{ ring: 'single' }], immune: [] },
@@ -49,7 +49,7 @@ export const ENEMIES = {
     pattern: {
       regular: 2,
       moves: [
-        { intent: { kind: 'attack', id: 'boneJab', name: 'Bone Jab', value: 13 }, weight: 5 },
+        { intent: { kind: 'attack', id: 'boneJab', name: 'Bone Jab', value: 16 }, weight: 5 },
         { intent: { kind: 'block', id: 'stoneSkin', name: 'Stone Skin', value: 40 }, weight: 3 },
         { intent: { kind: 'summon', id: 'summonSkeleton', name: 'Summon Skeleton', enemy: 'skeleton', hp: 0.4, cap: 2 }, weight: 2 },
       ],
