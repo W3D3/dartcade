@@ -13,6 +13,7 @@
     "gen:types": "json2ts ../schema/adbridge-v1.json -o src/schema/types.ts --no-additionalProperties",
     "lint": "oxlint && depcruise src --config .dependency-cruiser.cjs",
     "calibrate:bots": "tsx src/bots/calibrate.ts",
+    "balance:dungeon": "tsx src/dungeon/balanceReport.ts",
     "gen:coach": "tsx src/coach/genLanding.ts"
   },
   "dependencies": {
