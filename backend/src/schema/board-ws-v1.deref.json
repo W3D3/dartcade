@@ -11449,6 +11449,9 @@
                                 "battle",
                                 "trace",
                                 "offers",
+                                "shop",
+                                "taken",
+                                "placing",
                                 "event",
                                 "lastEvent",
                                 "lastHeal",
@@ -11466,6 +11469,7 @@
                                     "treasure",
                                     "rest",
                                     "event",
+                                    "place",
                                     "ended"
                                   ]
                                 },
@@ -12494,7 +12498,77 @@
                                       "type": "null"
                                     }
                                   ],
-                                  "description": "Treasure: each seat's artifacts to pick from; null once picked."
+                                  "description": "Treasure or shop: each seat's artifacts to pick from; null once picked or passed."
+                                },
+                                "taken": {
+                                  "anyOf": [
+                                    {
+                                      "type": "array",
+                                      "items": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "Treasure or shop: the artifact each seat took; null until it chose, or when it took nothing."
+                                },
+                                "shop": {
+                                  "type": "boolean",
+                                  "description": "The offers are a shop's: each costs the party's gold by its rarity (DUNGEON_RULES.shop.prices)."
+                                },
+                                "placing": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "required": [
+                                        "item",
+                                        "placed"
+                                      ],
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "item": {
+                                          "type": "string"
+                                        },
+                                        "placed": {
+                                          "anyOf": [
+                                            {
+                                              "type": "object",
+                                              "required": [
+                                                "number",
+                                                "item"
+                                              ],
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "number": {
+                                                  "type": "integer",
+                                                  "minimum": 0
+                                                },
+                                                "item": {
+                                                  "type": "string"
+                                                }
+                                              }
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "Place: the segment item an event gave, which the next dart's number takes, and where it went."
                                 },
                                 "event": {
                                   "anyOf": [
@@ -24383,6 +24457,9 @@
                                 "battle",
                                 "trace",
                                 "offers",
+                                "shop",
+                                "taken",
+                                "placing",
                                 "event",
                                 "lastEvent",
                                 "lastHeal",
@@ -24400,6 +24477,7 @@
                                     "treasure",
                                     "rest",
                                     "event",
+                                    "place",
                                     "ended"
                                   ]
                                 },
@@ -25428,7 +25506,77 @@
                                       "type": "null"
                                     }
                                   ],
-                                  "description": "Treasure: each seat's artifacts to pick from; null once picked."
+                                  "description": "Treasure or shop: each seat's artifacts to pick from; null once picked or passed."
+                                },
+                                "taken": {
+                                  "anyOf": [
+                                    {
+                                      "type": "array",
+                                      "items": {
+                                        "anyOf": [
+                                          {
+                                            "type": "string"
+                                          },
+                                          {
+                                            "type": "null"
+                                          }
+                                        ]
+                                      }
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "Treasure or shop: the artifact each seat took; null until it chose, or when it took nothing."
+                                },
+                                "shop": {
+                                  "type": "boolean",
+                                  "description": "The offers are a shop's: each costs the party's gold by its rarity (DUNGEON_RULES.shop.prices)."
+                                },
+                                "placing": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "required": [
+                                        "item",
+                                        "placed"
+                                      ],
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "item": {
+                                          "type": "string"
+                                        },
+                                        "placed": {
+                                          "anyOf": [
+                                            {
+                                              "type": "object",
+                                              "required": [
+                                                "number",
+                                                "item"
+                                              ],
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "number": {
+                                                  "type": "integer",
+                                                  "minimum": 0
+                                                },
+                                                "item": {
+                                                  "type": "string"
+                                                }
+                                              }
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "Place: the segment item an event gave, which the next dart's number takes, and where it went."
                                 },
                                 "event": {
                                   "anyOf": [
@@ -37388,6 +37536,9 @@
                                     "battle",
                                     "trace",
                                     "offers",
+                                    "shop",
+                                    "taken",
+                                    "placing",
                                     "event",
                                     "lastEvent",
                                     "lastHeal",
@@ -37405,6 +37556,7 @@
                                         "treasure",
                                         "rest",
                                         "event",
+                                        "place",
                                         "ended"
                                       ]
                                     },
@@ -38433,7 +38585,77 @@
                                           "type": "null"
                                         }
                                       ],
-                                      "description": "Treasure: each seat's artifacts to pick from; null once picked."
+                                      "description": "Treasure or shop: each seat's artifacts to pick from; null once picked or passed."
+                                    },
+                                    "taken": {
+                                      "anyOf": [
+                                        {
+                                          "type": "array",
+                                          "items": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "Treasure or shop: the artifact each seat took; null until it chose, or when it took nothing."
+                                    },
+                                    "shop": {
+                                      "type": "boolean",
+                                      "description": "The offers are a shop's: each costs the party's gold by its rarity (DUNGEON_RULES.shop.prices)."
+                                    },
+                                    "placing": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "required": [
+                                            "item",
+                                            "placed"
+                                          ],
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "item": {
+                                              "type": "string"
+                                            },
+                                            "placed": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "object",
+                                                  "required": [
+                                                    "number",
+                                                    "item"
+                                                  ],
+                                                  "additionalProperties": false,
+                                                  "properties": {
+                                                    "number": {
+                                                      "type": "integer",
+                                                      "minimum": 0
+                                                    },
+                                                    "item": {
+                                                      "type": "string"
+                                                    }
+                                                  }
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "Place: the segment item an event gave, which the next dart's number takes, and where it went."
                                     },
                                     "event": {
                                       "anyOf": [
@@ -50322,6 +50544,9 @@
                                     "battle",
                                     "trace",
                                     "offers",
+                                    "shop",
+                                    "taken",
+                                    "placing",
                                     "event",
                                     "lastEvent",
                                     "lastHeal",
@@ -50339,6 +50564,7 @@
                                         "treasure",
                                         "rest",
                                         "event",
+                                        "place",
                                         "ended"
                                       ]
                                     },
@@ -51367,7 +51593,77 @@
                                           "type": "null"
                                         }
                                       ],
-                                      "description": "Treasure: each seat's artifacts to pick from; null once picked."
+                                      "description": "Treasure or shop: each seat's artifacts to pick from; null once picked or passed."
+                                    },
+                                    "taken": {
+                                      "anyOf": [
+                                        {
+                                          "type": "array",
+                                          "items": {
+                                            "anyOf": [
+                                              {
+                                                "type": "string"
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          }
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "Treasure or shop: the artifact each seat took; null until it chose, or when it took nothing."
+                                    },
+                                    "shop": {
+                                      "type": "boolean",
+                                      "description": "The offers are a shop's: each costs the party's gold by its rarity (DUNGEON_RULES.shop.prices)."
+                                    },
+                                    "placing": {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "required": [
+                                            "item",
+                                            "placed"
+                                          ],
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "item": {
+                                              "type": "string"
+                                            },
+                                            "placed": {
+                                              "anyOf": [
+                                                {
+                                                  "type": "object",
+                                                  "required": [
+                                                    "number",
+                                                    "item"
+                                                  ],
+                                                  "additionalProperties": false,
+                                                  "properties": {
+                                                    "number": {
+                                                      "type": "integer",
+                                                      "minimum": 0
+                                                    },
+                                                    "item": {
+                                                      "type": "string"
+                                                    }
+                                                  }
+                                                },
+                                                {
+                                                  "type": "null"
+                                                }
+                                              ]
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "Place: the segment item an event gave, which the next dart's number takes, and where it went."
                                     },
                                     "event": {
                                       "anyOf": [

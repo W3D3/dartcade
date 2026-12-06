@@ -7,6 +7,7 @@
   import BattleStage from '../BattleStage.svelte'
   import BossIntro from '../BossIntro.svelte'
   import DartPop from '../DartPop.svelte'
+  import PlaceScreen from '../PlaceScreen.svelte'
   import RoomStage from '../RoomStage.svelte'
   import RunEndScreen from '../RunEndScreen.svelte'
   import TreasureScreen from '../TreasureScreen.svelte'
@@ -26,6 +27,24 @@
     sampleGame(ctl.state.cast, { phase: 'ended', winner: 0, outcome: screen === 'defeat' ? 'defeat' : 'victory', battle: null }),
   )
   const rest = $derived(sampleGame(ctl.state.cast, { phase: 'rest', battle: null }))
+  const shop = $derived(
+    sampleGame(ctl.state.cast, {
+      phase: 'treasure',
+      battle: null,
+      gold: 75,
+      shop: true,
+      offers: ctl.state.cast.heroes.map((_, i) => ARTIFACT_IDS.slice(i, i + 2)),
+      taken: ctl.state.cast.heroes.map(() => null),
+    }),
+  )
+  const place = $derived(
+    sampleGame(ctl.state.cast, {
+      phase: 'place',
+      battle: null,
+      itemNames: { stoneWall: 'Stone Wall' },
+      placing: { item: 'stoneWall', placed: null },
+    }),
+  )
 
   // CSS animations follow the lab's speed and pause (SVG filters and the pixel canvas follow the clock)
   $effect(() => {
@@ -61,6 +80,23 @@
         <BossIntro game={boss.game} boss={boss.battle.enemies[0]} {names} />
       {:else if screen === 'treasure'}
         <TreasureScreen game={treasure} {names} mySeats={[0, 1, 2, 3]} host={true} viewOnly={false} send={noop} />
+      {:else if screen === 'shop'}
+        <TreasureScreen game={shop} {names} mySeats={[0, 1, 2, 3]} host={true} viewOnly={false} send={noop} />
+      {:else if screen === 'place'}
+        <PlaceScreen
+          game={place}
+          {names}
+          layout="duel"
+          canThrow
+          locked={false}
+          canUndo={false}
+          next={{ label: 'Next player', prominent: true, enabled: false }}
+          onUndo={noop}
+          onNext={noop}
+          onBoardClick={noop}
+          onCorrect={noop}
+          viewOnly
+        />
       {:else if screen === 'rest'}
         <RoomStage class="h-[320px]" label="Rest site" heroes={rest.heroes} prop="campfire" propScale={1.25} glow="255,140,40" />
       {:else if screen === 'victory' || screen === 'defeat'}

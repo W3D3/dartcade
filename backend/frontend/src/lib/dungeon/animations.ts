@@ -53,7 +53,7 @@ export interface LabScene {
   clear(): void
 }
 
-export const SCREENS = ['boss', 'treasure', 'rest', 'victory', 'defeat'] as const
+export const SCREENS = ['boss', 'treasure', 'shop', 'place', 'rest', 'victory', 'defeat'] as const
 export type ScreenName = (typeof SCREENS)[number]
 export const VISITS = {
   'Three S20': [
@@ -217,6 +217,22 @@ export const ANIMATIONS: readonly Animation[] = [
     description: 'A treasure room: each hero is offered three artifacts to take.',
     params: {},
     play: ({ clock, scene }) => timeline(clock, [[0, () => scene.screen('treasure')]], 3000),
+  },
+  {
+    id: 'screen.shop',
+    label: 'Shop',
+    category: 'screen',
+    description: "A shop: each hero may buy one of two artifacts with the party's gold, or nothing.",
+    params: {},
+    play: ({ clock, scene }) => timeline(clock, [[0, () => scene.screen('shop')]], 3000),
+  },
+  {
+    id: 'screen.place',
+    label: 'Placing an item',
+    category: 'screen',
+    description: "An event gave a segment item: the next dart's number takes it.",
+    params: {},
+    play: ({ clock, scene }) => timeline(clock, [[0, () => scene.screen('place')]], 3000),
   },
   {
     id: 'screen.rest',

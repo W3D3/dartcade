@@ -10,6 +10,7 @@ import { closePool } from '../games/minigolfPool.js'
 import { pickTarget, pointFor, throwAt } from '../bots/accuracy.js'
 import type { GameId } from '../shared/gameNames.js'
 import { DEFAULT_PHYSICS } from '../shared/minigolf/physics.js'
+import { EVENTS, isEventId } from '../shared/dungeon/content/events.js'
 import { sigmaForLevel } from '../bots/levels.js'
 import { FriendsService } from '../friends/service.js'
 import { LobbyService } from '../lobby/service.js'
@@ -119,7 +120,7 @@ function aim(session: Session, up: number, thrown: number): Point | UserAction {
       const v = m.view(session.currentState, session.players)
       return v.visitLocked || thrown >= 3 ? TAKEOUT : pointFor('T20')
     }
-    // Classes in seat order, then the start; doubles in a fight, the left room, the first treasure and the first decision
+    // Classes in seat order, then the start; doubles in a fight, the left room, the first treasure (no shop) and the last decision
     case 'dungeon': {
       const v = m.view(session.currentState, session.players)
       const seat = v.currentPlayer
@@ -127,8 +128,10 @@ function aim(session: Session, up: number, thrown: number): Point | UserAction {
         return v.heroes.every(h => h.classId !== null)
           ? { type: 'dungeon_start' }
           : { type: 'dungeon_pick_class', seat, classId: ['archer', 'brawler', 'mage', 'guardian'][seat] }
-      if (v.phase === 'treasure') return { type: 'dungeon_choose_reward', seat, index: 0 }
-      if (v.phase === 'event') return { type: 'dungeon_vote', seat, decision: 0 }
+      if (v.phase === 'treasure') return v.shop ? { type: 'dungeon_pass_reward', seat } : { type: 'dungeon_choose_reward', seat, index: 0 }
+      // Every event's last decision costs no gold
+      if (v.phase === 'event' && v.event && isEventId(v.event.id))
+        return { type: 'dungeon_vote', seat, decision: EVENTS[v.event.id].decisions.length - 1 }
       if (v.visitLocked || thrown >= 3) return TAKEOUT
       return pointFor(v.phase === 'map' ? 'S19' : 'D19')
     }

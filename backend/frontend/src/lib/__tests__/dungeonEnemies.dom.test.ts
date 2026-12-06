@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushSync, mount, unmount } from 'svelte'
+import { DUNGEON_RULES, attackDamage, enemyScale } from '$shared/dungeon/rules'
 
 const calls: { method: string; path: string; body?: unknown }[] = []
 const state = (saved: unknown = null) => ({
@@ -80,7 +81,9 @@ describe('the enemies page', () => {
   it('lists the built-in enemies and previews the Slime round by round', () => {
     expect(target.textContent).toContain('Slime · Built-in')
     expect($('[data-testid="enemy-preview"]').textContent).toContain('Slime Slam')
-    expect($('[data-testid="enemy-preview"]').textContent).toContain('Attack 8')
+    expect($('[data-testid="enemy-preview"]').textContent).toContain(
+      `Attack ${attackDamage(8, enemyScale(1, 1, 'medium').power, false, DUNGEON_RULES)}`,
+    )
     expect(button('Save').disabled).toBe(true)
   })
 

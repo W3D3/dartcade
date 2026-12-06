@@ -10,6 +10,6 @@ describe('outcomeText', () => {
         { kind: 'hp', value: -8 },
       ]),
     ).toBe('Gain 25 gold. Every hero loses 8 HP.')
-    expect(outcomeText([{ kind: 'item', item: 'whetstoneRune' }])).toMatch(/goes on a random number/)
+    expect(outcomeText([{ kind: 'item', item: 'whetstoneRune' }])).toMatch(/goes on the number your next dart hits/)
   })
 })

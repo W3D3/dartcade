@@ -198,7 +198,11 @@ export const TERMS = {
   roomEvent: () => ({ title: 'Event', text: 'Something happens and the party votes on what to do. The most votes win.' }),
   roomShop: () => ({
     title: 'Shop',
-    text: DUNGEON_RULES.map.weights.shop > 0 ? 'Spend your gold here.' : 'Not open yet: the map never leads here.',
+    text: `Every hero may buy one of ${DUNGEON_RULES.shop.offerSize} artifacts with the party's shared gold, or nothing. A common artifact costs ${DUNGEON_RULES.shop.prices.common}, a rare one ${DUNGEON_RULES.shop.prices.rare}.`,
+  }),
+  placeItem: () => ({
+    title: 'Placing an item',
+    text: 'The item goes on the number your next dart hits, for the rest of the run, and fires for every hero who hits that number. A number that holds one already passes it on clockwise; a miss throws again.',
   }),
 } as const satisfies Record<string, (live?: Live) => Entry>
 

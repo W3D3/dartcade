@@ -18,9 +18,9 @@ export const DEFAULT_CONFIG: DungeonConfig = { difficulty: 'medium', floors: 9 }
 /** Enemy HP and damage multipliers per difficulty (on top of the party and floor scaling). */
 export const DIFFICULTY_SCALE: Record<Difficulty, { hp: number; damage: number }> = {
   easy: { hp: 0.6, damage: 0.6 },
-  medium: { hp: 1.05, damage: 1.05 },
-  hard: { hp: 1.2, damage: 1.2 },
-  expert: { hp: 1.6, damage: 1.6 },
+  medium: { hp: 1.1, damage: 1.1 },
+  hard: { hp: 1.3, damage: 1.3 },
+  expert: { hp: 1.7, damage: 1.7 },
 }
 
 export const DUNGEON_RULES = {
@@ -39,12 +39,14 @@ export const DUNGEON_RULES = {
   slotsPerNumber: 1,
   /** Artifacts a treasure offers each hero. */
   offerSize: 3,
+  /** Artifacts a shop offers each hero, and what each costs from the party's gold by its rarity. */
+  shop: { offerSize: 2, prices: { common: 40, uncommon: 60, rare: 90, epic: 120, legendary: 160 } },
   /** How much Chill cuts an enemy's attack. */
   chill: 0.5,
   /** The map generator: lanes across, the weights of the room types on a regular floor. */
   map: {
     lanes: 5,
-    weights: { fight: 6, elite: 2, treasure: 2, rest: 2, event: 2, shop: 0 } satisfies Record<Exclude<RoomType, 'boss'>, number>,
+    weights: { fight: 6, elite: 2, treasure: 3, rest: 2, event: 2, shop: 1 } satisfies Record<Exclude<RoomType, 'boss'>, number>,
     /** The first floor an elite may stand on. */
     eliteFrom: 3,
   },

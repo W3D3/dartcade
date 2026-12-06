@@ -85,7 +85,7 @@ describe('the saved content', () => {
             maxHp: Math.round(50 * enemyScale(1, 1, cfg.difficulty).hp),
             intent: { name: 'Bite', fx: 'boneSlash' },
           })
-        if (e.kind === 'slime') expect(e.maxHp).toBe(7)
+        if (e.kind === 'slime') expect(e.maxHp).toBe(Math.round(7 * enemyScale(1, 1, cfg.difficulty).hp))
       }
     }
     expect(kinds).toContain('imp')

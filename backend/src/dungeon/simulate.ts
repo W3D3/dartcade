@@ -3,13 +3,14 @@
 // (bots/accuracy.ts): a Gaussian spread around its aim, sized for a 3-dart average. In a fight each
 // dart aims where the engine says it does the most (damage, Burn, heal, block) for this hero against
 // the front enemy, so every class plays to its strength; the Healer names the 20. On the map the
-// party heads for fights, or a rest once it is down to half its HP; it takes the first treasure and
-// votes the first decision of an event; a rest aims at the treble 20.
+// party heads for fights, or a rest once it is down to half its HP; it takes the first artifact it can pay for and
+// votes the first decision of an event it can pay for; a rest, and the dart that places an item, aims at the treble 20.
 import { pointFor, throwAt } from '../bots/accuracy.js'
 import type { ClassId } from '../shared/dungeon/content/classes.js'
 import type { DungeonContent } from '../shared/dungeon/content/overrides.js'
 import { defencesAt } from '../shared/dungeon/content/enemies.js'
 import type { RoomType } from '../shared/dungeon/content/rooms.js'
+import { costOf, EVENTS } from '../shared/dungeon/content/events.js'
 import { hitOf, type Hit } from '../shared/dungeon/hit.js'
 import { roomsAbove } from '../shared/dungeon/map.js'
 import { resolveDart } from '../shared/dungeon/resolve.js'
@@ -22,7 +23,9 @@ import {
   endVisit,
   openVisit,
   pickClass,
+  passTreasure,
   pickTreasure,
+  priceOf,
   startRun,
   throwDart,
   voteEvent,
@@ -251,8 +254,19 @@ export function playRun(input: RunInput, rng: Rng, log: string[] | null = null):
   let damageTaken = 0
   for (let visits = 0; visits < MAX_VISITS && s.scene.phase !== 'ended'; visits++) {
     const scene = s.scene
-    if (scene.phase === 'treasure') s = pickTreasure(s, s.turn, 0)
-    else if (scene.phase === 'event') s = voteEvent(s, s.turn, 0)
+    if (scene.phase === 'treasure') {
+      // The first artifact the party can pay for (a treasure's are free), else nothing
+      const index = (scene.offers[s.turn] ?? []).findIndex(a => !scene.shop || priceOf(s, a) <= s.gold)
+      s = index < 0 ? passTreasure(s, s.turn) : pickTreasure(s, s.turn, index)
+    } else if (scene.phase === 'event')
+      s = voteEvent(
+        s,
+        s.turn,
+        Math.max(
+          0,
+          EVENTS[scene.event].decisions.findIndex(d => costOf(d) <= s.gold),
+        ),
+      )
     else {
       const before = s
       const { thrown, after } = throwVisit(s, aimOf, sigma, rng)

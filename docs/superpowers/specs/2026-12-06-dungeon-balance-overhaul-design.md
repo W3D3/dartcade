@@ -34,7 +34,7 @@ number on screen and the playground read the one value.
 | Floor      | x (1 + `perFloor` x (floor - 1)) | same                         |
 | Difficulty | `DIFFICULTY_SCALE[d].hp`         | `DIFFICULTY_SCALE[d].damage` |
 
-Measured with a sweep over one strength factor: `perFloor` 0.05, Easy 0.6, Medium 1.05, Hard 1.2, Expert 1.6 (HP
+Measured with a sweep over one strength factor: `perFloor` 0.05, then tuned after each PR to Easy 0.6, Medium 1.1, Hard 1.3, Expert 1.7 (HP
 and damage alike). With the old classes four heroes won 22 points more than one at Hard, average 60; the new
 classes' synergy pushed that to about 40, so attacks gain 8% per hero after the first (`damagePerExtraHero`).
 
@@ -116,21 +116,25 @@ Every immune number keeps a weak number beside it (`content.test.ts`), and no re
 
 ## Pacing and economy
 
-- **Map vote: one shared visit.** The hero up throws the vote's first dart, the next hero in the order the second,
-  and so on, within one visit: each dart is that hero's vote. A fourth hero throws the first dart of the next
+- **Map vote: one shared visit** (PR 5). The hero up throws the vote's first dart, the next hero in the order the
+  second, and so on, within one visit: each dart is that hero's vote. A fourth hero throws the first dart of the next
   visit. When every living hero has voted the room is entered and the next room's order is set by the vote darts'
   distance to the bull (PR 775, unchanged).
 - **Rest rooms** and the rest before the boss stay.
-- **Shop.** The `shop` room gets a weight and a screen: two artifacts and one segment item, priced in gold
-  (common 40, uncommon 60, rare 90; an item 35), each hero buys for themselves from the shared purse, and a Leave
-  button. Portrait-safe, the art library's slug art, themed tooltips.
-- **Segment items are placed by a dart.** An event or the shop gives an item; the hero up throws one dart and the
-  item goes on the number hit (a miss or a full number: the next free number clockwise). Stone Wall gives 6 block,
-  not 10.
-- **Treasure weight** goes up so a run sees about two artifact picks.
-- **Events (4), replacing the placeholders:** the Shrine (pray: heal, or take the gem: gold and lose HP), the Forge
-  (an item, placed by a dart), the Gambler (pay gold for a random artifact, or walk on), the Wounded Knight (give
-  HP for block that lasts the next fight's first round, or gold). Each has a cost.
+- **Shop** (PR 4). A shop is a treasure room whose offers cost gold: each hero in turn may buy one of two artifacts
+  from the party's shared purse (common 40, uncommon 60, rare 90, epic 120, legendary 160) or buy nothing; what the
+  party cannot pay for stays shut. One screen serves both (`TreasureScreen`). The map weight is 1, never two shops in
+  a row. A treasure can be passed too. The shop sells no segment items: those come from the Forge.
+- **Segment items are placed by a dart** (PR 4). An event that gives one moves the room to a place scene: the hero
+  up throws, the item goes on the number hit (a full number passes it on clockwise, a full bull onto the 20, a miss
+  throws again), the takeout moves on. Stone Wall gives 6 block, not 10.
+- **Treasure weight** 2 to 3, so a run sees about two artifact picks.
+- **Events (4)**, each choice with a cost: the Cracked Shrine (pray: heal 15, or the gem: +30 gold, -8 HP), the
+  Abandoned Forge (an item, placed by a dart), the Bone Gambler (-12 HP each for an artifact each), the Wishing Well
+  (25 gold for 30 HP, or fish out 20 gold for 5 HP). A decision may cost gold (`Decision.cost`): the party cannot
+  choose it without the gold.
+
+The economy made runs easier (more artifacts), so PR 4 raises Medium to 1.1, Hard to 1.3 and Expert to 1.7.
 
 ## Artifacts
 
@@ -184,7 +188,8 @@ who reads every mark.
 2. **Heroes** (classes, passives, synergies, starters; class pick screen, loadout, glossary).
 3. **Enemies** (Stone Golem, Slime King, Wraith; their sprites as recolours, attack animations, lab entries,
    glossary, the enemies editor's limits).
-4. **Items and economy** (shop, placing items by a dart, the shared vote visit, new artifacts and events).
+4. **Economy** (the shop, placing items by a dart, Stone Wall, the treasure weight, the events).
+5. **The shared vote visit and the new artifacts.**
 
 Each PR targets `main`, is rebased after the one before merges, and reports its measured table.
 

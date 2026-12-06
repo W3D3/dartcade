@@ -715,7 +715,7 @@ export type DungeonSnapshot = SnapshotBase & {
  * via the `definition` "DungeonGame".
  */
 export type DungeonGame = EngineGameFields & {
-  phase: 'setup' | 'map' | 'battle' | 'treasure' | 'rest' | 'event' | 'ended'
+  phase: 'setup' | 'map' | 'battle' | 'treasure' | 'rest' | 'event' | 'place' | 'ended'
   difficulty: 'easy' | 'medium' | 'hard' | 'expert'
   /**
    * Floors in the act; the last is the boss.
@@ -837,9 +837,27 @@ export type DungeonGame = EngineGameFields & {
   } | null
   trace: DungeonTrace | null
   /**
-   * Treasure: each seat's artifacts to pick from; null once picked.
+   * Treasure or shop: each seat's artifacts to pick from; null once picked or passed.
    */
   offers: (string[] | null)[] | null
+  /**
+   * Treasure or shop: the artifact each seat took; null until it chose, or when it took nothing.
+   */
+  taken: (string | null)[] | null
+  /**
+   * The offers are a shop's: each costs the party's gold by its rarity (DUNGEON_RULES.shop.prices).
+   */
+  shop: boolean
+  /**
+   * Place: the segment item an event gave, which the next dart's number takes, and where it went.
+   */
+  placing: {
+    item: string
+    placed: {
+      number: number
+      item: string
+    } | null
+  } | null
   event: {
     id: string
     votes: (number | null)[]
@@ -925,6 +943,7 @@ export type UserAction =
   | MissionClockAction
   | DungeonPickClassAction
   | DungeonChooseRewardAction
+  | DungeonPassRewardAction
   | DungeonVoteAction
   | DungeonStartAction
   | DungeonDevResolveAction
@@ -1994,12 +2013,19 @@ export interface DungeonPickClassAction {
   healSegment?: number
 }
 /**
- * Dungeon, treasure: a hero takes one artifact of their offer.
+ * Dungeon, treasure or shop: a hero takes one artifact of their offer (a shop's costs gold).
  */
 export interface DungeonChooseRewardAction {
   type: 'dungeon_choose_reward'
   seat: number
   index: number
+}
+/**
+ * Dungeon, treasure or shop: a hero takes nothing from their offer.
+ */
+export interface DungeonPassRewardAction {
+  type: 'dungeon_pass_reward'
+  seat: number
 }
 /**
  * Dungeon, event: a hero votes for a decision.

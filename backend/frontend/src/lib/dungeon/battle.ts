@@ -173,7 +173,7 @@ export function outcomeText(outcomes: readonly Outcome[], items: ItemNames = {})
         case 'artifact':
           return 'Every hero finds a random artifact.'
         case 'item':
-          return `${contentName(o.item, items)} goes on a random number.`
+          return `${contentName(o.item, items)} goes on the number your next dart hits.`
       }
     })
     .join(' ')

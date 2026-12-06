@@ -233,7 +233,7 @@ describe('resolveVisit', () => {
 
   it('a segment item fires for the number only', () => {
     const r = run([S(5), S(6)], { items: [{ number: 5, item: 'stoneWall' }], enemies: plain() })
-    expect(r.heroes[0].block).toBe(10)
+    expect(r.heroes[0].block).toBe(6)
   })
 
   it('a boss changes its defences by phase', () => {

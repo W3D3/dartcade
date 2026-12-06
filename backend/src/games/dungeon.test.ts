@@ -2,7 +2,9 @@ import { Ajv2019 } from 'ajv/dist/2019.js'
 import { describe, expect, it } from 'vitest'
 import wsSchema from '../schema/game-ws-v1.deref.json' with { type: 'json' }
 import { authorizeAction } from '../session/access.js'
+import { applyInput } from '../session/apply.js'
 import { refoldVisit } from '../session/refold.js'
+import { newSession } from '../session/replay.js'
 import type { BoardEvent, Session, UserAction } from '../session/types.js'
 import { seededRng } from '../shared/rng.js'
 import type { RunState } from '../shared/dungeon/run.js'
@@ -236,8 +238,44 @@ describe('the view matches schema/game-ws-v1.json in every phase', () => {
         },
       }),
     ],
-    ['treasure', (): RunState => ({ ...start(), scene: { phase: 'treasure', offers: [['pinCushion', 'tinderbox', 'twinBuckler']] } })],
-    ['event', (): RunState => ({ ...start(), scene: { phase: 'event', event: 'placeholderShrine', votes: [null] } })],
+    [
+      'treasure',
+      (): RunState => ({
+        ...start(),
+        scene: { phase: 'treasure', shop: false, taken: [null], offers: [['pinCushion', 'tinderbox', 'twinBuckler']] },
+      }),
+    ],
+    ['event', (): RunState => ({ ...start(), scene: { phase: 'event', event: 'shrine', votes: [null] } })],
     ['ended', (): RunState => ({ ...start(), scene: { phase: 'ended', outcome: 'victory' } })],
   ])('%s', (_, state) => check(state()))
+})
+
+describe('placing an item through the session', () => {
+  it("takes darts until one placed the event's item, then holds the visit for the takeout", () => {
+    const session = newSession({
+      id: 'g1',
+      ownerUserId: 'u0',
+      boardId: null,
+      module: game,
+      config: cfg,
+      seats: [{ name: 'P0', userId: 'u0', controllerUserId: 'u0', boardId: null, boardName: null, bot: null }],
+      seed: 1,
+      createdAt: new Date(0),
+    })
+    const placing: RunState = { ...start(), scene: { phase: 'place', item: 'stoneWall', placed: null } }
+    session.committedState = placing
+    session.currentState = placing
+    const board = (event: BoardEvent) => applyInput(session, { source: 'board', event }, new Date(1000))
+    const now = () => session.currentState as RunState
+    board(opened)
+    board(dart(0, 0, 0))
+    expect(now().scene).toMatchObject({ phase: 'place', placed: null })
+    board(dart(20, 1, 1))
+    expect(now().items).toContainEqual({ number: 20, item: 'stoneWall' })
+    expect(game.view(now(), players(1)).visitLocked).toBe(true)
+    board(dart(5, 1, 2))
+    expect(now().items.filter(p => p.item === 'stoneWall')).toHaveLength(1)
+    board(takeout)
+    expect(now().scene.phase).not.toBe('place')
+  })
 })
