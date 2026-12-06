@@ -17,12 +17,12 @@ export type Encounter = readonly string[]
 export const ENCOUNTERS: Record<BattleRoom, { from: number; pool: Encounter[] }[]> = {
   fight: [
     { from: 1, pool: [['slime'], ['skeleton'], ['slime', 'slime']] },
-    { from: 3, pool: [['skeleton'], ['ghost'], ['slime', 'slime'], ['skeleton', 'slime']] },
-    { from: 6, pool: [['ghost'], ['skeleton'], ['skeleton', 'slime'], ['slime', 'slime']] },
+    { from: 3, pool: [['skeleton'], ['ghost'], ['stoneGolem'], ['slime', 'slime'], ['skeleton', 'slime']] },
+    { from: 6, pool: [['ghost'], ['stoneGolem'], ['skeleton', 'slime'], ['slime', 'slime']] },
   ],
   elite: [
-    { from: 1, pool: [['armoredKnight']] },
-    { from: 6, pool: [['armoredKnight'], ['ghost', 'slime']] },
+    { from: 1, pool: [['armoredKnight'], ['slimeKing']] },
+    { from: 6, pool: [['armoredKnight'], ['slimeKing'], ['wraith']] },
   ],
   boss: [{ from: 1, pool: [['dungeonWarden']] }],
 }

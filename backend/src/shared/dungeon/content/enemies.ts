@@ -29,6 +29,40 @@ export const ENEMIES = {
     defences: { weak: [{ ring: 'double' }], resist: [{ ring: 'treble' }], immune: [] },
     note: 'Ignores your block. Doubles hunters.',
   },
+  stoneGolem: {
+    name: 'Stone Golem',
+    rarity: 'common',
+    hp: 140,
+    pattern: [
+      { kind: 'attack', id: 'pound', name: 'Pound', value: 14 },
+      { kind: 'block', id: 'harden', name: 'Harden', value: 25 },
+    ],
+    defences: { weak: [{ ring: 'treble' }], resist: [], immune: [] },
+    note: 'Hardens every other round: hit it hard while it is soft. Trebles crack it.',
+  },
+  slimeKing: {
+    name: 'Slime King',
+    rarity: 'uncommon',
+    hp: 280,
+    pattern: [
+      { kind: 'attack', id: 'crush', name: 'Crush', value: 16 },
+      { kind: 'summon', id: 'split', name: 'Split', enemy: 'slime', hp: 0.4, cap: 2 },
+    ],
+    defences: { weak: [{ number: 19 }], resist: [{ number: 5 }, { number: 20 }], immune: [] },
+    note: 'Elite: splits off Slimes that stand in front of it. Its 19 is soft.',
+  },
+  wraith: {
+    name: 'Wraith',
+    rarity: 'uncommon',
+    hp: 200,
+    pattern: [
+      { kind: 'attack', id: 'lifeDrain', name: 'Life Drain', value: 14, pierce: true },
+      { kind: 'attack', id: 'chillingWail', name: 'Chilling Wail', value: 9 },
+    ],
+    defences: { weak: [{ ring: 'double' }], resist: [], immune: [] },
+    phases: [{ below: 1 / 2, weak: [{ ring: 'treble' }], resist: [], immune: [{ ring: 'double' }] }],
+    note: 'Elite: weak to doubles, until at half HP it turns them aside and only trebles hurt it more.',
+  },
   armoredKnight: {
     name: 'Armored Knight',
     rarity: 'uncommon',

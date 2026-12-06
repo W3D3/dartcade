@@ -32,3 +32,20 @@ test('the class pick', async ({ browser }) => {
     await ctx.close()
   }
 })
+
+// The new enemies (Stone Golem, Slime King, Wraith) on the animation lab's stage, frozen in the Slime King's Crush
+test('the new enemies', async ({ browser }) => {
+  test.skip(STAGE === 'before', 'the enemies are new')
+  const state = { entry: 'attack.crush', cast: { heroes: ['guardian', 'mage'], enemies: ['stoneGolem', 'slimeKing', 'wraith'] } }
+  const hash = `#/admin/dungeon?tab=animations&s=${Buffer.from(JSON.stringify(state)).toString('base64url')}`
+  for (const [view, name] of [
+    [VIEW.wide, 'desktop'],
+    [VIEW.phone, 'phone'],
+  ] as const) {
+    const { ctx, page } = await open(browser, 'admin', view)
+    await page.goto(`/${hash}`)
+    await expect(page.getByTestId('animation-lab')).toBeVisible()
+    await shot(page, `dungeon-overhaul/enemies-${name}.png`)
+    await ctx.close()
+  }
+})

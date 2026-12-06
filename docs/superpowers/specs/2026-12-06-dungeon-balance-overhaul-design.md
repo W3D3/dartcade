@@ -34,7 +34,7 @@ number on screen and the playground read the one value.
 | Floor      | x (1 + `perFloor` x (floor - 1)) | same                         |
 | Difficulty | `DIFFICULTY_SCALE[d].hp`         | `DIFFICULTY_SCALE[d].damage` |
 
-Measured with a sweep over one strength factor: `perFloor` 0.05, Easy 0.6, Medium 1.05, Hard 1.25, Expert 1.6 (HP
+Measured with a sweep over one strength factor: `perFloor` 0.05, Easy 0.6, Medium 1.05, Hard 1.2, Expert 1.6 (HP
 and damage alike). With the old classes four heroes won 22 points more than one at Hard, average 60; the new
 classes' synergy pushed that to about 40, so attacks gain 8% per hero after the first (`damagePerExtraHero`).
 
@@ -87,26 +87,29 @@ costs more than any regular fight on its floor, and the boss costs more than any
 
 **Regular (4):**
 
-| Enemy                              | Teaches                          | Defences                            | Pattern                     |
-| ---------------------------------- | -------------------------------- | ----------------------------------- | --------------------------- |
-| Slime                              | number marks                     | weak 19, strong 5 and 20            | Slam 8                      |
-| Skeleton                           | immunity with a flanked weakness | weak doubles and 19, immune 7 and 3 | Bone Slash 10               |
-| Ghost                              | doubles; pierce                  | weak doubles, strong trebles        | Soul Touch 9, pierces       |
-| Stone Golem (new; Knight recolour) | block phases; trebles            | weak trebles                        | Harden (block 25), Pound 12 |
+| Enemy                              | Teaches                          | Defences                            | Pattern                          |
+| ---------------------------------- | -------------------------------- | ----------------------------------- | -------------------------------- |
+| Slime                              | number marks                     | weak 19, strong 5 and 20            | Slime Slam 8                     |
+| Skeleton                           | immunity with a flanked weakness | weak doubles and 19, immune 7 and 3 | Bone Slash 10                    |
+| Ghost                              | doubles; pierce                  | weak doubles, strong trebles        | Soul Touch 10, pierces           |
+| Stone Golem (new; Knight recolour) | block phases; trebles            | weak trebles                        | Pound 14, then Harden (25 block) |
 
 **Elite (3):**
 
-| Enemy                            | Mechanics                              | Pattern                                                             |
-| -------------------------------- | -------------------------------------- | ------------------------------------------------------------------- |
-| Armored Knight                   | strong singles, weak trebles, a shield | Raise Shield (block 30), Heavy Swing 17                             |
-| Slime King (new; Slime recolour) | splits                                 | Split (summon a Slime at 40%, up to 2), Crush 14                    |
-| Wraith (new; Ghost recolour)     | changes its marks at half HP           | weak doubles, then weak trebles and immune doubles; Drain 12 pierce |
+| Enemy                            | Mechanics                              | Pattern                                                                                              |
+| -------------------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Armored Knight                   | strong singles, weak trebles, a shield | Raise Shield (30 block), Heavy Swing 20; 220 HP                                                      |
+| Slime King (new; Slime recolour) | splits                                 | Crush 16, then Split (a Slime at 40%, up to 2); 280 HP                                               |
+| Wraith (new; Ghost recolour)     | changes its marks at half HP           | weak doubles, then weak trebles and immune doubles; Life Drain 14 (pierces), Chilling Wail 9; 200 HP |
+
+Measured in PR 3 (HP a fresh solo hero loses, Medium, average 60, floor 7): fights 14 to 24, elites 29 to 31,
+the Warden 48 on floor 9. The Ghost and Slime pair is no elite any more.
 
 **Minions:** the Skeleton the Warden summons and the Slime the Slime King splits off. A minion is a regular enemy
 at a share of its HP.
 
 **Boss:** the Dungeon Warden keeps PR 780's rhythm (two drawn moves, Gather Power, Warden Slam) and PR 802's
-phases. Its base numbers stay (Jab 13, Slam 20); the floor scaling makes the floor-9 Slam about 33 on Medium.
+phases. Bone Jab goes from 13 to 16, the Slam stays 20; the floor scaling makes the floor-9 Slam about 32 on Medium.
 Retuned only if the tier test says the boss is not the deadliest fight.
 
 Every immune number keeps a weak number beside it (`content.test.ts`), and no regular enemy resists singles.
