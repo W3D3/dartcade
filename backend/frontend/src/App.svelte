@@ -105,10 +105,6 @@
   const loadDungeonPlayground = Object.assign(() => import('./routes/AdminDungeon.svelte').catch(() => ({ default: RouteLoadFailed })), {
     loading: RouteLoading,
   })
-  const loadDungeonEnemies = Object.assign(
-    () => import('./routes/AdminDungeonEnemies.svelte').catch(() => ({ default: RouteLoadFailed })),
-    { loading: RouteLoading },
-  )
   const loadDungeonSegments = Object.assign(
     () => import('./routes/AdminDungeonSegments.svelte').catch(() => ({ default: RouteLoadFailed })),
     { loading: RouteLoading },
@@ -235,7 +231,6 @@
     '/admin/minigolf': wrap({ asyncComponent: loadMinigolfBench }),
     '/admin/dungeon/art': AdminDungeonArt,
     '/admin/dungeon/segments': wrap({ asyncComponent: loadDungeonSegments }),
-    '/admin/dungeon/enemies': wrap({ asyncComponent: loadDungeonEnemies }),
     '/admin/dungeon/:tab?': wrap({ asyncComponent: loadDungeonPlayground }),
     '/admin/minigolf/courses': minigolfCourses,
     '/admin/minigolf/courses/:id': minigolfCourses,
