@@ -170,10 +170,13 @@ function stopRum(): void {
 export function startConsent({ ask, wait = false }: { ask: boolean; wait?: boolean }): () => void {
   if (!rumUrl()) return () => {}
   const choice = storedChoice()
-  apply(choice)
+  // `wait`: hold the script and the banner until the account's choice is known (at most 2 s), so a
+  // withdrawal made on another device is seen before anything loads and the banner doesn't flash
+  const ready = wait ? Promise.race([settled, new Promise(r => setTimeout(r, 2000))]) : null
+  if (ready && choice) void ready.then(() => apply(storedChoice()))
+  else apply(choice)
   if (!choice && ask) {
-    // `wait`: hold the banner until the account's choice is known (at most 2 s), so it doesn't flash
-    if (wait) void Promise.race([settled, new Promise(r => setTimeout(r, 2000))]).then(() => storedChoice() || consentOpen.set(true))
+    if (ready) void ready.then(() => storedChoice() || consentOpen.set(true))
     else consentOpen.set(true)
   }
   const onStorage = (e: StorageEvent) => {
@@ -188,7 +191,10 @@ export function decide(choice: ConsentChoice, api: Api = defaultApi): void {
   const d: Decision = { choice, at: new Date().toISOString(), version: CONSENT_VERSION }
   writeDevice(d, accountId)
   consentOpen.set(false)
-  if (!accountId) return apply(choice)
+  if (!accountId) {
+    apply(choice)
+    return
+  }
   // Saved before applying: withdrawing reloads the page, which would cut the request off
   void putAccount(d, api).finally(() => apply(choice))
 }
