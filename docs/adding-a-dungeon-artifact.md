@@ -13,10 +13,10 @@ description and a hook or a modifier, and no id is used by two kinds of content.
 ## Content edited at runtime
 
 The code's content is the default and the source of truth. To prototype and balance without a deploy,
-an admin can override some of it on the admin pages under `#/admin/dungeon/`: the segment items
-(`#/admin/dungeon/segments`) and the enemies (`#/admin/dungeon/enemies`). Each page edits a form that holds only what differs from the code, tests
+an admin can override some of it on the Dungeons & Darts admin page (`#/admin/dungeon`, one tab per tool): the Segment items
+(`#/admin/dungeon/segments`) and Enemies (`#/admin/dungeon/enemies`) tabs. Each tab edits a form that holds only what differs from the code, tests
 it (Simulate plays bot runs on the server on the unsaved form, Play it starts a run on the admin's board
-with the saved set) and saves it. The schemas in `content/overrides.ts` decide what may be saved; the
+with the saved set) and saves it (the Overview tab lists what is overridden and resets it all; the Simulate tab runs bots on the saved content). The schemas in `content/overrides.ts` decide what may be saved; the
 saved documents live in the `dungeon_content` table (`backend/src/db/dungeonContent.ts`, API
 `backend/src/api/adminDungeon.ts`). Once a balance works, put it into the code and reset the page.
 
@@ -125,7 +125,7 @@ generator draws events with the weight `DUNGEON_RULES.map.weights.event` in `rul
 
 ## Try it in the admin playground
 
-`#/admin/dungeon` (Admin hub, Labs, Dungeons & Darts playground) runs the same `resolveVisit` (the visit's darts folded with `resolveDart`, then `resolveAfterVisit`) and `enemyTurn` in the
+The Playground tab (`#/admin/dungeon/playground`; Admin hub, Labs, Dungeons & Darts) runs the same `resolveVisit` (the visit's darts folded with `resolveDart`, then `resolveAfterVisit`) and `enemyTurn` in the
 browser with no game, board or database. Its pickers read the registries in `content/` when the page
 renders, so a new artifact, segment item, class or enemy is in the lists as soon as the entry exists: there
 is nothing to register in the playground.
@@ -145,7 +145,7 @@ stores a game; presets live in the browser's local storage or as exported JSON f
 
 ## Try it in the animation lab
 
-The playground's second tab, `#/admin/dungeon?tab=animations`, plays every animation without a game. It mounts the
+The Animations tab, `#/admin/dungeon/animations`, plays every animation without a game. It mounts the
 game's own `BattleStage`, `FxLayer`, `DartPop`, `VisitRows`, `BossIntro` and room screens on a sample party, so what plays is what
 the game plays. The list is `ANIMATIONS` in `lib/dungeon/animations.ts`, and **a new animation is one entry there**
 (`id`, `label`, `category`, `description`, typed `params` with defaults, and `play(ctx, params)` returning
@@ -191,3 +191,10 @@ so a new entry needs no extra text: write the description from what the hooks do
 room or ring has to be named in `backend/frontend/src/lib/dungeon/glossary.ts` (`EFFECT_TERM`, `INTENT_TERM`,
 `ROOM_TERM`, `RING_TERM`, plus a `TERMS` entry): the typecheck fails until it is. Build a term's text from
 `DUNGEON_RULES` and the other engine constants, never a copied number, so a balance change keeps it true.
+
+## Adding an admin tool
+
+Every Dungeons & Darts admin tool is a tab of the one page at `#/admin/dungeon/<tab>`. A new tool is one entry in
+`DUNGEON_TABS` (`lib/admin/dungeon/tabs.ts`: id, title, icon, loader) and one component, in `lib/components/dungeon/admin/` as
+`<Name>Tab.svelte`: no route, no hub card, no breadcrumb. `tabs.test.ts` fails when a tab component is not in the table or the table
+names a missing one. An editor registers `guardUnsaved(() => ed.dirty)` in `onMount` so the page asks before leaving it with a draft.
