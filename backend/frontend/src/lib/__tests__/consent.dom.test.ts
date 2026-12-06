@@ -114,7 +114,6 @@ describe('RUM consent', () => {
       GET: vi.fn().mockResolvedValue({ data: rumConsent ? { rumConsent } : {} }),
       PUT: vi.fn().mockResolvedValue({ data: {} }),
     })
-    type Api = Parameters<typeof import('../consent').syncAccountConsent>[1]
 
     it('reconcile: account only, device only, same, newest wins, old version, nothing', async () => {
       const { reconcile } = await load()
@@ -133,7 +132,7 @@ describe('RUM consent', () => {
       const api = fakeApi(dec('accepted', 1))
       const c = await load()
       c.startConsent({ ask: true, wait: true })
-      await c.syncAccountConsent('u1', api as unknown as Api)
+      await c.syncAccountConsent('u1', api)
       await Promise.resolve()
       expect(scripts()).toHaveLength(1)
       expect(c.storedChoice()).toBe('accepted')
@@ -145,15 +144,38 @@ describe('RUM consent', () => {
       localStorage.setItem('dartcade.consent', JSON.stringify(dec('declined', 1)))
       const api = fakeApi()
       const c = await load()
-      await c.syncAccountConsent('u1', api as unknown as Api)
+      await c.syncAccountConsent('u1', api)
       expect(api.PUT).toHaveBeenCalledWith('/api/me/preferences', { body: { rumConsent: dec('declined', 1) } })
+    })
+
+    it("a withdrawal made on another device is seen before the script ever loads", async () => {
+      localStorage.setItem('dartcade.consent', JSON.stringify(dec('accepted', 1)))
+      const api = fakeApi(dec('declined', 2))
+      const c = await load()
+      c.startConsent({ ask: true, wait: true })
+      expect(scripts()).toHaveLength(0)
+      await c.syncAccountConsent('u1', api)
+      await Promise.resolve()
+      expect(scripts()).toHaveLength(0)
+      expect(c.storedChoice()).toBe('declined')
+    })
+
+    it('a stored Accept still loads once the account has had its say', async () => {
+      localStorage.setItem('dartcade.consent', JSON.stringify(dec('accepted', 1)))
+      const c = await load()
+      c.startConsent({ ask: true, wait: true })
+      expect(scripts()).toHaveLength(0)
+      c.settleConsent()
+      await Promise.resolve()
+      await Promise.resolve()
+      expect(scripts()).toHaveLength(1)
     })
 
     it("another account's device decision is not uploaded: the banner asks instead", async () => {
       localStorage.setItem('dartcade.consent', JSON.stringify({ ...dec('accepted', 1), userId: 'alice' }))
       const api = fakeApi()
       const c = await load()
-      await c.syncAccountConsent('bob', api as unknown as Api)
+      await c.syncAccountConsent('bob', api)
       expect(api.PUT).not.toHaveBeenCalled()
       expect(c.storedChoice()).toBeNull()
       expect(get(c.consentOpen)).toBe(true)
@@ -163,7 +185,7 @@ describe('RUM consent', () => {
       localStorage.setItem('dartcade.consent', JSON.stringify({ ...dec('accepted', 5), userId: 'alice' }))
       const api = fakeApi(dec('declined', 1))
       const c = await load()
-      await c.syncAccountConsent('bob', api as unknown as Api)
+      await c.syncAccountConsent('bob', api)
       expect(c.storedChoice()).toBe('declined')
       expect(api.PUT).not.toHaveBeenCalled()
     })
@@ -172,10 +194,10 @@ describe('RUM consent', () => {
       const api = fakeApi()
       const c = await load()
       c.startConsent({ ask: true })
-      await c.syncAccountConsent('u1', api as unknown as Api)
+      await c.syncAccountConsent('u1', api)
       vi.spyOn(console, 'error').mockImplementation(() => {})
-      c.decide('accepted', api as unknown as Api)
-      c.decide('declined', api as unknown as Api)
+      c.decide('accepted', api)
+      c.decide('declined', api)
       expect(api.PUT.mock.calls.map(([, o]) => o.body.rumConsent.choice)).toEqual(['accepted', 'declined'])
     })
 
@@ -188,7 +210,7 @@ describe('RUM consent', () => {
       c.settleConsent()
       await vi.advanceTimersByTimeAsync(0)
       expect(get(c.consentOpen)).toBe(true)
-      c.decide('accepted', api as unknown as Api)
+      c.decide('accepted', api)
       expect(api.PUT).not.toHaveBeenCalled()
       vi.useRealTimers()
     })
