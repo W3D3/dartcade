@@ -1,0 +1,188 @@
+# Dungeons & Darts: balance overhaul
+
+Status: design, 2026-12-06. Internal (behind `gamemode.dungeon.enabled`); the README and the release notes stay silent.
+
+Input: the balance report of 2026-12-06 (about 200,000 bot runs at main `3c4a85f5d`), and what has landed since: PR
+801 (class tweaks, best-aim bots in `backend/src/dungeon/simulate.ts`) and PR 802 (no single resist on regular
+enemies, immune numbers flank a weak one, the Warden at 300 HP, Jab 13, Slam 20).
+
+The owner's call: rework the heroes and the enemies freely, set `hpPerPlayer` to 1.0, and make the difficulty mean
+something. This document is the design. It lands in four PRs, listed at the end.
+
+## Pillars
+
+1. **Every class rewards a different way of aiming** and stays playable from a 40 to an 85 three-dart average. A
+   40-average player picks a class whose bonus does not depend on hitting one bed.
+2. **Skill matters, but a 50-average group wins Medium** more often than not.
+3. **Enemies teach the board.** Each regular enemy shows one idea through its weak, strong and immune marks. Elites
+   combine two. The boss uses them all, in phases.
+4. **More heroes means synergy, not a discount.** Enemy HP grows with every hero, and the classes make each other
+   better in a few simple, visible ways.
+5. **Nothing is a lottery.** What a run gives you (an item's number, a shop's price) is chosen by a dart or shown
+   before you commit.
+
+## Scaling
+
+An enemy's strength is fixed when it appears and kept on the enemy: its `maxHp` already holds the HP scaling, and
+a new `power` holds the damage scaling. Summons copy their summoner's `power`, as their HP already follows the
+summoner's. `attackDamage(base, power, chilled)` no longer needs the difficulty, and the enemy turn, the intent's
+number on screen and the playground read the one value.
+
+| Factor     | HP                               | Damage                       |
+| ---------- | -------------------------------- | ---------------------------- |
+| Party      | x players (`hpPerPlayer` 1.0)    | none                         |
+| Floor      | x (1 + `perFloor` x (floor - 1)) | same                         |
+| Difficulty | `DIFFICULTY_SCALE[d].hp`         | `DIFFICULTY_SCALE[d].damage` |
+
+Measured in PR 1 with a sweep over one strength factor: `perFloor` 0.05, Easy 0.55, Medium 1.05, Hard 1.2, Expert
+1.6 (HP and damage alike). With `hpPerPlayer` at 1.0 four heroes win 22 points more than one at Hard, average 60, so
+attacks need no extra damage per hero: an attack already hits every hero.
+
+### Encounter bands
+
+Three bands instead of two, so no floor is a cliff.
+
+| Band       | Fights                         | Elites                                                  |
+| ---------- | ------------------------------ | ------------------------------------------------------- |
+| Floors 1-2 | one regular                    | none (elites from floor 3)                              |
+| Floors 3-5 | one regular, or a weak pair    | the band's elites                                       |
+| Floors 6+  | pairs, a regular with a minion | every elite (the Ghost and Slime pair joins the Knight) |
+
+The 5-floor act ends its bands earlier because the boss is on floor 5: the bands read the floor, so a short act
+sees floors 1-4 and the boss.
+
+## Heroes
+
+Five classes, keeping their ids (sprites, saved runs' snapshots and the admin pages key on them) with new rules.
+Each has one passive, one starting artifact and a preferred aim. A once-per-fight active needs a button on the
+board screen, which D&D does not have (darts only, no keypad), so there is none.
+
+| Class (id)            | Aim                  | Passive                                                                                                              | Starter                                   |
+| --------------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| Ranger (`archer`)     | doubles              | Doubles deal x2.5. Trebles deal x0.75.                                                                               | Tinderbox                                 |
+| Brawler (`brawler`)   | singles, any number  | Singles deal x1.5. +20% max HP. Each dart on the same number as the one before: +6.                                  | Pin Cushion becomes Iron Knuckles (below) |
+| Mage (`mage`)         | trebles              | Trebles deal x1.5 and chain the whole hit to the next enemy; with none left, the chain becomes Burn of half the hit. | Piercing Sword                            |
+| Guardian (`guardian`) | anything that scores | Each scoring dart gives every living hero 2 block. Keeps 50% of its own unused block.                                | Spiked Buckler                            |
+| Cleric (`healer`)     | its chosen number    | A dart on its number deals no damage and heals every living hero 3 (double 5, treble 7).                             | Twin Buckler                              |
+
+Synergies, each one line on the class's tooltip:
+
+- **Guardian + anyone:** party block. The Spiked Buckler pays its owner's block as damage, so the Guardian is a
+  damage class too.
+- **Brawler with block:** singles deal +1 per 4 block the Brawler holds (the Guardian feeds it).
+- **Mage after a Ranger:** a chilled or burning enemy takes +25% from trebles (Frostbite Dagger and Tinderbox set
+  it up).
+- **Cleric:** heals overflow into block (an overheal of a hero at full HP becomes block), so a healthy party still
+  gains from a heal dart.
+
+The Cleric's cost is real: every heal dart deals nothing. Picking 20 gives up the 20.
+
+Numbers are tuned in PR 2. No class may beat another by more than 15 points at any one cell of the target table.
+
+## Enemies
+
+Tiers with one rule each: a regular fight takes at most a third of a fresh hero's HP at Medium, an elite fight
+costs more than any regular fight on its floor, and the boss costs more than any elite.
+
+**Regular (4):**
+
+| Enemy                              | Teaches                          | Defences                            | Pattern                     |
+| ---------------------------------- | -------------------------------- | ----------------------------------- | --------------------------- |
+| Slime                              | number marks                     | weak 19, strong 5 and 20            | Slam 8                      |
+| Skeleton                           | immunity with a flanked weakness | weak doubles and 19, immune 7 and 3 | Bone Slash 10               |
+| Ghost                              | doubles; pierce                  | weak doubles, strong trebles        | Soul Touch 9, pierces       |
+| Stone Golem (new; Knight recolour) | block phases; trebles            | weak trebles                        | Harden (block 25), Pound 12 |
+
+**Elite (3):**
+
+| Enemy                            | Mechanics                              | Pattern                                                             |
+| -------------------------------- | -------------------------------------- | ------------------------------------------------------------------- |
+| Armored Knight                   | strong singles, weak trebles, a shield | Raise Shield (block 30), Heavy Swing 17                             |
+| Slime King (new; Slime recolour) | splits                                 | Split (summon a Slime at 40%, up to 2), Crush 14                    |
+| Wraith (new; Ghost recolour)     | changes its marks at half HP           | weak doubles, then weak trebles and immune doubles; Drain 12 pierce |
+
+**Minions:** the Skeleton the Warden summons and the Slime the Slime King splits off. A minion is a regular enemy
+at a share of its HP.
+
+**Boss:** the Dungeon Warden keeps PR 780's rhythm (two drawn moves, Gather Power, Warden Slam) and PR 802's
+phases. Its base numbers stay (Jab 13, Slam 20); the floor scaling makes the floor-9 Slam about 33 on Medium.
+Retuned only if the tier test says the boss is not the deadliest fight.
+
+Every immune number keeps a weak number beside it (`content.test.ts`), and no regular enemy resists singles.
+
+## Pacing and economy
+
+- **Map vote: one shared visit.** The hero up throws the vote's first dart, the next hero in the order the second,
+  and so on, within one visit: each dart is that hero's vote. A fourth hero throws the first dart of the next
+  visit. When every living hero has voted the room is entered and the next room's order is set by the vote darts'
+  distance to the bull (PR 775, unchanged).
+- **Rest rooms** and the rest before the boss stay.
+- **Shop.** The `shop` room gets a weight and a screen: two artifacts and one segment item, priced in gold
+  (common 40, uncommon 60, rare 90; an item 35), each hero buys for themselves from the shared purse, and a Leave
+  button. Portrait-safe, the art library's slug art, themed tooltips.
+- **Segment items are placed by a dart.** An event or the shop gives an item; the hero up throws one dart and the
+  item goes on the number hit (a miss or a full number: the next free number clockwise). Stone Wall gives 6 block,
+  not 10.
+- **Treasure weight** goes up so a run sees about two artifact picks.
+- **Events (4), replacing the placeholders:** the Shrine (pray: heal, or take the gem: gold and lose HP), the Forge
+  (an item, placed by a dart), the Gambler (pay gold for a random artifact, or walk on), the Wounded Knight (give
+  HP for block that lasts the next fight's first round, or gold). Each has a cost.
+
+## Artifacts
+
+The six stay, rebalanced; seven are new. Art comes from the art library by slug; without the image the pixel sprite
+shows (the pack images are not in the repo).
+
+| Artifact             | Rarity   | Effect                                                                 | Art slug      |
+| -------------------- | -------- | ---------------------------------------------------------------------- | ------------- |
+| Pin Cushion          | common   | a dart on the same number as the one before: +12                       | magic-charm   |
+| Twin Buckler         | common   | doubles give 6 block                                                   | ancient-idol  |
+| Piercing Sword       | uncommon | three darts on one number: the third doubles and repeats the first two | magic-feather |
+| Tinderbox            | uncommon | trebles put on 8 Burn                                                  | fire-potion   |
+| Frostbite Dagger     | rare     | doubles Chill; a treble on a chilled enemy x2                          | ice-crystal   |
+| Spiked Buckler       | rare     | after the visit, deal your block as damage                             | cursed-skull  |
+| Health Potion (new)  | common   | a bull heals you 10                                                    | health-potion |
+| Rune Coin (new)      | common   | each won fight pays +8 gold                                            | rune-coin     |
+| Bullseye Charm (new) | uncommon | the bull and bullseye deal x2                                          | magic-ring    |
+| Bomb (new)           | uncommon | a treble also hits every other enemy for 10                            | bomb          |
+| Mana Potion (new)    | rare     | the third dart of a visit with three different numbers deals x2        | mana-potion   |
+| Crystal Ball (new)   | rare     | the first dart of each fight deals x3                                  | crystal-ball  |
+| Ancient Idol (new)   | epic     | +15 max HP; heal 5 after each won fight                                | ancient-idol  |
+
+## Simulation tooling
+
+The admin Simulate already plays best-aim, class-aware bots since PR 801 (`bestAim` in `simulate.ts`). It gets
+the run's classes as a choice, so an admin can test a party mix. `npm run balance:dungeon` stays the harness; it
+gains a target check (`balanceTargets.ts`) that prints each cell of the table below against its band.
+
+## Targets
+
+Synthetic best-aim bots, 9 floors unless noted. Real players aim worse, so these are upper bounds for a player
+who reads every mark.
+
+| Cell                                            | Target                                            |
+| ----------------------------------------------- | ------------------------------------------------- |
+| Easy, any class solo, average 40                | 80-95%                                            |
+| Medium, party of 2-4, average 50-60             | 55-70%                                            |
+| Medium, solo, average 40, every class           | at least 30%                                      |
+| Hard, solo or party, average 60                 | 35-45%                                            |
+| Expert, average 70                              | 15-25%                                            |
+| Expert, average 85                              | at least 40%                                      |
+| Class spread, solo, any cell                    | at most 15 points                                 |
+| Party size, Hard average 60, 4 heroes against 1 | at most 25 points apart                           |
+| Tiers, HP lost per fight                        | regular < elite < boss on every difficulty        |
+| Act length                                      | 5 floors wins more than 9 floors at the same cell |
+
+## Delivery
+
+1. **Scaling** (`power` on enemies, floor and party scaling, difficulty recentred, three bands, the Knight's and
+   the elite pool's tier fixes, the target check).
+2. **Heroes** (classes, passives, synergies, starters; class pick screen, loadout, glossary).
+3. **Enemies** (Stone Golem, Slime King, Wraith; their sprites as recolours, attack animations, lab entries,
+   glossary, the enemies editor's limits).
+4. **Items and economy** (shop, placing items by a dart, the shared vote visit, new artifacts and events).
+
+Each PR targets `main`, is rebased after the one before merges, and reports its measured table.
+
+Pre-1.0: old Dungeon runs may not replay; the engine's rebuild aborts a run that fails, and admin overrides of an
+id that no longer exists are dropped when the content is resolved.
