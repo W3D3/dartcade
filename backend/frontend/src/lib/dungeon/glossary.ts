@@ -7,12 +7,13 @@
 // walks the engine's kinds, effects, rooms and content.
 import type { Component } from 'svelte'
 import type { DungeonEnemy } from '$lib/api/game-ws'
-import { ArrowUp, Ban, Flame, Ghost, Hourglass, Shield, Snowflake, Swords } from '@lucide/svelte'
+import { AlarmClock, ArrowUp, Ban, Flame, Ghost, Hourglass, Shield, Snowflake, Sparkles, Swords } from '@lucide/svelte'
 import { ARTIFACTS, type ArtifactId } from '$shared/dungeon/content/artifacts'
 import { CLASSES, type ClassId } from '$shared/dungeon/content/classes'
 import type { RoomType } from '$shared/dungeon/content/rooms'
 import type { EffectKind, Intent } from '$shared/dungeon/content/types'
 import type { Ring } from '$shared/dungeon/hit'
+import { STUN_STREAK } from '$shared/dungeon/clock'
 import { DEFENCE_FACTOR } from '$shared/dungeon/defence'
 import { DUNGEON_RULES } from '$shared/dungeon/rules'
 import type { SpriteId } from './sprites'
@@ -190,6 +191,18 @@ export const TERMS = {
   roomRest: () => ({
     title: 'Rest',
     text: 'Every hero throws one visit and heals by its score, up to their maximum HP. Artifacts do not trigger.',
+  }),
+  clock: ({ value, left = STUN_STREAK } = {}) => ({
+    title: 'Clock',
+    icon: AlarmClock,
+    tone: '#f2c14e',
+    text: `${value ? `It stands on ${value}. ` : ''}Weak (${times(DEFENCE_FACTOR.weakness)}) on the clock number and immune on the two numbers beside it on the board. A dart on the clock number moves it on by its ring: a single 1, a double 2, a treble 3. ${plural(STUN_STREAK, 'hit')} on it in a row, by any hero in the same round, stun it${left < STUN_STREAK ? `: ${left} to go` : ''}. A dart anywhere else, or the enemies' turn, starts the count over.`,
+  }),
+  stunned: ({ next } = {}) => ({
+    title: 'Stunned',
+    icon: Sparkles,
+    tone: '#f5c030',
+    text: `It skips its next action${next ? ` (${next})` : ''}. The stun ends once the enemies' turn has passed it, and a second one in the same round does not add to it.`,
   }),
   roomEvent: () => ({ title: 'Event', text: 'Something happens and the party votes on what to do. The most votes win.' }),
   roomShop: () => ({

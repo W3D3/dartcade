@@ -17,6 +17,7 @@ import {
   poof,
   shieldBlock,
   spellCharge,
+  stunned,
   swordSlash,
   thrust,
   type FxModule,
@@ -27,7 +28,7 @@ import type { SpriteActor } from './spriteActor'
  * What a beat plays: a dart's hit, a big or killing hit, Chill and Burn applied, Burn ticking, block
  * gained; and the enemies' attacks (lib/dungeon/attackFx.ts): a slash, a goo splat, a soul drain, a
  * raised shield, a heavy cleave, gathering power, a slam across the floor; the Warden's bone jab, its
- * stone skin and the bone-white burst a summoned skeleton rises from.
+ * stone skin and the bone-white burst a summoned skeleton rises from; stars round a stunned enemy's head.
  */
 export type FxKind =
   | 'hit'
@@ -46,6 +47,7 @@ export type FxKind =
   | 'jab'
   | 'stone'
   | 'bones'
+  | 'stun'
 
 /** What the animation lab can vary on an effect; the game plays the defaults. */
 export type FxOptions = { palette?: string[]; seed?: number; flip?: boolean }
@@ -85,6 +87,7 @@ export const FX: Record<FxKind, FxSpec> = {
   jab: { mod: thrust, feet: true, flip: true, dx: 30, palette: PAL.bone },
   stone: { mod: shieldBlock, feet: true, flip: true, body: true, palette: PAL.stone },
   bones: { mod: poof, feet: true, palette: PAL.bone },
+  stun: { mod: stunned, feet: true, body: true, stop: 1.6 },
 }
 
 /** How long an effect plays until it is gone, in ms: a looping or long one is stopped after `stop` seconds, then fades (pixelfx's 0.3 s). */

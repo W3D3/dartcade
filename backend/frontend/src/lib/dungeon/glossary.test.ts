@@ -3,6 +3,7 @@ import { ARTIFACT_IDS, ARTIFACTS } from '$shared/dungeon/content/artifacts'
 import { CLASS_IDS, CLASSES } from '$shared/dungeon/content/classes'
 import { ENEMIES, intentsOf } from '$shared/dungeon/content/enemies'
 import { EVENTS } from '$shared/dungeon/content/events'
+import { STUN_STREAK } from '$shared/dungeon/clock'
 import { DEFENCE_FACTOR } from '$shared/dungeon/defence'
 import { DUNGEON_RULES } from '$shared/dungeon/rules'
 import {
@@ -68,6 +69,13 @@ describe('glossary text reads live values', () => {
     expect(termEntry('chill').text).toContain(`${Math.round(DUNGEON_RULES.chill * 100)}%`)
     expect(termEntry('weak', { spots: 'doubles' }).text).toContain(`x${DEFENCE_FACTOR.weakness}`)
     expect(termEntry('resist').text).toContain(`x${DEFENCE_FACTOR.resist}`)
+  })
+
+  it('the clock quotes the stun streak and the weakness, and counts down what is left', () => {
+    expect(termEntry('clock').text).toContain(`${STUN_STREAK} hits on it in a row`)
+    expect(termEntry('clock').text).toContain(`x${DEFENCE_FACTOR.weakness}`)
+    expect(termEntry('clock', { value: 4, left: 1 }).text).toMatch(/^It stands on 4\..*1 to go/)
+    expect(termEntry('stunned', { next: 'Midnight Chime' }).text).toContain('(Midnight Chime)')
   })
 
   it('the intent shows its name, damage, and what a wind-up announces', () => {

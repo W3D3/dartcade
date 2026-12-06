@@ -290,10 +290,10 @@ export class LabController {
       this.#fire({ kind, at: this.#uid(at), ...(opts ? { opts } : {}) })
     },
     status: (enemy, s) => void (this.statuses = { ...this.statuses, [enemy]: s }),
-    attack: (intent, by, heroes, done) => {
+    attack: (intent, by, heroes, stunned, done) => {
       const { uid } = this.enemies[Math.min(by, this.enemies.length - 1)]
       // a stance, a charge or a summon hits nobody
-      const hits = !['self', 'charge', 'summon'].includes(attackFxOf(intent).kind)
+      const hits = !stunned && !['self', 'charge', 'summon'].includes(attackFxOf(intent).kind)
       const seats = this.fight.game.heroes.slice(0, heroes).map(h => h.seat)
       const content = INTENTS.find(i => i.id === intent)
       const action = {
@@ -302,10 +302,10 @@ export class LabController {
         fx: intent,
         name: content?.name ?? intent,
         hits: hits ? seats.map(seat => ({ seat, damage: 6, blocked: 0 })) : [],
-        block: content?.kind === 'block' ? content.value : 0,
+        block: !stunned && content?.kind === 'block' ? content.value : 0,
         // the lab's cast has no spare enemy: another one of it plays the one summoned
-        summoned: content?.kind === 'summon' ? (this.enemies.find(e => e.uid !== uid)?.uid ?? null) : null,
-        stunned: false,
+        summoned: !stunned && content?.kind === 'summon' ? (this.enemies.find(e => e.uid !== uid)?.uid ?? null) : null,
+        stunned,
       }
       return this.#playTurn({ actions: [action], burns: [], blockBefore: this.fight.game.heroes.map(h => h.block) }, done)
     },
