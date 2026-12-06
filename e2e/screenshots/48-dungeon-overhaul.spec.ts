@@ -49,3 +49,26 @@ test('the new enemies', async ({ browser }) => {
     await ctx.close()
   }
 })
+
+// The shop and placing an item, as the animation lab's room screens show them (a run can't be steered into a shop)
+test('the shop and placing an item', async ({ browser }) => {
+  test.skip(STAGE === 'before', 'both are new')
+  for (const room of ['shop', 'place'] as const) {
+    const state = { entry: `screen.${room}`, cast: { heroes: ['guardian', 'mage'], enemies: ['slime'] } }
+    const hash = `#/admin/dungeon?tab=animations&s=${Buffer.from(JSON.stringify(state)).toString('base64url')}`
+    for (const [view, name] of [
+      [VIEW.wide, 'desktop'],
+      [VIEW.phone, 'phone'],
+    ] as const) {
+      const { ctx, page } = await open(browser, 'admin', view)
+      await page.goto(`/${hash}`)
+      // On a loop the screen stays up (a single play clears it after 3 s)
+      await page.getByRole('checkbox', { name: 'Loop' }).check()
+      await page.getByRole('button', { name: 'Replay' }).click()
+      await expect(page.getByTestId(room === 'shop' ? 'dungeon-treasure' : 'dungeon-place')).toBeVisible()
+      await page.getByTestId('lab-stage').scrollIntoViewIfNeeded()
+      await shot(page, `dungeon-overhaul/${room}-${name}.png`)
+      await ctx.close()
+    }
+  }
+})
