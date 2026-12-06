@@ -121,6 +121,9 @@ export function boardChoices(lobby: Lobby, p: LobbyPerson, viewerId: string | nu
   return choices
 }
 
+/** You have boards but none is online: say how to bring one up. Other people's shared boards don't count. */
+export const noBoardOnline = (own: OwnBoard[]): boolean => own.length > 0 && !own.some(b => b.online)
+
 export function counts(lobby: Lobby): { people: number; playing: number; ready: number } {
   const playing = lobby.people.filter(p => p.plays)
   return { people: lobby.people.length, playing: playing.length, ready: playing.filter(p => p.ready).length }

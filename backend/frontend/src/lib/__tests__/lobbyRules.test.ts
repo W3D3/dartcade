@@ -13,6 +13,7 @@ import {
   isMine,
   isTeamFormat,
   myRow,
+  noBoardOnline,
   nextGameInTeams,
   playsInGame,
   teamRosters,
@@ -156,6 +157,13 @@ describe('lobby rules for the screens', () => {
       ['living', true, 'Your board · online'],
       ['garage', false, 'Your board · offline'],
     ])
+  })
+
+  it('board menu: hints at the bridge only when you have boards and none is online', () => {
+    expect(noBoardOnline(own)).toBe(false)
+    expect(noBoardOnline(own.map(b => ({ ...b, online: false })))).toBe(true)
+    // No boards of your own (e.g. only a friend's offline shared board in the menu): nothing to start
+    expect(noBoardOnline([])).toBe(false)
   })
 
   it("board status: the lobby's live status wins for a board someone sits on", () => {
