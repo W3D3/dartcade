@@ -67,7 +67,8 @@ for them is full.
 ## 4. Cookies
 
 Dartcade uses exactly one cookie: a session cookie that keeps you signed in. There's no analytics
-and no tracking of any kind.
+and no tracking of any kind. If the operator asks whether to allow performance monitoring, your
+answer is stored with your account, so it applies on your other devices too.
 
 ## 5. Who else sees data
 

@@ -8668,6 +8668,15 @@ components:
           }
         botLevel:
           { type: integer, minimum: 1, maximum: 20, nullable: true, description: 'The bot level you added last, preselected the next time' }
+        rumConsent:
+          type: object
+          additionalProperties: false
+          required: [choice, at, version]
+          description: 'Your answer to the performance-monitoring banner, so it applies on your other devices; the newest one wins'
+          properties:
+            choice: { type: string, enum: [accepted, declined] }
+            at: { type: string, format: date-time }
+            version: { type: integer, minimum: 1, description: 'The wording of the policy it was given for; a changed one asks again' }
         timeZone: { type: string, minLength: 1, maxLength: 64, description: 'IANA time zone the day streak and daily limits count days in' }
         equipped:
           type: object
