@@ -231,6 +231,19 @@ describe('resolveVisit', () => {
     expect(r.trace.darts.map(d => d.damage)).toEqual([9, 27, 5])
   })
 
+  it('the new artifacts: Health Potion, Rune Coin, Magic Ring, Bomb, Mana Potion, Crystal Ball', () => {
+    const bull = { number: 25, ring: 'bull', score: 25 } as const
+    const potion = run([bull], { heroes: [hero({ artifacts: ['healthPotion'], hp: 50 })], enemies: plain() })
+    expect(potion.heroes[0].hp).toBe(60)
+    expect(run([T(10), S(10)], { artifacts: ['runeCoin'], enemies: plain() }).gold).toBe(3)
+    expect(run([bull], { artifacts: ['magicRing'], enemies: plain() }).trace.darts[0].damage).toBe(50)
+    const bomb = run([T(10)], { artifacts: ['bomb'], enemies: [enemy('skeleton', 500, 'e0'), enemy('skeleton', 500, 'e1')] })
+    expect(bomb.enemies.map(e => e.hp)).toEqual([470, 490])
+    expect(run([S(1), S(2), S(4)], { artifacts: ['manaPotion'], enemies: plain() }).trace.darts.map(d => d.damage)).toEqual([1, 2, 8])
+    expect(run([S(1), S(1), S(4)], { artifacts: ['manaPotion'], enemies: plain() }).trace.darts.map(d => d.damage)).toEqual([1, 1, 4])
+    expect(run([S(1), S(2)], { artifacts: ['crystalBall'], enemies: plain() }).trace.darts.map(d => d.damage)).toEqual([13, 2])
+  })
+
   it('a segment item fires for the number only', () => {
     const r = run([S(5), S(6)], { items: [{ number: 5, item: 'stoneWall' }], enemies: plain() })
     expect(r.heroes[0].block).toBe(6)

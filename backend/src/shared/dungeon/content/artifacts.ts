@@ -7,6 +7,9 @@ export const chillPercent = Math.round(DUNGEON_RULES.chill * 100)
 
 const sameNumber = (a: { number: number; ring: string }, b: { number: number; ring: string }) => a.ring !== 'miss' && a.number === b.number
 
+const allDifferent = (visit: readonly { number: number; ring: string }[]) =>
+  visit.every(h => h.ring !== 'miss') && new Set(visit.map(h => h.number)).size === visit.length
+
 const allThree = (visit: readonly { number: number; ring: string }[]) => visit.length === 3 && visit.every(h => sameNumber(h, visit[0]))
 
 export const ARTIFACTS = {
@@ -79,6 +82,60 @@ export const ARTIFACTS = {
     description: 'Your last dart each visit deals bonus damage equal to your current block.',
     trigger: 'After your visit',
     hooks: { afterVisit: ({ hero }) => (hero.block > 0 ? [{ effect: 'damage', value: hero.block }] : []) },
+  },
+  healthPotion: {
+    name: 'Health Potion',
+    art: 'health-potion',
+    rarity: 'common',
+    status: 'accepted',
+    description: 'A dart in the bull heals you 10.',
+    trigger: 'On each dart',
+    hooks: { onDart: ({ hit }) => (hit.number === 25 ? [{ effect: 'heal', value: 10 }] : []) },
+  },
+  runeCoin: {
+    name: 'Rune Coin',
+    art: 'rune-coin',
+    rarity: 'common',
+    status: 'accepted',
+    description: 'Every treble you hit in a fight earns the party 3 gold.',
+    trigger: 'On a treble',
+    hooks: { onDart: ({ hit }) => (hit.ring === 'treble' ? [{ effect: 'gold', value: 3 }] : []) },
+  },
+  magicRing: {
+    name: 'Magic Ring',
+    art: 'magic-ring',
+    rarity: 'uncommon',
+    status: 'accepted',
+    description: 'Darts in the bull deal x2 damage.',
+    trigger: 'On each dart',
+    hooks: { onDart: ({ hit }) => (hit.number === 25 ? [{ effect: 'mult_mul', value: 2 }] : []) },
+  },
+  bomb: {
+    name: 'Bomb',
+    art: 'bomb',
+    rarity: 'uncommon',
+    status: 'accepted',
+    description: 'Every treble also blasts the next enemy for 10.',
+    trigger: 'On a treble',
+    hooks: { afterDart: ({ hit, others }) => (hit.ring === 'treble' && others > 0 ? [{ effect: 'damage', value: 10, second: true }] : []) },
+  },
+  manaPotion: {
+    name: 'Mana Potion',
+    art: 'mana-potion',
+    rarity: 'rare',
+    status: 'accepted',
+    description: 'The third dart of a visit on three different numbers deals x2 damage.',
+    trigger: 'On each dart',
+    hooks: { onDart: ({ index, visit }) => (index === 2 && allDifferent(visit) ? [{ effect: 'mult_mul', value: 2 }] : []) },
+  },
+  crystalBall: {
+    name: 'Crystal Ball',
+    art: 'crystal-ball',
+    rarity: 'rare',
+    status: 'accepted',
+    description: 'The first dart of each of your visits deals +12 damage.',
+    trigger: 'On each dart',
+    hooks: { onDart: ({ index, hit }) => (index === 0 && hit.ring !== 'miss' ? [{ effect: 'base_add', value: 12 }] : []) },
   },
 } as const satisfies Record<string, ContentEntry>
 

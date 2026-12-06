@@ -55,24 +55,24 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('dungeon art API', { timeout: 20
       durationMs: null,
       uses: ['tinderbox'],
     })
-    const moving = await upload({ name: 'Magic Ring', slug: 'magic-ring', png: b64(png), gif: b64(gif) })
+    const moving = await upload({ name: 'Golden Key', slug: 'golden-key', png: b64(png), gif: b64(gif) })
     expect(moving.json()).toMatchObject({ kind: 'gif', durationMs: 400, bytes: png.length + gif.length })
 
     const list = (await call('GET', '/api/dungeon/art', 'player')).json()
-    expect(list.items.map((i: { slug: string }) => i.slug)).toEqual(['fire-potion', 'magic-ring'])
+    expect(list.items.map((i: { slug: string }) => i.slug)).toEqual(['fire-potion', 'golden-key'])
     expect(list.max).toBe(500)
 
     const etag = moving.json().etag
-    const img = await call('GET', `/api/dungeon/art/magic-ring.gif?v=${etag}`, 'player')
+    const img = await call('GET', `/api/dungeon/art/golden-key.gif?v=${etag}`, 'player')
     expect(img.headers).toMatchObject({
       'content-type': 'image/gif',
       'x-content-type-options': 'nosniff',
       'cache-control': 'private, max-age=31536000, immutable',
     })
     expect(img.rawPayload.equals(gif)).toBe(true)
-    expect((await call('GET', '/api/dungeon/art/magic-ring.png', 'player')).headers['cache-control']).toBe('private, no-cache')
+    expect((await call('GET', '/api/dungeon/art/golden-key.png', 'player')).headers['cache-control']).toBe('private, no-cache')
     expect((await call('GET', '/api/dungeon/art/fire-potion.gif', 'player')).statusCode).toBe(404)
-    expect((await call('GET', '/api/dungeon/art/magic-ring.png')).statusCode).toBe(401)
+    expect((await call('GET', '/api/dungeon/art/golden-key.png')).statusCode).toBe(401)
   })
 
   it('refuses what is not a PNG or GIF by its bytes, however it is named', async () => {
@@ -107,7 +107,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('dungeon art API', { timeout: 20
     expect(
       (await call('GET', '/api/dungeon/art', 'player')).json().items.find((i: { slug: string }) => i.slug === 'fire-potion').uses,
     ).toEqual(['tinderbox'])
-    expect((await call('DELETE', '/api/admin/dungeon/art/magic-ring', 'admin')).statusCode).toBe(204)
-    expect((await call('DELETE', '/api/admin/dungeon/art/magic-ring', 'admin')).statusCode).toBe(404)
+    expect((await call('DELETE', '/api/admin/dungeon/art/golden-key', 'admin')).statusCode).toBe(204)
+    expect((await call('DELETE', '/api/admin/dungeon/art/golden-key', 'admin')).statusCode).toBe(404)
   })
 })
