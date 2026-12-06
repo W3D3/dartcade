@@ -5,6 +5,8 @@
   import { GripVertical, Pause, Play, Repeat, RotateCcw, SkipForward, Square, X } from '@lucide/svelte'
   import { sortable, type SortableDrop } from '$lib/actions/sortable'
   import { ANIMATIONS, CATEGORIES, animationById, type Category } from '$lib/dungeon/animations'
+  import { useDungeonAudio } from '$lib/dungeon/audio/session.svelte'
+  import { loadSettings } from '$lib/gameSettings.js'
   import { LabController } from '$lib/dungeon/lab/controller.svelte'
   import { MAX_CAST } from '$lib/dungeon/lab/sample'
   import { SPEEDS } from '$lib/dungeon/lab/transport'
@@ -17,6 +19,9 @@
 
   // The controller can be passed in (the tests pump its clock by hand)
   let { ctl = new LabController() }: { ctl?: LabController } = $props()
+  // The lab's sounds follow the player's device volumes, and its first click wakes the audio
+  const settings = loadSettings(localStorage)
+  useDungeonAudio(() => settings)
   let query = $state('')
   let category = $state<Category | 'all'>('all')
   let copied = $state('')

@@ -4,6 +4,8 @@
 import { FxClock } from '$lib/dungeon/fx/clock'
 import { forceReducedMotion, fxMs, nextCueId, reducedMotion, type FxCue } from '$lib/dungeon/fx/effects'
 import { attackFxOf } from '$lib/dungeon/attackFx'
+import { beatSounds, downSounds, turnSounds } from '$lib/dungeon/audio/cues'
+import { playCues } from '$lib/dungeon/audio/session.svelte'
 import { holdOf, turnAt, turnBeats, turnCues, type TurnView } from '$lib/dungeon/enemyTurn'
 import { beatsOf, BEAT_MS, fxOf, popAt, type Pop } from '$lib/dungeon/pop'
 import { isClassId } from '$shared/dungeon/content/classes'
@@ -338,6 +340,7 @@ export class LabController {
         this.pop = popAt(trace, n)
         const fx = n >= 1 && n <= beats.length ? fxOf(beats[n - 1], trace) : null
         if (fx) this.#fire(fx)
+        if (n >= 1 && n <= beats.length) playCues(beatSounds(beats[n - 1], trace))
       },
       1500,
       done,
@@ -400,7 +403,10 @@ export class LabController {
       n => (n === 0 ? 0 : holdOf(beats[n - 1], log)),
       n => {
         this.turn = turnAt(log, heroes, n)
-        if (n >= 1 && n <= beats.length) for (const c of turnCues(beats[n - 1], log)) this.#fire(c)
+        if (n >= 1 && n <= beats.length) {
+          for (const c of turnCues(beats[n - 1], log)) this.#fire(c)
+          playCues([...turnSounds(beats[n - 1], log), ...downSounds(log, heroes, n - 1)])
+        }
       },
       600,
       done,

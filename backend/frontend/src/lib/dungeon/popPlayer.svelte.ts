@@ -7,6 +7,8 @@
 import { untrack } from 'svelte'
 import type { DungeonTrace } from '$lib/api/game-ws'
 import { nextCueId, reducedMotion, type FxCue } from './fx/effects'
+import { beatSounds } from './audio/cues'
+import { playCues } from './audio/session.svelte'
 import { BEAT_MS, CATCH_UP, beatsOf, fxOf, popAt, signature } from './pop'
 
 type At = { key: string; sig: string[]; beat: number; end: number }
@@ -45,6 +47,9 @@ export class PopPlayer {
         const at = this.#at
         const end = beatsOf(s.trace).length + 1
         const beat = nextBeat(at, s.key, sig, end, s.trace.darts.length)
+        // A new visit's first dart, or one after an idle queue, pops at once instead of on a timer: its sound too
+        const starts = at.key !== s.key || (at.beat >= at.end && end > at.end)
+        if (starts && beat < end) playCues(beatSounds(beatsOf(s.trace)[beat - 1], s.trace))
         // A beat shown now holds from now; an idle queue that grew shows the new dart's pop at the same
         // count (the old end), so that counts as shown now too
         if (beat !== at.beat || (at.beat >= at.end && end > at.end)) this.#shownAt = performance.now()
@@ -66,6 +71,7 @@ export class PopPlayer {
         this.#at = { ...this.#at, beat: n + 1 }
         const fx = n < beats.length ? fxOf(beats[n], s.trace) : null
         if (fx) this.cue = { ...fx, id: nextCueId() }
+        if (n < beats.length) playCues(beatSounds(beats[n], s.trace))
       }, wait)
       return () => clearTimeout(timer)
     })

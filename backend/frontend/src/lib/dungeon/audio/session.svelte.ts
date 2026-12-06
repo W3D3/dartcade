@@ -2,6 +2,7 @@
 // follows the player's volumes and stops the sound when the screen goes. A screen that never calls it (the
 // big screen, which is view only) leaves the engine locked, so every cue is silent there.
 import type { GameSettings } from '$lib/gameSettings.js'
+import type { Cue } from './cues'
 import { AudioEngine, type Levels } from './engine'
 
 export const dungeonAudio = new AudioEngine()
@@ -24,4 +25,9 @@ export function useDungeonAudio(settings: () => GameSettings, engine: AudioEngin
   })
   $effect(() => engine.configure(levelsOf(settings())))
   return engine
+}
+
+/** Plays what a cue function returned, on the page's engine. */
+export function playCues(cues: readonly Cue[], engine: AudioEngine = dungeonAudio): void {
+  for (const c of cues) engine.play(c.id, { rate: c.rate })
 }
