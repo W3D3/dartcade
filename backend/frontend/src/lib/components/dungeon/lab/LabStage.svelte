@@ -1,7 +1,7 @@
 <script lang="ts">
   // The lab's stage: the game's own BattleStage, dart pop, This visit and room screens fed from the lab's state,
   // on a chosen background at an integer zoom. The animations reach it only through the controller.
-  import { OFFERED_IDS } from '$shared/dungeon/content/artifacts'
+  import { ARTIFACTS, OFFERED_IDS } from '$shared/dungeon/content/artifacts'
   import type { LabController } from '$lib/dungeon/lab/controller.svelte'
   import { fight, NAMES, sampleGame } from '$lib/dungeon/lab/sample'
   import { stagedBattle } from '$lib/dungeon/battle'
@@ -24,6 +24,14 @@
   const treasure = $derived(
     sampleGame(ctl.state.cast, { phase: 'treasure', battle: null, offers: ctl.state.cast.heroes.map(() => OFFERED_IDS.slice(0, 3)) }),
   )
+  const elite = $derived(
+    sampleGame(ctl.state.cast, {
+      phase: 'treasure',
+      battle: null,
+      elite: true,
+      offers: ctl.state.cast.heroes.map(() => OFFERED_IDS.filter(id => ARTIFACTS[id].rarity !== 'common').slice(0, 3)),
+    }),
+  )
   const ended = $derived(
     sampleGame(ctl.state.cast, { phase: 'ended', winner: 0, outcome: screen === 'defeat' ? 'defeat' : 'victory', battle: null }),
   )
@@ -44,7 +52,7 @@
       phase: 'place',
       battle: null,
       itemNames: { stoneWall: 'Stone Wall' },
-      placing: { item: 'stoneWall', placed: null },
+      placing: { item: 'stoneWall', placed: null, fight: true },
     }),
   )
 
@@ -82,6 +90,8 @@
         <BossIntro game={boss.game} boss={boss.battle.enemies[0]} {names} />
       {:else if screen === 'treasure'}
         <TreasureScreen game={treasure} {names} mySeats={[0, 1, 2, 3]} host={true} viewOnly={false} send={noop} />
+      {:else if screen === 'elite'}
+        <TreasureScreen game={elite} {names} mySeats={[0, 1, 2, 3]} host={true} viewOnly={false} send={noop} />
       {:else if screen === 'shop'}
         <TreasureScreen game={shop} {names} mySeats={[0, 1, 2, 3]} host={true} viewOnly={false} send={noop} />
       {:else if screen === 'place'}

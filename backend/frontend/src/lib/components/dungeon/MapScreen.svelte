@@ -5,7 +5,7 @@
   import { ChevronLeft, ChevronRight } from '@lucide/svelte'
   import type { DungeonGame } from '$lib/api/game-ws'
   import type { MatchControls } from '$lib/components/match/types'
-  import { eventOutcomeLines, fresh } from '$lib/dungeon/battle'
+  import { eventOutcomeLines, fightRewardLines, fresh } from '$lib/dungeon/battle'
   import { ROOM_TONE, ROOMS, SIDE_DART, voteOf, type VoteSide } from '$lib/dungeon/view'
   import { isClassId } from '$shared/dungeon/content/classes'
   import ArtifactsPanel from './ArtifactsPanel.svelte'
@@ -88,7 +88,10 @@
   >
     <span class="font-display text-sm font-bold uppercase text-dg-muted">{cleared}</span>
     <h2 class="font-display text-2xl font-bold uppercase text-dg-gold md:text-3xl portrait:text-xl">Choose your path</h2>
-    {#if reward}<p class="text-dg-gold" data-testid="reward">+{reward.gold} gold from the fight</p>{/if}
+    {#if reward}
+      <p class="text-dg-gold" data-testid="reward">+{reward.gold} gold from the fight</p>
+      {#each fightRewardLines(reward, game.itemNames) as line (line)}<p class="text-dg-gold" data-testid="reward-extra">{line}</p>{/each}
+    {/if}
     {#if event}
       <ul class="text-sm" data-testid="event-outcome">
         {#each eventOutcomeLines(event, names, game.itemNames) as line, i (i)}<li>{line}</li>{/each}

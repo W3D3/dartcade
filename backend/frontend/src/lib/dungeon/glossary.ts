@@ -209,6 +209,14 @@ export const TERMS = {
     title: 'Shop',
     text: `Every hero may buy one of ${DUNGEON_RULES.shop.offerSize} artifacts with the party's shared gold, or nothing. A common artifact costs ${DUNGEON_RULES.shop.prices.common}, a rare one ${DUNGEON_RULES.shop.prices.rare}.`,
   }),
+  eliteReward: () => ({
+    title: 'Elite reward',
+    text: `Winning an elite fight gives every living hero a free pick of ${offerSize} artifacts, at least ${DUNGEON_RULES.eliteBetter} of them uncommon or better. The boss gives none.`,
+  }),
+  itemFound: () => ({
+    title: 'Segment item found',
+    text: `A won fight may drop a segment item: ${DUNGEON_RULES.itemDrop.fight * 100}% of fights, ${DUNGEON_RULES.itemDrop.elite * 100}% of elites. Your next dart's number takes it for the rest of the run, and it fires for every hero who hits that number. A number that holds one already passes it on clockwise; a miss throws again.`,
+  }),
   placeItem: () => ({
     title: 'Placing an item',
     text: 'The item goes on the number your next dart hits, for the rest of the run, and fires for every hero who hits that number. A number that holds one already passes it on clockwise; a miss throws again.',

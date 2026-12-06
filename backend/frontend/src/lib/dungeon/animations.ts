@@ -54,7 +54,7 @@ export interface LabScene {
   clear(): void
 }
 
-export const SCREENS = ['boss', 'treasure', 'shop', 'place', 'rest', 'victory', 'defeat'] as const
+export const SCREENS = ['boss', 'treasure', 'elite', 'shop', 'place', 'rest', 'victory', 'defeat'] as const
 export type ScreenName = (typeof SCREENS)[number]
 export const VISITS = {
   'Three S20': [
@@ -235,6 +235,14 @@ export const ANIMATIONS: readonly Animation[] = [
     play: ({ clock, scene }) => timeline(clock, [[0, () => scene.screen('treasure')]], 3000),
   },
   {
+    id: 'screen.elite',
+    label: 'Elite reward',
+    category: 'screen',
+    description: 'An elite fight is won: each hero picks one of three artifacts, at least one uncommon or better.',
+    params: {},
+    play: ({ clock, scene }) => timeline(clock, [[0, () => scene.screen('elite')]], 3000),
+  },
+  {
     id: 'screen.shop',
     label: 'Shop',
     category: 'screen',
@@ -246,7 +254,7 @@ export const ANIMATIONS: readonly Animation[] = [
     id: 'screen.place',
     label: 'Placing an item',
     category: 'screen',
-    description: "An event gave a segment item: the next dart's number takes it.",
+    description: "An event or a won fight gave a segment item: the next dart's number takes it.",
     params: {},
     play: ({ clock, scene }) => timeline(clock, [[0, () => scene.screen('place')]], 3000),
   },

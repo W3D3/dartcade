@@ -1,5 +1,5 @@
 <script lang="ts">
-  // An event gave a segment item: the hero up throws one dart and the item goes on the number it hits (a full
+  // An event or a won fight gave a segment item: the hero up throws one dart and the item goes on the number it hits (a full
   // number passes it on clockwise, a miss throws again). Once it sits, the takeout moves the party on.
   // The board takes the dart as in a rest room, so a party entering darts by hand can place it too.
   import type { DungeonGame } from '$lib/api/game-ws'
@@ -33,7 +33,9 @@
         aria-live="polite"
       >
         <h2 class="font-display text-xl font-bold uppercase tracking-wider text-dg-gold portrait:text-base/tight">
-          <Tip entry={termEntry('placeItem')}>Place the {name}</Tip>
+          <Tip entry={termEntry(placing.fight ? 'itemFound' : 'placeItem')}
+            >{placing.fight ? 'Segment item found: ' : ''}Place the {name}</Tip
+          >
         </h2>
         {#if placing.placed}
           <p class="text-base md:text-lg portrait:text-sm" data-testid="placed">

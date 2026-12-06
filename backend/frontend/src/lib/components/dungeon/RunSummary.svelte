@@ -24,7 +24,14 @@
     darts,
     timeMs = null,
     actions,
-  }: { summary: DungeonSummary; names: string[]; darts: number[]; timeMs?: number | null; actions?: Snippet } = $props()
+  }: {
+    // `earned` is missing from a run stored before fights gave rewards
+    summary: Omit<DungeonSummary, 'earned'> & Partial<Pick<DungeonSummary, 'earned'>>
+    names: string[]
+    darts: number[]
+    timeMs?: number | null
+    actions?: Snippet
+  } = $props()
 
   const mvp = $derived(mvpOf(summary))
   const total = $derived(summary.heroes.reduce((n, h) => n + h.damage, 0))
@@ -40,6 +47,7 @@
     { label: 'Total damage', value: fmt(total) },
     { label: 'Darts thrown', value: fmt(darts.reduce((n, d) => n + d, 0)) },
     { label: 'Gold left', term: 'gold' as const, value: fmt(summary.gold) },
+    ...(summary.earned ? [{ label: 'Fight rewards', value: `${summary.earned.items} items, ${summary.earned.artifacts} artifacts` }] : []),
   ])
   const best = $derived(summary.best)
   const party = $derived(names.slice(0, summary.heroes.length).join(', '))

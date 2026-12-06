@@ -44,6 +44,7 @@ const game = (over: Partial<DungeonGame> = {}): DungeonGame => ({
   trace: null,
   offers: null,
   shop: false,
+  elite: false,
   taken: null,
   placing: null,
   event: null,
@@ -103,6 +104,19 @@ describe('MapScreen', () => {
     onBoardClick: send,
     onDart: send,
   }
+  it('the map banner lists the elite artifact and the dropped item next to the gold', () => {
+    const g = game({
+      phase: 'map',
+      cleared: 3,
+      itemNames: { stoneWall: 'Stone Wall' },
+      lastReward: { gold: 30, artifact: true, item: 'stoneWall', cleared: 3 },
+    })
+    const out = render(MapScreen, { props: { ...props, game: g } }).body
+    expect(out).toContain('+30 gold from the fight')
+    expect(out).toContain('Elite reward: an artifact for every hero.')
+    expect(out).toContain('Segment item found: Stone Wall.')
+  })
+
   it('shows the map, the party, the two ways up and who voted for which', () => {
     const g = game({
       phase: 'map',
@@ -173,6 +187,7 @@ describe('RunSummary', () => {
     floors: 5,
     cleared: outcome === 'victory' ? 5 : 3,
     gold: 207,
+    earned: { items: 2, artifacts: 1 },
     path: [
       { lane: 2, type: 'fight' },
       { lane: 1, type: 'elite' },
@@ -211,6 +226,13 @@ describe('RunSummary', () => {
     expect(out).toContain('MVP')
     expect(out).toContain('Christoph · S19, S11, D20 · 743 damage to the Dungeon Warden')
     expect(out).toContain('Run worth 410 XP each')
+    expect(out).toContain('2 items, 1 artifacts')
+  })
+  it('a run stored before fight rewards has no rewards tile', () => {
+    const { earned: _, ...old } = summary('victory')
+    const out = render(RunSummary, { props: { summary: old, names, darts: [0, 0] } }).body
+    expect(out).toContain('Victory')
+    expect(out).not.toContain('Fight rewards')
   })
   it('a lost or given-up run says so, and an unknown time is a dash', () => {
     expect(render(RunSummary, { props: { summary: summary('defeat'), names, darts: [0, 0] } }).body).toContain('Defeat')
@@ -265,15 +287,34 @@ describe('the economy', () => {
       heroes: party,
       currentPlayer: 1,
       itemNames: { stoneWall: 'Stone Wall' },
-      placing: { item: 'stoneWall', placed: null },
+      placing: { item: 'stoneWall', placed: null, fight: false },
     })
     const out = render(PlaceScreen, { props: { game: before, names, ...controls } }).body
     expect(out).toContain('Lena, throw one dart: the Stone Wall goes on the number you hit')
     // The visit panel (board, darts, Next) takes the dart, for a party that enters darts by hand
     expect(out).toContain('Next player')
-    const after = { ...before, placing: { item: 'stoneWall', placed: { number: 1, item: 'stoneWall' } } }
+    const after = { ...before, placing: { item: 'stoneWall', placed: { number: 1, item: 'stoneWall' }, fight: false } }
     expect(render(PlaceScreen, { props: { game: after, names, ...controls } }).body).toMatch(
       /The Stone Wall sits on .*1.*Take your darts out/s,
     )
+  })
+
+  it("a fight's item says it was found; an event's does not", () => {
+    const found = game({
+      phase: 'place',
+      heroes: party,
+      itemNames: { stoneWall: 'Stone Wall' },
+      placing: { item: 'stoneWall', placed: null, fight: true },
+    })
+    expect(render(PlaceScreen, { props: { game: found, names, ...controls } }).body).toContain('Segment item found: Place the Stone Wall')
+    const event = { ...found, placing: { item: 'stoneWall', placed: null, fight: false } }
+    expect(render(PlaceScreen, { props: { game: event, names, ...controls } }).body).not.toContain('Segment item found')
+  })
+
+  it('an elite reward is titled and says the elite is down', () => {
+    const elite = game({ phase: 'treasure', heroes: party, elite: true, offers: [['pinCushion'], null], taken: [null, null] })
+    const out = render(TreasureScreen, { props: { game: elite, ...choosing } }).body
+    expect(out).toContain('Elite reward')
+    expect(out).toContain('The elite is down')
   })
 })
