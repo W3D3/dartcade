@@ -196,16 +196,24 @@ describe('resolveVisit', () => {
     expect(applied).toEqual([[['tinderbox', 'e0', 10]], [], [['tinderbox', 'e0', 10]]])
   })
 
-  it('the Mage chains half a treble to a second enemy', () => {
+  it('the Mage doubles a treble and chains it whole to a second enemy', () => {
     const r = run([T(10)], { classId: 'mage', enemies: [enemy('skeleton', 500, 'e0'), enemy('skeleton', 500, 'e1')] })
-    expect(r.enemies.map(e => e.hp)).toEqual([470, 485])
-    expect(r.trace.total).toBe(45)
+    expect(r.enemies.map(e => e.hp)).toEqual([440, 440])
+    expect(r.trace.total).toBe(120)
+  })
+
+  it('the Archer triples a double and cuts a treble by a quarter', () => {
+    expect(run([D(10), T(18)], { classId: 'archer', enemies: [enemy('slime', 1000)] }).trace.darts.map(d => d.damage)).toEqual([60, 40])
+  })
+
+  it('the Guardian gains 1 block for every dart that scores', () => {
+    expect(run([S(5), MISS, D(20)], { classId: 'guardian', enemies: plain() }).heroes[0].block).toBe(2)
   })
 
   it('the Healer heals the living party on their number, capped at max HP', () => {
-    const heroes = [hero({ classId: 'healer', healSegment: 6, hp: 50 }), hero({ seat: 1, hp: 75 }), hero({ seat: 2, hp: 0 })]
+    const heroes = [hero({ classId: 'healer', healSegment: 6, hp: 50 }), hero({ seat: 1, hp: 79 }), hero({ seat: 2, hp: 0 })]
     const r = run([S(6)], { heroes, enemies: plain() })
-    expect(r.heroes.map(h => h.hp)).toEqual([60, 80, 0])
+    expect(r.heroes.map(h => h.hp)).toEqual([52, 80, 0])
   })
 
   it('a segment item fires for the number only', () => {
