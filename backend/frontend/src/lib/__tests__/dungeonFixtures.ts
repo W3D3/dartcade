@@ -101,6 +101,7 @@ export const game = (over: Partial<DungeonGame> = {}): DungeonGame => ({
   trace: null,
   offers: null,
   shop: false,
+  elite: false,
   taken: null,
   placing: null,
   event: null,

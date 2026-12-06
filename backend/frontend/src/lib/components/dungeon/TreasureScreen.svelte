@@ -37,8 +37,8 @@
     const id = game.taken?.[seat]
     return id && isArtifactId(id) ? id : null
   }
-  const room = $derived(game.shop ? 'roomShop' : 'roomTreasure')
-  const title = $derived(game.shop ? 'Shop' : 'Treasure')
+  const room = $derived(game.shop ? 'roomShop' : game.elite ? 'eliteReward' : 'roomTreasure')
+  const title = $derived(game.shop ? 'Shop' : game.elite ? 'Elite reward' : 'Treasure')
   const priceFor = (id: string): number | null => (game.shop && isArtifactId(id) ? priceOf(id) : null)
 </script>
 
@@ -107,7 +107,11 @@
       <Tip entry={termEntry(room)}>{title}</Tip>
     </h2>
     <p class="text-sm text-dg-muted portrait:sr-only">
-      {game.shop ? `Each hero may buy one artifact with the party's ${game.gold} gold.` : 'Each hero picks one of three artifacts.'}
+      {game.shop
+        ? `Each hero may buy one artifact with the party's ${game.gold} gold.`
+        : game.elite
+          ? 'The elite is down: each hero picks one of three artifacts.'
+          : 'Each hero picks one of three artifacts.'}
     </p>
   </header>
   <RoomStage
@@ -124,7 +128,9 @@
       <p class="text-sm text-dg-muted">
         {game.shop
           ? `Every hero may buy one artifact, in throwing order. The party has ${game.gold} gold.`
-          : 'Every hero picks one of three artifacts, one after another in throwing order.'}
+          : game.elite
+            ? 'The elite is down. Every hero picks one of three artifacts, one after another in throwing order.'
+            : 'Every hero picks one of three artifacts, one after another in throwing order.'}
       </p>
     </div>
   </RoomStage>

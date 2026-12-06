@@ -163,6 +163,14 @@ export function eventOutcomeLines(last: NonNullable<DungeonGame['lastEvent']>, n
   ]
 }
 
+/** What the last won fight gave besides gold, as one line each (the gold has its own). */
+export function fightRewardLines(reward: NonNullable<DungeonGame['lastReward']>, items: ItemNames = {}): string[] {
+  return [
+    ...(reward.artifact ? ['Elite reward: an artifact for every hero.'] : []),
+    ...(reward.item ? [`Segment item found: ${contentName(reward.item, items)}.`] : []),
+  ]
+}
+
 /** What an event decision does, as a line under its title. */
 export function outcomeText(outcomes: readonly Outcome[], items: ItemNames = {}): string {
   if (outcomes.length === 0) return 'Nothing happens.'

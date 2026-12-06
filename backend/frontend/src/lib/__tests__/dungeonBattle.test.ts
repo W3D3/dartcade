@@ -274,6 +274,7 @@ describe('room screens', () => {
     floors: 5,
     cleared: 5,
     gold: 0,
+    earned: { items: 0, artifacts: 0 },
     path: [],
     heroes: [],
     best: null,

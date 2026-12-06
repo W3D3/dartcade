@@ -89,6 +89,7 @@ export function sampleGame(cast: Cast, over: Partial<DungeonGame> = {}): Dungeon
     trace: null,
     offers: null,
     shop: false,
+    elite: false,
     taken: null,
     placing: null,
     event: null,
