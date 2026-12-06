@@ -3,6 +3,7 @@ import { flushSync, mount, unmount } from 'svelte'
 import AnimationLab from '$lib/components/dungeon/lab/AnimationLab.svelte'
 import { ANIMATIONS } from '$lib/dungeon/animations'
 import { fxMs, reducedMotion } from '$lib/dungeon/fx/effects'
+import { dungeonAudio } from '$lib/dungeon/audio/session.svelte'
 import { LabController } from '$lib/dungeon/lab/controller.svelte'
 
 // The lab in the browser: playing an entry drives the game's own stage components on the lab's clock
@@ -151,5 +152,22 @@ describe('the animation lab', () => {
     expect(target.querySelectorAll('*').length).toBe(nodes)
     expect(pops()).toBe(0)
     expect(vi.getTimerCount()).toBeLessThanOrEqual(1)
+  })
+
+  // The sounds play where the picture does: on the players' own beats, so a skipped animation has none
+  it('sounds a visit and an enemy attack as they play', () => {
+    const play = vi.spyOn(dungeonAudio, 'play').mockImplementation(() => undefined)
+    const played = () => play.mock.calls.map(c => c[0])
+    click('[data-id="pop.visit"]')
+    click(button('Replay'))
+    advance(8000)
+    expect(played().filter(id => id === 'dart.treble')).toHaveLength(3)
+    expect(played()).toContain('fx.hit')
+    play.mockClear()
+    click('[data-id="attack.boneSlash"]')
+    click(button('Replay'))
+    advance(4000)
+    expect(played().slice(0, 2)).toEqual(['telegraph', 'fx.slash'])
+    play.mockRestore()
   })
 })

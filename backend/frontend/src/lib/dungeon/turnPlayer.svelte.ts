@@ -4,6 +4,8 @@
 // stage shows; each beat's pixel effects go to `fire`. Create it in a component's script.
 import { untrack } from 'svelte'
 import type { DungeonGame } from '$lib/api/game-ws'
+import { downSounds, turnSounds } from './audio/cues'
+import { playCues } from './audio/session.svelte'
 import { holdOf, turnAt, turnBeats, turnCues } from './enemyTurn'
 import { nextCueId, reducedMotion, type FxCue } from './fx/effects'
 
@@ -42,7 +44,10 @@ export class TurnPlayer {
       const timer = setTimeout(
         () => {
           this.#at = { ...this.#at, beat: n + 1 }
-          if (n < beats.length) for (const c of turnCues(beats[n], log)) fire({ ...c, id: nextCueId() })
+          if (n < beats.length) {
+            for (const c of turnCues(beats[n], log)) fire({ ...c, id: nextCueId() })
+            playCues([...turnSounds(beats[n], log), ...downSounds(log, s.heroes, n)])
+          }
         },
         n === 0 ? 0 : holdOf(beats[n - 1], log),
       )
