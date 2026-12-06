@@ -20,6 +20,21 @@ describe('api client', () => {
     expect(onUnauthorized).toHaveBeenCalledOnce()
   })
 
+  it.each([
+    ['#/play', '#/login'],
+    ['#/big-screen/b1', '#/big-screen/b1'],
+    ['#/big-screen-frame', '#/big-screen-frame'],
+  ])('on a 401 from %s goes to %s by default (the big screen has no session to sign in to)', async (from, to) => {
+    const location = { hash: from }
+    vi.stubGlobal('window', { location })
+    try {
+      await createApi({ baseUrl: 'http://test', fetch: json(401, { error: 'unauthorized' }) }).GET('/api/boards')
+      expect(location.hash).toBe(to)
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
   it('does not redirect on other errors', async () => {
     const onUnauthorized = vi.fn()
     const api = createApi({ baseUrl: 'http://test', fetch: json(409, { error: 'x', sessionId: 's1' }), onUnauthorized })

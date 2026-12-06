@@ -46,6 +46,12 @@ test('the kiosk opens with its token, drops it from the URL, and stops when it i
     await expect(page).not.toHaveURL(/k=/)
     await expect(page).not.toHaveURL(/\/login/)
 
+    // A screen it shows may ask for something that needs a session (a Dungeons & Darts run's artifact
+    // art): that request fails, the kiosk stays where it is
+    await page.evaluate(lib => import(/* @vite-ignore */ lib).then(m => m.loadArtLibrary()), '/src/lib/dungeon/art/library.ts')
+    await expect(page.getByText('Board offline')).toBeVisible()
+    await expect(page).not.toHaveURL(/\/login/)
+
     const wrong = await context.newPage()
     await wrong.goto(`/#/big-screen/${id}?k=${'cd'.repeat(32)}`)
     await expect(wrong.getByText('Stopped')).toBeVisible()

@@ -1,11 +1,12 @@
 import { hrefs } from '$lib/routes'
+import { isBigScreenRoute } from '$lib/publicRoutes'
 import createClient from 'openapi-fetch'
 import type { paths } from './schema'
 
 type ApiOptions = {
   baseUrl?: string
   fetch?: (request: Request) => Promise<Response>
-  /** Called on any 401; defaults to the login page. */
+  /** Called on any 401; defaults to the login page, except on the big screen, whose kiosk has no session to sign in to. */
   onUnauthorized?: () => void
 }
 
@@ -15,7 +16,7 @@ export function createApi({ baseUrl = '', fetch, onUnauthorized }: ApiOptions = 
   const goToLogin =
     onUnauthorized ??
     (() => {
-      window.location.hash = hrefs.login()
+      if (!isBigScreenRoute(window.location.hash)) window.location.hash = hrefs.login()
     })
   client.use({
     onResponse({ response }) {
