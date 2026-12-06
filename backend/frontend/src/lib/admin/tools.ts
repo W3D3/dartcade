@@ -50,13 +50,6 @@ export const ADMIN_TOOLS: AdminTool[] = [
   },
   {
     category: 'Content & cosmetics',
-    href: '/admin/dungeon/enemies',
-    title: 'Dungeons & Darts enemies',
-    desc: 'Prototype enemies: stats, patterns, defences, where they show up',
-    icon: Ghost,
-  },
-  {
-    category: 'Content & cosmetics',
     href: '/admin/dungeon/segments',
     title: 'Dungeons & Darts segments',
     desc: 'Prototype segment items and the start board, test and save them',

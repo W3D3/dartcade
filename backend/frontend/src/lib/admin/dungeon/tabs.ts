@@ -1,5 +1,5 @@
 import type { Component } from 'svelte'
-import { Boxes, FlaskConical, Gauge, LayoutDashboard, Music, Sparkles } from '@lucide/svelte'
+import { Ghost, Boxes, FlaskConical, Gauge, LayoutDashboard, Music, Sparkles } from '@lucide/svelte'
 
 type Loaded = { default: Component }
 
@@ -24,6 +24,13 @@ export const DUNGEON_TABS: readonly DungeonTab[] = [
     icon: LayoutDashboard,
     blurb: 'What is in the game, what is overridden and who changed it last',
     load: () => import('$lib/components/dungeon/admin/OverviewTab.svelte'),
+  },
+  {
+    id: 'enemies',
+    title: 'Enemies',
+    icon: Ghost,
+    blurb: 'Stats, patterns, defences and where each enemy shows up',
+    load: () => import('$lib/components/dungeon/admin/EnemiesTab.svelte'),
   },
   {
     id: 'artifacts',
