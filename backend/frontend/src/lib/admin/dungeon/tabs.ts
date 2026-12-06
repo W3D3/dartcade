@@ -40,6 +40,13 @@ export const DUNGEON_TABS: readonly DungeonTab[] = [
     load: () => import('$lib/components/dungeon/admin/ArtifactsTab.svelte'),
   },
   {
+    id: 'segments',
+    title: 'Segment items',
+    icon: Target,
+    blurb: 'What a dart on a number does, and the start board',
+    load: () => import('$lib/components/dungeon/admin/SegmentsTab.svelte'),
+  },
+  {
     id: 'animations',
     title: 'Animations',
     icon: Sparkles,

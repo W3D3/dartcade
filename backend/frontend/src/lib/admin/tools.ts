@@ -50,13 +50,6 @@ export const ADMIN_TOOLS: AdminTool[] = [
   },
   {
     category: 'Content & cosmetics',
-    href: '/admin/dungeon/segments',
-    title: 'Dungeons & Darts segments',
-    desc: 'Prototype segment items and the start board, test and save them',
-    icon: Target,
-  },
-  {
-    category: 'Content & cosmetics',
     href: '/admin/dungeon/art',
     title: 'Dungeon art',
     desc: 'The images artifacts show, with their animations',
