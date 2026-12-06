@@ -1,9 +1,8 @@
 // The enemies' turn after every living hero threw (spec: "Enemy turn"): each living enemy drops the
 // block it raised last turn and carries out the intent it showed unless it is stunned (an attack hits
 // every living hero, block first unless it pierces; a block raises its own; a summon puts a new enemy
-// in front), Burn ticks, Chill wears off, the heroes' block resets (a class may keep part of it) and
-// every living enemy plans what it shows for the next round.
-import { modifiersOf } from './content/classes.js'
+// in front), Burn ticks, Chill wears off, the heroes' block resets and every living enemy plans what
+// it shows for the next round.
 import { ENEMIES, isRhythm, type Roster } from './content/enemies.js'
 import type { Intent } from './content/types.js'
 import { attackDamage, roundTo, scaledHp, type Rules } from './rules.js'
@@ -164,8 +163,6 @@ export function enemyTurn(
     log.burns.push({ uid: enemy.uid, damage })
   }
 
-  for (const h of heroes) {
-    h.block = Math.floor(h.block * (modifiersOf(h.classId).blockCarry ?? 0))
-  }
+  for (const h of heroes) h.block = 0
   return { heroes, enemies: planIntents(enemies, round + 1, rng, roster), log }
 }

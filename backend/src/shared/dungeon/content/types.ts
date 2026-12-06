@@ -61,8 +61,6 @@ export type Hooks = {
 export type Modifiers = {
   /** Max HP multiplier at the start of the run. */
   maxHp?: number
-  /** Share of the unused block kept at the end of a round (0 = all of it resets). */
-  blockCarry?: number
 }
 
 /** An artifact, a segment item or a class. */

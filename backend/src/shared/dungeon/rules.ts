@@ -17,10 +17,10 @@ export const DEFAULT_CONFIG: DungeonConfig = { difficulty: 'medium', floors: 9 }
 
 /** Enemy HP and damage multipliers per difficulty (on top of the party and floor scaling). */
 export const DIFFICULTY_SCALE: Record<Difficulty, { hp: number; damage: number }> = {
-  easy: { hp: 0.65, damage: 0.65 },
-  medium: { hp: 1.15, damage: 1.15 },
-  hard: { hp: 1.4, damage: 1.4 },
-  expert: { hp: 1.7, damage: 1.7 },
+  easy: { hp: 0.7, damage: 0.7 },
+  medium: { hp: 1.25, damage: 1.25 },
+  hard: { hp: 1.45, damage: 1.45 },
+  expert: { hp: 1.85, damage: 1.85 },
 }
 
 export const DUNGEON_RULES = {
@@ -32,7 +32,7 @@ export const DUNGEON_RULES = {
   /** How much stronger (HP and damage) an enemy is on each floor after the first. */
   perFloor: 0.05,
   /** How much harder an enemy hits for each hero after the first: heroes make each other stronger (block, Chill, heals). */
-  damagePerExtraHero: 0.12,
+  damagePerExtraHero: 0.15,
   /** Fixed by the engine's visit (session/apply.ts); the rules read it, never change it. */
   dartsPerVisit: 3,
   /** Segment items one number holds. */

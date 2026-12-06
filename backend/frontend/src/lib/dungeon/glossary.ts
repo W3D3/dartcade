@@ -35,8 +35,6 @@ export type Live = {
   value?: number
   hp?: number
   max?: number
-  /** A hero's class carry of unused block, 0 to 1. */
-  carry?: number
   /** The name of the intent after this one. */
   next?: string
   /** A list of spots, as text ("doubles", "7, 3"). */
@@ -56,13 +54,11 @@ export const TERMS = {
     title: 'Hit points',
     text: `${hp !== undefined && max !== undefined ? `${hp} of ${max} left. ` : ''}A hero at 0 has fallen and throws no more; an enemy at 0 is slain. When every hero has fallen the run is lost.`,
   }),
-  block: ({ value = 0, carry = 0 } = {}) => ({
+  block: ({ value = 0 } = {}) => ({
     title: 'Block',
     icon: Shield,
     tone: 'var(--color-dg-block)',
-    text: `${value ? `${value} soaks the next hit. ` : ''}Block takes an enemy's damage before your HP does, and is spent as it does. The Guardian, artifacts and runes give it. ${
-      carry > 0 ? `At the end of a round you keep ${pct(carry)} of what is left.` : 'At the end of every round what is left is lost.'
-    } Pierce goes straight through it.`,
+    text: `${value ? `${value} soaks the next hit. ` : ''}Block takes an enemy's damage before your HP does, and is spent as it does. The Guardian, artifacts and runes give it. At the end of every round what is left is lost. Pierce goes straight through it.`,
   }),
   burn: ({ value = 0 } = {}) => ({
     title: 'Burn',

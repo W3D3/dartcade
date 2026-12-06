@@ -20,7 +20,7 @@
     ...rest
   }: { hero: DungeonGame['heroes'][number]; name: string; class?: string; children: Snippet; 'data-testid'?: string } = $props()
   const l = $derived(loadoutOf(hero, name))
-  const rules = $derived([termEntry('hp', { hp: l.hp, max: l.maxHp }), termEntry('block', { value: l.block, carry: l.blockCarry })])
+  const rules = $derived([termEntry('hp', { hp: l.hp, max: l.maxHp }), termEntry('block', { value: l.block })])
 </script>
 
 <Popover.Root>

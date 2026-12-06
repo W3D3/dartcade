@@ -55,7 +55,7 @@ describe('dungeon tooltips', () => {
     target.querySelector<HTMLElement>('[data-testid="hero-plate"]')?.click()
     await settle()
     const loadout = document.querySelector('[data-testid="hero-loadout"]')
-    expect(loadout?.textContent).toContain(CLASSES.archer.name)
+    expect(loadout?.textContent).toContain(CLASSES.healer.name)
     expect(loadout?.querySelector('[data-testid="loadout-rules"]')?.textContent).toContain('5 soaks the next hit')
   })
 

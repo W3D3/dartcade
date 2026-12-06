@@ -11,7 +11,7 @@ import DungeonBattleHost from './DungeonBattleHost.svelte'
 import { dart, game, hero, skeleton, slime, view } from './dungeonFixtures'
 
 // In the browser: each dart of the open visit plays as it lands (Dungeon-Pixel-Pop). S19 on the rune
-// kills the Slime (weak to 19); S1 and S5 then hit the Skeleton.
+// kills the Slime (weak to 19); S1 (the Healer's number) and S5 then hit the Skeleton.
 const HITS: Hit[] = [
   { number: 19, ring: 'single', score: 19 },
   { number: 1, ring: 'single', score: 1 },
@@ -24,7 +24,7 @@ function after(n: number, hits = HITS): DungeonGame {
   const r = resolveVisit({
     seat: 0,
     visit: hits.slice(0, n),
-    heroes: [hero(0), hero(1)],
+    heroes: [hero(0, { healSegment: 1 }), hero(1)],
     enemies: [slime, skeleton],
     items: [{ number: 19, item: 'whetstoneRune' }],
     gold: 0,
@@ -87,8 +87,8 @@ describe('damage per dart in the browser', () => {
       if (s.number()) seen.add(s.number()!)
       s.tick(50)
     }
-    // 19, +10 rune 29, +10 Hunter's Quiver 39, x2 weak 78: the number grows with each chip, then lands
-    expect([...seen]).toEqual(['19', '29', '39', '78'])
+    // 19, +10 rune 29, +15 Crystal Ball 44, x2 weak 88: the number grows with each chip, then lands
+    expect([...seen]).toEqual(['19', '29', '44', '88'])
     expect(s.pop(), 'nothing lingers once it landed').toBeNull()
     expect(s.rows()).toEqual([damage(1, 0)])
     expect(s.shot()).toBe('crit')

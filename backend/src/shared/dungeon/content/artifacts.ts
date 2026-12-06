@@ -1,7 +1,7 @@
 // Artifacts, owned per hero (docs/superpowers/specs/2026-11-27-dungeon-content.md). Add one with an
 // entry here and a sprite in the SPA's sprite table: see docs/adding-a-dungeon-artifact.md.
 import { DUNGEON_RULES } from '../rules.js'
-import type { ContentEntry } from './types.js'
+import type { ContentEntry, DartContext, Effect } from './types.js'
 
 export const chillPercent = Math.round(DUNGEON_RULES.chill * 100)
 
@@ -11,6 +11,12 @@ const allDifferent = (visit: readonly { number: number; ring: string }[]) =>
   visit.every(h => h.ring !== 'miss') && new Set(visit.map(h => h.number)).size === visit.length
 
 const allThree = (visit: readonly { number: number; ring: string }[]) => visit.length === 3 && visit.every(h => sameNumber(h, visit[0]))
+
+/** A class's attack: every scoring dart deals +5, and `mult` more when `when` holds. */
+const scoringPlus5 =
+  (mult: number, when: (hit: DartContext['hit']) => boolean) =>
+  ({ hit }: DartContext): Effect[] =>
+    hit.ring === 'miss' ? [] : [{ effect: 'base_add', value: 5 }, ...(when(hit) ? [{ effect: 'mult_mul' as const, value: mult }] : [])]
 
 export const ARTIFACTS = {
   pinCushion: {
@@ -143,11 +149,10 @@ export const ARTIFACTS = {
     art: 'quiver',
     rarity: 'class',
     status: 'accepted',
-    description: 'Darts in the bull deal x2 damage. Every single deals +10.',
+    description: 'Darts in the bull deal x3. Every dart that scores deals +5.',
     trigger: 'On each dart',
     hooks: {
-      onDart: ({ hit }) =>
-        hit.number === 25 ? [{ effect: 'mult_mul', value: 2 }] : hit.ring === 'single' ? [{ effect: 'base_add', value: 10 }] : [],
+      onDart: scoringPlus5(3, hit => hit.number === 25),
     },
   },
   ironKnuckles: {
@@ -155,16 +160,10 @@ export const ARTIFACTS = {
     art: 'iron-knuckles',
     rarity: 'class',
     status: 'accepted',
-    description: 'Every single deals +5, then x1.5 damage.',
+    description: 'Singles deal x2. Every dart that scores deals +5.',
     trigger: 'On each dart',
     hooks: {
-      onDart: ({ hit }) =>
-        hit.ring === 'single'
-          ? [
-              { effect: 'base_add', value: 5 },
-              { effect: 'mult_mul', value: 1.5 },
-            ]
-          : [],
+      onDart: scoringPlus5(2, hit => hit.ring === 'single'),
     },
   },
   chainTome: {
@@ -172,12 +171,10 @@ export const ARTIFACTS = {
     art: 'spell-book',
     rarity: 'class',
     status: 'accepted',
-    description: 'Trebles deal x2 damage and chain: the next enemy takes the same. Against a lone enemy a treble deals x3.',
-    trigger: 'On a treble',
+    description: 'Trebles deal x4. Every dart that scores deals +5.',
+    trigger: 'On each dart',
     hooks: {
-      onDart: ({ hit, others }) => (hit.ring === 'treble' ? [{ effect: 'mult_mul', value: others > 0 ? 2 : 3 }] : []),
-      afterDart: ({ hit, damage, others }) =>
-        hit.ring === 'treble' && damage > 0 && others > 0 ? [{ effect: 'damage', value: damage, second: true }] : [],
+      onDart: scoringPlus5(4, hit => hit.ring === 'treble'),
     },
   },
   towerShield: {
@@ -185,23 +182,31 @@ export const ARTIFACTS = {
     art: 'tower-shield',
     rarity: 'class',
     status: 'accepted',
-    description: 'Every dart that scores gives every hero 2 block, a treble 5. You keep half your unused block each round.',
+    description: 'Every dart that scores gives you block: a quarter of the number hit, to the nearest 5. It also deals +5.',
     trigger: 'On each dart',
-    hooks: { onDart: ({ hit }) => (hit.ring === 'miss' ? [] : [{ effect: 'block', value: hit.ring === 'treble' ? 5 : 2, party: true }]) },
+    hooks: {
+      onDart: ({ hit }) => {
+        // A quarter of the number to the nearest 5: 20 gives 5, 1 and 2 give none
+        const block = Math.round(hit.number / 20) * 5
+        return hit.ring === 'miss'
+          ? []
+          : [...(block > 0 ? [{ effect: 'block' as const, value: block }] : []), { effect: 'base_add' as const, value: 5 }]
+      },
+    },
   },
   prayerBeads: {
     name: 'Prayer Beads',
     art: 'holy-symbol',
     rarity: 'class',
     status: 'accepted',
-    description: 'Pick a number at run start. Darts on it deal x2 damage and heal every hero 2, a treble 5.',
+    description: 'Pick a number at run start. Darts on it heal every hero 5. Darts on it deal x2.',
     trigger: 'On each dart',
     hooks: {
       onDart: ({ hit, hero }) =>
         hit.ring !== 'miss' && hit.number === hero.healSegment
           ? [
+              { effect: 'heal', value: 5, party: true },
               { effect: 'mult_mul', value: 2 },
-              { effect: 'heal', value: hit.ring === 'treble' ? 5 : 2, party: true },
             ]
           : [],
     },
