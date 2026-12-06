@@ -34,3 +34,11 @@ describe('toolGroupsFor', () => {
     expect(toolGroupsFor(null)).toEqual([])
   })
 })
+
+describe('the Dungeons & Darts tool', () => {
+  it('is one hub card in Labs: the other tools are tabs of its page', () => {
+    const cards = ADMIN_TOOLS.filter(t => t.href.startsWith('/admin/dungeon'))
+    expect(cards).toMatchObject([{ href: '/admin/dungeon', title: 'Dungeons & Darts', category: 'Labs' }])
+    expect(cards[0].moderator).toBeUndefined()
+  })
+})
