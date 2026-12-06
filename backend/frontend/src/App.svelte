@@ -105,10 +105,6 @@
   const loadDungeonPlayground = Object.assign(() => import('./routes/AdminDungeon.svelte').catch(() => ({ default: RouteLoadFailed })), {
     loading: RouteLoading,
   })
-  const loadDungeonSegments = Object.assign(
-    () => import('./routes/AdminDungeonSegments.svelte').catch(() => ({ default: RouteLoadFailed })),
-    { loading: RouteLoading },
-  )
   // One lazy component for every course editor route (admin and player), so picking another course keeps the page (and its lists)
   const loadMinigolfCourses = Object.assign(() => import('./routes/MinigolfCourses.svelte').catch(() => ({ default: RouteLoadFailed })), {
     loading: RouteLoading,
@@ -230,7 +226,6 @@
     '/admin/coach': wrap({ asyncComponent: loadAdminCoach }),
     '/admin/minigolf': wrap({ asyncComponent: loadMinigolfBench }),
     '/admin/dungeon/art': AdminDungeonArt,
-    '/admin/dungeon/segments': wrap({ asyncComponent: loadDungeonSegments }),
     '/admin/dungeon/:tab?': wrap({ asyncComponent: loadDungeonPlayground }),
     '/admin/minigolf/courses': minigolfCourses,
     '/admin/minigolf/courses/:id': minigolfCourses,
