@@ -17,6 +17,6 @@ tried in the order `ogg`, `mp3`, `wav`, so you do not have to delete the placeho
 starts (no click, no silence) or it will pump every four seconds.
 
 Then add its licence to `CREDITS.md` here (author, source, licence), because the repo is public. The sound lab
-(`#/admin/dungeon?tab=sounds`) shows each entry's files and whether it is still a placeholder.
+(`#/admin/dungeon/sounds`) shows each entry's files and whether it is still a placeholder.
 
 A new sound is one entry in the registry plus a file (and a recipe in the script if you want a placeholder).

@@ -101,7 +101,7 @@
   const loadMinigolfBench = Object.assign(() => import('./routes/MinigolfBench.svelte').catch(() => ({ default: RouteLoadFailed })), {
     loading: RouteLoading,
   })
-  // The Dungeon playground brings the whole engine and its content: only admins open it, so it loads on demand
+  // The Dungeons & Darts admin page (every tab) brings the whole engine and its content: only admins open it, so it loads on demand
   const loadDungeonPlayground = Object.assign(() => import('./routes/AdminDungeon.svelte').catch(() => ({ default: RouteLoadFailed })), {
     loading: RouteLoading,
   })
@@ -234,9 +234,9 @@
     '/admin/coach': wrap({ asyncComponent: loadAdminCoach }),
     '/admin/minigolf': wrap({ asyncComponent: loadMinigolfBench }),
     '/admin/dungeon/art': AdminDungeonArt,
-    '/admin/dungeon': wrap({ asyncComponent: loadDungeonPlayground }),
     '/admin/dungeon/segments': wrap({ asyncComponent: loadDungeonSegments }),
     '/admin/dungeon/enemies': wrap({ asyncComponent: loadDungeonEnemies }),
+    '/admin/dungeon/:tab?': wrap({ asyncComponent: loadDungeonPlayground }),
     '/admin/minigolf/courses': minigolfCourses,
     '/admin/minigolf/courses/:id': minigolfCourses,
     '/admin/minigolf/holes/:id': wrap({ asyncComponent: loadMinigolfHoleEditor }),

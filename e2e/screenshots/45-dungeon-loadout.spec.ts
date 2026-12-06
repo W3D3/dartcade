@@ -43,8 +43,7 @@ for (const [name, view] of [
   test(`a hero's loadout, ${name}`, async ({ browser }) => {
     const { ctx, page } = await open(browser, null, view)
     await mockAdmin(page)
-    await page.goto('/#/admin/dungeon')
-    await page.getByRole('link', { name: 'Animations' }).click()
+    await page.goto('/#/admin/dungeon/animations')
     await expect(page.getByTestId('animation-lab')).toBeVisible()
     await page
       .getByRole('button', { name: /^Max, HP .*show loadout/ })

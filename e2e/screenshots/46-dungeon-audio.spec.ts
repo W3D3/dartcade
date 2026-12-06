@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { VIEW, mockLabAdmin, open, shot } from './helpers.js'
 
-// The Dungeon playground's sound lab (#/admin/dungeon?tab=sounds); docs/dungeon-audio/lab-<size>.png. Client only,
+// The Dungeon playground's sound lab (#/admin/dungeon/sounds); docs/dungeon-audio/lab-<size>.png. Client only,
 // like the animation lab. A fake AudioContext stands in for the real one (headless Chromium would need autoplay
 // flags to really play), so the run also checks that the engine wakes on a click and nothing errors.
 const SIZES = [
@@ -45,10 +45,10 @@ for (const [name, view] of SIZES) {
       }
     })
     await mockLabAdmin(page)
-    await page.goto('/#/admin/dungeon?tab=sounds')
+    await page.goto('/#/admin/dungeon/sounds')
     const lab = page.getByTestId('sound-lab')
     await expect(lab).toBeVisible()
-    await expect(page).toHaveURL(/tab=sounds/)
+    await expect(page).toHaveURL(/dungeon\/sounds/)
     await expect(lab.getByTestId('sound-entry').first()).toBeVisible()
     await expect(lab).not.toContainText('Missing file')
 

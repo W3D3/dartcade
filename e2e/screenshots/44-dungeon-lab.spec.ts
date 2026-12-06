@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { VIEW, mockLabAdmin, open, shot } from './helpers.js'
 
-// The Dungeon playground's animation lab (#/admin/dungeon?tab=animations); docs/dungeon-lab/<scene>-<size>.png.
+// The Dungeon playground's animation lab (#/admin/dungeon/animations); docs/dungeon-lab/<scene>-<size>.png.
 // Client only, so the only answers it needs are the signed-in admin's (mockLabAdmin): the scene works against
 // any served frontend, with or without a backend.
 const SCENES = [
@@ -17,11 +17,10 @@ for (const [name, view] of SCENES) {
   test(`the animation lab, ${name}`, async ({ browser }) => {
     const { ctx, page } = await open(browser, null, view)
     await mockLabAdmin(page)
-    await page.goto('/#/admin/dungeon')
-    await page.getByRole('link', { name: 'Animations' }).click()
+    await page.goto('/#/admin/dungeon/animations')
     const lab = page.getByTestId('animation-lab')
     await expect(lab).toBeVisible()
-    await expect(page).toHaveURL(/tab=animations/)
+    await expect(page).toHaveURL(/dungeon\/animations/)
     await shot(page, `dungeon-lab/list-${name}.png`)
 
     // a hit effect, frozen a few frames in: the crit on the first enemy at 2x zoom

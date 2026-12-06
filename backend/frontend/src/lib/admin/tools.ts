@@ -44,8 +44,8 @@ export const ADMIN_TOOLS: AdminTool[] = [
   {
     category: 'Labs',
     href: '/admin/dungeon',
-    title: 'Dungeons & Darts playground',
-    desc: 'Set up any situation and throw darts at the engine',
+    title: 'Dungeons & Darts',
+    desc: 'Content, art, animations, sounds and testing for the game, on tabs',
     icon: Skull,
   },
   {
