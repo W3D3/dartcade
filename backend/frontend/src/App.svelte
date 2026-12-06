@@ -82,7 +82,7 @@
   import { gameModes } from '$lib/gameModes'
   import { me } from '$lib/lobby/sockets'
   import { rememberReturn, sessionStore } from '$lib/returnTo'
-  import { isPublicRoute } from '$lib/publicRoutes'
+  import { isBigScreenRoute, isPublicRoute } from '$lib/publicRoutes'
   import { deviceSessionStore, loadDeviceSession } from '$lib/tournaments/devices'
   import { authRedirect } from '$lib/authRedirect'
 
@@ -274,11 +274,7 @@
     void startFlags(get(currentUser)?.id ?? null)
     // A kiosk has no session and never goes to the login page; opened from the app it keeps the signed-in user.
     // The pairing page of a venue device has none either; the device's own pages go through the fallback below
-    if (
-      currentHash.startsWith(hrefs.bigScreen('')) ||
-      currentHash.startsWith(hrefs.bigScreenFrame()) ||
-      currentHash.startsWith(hrefs.tournamentPair())
-    ) {
+    if (isBigScreenRoute(currentHash) || currentHash.startsWith(hrefs.tournamentPair())) {
       checked = true
       return
     }
