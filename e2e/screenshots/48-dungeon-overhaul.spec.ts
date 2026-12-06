@@ -72,3 +72,18 @@ test('the shop and placing an item', async ({ browser }) => {
     }
   }
 })
+
+// The new artifacts in a shop (the lab's shop offers the newest ones), with four heroes
+test('the new artifacts', async ({ browser }) => {
+  test.skip(STAGE === 'before', 'the artifacts are new')
+  const state = { entry: 'screen.shop', cast: { heroes: ['guardian', 'mage', 'archer'], enemies: ['slime'] } }
+  const hash = `#/admin/dungeon?tab=animations&s=${Buffer.from(JSON.stringify(state)).toString('base64url')}`
+  const { ctx, page } = await open(browser, 'admin', VIEW.phone)
+  await page.goto(`/${hash}`)
+  await page.getByRole('checkbox', { name: 'Loop' }).check()
+  await page.getByRole('button', { name: 'Replay' }).click()
+  await expect(page.getByTestId('dungeon-treasure')).toBeVisible()
+  await page.getByTestId('lab-stage').scrollIntoViewIfNeeded()
+  await shot(page, 'dungeon-overhaul/artifacts-phone.png')
+  await ctx.close()
+})
