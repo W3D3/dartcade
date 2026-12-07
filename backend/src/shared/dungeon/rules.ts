@@ -17,10 +17,10 @@ export const DEFAULT_CONFIG: DungeonConfig = { difficulty: 'medium', floors: 9 }
 
 /** Enemy HP and damage multipliers per difficulty (on top of the party and floor scaling). */
 export const DIFFICULTY_SCALE: Record<Difficulty, { hp: number; damage: number }> = {
-  easy: { hp: 0.7, damage: 0.7 },
+  easy: { hp: 0.8, damage: 0.8 },
   medium: { hp: 1.25, damage: 1.25 },
-  hard: { hp: 1.45, damage: 1.45 },
-  expert: { hp: 1.85, damage: 1.85 },
+  hard: { hp: 1.53, damage: 1.53 },
+  expert: { hp: 1.9, damage: 1.9 },
 }
 
 export const DUNGEON_RULES = {
