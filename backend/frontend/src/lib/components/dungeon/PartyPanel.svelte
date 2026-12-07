@@ -22,8 +22,7 @@
             {#if h.classId && isClassId(h.classId)}<PixelSprite id={h.classId} scale={1.5} />{/if}
             <span class="truncate font-display text-sm font-bold uppercase">{names[h.seat]}</span>
           </span>
-          <HpBar hp={h.hp} maxHp={h.maxHp} />
-          <span class="text-xs text-dg-muted">{h.hp}/{h.maxHp}</span>
+          <HpBar hp={h.hp} maxHp={h.maxHp} narrow />
         </HeroLoadout>
       </li>
     {/each}
@@ -42,10 +41,7 @@
               {#if h.classId && isClassId(h.classId)}<PixelSprite id={h.classId} scale={2} />{/if}
             </span>
             <span class="flex min-w-0 flex-1 flex-col gap-1">
-              <span class="flex justify-between gap-2">
-                <span class="truncate font-display font-bold uppercase">{names[h.seat]}</span>
-                <span class="text-sm">{h.hp}/{h.maxHp}</span>
-              </span>
+              <span class="truncate font-display font-bold uppercase">{names[h.seat]}</span>
               <HpBar hp={h.hp} maxHp={h.maxHp} />
               <span class="text-xs text-dg-muted">{h.classId && isClassId(h.classId) ? CLASSES[h.classId].name : ''}</span>
             </span>

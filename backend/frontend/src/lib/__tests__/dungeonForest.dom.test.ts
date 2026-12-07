@@ -59,7 +59,7 @@ describe('the Forest stage', () => {
     expect(plates.length).toBeGreaterThan(0)
     for (const p of plates) {
       expect(p.className).not.toMatch(/\bbg-dg-panel\b|\bborder\b|\bborder-\d\b|\brounded-/)
-      expect(p.textContent).toMatch(/\d+\/\d+/)
+      expect(p.textContent).toMatch(/\d+ \/ \d+/)
     }
     r.done()
   })

@@ -10,6 +10,7 @@
   import { loadoutOf } from '$lib/dungeon/loadout'
   import { RARITY_COLOR } from '$lib/dungeon/view'
   import ArtifactArt from './ArtifactArt.svelte'
+  import HpBar from './HpBar.svelte'
   import PixelSprite from './PixelSprite.svelte'
 
   let {
@@ -68,7 +69,7 @@
     <Popover.Close aria-label="Close" class="rounded-md p-1 hover:bg-dg-raised"><X class="size-5" aria-hidden="true" /></Popover.Close>
   </div>
   <p class="flex gap-3 text-sm" data-testid="loadout-vitals">
-    <span>HP {l.hp}/{l.maxHp}</span><span class="text-dg-block">Block {l.block}</span>
+    <HpBar hp={l.hp} maxHp={l.maxHp} tall class="min-w-0 grow" /><span class="text-dg-block">Block {l.block}</span>
     {#if l.healSegment}<span class="text-dg-muted">Heal on {l.healSegment}</span>{/if}
   </p>
   <ul class="flex flex-col gap-1 p-0 text-xs text-dg-muted" aria-label="What they mean" data-testid="loadout-rules">
