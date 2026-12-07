@@ -31,6 +31,9 @@ async function fits(page: Page, where: string): Promise<void> {
       page: doc.scrollHeight - doc.clientHeight,
       sideways: doc.scrollWidth - doc.clientWidth,
       screen: main ? main.scrollHeight - main.clientHeight : 0,
+      hpClipped: [...document.querySelectorAll<HTMLElement>('[data-testid="hp-text"]')].filter(
+        t => t.scrollWidth > (t.parentElement?.clientWidth ?? 0) + 1,
+      ).length,
       board: board && { top: board.top, bottom: board.bottom, left: board.left, right: board.right, w: board.width, h: board.height },
       next: nb && { top: nb.top, bottom: nb.bottom },
       width: innerWidth,
@@ -38,6 +41,7 @@ async function fits(page: Page, where: string): Promise<void> {
     }
   })
   expect.soft(r.page, `${where}: the page does not scroll`).toBeLessThanOrEqual(0)
+  expect.soft(r.hpClipped, `${where}: no HP number is wider than its bar`).toBe(0)
   expect.soft(r.sideways, `${where}: the page does not scroll sideways`).toBeLessThanOrEqual(0)
   expect.soft(r.screen, `${where}: the screen does not scroll`).toBeLessThanOrEqual(1)
   if (r.board && r.board.w > 0) {

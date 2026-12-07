@@ -65,10 +65,6 @@
           </div>
           <div class="flex items-baseline justify-end gap-2 text-sm text-dg-muted md:justify-between">
             <span class="max-md:hidden">{cls ? CLASSES[cls].name : ''}</span>
-            <span class="inline-flex items-baseline gap-1.5">
-              {#if gain > 0}<span>{h.hp}</span><span aria-hidden="true">→</span>{/if}
-              <span class="text-base text-dg-text">{h.hp + gain}/{h.maxHp}</span>
-            </span>
           </div>
           <HpBar hp={h.hp} maxHp={h.maxHp} {gain} tall />
           <span class="min-h-5 text-sm text-dg-heal md:text-sm portrait:[@media(max-height:739px)]:hidden">

@@ -7,5 +7,4 @@
 
 <div class="flex items-center gap-2 text-xs text-text-muted">
   <HpBar {hp} {maxHp} {colour} class="min-w-0 grow" />
-  <span class="tabular-nums">{hp}/{maxHp}</span>
 </div>

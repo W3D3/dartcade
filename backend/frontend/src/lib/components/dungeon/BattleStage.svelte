@@ -154,10 +154,6 @@
     `--n:${columns};--uh:min(${look.hero}px, calc((100cqw - 16px) / ${columns} / 18));--ue:min(${look.enemy}px, calc((100cqw - 16px) / ${columns} / 18));--ub:min(${look.boss}px, calc((100cqw - 16px) / ${columns} / 34))`,
   )
   const enemyScale = (kind: string) => (kind === 'dungeonWarden' ? look.boss : look.enemy)
-  const plateOf = (e: { uid: string; hp: number; maxHp: number }) => {
-    const hp = hpOf(e.uid, e.hp)
-    return hp < e.maxHp ? `${hp} / ${e.maxHp}` : String(hp)
-  }
 </script>
 
 <!-- A hero's block, or an enemy's (Stone Skin): the bar is full while there is any, it all goes at once -->
@@ -186,10 +182,13 @@
         : 'text-lg/tight'}"
     >
       <span class="truncate">{e.name}</span>
-      <Tip entry={termEntry('hp', { hp: hpOf(e.uid, e.hp), max: e.maxHp })} class="shrink-0">{plateOf(e)}</Tip>
     </div>
     <!-- A dead enemy has no HP bar: its greyed sprite and plate say it -->
-    {#if hpOf(e.uid, e.hp) > 0}<HpBar hp={hpOf(e.uid, e.hp)} maxHp={e.maxHp} tall={!compact} />{/if}
+    {#if hpOf(e.uid, e.hp) > 0}
+      <Tip entry={termEntry('hp', { hp: hpOf(e.uid, e.hp), max: e.maxHp })} class="w-full">
+        <HpBar hp={hpOf(e.uid, e.hp)} maxHp={e.maxHp} tall={!compact} narrow={compact} class="w-full" />
+      </Tip>
+    {/if}
     {#if blockOf(e) > 0 && hpOf(e.uid, e.hp) > 0}
       <Tip entry={termEntry('enemyBlock', { value: blockOf(e) })} class="w-full">{@render blockRow(blockOf(e))}</Tip>
     {/if}
@@ -272,11 +271,9 @@
           {#if compact}
             <HeroLoadout hero={h} name={names[h.seat]} class="mt-1 flex w-full max-w-[84px] flex-col gap-0.5 text-center">
               <span class="truncate font-display text-sm/tight font-bold uppercase {up ? 'text-dg-gold' : ''}">{names[h.seat]}</span>
-              <HpBar hp={h.block} maxHp={Math.max(1, h.block)} colour="var(--color-dg-block)" class="h-1! bg-[#1a2433]!" />
-              <HpBar hp={h.hp} maxHp={h.maxHp} />
-              <span class="truncate text-xs/tight"
-                >{h.hp}/{h.maxHp}{#if h.block}<span class="text-dg-block"> +{h.block}</span>{/if}</span
-              >
+              <HpBar hp={h.block} maxHp={Math.max(1, h.block)} colour="var(--color-dg-block)" label={false} class="h-1! bg-[#1a2433]!" />
+              <HpBar hp={h.hp} maxHp={h.maxHp} narrow />
+              {#if h.block}<span class="truncate text-xs/tight text-dg-block">+{h.block} block</span>{/if}
             </HeroLoadout>
           {:else}
             <HeroLoadout
@@ -293,7 +290,6 @@
               </div>
               {@render blockRow(h.block)}
               <HpBar hp={h.hp} maxHp={h.maxHp} tall />
-              <span class="text-sm">{h.hp}/{h.maxHp}</span>
             </HeroLoadout>
           {/if}
         </li>
