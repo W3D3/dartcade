@@ -1,9 +1,10 @@
 // WLED devices paired to a board, and the board's lights master switch (#135).
-import { sql, type Kysely } from 'kysely'
+import type { Kysely } from 'kysely'
 import { ulid } from 'ulid'
 import type { Database } from './schema.js'
 import { DEFAULT_PROFILE, DEFAULT_SEAT_COLORS, ruleKey } from '../shared/lights/profile.js'
-import type { Profile, Rule, SegmentMode } from '../shared/lights/types.js'
+import { changedRule, resetBlocked } from '../shared/lights/reset.js'
+import type { EffectChange, Profile, Rule, SegmentMode } from '../shared/lights/types.js'
 
 export type WledDeviceRow = {
   id: string
@@ -78,6 +79,16 @@ export async function setLightsEnabled(db: Kysely<Database>, boardId: string, en
   await db.updateTable('boards').set({ lights_enabled: enabled }).where('id', '=', boardId).execute()
 }
 
+/** Whether the board resets after the light effects that ask for it. */
+export async function getLightReset(db: Kysely<Database>, boardId: string): Promise<boolean> {
+  const row = await db.selectFrom('boards').select('light_reset').where('id', '=', boardId).executeTakeFirst()
+  return row?.light_reset ?? true
+}
+
+export async function setLightReset(db: Kysely<Database>, boardId: string, on: boolean): Promise<void> {
+  await db.updateTable('boards').set({ light_reset: on }).where('id', '=', boardId).execute()
+}
+
 /** A profile as the lights use it: the built-in one, or one of the player's own. */
 export type BoardProfile = Profile & { builtIn: boolean }
 
@@ -114,34 +125,66 @@ export async function getBoardProfile(db: Kysely<Database>, boardId: string): Pr
   return {
     ...DEFAULT_PROFILE,
     seatColors: row?.boardColors ?? DEFAULT_SEAT_COLORS,
-    rules: DEFAULT_PROFILE.rules.map(r => ({ ...r, enabled: overrides[ruleKey(r)] ?? r.enabled })),
+    rules: DEFAULT_PROFILE.rules.map(r => changedRule(r, overrides[ruleKey(r)] ?? {})),
     builtIn: true,
   }
 }
 
-/** Switches the effect at `index` of the profile the board runs on or off: for the built-in profile as an override on the
- *  board, for one of the player's own in its rules. False if the profile has no such effect. */
-export async function setEffectEnabled(db: Kysely<Database>, boardId: string, index: number, enabled: boolean): Promise<boolean> {
+/** Changes the effect at `index` of the profile the board runs: for the built-in profile as an override on the board, for one
+ *  of the player's own in its rules. `not found`: the profile has no such effect; `cannot reset`: the effect plays while
+ *  the board isn't clear. */
+export async function setEffect(
+  db: Kysely<Database>,
+  boardId: string,
+  index: number,
+  change: EffectChange,
+): Promise<'ok' | 'not found' | 'cannot reset'> {
+  return db.transaction().execute(trx => changeEffect(trx, boardId, index, change))
+}
+
+/** `setEffect` inside its transaction: the board's row, and its own profile's, stay locked from the read to the write, so
+ *  two changes sent at once (the effects list doesn't wait for one before the next) both land. */
+async function changeEffect(
+  db: Kysely<Database>,
+  boardId: string,
+  index: number,
+  change: EffectChange,
+): Promise<'ok' | 'not found' | 'cannot reset'> {
+  const board = await db.selectFrom('boards').select('light_profile_id').where('id', '=', boardId).forUpdate().executeTakeFirst()
+  if (board?.light_profile_id)
+    await db.selectFrom('light_profiles').select('id').where('id', '=', board.light_profile_id).forUpdate().execute()
   const profile = await getBoardProfile(db, boardId)
-  if (!Number.isInteger(index) || index < 0 || index >= profile.rules.length) return false
-  if (profile.builtIn) {
-    const shipped = DEFAULT_PROFILE.rules[index]
-    const key = ruleKey(shipped)
-    // Only a difference from the shipped default is kept, so a later change of a default still reaches a board that
-    // switched the effect and switched it back; no overrides left is null
-    const overrides =
-      enabled === shipped.enabled
-        ? sql`nullif(coalesce(light_effect_overrides, '{}'::jsonb) - ${key}::text, '{}'::jsonb)`
-        : sql`coalesce(light_effect_overrides, '{}'::jsonb) || ${JSON.stringify({ [key]: enabled })}::jsonb`
-    await db.updateTable('boards').set({ light_effect_overrides: overrides }).where('id', '=', boardId).execute()
-  } else {
+  const rule = Number.isInteger(index) ? profile.rules.at(index) : undefined
+  if (index < 0 || !rule) return 'not found'
+  if (change.resetAfterMs != null && resetBlocked(rule.when.trigger) !== null) return 'cannot reset'
+  if (!profile.builtIn) {
+    const rules = profile.rules.map((r, i) => (i === index ? changedRule(r, change) : r))
     await db
       .updateTable('light_profiles')
-      .set({ rules: sql`jsonb_set(rules, ARRAY[${String(index)}, 'enabled'], to_jsonb(${enabled}::boolean))` })
+      .set({ rules: JSON.stringify(rules) })
       .where('id', '=', profile.id)
       .execute()
+    return 'ok'
   }
-  return true
+  // Only a difference from the shipped effect is kept, so a later change of a default still reaches a board that changed
+  // the effect and changed it back; no overrides left is null
+  const shipped = DEFAULT_PROFILE.rules[index]
+  const key = ruleKey(shipped)
+  const row = await db.selectFrom('boards').select('light_effect_overrides').where('id', '=', boardId).executeTakeFirst()
+  const { [key]: old, ...others } = row?.light_effect_overrides ?? {}
+  const next = { ...old, ...change }
+  const diff: EffectChange = {
+    ...(next.enabled !== undefined && next.enabled !== shipped.enabled && { enabled: next.enabled }),
+    ...(next.resetAfterMs !== undefined &&
+      (next.resetAfterMs ?? undefined) !== shipped.resetAfterMs && { resetAfterMs: next.resetAfterMs }),
+  }
+  const all = Object.keys(diff).length ? { ...others, [key]: diff } : others
+  await db
+    .updateTable('boards')
+    .set({ light_effect_overrides: Object.keys(all).length ? JSON.stringify(all) : null })
+    .where('id', '=', boardId)
+    .execute()
+  return 'ok'
 }
 
 export type LightProfileRow = { id: string; owner_user_id: string; name: string; seat_colors: string[]; rules: Rule[] }
