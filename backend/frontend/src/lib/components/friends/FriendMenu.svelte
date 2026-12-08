@@ -1,11 +1,15 @@
 <script lang="ts">
-  // The ⋯ on a friend's row: Remove friend (asks first). View profile comes later.
+  // The ⋯ on a friend's row: Message (while chat is on), Remove friend (asks first). View profile comes later.
   import { Ellipsis } from '@lucide/svelte'
   import ConfirmModal from '$lib/components/ConfirmModal.svelte'
   import MenuItem from '$lib/components/lobby/MenuItem.svelte'
   import PopoverMenu from '$lib/components/lobby/PopoverMenu.svelte'
 
-  let { name, onremove }: { name: string; onremove: () => void } = $props()
+  import { flag } from '$lib/flags'
+  import { hrefs } from '$lib/routes'
+
+  let { name, id, onremove }: { name: string; id: string; onremove: () => void } = $props()
+  const chatOn = flag('chat.enabled')
   let confirming = $state(false)
 </script>
 
@@ -18,6 +22,15 @@
 >
   {#snippet trigger()}<Ellipsis size={20} />{/snippet}
   {#snippet children(close: () => void)}
+    {#if $chatOn}
+      <MenuItem
+        label="Message"
+        onclick={() => {
+          close()
+          window.location.hash = `${hrefs.chat()}?with=${encodeURIComponent(id)}`
+        }}
+      />
+    {/if}
     <MenuItem
       label="Remove friend"
       danger

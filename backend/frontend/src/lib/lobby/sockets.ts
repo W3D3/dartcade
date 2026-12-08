@@ -31,6 +31,10 @@ import type {
   TournamentDroppedMessage,
   TournamentMatchMessage,
   TournamentRequestMessage,
+  ChatNewMessage,
+  ChatReadMessage,
+  ChatRemovedMessage,
+  ChatTypingMessage,
 } from '../api/lobby-ws'
 
 /** Your friends and friend requests (the friends message on /ws/me, GET /api/friends). */
@@ -138,6 +142,7 @@ export function createMeStore(open?: OpenSocket) {
   const guestClaim = writable<GuestClaimMessage | null>(null)
   const tournament = writable<TournamentCheckInMessage | TournamentDroppedMessage | TournamentMatchMessage | null>(null)
   const tournamentRequest = writable<TournamentRequestMessage | null>(null)
+  const chat = writable<ChatNewMessage | ChatTypingMessage | ChatReadMessage | ChatRemovedMessage | null>(null)
   let socket: ReconnectingSocket | null = null
   const running = () => socket !== null && !socket.stopped
 
@@ -163,6 +168,10 @@ export function createMeStore(open?: OpenSocket) {
     >,
     /** Someone last made you a tournament organizer, or a captain picked or reminded you to play (tournament.request), as it arrives. */
     tournamentRequest: { subscribe: tournamentRequest.subscribe } satisfies Readable<TournamentRequestMessage | null>,
+    /** The last chat news (chat.message, chat.typing, chat.read, chat.removed), as it arrives; lib/chat/store.svelte.ts applies it. */
+    chat: { subscribe: chat.subscribe } satisfies Readable<
+      ChatNewMessage | ChatTypingMessage | ChatReadMessage | ChatRemovedMessage | null
+    >,
     /** False before start(), after stop(), and once the server signed you out (4401). */
     running,
     start() {
@@ -203,6 +212,13 @@ export function createMeStore(open?: OpenSocket) {
               tournament.set(msg)
             } else if (msg?.type === 'tournament.request') {
               tournamentRequest.set(msg)
+            } else if (
+              msg?.type === 'chat.message' ||
+              msg?.type === 'chat.typing' ||
+              msg?.type === 'chat.read' ||
+              msg?.type === 'chat.removed'
+            ) {
+              chat.set(msg)
             } else if (msg?.type === 'matchmaking') {
               const { type: _type, ...matchmaking } = msg
               state.update(s => ({ ...(s ?? EMPTY), matchmaking }))
@@ -231,6 +247,7 @@ export function createMeStore(open?: OpenSocket) {
       guestClaim.set(null)
       tournament.set(null)
       tournamentRequest.set(null)
+      chat.set(null)
     },
   }
 }

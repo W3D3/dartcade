@@ -15,7 +15,13 @@
   import OutgoingRequest from './OutgoingRequest.svelte'
   import { me } from '$lib/lobby/sockets'
   import { createFriendActions } from '$lib/friends/controller.svelte'
-  import { friendsDrawerOpen } from '$lib/friends/drawer'
+  import { drawerChatId, friendsDrawerOpen, friendsDrawerTab } from '$lib/friends/drawer'
+  import ChatList from '$lib/components/chat/ChatList.svelte'
+  import type { ChatSummary } from '$lib/api'
+  import ChatThread from '$lib/components/chat/ChatThread.svelte'
+  import NavBadge from '$lib/components/NavBadge.svelte'
+  import { chat } from '$lib/chat/store.svelte'
+  import { flag } from '$lib/flags'
   import { rowAction, splitOnline, tabCounts } from '$lib/friends/view'
 
   const list = $derived($me?.friends ?? { friends: [], incoming: [], outgoing: [] })
@@ -35,7 +41,13 @@
     return () => clearInterval(tick)
   })
 
-  const close = () => friendsDrawerOpen.set(false)
+  const chatOn = flag('chat.enabled')
+  const tab = $derived($chatOn ? $friendsDrawerTab : 'friends')
+  const close = () => {
+    friendsDrawerOpen.set(false)
+    drawerChatId.set(null)
+  }
+  const TAB = 'h-[38px] rounded-[9px] flex items-center justify-center gap-[6px] text-label font-semibold border-0 cursor-pointer'
   const H = 'm-0 px-[6px] pb-1 text-[12px] font-semibold label-caps text-text-muted'
 </script>
 
@@ -52,97 +64,134 @@
         class="drawer fixed inset-y-0 left-[88px] xl:left-[248px] z-50 w-[384px] max-w-[calc(100vw-88px)] box-border flex flex-col
          bg-surface-panel border-r border-line [box-shadow:24px_0_60px_rgba(0,0,0,0.5)] outline-none"
       >
-        <header class="shrink-0 flex items-center gap-[10px] pt-[22px] pb-[14px] pl-5 pr-4">
-          <div class="flex flex-col gap-[2px] grow min-w-0">
-            <h2 class="font-display font-bold text-[30px] leading-none uppercase tracking-title">Friends</h2>
-            <span class="text-[13px] text-text-muted"
-              ><strong class="text-accent font-semibold">{counts.online} online</strong> · {counts.all}
-              {counts.all === 1 ? 'friend' : 'friends'}</span
-            >
-          </div>
-          <a
-            href={hrefs.friends()}
-            aria-label="Add a friend"
-            title="Add a friend"
-            class="size-10 shrink-0 flex items-center justify-center rounded-md border border-line-chip text-ink-2 hover:text-text"
-            ><UserPlus size={18} strokeWidth={1.8} /></a
-          >
-          <button
-            type="button"
-            aria-label="Close"
-            onclick={close}
-            class="size-10 shrink-0 flex items-center justify-center rounded-md border-0 text-text-muted hover:text-text cursor-pointer"
-            ><X size={20} /></button
-          >
-        </header>
-
-        <div class="grow min-h-0 overflow-y-auto scrollbar-themed px-3 pb-3 flex flex-col gap-4">
-          {#if actions.error}<div class="px-[6px]"><ErrorText>{actions.error}</ErrorText></div>{/if}
-          {#if $me?.invites.length}<DrawerInvites invites={$me.invites} {now} />{/if}
-          {#if hasRequests}
-            <details open class="requests rounded-lg border border-line bg-surface-1">
-              <summary
-                aria-label={requestsLabel}
-                class="flex items-center gap-[10px] h-12 px-3 rounded-lg cursor-pointer list-none hover:bg-surface-inset"
+        {#if tab === 'chats' && $drawerChatId}
+          <ChatThread chatId={$drawerChatId} variant="drawer" {now} onback={() => drawerChatId.set(null)} onclose={close} />
+        {:else}
+          <header class="shrink-0 flex items-center gap-[10px] pt-[22px] pb-[14px] pl-5 pr-4">
+            <div class="flex flex-col gap-[2px] grow min-w-0">
+              <h2 class="font-display font-bold text-[30px] leading-none uppercase tracking-title">Friends</h2>
+              <span class="text-[13px] text-text-muted"
+                ><strong class="text-accent font-semibold">{counts.online} online</strong> ·
+                {#if tab === 'chats'}{chat.unread} unread {chat.unread === 1 ? 'chat' : 'chats'}{:else}{counts.all}
+                  {counts.all === 1 ? 'friend' : 'friends'}{/if}</span
               >
-                <span class="text-[15px] font-semibold">Requests</span>
-                {#if list.incoming.length > 0}
-                  <span class="h-5 px-[7px] flex items-center rounded-md bg-accent text-accent-fg text-[12px] font-bold"
-                    >{list.incoming.length} new</span
+            </div>
+            {#if tab === 'friends'}<a
+                href={hrefs.friends()}
+                aria-label="Add a friend"
+                title="Add a friend"
+                class="size-10 shrink-0 flex items-center justify-center rounded-md border border-line-chip text-ink-2 hover:text-text"
+                ><UserPlus size={18} strokeWidth={1.8} /></a
+              >{/if}
+            <button
+              type="button"
+              aria-label="Close"
+              onclick={close}
+              class="size-10 shrink-0 flex items-center justify-center rounded-md border-0 text-text-muted hover:text-text cursor-pointer"
+              ><X size={20} /></button
+            >
+          </header>
+
+          {#if $chatOn}
+            <div
+              role="tablist"
+              aria-label="Friends or chats"
+              class="shrink-0 grid grid-cols-2 gap-1 p-1 mx-3 mb-[10px] rounded-xl bg-surface-1 border border-line"
+            >
+              {#each [{ id: 'friends', label: 'Friends', count: counts.requests }, { id: 'chats', label: 'Chats', count: chat.unread }] as t (t.id)}
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={tab === t.id}
+                  onclick={() => friendsDrawerTab.set(t.id === 'chats' ? 'chats' : 'friends')}
+                  class="{TAB} {tab === t.id ? 'bg-surface-paused text-text' : 'bg-transparent text-text-muted hover:text-text'}"
+                  >{t.label}{#if t.count > 0}<NavBadge count={t.count} label="{t.count} new" />{/if}</button
+                >
+              {/each}
+            </div>
+          {/if}
+
+          {#if tab === 'chats'}
+            <div class="grow min-h-0 overflow-y-auto scrollbar-themed px-2 pb-3 flex flex-col gap-[2px]">
+              <ChatList {now} search={false} onpick={(c: ChatSummary) => drawerChatId.set(c.id)} />
+            </div>
+            <footer class="shrink-0 pt-3 px-4 pb-4 border-t border-surface-paused">
+              <a
+                href={hrefs.chat()}
+                class="h-[46px] flex items-center justify-center gap-2 rounded-[11px] border border-line-strong text-text text-label font-semibold no-underline hover:text-text hover:bg-surface-active"
+                >Open all chats<ArrowRight size={16} /></a
+              >
+            </footer>
+          {:else}
+            <div class="grow min-h-0 overflow-y-auto scrollbar-themed px-3 pb-3 flex flex-col gap-4">
+              {#if actions.error}<div class="px-[6px]"><ErrorText>{actions.error}</ErrorText></div>{/if}
+              {#if $me?.invites.length}<DrawerInvites invites={$me.invites} {now} />{/if}
+              {#if hasRequests}
+                <details open class="requests rounded-lg border border-line bg-surface-1">
+                  <summary
+                    aria-label={requestsLabel}
+                    class="flex items-center gap-[10px] h-12 px-3 rounded-lg cursor-pointer list-none hover:bg-surface-inset"
                   >
+                    <span class="text-[15px] font-semibold">Requests</span>
+                    {#if list.incoming.length > 0}
+                      <span class="h-5 px-[7px] flex items-center rounded-md bg-accent text-accent-fg text-[12px] font-bold"
+                        >{list.incoming.length} new</span
+                      >
+                    {/if}
+                    {#if list.outgoing.length > 0}<span class="text-[12px] text-text-dim">· {list.outgoing.length} sent</span>{/if}
+                    <span class="chev ml-auto flex text-text-muted"><ChevronUp size={18} /></span>
+                  </summary>
+                  <div class="flex flex-col gap-[6px] px-[10px] pb-[10px]">
+                    {#each list.incoming as r (r.id)}
+                      <IncomingRequest
+                        request={r}
+                        {now}
+                        busy={actions.busy}
+                        onaccept={() => void actions.answer(r.id, 'accept')}
+                        ondecline={() => void actions.answer(r.id, 'decline')}
+                      />
+                    {/each}
+                    {#each list.outgoing as r (r.id)}
+                      <OutgoingRequest request={r} {now} busy={actions.busy} oncancel={() => void actions.cancel(r.id)} />
+                    {/each}
+                  </div>
+                </details>
+              {/if}
+
+              {#if loaded && list.friends.length === 0}
+                <p class="px-[6px] text-[14px] leading-[1.45] text-text-muted">
+                  No friends yet. Add one by their name: once they accept, you see what they play and can join each other's lobbies.
+                </p>
+              {/if}
+              {#each [{ title: 'Online', friends: groups.online }, { title: 'Offline', friends: groups.offline }] as g (g.title)}
+                {#if g.friends.length > 0}
+                  <section aria-label="{g.title} · {g.friends.length}" class="flex flex-col gap-[2px]">
+                    <h3 class={H}>{g.title} · {g.friends.length}</h3>
+                    <ul class="flex flex-col">
+                      {#each g.friends as f (f.id)}
+                        <DrawerFriendRow
+                          friend={f}
+                          action={rowAction(f, myLobbyId !== null)}
+                          busy={actions.busy}
+                          oninvite={() => void actions.invite(f)}
+                          onjoin={() => void actions.join(f)}
+                        />
+                      {/each}
+                    </ul>
+                  </section>
                 {/if}
-                {#if list.outgoing.length > 0}<span class="text-[12px] text-text-dim">· {list.outgoing.length} sent</span>{/if}
-                <span class="chev ml-auto flex text-text-muted"><ChevronUp size={18} /></span>
-              </summary>
-              <div class="flex flex-col gap-[6px] px-[10px] pb-[10px]">
-                {#each list.incoming as r (r.id)}
-                  <IncomingRequest
-                    request={r}
-                    {now}
-                    busy={actions.busy}
-                    onaccept={() => void actions.answer(r.id, 'accept')}
-                    ondecline={() => void actions.answer(r.id, 'decline')}
-                  />
-                {/each}
-                {#each list.outgoing as r (r.id)}
-                  <OutgoingRequest request={r} {now} busy={actions.busy} oncancel={() => void actions.cancel(r.id)} />
-                {/each}
-              </div>
-            </details>
-          {/if}
+              {/each}
+            </div>
 
-          {#if loaded && list.friends.length === 0}
-            <p class="px-[6px] text-[14px] leading-[1.45] text-text-muted">
-              No friends yet. Add one by their name: once they accept, you see what they play and can join each other's lobbies.
-            </p>
+            <footer class="shrink-0 pt-3 px-4 pb-4 border-t border-surface-paused">
+              <a
+                href={hrefs.friends()}
+                class="h-[46px] flex items-center justify-center gap-2 rounded-[11px] border border-line-strong text-text text-[14px] font-semibold no-underline hover:text-text hover:bg-surface-active"
+                >Open friends page<ArrowRight size={16} /></a
+              >
+            </footer>
           {/if}
-          {#each [{ title: 'Online', friends: groups.online }, { title: 'Offline', friends: groups.offline }] as g (g.title)}
-            {#if g.friends.length > 0}
-              <section aria-label="{g.title} · {g.friends.length}" class="flex flex-col gap-[2px]">
-                <h3 class={H}>{g.title} · {g.friends.length}</h3>
-                <ul class="flex flex-col">
-                  {#each g.friends as f (f.id)}
-                    <DrawerFriendRow
-                      friend={f}
-                      action={rowAction(f, myLobbyId !== null)}
-                      busy={actions.busy}
-                      oninvite={() => void actions.invite(f)}
-                      onjoin={() => void actions.join(f)}
-                    />
-                  {/each}
-                </ul>
-              </section>
-            {/if}
-          {/each}
-        </div>
-
-        <footer class="shrink-0 pt-3 px-4 pb-4 border-t border-surface-paused">
-          <a
-            href={hrefs.friends()}
-            class="h-[46px] flex items-center justify-center gap-2 rounded-[11px] border border-line-strong text-text text-[14px] font-semibold no-underline hover:text-text hover:bg-surface-active"
-            >Open friends page<ArrowRight size={16} /></a
-          >
-        </footer>
+        {/if}
       </div>
     {/snippet}
   </Dialog.Content>

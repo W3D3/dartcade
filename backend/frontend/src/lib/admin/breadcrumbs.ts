@@ -16,6 +16,8 @@ export const rankedTrail = (): BreadcrumbItem[] => [ADMIN, { label: 'Ranked queu
 
 export const minigolfReportsTrail = (): BreadcrumbItem[] => [ADMIN, { label: 'Course reports' }]
 
+export const chatReportsTrail = (): BreadcrumbItem[] => [ADMIN, { label: 'Chat reports' }]
+
 export const activityTrail = (): BreadcrumbItem[] => [ADMIN, { label: 'Activity' }]
 
 export const activityGamesTrail = (): BreadcrumbItem[] => [

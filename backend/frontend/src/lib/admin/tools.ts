@@ -3,6 +3,7 @@ import {
   Activity,
   Flag,
   FlagTriangleRight,
+  MessageSquareWarning,
   GraduationCap,
   Gamepad2,
   Map as MapIcon,
@@ -68,6 +69,14 @@ export const ADMIN_TOOLS: AdminTool[] = [
     title: 'Course reports',
     desc: 'Reported player courses: unpublish, remove or dismiss',
     icon: FlagTriangleRight,
+    moderator: true,
+  },
+  {
+    category: 'People & moderation',
+    href: '/admin/chat',
+    title: 'Chat reports',
+    desc: 'Reported chat messages: remove them or dismiss the report',
+    icon: MessageSquareWarning,
     moderator: true,
   },
   {
