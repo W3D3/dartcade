@@ -89,7 +89,7 @@
         <SettingSwitch
           id="lens-haptic"
           label="Buzz on a new segment"
-          sub="A short tick as the crosshair crosses a wire"
+          sub="A short tick as the lens crosses a wire"
           checked={lensPrefs.haptic}
           onchange={(haptic: boolean) => setLensPrefs({ haptic })}
         />

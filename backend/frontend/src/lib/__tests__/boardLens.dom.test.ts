@@ -50,7 +50,7 @@ function board(selectedDart: number | null = 0) {
 }
 
 describe('the lens on the keyboard', () => {
-  it('opens on an arrow key, names the segment under the crosshair and follows each step', () => {
+  it('opens on an arrow key, names the segment at the lens centre and follows each step', () => {
     board()
     expect(lens()).toBeNull()
     key('ArrowRight')

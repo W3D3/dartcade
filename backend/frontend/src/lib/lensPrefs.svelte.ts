@@ -19,7 +19,7 @@ export type LensPrefs = {
   label: boolean
   /** A dart moved under the lens lands in the middle of its segment. */
   snap: boolean
-  /** A short buzz when the crosshair crosses into another segment (where the device can). */
+  /** A short buzz when the lens's spot crosses into another segment (where the device can). */
   haptic: boolean
 }
 

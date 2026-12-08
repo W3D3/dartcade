@@ -5,17 +5,17 @@ import { segmentAt } from '$shared/board.js'
 const screen = { width: 390, height: 844 }
 
 describe('lens size', () => {
-  it('is about a third of the board, between 120 and 220 pixels', () => {
-    expect(lensSize(500)).toBe(180)
-    expect(lensSize(200)).toBe(120)
-    expect(lensSize(1200)).toBe(220)
+  it('is about half the board, between 155 and 285 pixels', () => {
+    expect(lensSize(500)).toBe(235)
+    expect(lensSize(200)).toBe(155)
+    expect(lensSize(1200)).toBe(285)
   })
 
   it('is smaller or bigger by the setting', () => {
-    expect(lensSize(500, 'small')).toBe(140)
-    expect(lensSize(500, 'large')).toBe(230)
-    expect(lensSize(200, 'small')).toBe(100)
-    expect(lensSize(1200, 'large')).toBe(280)
+    expect(lensSize(500, 'small')).toBe(180)
+    expect(lensSize(500, 'large')).toBe(300)
+    expect(lensSize(200, 'small')).toBe(130)
+    expect(lensSize(1200, 'large')).toBe(365)
   })
 })
 
@@ -66,8 +66,8 @@ describe('lens view', () => {
     expect(box.y + box.w / 2).toBeCloseTo(-0.605)
   })
 
-  it('names the segment under the crosshair', () => {
-    // The crosshair is the viewBox's centre, in board SVG units (y down); the board's units are y up
+  it('names the segment at the lens centre', () => {
+    // The spot is the viewBox's centre, in board SVG units (y down); the board's units are y up
     const name = (view: { x: number; y: number }) => {
       const b = lensViewBox(view, 180, 200, 3)
       return spotLabel({ x: b.x + b.w / 2, y: -(b.y + b.w / 2) })

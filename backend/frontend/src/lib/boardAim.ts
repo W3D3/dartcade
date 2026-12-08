@@ -25,9 +25,9 @@ const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v
 
 /** Each lens size: its share of the board's width, within these pixel bounds. */
 export const LENS_SIZE = {
-  small: { share: 0.28, min: 100, max: 170 },
-  medium: { share: 0.36, min: 120, max: 220 },
-  large: { share: 0.46, min: 150, max: 280 },
+  small: { share: 0.36, min: 130, max: 220 },
+  medium: { share: 0.47, min: 155, max: 285 },
+  large: { share: 0.6, min: 195, max: 365 },
 } as const
 export type LensSize = keyof typeof LENS_SIZE
 
