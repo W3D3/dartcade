@@ -46,11 +46,12 @@
     d: ((i * 7) % 17) / 100,
   }))
 
+  // The celebrating tones' second pixel of border is an inset shadow: a wider border would grow the band and shrink the board
   const box = $derived(
     tone === 'max'
-      ? 'bg-accent border-2 border-accent text-accent-fg fx-max'
+      ? 'bg-accent border border-accent shadow-[inset_0_0_0_1px_var(--color-accent)] text-accent-fg fx-max'
       : tone === 'ton'
-        ? 'bg-[#1f2618] border-2 border-accent fx-ton'
+        ? 'bg-[#1f2618] border border-accent shadow-[inset_0_0_0_1px_var(--color-accent)] fx-ton'
         : tone === 'bust'
           ? 'bg-surface-panel border border-danger-line'
           : 'bg-surface-panel border border-line-2',
