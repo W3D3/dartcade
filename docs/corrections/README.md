@@ -21,7 +21,7 @@ The correction picker used to sit in the match column, so opening it shrank and 
 
 ## The lens
 
-A round magnifier shows the spot you are aiming at, three times bigger by default (the mouse wheel changes it for the open lens), with a crosshair, the segment outlined and its name in the rim ("T20", "Miss", "Cancel" past the board). It draws the board's own picture, so the other darts and the selected one show in it.
+A round magnifier shows the spot you are aiming at, three times bigger by default (the mouse wheel changes it for the open lens), with the segment outlined and its name in the rim ("T20", "Miss", "Cancel" past the board). It draws the board's own picture, so the other darts show in it, and the selected dart sits on the spot with its one ring (no crosshair, no dart labels inside the lens).
 
 - Touch: hold a finger on the board (or drag a dart). The lens floats above the finger, flips below it near the top of the screen and stays whole on screen. Lifting the finger puts the dart there.
 - Mouse: with a dart selected, the lens sits over the pointer while it is on the board. A click puts the dart there.
@@ -48,7 +48,7 @@ Other layouts, lens on T20:
 
 ## Settings
 
-Settings → Game preferences → Corrections, per device: magnification (2x to 5x), lens size (small, medium, large), where the lens floats on touch (above the finger, beside it, or off), the segment name in the rim, snapping a moved dart to the middle of its bed, and a short buzz when the crosshair crosses into another segment (where the device can vibrate). The card shows the lens live, and the match screen's game settings have the magnification and a link to the rest.
+Settings → Game preferences → Corrections, per device: magnification (2x to 5x), lens size (small, medium, large), where the lens floats on touch (above the finger, beside it, or off), the segment name in the rim, snapping a moved dart to the middle of its bed, and a short buzz when the lens crosses into another segment (where the device can vibrate). The card shows the lens live, and the match screen's game settings have the magnification and a link to the rest.
 
 | Desktop 1440x900           | Phone 390x844             | Beside the finger, large                  |
 | -------------------------- | ------------------------- | ----------------------------------------- |
