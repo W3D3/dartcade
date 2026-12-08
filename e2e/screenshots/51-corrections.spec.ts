@@ -87,3 +87,37 @@ for (const [layout, { game, guests, sizes }] of Object.entries(LAYOUTS)) {
     })
   }
 }
+
+// Settings → Game preferences: the Corrections card with its live lens, and a phone with the lens set beside the finger, large
+for (const size of ['1440x900', '390x844'] as const) {
+  test(`the Corrections card ${size}`, async ({ browser }) => {
+    test.skip(before, 'new with the lens')
+    const { ctx, page } = await open(browser, 'luke', SIZES[size])
+    await page.goto('/#/settings/game')
+    const card = page.getByRole('region', { name: 'Corrections' })
+    await card.scrollIntoViewIfNeeded()
+    await expect(card.locator('[data-board-lens]')).toBeVisible()
+    await card.getByRole('radio', { name: '4×' }).click()
+    await expect(card.getByRole('button', { name: 'Reset to defaults' })).toBeEnabled()
+    await shot(page, `corrections/settings-${size}.jpg`)
+    await card.getByRole('button', { name: 'Reset to defaults' }).click()
+    await ctx.close()
+  })
+}
+
+test('x01-duel 390x844: the lens beside the finger, large', async ({ browser }) => {
+  test.skip(before, 'new with the lens')
+  const { ctx, page } = await open(browser, 'luke', SIZES['390x844'])
+  await page.addInitScript(() => localStorage.setItem('dartcade_lens', JSON.stringify({ touch: 'side', size: 'large' })))
+  const lobby = await hostLobby(page, "Luke's lobby", X01())
+  await addGuest(page, lobby, 'Anna')
+  const sessionId = await startLobbyGame(page, lobby)
+  await showBoard(page)
+  for (const d of ['T20', 'S1', 'S5']) await boardDart(page, d)
+  await thrown(page).first().click()
+  const release = await pointAt(page, SPOTS.t20.at, true)
+  await shot(page, file('x01-duel', '390x844', 'lens-side-large'), { keepPointer: true })
+  await release()
+  await page.request.delete(`/api/sessions/${sessionId}`, { headers: { Origin: BASE } })
+  await ctx.close()
+})
