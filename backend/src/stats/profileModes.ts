@@ -77,6 +77,11 @@ const MODE_TILES: Record<Exclude<GameId, UncountedId>, (rows: SeatRow[]) => Raw[
     int('bestScore', 'Best score', best(rows, 'total', Math.max)),
     int('shanghais', 'Shanghais', sum(rows, 'shanghais')),
   ],
+  killer: rows => [
+    ...winTiles(rows),
+    int('livesTaken', 'Lives taken', sum(rows, 'livesTaken')),
+    int('fastestKiller', 'Fastest killer (darts)', best(rows, 'killerDarts', Math.min)),
+  ],
 }
 
 // A mode id from the database that this build doesn't know (an old or removed game) shows wins only

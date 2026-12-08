@@ -4,6 +4,7 @@ import { cricketTriggers } from './cricket.js'
 import { dungeonTriggers } from './dungeon.js'
 import { commonTriggers } from './common.js'
 import { hiloTriggers } from './hilo.js'
+import { killerTriggers } from './killer.js'
 import { minigolfTriggers } from './minigolf.js'
 import { missionTriggers, missionWon } from './mission.js'
 import { p121Triggers } from './p121.js'
@@ -39,6 +40,8 @@ function gameTriggers(before: Snapshot | null, after: Snapshot): Trigger[] {
       return p121Triggers(before?.gameId === 'p121' ? before.game : null, after.game)
     case 'dungeon':
       return dungeonTriggers(before?.gameId === 'dungeon' ? before.game : null, after.game)
+    case 'killer':
+      return killerTriggers(before?.gameId === 'killer' ? before.game : null, after.game)
     case 'mission':
       return missionTriggers(before?.gameId === 'mission' ? before.game : null, after.game)
     case 'atc':

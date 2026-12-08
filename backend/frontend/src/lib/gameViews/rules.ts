@@ -5,6 +5,7 @@ import { DIFFICULTY_LABEL } from '$shared/dungeon/rules'
 import { z } from 'zod'
 import { isGameId, type GameId } from '$shared/gameNames'
 import { COURSES } from '$shared/minigolf/courses/index'
+import { killerRules } from '../killer/view.js'
 import { atcRules, catch40Rules, cricketRules, hiloRules, minigolfRules, p121Rules, shanghaiRules, x01Rules } from './meta.js'
 
 const int = z.number().int()
@@ -25,6 +26,7 @@ const AtcConfigSchema = z.object({
 const P121ConfigSchema = z.object({ startTarget: int, tries: int, dartsPerTry: int, outMode: ModeSchema.catch('double') })
 const HiloConfigSchema = z.object({ startHigh: int, startLow: int, lives: int })
 const ShanghaiConfigSchema = z.object({ start: int, end: int, bullRound: z.boolean().catch(false), shanghaiWins: z.boolean().catch(true) })
+const KillerConfigSchema = z.object({ lives: int, ring: z.enum(['double', 'treble', 'segment']) })
 const CricketConfigSchema = z.object({ mode: z.enum(['standard', 'cutthroat']), firstTo: int })
 const DungeonConfigSchema = z.object({ difficulty: z.enum(['easy', 'medium', 'hard', 'expert']), floors: int })
 const MissionConfigSchema = z.object({
@@ -99,6 +101,11 @@ const RULES = {
   shanghai: config => {
     const c = ShanghaiConfigSchema.safeParse(config)
     return c.success ? shanghaiRules(c.data) : ''
+  },
+  // "3 lives · doubles"
+  killer: config => {
+    const c = KillerConfigSchema.safeParse(config)
+    return c.success ? killerRules(c.data) : ''
   },
   // "Medium · 9 floors"
   dungeon: config => {

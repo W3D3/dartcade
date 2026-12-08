@@ -17,6 +17,9 @@ export const TRIGGER_GAME: Record<TriggerKind, GameId | null> = {
   'p121.made': 'p121',
   'golf.sunk': 'minigolf',
   'hilo.lifeLost': 'hilo',
+  'killer.made': 'killer',
+  'killer.lifeLost': 'killer',
+  'killer.out': 'killer',
   'dungeon.hit': 'dungeon',
   'dungeon.kill': 'dungeon',
   'dungeon.hurt': 'dungeon',
@@ -36,5 +39,6 @@ export const GROUP_ORDER: readonly (GameId | null)[] = [
   'hilo',
   'mission',
   'shanghai',
+  'killer',
   'dungeon',
 ]

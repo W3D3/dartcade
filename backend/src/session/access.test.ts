@@ -67,6 +67,15 @@ describe('authorizeAction in a ranked game', () => {
     expect(authorizeAction(s, 'carl', { type: 'bulloff_start' })).toBeNull()
   })
 
+  it('lets either seat deal and start a Killer game after the draw, and nobody else', () => {
+    const s = newGame()
+    for (const type of ['killer_shuffle', 'killer_start'] as const) {
+      expect(authorizeAction(s, 'ann', { type })).toEqual({ type })
+      expect(authorizeAction(s, 'bob', { type })).toEqual({ type })
+      expect(authorizeAction(s, 'carl', { type })).toBeNull()
+    }
+  })
+
   it('lets a seat repeat the bull off when nobody hit the bull, but not after a clear result', () => {
     const tie = bullOff([miss, miss])
     expect(authorizeAction(tie, 'bob', { type: 'bulloff_rethrow' })).toEqual({ type: 'bulloff_rethrow' })
@@ -99,6 +108,9 @@ describe('authorizeAction', () => {
     expect(authorizeAction(s, 'host', { type: 'bulloff_start' })).toEqual({ type: 'bulloff_start' })
     expect(authorizeAction(s, 'lena', { type: 'bulloff_start' })).toBeNull()
     expect(authorizeAction(s, 'lena', { type: 'bulloff_rethrow' })).toBeNull()
+    expect(authorizeAction(s, 'host', { type: 'killer_start' })).toEqual({ type: 'killer_start' })
+    expect(authorizeAction(s, 'lena', { type: 'killer_start' })).toBeNull()
+    expect(authorizeAction(s, 'lena', { type: 'killer_shuffle' })).toBeNull()
   })
 
   it('fills a forfeit in with every seat the sender controls', () => {

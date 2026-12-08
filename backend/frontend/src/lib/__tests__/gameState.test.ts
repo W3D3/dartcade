@@ -45,6 +45,7 @@ const none = {
   cricket: null,
   mission: null,
   shanghai: null,
+  killer: null,
   dungeon: null,
 }
 

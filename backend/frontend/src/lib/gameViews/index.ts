@@ -6,6 +6,7 @@ import { catch40Meta } from '../catch40/view.js'
 import { hiloMeta } from '../hilo/view.js'
 import { cricketMeta } from '../cricket/view.js'
 import { shanghaiMeta } from '../shanghai/view.js'
+import { killerMeta } from '../killer/view.js'
 import { x01Meta, atcMeta, minigolfMeta } from './meta.js'
 import { rulesOf } from './rules.js'
 
@@ -38,6 +39,8 @@ function meta(s: Snapshot): string {
       return rulesOf('mission', { mission: s.game.mission }, s.players.length)
     case 'shanghai':
       return shanghaiMeta(s.game, s.players.length)
+    case 'killer':
+      return killerMeta(s.game, s.players.length)
     // "Act 1 · Floor 4 of 9" (Dungeon-Pixel-Map's header)
     case 'dungeon':
       return `Act 1 · Floor ${Math.max(1, s.game.floor)} of ${s.game.floors}`

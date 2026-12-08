@@ -4766,6 +4766,56 @@ export interface components {
                 } | null;
             };
         };
+        KillerDetail: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            mode: "killer";
+            /** @description Lives each seat started with */
+            lives: number;
+            /** @enum {string} */
+            ring: "double" | "treble" | "segment";
+            rounds: number;
+            /** @description Every visit of the game after the draw, in order */
+            visits: {
+                seat: number;
+                round: number;
+                darts: {
+                    number: number;
+                    multiplier: number;
+                    /** @description What the dart did: none, arm (towards becoming a killer), hit (lives taken from seat; the thrower itself for its own number) or heal */
+                    effect: {
+                        /** @enum {string} */
+                        kind: "none" | "arm" | "hit" | "heal";
+                        hits?: number;
+                        killer?: boolean;
+                        seat?: number;
+                        lives?: number;
+                        out?: boolean;
+                    };
+                }[];
+            }[];
+            /** @description One per seat, in seat order */
+            seats: {
+                place: number;
+                number: number | null;
+                /** @description Lives left at the end */
+                lives: number;
+                livesTaken: number;
+                /** @description Lives taken from each seat, by seat (its own entry: lost to its own number) */
+                taken: number[];
+                /** @description Darts it threw to become a killer */
+                killerDarts: number | null;
+                /** @description The dart that took its last life */
+                outBy: {
+                    seat: number;
+                    round: number;
+                    number: number;
+                    multiplier: number;
+                } | null;
+            }[];
+        };
         CricketDetail: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -5739,7 +5789,7 @@ export interface components {
         };
         GameDetail: {
             game: components["schemas"]["GameSummary"];
-            detail: components["schemas"]["X01Detail"] | components["schemas"]["AtcDetail"] | components["schemas"]["MinigolfDetail"] | components["schemas"]["P121Detail"] | components["schemas"]["Catch40Detail"] | components["schemas"]["HiloDetail"] | components["schemas"]["CricketDetail"] | components["schemas"]["MissionDetail"] | components["schemas"]["ShanghaiDetail"] | components["schemas"]["DungeonDetail"];
+            detail: components["schemas"]["X01Detail"] | components["schemas"]["AtcDetail"] | components["schemas"]["MinigolfDetail"] | components["schemas"]["P121Detail"] | components["schemas"]["Catch40Detail"] | components["schemas"]["HiloDetail"] | components["schemas"]["CricketDetail"] | components["schemas"]["MissionDetail"] | components["schemas"]["ShanghaiDetail"] | components["schemas"]["KillerDetail"] | components["schemas"]["DungeonDetail"];
             stats: components["schemas"]["MatchStats"];
         };
         AdminGameDetail: {

@@ -64,6 +64,12 @@ export const FLAG_META = {
     description: 'Shows Shanghai on the Play page.',
     defaultRule: 'admins',
   },
+  'gamemode.killer.enabled': {
+    kind: 'boolean',
+    description:
+      'Shows Killer on the Play page: a party game where everyone owns a number, becomes a killer on their own double and takes the others’ lives. Off, no Killer game can start.',
+    defaultRule: 'nobody',
+  },
   'gamemode.dungeon.enabled': {
     kind: 'boolean',
     description:

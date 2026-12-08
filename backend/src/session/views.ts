@@ -9,6 +9,7 @@ import type {
   MissionGame,
   P121Game,
   ShanghaiGame,
+  KillerGame,
   X01Game,
 } from '../schema/game-ws.js'
 
@@ -53,6 +54,12 @@ export type ShanghaiView = Omit<ShanghaiGame, EngineViewField | 'bullOff'>
 
 /** What shanghaiModule.view() (Shanghai with the bull off) returns. */
 export type ShanghaiModuleView = ShanghaiView & BullOffViewField
+
+/** What killerGame.view() returns; withBullOff adds `bullOff` (and may set phase to 'bulloff'). */
+export type KillerView = Omit<KillerGame, EngineViewField | 'bullOff'>
+
+/** What killerModule.view() (Killer with the bull off) returns. */
+export type KillerModuleView = KillerView & BullOffViewField
 
 /** What cricketGame.view() returns; withBullOff adds `bullOff` (and may set phase to 'bulloff'). */
 export type CricketView = Omit<CricketGame, EngineViewField | 'bullOff'>

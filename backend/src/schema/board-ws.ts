@@ -41,6 +41,7 @@ export type Snapshot =
   | CricketSnapshot
   | MissionSnapshot
   | ShanghaiSnapshot
+  | KillerSnapshot
   | DungeonSnapshot
 export type X01Snapshot = SnapshotBase & {
   gameId: 'x01'
@@ -645,6 +646,119 @@ export type ShanghaiGame = EngineGameFields & {
   }[]
   bullOff: BullOffView | null
 }
+export type KillerSnapshot = SnapshotBase & {
+  gameId: 'killer'
+  game: KillerGame
+}
+/**
+ * Killer view plus the engine's per-session fields and the bull off.
+ */
+export type KillerGame = EngineGameFields & {
+  config: {
+    lives: number
+    numbers: 'random' | 'throw'
+    ring: 'double' | 'treble' | 'segment'
+    hitsToKiller: number
+    ownHit: 'lose' | 'nothing' | 'heal'
+    botSpeed: 'fast' | 'normal' | 'slow'
+  }
+  /**
+   * draw: throwing for numbers, until the host starts the game.
+   */
+  phase: 'bulloff' | 'draw' | 'game' | 'finished'
+  round: number
+  currentPlayer: number
+  /**
+   * The seat that throws after the open visit; null outside the game and when this visit ends it.
+   */
+  nextPlayer: number | null
+  winner: number | null
+  /**
+   * The open visit's darts no longer count: its thrower is out, has drawn a number, or the game is over.
+   */
+  visitLocked: boolean
+  /**
+   * The open visit's darts and what each did.
+   */
+  darts: KillerDart[]
+  draws: KillerDraw[]
+  /**
+   * Every committed visit of the game, in order.
+   */
+  visits: KillerVisit[]
+  seats: {
+    /**
+     * Null until drawn.
+     */
+    number: number | null
+    lives: number
+    /**
+     * Hits on its own number towards becoming a killer (capped at hitsToKiller).
+     */
+    armed: number
+    killer: boolean
+    out: boolean
+    /**
+     * Set when the seat goes out, and for every seat once the game is finished.
+     */
+    place: number | null
+    /**
+     * Lives it took from other seats.
+     */
+    livesTaken: number
+    /**
+     * Lives it took from each seat, by seat (its own entry: lost to its own number).
+     */
+    taken: number[]
+    /**
+     * Darts it threw to become a killer; null while it isn't one.
+     */
+    killerDarts: number | null
+    /**
+     * Visits it threw to become a killer; null while it isn't one.
+     */
+    armingVisits: number | null
+    outBy: KillerOutBy
+  }[]
+  bullOff: BullOffView | null
+}
+/**
+ * What one dart did: nothing, a step towards becoming a killer, lives taken from a seat (the thrower itself for its own number), or lives healed.
+ */
+export type KillerEffect =
+  | {
+      kind: 'none'
+    }
+  | {
+      kind: 'arm'
+      hits: number
+      /**
+       * This dart made the thrower a killer.
+       */
+      killer: boolean
+    }
+  | {
+      kind: 'hit'
+      seat: number
+      lives: number
+      /**
+       * It took the seat's last life.
+       */
+      out: boolean
+    }
+  | {
+      kind: 'heal'
+      lives: number
+    }
+/**
+ * The dart that took a seat's last life; null while it is in.
+ */
+export type KillerOutBy = {
+  seat: number
+  round: number
+  number: number
+  multiplier: number
+} | null
 export type DungeonSnapshot = SnapshotBase & {
   gameId: 'dungeon'
   game: DungeonGame
@@ -1496,6 +1610,25 @@ export interface ShanghaiVisit {
   target: number
   score: number
   shanghai: boolean
+}
+export interface KillerDart {
+  number: number
+  multiplier: number
+  effect: KillerEffect
+}
+/**
+ * One dart of the draw for numbers.
+ */
+export interface KillerDraw {
+  seat: number
+  number: number
+  multiplier: number
+  result: 'got' | 'taken' | 'miss'
+}
+export interface KillerVisit {
+  seat: number
+  round: number
+  darts: KillerDart[]
 }
 export interface DungeonMapRoom {
   lane: number

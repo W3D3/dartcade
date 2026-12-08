@@ -18,6 +18,9 @@ export type Trigger =
   | { kind: 'cricket.closed'; seat: number }
   | { kind: 'p121.made'; seat: number }
   | { kind: 'hilo.lifeLost'; seat: number }
+  | { kind: 'killer.made'; seat: number }
+  | { kind: 'killer.lifeLost'; seat: number }
+  | { kind: 'killer.out'; seat: number }
   | { kind: 'golf.sunk'; seat: number; strokes: number }
   | { kind: 'bulloff.won'; seat: number }
   | { kind: 'dungeon.hit'; seat: number }

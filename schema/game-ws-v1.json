@@ -1622,6 +1622,397 @@
       ],
       "unevaluatedProperties": false
     },
+    "KillerEffect": {
+      "title": "KillerEffect",
+      "description": "What one dart did: nothing, a step towards becoming a killer, lives taken from a seat (the thrower itself for its own number), or lives healed.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["kind"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "none"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["kind", "hits", "killer"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "arm"
+            },
+            "hits": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3
+            },
+            "killer": {
+              "type": "boolean",
+              "description": "This dart made the thrower a killer."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["kind", "seat", "lives", "out"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "hit"
+            },
+            "seat": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "lives": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3
+            },
+            "out": {
+              "type": "boolean",
+              "description": "It took the seat's last life."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["kind", "lives"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "heal"
+            },
+            "lives": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3
+            }
+          }
+        }
+      ]
+    },
+    "KillerDart": {
+      "type": "object",
+      "required": ["number", "multiplier", "effect"],
+      "additionalProperties": false,
+      "properties": {
+        "number": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 50
+        },
+        "multiplier": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "effect": {
+          "$ref": "#/$defs/KillerEffect"
+        }
+      },
+      "title": "KillerDart"
+    },
+    "KillerVisit": {
+      "type": "object",
+      "required": ["seat", "round", "darts"],
+      "additionalProperties": false,
+      "properties": {
+        "seat": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "round": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "darts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/KillerDart"
+          }
+        }
+      },
+      "title": "KillerVisit"
+    },
+    "KillerDraw": {
+      "description": "One dart of the draw for numbers.",
+      "type": "object",
+      "required": ["seat", "number", "multiplier", "result"],
+      "additionalProperties": false,
+      "properties": {
+        "seat": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "number": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 50
+        },
+        "multiplier": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "result": {
+          "type": "string",
+          "enum": ["got", "taken", "miss"]
+        }
+      },
+      "title": "KillerDraw"
+    },
+    "KillerOutBy": {
+      "title": "KillerOutBy",
+      "description": "The dart that took a seat's last life; null while it is in.",
+      "anyOf": [
+        {
+          "type": "object",
+          "required": ["seat", "round", "number", "multiplier"],
+          "additionalProperties": false,
+          "properties": {
+            "seat": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "round": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "number": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 50
+            },
+            "multiplier": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "KillerGame": {
+      "title": "KillerGame",
+      "description": "Killer view plus the engine's per-session fields and the bull off.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/EngineGameFields"
+        },
+        {
+          "type": "object",
+          "required": [
+            "config",
+            "phase",
+            "round",
+            "currentPlayer",
+            "nextPlayer",
+            "winner",
+            "visitLocked",
+            "darts",
+            "draws",
+            "visits",
+            "seats",
+            "bullOff"
+          ],
+          "properties": {
+            "config": {
+              "type": "object",
+              "required": ["lives", "numbers", "ring", "hitsToKiller", "ownHit", "botSpeed"],
+              "additionalProperties": false,
+              "properties": {
+                "lives": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 5
+                },
+                "numbers": {
+                  "type": "string",
+                  "enum": ["random", "throw"]
+                },
+                "ring": {
+                  "type": "string",
+                  "enum": ["double", "treble", "segment"]
+                },
+                "hitsToKiller": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 3
+                },
+                "ownHit": {
+                  "type": "string",
+                  "enum": ["lose", "nothing", "heal"]
+                },
+                "botSpeed": {
+                  "type": "string",
+                  "enum": ["fast", "normal", "slow"]
+                }
+              }
+            },
+            "phase": {
+              "type": "string",
+              "enum": ["bulloff", "draw", "game", "finished"],
+              "description": "draw: throwing for numbers, until the host starts the game."
+            },
+            "round": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "currentPlayer": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "nextPlayer": {
+              "type": ["integer", "null"],
+              "minimum": 0,
+              "description": "The seat that throws after the open visit; null outside the game and when this visit ends it."
+            },
+            "winner": {
+              "type": ["integer", "null"]
+            },
+            "visitLocked": {
+              "type": "boolean",
+              "description": "The open visit's darts no longer count: its thrower is out, has drawn a number, or the game is over."
+            },
+            "darts": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/KillerDart"
+              },
+              "description": "The open visit's darts and what each did."
+            },
+            "draws": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/KillerDraw"
+              }
+            },
+            "visits": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/KillerVisit"
+              },
+              "description": "Every committed visit of the game, in order."
+            },
+            "seats": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "number",
+                  "lives",
+                  "armed",
+                  "killer",
+                  "out",
+                  "place",
+                  "livesTaken",
+                  "taken",
+                  "killerDarts",
+                  "armingVisits",
+                  "outBy"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "number": {
+                    "type": ["integer", "null"],
+                    "minimum": 1,
+                    "maximum": 20,
+                    "description": "Null until drawn."
+                  },
+                  "lives": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 5
+                  },
+                  "armed": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 3,
+                    "description": "Hits on its own number towards becoming a killer (capped at hitsToKiller)."
+                  },
+                  "killer": {
+                    "type": "boolean"
+                  },
+                  "out": {
+                    "type": "boolean"
+                  },
+                  "place": {
+                    "type": ["integer", "null"],
+                    "minimum": 1,
+                    "description": "Set when the seat goes out, and for every seat once the game is finished."
+                  },
+                  "livesTaken": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Lives it took from other seats."
+                  },
+                  "taken": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "description": "Lives it took from each seat, by seat (its own entry: lost to its own number)."
+                  },
+                  "killerDarts": {
+                    "type": ["integer", "null"],
+                    "minimum": 1,
+                    "description": "Darts it threw to become a killer; null while it isn't one."
+                  },
+                  "armingVisits": {
+                    "type": ["integer", "null"],
+                    "minimum": 1,
+                    "description": "Visits it threw to become a killer; null while it isn't one."
+                  },
+                  "outBy": {
+                    "$ref": "#/$defs/KillerOutBy"
+                  }
+                }
+              }
+            },
+            "bullOff": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/BullOffView"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "KillerSnapshot": {
+      "title": "KillerSnapshot",
+      "allOf": [
+        {
+          "$ref": "#/$defs/SnapshotBase"
+        },
+        {
+          "type": "object",
+          "required": ["gameId", "game"],
+          "properties": {
+            "gameId": {
+              "const": "killer"
+            },
+            "game": {
+              "$ref": "#/$defs/KillerGame"
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
     "CricketVisit": {
       "title": "CricketVisit",
       "description": "A committed Cricket visit: marks counted and points scored, for the chalkboard.",
@@ -2549,6 +2940,9 @@
           "$ref": "#/$defs/ShanghaiSnapshot"
         },
         {
+          "$ref": "#/$defs/KillerSnapshot"
+        },
+        {
           "$ref": "#/$defs/DungeonSnapshot"
         }
       ]
@@ -2861,6 +3255,30 @@
             }
           },
           "description": "Dungeon, DEV until every room has its screen: the host ends the current room as if the party got through it."
+        },
+        {
+          "title": "KillerShuffleAction",
+          "type": "object",
+          "required": ["type"],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "killer_shuffle"
+            }
+          },
+          "description": "Killer, drawing numbers: the host deals the free numbers to everyone still without one."
+        },
+        {
+          "title": "KillerStartAction",
+          "type": "object",
+          "required": ["type"],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "killer_start"
+            }
+          },
+          "description": "Killer, once everyone has a number: the host starts the game."
         }
       ]
     },
