@@ -262,7 +262,12 @@
     const place: LensPlace = lensPrefs.touch === 'side' ? 'side' : 'above'
     return { at, spot, px: width, zoom: lensPrefs.zoom, place, off: false, frame: { width, height: width } }
   })
-  // A tick under the finger each time the crosshair crosses into another segment, where the device can
+  // The selected dart follows the lens's spot (a drag moves its own), so the dart shows where it would land
+  const lensDartAt = $derived(lens && lens.via !== 'drag' && !lensOff ? snap(inView(lens.at)) : null)
+  // Drawn on the board but not in the lens (BoardLens sets the property on its copy): the dart's name, which the
+  // lens's rim already says, and the last dart's extra rings
+  const LENS_HIDDEN = 'visibility: var(--board-lens-hidden, visible)'
+  // A tick under the finger each time the lens's spot crosses into another segment, where the device can
   let lastLabel = ''
   $effect(() => {
     const label = lensLabel
@@ -650,7 +655,8 @@
 
         <!-- Darts -->
         {#each darts as dart, i (i)}
-          {@const pos = drag?.index === i ? drag.at : dartPos(dart)}
+          {@const moving = drag?.index === i ? drag.at : selectedDart === i ? lensDartAt : null}
+          {@const pos = moving ?? dartPos(dart)}
           {@const selected = selectedDart === i}
           {#if pos}
             <!-- The segment label only shows while the dart is hovered, selected or dragged -->
@@ -676,9 +682,11 @@
                 />
               {/if}
               {#if i === darts.length - 1}
-                <!-- The most recent dart is a bit bigger, with a lime ring and a black one outside -->
-                <circle data-last-dart cx={pos.x} cy={-pos.y} r="0.0385" fill="none" stroke="#000000" stroke-width="0.006" />
-                <circle cx={pos.x} cy={-pos.y} r="0.032" fill="none" stroke="var(--color-accent)" stroke-width="0.006" />
+                <!-- The most recent dart is a bit bigger, with a lime ring and a black one outside (not in the lens: one ring there) -->
+                <g style={LENS_HIDDEN}>
+                  <circle data-last-dart cx={pos.x} cy={-pos.y} r="0.0385" fill="none" stroke="#000000" stroke-width="0.006" />
+                  <circle cx={pos.x} cy={-pos.y} r="0.032" fill="none" stroke="var(--color-accent)" stroke-width="0.006" />
+                </g>
               {/if}
               <circle
                 cx={pos.x}
@@ -702,9 +710,9 @@
                 font-family="system-ui,sans-serif"
                 font-weight="bold"
                 class="{selected ? '' : 'opacity-0'} group-hover:opacity-100 transition-opacity"
-                style="pointer-events:none"
+                style="pointer-events:none;{LENS_HIDDEN}"
               >
-                {drag?.index === i ? segmentAt(drag.at.x, drag.at.y).name : dart.segment.name}
+                {moving ? segmentAt(moving.x, moving.y).name : dart.segment.name}
               </text>
             </g>
           {:else}
