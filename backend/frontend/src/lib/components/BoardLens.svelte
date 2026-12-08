@@ -1,7 +1,7 @@
 <!--
   The correction lens: a round magnifier over the dartboard (see boardAim.ts). It draws the board's own
   picture (`<use>` of the board SVG's content, so every dart, target and photo shows), magnified around
-  the spot, the segment under it outlined and named in the rim. No crosshair: the selected dart itself
+  the spot (DartBoard outlines the segment under it, under the darts) and names it in the rim. No crosshair: the selected dart itself
   sits on the spot (DartBoard draws it there), with its one ring.
 -->
 <script lang="ts">
@@ -18,8 +18,6 @@
     place,
     label,
     off = false,
-    highlight = null,
-    boardZoom = 1,
     frame = null,
   }: {
     /** The id of the board SVG's drawing, shown magnified. */
@@ -39,10 +37,6 @@
     label: string | null
     /** Off the board: lifting there places nothing. */
     off?: boolean
-    /** The segment under the spot, outlined: a wedge's path or a bull's radius, in board SVG units. */
-    highlight?: { wedge: string } | { bull: number } | null
-    /** The board's own magnification (DartBoard's `zoom`), which its drawing and so the outline are scaled by. */
-    boardZoom?: number
     /** Inside this box (its own pixels, `spot` too) instead of the screen: the Settings preview. */
     frame?: { width: number; height: number } | null
   } = $props()
@@ -71,15 +65,6 @@
 >
   <svg viewBox="{box.x} {box.y} {box.w} {box.w}" class="block size-full">
     <use href="#{content}" style="--board-lens-hidden: hidden" />
-    {#if highlight}
-      <g transform="scale({boardZoom})">
-        {#if 'wedge' in highlight}
-          <path d={highlight.wedge} fill="none" stroke={tone} stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
-        {:else}
-          <circle cx="0" cy="0" r={highlight.bull} fill="none" stroke={tone} stroke-width="2" vector-effect="non-scaling-stroke" />
-        {/if}
-      </g>
-    {/if}
   </svg>
   <!-- Glass: a soft highlight up top and the rim's inner shadow -->
   <div

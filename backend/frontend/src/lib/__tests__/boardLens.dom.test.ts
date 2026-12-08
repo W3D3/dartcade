@@ -136,6 +136,20 @@ describe('the lens on screen', () => {
   })
 })
 
+describe('the segment outline', () => {
+  it('is drawn under the darts: before every marker and label, on the board and so in the lens', () => {
+    board()
+    key('ArrowRight')
+    const outline = document.querySelector('[data-lens-segment]')
+    expect(outline).not.toBeNull()
+    // The lens draws the board's own picture (one <use>), so the board's order is the lens's order
+    expect(lens()!.querySelector('[data-lens-segment]')).toBeNull()
+    const marks = [...document.querySelectorAll('[data-dart-selected], [data-last-dart], svg text')].filter(m => m.closest('g.group'))
+    expect(marks.length).toBeGreaterThanOrEqual(3)
+    for (const mark of marks) expect(outline!.compareDocumentPosition(mark) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+})
+
 describe("the lens follows this device's settings", () => {
   const viewBoxWidth = () => Number(lens()!.querySelector('svg')!.getAttribute('viewBox')!.split(' ')[2])
 
