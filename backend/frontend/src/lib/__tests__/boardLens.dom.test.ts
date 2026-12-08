@@ -2,7 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushSync, mount, unmount } from 'svelte'
 import DartBoard from '$lib/components/DartBoard.svelte'
 import BoardLens from '$lib/components/BoardLens.svelte'
+import CorrectionPrefs from '$lib/components/settings/CorrectionPrefs.svelte'
 import { LENS } from '$lib/boardAim'
+import { LENS_DEFAULTS, LENS_KEY, lensPrefs, setLensPrefs } from '$lib/lensPrefs.svelte'
 
 let reduce = false
 let app: ReturnType<typeof mount> | undefined
@@ -22,6 +24,8 @@ beforeEach(() => {
   Object.assign(window, { innerWidth: 390, innerHeight: 844 })
 })
 afterEach(() => {
+  setLensPrefs({ ...LENS_DEFAULTS })
+  localStorage.clear()
   if (app) void unmount(app)
   app = undefined
   document.body.innerHTML = ''
@@ -84,10 +88,10 @@ describe('the lens on the keyboard', () => {
 describe('the lens on screen', () => {
   const props = { content: 'board', view: { x: 0, y: -0.6 }, size: 160, pxPerUnit: 150, zoom: 3, label: 'T20' }
   const at = (spot: { x: number; y: number }, lift: boolean) => {
-    app = mount(BoardLens, { target: document.body, props: { ...props, spot, lift } })
+    app = mount(BoardLens, { target: document.body, props: { ...props, spot, place: lift ? 'above' : 'over' } })
     flushSync()
     const el = lens()!
-    return { left: parseFloat(el.style.left), top: parseFloat(el.style.top), below: el.dataset.below === 'true' }
+    return { left: parseFloat(el.style.left), top: parseFloat(el.style.top), below: el.dataset.flipped === 'true' }
   }
 
   it('floats above a finger, clear of it', () => {
@@ -129,5 +133,71 @@ describe('the lens on screen', () => {
     at({ x: 200, y: 500 }, false)
     await frame()
     expect(durations().filter(d => d !== 0)).toEqual([])
+  })
+})
+
+describe("the lens follows this device's settings", () => {
+  const viewBoxWidth = () => Number(lens()!.querySelector('svg')!.getAttribute('viewBox')!.split(' ')[2])
+
+  it('magnifies by the chosen level and hides the name when asked', () => {
+    board()
+    key('ArrowRight')
+    const at3 = viewBoxWidth()
+    expect(lens()!.textContent).toContain('T20')
+    setLensPrefs({ zoom: 5, label: false })
+    flushSync()
+    expect(viewBoxWidth()).toBeCloseTo((at3 * 3) / 5)
+    expect(lens()!.textContent).not.toContain('T20')
+    // The live region still names the spot
+    expect(live()).toBe('T20')
+  })
+
+  it('snaps a dart put down with the keys to the middle of its bed', () => {
+    setLensPrefs({ snap: true })
+    const { onDartMove } = board()
+    key('ArrowRight')
+    key('Enter')
+    const [, hit] = onDartMove.mock.calls[0]
+    expect(hit.segment.name).toBe('T20')
+    expect(hit.coords.x).toBeCloseTo(0)
+    expect(hit.coords.y).toBeCloseTo((0.582 + 0.629) / 2)
+  })
+})
+
+describe('the Corrections card', () => {
+  const button = (name: string) => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === name)!
+  const radio = (name: string) => [...document.querySelectorAll('[role="radio"]')].find(b => b.textContent.trim() === name) as HTMLElement
+  function card() {
+    app = mount(CorrectionPrefs, { target: document.body })
+    flushSync()
+  }
+
+  it('shows the lens over a dart, as set', () => {
+    card()
+    expect(lens()).not.toBeNull()
+    expect(lens()!.textContent).toContain('T20')
+  })
+
+  it('keeps a change on this device and the preview follows it', () => {
+    card()
+    radio('5×').click()
+    flushSync()
+    expect(lensPrefs.zoom).toBe(5)
+    expect(JSON.parse(localStorage.getItem(LENS_KEY)!).zoom).toBe(5)
+    radio('Off').click()
+    flushSync()
+    expect(lensPrefs.touch).toBe('off')
+    expect(lens()).toBeNull()
+  })
+
+  it('goes back to the defaults', () => {
+    card()
+    expect(button('Reset to defaults').disabled).toBe(true)
+    radio('Large').click()
+    flushSync()
+    expect(button('Reset to defaults').disabled).toBe(false)
+    button('Reset to defaults').click()
+    flushSync()
+    expect({ ...lensPrefs }).toEqual(LENS_DEFAULTS)
   })
 })

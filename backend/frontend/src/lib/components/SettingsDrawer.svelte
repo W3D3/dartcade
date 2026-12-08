@@ -15,6 +15,7 @@
   import VoiceSelect from './settings/VoiceSelect.svelte'
   import OptionSelect from './settings/OptionSelect.svelte'
   import SegmentedControl from './SegmentedControl.svelte'
+  import { LENS_ZOOMS, lensPrefs, setLensPrefs, type LensPrefs } from '$lib/lensPrefs.svelte'
   import { BOARD_VIEWS, BOARD_VIEW_LABELS } from '$lib/gameSettings.js'
   import { flag } from '$lib/flags'
   import { drawerRows } from '$lib/gameViews/settings.js'
@@ -132,6 +133,27 @@
             <span class="text-[13px] text-text-dim">When the big score counts down</span>
           </span>
           <SegmentedControl labelledby="setting-scoreUpdates" options={scoreUpdates} bind:value={settings.scoreUpdates} />
+        </div>
+      {/if}
+      {#if gameId !== 'minigolf'}
+        <!-- This device's correction lens (lensPrefs): the magnification here, the rest in Settings -->
+        <div class="flex flex-col gap-2">
+          <span class="flex flex-col gap-[2px]">
+            <span id="setting-lensZoom" class="text-body text-text">Correction lens</span>
+            <span class="text-small text-text-dim">How much it magnifies the board, on this device</span>
+          </span>
+          <SegmentedControl
+            labelledby="setting-lensZoom"
+            options={LENS_ZOOMS.map(zoom => ({ value: zoom, label: `${zoom}×` }))}
+            value={lensPrefs.zoom}
+            onchange={(zoom: LensPrefs['zoom']) => setLensPrefs({ zoom })}
+          />
+          <a
+            href={hrefs.settings('game')}
+            class="self-start min-h-10 inline-flex items-center gap-[6px] text-label font-semibold no-underline"
+          >
+            More lens settings<ChevronRight size={14} strokeWidth={2.2} />
+          </a>
         </div>
       {/if}
     </section>
