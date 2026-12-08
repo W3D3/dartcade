@@ -30,7 +30,10 @@
   import TestHole from '$lib/components/minigolf/editor/TestHole.svelte'
   import ToolRail from '$lib/components/minigolf/editor/ToolRail.svelte'
   import { holeOf, type HoleRow } from '$lib/minigolf/editor/course'
-  import type { History } from '$lib/minigolf/editor/history'
+  import ConfirmModal from '$lib/components/ConfirmModal.svelte'
+  import { Toast } from '$lib/components/ui/toast/index.js'
+  import { createToast } from '$lib/toast'
+  import { changedSince, createHistory, snapshotOf, type History } from '$lib/minigolf/editor/history'
   import { duplicateElement, removeElement } from '$lib/minigolf/editor/ops'
   import { curveEdge, openHole, removeCircle, removeShapeCorner, straightenEdge, type ShapeResult } from '$lib/minigolf/editor/shapeOps'
   import {
@@ -63,6 +66,10 @@
   // Raw: `load` tells a stale store from the current one by identity
   let store = $state.raw<ReturnType<typeof createHoleStore> | null>(null)
   let history: History | null = null
+  /** The hole as opened (autosave moves 'saved' along with every edit): what Discard returns to. */
+  let baseline = $state.raw<Hole | null>(null)
+  let confirmingDiscard = $state(false)
+  const discarded = createToast<true>(3000)
   let canUndo = $state(false)
   let canRedo = $state(false)
   let tool = $state<Tool>('select')
@@ -82,6 +89,7 @@
     if (opened && opened.dropped) s.edit(opened.hole)
     shapeDropped = !!opened?.dropped
     history = opened?.history ?? null
+    baseline = s.value && snapshotOf(s.value)
     selection = null
     refused = null
     sync()
@@ -101,6 +109,7 @@
   const checks = $derived(hole ? holeChecks(hole) : [])
   // Changed elsewhere: read-only until Reload (an edit now could never save)
   const readOnly = $derived(store?.status === 'conflict')
+  const changed = $derived(!!hole && !!baseline && changedSince(baseline, hole))
 
   function sync(): void {
     canUndo = history?.canUndo ?? false
@@ -125,6 +134,18 @@
     store.edit(h)
     sync()
     if (selection && !exists(h, selection)) selection = null
+  }
+  /** Back to the hole as opened: edits, undo history, selection; autosave then saves it back. */
+  function discard(): void {
+    confirmingDiscard = false
+    if (!store || !baseline) return
+    const back = snapshotOf(baseline)
+    store.edit(back)
+    history = createHistory(snapshotOf(baseline))
+    selection = null
+    refused = null
+    sync()
+    discarded.show(true)
   }
   const undo = () => !readOnly && step(history?.undo())
   const redo = () => !readOnly && step(history?.redo())
@@ -336,6 +357,9 @@
               <Button variant="outline" onclick={() => void load(s)}>Reload</Button>
             {/if}
           {/if}
+          {#if hole}
+            <Button variant="danger" disabled={!changed || readOnly} onclick={() => (confirmingDiscard = true)}>Discard changes</Button>
+          {/if}
           {#if hole}<Button variant="ghost" onclick={() => (testPutt = true)}><Play size={16} />Test putt</Button>{/if}
           <Button variant="accent" class="h-10" href={back}>Done</Button>
         </div>
@@ -430,6 +454,18 @@
         </div>
       {/if}
     </main>
+    {#if confirmingDiscard}
+      <ConfirmModal
+        title="Discard your changes to this hole?"
+        body="This returns the hole to how it was when you opened it. This cannot be undone."
+        confirmLabel="Discard"
+        cancelLabel="Cancel"
+        danger
+        onconfirm={discard}
+        oncancel={() => (confirmingDiscard = false)}
+      />
+    {/if}
+    {#if $discarded}<Toast onclose={discarded.dismiss}>Changes discarded</Toast>{/if}
     {#if testPutt && hole}
       <Modal
         title="Test putt"

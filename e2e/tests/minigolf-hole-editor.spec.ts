@@ -103,3 +103,43 @@ test('an admin draws on a hole, undoes, and test-putts it', async ({ adminPage: 
   await expect(elements.getByText('Wall 1')).toBeVisible()
   await expect(elements.getByText('Bumper 1')).toBeVisible()
 })
+
+test('an admin discards their changes to a hole', async ({ adminPage: page }, testInfo) => {
+  const hole = await page.request.post('/api/minigolf/holes', { data: { hole: lane } })
+  const { id } = (await hole.json()) as { id: string }
+  await page.goto(`/#/admin/minigolf/holes/${id}`)
+  const discard = page.getByRole('button', { name: 'Discard changes' })
+  const elements = page.getByRole('region', { name: 'Elements' })
+  await expect(page.getByTestId('par')).toHaveText('2', LOADS_3D)
+  await expect(discard).toBeDisabled()
+
+  await page.getByRole('button', { name: 'Raise par' }).click()
+  await page.keyboard.press('b')
+  const b = await onCanvas(page, 300, 900)
+  await page.mouse.click(b.x, b.y)
+  await expect(elements.getByText('Bumper 1')).toBeVisible()
+  await expect(discard).toBeEnabled()
+  await page.screenshot({ path: testInfo.outputPath('discard-button.png') })
+
+  // Cancel keeps the edits
+  await discard.click()
+  const dialog = page.getByRole('dialog', { name: 'Discard your changes to this hole?' })
+  await page.screenshot({ path: testInfo.outputPath('discard-dialog.png') })
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(page.getByTestId('par')).toHaveText('3')
+
+  // Discard returns the hole as opened, and undo has nothing left
+  await discard.click()
+  await dialog.getByRole('button', { name: 'Discard' }).click()
+  await expect(page.getByTestId('par')).toHaveText('2')
+  await expect(elements.getByText('Bumper 1')).toHaveCount(0)
+  await expect(page.getByText('Changes discarded')).toBeVisible()
+  await expect(discard).toBeDisabled()
+  await expect(page.getByRole('button', { name: /^Undo/ })).toBeDisabled()
+
+  // ...and that is what was saved
+  await expect(page.getByText(/^Saved /)).toBeVisible({ timeout: TIMEOUT.short })
+  await page.reload()
+  await expect(page.getByTestId('par')).toHaveText('2')
+  await expect(elements.getByText('Bumper 1')).toHaveCount(0)
+})

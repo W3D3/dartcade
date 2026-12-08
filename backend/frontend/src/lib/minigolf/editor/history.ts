@@ -1,5 +1,6 @@
 // Undo/redo for the hole editor: a bounded stack of Hole snapshots. Framework-free; the editor
 // page wraps it in runes.
+import { holeSchema } from '$shared/minigolf/holeSchema'
 import type { Hole } from '$shared/minigolf/types'
 
 export interface History {
@@ -48,3 +49,12 @@ export function createHistory(initial: Hole, limit = 100): History {
     },
   }
 }
+
+/** What Discard goes back to: the hole as it was when the editor opened it. The editor autosaves,
+ *  so "the last saved state" would be whatever was typed a moment ago. A deep copy, so later
+ *  edits can never reach the snapshot. */
+// JSON, not structuredClone: the store hands out Svelte proxies, which structuredClone refuses
+export const snapshotOf = (h: Hole): Hole => holeSchema.parse(JSON.parse(JSON.stringify(h)))
+
+/** True once the hole differs from its snapshot. */
+export const changedSince = (snapshot: Hole, h: Hole): boolean => JSON.stringify(snapshot) !== JSON.stringify(h)
