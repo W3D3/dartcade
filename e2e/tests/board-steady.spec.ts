@@ -77,6 +77,12 @@ for (const viewport of VIEWS) {
       expect(await boxOf(page), 'quick picks open').toEqual(before)
       await pickerClear(page, 'quick picks')
 
+      // The lens floats over the screen too
+      await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2 - 0.6 * unit, { steps: 3 })
+      await expect(page.locator('[data-board-lens]')).toBeVisible()
+      expect(await boxOf(page), 'lens open').toEqual(before)
+      await page.mouse.move(1, 1)
+
       await page.getByRole('button', { name: 'Other segments' }).click()
       await expect(page.getByRole('button', { name: 'Single 20' })).toBeVisible()
       expect(await boxOf(page), 'every segment open').toEqual(before)
