@@ -19,7 +19,7 @@
   import RuleEditor from './RuleEditor.svelte'
   import { api, type Board, type BoardLights, type FoundWledDevice, type LightRule, type WledDevice } from '$lib/api'
   import { downloadJson } from '$lib/lights/download'
-  import { DEFAULT_PROFILE, profileFileName } from '$shared/lights/index.js'
+  import { changedRule, DEFAULT_PROFILE, profileFileName, type EffectChange } from '$shared/lights/index.js'
   import { NEW_RULE } from '$lib/lights/rules'
   import { lightsLoadState } from '$lib/lights/view'
 
@@ -254,25 +254,39 @@
   }
 
   /** Switches an effect on or off, showing it at once; a failed save puts the switch back. */
-  async function setEffect(index: number, enabled: boolean) {
+  /** Switches an effect or sets its reset, shown at once; a failed save puts it back. */
+  async function changeEffect(index: number, change: EffectChange) {
     if (!selectedId || !lights) return
     const id = selectedId
-    const show = (on: boolean) => {
+    const show = (rule: LightRule) => {
       if (lights && id === selectedId)
-        lights = {
-          ...lights,
-          profile: { ...lights.profile, rules: lights.profile.rules.map((r, i) => (i === index ? { ...r, enabled: on } : r)) },
-        }
+        lights = { ...lights, profile: { ...lights.profile, rules: lights.profile.rules.map((r, i) => (i === index ? rule : r)) } }
     }
-    const prev = lights.profile.rules[index].enabled
+    const prev = lights.profile.rules[index]
     effectError = null
-    show(enabled)
+    show(changedRule(prev, change))
     const { error } = await api
-      .PUT('/api/boards/{id}/lights/effects/{index}', { params: { path: { id, index } }, body: { enabled } })
+      .PUT('/api/boards/{id}/lights/effects/{index}', { params: { path: { id, index } }, body: change })
       .catch(() => ({ error: true }))
     if (!error) return
     show(prev)
-    if (id === selectedId) effectError = 'Could not switch that effect'
+    if (id === selectedId) effectError = 'Could not change that effect'
+  }
+
+  async function setResetBoard(resetBoard: boolean) {
+    if (!selectedId || !lights) return
+    const id = selectedId
+    enabledError = null
+    lights = { ...lights, resetBoard }
+    const { error } = await api
+      .PUT('/api/boards/{id}/lights', { params: { path: { id } }, body: { resetBoard } })
+      .catch(() => ({ error: true }))
+    if (!error) return
+    const current: BoardLights | null = id === selectedId ? lights : null
+    if (current) {
+      lights = { ...current, resetBoard: !resetBoard }
+      enabledError = 'Could not save that'
+    }
   }
 
   function setSeatColor(seat: number, hex: string) {
@@ -432,6 +446,15 @@
               onchange={(checked: boolean) => void setEnabled(checked)}
             />
           </div>
+          <div class="w-full md:w-auto flex items-center gap-3 px-[10px] py-2 pl-[14px] rounded-lg card [&>div]:flex-1">
+            <SettingSwitch
+              id="lights-reset"
+              label="Reset the board after lights"
+              sub="Board Manager sees the empty board again once an effect settles"
+              checked={lights.resetBoard}
+              onchange={(checked: boolean) => void setResetBoard(checked)}
+            />
+          </div>
           {#if enabledError}<ErrorText>{enabledError}</ErrorText>{/if}
         </div>
       {/if}
@@ -509,7 +532,8 @@
             onmove={moveRule}
             onseatcolor={(seat: number, hex: string) => void setSeatColor(seat, hex)}
             onresetseatcolors={() => void resetSeatColors()}
-            onenabled={(index: number, enabled: boolean) => void setEffect(index, enabled)}
+            onenabled={(index: number, enabled: boolean) => void changeEffect(index, { enabled })}
+            onresetafter={(index: number, resetAfterMs: number | null) => void changeEffect(index, { resetAfterMs })}
             onselect={(profileId: string) => void selectProfile(profileId)}
             onduplicate={() => void duplicateProfile()}
             onimport={(file: File) => void importProfile(file)}

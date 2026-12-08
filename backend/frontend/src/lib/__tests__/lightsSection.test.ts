@@ -14,6 +14,7 @@ const handlers = {
   onseatcolor: () => {},
   onresetseatcolors: () => {},
   onenabled: () => {},
+  onresetafter: () => {},
   onselect: () => {},
   onduplicate: () => {},
   onimport: () => {},
