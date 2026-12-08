@@ -160,3 +160,16 @@ describe('effect and palette choices', () => {
     expect(paletteChoices([], 0).choices[0].name).toBe('Default')
   })
 })
+
+describe('editing a rule keeps its reset of the board', () => {
+  it('a seat colour that resets the board still does after Save', () => {
+    const rule: LightRule = {
+      when: { trigger: 'turn', seats: 'mine' },
+      type: 'scene',
+      enabled: true,
+      look: { color: 'seat', fx: 0, bri: 255 },
+      resetAfterMs: 2000,
+    }
+    expect(ruleOf(formOf(rule))).toEqual({ rule })
+  })
+})
