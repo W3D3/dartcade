@@ -9,6 +9,9 @@
   import CreateSession from './routes/CreateSession.svelte'
   import Root from './routes/Root.svelte'
   import GameDisplay from './routes/GameDisplay.svelte'
+  import Chat from './routes/Chat.svelte'
+  import AdminChatReports from './routes/AdminChatReports.svelte'
+  import ChatHost from '$lib/components/chat/ChatHost.svelte'
   import Login from './routes/Login.svelte'
   import Register from './routes/Register.svelte'
   import Verify from './routes/Verify.svelte'
@@ -187,6 +190,7 @@
     '/settings/:section': Settings,
     '/voice-packs/:id': VoicePackDetails,
     '/friends': Friends,
+    '/chat/:id?': Chat,
     // Before /tournaments/:tab?, which would read "join" as a tab
     '/tournaments/join/:code': Tournaments,
     '/tournaments/claim/:claim': TournamentClaim,
@@ -212,6 +216,7 @@
     '/admin': Admin,
     '/admin/users': AdminUsers,
     '/admin/games': AdminGames,
+    '/admin/chat': AdminChatReports,
     '/admin/games/:id': wrap({ asyncComponent: loadGameDetails, props: { admin: true } }),
     '/admin/flags': AdminFlags,
     '/admin/ranked': AdminRanked,
@@ -360,8 +365,8 @@
       <PickName />
     {:else}
       <Router {routes} />
-      {#if $currentUser && !bigScreen && !tournamentMode}<ProgressToasts /><AchievementToasts /><TeamInviteToast /><GuestClaimToast
-        /><TournamentToast /><TournamentRequestToast /><MatchFound />{/if}
+      {#if $currentUser && !bigScreen && !tournamentMode}<ProgressToasts /><AchievementToasts /><TeamInviteToast /><ChatHost
+        /><GuestClaimToast /><TournamentToast /><TournamentRequestToast /><MatchFound />{/if}
     {/if}
   {/if}
   <!-- App-wide: the game screens have no Layout, and the report button is on them too -->

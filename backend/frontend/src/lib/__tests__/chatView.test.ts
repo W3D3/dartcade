@@ -1,0 +1,123 @@
+import { describe, expect, it } from 'vitest'
+import type { ChatMessage, ChatSummary, GameSummary } from '$lib/api'
+import { dayLabel, filterChats, listTime, matchCard, preview, seenId, threadItems, unreadTotal } from '$lib/chat/view'
+
+const now = new Date(2026, 11, 8, 20, 42, 30)
+const at = (d: number, h: number, m: number) => new Date(2026, 11, d, h, m).toISOString()
+const user = (id: string) => ({ id, name: id, avatar: { kind: 'none' as const } })
+let n = 0
+const msg = (from: string | null, createdAt: string, extra: Partial<ChatMessage> = {}): ChatMessage => ({
+  id: String(++n),
+  chatId: 'c1',
+  kind: from === null ? 'system' : 'text',
+  body: 'hi',
+  createdAt,
+  removed: false,
+  ...(from !== null && { sender: user(from) }),
+  ...extra,
+})
+const summary = (extra: Partial<ChatSummary>): ChatSummary => ({
+  id: 'c1',
+  kind: 'dm',
+  title: 'lena',
+  peer: user('lena'),
+  lobbyId: null,
+  gameId: null,
+  last: null,
+  unread: 0,
+  muted: false,
+  peerReadId: '0',
+  canSend: true,
+  ...extra,
+})
+
+describe('times', () => {
+  it('says now, the clock today, the weekday this week, else the date', () => {
+    expect(listTime(new Date(now.getTime() - 20_000).toISOString(), now)).toBe('now')
+    expect(listTime(at(8, 19, 58), now)).toBe('19:58')
+    expect(listTime(at(2, 18, 10), now)).toBe('Wed')
+    expect(listTime(at(12, 18, 10).replace('2026-12', '2026-11'), now)).toBe('12 Nov')
+    expect(dayLabel(at(8, 9, 0), now)).toBe('Today')
+    expect(dayLabel(at(7, 22, 14), now)).toBe('Yesterday')
+  })
+})
+
+describe('threadItems', () => {
+  it('puts a separator before each day and groups a run of one person within five minutes', () => {
+    const ms = [
+      msg('lena', at(7, 22, 14)),
+      msg('ann', at(8, 20, 41)),
+      msg('ann', at(8, 20, 42)),
+      msg('ann', at(8, 20, 50)),
+      msg('lena', at(8, 20, 51)),
+    ]
+    const items = threadItems(ms, 'ann', now)
+    expect(items.map(i => (i.kind === 'day' ? i.label : `${i.message.sender?.id}:${i.first ? 'F' : ''}${i.last ? 'L' : ''}`))).toEqual([
+      'Yesterday',
+      'lena:FL',
+      'Today',
+      'ann:F',
+      'ann:L',
+      'ann:FL',
+      'lena:FL',
+    ])
+    expect(items.filter(i => i.kind === 'message' && i.mine)).toHaveLength(3)
+  })
+})
+
+it('marks Seen on my newest line the friend has read', () => {
+  const ms = [msg('ann', at(8, 20, 0)), msg('lena', at(8, 20, 1)), msg('ann', at(8, 20, 2)), msg('ann', at(8, 20, 3))]
+  expect(seenId(ms, 'ann', ms[2].id)).toBe(ms[2].id)
+  expect(seenId(ms, 'ann', '0')).toBeNull()
+  expect(seenId(ms, 'ann', null)).toBeNull()
+})
+
+it('previews the last line: yours with You, a lobby with the name, cards and removed lines in words', () => {
+  expect(preview(summary({ last: msg('ann', at(8, 20, 0), { body: 'see you' }) }), 'ann')).toBe('You: see you')
+  expect(preview(summary({ last: msg('lena', at(8, 20, 0), { body: 'omw' }) }), 'ann')).toBe('omw')
+  expect(preview(summary({ kind: 'lobby', last: msg('max', at(8, 20, 0), { body: 'ready' }) }), 'ann')).toBe('max: ready')
+  expect(preview(summary({ last: msg('lena', at(8, 20, 0), { removed: true, body: '' }) }), 'ann')).toBe('Message removed')
+  expect(preview(summary({ last: msg('lena', at(8, 20, 0), { kind: 'match', body: '', data: { gameId: 'g' } }) }), 'ann')).toBe(
+    'Shared a match',
+  )
+})
+
+it('counts unread in chats that are not muted, and finds chats by name', () => {
+  const chats = [
+    summary({ unread: 2 }),
+    summary({ id: 'c2', title: 'Max', unread: 4, muted: true }),
+    summary({ id: 'c3', title: 'Tom', unread: 1 }),
+  ]
+  expect(unreadTotal(chats)).toBe(3)
+  expect(filterChats(chats, ' ma').map(c => c.id)).toEqual(['c2'])
+})
+
+it('builds the Match shared card from the sharer', () => {
+  const seat = (seatNo: number, userId: string, placement: number, legsWon: number, average: number) => ({
+    seat: seatNo,
+    throwPosition: seatNo,
+    name: userId,
+    userId,
+    avatar: { kind: 'none' as const },
+    bot: null,
+    placement,
+    stats: { legsWon, average },
+    forfeited: false,
+  })
+  const game = {
+    id: 'g',
+    mode: 'x01',
+    config: { startScore: 501 },
+    createdAt: at(7, 20, 0),
+    finishedAt: at(7, 21, 0),
+    board: null,
+    mySeat: null,
+    invalidated: false,
+    players: [seat(0, 'lena', 2, 2, 71.8), seat(1, 'ann', 1, 3, 74.3)],
+  } satisfies GameSummary
+  const card = matchCard(game, 'ann', 'ann', 'X01')
+  expect(card?.left).toEqual({ name: 'You', score: '3', won: true })
+  expect(card?.right).toEqual({ name: 'lena', score: '2', won: false })
+  expect(card?.line).toMatch(/^X01 · .*avg 74\.3 vs 71\.8$/)
+  expect(matchCard(game, 'ann', 'lena', 'X01')?.left.name).toBe('ann')
+})

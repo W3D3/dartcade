@@ -1,6 +1,7 @@
 <script lang="ts">
   // Settings' Friends & privacy: Invisible, who sees when you were last online and your friends
-  // list, and whether friend search finds you. Each choice saves at once.
+  // list, and whether friend search finds you; with chat on, whether friends can message you and
+  // who you blocked. Each choice saves at once.
   import SegmentedControl from '$lib/components/SegmentedControl.svelte'
   import SettingSwitch from '$lib/components/SettingSwitch.svelte'
   import ErrorText from '$lib/components/ErrorText.svelte'
@@ -8,6 +9,11 @@
   import { api } from '$lib/api'
   import { currentUser } from '$lib/auth'
   import { setInvisible } from '$lib/presence'
+  import { chat } from '$lib/chat/store.svelte'
+  import { flag } from '$lib/flags'
+
+  const chatOn = flag('chat.enabled')
+  const blocked = $derived(chat.blocked)
 
   let error = $state('')
 
@@ -15,7 +21,12 @@
     error = (await setInvisible(invisible)) ?? ''
   }
 
-  async function save(body: { showLastOnline?: 'friends' | 'nobody'; friendsVisibility?: 'friends' | 'me'; discoverable?: boolean }) {
+  async function save(body: {
+    showLastOnline?: 'friends' | 'nobody'
+    friendsVisibility?: 'friends' | 'me'
+    discoverable?: boolean
+    chatMessages?: boolean
+  }) {
     const res = await api.PATCH('/api/me', { body })
     error = res.error?.error ?? ''
     await currentUser.refresh()
@@ -62,6 +73,32 @@
       checked={$currentUser.discoverable}
       onchange={(v: boolean) => void save({ discoverable: v })}
     />
+    {#if $chatOn}
+      <SettingSwitch
+        id="privacy-chat"
+        label="Friends can message me"
+        sub="Off: nobody can start or send a chat with you. Lobby and match chats stay open."
+        checked={$currentUser.chatMessages}
+        onchange={(v: boolean) => void save({ chatMessages: v })}
+      />
+      {#if blocked.length > 0}
+        <div class="flex flex-col gap-2">
+          <span class="text-body text-text">Blocked in chat</span>
+          <ul class="p-0 flex flex-col gap-1">
+            {#each blocked as b (b.id)}
+              <li class="flex items-center justify-between gap-3 text-label text-ink-2">
+                {b.name}
+                <button
+                  type="button"
+                  class="border-0 bg-transparent p-0 text-accent text-label font-semibold cursor-pointer"
+                  onclick={() => void chat.unblock(b.id)}>Unblock</button
+                >
+              </li>
+            {/each}
+          </ul>
+        </div>
+      {/if}
+    {/if}
     {#if error}<ErrorText>{error}</ErrorText>{/if}
   {/if}
 </SettingsCard>

@@ -86,5 +86,5 @@
       ><Eye size={15} />Watch</Button
     >
   {/if}
-  <FriendMenu name={friend.name} {onremove} />
+  <FriendMenu name={friend.name} id={friend.id} {onremove} />
 </li>

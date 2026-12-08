@@ -1,0 +1,53 @@
+<script lang="ts">
+  // Chat for the whole app (mounted once in App.svelte): starts the chat store for the signed-in
+  // user while chat.enabled is on, feeds it the /ws/me pushes, and toasts a new line from someone
+  // else unless that chat is on screen or muted. No toast over a match: the match chat has its own.
+  import { onDestroy } from 'svelte'
+  import { get } from 'svelte/store'
+  import { location } from 'svelte-spa-router'
+  import Toast from '$lib/components/ui/toast/toast.svelte'
+  import type { ChatMessage } from '$lib/api'
+  import { currentUser } from '$lib/auth'
+  import { chat } from '$lib/chat/store.svelte'
+  import { lineOf } from '$lib/chat/view'
+  import { flag } from '$lib/flags'
+  import { me } from '$lib/lobby/sockets'
+  import { hrefs } from '$lib/routes'
+  import { createToast } from '$lib/toast'
+
+  const on = flag('chat.enabled')
+  const toast = createToast<ChatMessage>(6000)
+
+  $effect(() => {
+    const id = $currentUser?.id ?? null
+    if (id && $on) {
+      if (chat.myId !== id) void chat.start(id)
+    } else if (chat.myId !== null) chat.reset()
+  })
+
+  const seen = get(me.chat)
+  onDestroy(
+    me.chat.subscribe(push => {
+      if (!push || push === seen || chat.myId === null) return
+      const fresh = chat.receive(push)
+      if (!fresh || chat.chat(fresh.chatId)?.muted || chat.visible.includes(fresh.chatId)) return
+      if (get(location).startsWith('/session/')) return
+      toast.show(fresh)
+    }),
+  )
+</script>
+
+{#if $toast}
+  {@const m = $toast.value}
+  <Toast
+    actionLabel="Reply"
+    onaction={() => {
+      toast.dismiss()
+      window.location.hash = hrefs.chat(m.chatId)
+    }}
+    onclose={toast.dismiss}
+  >
+    <b class="text-text">{m.sender?.name}</b>
+    <span class="line-clamp-2 wrap-break-word">{lineOf(m)}</span>
+  </Toast>
+{/if}

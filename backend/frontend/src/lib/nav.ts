@@ -6,7 +6,7 @@ import { indicatorView } from './lobby/format.js'
 export type NavTab = {
   href: string
   label: string
-  icon: 'home' | 'play' | 'ranked' | 'coach' | 'tournaments' | 'progress' | 'stats' | 'history' | 'settings' | 'admin' | 'invites'
+  icon: 'home' | 'play' | 'ranked' | 'coach' | 'tournaments' | 'progress' | 'stats' | 'history' | 'settings' | 'admin' | 'invites' | 'chats'
   badge?: number
   /** What the badge counts, read out ('2 pending invites'). */
   badgeLabel?: string
@@ -31,6 +31,8 @@ export type NavState = {
   /** Stats' Overview tab: off, Stats opens on its History tab. */
   stats?: boolean
   tournaments?: boolean
+  /** Unread chat messages while chat is on (the phone menu's Chats); null while it is off. */
+  chats?: number | null
 }
 
 /**
@@ -120,7 +122,7 @@ const MENU_SECTIONS: { label: string | null; icons: SideLink['icon'][] }[] = [
   { label: null, icons: ['home'] },
   { label: 'Play', icons: ['play', 'ranked', 'coach', 'tournaments'] },
   { label: 'You', icons: ['stats', 'history'] },
-  { label: 'Social', icons: ['invites'] },
+  { label: 'Social', icons: ['chats', 'invites'] },
   { label: 'Account', icons: ['settings', 'admin'] },
 ]
 
@@ -139,6 +141,16 @@ export function menuSections(nav: NavState = {}): MenuSection[] {
     { href: '/stats/history', label: 'History', icon: 'history' },
     ...(invites > 0
       ? [{ href: '/invites', label: 'Invites', icon: 'invites' as const, badge: invites, badgeLabel: `${invites} pending` }]
+      : []),
+    ...(nav.chats != null
+      ? [
+          {
+            href: '/chat',
+            label: 'Chats',
+            icon: 'chats' as const,
+            ...(nav.chats > 0 && { badge: nav.chats, badgeLabel: `${nav.chats} unread` }),
+          },
+        ]
       : []),
   ]
   return MENU_SECTIONS.map(({ label, icons }) => ({ label, links: icons.flatMap(icon => links.filter(l => l.icon === icon)) })).filter(
