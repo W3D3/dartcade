@@ -12,6 +12,10 @@ import type {
   AchievementUnlockedMessage,
   TeamInviteMessage,
   GuestClaimMessage,
+  ChatNewMessage,
+  ChatReadMessage,
+  ChatRemovedMessage,
+  ChatTypingMessage,
   TournamentCheckInMessage,
   TournamentDroppedMessage,
   TournamentMatchMessage,
@@ -131,6 +135,11 @@ export class LobbyHub {
 
   /** Tells the user's /ws/me sockets a host asked them to take over a guest seat (once, for a toast). */
   sendGuestClaim(userId: string, msg: GuestClaimMessage): void {
+    this.users.pushEach(userId, () => msg)
+  }
+
+  /** A chat's news for one of its people (never deduplicated: each is news). */
+  sendChat(userId: string, msg: ChatNewMessage | ChatTypingMessage | ChatReadMessage | ChatRemovedMessage): void {
     this.users.pushEach(userId, () => msg)
   }
 

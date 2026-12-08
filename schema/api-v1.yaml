@@ -60,6 +60,8 @@ tags:
     description: >-
       Missions: practice goals made of steps that players build, share (only me, friends, everyone) and
       race each other on. Behind missions.enabled: off, every route answers 404.
+  - name: chat
+    description: Chat between friends, in a lobby and in a match (behind chat.enabled)
   - name: minigolf
     description: >-
       Minigolf courses and holes (admin-only drafts and writes; players read published official
@@ -5060,6 +5062,287 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
+  /api/chat:
+    get:
+      operationId: listChats
+      summary: Your chats, newest first
+      description: Your DMs that have a message and your open lobby's chat, with the last line and what you haven't read. 404 while chat.enabled is off for you.
+      tags: [chat]
+      responses:
+        '200':
+          description: The chats
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ChatList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/chat/dm/{userId}:
+    parameters:
+      - { name: userId, in: path, required: true, schema: { type: string, minLength: 1 } }
+    put:
+      operationId: openDirectChat
+      summary: Open your chat with a friend (made the first time)
+      description: Only with a friend whose chat is on. An existing thread opens again after an unfriending, read only.
+      tags: [chat]
+      responses:
+        '200':
+          description: The chat
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ChatSummary' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/ChatConflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/chat/lobby/{lobbyId}:
+    parameters:
+      - { name: lobbyId, in: path, required: true, schema: { type: string, minLength: 1 } }
+    get:
+      operationId: openLobbyChat
+      summary: Your open lobby's chat (members only)
+      tags: [chat]
+      responses:
+        '200':
+          description: The chat
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ChatSummary' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/chat/game/{sessionId}:
+    parameters:
+      - { name: sessionId, in: path, required: true, schema: { type: string, minLength: 1 } }
+    get:
+      operationId: openGameChat
+      summary: A running game's chat (its host, players and, for a lobby game, the lobby)
+      tags: [chat]
+      responses:
+        '200':
+          description: The chat
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ChatSummary' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/chat/{chatId}/messages:
+    parameters:
+      - $ref: '#/components/parameters/ChatId'
+    get:
+      operationId: listChatMessages
+      summary: A page of a chat's messages, oldest first
+      description: The newest page, or the one before `before`. Lines from people you blocked are left out.
+      tags: [chat]
+      parameters:
+        - { name: before, in: query, required: false, schema: { type: string, pattern: '^[0-9]+$' } }
+      responses:
+        '200':
+          description: The messages
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ChatPage' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    post:
+      operationId: sendChatMessage
+      summary: Send a message, or share a game you played
+      description: >-
+        Text is trimmed and NFC-normalised, control characters other than new lines are dropped, at most 500 characters.
+        Sending the same clientId again returns the message it made. 429 past 20 messages in 30 seconds.
+      tags: [chat]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SendChatMessage' }
+      responses:
+        '201':
+          description: The message
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ChatMessage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/ChatConflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/chat/{chatId}/read:
+    parameters:
+      - $ref: '#/components/parameters/ChatId'
+    post:
+      operationId: readChat
+      summary: Mark a chat read up to a message (never moves back)
+      tags: [chat]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [messageId]
+              additionalProperties: false
+              properties:
+                messageId: { type: string, pattern: '^[0-9]+$' }
+      responses:
+        '204': { description: Read }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/chat/{chatId}/typing:
+    parameters:
+      - $ref: '#/components/parameters/ChatId'
+    post:
+      operationId: typingInChat
+      summary: Tell the others you are typing (not stored; at most every 2 s goes out)
+      tags: [chat]
+      responses:
+        '204': { description: Sent }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/chat/{chatId}/mute:
+    parameters:
+      - $ref: '#/components/parameters/ChatId'
+    put:
+      operationId: muteChat
+      summary: Mute or unmute a chat (no toast, no sound, not in the unread badge)
+      tags: [chat]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [muted]
+              additionalProperties: false
+              properties:
+                muted: { type: boolean }
+      responses:
+        '204': { description: Saved }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/chat/messages/{messageId}/report:
+    parameters:
+      - $ref: '#/components/parameters/ChatMessageId'
+    post:
+      operationId: reportChatMessage
+      summary: Report someone else's message to the moderators (once per message)
+      tags: [chat]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              additionalProperties: false
+              properties:
+                reason: { type: string, maxLength: 500 }
+      responses:
+        '204': { description: 'Reported (a second report changes nothing)' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/chat/blocks:
+    get:
+      operationId: listChatBlocks
+      summary: The people you blocked
+      tags: [chat]
+      responses:
+        '200':
+          description: Who you blocked
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [users]
+                additionalProperties: false
+                properties:
+                  users: { type: array, items: { $ref: '#/components/schemas/UserRef' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/chat/blocks/{userId}:
+    parameters:
+      - { name: userId, in: path, required: true, schema: { type: string, minLength: 1 } }
+    put:
+      operationId: blockInChat
+      summary: Block someone (no DMs either way; their lobby and match lines are hidden from you)
+      tags: [chat]
+      responses:
+        '204': { description: Blocked }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    delete:
+      operationId: unblockInChat
+      summary: Unblock someone
+      tags: [chat]
+      responses:
+        '204': { description: Unblocked }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/admin/chat/reports:
+    get:
+      operationId: listChatReports
+      summary: Open chat reports, oldest first, each with the lines around it (admin or moderator)
+      tags: [admin]
+      responses:
+        '200':
+          description: The open reports
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ChatReportList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/admin/chat/reports/{reportId}/dismiss:
+    parameters:
+      - { name: reportId, in: path, required: true, schema: { type: string, minLength: 1 } }
+    post:
+      operationId: dismissChatReport
+      summary: Close a report and keep the message (admin or moderator; audited chat.dismiss)
+      tags: [admin]
+      responses:
+        '204': { description: Dismissed }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/admin/chat/messages/{messageId}/remove:
+    parameters:
+      - $ref: '#/components/parameters/ChatMessageId'
+    post:
+      operationId: removeChatMessage
+      summary: Remove a message for everyone and close its reports (admin or moderator; audited chat.remove)
+      tags: [admin]
+      responses:
+        '204': { description: Removed }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
 components:
   securitySchemes:
     session:
@@ -5069,6 +5352,16 @@ components:
       description: better-auth session cookie, set by signing in via /api/auth
 
   parameters:
+    ChatId:
+      name: chatId
+      in: path
+      required: true
+      schema: { type: string, minLength: 1 }
+    ChatMessageId:
+      name: messageId
+      in: path
+      required: true
+      schema: { type: string, pattern: '^[0-9]+$' }
     DungeonContentPart:
       {
         name: part,
@@ -5317,6 +5610,11 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/FriendConflict' }
+    ChatConflict:
+      description: Chat refused it (code says why)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ChatConflict' }
     GuestClaimConflict:
       description: The game or seat can no longer be claimed, or the friend is seated or asked for another seat already
       content:
@@ -5365,6 +5663,90 @@ components:
     FriendList: { $ref: 'common-v1.json#/$defs/FriendList' }
     Avatar: { $ref: 'common-v1.json#/$defs/Avatar' }
     UserRef: { $ref: 'common-v1.json#/$defs/UserRef' }
+    ChatMessage: { $ref: 'common-v1.json#/$defs/ChatMessage' }
+    ChatSummary:
+      type: object
+      required: [id, kind, title, peer, lobbyId, gameId, last, unread, muted, peerReadId, canSend]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [dm, lobby, game] }
+        title: { type: string, description: "The friend's name, the lobby's name, or the game's name" }
+        peer:
+          anyOf: [{ $ref: '#/components/schemas/UserRef' }, { type: string, nullable: true, enum: [null] }]
+          description: 'dm: the friend'
+        lobbyId: { type: string, nullable: true }
+        gameId: { type: string, nullable: true }
+        last:
+          anyOf: [{ $ref: '#/components/schemas/ChatMessage' }, { type: string, nullable: true, enum: [null] }]
+          description: 'The newest message you can see'
+        unread: { type: integer, minimum: 0, description: 'Messages after the last one you read, not yours, not from someone you blocked' }
+        muted: { type: boolean }
+        peerReadId: { type: string, nullable: true, description: 'dm: the last message the friend read (Seen)' }
+        canSend:
+          type: boolean
+          description: 'False when you may only read: no longer friends, blocked either way, or their chat is off'
+    ChatList:
+      type: object
+      required: [chats]
+      additionalProperties: false
+      properties:
+        chats: { type: array, items: { $ref: '#/components/schemas/ChatSummary' } }
+    ChatPage:
+      type: object
+      required: [messages, more]
+      additionalProperties: false
+      properties:
+        messages: { type: array, items: { $ref: '#/components/schemas/ChatMessage' } }
+        more: { type: boolean, description: 'There are older messages' }
+    SendChatMessage:
+      type: object
+      required: [clientId]
+      additionalProperties: false
+      description: 'Either text, or gameId to share a finished game you played'
+      properties:
+        clientId: { type: string, minLength: 1, maxLength: 64 }
+        text: { type: string, maxLength: 2000 }
+        gameId: { type: string, minLength: 1 }
+    ChatConflict:
+      type: object
+      required: [error, code]
+      additionalProperties: false
+      properties:
+        error: { type: string }
+        code:
+          type: string
+          enum: [not_friend, blocked, unavailable, repeat]
+          description: 'not_friend: only friends; blocked: one of you blocked the other; unavailable: their chat is off; repeat: the same text again too soon'
+    ChatReport:
+      type: object
+      required: [id, reason, createdAt, reporter, message, context, chat]
+      additionalProperties: false
+      properties:
+        id: { type: string }
+        reason: { type: string }
+        createdAt: { type: string, format: date-time }
+        reporter: { $ref: '#/components/schemas/UserRef' }
+        message: { $ref: '#/components/schemas/ChatMessage' }
+        context:
+          {
+            type: array,
+            items: { $ref: '#/components/schemas/ChatMessage' },
+            description: 'Up to 5 lines before and after it, the message included, oldest first',
+          }
+        chat:
+          type: object
+          required: [kind, title]
+          additionalProperties: false
+          properties:
+            kind: { type: string, enum: [dm, lobby, game] }
+            title: { type: string }
+    ChatReportList:
+      type: object
+      required: [reports]
+      additionalProperties: false
+      properties:
+        reports: { type: array, items: { $ref: '#/components/schemas/ChatReport' } }
     AvatarChoice: { $ref: 'common-v1.json#/$defs/AvatarChoice' }
     HomeLobbies:
       type: object
@@ -8596,6 +8978,7 @@ components:
           showLastOnline,
           friendsVisibility,
           discoverable,
+          chatMessages,
           isAdmin,
           isModerator,
           impersonating,
@@ -8634,6 +9017,7 @@ components:
         friendsVisibility: { $ref: '#/components/schemas/FriendsVisibility' }
         discoverable:
           { type: boolean, description: 'Friend search finds you by partial name or email; exact-name requests work either way' }
+        chatMessages: { type: boolean, description: 'Friends may message you (chat); off, nobody can' }
         isAdmin: { type: boolean, description: 'May open admin pages (the minigolf test bench)' }
         isModerator: { type: boolean, description: 'May look at any game and invalidate it (admins and moderators)' }
         impersonating:
@@ -8691,6 +9075,7 @@ components:
         showLastOnline: { $ref: '#/components/schemas/ShowLastOnline' }
         friendsVisibility: { $ref: '#/components/schemas/FriendsVisibility' }
         discoverable: { type: boolean }
+        chatMessages: { type: boolean }
         avatar: { $ref: '#/components/schemas/AvatarChoice' }
         country: { $ref: '#/components/schemas/Country' }
     Preferences:

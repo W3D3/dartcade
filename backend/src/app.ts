@@ -24,7 +24,7 @@ import { meApiPlugin } from './api/me.js'
 import { lobbiesApiPlugin } from './api/lobbies.js'
 import { voicesApiPlugin } from './api/voices.js'
 import { friendsApiPlugin } from './api/friends.js'
-import { canSpectateSession } from './session/access.js'
+import { canSpectateSession, canWatchSession } from './session/access.js'
 import { seesTournamentOfMatch, tournamentOfMatch } from './db/tournamentRun.js'
 import { tournamentGwPlugin } from './browser-gw/tournament.js'
 import { TournamentLive, liveMessage } from './tournaments/live.js'
@@ -37,6 +37,9 @@ import { tournamentDevicesApiPlugin } from './api/tournamentDevices.js'
 import { teamsApiPlugin } from './api/teams.js'
 import { guestClaimsApiPlugin } from './api/guestClaims.js'
 import { GuestClaimService } from './guestClaims/service.js'
+import { adminChatApiPlugin, chatApiPlugin } from './api/chat.js'
+import { ChatService } from './chat/service.js'
+import { gameTitle } from './shared/gameNames.js'
 import { coachApiPlugin } from './api/coach.js'
 import { statsApiPlugin } from './api/stats.js'
 import { minigolfCoursesApiPlugin } from './api/minigolfCourses.js'
@@ -362,6 +365,34 @@ export async function buildApp({
     warn: (message, fields = {}) => app.log.warn(fields, message),
   })
   await app.register(guestClaimsApiPlugin, { db, guestClaims })
+  const lobbyMembers = (l: { people: { userId: string | null }[] }) => l.people.flatMap(p => (p.userId === null ? [] : [p.userId]))
+  const chat = new ChatService({
+    db,
+    available: async userId => flagEnabled('chat.enabled', await loadFlagUser(db, userId)),
+    push: (userId, msg) => hub.sendChat(userId, msg),
+    lobby: async id => {
+      const lobby = await lobbies.view(id)
+      return lobby && { name: lobby.name, members: lobbyMembers(lobby) }
+    },
+    currentLobby: async userId => (await lobbies.current(userId))?.id ?? null,
+    game: async id => {
+      const session = engine.getSession(id)
+      if (!session || session.status !== 'active') return null
+      const lobby = session.lobbyId === null ? null : await lobbies.view(session.lobbyId)
+      // Everyone who could watch, kept only if canWatchSession agrees: one rule for both
+      const candidates = new Set([
+        session.ownerUserId,
+        ...session.seats.map(s => s.controllerUserId),
+        ...(lobby ? lobbyMembers(lobby) : []),
+      ])
+      const isMember = (_: string, userId: string) => Promise.resolve(lobby !== null && lobbyMembers(lobby).includes(userId))
+      const members = []
+      for (const userId of candidates) if (await canWatchSession(userId, session, isMember)) members.push(userId)
+      return { title: gameTitle(session.module.id), members }
+    },
+  })
+  await app.register(chatApiPlugin, { db, chat })
+  await app.register(adminChatApiPlugin, { db, chat })
   await app.register(coachApiPlugin, { db })
   await app.register(statsApiPlugin, { db })
   await app.register(minigolfCoursesApiPlugin, { db })

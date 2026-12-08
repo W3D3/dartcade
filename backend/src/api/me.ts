@@ -87,6 +87,7 @@ export function meApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: Error
       show_last_online: req.body.showLastOnline,
       friends_visibility: req.body.friendsVisibility,
       discoverable: req.body.discoverable,
+      chat_messages: req.body.chatMessages,
     })
     if (req.body.country !== undefined) {
       if (req.body.country !== null && !isCountryCode(req.body.country)) throw new ApiError(400, { error: 'unknown country' })

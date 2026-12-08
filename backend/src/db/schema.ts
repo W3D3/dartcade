@@ -57,6 +57,8 @@ export interface UserTable {
   avatar_version: ColumnType<number, number | undefined, number>
   /** ISO 3166-1 alpha-2 code shown next to the name; null for none (migration 044). */
   country: ColumnType<string | null, string | null | undefined, string | null>
+  /** Friends may message this user (migration 086). */
+  chat_messages: ColumnType<boolean, boolean | undefined, boolean>
 }
 
 export interface BoardsTable {
@@ -925,4 +927,58 @@ export interface Database {
   team_members: TeamMembersTable
   team_invites: TeamInvitesTable
   game_guest_claims: GameGuestClaimsTable
+  chat_conversations: ChatConversationsTable
+  chat_messages: ChatMessagesTable
+  chat_reads: ChatReadsTable
+  chat_blocks: ChatBlocksTable
+  chat_reports: ChatReportsTable
+}
+
+/** A chat: two friends (user_a < user_b), a lobby or a game (migration 086). */
+export interface ChatConversationsTable {
+  id: string
+  kind: 'dm' | 'lobby' | 'game'
+  user_a: string | null
+  user_b: string | null
+  lobby_id: string | null
+  game_session_id: string | null
+  created_at: Defaulted<Date>
+}
+
+/** A chat line; `sender_id` null for a system line. BIGINT: node-postgres returns the id as a string. */
+export interface ChatMessagesTable {
+  id: Generated<string>
+  conversation_id: string
+  sender_id: string | null
+  kind: 'text' | 'system' | 'match' | 'invite'
+  body: Defaulted<string>
+  data: ColumnType<Record<string, unknown> | null, string | null | undefined, never>
+  client_id: string | null
+  created_at: Defaulted<Date>
+  deleted_at: ColumnType<Date | null, never, Date | null>
+  deleted_by: ColumnType<string | null, never, string | null>
+}
+
+export interface ChatReadsTable {
+  conversation_id: string
+  user_id: string
+  last_read_id: Defaulted<string>
+  muted: Defaulted<boolean>
+}
+
+export interface ChatBlocksTable {
+  user_id: string
+  blocked_user_id: string
+  created_at: Defaulted<Date>
+}
+
+export interface ChatReportsTable {
+  id: string
+  message_id: string
+  reporter_id: string
+  reason: string
+  created_at: Defaulted<Date>
+  resolved_at: ColumnType<Date | null, never, Date | null>
+  resolved_by: ColumnType<string | null, never, string | null>
+  resolution: ColumnType<'removed' | 'dismissed' | null, never, 'removed' | 'dismissed' | null>
 }

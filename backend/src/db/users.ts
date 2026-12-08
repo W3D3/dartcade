@@ -17,6 +17,8 @@ export type Account = {
   showLastOnline: 'friends' | 'nobody'
   friendsVisibility: 'friends' | 'me'
   discoverable: boolean
+  /** Friends may message this user (chat; migration 086). */
+  chatMessages: boolean
   /** better-auth's admin role (migration 019); see auth/admin.ts for who is an admin. */
   role: string | null
   /** When the account was made, ISO 8601. */
@@ -57,6 +59,7 @@ export async function getAccount(db: Kysely<Database>, userId: string): Promise<
       'show_last_online',
       'friends_visibility',
       'discoverable',
+      'chat_messages',
       'role',
       'createdAt',
       'avatar_kind',
@@ -98,6 +101,7 @@ export async function getAccount(db: Kysely<Database>, userId: string): Promise<
       showLastOnline: row.show_last_online,
       friendsVisibility: row.friends_visibility,
       discoverable: row.discoverable,
+      chatMessages: row.chat_messages,
       role: row.role,
       createdAt: row.createdAt.toISOString(),
       avatar: toAvatar(row),
@@ -196,10 +200,16 @@ export async function setName(db: Kysely<Database>, userId: string, name: string
 export async function setPrivacy(
   db: Kysely<Database>,
   userId: string,
-  p: { show_last_online?: 'friends' | 'nobody'; friends_visibility?: 'friends' | 'me'; discoverable?: boolean },
+  p: { show_last_online?: 'friends' | 'nobody'; friends_visibility?: 'friends' | 'me'; discoverable?: boolean; chat_messages?: boolean },
 ): Promise<void> {
   // Kysely skips undefined values; only a set with nothing in it is invalid SQL
-  if (p.show_last_online === undefined && p.friends_visibility === undefined && p.discoverable === undefined) return
+  if (
+    p.show_last_online === undefined &&
+    p.friends_visibility === undefined &&
+    p.discoverable === undefined &&
+    p.chat_messages === undefined
+  )
+    return
   await db.updateTable('user').set(p).where('id', '=', userId).execute()
 }
 
