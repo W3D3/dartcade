@@ -77,7 +77,7 @@ for (const viewport of VIEWS) {
       expect(await boxOf(page), 'quick picks open').toEqual(before)
       await pickerClear(page, 'quick picks')
 
-      await page.getByRole('button', { name: 'Other…' }).click()
+      await page.getByRole('button', { name: 'Other segments' }).click()
       await expect(page.getByRole('button', { name: 'Single 20' })).toBeVisible()
       expect(await boxOf(page), 'every segment open').toEqual(before)
       await pickerClear(page, 'every segment')
@@ -91,4 +91,41 @@ for (const viewport of VIEWS) {
       expect(await boxOf(page), 'closed again').toEqual(before)
     })
   }
+}
+
+// Nothing in the picker spills out of its box, on the narrowest phones too
+for (const viewport of [
+  { width: 320, height: 568 },
+  { width: 360, height: 640 },
+  { width: 390, height: 844 },
+  { width: 844, height: 390 },
+]) {
+  test(`${viewport.width}x${viewport.height}: the correction picker fits its buttons`, async ({ authedPage: page }) => {
+    await startGame(page, { mode: 'X01', guests: ['Ben'] })
+    await page.setViewportSize(viewport)
+    await showBoard(page)
+    const start = await boxOf(page)
+    const unit = start.width / 2.3
+    // A miss and a double: the widest quick picks ("Miss", "D20")
+    for (const [x, y] of [
+      [0, 1.03],
+      [0, 0.975],
+      [0, 0.6],
+    ])
+      await page.mouse.click(start.x + start.width / 2 + x * unit, start.y + start.height / 2 - y * unit)
+    await page
+      .getByRole('button', { name: /Correct this dart/ })
+      .first()
+      .click()
+    const picker = page.getByRole('dialog', { name: /^Correct dart/ })
+    const overflowing = () =>
+      picker.evaluate(el =>
+        [el, ...el.querySelectorAll('button')].filter(b => b.scrollWidth > b.clientWidth + 1).map(b => b.outerHTML.slice(0, 80)),
+      )
+    await expect(picker).toBeVisible()
+    expect(await overflowing(), 'quick picks').toEqual([])
+    await picker.getByRole('button', { name: 'Other segments' }).click()
+    await expect(picker.getByRole('button', { name: 'Single 20' })).toBeVisible()
+    expect(await overflowing(), 'every segment').toEqual([])
+  })
 }

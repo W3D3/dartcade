@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { ChevronLeft, Lock, X } from '@lucide/svelte'
+  import { ChevronLeft, Ellipsis, Lock, X } from '@lucide/svelte'
   import { Popover } from 'bits-ui'
   // The three dart slots; tapping a thrown dart opens the correction picker, a sheet over the slots
   // that never covers the board nor takes room from it (correctionPicker.ts).
@@ -223,17 +223,20 @@
         <button
           type="button"
           onclick={() => pick(label)}
-          class="h-11 flex flex-col items-center justify-center bg-surface-key border border-line-key rounded-key text-text cursor-pointer"
+          class="h-11 min-w-0 flex flex-col items-center justify-center bg-surface-key border border-line-key rounded-key text-text cursor-pointer"
         >
           <span class="font-display font-bold text-[18px] leading-none">{label}</span>
           <span class="text-[10px] text-text-muted leading-tight">{parseLabel(label).score}</span>
         </button>
       {/each}
+      <!-- An icon, not a word: it fits the narrowest phone in any language -->
       <button
         type="button"
         onclick={() => (mode = 'full')}
-        class="h-11 flex items-center justify-center border-[1.5px] border-dashed border-line-pip rounded-key
- text-accent text-[13px] font-semibold cursor-pointer">Other…</button
+        aria-label="Other segments"
+        title="Other segments"
+        class="h-11 min-w-0 flex items-center justify-center border-[1.5px] border-dashed border-line-pip rounded-key text-accent cursor-pointer"
+        ><Ellipsis size={18} strokeWidth={2.4} aria-hidden="true" /></button
       >
     </div>
   {:else}
