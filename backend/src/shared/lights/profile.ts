@@ -1,3 +1,4 @@
+import { RESET_AFTER_MS } from './reset.js'
 import { PRESET_180, PRESET_BUSTED, PRESET_GAMESHOT, PRESET_MATCHSHOT } from './presets.js'
 import type { BoardTrigger, GameId, Profile, Rule } from './types.js'
 
@@ -41,7 +42,14 @@ export const DEFAULT_PROFILE: Profile = {
   seatColors: DEFAULT_SEAT_COLORS,
   rules: [
     // General: every game
-    { when: { trigger: 'turn', seats: 'mine' }, type: 'scene', enabled: true, look: { color: 'seat', fx: SOLID, bri: 255 } },
+    // The board resets once the seat colour settled, so Board Manager looks at the empty board under it
+    {
+      when: { trigger: 'turn', seats: 'mine' },
+      type: 'scene',
+      enabled: true,
+      look: { color: 'seat', fx: SOLID, bri: 255 },
+      resetAfterMs: RESET_AFTER_MS.default,
+    },
     { when: { trigger: 'turn', seats: 'other' }, type: 'scene', enabled: true, look: { color: '#ffffff', fx: SOLID, bri: 40 } },
     flash('game.won', { preset: 'Matchshot', state: PRESET_MATCHSHOT }, 5000),
     flash('bulloff.won', { color: 'seat', fx: BLINK, bri: 255 }, 2000),

@@ -35,6 +35,9 @@ export const bridgeBmLinks = meter.createCounter('dartcade.bridge.bm.links', {
 export const bridgeFrames = meter.createCounter('dartcade.bridge.frames', {
   description: 'Board Manager state frames a bridge read, by bm.path (ws, poll)',
 })
+export const lightsBoardResets = meter.createCounter('dartcade.lights.board_resets', {
+  description: 'Board resets after a light effect, by outcome (sent, failed, or why it was skipped)',
+})
 export const bridgeDarts = meter.createCounter('dartcade.bridge.darts', { description: 'Darts bridges reported' })
 export const bridgeRefusedFrames = meter.createCounter('dartcade.bridge.frames.refused', {
   description: 'Board Manager state frames a bridge could not read',
