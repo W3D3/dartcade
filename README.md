@@ -68,9 +68,10 @@ Minigolf is above. The other released games:
 | **121 Checkout**     | A checkout drill: check out 121 in nine darts, then go higher. Solo or in turns.                                                                                                 |
 | **Catch 40**         | John Part's routine, in preview: check out 61 to 100 in order, one try of six darts per target, faster scores more.                                                              |
 | **Shanghai**         | In preview. Round n aims at the number n; a single, double and treble of it in one visit wins at once, else the highest total after the last round.                              |
+| **Killer**           | In preview. A party game: everyone owns a number, hits its double to become a killer, then takes the others' lives on their doubles. Last one standing wins.                     |
 | **Missions**         | In preview. Practice goals built from steps (checkout, hit targets, marks, visits, score, average, fast leg). Build your own, share them, race the clock.                        |
 
-X01, Cricket, Higher Lower, 121 Checkout, Catch 40 and Shanghai can start with a bull off to decide who throws first. Games marked in preview are
+X01, Cricket, Higher Lower, 121 Checkout, Catch 40, Shanghai and Killer can start with a bull off to decide who throws first. Games marked in preview are
 switched on by the person running the server (see the flags page in the admin hub) and show up on
 the Play page once they are.
 

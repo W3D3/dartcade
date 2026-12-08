@@ -1,10 +1,51 @@
 <script lang="ts">
-  // Placeholder until Killer's match screen lands; the mode stays behind gamemode.killer.enabled (off) meanwhile.
+  import KillerMatch from '$lib/components/killer/KillerMatch.svelte'
+  import { whoOf } from '$lib/face'
+  import { gameState } from '$lib/gameState'
   import type { MatchProps } from '../types'
 
-  let { snapshot }: MatchProps = $props()
+  let {
+    snapshot,
+    layout,
+    turn,
+    canThrow,
+    locked,
+    canUndo,
+    next,
+    onUndo,
+    onNext,
+    onBoardClick,
+    onCorrect,
+    onDartMove,
+    onDart,
+    keypad,
+    viewOnly,
+    host,
+    send,
+  }: MatchProps = $props()
+  const game = $derived(gameState(snapshot).killer)
 </script>
 
-<main class="flex flex-1 items-center justify-center p-6 text-body text-text-muted">
-  {snapshot.gameId === 'killer' ? 'Killer’s match screen is not built yet.' : ''}
-</main>
+{#if game}
+  <KillerMatch
+    {turn}
+    {game}
+    who={whoOf(snapshot)}
+    darts={game.currentVisitDarts}
+    {layout}
+    {canThrow}
+    {locked}
+    {canUndo}
+    {next}
+    {onUndo}
+    {onNext}
+    {onBoardClick}
+    {onCorrect}
+    {onDartMove}
+    {keypad}
+    onDart={canThrow ? onDart : () => {}}
+    {viewOnly}
+    {host}
+    {send}
+  />
+{/if}

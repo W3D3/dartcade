@@ -36,6 +36,8 @@ services:
       MAIL_FROM: dartcade@test.local
       EMAIL_VERIFICATION: 'off'
       FEEDBACK_EMAIL: reports@test.local
+      # Killer is off for everyone by default (gamemode.killer.enabled): its specs and visual scenes need it
+      FLAGS_ON: gamemode.killer.enabled
     ports:
       - '${E2E_BACKEND_PORT:-3001}:3000'
     depends_on:

@@ -128,6 +128,9 @@
   }
   const setStart = (n: number) => set('start', clamp(n, 1, num(config.end, 7)))
   const setEnd = (n: number) => set('end', clamp(n, num(config.start, 1), 20))
+
+  // Killer's choices in display order (bullOff comes from withBullOff, botSpeed only with a bot); lives and the hits to become a killer are Steppers
+  const KILLER_TOGGLE_ORDER = ['numbers', 'ring', 'ownHit', 'bullOff'] as const
 </script>
 
 {#if gameId === 'x01'}
@@ -408,6 +411,65 @@
         </fieldset>
       {/if}
     {/each}
+  </div>
+{:else if gameId === 'killer'}
+  <div class={root}>
+    {#each [{ key: 'lives', d: 3, max: 5, unit: (n: number) => (n === 1 ? 'life' : 'lives') }, { key: 'hitsToKiller', d: 1, max: 3, unit: (n: number) => (n === 1 ? 'hit' : 'hits') }] as stepper (stepper.key)}
+      <div class="flex justify-between items-center">
+        <span class="flex items-center gap-2 field-label">
+          {meta[stepper.key]?.label ?? stepper.key}
+          {#if meta[stepper.key]?.tooltip}<Tooltip text={meta[stepper.key]?.tooltip ?? ''} />{/if}
+        </span>
+        <Stepper
+          value={num(config[stepper.key], stepper.d)}
+          min={1}
+          label={meta[stepper.key]?.label.toLowerCase() ?? stepper.key}
+          unit={stepper.unit}
+          highlight={isNonDefault(stepper.key)}
+          disabled={readonly}
+          onchange={(n: number) => set(stepper.key, clamp(n, 1, stepper.max))}
+        />
+      </div>
+    {/each}
+
+    {#each KILLER_TOGGLE_ORDER as fieldKey (fieldKey)}
+      {@const field = meta[fieldKey]}
+      {#if field?.options}
+        <fieldset class="border-0 flex flex-col gap-2">
+          <legend class="flex items-center gap-2 field-label mb-2">
+            {field.label}
+            {#if field.tooltip}
+              <Tooltip text={field.tooltip} />
+            {/if}
+          </legend>
+          <SegmentedControl
+            options={field.options}
+            value={config[fieldKey]}
+            defaultValue={defaults[fieldKey]}
+            disabled={readonly}
+            onchange={(v: unknown) => set(fieldKey, v)}
+          />
+        </fieldset>
+      {/if}
+    {/each}
+
+    {#if hasBot && meta.botSpeed}
+      <fieldset class="border-0 flex flex-col gap-2">
+        <legend class="flex items-center gap-2 field-label mb-2">
+          {meta.botSpeed.label}
+          {#if meta.botSpeed.tooltip}
+            <Tooltip text={meta.botSpeed.tooltip} />
+          {/if}
+        </legend>
+        <SegmentedControl
+          options={meta.botSpeed.options ?? []}
+          value={config.botSpeed}
+          disabled={readonly}
+          defaultValue={defaults.botSpeed}
+          onchange={v => set('botSpeed', v)}
+        />
+      </fieldset>
+    {/if}
   </div>
 {:else if gameId === 'cricket'}
   <div class={root}>
