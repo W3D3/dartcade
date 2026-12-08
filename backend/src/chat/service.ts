@@ -8,6 +8,7 @@ import type { ChatNewMessage, ChatReadMessage, ChatRemovedMessage, ChatTypingMes
 import { areFriends } from '../db/friends.js'
 import * as q from '../db/chat.js'
 import { CHAT_RULES, cleanMessage, dmPair } from '../shared/chat.js'
+import type { LobbyInviteSent } from '../lobby/service.js'
 
 type ChatSummary = components['schemas']['ChatSummary']
 type ChatPage = components['schemas']['ChatPage']
@@ -165,7 +166,7 @@ export class ChatService {
     }
     const retried = await q.messageByClient(this.db, userId, input.clientId)
     if (retried) return q.toMessage(retried, userId)
-    const content = await this.content(userId, input)
+    const content = await this.content(room, userId, input)
     // A refused repeat doesn't count against the rate
     if (content.kind === 'text') this.checkRepeat(`${chatId}:${userId}`, content.body)
     this.checkRate(userId)
@@ -177,9 +178,11 @@ export class ChatService {
     return q.toMessage(message, userId)
   }
 
-  private async content(userId: string, input: { text?: string; gameId?: string }) {
+  private async content(room: Room, userId: string, input: { text?: string; gameId?: string }) {
     if (input.gameId !== undefined) {
       if (input.text !== undefined) throw new ChatError('invalid', 'Send text or a game, not both')
+      // The friend may then open the game (getViewableGame), so only into a DM
+      if (room.chat.kind !== 'dm') throw new ChatError('invalid', 'Games are shared with a friend')
       if (!(await q.playedFinishedGame(this.db, userId, input.gameId)))
         throw new ChatError('invalid', 'You can only share a finished game you played')
       return { kind: 'match' as const, data: { gameId: input.gameId } }
@@ -227,6 +230,33 @@ export class ChatService {
     if (!room) return
     const { message } = await q.insertMessage(this.db, { chatId, senderId: null, kind: 'system', data })
     await this.broadcast(room, null, viewer => ({ type: 'chat.message', message: q.toMessage(message, viewer) }))
+  }
+
+  /** A lobby invite between two people who may message each other shows as a card in their DM. */
+  async postInvite(invite: LobbyInviteSent): Promise<void> {
+    if ((await this.dmRefusal(invite.inviterId, invite.inviteeId)) !== null) return
+    const [userA, userB] = dmPair(invite.inviterId, invite.inviteeId)
+    const chat = await q.ensureChat(this.db, ulid(), { kind: 'dm', userA, userB })
+    const data = {
+      lobbyId: invite.lobbyId,
+      inviteId: invite.inviteId,
+      inviteeId: invite.inviteeId,
+      name: invite.lobbyName,
+      ...(invite.nextGame && { mode: invite.nextGame.gameId, config: invite.nextGame.config }),
+    }
+    const { message } = await q.insertMessage(this.db, { chatId: chat.id, senderId: invite.inviterId, kind: 'invite', data })
+    await q.markRead(this.db, chat.id, invite.inviterId, message.id)
+    const room = { chat, title: '', members: [userA, userB] }
+    await this.broadcast(room, invite.inviterId, viewer => ({ type: 'chat.message', message: q.toMessage(message, viewer) }))
+  }
+
+  /** Someone joined a lobby: their invite cards to it say so (pushed again, the client replaces them by id). */
+  async joined(lobbyId: string, userId: string): Promise<void> {
+    for (const message of await q.markInvitesJoined(this.db, lobbyId, userId)) {
+      const chat = await q.getChat(this.db, message.conversation_id)
+      const room = chat && (await this.roomOf(chat))
+      if (room) await this.broadcast(room, null, viewer => ({ type: 'chat.message', message: q.toMessage(message, viewer) }))
+    }
   }
 
   async read(userId: string, chatId: string, messageId: string): Promise<void> {

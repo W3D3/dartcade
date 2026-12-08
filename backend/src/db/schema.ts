@@ -952,7 +952,7 @@ export interface ChatMessagesTable {
   sender_id: string | null
   kind: 'text' | 'system' | 'match' | 'invite'
   body: Defaulted<string>
-  data: ColumnType<Record<string, unknown> | null, string | null | undefined, never>
+  data: ColumnType<Record<string, unknown> | null, string | null | undefined, RawBuilder<unknown>>
   client_id: string | null
   created_at: Defaulted<Date>
   deleted_at: ColumnType<Date | null, never, Date | null>

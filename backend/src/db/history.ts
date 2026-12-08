@@ -1,4 +1,5 @@
 import { sql, type Kysely, type NotNull } from 'kysely'
+import { sharedWith } from './chat.js'
 import { gameCounts } from './counts.js'
 import { z } from 'zod'
 import type { Database } from './schema.js'
@@ -238,7 +239,7 @@ export async function getViewableGame(db: Kysely<Database>, id: string, userId: 
     .where('gs.id', '=', id)
     .executeTakeFirst()
   if (!row) return undefined
-  if (row.my_seat === null && row.visibility !== 'public') return undefined
+  if (row.my_seat === null && row.visibility !== 'public' && !(await sharedWith(db, id, userId))) return undefined
   const seats = (await placedSeats(db, [id])).get(id) ?? []
   // Finished before game history existed: no result, nothing to show
   if (seats.length === 0) return undefined

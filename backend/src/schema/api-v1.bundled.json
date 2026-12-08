@@ -27839,7 +27839,7 @@
           },
           "name": {
             "type": "string",
-            "description": "system: their name when it happened."
+            "description": "system: their name when it happened; invite: the lobby's name."
           },
           "detail": {
             "type": "string",
@@ -27856,6 +27856,24 @@
           "inviteId": {
             "type": "string",
             "description": "invite: the invite."
+          },
+          "mode": {
+            "type": "string",
+            "description": "invite: the lobby's next game mode when it was sent."
+          },
+          "config": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "invite: the next game's options when it was sent."
+          },
+          "inviteeId": {
+            "type": "string",
+            "description": "invite: who was invited."
+          },
+          "joinedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "invite: when they joined the lobby."
           }
         }
       }

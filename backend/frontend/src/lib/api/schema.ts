@@ -8706,7 +8706,7 @@ export interface components {
             event?: "created" | "joined" | "left" | "ready" | "game";
             /** @description system: who it happened to or who did it. */
             userId?: string;
-            /** @description system: their name when it happened. */
+            /** @description system: their name when it happened; invite: the lobby's name. */
             name?: string;
             /** @description system: what changed (the new game's rules line). */
             detail?: string;
@@ -8716,6 +8716,19 @@ export interface components {
             lobbyId?: string;
             /** @description invite: the invite. */
             inviteId?: string;
+            /** @description invite: the lobby's next game mode when it was sent. */
+            mode?: string;
+            /** @description invite: the next game's options when it was sent. */
+            config?: {
+                [key: string]: unknown;
+            };
+            /** @description invite: who was invited. */
+            inviteeId?: string;
+            /**
+             * Format: date-time
+             * @description invite: when they joined the lobby.
+             */
+            joinedAt?: string;
         };
     };
     responses: {
