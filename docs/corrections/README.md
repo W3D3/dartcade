@@ -2,7 +2,7 @@
 
 Taken by `e2e/screenshots/51-corrections.spec.ts` (`CORR_SHOTS=before` for the `before-` images, on the old code). Each scene throws T20, S1, S5 on the board and picks the first dart for correction.
 
-The correction picker used to sit in the match column, so opening it shrank and moved the board. It now floats over the screen, above the slots (below them when there is no room), and the board keeps its size and place.
+The correction picker used to sit in the match column, so opening it shrank and moved the board. It now floats as a sheet over the dart slots, reaching away from the board (down when the board is above the slots, up when it is below them), so it never covers the board and the board keeps its size and place. A tap on another dart on the board picks that dart.
 
 | Layout       | Size      | Before                                         | After                                   |
 | ------------ | --------- | ---------------------------------------------- | --------------------------------------- |

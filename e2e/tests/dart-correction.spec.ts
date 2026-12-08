@@ -78,13 +78,14 @@ for (const viewport of [
       })
     }
 
-    test('tapping the slot again, the marker, Escape and outside the board deselect', async ({ authedPage: page }) => {
+    test("the picker's Close, the marker, Escape and outside the board deselect", async ({ authedPage: page }) => {
       await tapBoard(page, 0, 0.8)
       const selected = page.locator('[data-dart-selected]')
 
+      // The picker lies over the slots (never over the board): its Close lets go
       await thrown(page).first().click()
       await expect(selected).toHaveCount(1)
-      await thrown(page).first().click()
+      await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
       await expect(selected).toHaveCount(0)
 
       // The selected dart's own marker deselects it too

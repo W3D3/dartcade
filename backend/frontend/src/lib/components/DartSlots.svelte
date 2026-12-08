@@ -1,8 +1,9 @@
 <script lang="ts">
   import { ChevronLeft, Lock, X } from '@lucide/svelte'
   import { Popover } from 'bits-ui'
-  // The three dart slots; tapping a thrown dart opens the correction picker. It floats over the
-  // screen (above the slots, below when there's no room) and takes no room, so the board never moves.
+  // The three dart slots; tapping a thrown dart opens the correction picker, a sheet over the slots
+  // that never covers the board nor takes room from it (correctionPicker.ts).
+  import { pickerPlace } from '$lib/correctionPicker.js'
   import { nearbyPicks, parseLabel } from '$lib/dartUtils.js'
   import type { Slot } from '$lib/dartSlots.js'
 
@@ -46,6 +47,14 @@
     mode = 'quick'
     openDart = openDart === i ? null : i
   }
+  // Measured when the picker opens (and again if the window resizes): the slots and the board it stays off
+  let viewport = $state({ width: 0, height: 0 })
+  function place(row: HTMLElement) {
+    const slots = row.getBoundingClientRect()
+    const board = (row.closest('main') ?? document).querySelector('[role="application"][aria-label="Dartboard"]')?.getBoundingClientRect()
+    return pickerPlace(slots, board ?? null, viewport)
+  }
+
   // Give focus back to the dart's slot before the popover (which holds it) goes away
   let slotRow: HTMLDivElement | undefined = $state()
   function close() {
@@ -76,6 +85,8 @@
 </script>
 
 <svelte:window
+  bind:innerWidth={viewport.width}
+  bind:innerHeight={viewport.height}
   onkeydown={(e: KeyboardEvent) => {
     if (e.key === 'Escape' && openDart !== null) close()
   }}
@@ -149,26 +160,32 @@
 
   <Popover.Root open={openDart !== null && showPopover} onOpenChange={open => !open && close()}>
     <Popover.Portal>
-      {#if openDart !== null}
-        <!-- A board tap while it is open moves the dart (BoardOrKeypad), so a tap outside doesn't close it.
+      {#if openDart !== null && slotRow}
+        {@const at = place(slotRow)}
+        <!-- Placed anew when it switches to every segment: placed for the short quick picks, the taller grid would reach the board -->
+        {#key mode}
+          <!-- A board tap while it is open moves the dart (BoardOrKeypad), so a tap outside doesn't close it.
            Focus goes back to the dart's slot (close), not to a trigger. -->
-        <Popover.Content
-          role="dialog"
-          aria-label="Correct dart {openDart + 1}"
-          customAnchor={slotRow}
-          side="top"
-          sideOffset={8}
-          collisionPadding={8}
-          trapFocus={false}
-          preventScroll={false}
-          onInteractOutside={e => e.preventDefault()}
-          onCloseAutoFocus={e => e.preventDefault()}
-          style="width: max(var(--bits-popover-anchor-width), min(440px, calc(100vw - 16px)))"
-          class="z-60 box-border px-3 pt-2 pb-3 rounded-card bg-surface-inset border border-line-popover
-               flex flex-col gap-2 shadow-popover outline-none"
-        >
-          {@render picker(openDart)}
-        </Popover.Content>
+          <Popover.Content
+            role="dialog"
+            aria-label="Correct dart {openDart + 1}"
+            customAnchor={slotRow}
+            side={at.side}
+            sideOffset={at.sideOffset}
+            align="start"
+            alignOffset={at.alignOffset}
+            avoidCollisions={false}
+            trapFocus={false}
+            preventScroll={false}
+            onInteractOutside={e => e.preventDefault()}
+            onCloseAutoFocus={e => e.preventDefault()}
+            style="width: {at.width}px; max-height: {at.maxHeight}px"
+            class="z-60 box-border px-3 pt-2 pb-3 rounded-card bg-surface-inset border border-line-popover
+               flex flex-col gap-2 shadow-popover outline-none overflow-y-auto"
+          >
+            {@render picker(openDart)}
+          </Popover.Content>
+        {/key}
       {/if}
     </Popover.Portal>
   </Popover.Root>
