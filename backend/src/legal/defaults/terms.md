@@ -24,28 +24,34 @@ No faking darts (entering scores a board didn't see) and no manipulating ranked 
 colluding with an opponent or abusing bugs for rating gain. Breaking this rule can get a match
 voided or an account suspended.
 
-## 5. What you upload
+## 5. Chat
+
+Be decent in chat: no insults, harassment, threats, hate, spam or sexual content, and nothing
+illegal. Reported messages are looked at by moderators, who can remove them; breaking this rule can
+get an account suspended.
+
+## 6. What you upload
 
 Voice packs and minigolf courses you upload must be yours to share. By uploading one, you grant
 other players of this instance a licence to see, hear and use it while playing — nothing more.
 You can delete what you uploaded at any time from Settings.
 
-## 6. Suspension
+## 7. Suspension
 
 The operator may suspend or remove an account that abuses the service, breaks fair play, or
 otherwise causes trouble for other players.
 
-## 7. Liability
+## 8. Liability
 
 Liability is limited to the extent Austrian law allows for a free, non-commercial service.
 Mandatory consumer-protection rights, where they apply, are unaffected.
 
-## 8. Changes
+## 9. Changes
 
 These terms may change. Material changes are announced in the app with reasonable notice.
 Continuing to use Dartcade after a change takes effect means you accept it.
 
-## 9. Law
+## 10. Law
 
 These terms are governed by Austrian law. Mandatory consumer-protection provisions of your
 country of residence, if any, remain unaffected.

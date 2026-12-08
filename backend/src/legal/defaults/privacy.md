@@ -15,6 +15,7 @@ The controller for data processed by Dartcade is {{operator.name}}, {{address}},
 | Passkeys: public key, credential ID, the name you gave it, when added and last used | Signing you in without a password (your fingerprint or face never leaves your device) | Art. 6(1)(b) — the contract        |
 | Game history, down to each dart thrown                                              | Scoring, match history, statistics                                                    | Art. 6(1)(b) — the contract        |
 | Friends and presence (who's online)                                                 | The friends list, lobby features and Watch                                            | Art. 6(1)(b) — the contract        |
+| Chat messages and reports (see below)                                               | Chat between friends, in a lobby and during a match                                   | Art. 6(1)(b) — the contract        |
 | Lobbies you're in, ranked ratings                                                   | Running lobbies and matchmaking                                                       | Art. 6(1)(b) — the contract        |
 | Preferences (caller voice, settings)                                                | Remembering your settings                                                             | Art. 6(1)(b) — the contract        |
 | Uploaded voice packs and courses                                                    | Letting you and others use what you uploaded                                          | Art. 6(1)(b) — the contract        |
@@ -47,6 +48,13 @@ it into a bug report, and a bug report you send includes it. The per-minute data
 server's logs and monitoring like the server's own (see 5.) and is not kept with your board. You can turn
 the per-minute data off any time (Settings → Boards → Diagnostics, or `DARTCADE_BRIDGE_TELEMETRY=off`
 on the bridge).
+
+Chat messages are seen by the people in that chat: you and your friend, everyone in the lobby, or
+the players of the match (for a lobby game, everyone in the lobby). Messages between friends are
+kept for 90 days, a match's chat for 7 days, and a lobby's chat until an hour after the lobby
+closes. If you report a message, it is shown to the moderators with a few messages around it and
+kept until they have looked at it; they can remove it. Deleting your account deletes the messages
+you wrote and the chats you had with friends.
 
 ## 3. Camera stills
 
