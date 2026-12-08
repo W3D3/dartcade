@@ -4,7 +4,7 @@ import { dartSound, type DartEvent } from '../dartEvents.js'
 import type { GameSettings } from '../gameSettings.js'
 import type { createSounds } from '../sounds.js'
 import type { Snapshot } from '../ws.js'
-import { callGame, callsFor, checkoutFor, createCheckoutMemory, requirePart, type Call } from './calls.js'
+import { callGame, callsFor, checkoutFor, createCheckoutMemory, eventCalls, requirePart, type Call } from './calls.js'
 import type { Clips } from './voices.js'
 
 /** The caller's sequencing: what to say between two snapshots, and the checkout it already named. */
@@ -21,7 +21,12 @@ export function createSnapshotCaller(o: {
       // too, even while the caller was off
       const newSession = prev?.sessionId !== next.sessionId
       if (newSession) checkoutMemory = createCheckoutMemory()
-      const nextCall = next.scoreBased && settings.callerOn ? callGame(next) : null
+      if (!next.scoreBased) {
+        const call = settings.callerOn && prev && !newSession ? eventCalls(prev, next) : []
+        if (call.length) void o.caller.say(call, o.clips())
+        return
+      }
+      const nextCall = settings.callerOn ? callGame(next) : null
       if (!nextCall) return
       const beforeCall = prev && !newSession ? callGame(prev) : null
       const call = callsFor(beforeCall, nextCall)

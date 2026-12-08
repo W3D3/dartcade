@@ -24,6 +24,7 @@
     tone = null,
     label,
     pillLabel,
+    badge,
   }: {
     who: Who
     active: boolean
@@ -42,6 +43,8 @@
     label?: string
     /** The pill's text, when it differs from its kind's ("Out · 2nd"). */
     pillLabel?: string
+    /** Beside the pill: a state of the game's own (Killer's badge). */
+    badge?: Snippet
   } = $props()
   const name = $derived(who.name)
 </script>
@@ -64,7 +67,11 @@
       </span>
       {#if rank}<RankChip rank={rank.rank} rating={rank.rating} />{/if}
       {#if rules}<span class="text-caption label-caps text-accent">{rules}</span>{/if}
-      {#if pill}<PlayerPill kind={pill} small label={pillLabel} />{/if}
+      {#if badge}
+        <span class="flex flex-wrap items-center gap-2">
+          {#if pill}<PlayerPill kind={pill} small label={pillLabel} />{/if}{@render badge()}
+        </span>
+      {:else if pill}<PlayerPill kind={pill} small label={pillLabel} />{/if}
     </div>
     {@render children()}
   </section>

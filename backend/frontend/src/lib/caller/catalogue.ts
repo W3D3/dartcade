@@ -46,6 +46,15 @@ export const CATALOGUE: CatalogueGroup[] = [
     keys: range(1, LEG_KEYS).map(n => ({ key: `gameshot_leg_${n}`, label: `Leg ${n}` })),
   },
   {
+    id: 'killer',
+    title: 'Killer',
+    hint: 'A player becomes a killer, a player is out',
+    keys: [
+      { key: 'killer', label: 'Killer' },
+      { key: 'killer_out', label: 'Out' },
+    ],
+  },
+  {
     id: 'stitching',
     title: 'Stitching',
     hint: 'Words to build a call from when a pack has no whole clip for it: game shot, “and”, the leg number, “you require”',

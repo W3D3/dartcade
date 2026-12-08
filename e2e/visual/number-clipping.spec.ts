@@ -52,7 +52,7 @@ export const numberProblems = () =>
       return out
     })
 
-for (const mode of ['x01', 'cricket', 'atc', 'p121', 'hilo', 'shanghai', 'catch40', 'dungeon', 'minigolf']) {
+for (const mode of ['x01', 'cricket', 'atc', 'p121', 'hilo', 'shanghai', 'killer', 'catch40', 'dungeon', 'minigolf']) {
   for (const players of [2, 8]) {
     for (const [width, height] of SIZES) {
       // 8 players on a landscape phone: ATC and Shanghai still squeeze their cards (a follow-up); the portrait widths are covered

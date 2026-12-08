@@ -51,6 +51,54 @@ const SCENES: Scene[] = [
   },
   { mode: 'x01', players: 4, view: 'desktop', config: { format: 'teams', teams: [0, 1, 0, 1] }, name: 'x01-teams-desktop' },
 ]
+// Killer deals its numbers from a fresh seed each game: the scenes throw for them instead (7, 14, 11, 20), then start
+const KILLER = { numbers: 'throw' }
+const killerDraw = (players: number) => [
+  ...['Single 7', 'Single 14', 'Single 11', 'Single 20'].slice(0, players).flatMap(d => [d, 'next']),
+  'start',
+]
+SCENES.push(
+  ...([2, 3] as const).map((players): Scene => ({ mode: 'killer', players, view: 'desktop', config: KILLER, play: killerDraw(players) })),
+  { mode: 'killer', players: 2, view: 'phone', config: KILLER, play: killerDraw(2) },
+  { mode: 'killer', players: 2, view: 'portrait', config: KILLER, play: killerDraw(2) },
+  { mode: 'killer', players: 2, view: 'desktop', keypad: true, config: KILLER, play: killerDraw(2) },
+  // Killer-Draw: Cleo's 14 is taken, she throws again
+  {
+    mode: 'killer',
+    players: 4,
+    view: 'desktop',
+    config: KILLER,
+    name: 'killer-4p-desktop-draw',
+    play: ['Single 7', 'next', 'Single 14', 'next', 'Single 14'],
+  },
+  // Killer-Party: Anna and Dan are killers, Ben is down to one life, Anna's visit has taken one more
+  ...(['desktop', 'phone'] as const).map((view): Scene => ({
+    mode: 'killer',
+    players: 4,
+    view,
+    config: KILLER,
+    name: `killer-4p-${view}-played`,
+    play: [...killerDraw(4), 'Double 7', 'Double 14', 'next', 'next', 'Single 11', 'next', 'Double 20', 'next', 'Double 14', 'Single 7'],
+  })),
+  // The shared win screen at every size: one life each, Anna takes Ben out, Dan takes Cleo and then Anna
+  ...(['desktop', 'phone', 'portrait'] as const).map((view): Scene => ({
+    mode: 'killer',
+    players: 4,
+    view,
+    config: { ...KILLER, lives: 1 },
+    name: `killer-4p-${view}-result`,
+    play: [...killerDraw(4), 'Double 7', 'Double 14', 'next', 'next', 'Double 20', 'Double 11', 'next', 'next', 'Double 7', 'finish'],
+  })),
+  // Two players: the duel win screen. Anna takes Ben's three lives on D14 after becoming a killer
+  {
+    mode: 'killer',
+    players: 2,
+    view: 'desktop',
+    config: KILLER,
+    name: 'killer-2p-desktop-result',
+    play: [...killerDraw(2), 'Double 7', 'Double 14', 'Double 14', 'next', 'next', 'Double 14', 'finish'],
+  },
+)
 const sceneName = (s: Scene) => s.name ?? `${s.mode}-${s.players}p-${s.view}${s.keypad ? '-keypad' : ''}`
 
 async function signedIn(browser: Browser, view: View): Promise<Page> {
@@ -102,7 +150,12 @@ for (const scene of SCENES) {
       await expect(page.getByRole('button', { name: /^End( game)?$/ })).toBeVisible()
       for (const step of scene.play ?? []) {
         if (step === 'next') await page.getByRole('button', { name: 'Next player' }).click()
-        else {
+        else if (step === 'start') await page.getByRole('button', { name: 'Start', exact: true }).click()
+        else if (step === 'finish') {
+          // The result replaces the match screen, its Board/Enter toggle with it
+          await page.getByRole('button', { name: 'Finish game' }).click()
+          await expect(page.getByRole('button', { name: 'Finish game' })).toBeHidden()
+        } else {
           const [ring, number] = step.split(' ')
           if (ring !== 'Single') await page.getByRole('button', { name: ring, exact: true }).click()
           await page.click(`button[aria-label="${step}"]`)

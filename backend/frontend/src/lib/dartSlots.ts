@@ -149,6 +149,22 @@ export function shanghaiSlots(o: { darts: ThrownDart[]; hits: boolean[]; target:
   return [...done, ...openSlots(done.length, fits ? o.suggest.map(label => ({ label, foot: 'for a Shanghai' })) : [])]
 }
 
+/** Killer: each thrown dart with what it did ("Christoph −1", "Killer!", "No effect"), then the dart
+ *  worth throwing next; a visit that no longer counts (its thrower is out) is over. */
+export function killerSlots(o: {
+  darts: ThrownDart[]
+  effects: readonly { text: string; hit: boolean }[]
+  locked: boolean
+  suggest: { label: string; foot: string } | null
+}): Slot[] {
+  const done = o.darts.slice(0, DARTS_PER_VISIT).map((d, i) => {
+    const e = o.effects.at(i) ?? { text: 'No effect', hit: false }
+    const slot = thrownSlot(d, i, e.hit, e.text)
+    return { ...slot, aria: `Dart ${i + 1}: ${slot.label}, ${e.text}` }
+  })
+  return [...done, ...(o.locked ? notThrown(done.length) : openSlots(done.length, o.suggest ? [o.suggest] : []))]
+}
+
 /** Missions: each thrown dart with what it did to the step ("+1", "Done", "Reset" when it ended the
  *  attempt), then the next dart; a visit that no longer counts (locked) is over. */
 export function missionSlots(o: { darts: ThrownDart[]; chips: readonly { gain: number; outcome: string }[]; locked: boolean }): Slot[] {

@@ -1,7 +1,18 @@
 // The win screen after a game: who won, the final standings and the match stats we keep.
 // Placements are the server's (the final snapshot's `results`); the X01 match stats (the details
 // page's, from the server) and the legs come from the saved game, once it loads.
-import type { AtcGame, CricketGame, GameDetail, HiloGame, MinigolfGame, ShanghaiGame, Snapshot, StatRow as DetailRow, X01Game } from './api'
+import type {
+  AtcGame,
+  CricketGame,
+  GameDetail,
+  HiloGame,
+  KillerGame,
+  MinigolfGame,
+  ShanghaiGame,
+  Snapshot,
+  StatRow as DetailRow,
+  X01Game,
+} from './api'
 import { whoOf, type Face } from './face.js'
 import { atcPlayer, fmtAvg } from './playerStats.js'
 import { formatStat, statNumber } from './details/stats.js'
@@ -11,6 +22,7 @@ import { teamsLabel } from './teams.js'
 import { fmtToPar } from './minigolf/match.js'
 import { outcomeText } from './hilo/view.js'
 import { targetLabel } from './shanghai/view.js'
+import { placingLine, winnerLine } from './killer/view.js'
 import { cricketMpr, cricketSides, type CricketSide } from './cricket/view.js'
 import { plural } from './fmt.js'
 
@@ -37,7 +49,7 @@ export type WinLeg = { n: number; name: string; face: Face | null; byWinner: boo
 export type StatRow = { label: string; values: [string, string]; share: number }
 
 export type WinView = {
-  mode: 'x01' | 'atc' | 'minigolf' | 'hilo' | 'cricket' | 'shanghai'
+  mode: 'x01' | 'atc' | 'minigolf' | 'hilo' | 'cricket' | 'shanghai' | 'killer'
   layout: 'duel' | 'party'
   /** By placement: the winner first. */
   competitors: Competitor[]
@@ -555,8 +567,9 @@ export function winView(snapshot: Snapshot | null, detail: GameDetail | null): W
     // A mission gets its own result screen (Missions part 2), a Dungeon run its summary
     case 'mission':
     case 'dungeon':
-    case 'killer':
       return null
+    case 'killer':
+      return killerWin(snapshot)
     // A forfeit ends Cricket without a winner too: the server's places rank the forfeited side last
     case 'cricket':
       return cricketWin(snapshot)
@@ -572,3 +585,76 @@ export function winView(snapshot: Snapshot | null, detail: GameDetail | null): W
 
 /** A button at the foot of the win screen (and the achievements screen after it). */
 export type WinButton = { label: string; icon?: 'rematch' | 'home' | 'next'; onclick: () => void }
+
+/**
+ * Killer (Killer-Result in the shared win screen): the places follow the order players went out, each
+ * row says how (or the winner's lives), the big number is the lives a player took; the duel compares
+ * lives taken, lives left and the darts it took to become a killer, the party highlights the fastest
+ * killer, the most lives taken and the own-number hits.
+ */
+export function killerWin(snapshot: Snapshot & { game: KillerGame }): WinView {
+  const g = snapshot.game
+  const places = placesOf(snapshot)
+  const names = snapshot.players.map(p => p.name)
+  const forfeited = snapshot.seats.map(s => s.forfeited)
+  const competitors = byPlacement(
+    g.seats.map((s, i) =>
+      soloCompetitor(snapshot, i, places, {
+        score: s.livesTaken,
+        sub: placingLine({ seats: g.seats.map((x, j) => ({ ...x, place: places[j] })) }, i, names, forfeited[i]),
+        cells: [String(s.number ?? '—'), String(s.lives), String(s.livesTaken)],
+      }),
+    ),
+  )
+  const w = competitors[0].seats[0]
+  const r = competitors.at(1)?.seats[0]
+  const darts = (seat: number) => g.seats[seat].killerDarts
+  const stats: StatRow[] =
+    r === undefined
+      ? []
+      : [
+          {
+            label: 'Lives taken',
+            values: pair(String(g.seats[w].livesTaken), String(g.seats[r].livesTaken)),
+            share: share(g.seats[w].livesTaken, g.seats[r].livesTaken),
+          },
+          {
+            label: 'Lives left',
+            values: pair(String(g.seats[w].lives), String(g.seats[r].lives)),
+            share: share(g.seats[w].lives, g.seats[r].lives),
+          },
+          {
+            label: 'Darts to become a killer',
+            values: pair(String(darts(w) ?? '—'), String(darts(r) ?? '—')),
+            // Fewer darts is better, and a player who never became a killer has none: the bar leans to the other
+            share: duelShare({ better: 'lower' }, darts(w) ?? 0, darts(r) ?? 0),
+          },
+        ]
+  const who = whoOf(snapshot)
+  const seats = g.seats.map((s, i) => ({ ...s, i, own: s.taken[i] }))
+  const most = seats.reduce((a, b) => (b.livesTaken > a.livesTaken ? b : a))
+  const fastest = seats
+    .filter(s => s.killerDarts !== null)
+    .sort((a, b) => (a.killerDarts ?? 0) - (b.killerDarts ?? 0))
+    .at(0)
+  const ownest = seats.reduce((a, b) => (b.own > a.own ? b : a))
+  const highlight = (seat: number, label: string, text: string) => ({ name: names[seat], face: who[seat].face, label, text })
+  const highlights = [
+    ...(most.livesTaken > 0 ? [highlight(most.i, 'Most lives taken', `${plural(most.livesTaken, 'life', 'lives')} taken.`)] : []),
+    ...(fastest ? [highlight(fastest.i, 'Fastest killer', `A killer after ${plural(fastest.killerDarts ?? 0, 'dart')}.`)] : []),
+    ...(ownest.own > 0 ? [highlight(ownest.i, 'Own-number hits', `${plural(ownest.own, 'life', 'lives')} lost to their own number.`)] : []),
+  ]
+  return {
+    mode: 'killer',
+    layout: snapshot.players.length > 2 ? 'party' : 'duel',
+    competitors,
+    kicker: g.winner === null ? 'Game over' : 'Last one standing',
+    scoreLabel: 'Lives taken',
+    note: winnerLine(g, names),
+    checkout: null,
+    legs: [],
+    stats,
+    columns: ['Number', 'Lives', 'Taken'],
+    highlights,
+  }
+}

@@ -55,6 +55,22 @@ export function callGame(s: Snapshot): CallGame | null {
   }
 }
 
+/**
+ * What the caller says for a mode without a running score, between two snapshots of the same game:
+ * Killer calls "Killer" when a player becomes one, "Out" when one goes out, then "Game shot" for the
+ * last one standing. A clip-based voice can't say whose number, so names are left out.
+ */
+export function eventCalls(before: Snapshot, after: Snapshot): Call {
+  if (after.gameId !== 'killer' || before.gameId !== 'killer') return []
+  const was = before.game.seats
+  const call: Call = after.game.seats.flatMap((s, i): Call => {
+    if (s.out && !was[i].out) return [['killer_out']]
+    return s.killer && !was[i].killer ? [['killer']] : []
+  })
+  if (after.game.winner !== null && before.game.winner === null) call.push(['gameshot'])
+  return call
+}
+
 /** Parts said in order; each part lists choices by preference: a key, or a phrase (keys said one
  *  after another) that plays only when the voice has every one of them. */
 export type Call = (string | string[])[][]
