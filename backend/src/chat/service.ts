@@ -317,7 +317,6 @@ export class ChatService {
     const open = await q.openReports(this.db)
     return Promise.all(
       open.map(async r => {
-        const room = await this.roomOf(r.chat)
         const context = await q.aroundMessage(this.db, r.message, 5)
         return {
           id: r.id,
@@ -326,10 +325,17 @@ export class ChatService {
           reporter: r.reporter,
           message: q.toMessage(r.message, null),
           context: context.map(m => q.toMessage(m, null)),
-          chat: { kind: r.chat.kind, title: room?.title || chatTitleFallback(r.chat.kind) },
+          chat: { kind: r.chat.kind, title: await this.reportTitle(r.chat) },
         }
       }),
     )
+  }
+
+  /** A reported chat's name for the moderators: the two people of a DM, else the lobby's or game's name ('' once it is over). */
+  private async reportTitle(chat: q.ChatRow): Promise<string> {
+    if (chat.kind !== 'dm') return (await this.roomOf(chat))?.title ?? ''
+    const people = await Promise.all([chat.user_a, chat.user_b].flatMap(id => (id === null ? [] : [q.userRef(this.db, id)])))
+    return people.map(p => p?.name ?? 'a deleted account').join(' & ')
   }
 
   async dismiss(moderatorId: string, reportId: string): Promise<void> {
@@ -362,6 +368,3 @@ function refusalText(code: ConflictCode): string {
       return 'You just sent that'
   }
 }
-
-const chatTitleFallback = (kind: 'dm' | 'lobby' | 'game'): string =>
-  kind === 'dm' ? 'Direct message' : kind === 'lobby' ? 'Lobby' : 'Match'

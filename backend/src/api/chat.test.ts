@@ -313,7 +313,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('chat API', () => {
       reason: 'rude',
       reporter: { id: 'ann' },
       message: { id: bad, body: 'something nasty' },
-      chat: { kind: 'dm' },
+      chat: { kind: 'dm', title: 'ann & ben' },
     })
     expect(report.context.map((m: { body: string }) => m.body)).toEqual(['before', 'something nasty', 'after'])
 
