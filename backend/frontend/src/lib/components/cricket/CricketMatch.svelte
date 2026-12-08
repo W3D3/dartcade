@@ -135,7 +135,7 @@
   </div>
   {@render table('shrink-0 rounded-card px-2 pt-[10px] pb-1')}
   {@render board(false)}
-  <div class="relative shrink-0"><DartSlots {slots} {onCorrect} bind:openDart showPopover={!keypad} popoverAbove /></div>
+  <div class="shrink-0"><DartSlots {slots} {onCorrect} bind:openDart showPopover={!keypad} /></div>
   {@render controls(true)}
 {/snippet}
 

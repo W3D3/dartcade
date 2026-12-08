@@ -1,6 +1,8 @@
 <script lang="ts">
   import { ChevronLeft, Lock, X } from '@lucide/svelte'
-  // The three dart slots; tapping a thrown dart opens the correction popover below them.
+  import { Popover } from 'bits-ui'
+  // The three dart slots; tapping a thrown dart opens the correction picker. It floats over the
+  // screen (above the slots, below when there's no room) and takes no room, so the board never moves.
   import { nearbyPicks, parseLabel } from '$lib/dartUtils.js'
   import type { Slot } from '$lib/dartSlots.js'
 
@@ -10,7 +12,6 @@
     popIndex = null,
     openDart = $bindable(null),
     showPopover = true,
-    popoverAbove = false,
     lockedSlots = false,
     short = false,
   }: {
@@ -23,11 +24,6 @@
     openDart?: number | null
     /** Off: tapping a dart only selects it (the phone keypad then replaces it). */
     showPopover?: boolean
-    /**
-     * Open the picker as an overlay above the slots, as wide as the nearest positioned
-     * ancestor (phones: over the board, where there's room).
-     */
-    popoverAbove?: boolean
     /** Someone else's visit in a ranked game: darts show as they land but cannot be corrected from here. */
     lockedSlots?: boolean
     /** A screen that fits the viewport (Dungeons & Darts): the slots keep their phone size at every width. */
@@ -42,12 +38,6 @@
   // Close the popover when its dart goes away (undo, takeout)
   $effect(() => {
     if (openDart !== null && !isThrown(slots[openDart])) openDart = null
-  })
-
-  // Move focus into the popover when it opens
-  let popover: HTMLDivElement | undefined = $state()
-  $effect(() => {
-    if (openDart !== null) popover?.querySelector<HTMLElement>('button')?.focus()
   })
 
   const quickPicks = $derived(openDart !== null ? nearbyPicks(slots[openDart]?.label ?? 'Miss') : [])
@@ -91,7 +81,7 @@
   }}
 />
 
-<div class="flex flex-col gap-2 min-w-0">
+<div class="min-w-0">
   <div bind:this={slotRow} class="grid grid-cols-3 gap-[10px]">
     {#each slots as slot, i (i)}
       {#if lockedSlots && (slot.kind === 'thrown' || slot.kind === 'miss')}
@@ -157,106 +147,121 @@
     {/each}
   </div>
 
-  {#if openDart !== null && showPopover}
-    <div
-      bind:this={popover}
-      role="dialog"
-      aria-label="Correct dart {openDart + 1}"
-      class="{popoverAbove
-        ? 'absolute inset-x-0  bottom-full mb-2 z-30'
-        : 'w-full'} box-border px-3 pt-2 pb-3 rounded-card bg-surface-inset border border-line-popover
-             flex flex-col gap-2 shadow-popover"
+  <Popover.Root open={openDart !== null && showPopover} onOpenChange={open => !open && close()}>
+    <Popover.Portal>
+      {#if openDart !== null}
+        <!-- A board tap while it is open moves the dart (BoardOrKeypad), so a tap outside doesn't close it.
+           Focus goes back to the dart's slot (close), not to a trigger. -->
+        <Popover.Content
+          role="dialog"
+          aria-label="Correct dart {openDart + 1}"
+          customAnchor={slotRow}
+          side="top"
+          sideOffset={8}
+          collisionPadding={8}
+          trapFocus={false}
+          preventScroll={false}
+          onInteractOutside={e => e.preventDefault()}
+          onCloseAutoFocus={e => e.preventDefault()}
+          style="width: max(var(--bits-popover-anchor-width), min(440px, calc(100vw - 16px)))"
+          class="z-60 box-border px-3 pt-2 pb-3 rounded-card bg-surface-inset border border-line-popover
+               flex flex-col gap-2 shadow-popover outline-none"
+        >
+          {@render picker(openDart)}
+        </Popover.Content>
+      {/if}
+    </Popover.Portal>
+  </Popover.Root>
+</div>
+
+{#snippet picker(dart: number)}
+  <div class="flex items-center gap-2 min-w-0">
+    {#if mode === 'full'}
+      <button
+        type="button"
+        onclick={() => (mode = 'quick')}
+        aria-label="Back to nearby segments"
+        class="size-9 -ml-2 shrink-0 flex items-center justify-center border-0 text-ink-2 cursor-pointer"
+      >
+        <ChevronLeft size={16} />
+      </button>
+    {/if}
+    <span class="text-[14px] font-semibold whitespace-nowrap">Correct dart {dart + 1}</span>
+    <span class="text-[13px] text-text-muted truncate">
+      Detected <strong class="text-text">{slots[dart]?.label}</strong> · or tap the board to move it
+    </span>
+    <button
+      type="button"
+      onclick={close}
+      aria-label="Close"
+      class="size-9 -mr-2 ml-auto shrink-0 flex items-center justify-center border-0 text-ink-2 cursor-pointer"
     >
-      <div class="flex items-center gap-2 min-w-0">
-        {#if mode === 'full'}
-          <button
-            type="button"
-            onclick={() => (mode = 'quick')}
-            aria-label="Back to nearby segments"
-            class="size-9 -ml-2 shrink-0 flex items-center justify-center border-0 text-ink-2 cursor-pointer"
-          >
-            <ChevronLeft size={16} />
-          </button>
-        {/if}
-        <span class="text-[14px] font-semibold whitespace-nowrap">Correct dart {openDart + 1}</span>
-        <span class="text-[13px] text-text-muted truncate">
-          Detected <strong class="text-text">{slots[openDart]?.label}</strong> · or tap the board to move it
-        </span>
+      <X size={16} />
+    </button>
+  </div>
+
+  {#if mode === 'quick'}
+    <div class="grid gap-[6px]" style:grid-template-columns="repeat({quickPicks.length + 1}, minmax(0, 1fr))">
+      {#each quickPicks as label (label)}
         <button
           type="button"
-          onclick={close}
-          aria-label="Close"
-          class="size-9 -mr-2 ml-auto shrink-0 flex items-center justify-center border-0 text-ink-2 cursor-pointer"
+          onclick={() => pick(label)}
+          class="h-11 flex flex-col items-center justify-center bg-surface-key border border-line-key rounded-key text-text cursor-pointer"
         >
-          <X size={16} />
+          <span class="font-display font-bold text-[18px] leading-none">{label}</span>
+          <span class="text-[10px] text-text-muted leading-tight">{parseLabel(label).score}</span>
         </button>
-      </div>
-
-      {#if mode === 'quick'}
-        <div class="grid gap-[6px]" style:grid-template-columns="repeat({quickPicks.length + 1}, minmax(0, 1fr))">
-          {#each quickPicks as label (label)}
-            <button
-              type="button"
-              onclick={() => pick(label)}
-              class="h-11 flex flex-col items-center justify-center bg-surface-key border border-line-key rounded-key text-text cursor-pointer"
-            >
-              <span class="font-display font-bold text-[18px] leading-none">{label}</span>
-              <span class="text-[10px] text-text-muted leading-tight">{parseLabel(label).score}</span>
-            </button>
-          {/each}
-          <button
-            type="button"
-            onclick={() => (mode = 'full')}
-            class="h-11 flex items-center justify-center border-[1.5px] border-dashed border-line-pip rounded-key
+      {/each}
+      <button
+        type="button"
+        onclick={() => (mode = 'full')}
+        class="h-11 flex items-center justify-center border-[1.5px] border-dashed border-line-pip rounded-key
  text-accent text-[13px] font-semibold cursor-pointer">Other…</button
-          >
-        </div>
-      {:else}
-        <div class="grid grid-cols-3 gap-1 p-1 bg-bg rounded-key">
-          {#each ['S', 'D', 'T'] as const as m (m)}
-            <button
-              type="button"
-              onclick={() => (mult = m)}
-              aria-pressed={mult === m}
-              class="h-9 border-0 rounded-chip text-[14px] cursor-pointer
-                     {mult === m ? 'bg-accent text-accent-fg font-bold' : 'bg-transparent text-ink-2'}">{multNames[m]}</button
-            >
-          {/each}
-        </div>
-        <div class="grid grid-cols-10 gap-1">
-          {#each nums as n (n)}
-            <button
-              type="button"
-              onclick={() => pick(`${mult}${n}`)}
-              aria-label="{multNames[mult]} {n}"
-              class="h-10 bg-surface-key border border-line-key rounded-sm text-text font-display font-bold text-[18px] cursor-pointer"
-              >{n}</button
-            >
-          {/each}
-        </div>
-        <div class="grid grid-cols-3 gap-1">
-          <button
-            type="button"
-            onclick={() => pick('25')}
-            class="h-10 bg-[#1e3a2b] border border-[#2f5a42] rounded-sm text-text text-[14px] font-semibold cursor-pointer"
-            >25 · Outer bull</button
-          >
-          <button
-            type="button"
-            onclick={() => pick('Bull')}
-            class="h-10 bg-[#4a1f1c] border border-[#6e2e2a] rounded-sm text-text text-[14px] font-semibold cursor-pointer"
-            >50 · Bull</button
-          >
-          <button
-            type="button"
-            onclick={() => pick('Miss')}
-            class="h-10 border border-line-key rounded-sm text-ink-2 text-[14px] font-semibold cursor-pointer">Miss · 0</button
-          >
-        </div>
-      {/if}
+      >
+    </div>
+  {:else}
+    <div class="grid grid-cols-3 gap-1 p-1 bg-bg rounded-key">
+      {#each ['S', 'D', 'T'] as const as m (m)}
+        <button
+          type="button"
+          onclick={() => (mult = m)}
+          aria-pressed={mult === m}
+          class="h-9 border-0 rounded-chip text-[14px] cursor-pointer
+                 {mult === m ? 'bg-accent text-accent-fg font-bold' : 'bg-transparent text-ink-2'}">{multNames[m]}</button
+        >
+      {/each}
+    </div>
+    <div class="grid grid-cols-10 gap-1">
+      {#each nums as n (n)}
+        <button
+          type="button"
+          onclick={() => pick(`${mult}${n}`)}
+          aria-label="{multNames[mult]} {n}"
+          class="h-10 bg-surface-key border border-line-key rounded-sm text-text font-display font-bold text-[18px] cursor-pointer"
+          >{n}</button
+        >
+      {/each}
+    </div>
+    <div class="grid grid-cols-3 gap-1">
+      <button
+        type="button"
+        onclick={() => pick('25')}
+        class="h-10 bg-[#1e3a2b] border border-[#2f5a42] rounded-sm text-text text-[14px] font-semibold cursor-pointer"
+        >25 · Outer bull</button
+      >
+      <button
+        type="button"
+        onclick={() => pick('Bull')}
+        class="h-10 bg-[#4a1f1c] border border-[#6e2e2a] rounded-sm text-text text-[14px] font-semibold cursor-pointer">50 · Bull</button
+      >
+      <button
+        type="button"
+        onclick={() => pick('Miss')}
+        class="h-10 border border-line-key rounded-sm text-ink-2 text-[14px] font-semibold cursor-pointer">Miss · 0</button
+      >
     </div>
   {/if}
-</div>
+{/snippet}
 
 <style>
   .fx-pop {

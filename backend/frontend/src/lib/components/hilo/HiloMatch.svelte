@@ -153,7 +153,7 @@
   <HiloScale {game} {marker} orientation="horizontal" />
   {#if banner}{@render band()}{/if}
   {@render board()}
-  <div class="relative shrink-0"><DartSlots {slots} {onCorrect} bind:openDart showPopover={!keypad} popoverAbove /></div>
+  <div class="shrink-0"><DartSlots {slots} {onCorrect} bind:openDart showPopover={!keypad} /></div>
   {@render controls(true)}
 {/snippet}
 

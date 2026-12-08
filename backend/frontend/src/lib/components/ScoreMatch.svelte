@@ -262,9 +262,8 @@
     {#if caption}<BoardCaption {caption} compact />{/if}
     {@render board('min-h-[160px]', '')}
   {/if}
-  <!-- relative: the board view's correction picker opens above this row, over the board, full width -->
-  <div class="relative shrink-0 grid gap-2 items-start {settings.visitSum ? 'grid-cols-[minmax(0,3fr)_minmax(0,1fr)]' : 'grid-cols-1'}">
-    <DartSlots {slots} {lockedSlots} {popIndex} {onCorrect} bind:openDart={correcting} showPopover={!keypad} popoverAbove />
+  <div class="shrink-0 grid gap-2 items-start {settings.visitSum ? 'grid-cols-[minmax(0,3fr)_minmax(0,1fr)]' : 'grid-cols-1'}">
+    <DartSlots {slots} {lockedSlots} {popIndex} {onCorrect} bind:openDart={correcting} showPopover={!keypad} />
     {#if settings.visitSum}<VisitBand band={shownBand} visit={visitKey} compact />{/if}
   </div>
   {@render coach?.(true)}

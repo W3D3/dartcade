@@ -73,13 +73,7 @@
       : 'max-lg:aspect-square'} {smallBoard ? `mx-auto w-full ${fit ? 'landscape:max-w-[226px]' : 'max-w-[226px]'}` : ''}"
 />
 <div class="relative">
-  <DartSlots
-    slots={dungeonSlots({ darts, damage })}
-    onCorrect={viewOnly ? undefined : onCorrect}
-    popoverAbove={fit || square}
-    short={fit || square}
-    bind:openDart
-  />
+  <DartSlots slots={dungeonSlots({ darts, damage })} onCorrect={viewOnly ? undefined : onCorrect} short={fit || square} bind:openDart />
 </div>
 {@render children?.()}
 {#if !viewOnly}
