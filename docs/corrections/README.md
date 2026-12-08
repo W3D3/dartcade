@@ -21,7 +21,7 @@ The correction picker used to sit in the match column, so opening it shrank and 
 
 ## The lens
 
-A round magnifier shows the spot you are aiming at, three times bigger (the mouse wheel sets 2x to 5x), with a crosshair, the segment outlined and its name in the rim ("T20", "Miss", "Cancel" past the board). It draws the board's own picture, so the other darts and the selected one show in it.
+A round magnifier shows the spot you are aiming at, three times bigger by default (the mouse wheel changes it for the open lens), with a crosshair, the segment outlined and its name in the rim ("T20", "Miss", "Cancel" past the board). It draws the board's own picture, so the other darts and the selected one show in it.
 
 - Touch: hold a finger on the board (or drag a dart). The lens floats above the finger, flips below it near the top of the screen and stays whole on screen. Lifting the finger puts the dart there.
 - Mouse: with a dart selected, the lens sits over the pointer while it is on the board. A click puts the dart there.
@@ -45,3 +45,11 @@ Other layouts, lens on T20:
 | X01 solo     | ![](x01-solo-1440x900-lens-t20.jpg)     | ![](x01-solo-390x844-lens-t20.jpg)     |
 | X01 party    | ![](x01-party-1440x900-lens-t20.jpg)    | ![](x01-party-390x844-lens-t20.jpg)    |
 | Cricket duel | ![](cricket-duel-1440x900-lens-t20.jpg) | ![](cricket-duel-390x844-lens-t20.jpg) |
+
+## Settings
+
+Settings → Game preferences → Corrections, per device: magnification (2x to 5x), lens size (small, medium, large), where the lens floats on touch (above the finger, beside it, or off), the segment name in the rim, snapping a moved dart to the middle of its bed, and a short buzz when the crosshair crosses into another segment (where the device can vibrate). The card shows the lens live, and the match screen's game settings have the magnification and a link to the rest.
+
+| Desktop 1440x900           | Phone 390x844             | Beside the finger, large                  |
+| -------------------------- | ------------------------- | ----------------------------------------- |
+| ![](settings-1440x900.jpg) | ![](settings-390x844.jpg) | ![](x01-duel-390x844-lens-side-large.jpg) |
