@@ -121,5 +121,35 @@ for (const viewport of [
       await expect(thrown(page)).toHaveCount(1)
       await expect(thrown(page).first()).toContainText('6')
     })
+
+    test('a held finger shows the lens above it, naming the spot, and moves the selected dart where it lifts', async ({
+      authedPage: page,
+    }) => {
+      await tapBoard(page, 0, 0.8)
+      await thrown(page).first().click()
+      const box = (await page.getByRole('application', { name: 'Dartboard' }).boundingBox())!
+      const at = (x: number, y: number) => ({
+        x: box.x + box.width / 2 + (x * box.width) / 2.3,
+        y: box.y + box.height / 2 - (y * box.width) / 2.3,
+      })
+      const cdp = await page.context().newCDPSession(page)
+      const finger = at(0, 0.6)
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [finger] })
+      const lens = page.locator('[data-board-lens]')
+      await expect(lens).toContainText('T20')
+      // Clear of the finger: the whole lens is above it, or below it near the top of the screen
+      const l = (await lens.boundingBox())!
+      expect(l.y + l.height < finger.y || l.y > finger.y).toBe(true)
+
+      const six = at(0.4, 0)
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [at(0.2, 0.3)] })
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [six] })
+      await expect(lens).toContainText('S6')
+      await expect(page.locator('[aria-live="polite"]').filter({ hasText: 'S6' })).toHaveCount(1)
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+      await expect(lens).toHaveCount(0)
+      await expect(thrown(page)).toHaveCount(1)
+      await expect(thrown(page).first()).toContainText('6')
+    })
   })
 }

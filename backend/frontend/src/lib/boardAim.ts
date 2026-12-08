@@ -1,51 +1,81 @@
-// Long-press aiming on the dartboard: the board zooms in and an aim shows a little above the
-// finger, moving at a fraction of its speed for precise placement. Held past the edge of the
-// board area, the board keeps scrolling that way. Points are in the board SVG's view units
-// (y down) before zooming; the zoom itself is a viewBox, so nothing on the board is transformed.
+// The correction lens: a round magnifier over the dartboard showing the spot under the pointer.
+// A finger would hide that spot, so on touch the lens floats above it (below near the top of the
+// screen); a mouse or the keyboard puts it right over the spot. Board points are in board units,
+// r = 1 at the outer double wire, y up; screen points are viewport pixels.
+
+import { segmentAt } from '$shared/board.js'
 
 export type Pt = { x: number; y: number }
-/** The square the board area shows (half its side) and how close to its edge the aim may get. */
-export type ViewBox = { half: number; margin: number }
 
-export const AIM_ZOOM = 3
-/** How long a press must last before it zooms. */
-export const AIM_HOLD_MS = 300
-/** How far above the finger the aim shows, in screen pixels. */
-export const AIM_OFFSET_PX = 70
-/** Edge scrolling: view units per second, per view unit the finger is past the edge. */
-export const AIM_EDGE_SPEED = 4
+export const LENS = {
+  /** Magnification by default, and the range the wheel moves it in. */
+  zoom: 3,
+  minZoom: 2,
+  maxZoom: 5,
+  /** The lens is this share of the board's width, within these pixel bounds. */
+  share: 0.36,
+  minPx: 120,
+  maxPx: 220,
+  /** Room between a lifted lens and the finger, and between the lens and the screen's edge. */
+  gapPx: 28,
+  edgePx: 8,
+  /** How far an arrow key moves the spot, in board units (about a treble ring's width). */
+  step: 0.03,
+}
+/** How long a press must last before the lens opens. */
+export const LENS_HOLD_MS = 300
 
-/** The aim offset for this pointer type: a touch needs lifting above the finger (which covers
- * the spot); a mouse or pen points right where the cursor is, so the aim sits under it. */
-export function aimOffsetFor(pointerType: string, offsetPx: number): number {
-  return pointerType === 'touch' ? offsetPx : 0
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
+
+/** The lens's diameter for a board drawn `boardPx` wide. */
+export function lensSize(boardPx: number): number {
+  return Math.round(clamp(boardPx * LENS.share, LENS.minPx, LENS.maxPx))
 }
 
-/** The aim after the finger moved from `last` to `finger`: 1/scale of the finger's movement. */
-export function moveAim(aim: Pt, last: Pt, finger: Pt, scale = AIM_ZOOM): Pt {
-  return { x: aim.x + (finger.x - last.x) / scale, y: aim.y + (finger.y - last.y) / scale }
+/** Where the lens's centre goes for the spot at `spot`: `lift` (a touch) puts it above the finger,
+ *  or below it when there's no room above; it always stays whole inside the viewport. */
+export function lensCentre(spot: Pt, size: number, lift: boolean, viewport: { width: number; height: number }): Pt & { below: boolean } {
+  const r = size / 2
+  const above = spot.y - r - LENS.gapPx
+  const below = lift && above - r < LENS.edgePx
+  const y = !lift ? spot.y : below ? spot.y + r + LENS.gapPx : above
+  return {
+    x: clamp(spot.x, LENS.edgePx + r, viewport.width - LENS.edgePx - r),
+    y: clamp(y, LENS.edgePx + r, viewport.height - LENS.edgePx - r),
+    below,
+  }
 }
 
-const limit = (box: ViewBox) => box.half - box.margin
-const clamp = (v: number, lim: number) => Math.max(-lim, Math.min(lim, v))
-
-/** Where the aim is drawn: `offset` above the finger, kept inside the board area. */
-export function shownAt(finger: Pt, offset: number, box: ViewBox): Pt {
-  return { x: clamp(finger.x, limit(box)), y: clamp(finger.y - offset, limit(box)) }
+/** The lens's viewBox: `size` pixels of board around `view` (the board SVG's units, y down),
+ *  `zoom` times bigger than the board draws them (`pxPerUnit`). */
+export function lensViewBox(view: Pt, size: number, pxPerUnit: number, zoom: number): { x: number; y: number; w: number } {
+  const w = size / (pxPerUnit * zoom)
+  return { x: view.x - w / 2, y: view.y - w / 2, w }
 }
 
-/** How far the wanted aim position is past the edge (zero inside): drives edge scrolling. */
-export function edgePush(finger: Pt, offset: number, box: ViewBox): Pt {
-  const want = { x: finger.x, y: finger.y - offset }
-  const shown = shownAt(finger, offset, box)
-  return { x: want.x - shown.x, y: want.y - shown.y }
+/** What a dart at this board point would be, as the lens names it: "T20", "Bull", or "Miss" past the double. */
+export function spotLabel(p: Pt): string {
+  const s = segmentAt(p.x, p.y)
+  return s.bed === 'Outside' ? 'Miss' : s.name
 }
 
-/** The zoomed viewBox that draws the board point `aim` at `shown` on screen. */
-export function viewBoxFor(aim: Pt, shown: Pt, scale: number, half: number): { x: number; y: number; w: number } {
-  const w = (2 * half) / scale
-  // A screen position p (in the unzoomed frame) shows board point x + (p + half) / scale
-  return { x: aim.x - (shown.x + half) / scale, y: aim.y - (shown.y + half) / scale, w }
+const KEYS: Partial<Record<string, Pt>> = {
+  ArrowUp: { x: 0, y: 1 },
+  ArrowDown: { x: 0, y: -1 },
+  ArrowLeft: { x: -1, y: 0 },
+  ArrowRight: { x: 1, y: 0 },
+}
+
+/** The spot moved one step by an arrow key (null for any other key), kept on the board's round background. */
+export function nudge(at: Pt, key: string): Pt | null {
+  const d = KEYS[key]
+  if (!d) return null
+  return clampToView({ x: at.x + d.x * LENS.step, y: at.y + d.y * LENS.step }, 1).at
+}
+
+/** The magnification after a wheel turn: up zooms in. */
+export function zoomBy(zoom: number, deltaY: number): number {
+  return clamp(zoom * Math.exp(-deltaY * 0.002), LENS.minZoom, LENS.maxZoom)
 }
 
 /** Keeps a board point inside the visible, round board area (the view is clipped to it, and a

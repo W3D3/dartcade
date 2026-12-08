@@ -1,18 +1,7 @@
 <script lang="ts">
   import { THEME } from '$lib/theme'
-  import {
-    AIM_EDGE_SPEED,
-    AIM_HOLD_MS,
-    AIM_OFFSET_PX,
-    AIM_ZOOM,
-    aimOffsetFor,
-    clampToView,
-    edgePush,
-    moveAim,
-    shownAt,
-    viewBoxFor,
-    type Pt,
-  } from '$lib/boardAim'
+  import { LENS, LENS_HOLD_MS, clampToView, lensSize, nudge, spotLabel, zoomBy, type Pt } from '$lib/boardAim'
+  import BoardLens from '$lib/components/BoardLens.svelte'
   import { untrack, type Snippet } from 'svelte'
   import { markerPositions, parseLabel } from '$lib/dartUtils.js'
   import { R, SEGS, HALF, sectorPath, segAngle, segmentAt } from '$shared/board.js'
@@ -202,12 +191,12 @@
     drag = { index: i, from: c, at: c }
   }
   function dragMove(e: PointerEvent) {
-    if (!drag || aim) return
+    if (!drag) return
     const c = toBoard(e)
     if (c) drag = { ...drag, at: c }
   }
   function dragEnd(e: PointerEvent) {
-    if (!drag || aim) return
+    if (!drag) return
     const { index, from } = drag
     const c = toBoard(e) ?? drag.at
     drag = null
@@ -216,120 +205,140 @@
     // spot, as in a bull-bull-bull). While a dart is selected, a tap on a marker picks that dart (or,
     // on the selected one, lets go of it).
     if (tapped && selectedDart === null) return
-    // The click that follows is not another dart
+    swallowClick()
+    if (tapped) onDartSelect?.(index)
+    else onDartMove?.(index, { segment: segmentAt(c.x, c.y), coords: c })
+  }
+  // The click that ends a drag or a held press is not another dart
+  function swallowClick() {
     justDragged = true
     setTimeout(() => {
       justDragged = false
     })
-    if (tapped) onDartSelect?.(index)
-    else onDartMove?.(index, { segment: segmentAt(c.x, c.y), coords: c })
   }
 
-  // Long press: zoom in around the spot and aim a little above the finger (see boardAim.ts).
-  // A quick tap still places the dart (or starts a drag) as before. The zoom is a viewBox, so
-  // nothing on the board is transformed (iOS Safari leaves black trails under transforms).
-  const BOX = { half: 1.15, margin: 0.1 }
-  let aim = $state<{ at: Pt; finger: Pt; offset: number; dart: number | null } | null>(null)
-  let hold: { timer: ReturnType<typeof setTimeout>; start: Pt } | null = null
-  let edgeTimer: ReturnType<typeof setInterval> | null = null
+  // The correction lens (BoardLens, boardAim.ts): a round magnifier of the spot under the pointer. It opens
+  // for a held press, a dragged dart, the mouse over the board while a dart is selected, and the arrow keys
+  // moving the selected dart (Enter puts it there). A quick tap still places a dart as before.
+  /** `at` in board units, `spot` on screen, `px` the board's width when it opened. */
+  type Lens = { at: Pt; spot: Pt; px: number; lift: boolean; via: 'press' | 'drag' | 'hover' | 'keys' }
+  let lens = $state<Lens | null>(null)
+  let lensZoom = $state(LENS.zoom)
+  let hold: { timer: ReturnType<typeof setTimeout>; x: number; y: number } | null = null
 
-  /** Pointer position in unzoomed view units (y down), whatever the current viewBox. */
-  function viewPt(e: PointerEvent): Pt | null {
+  /** The pointer in board units, unclamped (the lens can look a little past the board, to cancel). */
+  const lensAt = (e: PointerEvent): Pt | null => {
+    const raw = rawBoard(e)
+    return raw && { x: Math.max(-1.4, Math.min(1.4, raw.x)), y: Math.max(-1.4, Math.min(1.4, raw.y)) }
+  }
+  function openLens(e: PointerEvent, via: Lens['via']) {
+    const at = lensAt(e)
+    if (!at) return
+    lens = { at, spot: { x: e.clientX, y: e.clientY }, px: svgEl.getBoundingClientRect().width, lift: e.pointerType === 'touch', via }
+  }
+  /** Where a board point is on screen (for the keys, which have no pointer). */
+  function screenOf(p: Pt): Pt {
     const r = svgEl.getBoundingClientRect()
-    if (!r.width) return null
-    return { x: -1.15 + ((e.clientX - r.left) * 2.3) / r.width, y: -1.15 + ((e.clientY - r.top) * 2.3) / r.height }
+    const unit = r.width / 2.3
+    return { x: r.left + (p.x * zoom + 1.15) * unit, y: r.top + (-p.y * zoom + 1.15) * unit }
   }
-  const pxPerUnit = () => svgEl.getBoundingClientRect().width / 2.3 || 1
-  /** View point → board units (zoom undone, y up). */
-  const boardAt = (p: Pt) => ({ x: p.x / zoom, y: -p.y / zoom })
-  // The aim can go a little past the board (to cancel), not forever
-  const clampAt = (p: Pt) => ({ x: Math.max(-1.4, Math.min(1.4, p.x)), y: Math.max(-1.4, Math.min(1.4, p.y)) })
-  const aimed = $derived(aim ? boardAt(aim.at) : null)
-  const shown = $derived(aim ? shownAt(aim.finger, aim.offset, BOX) : null)
-  const zoomBox = $derived(aim && shown ? viewBoxFor(aim.at, shown, AIM_ZOOM, BOX.half) : null)
-  // A dart's label sits right of its dot; near the right edge of the view (zoomed or not) it flips left
-  const LABEL_ROOM = 0.3
-  const viewRight = $derived(zoomBox ? zoomBox.x + zoomBox.w : 1.15)
-  // Off the board's round background: lifting there places nothing
-  const aimOff = $derived(aimed !== null && Math.hypot(aimed.x, aimed.y) > 1.12)
+  // Off the board's round background: lifting there (or clicking, with a dart selected) places nothing
+  const lensOff = $derived(lens !== null && lens.via !== 'drag' && clampToView(lens.at, zoom).outside)
+  const lensLabel = $derived(lens ? (lensOff ? 'Cancel' : spotLabel(inView(lens.at))) : '')
+  // A dart is selected on a board that takes taps: the mouse shows the lens just by being over it
+  const correcting = $derived(selectedDart !== null && !!onBoardClick)
+  $effect(() => {
+    if (!correcting && (lens?.via === 'hover' || lens?.via === 'keys')) lens = null
+  })
 
   function cancelHold() {
     if (hold) clearTimeout(hold.timer)
     hold = null
   }
-  function stopAim() {
-    if (edgeTimer) clearInterval(edgeTimer)
-    edgeTimer = null
-    aim = null
-  }
-  // Held past the edge of the board area, the board keeps scrolling that way
-  function edgeTick() {
-    if (!aim) return
-    const push = edgePush(aim.finger, aim.offset, BOX)
-    if (!push.x && !push.y) return
-    const step = AIM_EDGE_SPEED * 0.016
-    aim = { ...aim, at: clampAt({ x: aim.at.x + push.x * step, y: aim.at.y + push.y * step }) }
-  }
   function pressStart(e: PointerEvent) {
     if (!onBoardClick && !drag) return
-    const start = viewPt(e)
-    if (!start) return
-    // A press on a thrown dart (dragStart ran first) zooms to move that dart
-    const dart = drag?.index ?? null
-    // Only a touch needs the aim lifted off the finger; a mouse or pen points right at the spot
-    const offset = aimOffsetFor(e.pointerType, AIM_OFFSET_PX)
     cancelHold()
-    hold = {
-      start,
-      timer: setTimeout(() => {
-        hold = null
-        aim = { at: start, finger: start, offset: offset / pxPerUnit(), dart }
-        edgeTimer = setInterval(edgeTick, 16)
-      }, AIM_HOLD_MS),
-    }
+    // A press on a thrown dart (dragStart ran first) shows the lens at once: the dart moves under it
+    if (drag) return openLens(e, 'drag')
+    hold = { x: e.clientX, y: e.clientY, timer: setTimeout(() => ((hold = null), openLens(e, 'press')), LENS_HOLD_MS) }
   }
   function pressMove(e: PointerEvent) {
     if (onBoardHover && e.pointerType === 'mouse') onBoardHover(toBoard(e))
-    const p = viewPt(e)
-    if (!p) return
-    if (aim) {
-      aim = { ...aim, at: clampAt(moveAim(aim.at, aim.finger, p)), finger: p }
+    if (lens && lens.via !== 'keys') {
+      const at = lensAt(e)
+      if (at) lens = { ...lens, at, spot: { x: e.clientX, y: e.clientY } }
       return
     }
-    // Moving before the hold is up is a drag or a scroll, not a long press
-    if (hold && Math.hypot(p.x - hold.start.x, p.y - hold.start.y) * pxPerUnit() > 8) cancelHold()
+    if (hold) {
+      // Moving before the hold is up is a drag or a scroll, not a long press
+      if (Math.hypot(e.clientX - hold.x, e.clientY - hold.y) > 8) cancelHold()
+      return
+    }
+    if (e.pointerType === 'mouse' && correcting) openLens(e, 'hover')
   }
   function pressEnd() {
     cancelHold()
-    if (!aim) return
-    const { dart } = aim
-    const at = aimed && inView(aimed)
-    const off = aimOff
-    stopAim()
-    drag = null
-    // The click that follows is not another dart
-    justDragged = true
-    setTimeout(() => {
-      justDragged = false
-    })
-    if (!at || off) return
-    const hit = { segment: segmentAt(at.x, at.y), coords: at }
-    if (dart !== null) onDartMove?.(dart, hit)
-    else onBoardClick?.({ ...hit, outside: false })
+    // A drag reports its own drop (dragEnd); a hover or keys lens stays until the pointer or selection goes
+    if (lens?.via === 'drag') lens = null
+    if (lens?.via !== 'press') return
+    const at = inView(lens.at)
+    const off = lensOff
+    lens = null
+    swallowClick()
+    if (!off) onBoardClick?.({ segment: segmentAt(at.x, at.y), coords: at, outside: false })
   }
   function pressCancel() {
     cancelHold()
-    stopAim()
+    lens = null
   }
+  function pointerLeave() {
+    onBoardHover?.(null)
+    if (lens?.via === 'hover') lens = null
+  }
+
+  // The wheel zooms the lens; passive listeners can't stop the page scrolling, so it's added by hand
+  $effect(() => {
+    const wheel = (e: WheelEvent) => {
+      if (!lens) return
+      e.preventDefault()
+      lensZoom = zoomBy(lensZoom, e.deltaY)
+    }
+    svgEl.addEventListener('wheel', wheel, { passive: false })
+    return () => svgEl.removeEventListener('wheel', wheel)
+  })
+
+  // The arrow keys move the selected dart's spot under the lens, Enter puts the dart there (Escape deselects, in the parent)
+  function keyMove(e: KeyboardEvent) {
+    if (selectedDart === null || !onDartMove || e.defaultPrevented) return
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
+    if (e.key === 'Enter' && lens?.via === 'keys') {
+      e.preventDefault()
+      const at = inView(lens.at)
+      const index = selectedDart
+      lens = null
+      onDartMove(index, { segment: segmentAt(at.x, at.y), coords: at })
+      onDartSelect?.(index)
+      return
+    }
+    const from = lens?.via === 'keys' ? lens.at : dartPos(darts[selectedDart])
+    const at = from && nudge(from, e.key)
+    if (!at) return
+    e.preventDefault()
+    lens = { at, spot: screenOf(at), px: svgEl.getBoundingClientRect().width, lift: false, via: 'keys' }
+  }
+
+  // A dart's label sits right of its dot; near the board's right edge it flips left
+  const LABEL_ROOM = 0.3
 
   // Markers on the same segment are spread so none hides another
   const otherMarkerPos = $derived(markerPositions(playerMarkers.filter(m => !m.isActive).map(m => m.segment)))
 
   const DOT_COLORS = ['var(--color-accent)', 'var(--color-accent)', 'var(--color-accent)']
   const DOT_STROKE = 'var(--color-bg)'
-  // Zoomed content is clipped to the board's round background
+  // The drawing is clipped to the board's round background; the lens shows it again by its id
   const uid = $props.id()
   const clipId = `board-clip-${uid}`
+  const contentId = `board-content-${uid}`
   // The picture is clipped to the board in board units, so its square edge never shows, zoomed or not
   const photoClipId = `photo-clip-${uid}`
 
@@ -350,13 +359,15 @@
   <animate attributeName="stroke" values="{THEME.accent};{THEME.accentHover};{THEME.accent}" dur="1.2s" repeatCount="indefinite" />
 {/snippet}
 
+<svelte:window onkeydown={keyMove} />
+
 <div class="relative w-full">
   <!-- Pointer-only: tapping where the dart landed; the keypad is the keyboard way to enter darts -->
   <svg
     bind:this={svgEl}
     role={precise || onDartMove ? 'application' : 'img'}
     aria-label="Dartboard"
-    viewBox={zoomBox ? `${zoomBox.x} ${zoomBox.y} ${zoomBox.w} ${zoomBox.w}` : '-1.15 -1.15 2.3 2.3'}
+    viewBox="-1.15 -1.15 2.3 2.3"
     class="w-full select-none {hoverable ? 'cursor-crosshair' : ''}"
     xmlns="http://www.w3.org/2000/svg"
     onclick={precise ? boardClick : undefined}
@@ -365,26 +376,18 @@
     onpointermove={pressMove}
     onpointerup={pressEnd}
     onpointercancel={pressCancel}
-    onpointerleave={onBoardHover ? () => onBoardHover(null) : undefined}
+    onpointerleave={pointerLeave}
     oncontextmenu={e => {
       if (precise) e.preventDefault()
     }}
   >
-    <!-- Round normally; zoomed in, the whole square shows the board -->
     <defs>
-      <clipPath id={clipId}
-        >{#if zoomBox}<rect x="-5" y="-5" width="10" height="10" />{:else}<circle cx="0" cy="0" r="1.12" />{/if}</clipPath
-      >
+      <clipPath id={clipId}><circle cx="0" cy="0" r="1.12" /></clipPath>
       <clipPath id={photoClipId}><circle cx="0" cy="0" r="1.12" /></clipPath>
     </defs>
-    {#if zoomBox}<rect x="-5" y="-5" width="10" height="10" fill="var(--color-bg-deep)" />{:else}<circle
-        cx="0"
-        cy="0"
-        r="1.12"
-        fill="var(--color-bg-deep)"
-      />{/if}
+    <circle cx="0" cy="0" r="1.12" fill="var(--color-bg-deep)" />
 
-    <g clip-path="url(#{clipId})">
+    <g id={contentId} clip-path="url(#{clipId})">
       <g style="transform: {zoom === 1 ? 'none' : `scale(${zoom})`}; transition: transform 700ms cubic-bezier(0.2, 0.8, 0.2, 1)">
         <!-- Camera still: the image's edge is at r = 1.5 -->
         {#if stills.length}
@@ -622,10 +625,7 @@
         {#each darts as dart, i (i)}
           {@const pos = drag?.index === i ? drag.at : dartPos(dart)}
           {@const selected = selectedDart === i}
-          <!-- The dart being aimed (long-press correction) is hidden: the crosshair takes its place -->
-          {#if aim?.dart === i}
-            <!-- hidden -->
-          {:else if pos}
+          {#if pos}
             <!-- The segment label only shows while the dart is hovered, selected or dragged -->
             <!-- svelte-ignore a11y_no_static_element_interactions -->
             <g
@@ -662,9 +662,9 @@
                 stroke-width="0.006"
               />
               <text
-                x={pos.x + (pos.x + LABEL_ROOM > viewRight ? -0.06 : 0.06)}
+                x={pos.x + (pos.x + LABEL_ROOM > 1.15 ? -0.06 : 0.06)}
                 y={-pos.y}
-                text-anchor={pos.x + LABEL_ROOM > viewRight ? 'end' : 'start'}
+                text-anchor={pos.x + LABEL_ROOM > 1.15 ? 'end' : 'start'}
                 dy="0.35em"
                 fill="#ffffff"
                 stroke="#000000"
@@ -700,11 +700,7 @@
     </g>
   </svg>
 
-  <!-- Long-press aim: crosshair above the finger and the segment it's on, drawn unzoomed.
-       Two-tone (dark outline + light inner stroke) so it reads on every board colour: the
-       black/cream segments and the red/green rings. Its own SVG over the board, not nested in
-       the zoomed one: iOS Safari left stale dark pieces of a nested one behind as the viewBox moved. -->
-  {#if selectedDart !== null && onBoardClick && !zoomBox}
+  {#if selectedDart !== null && onBoardClick && !lens}
     <p
       role="status"
       class="absolute top-1 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full text-[13px] font-semibold whitespace-nowrap pointer-events-none bg-bg/85 text-accent border border-accent"
@@ -713,48 +709,21 @@
     </p>
   {/if}
 
-  {#if zoomBox && shown && aimed}
-    {@const at = shown}
-    {@const tone = aimOff ? 'var(--color-live-text)' : 'var(--color-accent)'}
-    {@const outline = 'rgba(8,9,7,0.8)'}
-    <svg viewBox="-1.15 -1.15 2.3 2.3" aria-hidden="true" class="absolute inset-0 size-full pointer-events-none">
-      <circle cx={at.x} cy={at.y} r="0.045" fill="none" stroke={outline} stroke-width="0.026" />
-      <path
-        d="M{at.x - 0.08} {at.y}h0.05M{at.x + 0.03} {at.y}h0.05M{at.x} {at.y - 0.08}v0.05M{at.x} {at.y + 0.03}v0.05"
-        stroke={outline}
-        stroke-width="0.026"
-        stroke-linecap="round"
-      />
-      <circle cx={at.x} cy={at.y} r="0.012" fill={outline} />
-      <circle cx={at.x} cy={at.y} r="0.045" fill="none" stroke={tone} stroke-width="0.012" />
-      <path
-        d="M{at.x - 0.08} {at.y}h0.05M{at.x + 0.03} {at.y}h0.05M{at.x} {at.y - 0.08}v0.05M{at.x} {at.y + 0.03}v0.05"
-        stroke={tone}
-        stroke-width="0.012"
-        stroke-linecap="round"
-      />
-      <circle cx={at.x} cy={at.y} r="0.008" fill={tone} />
-      <rect
-        x="-0.26"
-        y="-1.12"
-        width="0.52"
-        height="0.16"
-        rx="0.08"
-        fill="var(--color-bg)"
-        fill-opacity="0.85"
-        stroke={tone}
-        stroke-width="0.008"
-      />
-      <text
-        x="0"
-        y="-1.04"
-        text-anchor="middle"
-        dy="0.35em"
-        fill={tone}
-        font-size="0.1"
-        font-family="Barlow Condensed, sans-serif"
-        font-weight="700">{aimOff ? 'Cancel' : segmentAt(aimed.x, aimed.y).name}</text
-      >
-    </svg>
+  {#if lens}
+    {@const at = inView(lens.at)}
+    <BoardLens
+      content={contentId}
+      spot={lens.spot}
+      view={{ x: lens.at.x * zoom, y: -lens.at.y * zoom }}
+      size={lensSize(lens.px)}
+      pxPerUnit={lens.px / 2.3}
+      zoom={lensZoom}
+      lift={lens.lift}
+      label={lensLabel}
+      off={lensOff}
+      highlight={lensOff ? null : checkoutHighlight(spotLabel(at))}
+      boardZoom={zoom}
+    />
   {/if}
+  <p class="sr-only" aria-live="polite">{lensLabel}</p>
 </div>
