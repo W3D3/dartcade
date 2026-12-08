@@ -1,6 +1,18 @@
 <script lang="ts">
   import { THEME } from '$lib/theme'
-  import { LENS, LENS_HOLD_MS, clampToView, lensSize, nudge, spotLabel, zoomBy, type Pt } from '$lib/boardAim'
+  import {
+    LENS_HOLD_MS,
+    bedCentre,
+    clampToView,
+    lensSize,
+    nudge,
+    snapToBed,
+    spotLabel,
+    zoomBy,
+    type LensPlace,
+    type Pt,
+  } from '$lib/boardAim'
+  import { lensPrefs } from '$lib/lensPrefs.svelte'
   import BoardLens from '$lib/components/BoardLens.svelte'
   import { untrack, type Snippet } from 'svelte'
   import { markerPositions, parseLabel } from '$lib/dartUtils.js'
@@ -23,6 +35,7 @@
     zoom = 1,
     overlay,
     cameraSrc = null,
+    previewLens = null,
   }: {
     darts?: Array<{
       segment: Segment
@@ -61,6 +74,9 @@
      *  the centre, r = 1 at a third of its width, 20 at the top. Drawn under the marks in place
      *  of the segment fills; null for the drawn board. */
     cameraSrc?: string | null
+    /** A still lens over this board point, inside the board's own frame (Settings' preview of the lens),
+     *  for the board drawn `width` pixels wide. */
+    previewLens?: { at: Pt; width: number } | null
   } = $props()
 
   // The still before the current one always stays underneath it: an SVG image paints nothing
@@ -126,30 +142,9 @@
    *  dropped or recorded past the edge stays on screen and can be grabbed again. Board units, y up. */
   const inView = (p: Pt): Pt => clampToView(p, zoom).at
 
-  function dartPos(dart: (typeof darts)[0]): { x: number; y: number } | null {
-    if (dart.coords) return inView(dart.coords)
-    const { bed, number } = dart.segment
-    if (number === 25) return { x: 0, y: (R.bull50 + R.bull25) / 2 }
-    if (number === 50) return { x: 0, y: R.bull50 / 2 }
-    const si = SEGS.indexOf(number)
-    if (si < 0) return null
-    const a = segAngle(si)
-    // A miss (bed 'Outside') has no ring of its own: segmentAt still names the nearby number
-    // it landed closest to, so it's placed just past the double wire at that number's angle —
-    // not at a fixed spot unrelated to where it actually landed (the fallback below, for a
-    // dart this can't resolve a position for at all, isn't that: it has no angle to place at).
-    const r =
-      bed === 'Outside'
-        ? R.db + 0.08
-        : bed === 'SingleInner'
-          ? (R.bull25 + R.si) / 2
-          : bed === 'Triple'
-            ? (R.si + R.tr) / 2
-            : bed === 'Double'
-              ? (R.so + R.db) / 2
-              : (R.tr + R.so) / 2
-    return { x: r * Math.cos(a), y: r * Math.sin(a) }
-  }
+  // A dart without a spot sits in the middle of its bed; a miss just past the double wire at the number it
+  // landed closest to, not at a fixed spot (the ✕ fallback is for a dart with no number at all)
+  const dartPos = (dart: (typeof darts)[0]): Pt | null => (dart.coords ? inView(dart.coords) : bedCentre(dart.segment))
 
   let svgEl: SVGSVGElement
 
@@ -193,7 +188,7 @@
   function dragMove(e: PointerEvent) {
     if (!drag) return
     const c = toBoard(e)
-    if (c) drag = { ...drag, at: c }
+    if (c) drag = { ...drag, at: snap(c) }
   }
   function dragEnd(e: PointerEvent) {
     if (!drag) return
@@ -207,7 +202,10 @@
     if (tapped && selectedDart === null) return
     swallowClick()
     if (tapped) onDartSelect?.(index)
-    else onDartMove?.(index, { segment: segmentAt(c.x, c.y), coords: c })
+    else {
+      const to = snap(c)
+      onDartMove?.(index, { segment: segmentAt(to.x, to.y), coords: to })
+    }
   }
   // The click that ends a drag or a held press is not another dart
   function swallowClick() {
@@ -219,11 +217,13 @@
 
   // The correction lens (BoardLens, boardAim.ts): a round magnifier of the spot under the pointer. It opens
   // for a held press, a dragged dart, the mouse over the board while a dart is selected, and the arrow keys
-  // moving the selected dart (Enter puts it there). A quick tap still places a dart as before.
+  // moving the selected dart (Enter puts it there). A quick tap still places a dart as before. How it looks
+  // and where it floats on touch are this device's settings (lensPrefs).
   /** `at` in board units, `spot` on screen, `px` the board's width when it opened. */
-  type Lens = { at: Pt; spot: Pt; px: number; lift: boolean; via: 'press' | 'drag' | 'hover' | 'keys' }
+  type Lens = { at: Pt; spot: Pt; px: number; zoom: number; place: LensPlace; via: 'press' | 'drag' | 'hover' | 'keys' }
   let lens = $state<Lens | null>(null)
-  let lensZoom = $state(LENS.zoom)
+  /** A dart moved under the lens lands in the middle of its bed, with the setting on. */
+  const snap = (p: Pt): Pt => (lensPrefs.snap ? snapToBed(p) : p)
   let hold: { timer: ReturnType<typeof setTimeout>; x: number; y: number } | null = null
 
   /** The pointer in board units, unclamped (the lens can look a little past the board, to cancel). */
@@ -232,9 +232,11 @@
     return raw && { x: Math.max(-1.4, Math.min(1.4, raw.x)), y: Math.max(-1.4, Math.min(1.4, raw.y)) }
   }
   function openLens(e: PointerEvent, via: Lens['via']) {
+    const touch = e.pointerType === 'touch'
     const at = lensAt(e)
-    if (!at) return
-    lens = { at, spot: { x: e.clientX, y: e.clientY }, px: svgEl.getBoundingClientRect().width, lift: e.pointerType === 'touch', via }
+    if (!at || (touch && lensPrefs.touch === 'off')) return
+    const place = !touch ? 'over' : lensPrefs.touch === 'side' ? 'side' : 'above'
+    lens = { at, spot: { x: e.clientX, y: e.clientY }, px: svgEl.getBoundingClientRect().width, zoom: lensPrefs.zoom, place, via }
   }
   /** Where a board point is on screen (for the keys, which have no pointer). */
   function screenOf(p: Pt): Pt {
@@ -249,6 +251,24 @@
   const correcting = $derived(selectedDart !== null && !!onBoardClick)
   $effect(() => {
     if (!correcting && (lens?.via === 'hover' || lens?.via === 'keys')) lens = null
+  })
+  // The lens on screen: the live one, else the settings' preview (where a finger on touch would show it)
+  const shown = $derived.by(() => {
+    if (lens) return { ...lens, off: lensOff, frame: null }
+    if (!previewLens || lensPrefs.touch === 'off') return null
+    const { at, width } = previewLens
+    const unit = width / 2.3
+    const spot = { x: (at.x * zoom + 1.15) * unit, y: (-at.y * zoom + 1.15) * unit }
+    const place: LensPlace = lensPrefs.touch === 'side' ? 'side' : 'above'
+    return { at, spot, px: width, zoom: lensPrefs.zoom, place, off: false, frame: { width, height: width } }
+  })
+  // A tick under the finger each time the crosshair crosses into another segment, where the device can
+  let lastLabel = ''
+  $effect(() => {
+    const label = lensLabel
+    if (label && label !== lastLabel && untrack(() => lens?.place !== 'over') && lensPrefs.haptic && 'vibrate' in navigator)
+      navigator.vibrate(8)
+    lastLabel = label
   })
 
   function cancelHold() {
@@ -281,7 +301,7 @@
     // A drag reports its own drop (dragEnd); a hover or keys lens stays until the pointer or selection goes
     if (lens?.via === 'drag') lens = null
     if (lens?.via !== 'press') return
-    const at = inView(lens.at)
+    const at = snap(inView(lens.at))
     const off = lensOff
     lens = null
     swallowClick()
@@ -296,12 +316,12 @@
     if (lens?.via === 'hover') lens = null
   }
 
-  // The wheel zooms the lens; passive listeners can't stop the page scrolling, so it's added by hand
+  // The wheel zooms the open lens (from the setting's magnification); passive listeners can't stop the page scrolling, so it's added by hand
   $effect(() => {
     const wheel = (e: WheelEvent) => {
       if (!lens) return
       e.preventDefault()
-      lensZoom = zoomBy(lensZoom, e.deltaY)
+      lens = { ...lens, zoom: zoomBy(lens.zoom, e.deltaY) }
     }
     svgEl.addEventListener('wheel', wheel, { passive: false })
     return () => svgEl.removeEventListener('wheel', wheel)
@@ -313,7 +333,7 @@
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
     if (e.key === 'Enter' && lens?.via === 'keys') {
       e.preventDefault()
-      const at = inView(lens.at)
+      const at = snap(inView(lens.at))
       const index = selectedDart
       lens = null
       onDartMove(index, { segment: segmentAt(at.x, at.y), coords: at })
@@ -324,7 +344,14 @@
     const at = from && nudge(from, e.key)
     if (!at) return
     e.preventDefault()
-    lens = { at, spot: screenOf(at), px: svgEl.getBoundingClientRect().width, lift: false, via: 'keys' }
+    lens = {
+      at,
+      spot: screenOf(at),
+      px: svgEl.getBoundingClientRect().width,
+      zoom: lens?.zoom ?? lensPrefs.zoom,
+      place: 'over',
+      via: 'keys',
+    }
   }
 
   // A dart's label sits right of its dot; near the board's right edge it flips left
@@ -709,20 +736,22 @@
     </p>
   {/if}
 
-  {#if lens}
-    {@const at = inView(lens.at)}
+  {#if shown}
+    {@const at = inView(shown.at)}
+    {@const label = shown.off ? 'Cancel' : spotLabel(at)}
     <BoardLens
       content={contentId}
-      spot={lens.spot}
-      view={{ x: lens.at.x * zoom, y: -lens.at.y * zoom }}
-      size={lensSize(lens.px)}
-      pxPerUnit={lens.px / 2.3}
-      zoom={lensZoom}
-      lift={lens.lift}
-      label={lensLabel}
-      off={lensOff}
-      highlight={lensOff ? null : checkoutHighlight(spotLabel(at))}
+      spot={shown.spot}
+      view={{ x: shown.at.x * zoom, y: -shown.at.y * zoom }}
+      size={lensSize(shown.px, lensPrefs.size)}
+      pxPerUnit={shown.px / 2.3}
+      zoom={shown.zoom}
+      place={shown.place}
+      label={lensPrefs.label || shown.off ? label : null}
+      off={shown.off}
+      highlight={shown.off ? null : checkoutHighlight(label)}
       boardZoom={zoom}
+      frame={shown.frame}
     />
   {/if}
   <p class="sr-only" aria-live="polite">{lensLabel}</p>

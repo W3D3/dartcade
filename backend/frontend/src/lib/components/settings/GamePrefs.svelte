@@ -11,6 +11,7 @@
   import Stepper from '$lib/components/Stepper.svelte'
   import CoachTargetSelect from '$lib/components/coach/CoachTargetSelect.svelte'
   import DungeonAudioControls from '$lib/components/dungeon/audio/DungeonAudioControls.svelte'
+  import CorrectionPrefs from '$lib/components/settings/CorrectionPrefs.svelte'
   import { flag } from '$lib/flags'
 
   let { settings = $bindable() }: { settings: GameSettings } = $props()
@@ -76,6 +77,7 @@
         </fieldset>
       </SettingsCard>
     {/if}
+    <CorrectionPrefs />
     {#if $dungeon}
       <SettingsCard
         id="dungeon-sound"
