@@ -1,5 +1,5 @@
 <!--
-  Higher Lower lives: a full heart per life left, an outline per life lost. `justLost` marks the
+  Lives (Higher Lower, Killer): a full heart per life left, an outline per life lost. `justLost` marks the
   heart lost in the visit that just ended: it pulses (unless reduced motion is on).
 -->
 <script lang="ts">
