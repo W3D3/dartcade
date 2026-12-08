@@ -8,7 +8,7 @@
   import { X } from '@lucide/svelte'
   import type { HiloGame } from '$lib/api/game-ws'
   import PanelShell from '$lib/components/PanelShell.svelte'
-  import Hearts from '$lib/components/hilo/Hearts.svelte'
+  import Hearts from '$lib/components/Hearts.svelte'
   import { ordinal, plural } from '$lib/fmt'
   import { needsLine, outcomeText } from '$lib/hilo/view'
 

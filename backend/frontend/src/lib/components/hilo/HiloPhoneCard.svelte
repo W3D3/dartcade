@@ -7,7 +7,7 @@
   import type { HiloGame } from '$lib/api/game-ws'
   import Avatar from '$lib/components/Avatar.svelte'
   import PhoneCardShell from '$lib/components/PhoneCardShell.svelte'
-  import Hearts from '$lib/components/hilo/Hearts.svelte'
+  import Hearts from '$lib/components/Hearts.svelte'
   import { ordinal, plural } from '$lib/fmt'
   import { needsLine, outcomeText } from '$lib/hilo/view'
   import { playerCard } from '$lib/playerCard'
