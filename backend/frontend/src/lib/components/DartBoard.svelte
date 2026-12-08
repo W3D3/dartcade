@@ -779,6 +779,7 @@
       label={lensPrefs.label || shown.off ? label : null}
       off={shown.off}
       frame={shown.frame}
+      marker={lens?.via === 'press' && selectedDart === null}
     />
   {/if}
   <p class="sr-only" aria-live="polite">{lensLabel}</p>

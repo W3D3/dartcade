@@ -106,6 +106,16 @@ describe('the lens on screen', () => {
     expect(at({ x: 385, y: 500 }, true).left).toBe(390 - LENS.edgePx - 160)
   })
 
+  it('marks the spot with one thin ring only when no dart sits on it', () => {
+    app = mount(BoardLens, { target: document.body, props: { ...props, spot: { x: 200, y: 500 }, place: 'above', marker: true } })
+    flushSync()
+    expect(lens()!.querySelectorAll('[data-lens-spot] circle')).toHaveLength(1)
+    void unmount(app)
+    app = mount(BoardLens, { target: document.body, props: { ...props, spot: { x: 200, y: 500 }, place: 'above' } })
+    flushSync()
+    expect(lens()!.querySelector('[data-lens-spot]')).toBeNull()
+  })
+
   it('names the spot in its rim and magnifies the board around it', () => {
     at({ x: 200, y: 500 }, false)
     expect(lens()!.textContent).toContain('T20')
