@@ -17,7 +17,7 @@ import {
   setCupSize,
   snap,
 } from '$lib/minigolf/editor/ops'
-import { createHistory } from '$lib/minigolf/editor/history'
+import { changedSince, createHistory, snapshotOf } from '$lib/minigolf/editor/history'
 import { holeChecks } from '$shared/minigolf/checks'
 import { G } from '$shared/minigolf/3d/ground'
 import { testCourse } from '$shared/minigolf/courses/test'
@@ -342,5 +342,31 @@ describe('history', () => {
     expect(h.undo()).toEqual(moveTee(hole1, [2, 2]))
     expect(h.canUndo).toBe(false)
     expect(h.undo()).toBeNull()
+  })
+})
+
+describe('discard snapshot', () => {
+  const base = testCourse.holes[0] as Hole
+  it('is changed only when the hole differs from the snapshot', () => {
+    const snap = snapshotOf(base)
+    expect(changedSince(snap, base)).toBe(false)
+    expect(changedSince(snap, { ...base, par: base.par + 1 })).toBe(true)
+  })
+  it('is a deep copy, so editing the hole never reaches it', () => {
+    const snap = snapshotOf(base)
+    const edited = addBumper(base, [250, 1500], 'M', 'normal')
+    expect(changedSince(snap, edited)).toBe(true)
+    expect(snap).toEqual(base)
+    expect(snap).not.toBe(base)
+    expect(snap.outline).not.toBe(base.outline)
+  })
+  it('restores a deeply equal hole and a fresh history without undo or redo', () => {
+    const snap = snapshotOf(base)
+    const h = createHistory(snap)
+    h.push(addBumper(base, [250, 1500], 'M', 'normal'))
+    const back = createHistory(snapshotOf(snap))
+    expect(snapshotOf(snap)).toEqual(base)
+    expect(back.canUndo).toBe(false)
+    expect(back.canRedo).toBe(false)
   })
 })
