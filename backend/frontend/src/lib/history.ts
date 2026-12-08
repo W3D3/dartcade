@@ -93,6 +93,7 @@ const LIST_STAT = {
     return done === undefined ? null : { value: `${done}/${stat(me, 'steps') ?? done}`, label: ms ? `steps · ${fmtClock(ms)}` : 'steps' }
   },
   shanghai: me => value(stat(me, 'total'), 'points'),
+  killer: me => value(stat(me, 'livesTaken'), 'lives taken'),
   // "4 rooms · victory"
   dungeon: me => {
     const cleared = stat(me, 'cleared')
@@ -203,6 +204,14 @@ const MODE_TILES = {
     const best = modeStat(s, 'shanghai', 'bestRound')
     const shanghais = modeStat(s, 'shanghai', 'shanghais')
     return [plain('Best round', best ? String(best.max) : NONE), plain('Shanghais', shanghais ? String(shanghais.sum) : NONE)]
+  },
+  killer: s => {
+    const taken = modeStat(s, 'killer', 'livesTaken')
+    const fastest = modeStat(s, 'killer', 'killerDarts')
+    return [
+      plain('Lives taken', taken ? String(taken.sum) : NONE),
+      plain('Fastest killer', fastest ? String(fastest.min) : NONE, fastest ? 'darts' : null),
+    ]
   },
   cricket: s => {
     const mpr = modeStat(s, 'cricket', 'mpr')

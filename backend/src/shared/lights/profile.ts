@@ -75,6 +75,10 @@ export const DEFAULT_PROFILE: Profile = {
     flash('golf.sunk', { color: 'seat', fx: SPARKLE, bri: 255 }, 2000),
     // Higher Lower
     flash('hilo.lifeLost', { color: RED, fx: BLINK, bri: 255 }, 1500),
+    // Killer
+    flash('killer.made', { color: 'seat', fx: SPARKLE, bri: 255 }, 1500),
+    flash('killer.lifeLost', { color: RED, fx: BLINK, bri: 255 }, 1000),
+    flash('killer.out', { color: RED, fx: BREATHE, bri: 255, speed: 60 }, 2000),
     // Dungeon: the whole party plays at one board, so its run's end lights for any seat
     flash('dungeon.hit', { color: 'seat', fx: SPARKLE, bri: 255 }, 1000),
     flash('dungeon.kill', { color: '#ffffff', fx: FIREWORKS, bri: 255 }, 1500),

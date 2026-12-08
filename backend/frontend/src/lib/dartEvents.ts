@@ -36,6 +36,9 @@ function eventGame(s: Snapshot): EventGame {
     // A dart scores only on the round's number
     case 'shanghai':
       return { ...s.game, currentVisitHits: s.game.currentVisitDarts.map(d => hitsTarget(d, s.game.target)) }
+    // A hit is a dart that did something: a step towards killer, a life taken or healed
+    case 'killer':
+      return { ...s.game, currentVisitHits: s.game.darts.map(d => d.effect.kind !== 'none') }
     case 'minigolf':
       // Every dart is a putt
       return { ...s.game, currentVisitHits: s.game.currentVisitDarts.map(() => true) }

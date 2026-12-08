@@ -387,6 +387,132 @@ export type ShanghaiSnapshot = SnapshotBase & {
   game: ShanghaiGame
 }
 /**
+ * What one dart did: nothing, a step towards becoming a killer, lives taken from a seat (the thrower itself for its own number), or lives healed.
+ *
+ * This interface was referenced by `GameWs`'s JSON-Schema
+ * via the `definition` "KillerEffect".
+ */
+export type KillerEffect =
+  | {
+      kind: 'none'
+    }
+  | {
+      kind: 'arm'
+      hits: number
+      /**
+       * This dart made the thrower a killer.
+       */
+      killer: boolean
+    }
+  | {
+      kind: 'hit'
+      seat: number
+      lives: number
+      /**
+       * It took the seat's last life.
+       */
+      out: boolean
+    }
+  | {
+      kind: 'heal'
+      lives: number
+    }
+/**
+ * The dart that took a seat's last life; null while it is in.
+ *
+ * This interface was referenced by `GameWs`'s JSON-Schema
+ * via the `definition` "KillerOutBy".
+ */
+export type KillerOutBy = {
+  seat: number
+  round: number
+  number: number
+  multiplier: number
+} | null
+/**
+ * Killer view plus the engine's per-session fields and the bull off.
+ *
+ * This interface was referenced by `GameWs`'s JSON-Schema
+ * via the `definition` "KillerGame".
+ */
+export type KillerGame = EngineGameFields & {
+  config: {
+    lives: number
+    numbers: 'random' | 'throw'
+    ring: 'double' | 'treble' | 'segment'
+    hitsToKiller: number
+    ownHit: 'lose' | 'nothing' | 'heal'
+    botSpeed: 'fast' | 'normal' | 'slow'
+  }
+  /**
+   * draw: throwing for numbers, until the host starts the game.
+   */
+  phase: 'bulloff' | 'draw' | 'game' | 'finished'
+  round: number
+  currentPlayer: number
+  /**
+   * The seat that throws after the open visit; null outside the game and when this visit ends it.
+   */
+  nextPlayer: number | null
+  winner: number | null
+  /**
+   * The open visit's darts no longer count: its thrower is out, has drawn a number, or the game is over.
+   */
+  visitLocked: boolean
+  /**
+   * The open visit's darts and what each did.
+   */
+  darts: KillerDart[]
+  draws: KillerDraw[]
+  /**
+   * Every committed visit of the game, in order.
+   */
+  visits: KillerVisit[]
+  seats: {
+    /**
+     * Null until drawn.
+     */
+    number: number | null
+    lives: number
+    /**
+     * Hits on its own number towards becoming a killer (capped at hitsToKiller).
+     */
+    armed: number
+    killer: boolean
+    out: boolean
+    /**
+     * Set when the seat goes out, and for every seat once the game is finished.
+     */
+    place: number | null
+    /**
+     * Lives it took from other seats.
+     */
+    livesTaken: number
+    /**
+     * Lives it took from each seat, by seat (its own entry: lost to its own number).
+     */
+    taken: number[]
+    /**
+     * Darts it threw to become a killer; null while it isn't one.
+     */
+    killerDarts: number | null
+    /**
+     * Visits it threw to become a killer; null while it isn't one.
+     */
+    armingVisits: number | null
+    outBy: KillerOutBy
+  }[]
+  bullOff: BullOffView | null
+}
+/**
+ * This interface was referenced by `GameWs`'s JSON-Schema
+ * via the `definition` "KillerSnapshot".
+ */
+export type KillerSnapshot = SnapshotBase & {
+  gameId: 'killer'
+  game: KillerGame
+}
+/**
  * Cricket view plus the engine's per-session fields and the bull off.
  *
  * This interface was referenced by `GameWs`'s JSON-Schema
@@ -632,6 +758,7 @@ export type Snapshot =
   | CricketSnapshot
   | MissionSnapshot
   | ShanghaiSnapshot
+  | KillerSnapshot
   | DungeonSnapshot
 /**
  * This interface was referenced by `GameWs`'s JSON-Schema
@@ -967,6 +1094,8 @@ export type UserAction =
   | DungeonVoteAction
   | DungeonStartAction
   | DungeonDevResolveAction
+  | KillerShuffleAction
+  | KillerStartAction
 
 /**
  * Messages on the game WebSocket (/ws?sessionId=…) between the browser and the backend. Server → client: Snapshot, NoticeMessage, ErrorMessage, CameraMessage. Client → server: ClientMessage. The server closes the socket with a WsCloseCode.
@@ -1461,6 +1590,36 @@ export interface ShanghaiVisit {
   target: number
   score: number
   shanghai: boolean
+}
+/**
+ * This interface was referenced by `GameWs`'s JSON-Schema
+ * via the `definition` "KillerDart".
+ */
+export interface KillerDart {
+  number: number
+  multiplier: number
+  effect: KillerEffect
+}
+/**
+ * This interface was referenced by `GameWs`'s JSON-Schema
+ * via the `definition` "KillerVisit".
+ */
+export interface KillerVisit {
+  seat: number
+  round: number
+  darts: KillerDart[]
+}
+/**
+ * One dart of the draw for numbers.
+ *
+ * This interface was referenced by `GameWs`'s JSON-Schema
+ * via the `definition` "KillerDraw".
+ */
+export interface KillerDraw {
+  seat: number
+  number: number
+  multiplier: number
+  result: 'got' | 'taken' | 'miss'
 }
 /**
  * A committed Cricket visit: marks counted and points scored, for the chalkboard.
@@ -2114,6 +2273,18 @@ export interface DungeonStartAction {
  */
 export interface DungeonDevResolveAction {
   type: 'dungeon_dev_resolve'
+}
+/**
+ * Killer, drawing numbers: the host deals the free numbers to everyone still without one.
+ */
+export interface KillerShuffleAction {
+  type: 'killer_shuffle'
+}
+/**
+ * Killer, once everyone has a number: the host starts the game.
+ */
+export interface KillerStartAction {
+  type: 'killer_start'
 }
 /**
  * This interface was referenced by `GameWs`'s JSON-Schema

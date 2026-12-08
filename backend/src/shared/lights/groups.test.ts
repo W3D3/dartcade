@@ -19,6 +19,7 @@ describe('effect groups', () => {
     expect(triggers('minigolf')).toEqual(['golf.sunk'])
     expect(triggers('dungeon')).toEqual(['dungeon.hit', 'dungeon.kill', 'dungeon.hurt', 'dungeon.victory', 'dungeon.defeat'])
     expect(triggers('hilo')).toEqual(['hilo.lifeLost'])
+    expect(triggers('killer')).toEqual(['killer.made', 'killer.lifeLost', 'killer.out'])
     expect(triggers('x01')).toEqual(['visit', 'visit', 'bust', 'checkout'])
     expect(triggers('cricket')).toEqual(['cricket.closed'])
     expect(triggers('p121')).toEqual(['p121.made'])

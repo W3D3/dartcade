@@ -77,6 +77,9 @@ export type {
   MinigolfHole,
   HiloGame,
   ShanghaiGame,
+  KillerGame,
+  KillerDart,
+  KillerEffect,
   CricketGame,
 } from './game-ws'
 export { WsCloseCode } from './game-ws'

@@ -70,6 +70,8 @@ function bullOffNeedsRethrow(session: Session): boolean {
 
 const MANUAL_ACTIONS = new Set(['add_dart', 'correct_dart'])
 const BULL_OFF_ACTIONS = new Set(['bulloff_start', 'bulloff_rethrow'])
+/** Killer's draw for numbers: deal the rest, start the game. */
+const DRAW_ACTIONS = new Set(['killer_shuffle', 'killer_start'])
 const DUNGEON_CHOICES = new Set(['dungeon_pick_class', 'dungeon_choose_reward', 'dungeon_pass_reward', 'dungeon_vote'])
 const SEAT_ACTIONS = new Set([
   'add_dart',
@@ -103,9 +105,10 @@ export function authorizeAction(session: Session, userId: string, action: UserAc
     if (covered.size >= new Set(teamOf).size) return null
     return { type: 'forfeit', seats: mine }
   }
-  // A game without a host has none to wait for: either side starts the bull off, and repeats it only
-  // when its result calls for that (a tie, nobody on the bull), never to get a second go
-  if (!hasHost(session) && BULL_OFF_ACTIONS.has(action.type)) {
+  // A game without a host (ranked, a tournament match) has none to wait for: any side starts the bull
+  // off and Killer's game after the draw, and repeats the bull off only when its result calls for that
+  // (a tie, nobody on the bull), never to get a second go
+  if (!hasHost(session) && (BULL_OFF_ACTIONS.has(action.type) || DRAW_ACTIONS.has(action.type))) {
     if (action.type === 'bulloff_rethrow' && !bullOffNeedsRethrow(session)) return null
     return session.seats.some(s => s.controllerUserId === userId) ? action : null
   }

@@ -10,6 +10,7 @@ export const GAME_NAMES = {
   cricket: { title: 'Cricket', short: 'Cricket' },
   mission: { title: 'Mission', short: 'Mission' },
   shanghai: { title: 'Shanghai', short: 'Shanghai' },
+  killer: { title: 'Killer', short: 'Killer' },
   // Display names only: the id, the flag key `gamemode.dungeon.enabled` and the routes stay `dungeon`.
   dungeon: { title: 'Dungeons & Darts', short: 'D&D' },
 } as const satisfies Record<string, { title: string; short: string }>

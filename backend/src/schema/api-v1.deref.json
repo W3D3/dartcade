@@ -5731,6 +5731,215 @@
                           "type": "object",
                           "required": [
                             "mode",
+                            "lives",
+                            "ring",
+                            "rounds",
+                            "visits",
+                            "seats"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "mode": {
+                              "type": "string",
+                              "enum": [
+                                "killer"
+                              ]
+                            },
+                            "lives": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 5,
+                              "description": "Lives each seat started with"
+                            },
+                            "ring": {
+                              "type": "string",
+                              "enum": [
+                                "double",
+                                "treble",
+                                "segment"
+                              ]
+                            },
+                            "rounds": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "visits": {
+                              "type": "array",
+                              "description": "Every visit of the game after the draw, in order",
+                              "items": {
+                                "type": "object",
+                                "required": [
+                                  "seat",
+                                  "round",
+                                  "darts"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                  "seat": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "round": {
+                                    "type": "integer",
+                                    "minimum": 1
+                                  },
+                                  "darts": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "required": [
+                                        "number",
+                                        "multiplier",
+                                        "effect"
+                                      ],
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "number": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 50
+                                        },
+                                        "multiplier": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 3
+                                        },
+                                        "effect": {
+                                          "type": "object",
+                                          "description": "What the dart did: none, arm (towards becoming a killer), hit (lives taken from seat; the thrower itself for its own number) or heal",
+                                          "required": [
+                                            "kind"
+                                          ],
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "kind": {
+                                              "type": "string",
+                                              "enum": [
+                                                "none",
+                                                "arm",
+                                                "hit",
+                                                "heal"
+                                              ]
+                                            },
+                                            "hits": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 3
+                                            },
+                                            "killer": {
+                                              "type": "boolean"
+                                            },
+                                            "seat": {
+                                              "type": "integer",
+                                              "minimum": 0
+                                            },
+                                            "lives": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 3
+                                            },
+                                            "out": {
+                                              "type": "boolean"
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "seats": {
+                              "type": "array",
+                              "description": "One per seat, in seat order",
+                              "items": {
+                                "type": "object",
+                                "required": [
+                                  "place",
+                                  "number",
+                                  "lives",
+                                  "livesTaken",
+                                  "taken",
+                                  "killerDarts",
+                                  "outBy"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                  "place": {
+                                    "type": "integer",
+                                    "minimum": 1
+                                  },
+                                  "number": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 20,
+                                    "nullable": true
+                                  },
+                                  "lives": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 5,
+                                    "description": "Lives left at the end"
+                                  },
+                                  "livesTaken": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "taken": {
+                                    "type": "array",
+                                    "description": "Lives taken from each seat, by seat (its own entry: lost to its own number)",
+                                    "items": {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    }
+                                  },
+                                  "killerDarts": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "nullable": true,
+                                    "description": "Darts it threw to become a killer"
+                                  },
+                                  "outBy": {
+                                    "type": "object",
+                                    "nullable": true,
+                                    "description": "The dart that took its last life",
+                                    "required": [
+                                      "seat",
+                                      "round",
+                                      "number",
+                                      "multiplier"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "seat": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      "round": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                      },
+                                      "number": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 50
+                                      },
+                                      "multiplier": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 3
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "mode",
                             "summary",
                             "darts"
                           ],
@@ -6019,6 +6228,7 @@
                           "cricket": "#/components/schemas/CricketDetail",
                           "mission": "#/components/schemas/MissionDetail",
                           "shanghai": "#/components/schemas/ShanghaiDetail",
+                          "killer": "#/components/schemas/KillerDetail",
                           "dungeon": "#/components/schemas/DungeonDetail"
                         }
                       }
@@ -28677,6 +28887,215 @@
                           "type": "object",
                           "required": [
                             "mode",
+                            "lives",
+                            "ring",
+                            "rounds",
+                            "visits",
+                            "seats"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "mode": {
+                              "type": "string",
+                              "enum": [
+                                "killer"
+                              ]
+                            },
+                            "lives": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 5,
+                              "description": "Lives each seat started with"
+                            },
+                            "ring": {
+                              "type": "string",
+                              "enum": [
+                                "double",
+                                "treble",
+                                "segment"
+                              ]
+                            },
+                            "rounds": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "visits": {
+                              "type": "array",
+                              "description": "Every visit of the game after the draw, in order",
+                              "items": {
+                                "type": "object",
+                                "required": [
+                                  "seat",
+                                  "round",
+                                  "darts"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                  "seat": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "round": {
+                                    "type": "integer",
+                                    "minimum": 1
+                                  },
+                                  "darts": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "required": [
+                                        "number",
+                                        "multiplier",
+                                        "effect"
+                                      ],
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "number": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 50
+                                        },
+                                        "multiplier": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 3
+                                        },
+                                        "effect": {
+                                          "type": "object",
+                                          "description": "What the dart did: none, arm (towards becoming a killer), hit (lives taken from seat; the thrower itself for its own number) or heal",
+                                          "required": [
+                                            "kind"
+                                          ],
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "kind": {
+                                              "type": "string",
+                                              "enum": [
+                                                "none",
+                                                "arm",
+                                                "hit",
+                                                "heal"
+                                              ]
+                                            },
+                                            "hits": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 3
+                                            },
+                                            "killer": {
+                                              "type": "boolean"
+                                            },
+                                            "seat": {
+                                              "type": "integer",
+                                              "minimum": 0
+                                            },
+                                            "lives": {
+                                              "type": "integer",
+                                              "minimum": 0,
+                                              "maximum": 3
+                                            },
+                                            "out": {
+                                              "type": "boolean"
+                                            }
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "seats": {
+                              "type": "array",
+                              "description": "One per seat, in seat order",
+                              "items": {
+                                "type": "object",
+                                "required": [
+                                  "place",
+                                  "number",
+                                  "lives",
+                                  "livesTaken",
+                                  "taken",
+                                  "killerDarts",
+                                  "outBy"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                  "place": {
+                                    "type": "integer",
+                                    "minimum": 1
+                                  },
+                                  "number": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 20,
+                                    "nullable": true
+                                  },
+                                  "lives": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 5,
+                                    "description": "Lives left at the end"
+                                  },
+                                  "livesTaken": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "taken": {
+                                    "type": "array",
+                                    "description": "Lives taken from each seat, by seat (its own entry: lost to its own number)",
+                                    "items": {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    }
+                                  },
+                                  "killerDarts": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "nullable": true,
+                                    "description": "Darts it threw to become a killer"
+                                  },
+                                  "outBy": {
+                                    "type": "object",
+                                    "nullable": true,
+                                    "description": "The dart that took its last life",
+                                    "required": [
+                                      "seat",
+                                      "round",
+                                      "number",
+                                      "multiplier"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "seat": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      "round": {
+                                        "type": "integer",
+                                        "minimum": 1
+                                      },
+                                      "number": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 50
+                                      },
+                                      "multiplier": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 3
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "mode",
                             "summary",
                             "darts"
                           ],
@@ -28965,6 +29384,7 @@
                           "cricket": "#/components/schemas/CricketDetail",
                           "mission": "#/components/schemas/MissionDetail",
                           "shanghai": "#/components/schemas/ShanghaiDetail",
+                          "killer": "#/components/schemas/KillerDetail",
                           "dungeon": "#/components/schemas/DungeonDetail"
                         }
                       }
@@ -98685,6 +99105,215 @@
           }
         }
       },
+      "KillerDetail": {
+        "type": "object",
+        "required": [
+          "mode",
+          "lives",
+          "ring",
+          "rounds",
+          "visits",
+          "seats"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "killer"
+            ]
+          },
+          "lives": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5,
+            "description": "Lives each seat started with"
+          },
+          "ring": {
+            "type": "string",
+            "enum": [
+              "double",
+              "treble",
+              "segment"
+            ]
+          },
+          "rounds": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "visits": {
+            "type": "array",
+            "description": "Every visit of the game after the draw, in order",
+            "items": {
+              "type": "object",
+              "required": [
+                "seat",
+                "round",
+                "darts"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "seat": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "round": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "darts": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "number",
+                      "multiplier",
+                      "effect"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "number": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 50
+                      },
+                      "multiplier": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 3
+                      },
+                      "effect": {
+                        "type": "object",
+                        "description": "What the dart did: none, arm (towards becoming a killer), hit (lives taken from seat; the thrower itself for its own number) or heal",
+                        "required": [
+                          "kind"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "none",
+                              "arm",
+                              "hit",
+                              "heal"
+                            ]
+                          },
+                          "hits": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 3
+                          },
+                          "killer": {
+                            "type": "boolean"
+                          },
+                          "seat": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "lives": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 3
+                          },
+                          "out": {
+                            "type": "boolean"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "seats": {
+            "type": "array",
+            "description": "One per seat, in seat order",
+            "items": {
+              "type": "object",
+              "required": [
+                "place",
+                "number",
+                "lives",
+                "livesTaken",
+                "taken",
+                "killerDarts",
+                "outBy"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "place": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "number": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 20,
+                  "nullable": true
+                },
+                "lives": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 5,
+                  "description": "Lives left at the end"
+                },
+                "livesTaken": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "taken": {
+                  "type": "array",
+                  "description": "Lives taken from each seat, by seat (its own entry: lost to its own number)",
+                  "items": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "killerDarts": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "nullable": true,
+                  "description": "Darts it threw to become a killer"
+                },
+                "outBy": {
+                  "type": "object",
+                  "nullable": true,
+                  "description": "The dart that took its last life",
+                  "required": [
+                    "seat",
+                    "round",
+                    "number",
+                    "multiplier"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "seat": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "round": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "number": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 50
+                    },
+                    "multiplier": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 3
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
       "CricketDetail": {
         "type": "object",
         "required": [
@@ -109185,6 +109814,215 @@
                 "type": "object",
                 "required": [
                   "mode",
+                  "lives",
+                  "ring",
+                  "rounds",
+                  "visits",
+                  "seats"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "killer"
+                    ]
+                  },
+                  "lives": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5,
+                    "description": "Lives each seat started with"
+                  },
+                  "ring": {
+                    "type": "string",
+                    "enum": [
+                      "double",
+                      "treble",
+                      "segment"
+                    ]
+                  },
+                  "rounds": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "visits": {
+                    "type": "array",
+                    "description": "Every visit of the game after the draw, in order",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "seat",
+                        "round",
+                        "darts"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "seat": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "round": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "darts": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "number",
+                              "multiplier",
+                              "effect"
+                            ],
+                            "additionalProperties": false,
+                            "properties": {
+                              "number": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 50
+                              },
+                              "multiplier": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 3
+                              },
+                              "effect": {
+                                "type": "object",
+                                "description": "What the dart did: none, arm (towards becoming a killer), hit (lives taken from seat; the thrower itself for its own number) or heal",
+                                "required": [
+                                  "kind"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "none",
+                                      "arm",
+                                      "hit",
+                                      "heal"
+                                    ]
+                                  },
+                                  "hits": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 3
+                                  },
+                                  "killer": {
+                                    "type": "boolean"
+                                  },
+                                  "seat": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "lives": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 3
+                                  },
+                                  "out": {
+                                    "type": "boolean"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "seats": {
+                    "type": "array",
+                    "description": "One per seat, in seat order",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "place",
+                        "number",
+                        "lives",
+                        "livesTaken",
+                        "taken",
+                        "killerDarts",
+                        "outBy"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "place": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "number": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 20,
+                          "nullable": true
+                        },
+                        "lives": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 5,
+                          "description": "Lives left at the end"
+                        },
+                        "livesTaken": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "taken": {
+                          "type": "array",
+                          "description": "Lives taken from each seat, by seat (its own entry: lost to its own number)",
+                          "items": {
+                            "type": "integer",
+                            "minimum": 0
+                          }
+                        },
+                        "killerDarts": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "nullable": true,
+                          "description": "Darts it threw to become a killer"
+                        },
+                        "outBy": {
+                          "type": "object",
+                          "nullable": true,
+                          "description": "The dart that took its last life",
+                          "required": [
+                            "seat",
+                            "round",
+                            "number",
+                            "multiplier"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "seat": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "round": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "number": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 50
+                            },
+                            "multiplier": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 3
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "mode",
                   "summary",
                   "darts"
                 ],
@@ -109473,6 +110311,7 @@
                 "cricket": "#/components/schemas/CricketDetail",
                 "mission": "#/components/schemas/MissionDetail",
                 "shanghai": "#/components/schemas/ShanghaiDetail",
+                "killer": "#/components/schemas/KillerDetail",
                 "dungeon": "#/components/schemas/DungeonDetail"
               }
             }
@@ -111971,6 +112810,215 @@
                 "type": "object",
                 "required": [
                   "mode",
+                  "lives",
+                  "ring",
+                  "rounds",
+                  "visits",
+                  "seats"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "killer"
+                    ]
+                  },
+                  "lives": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5,
+                    "description": "Lives each seat started with"
+                  },
+                  "ring": {
+                    "type": "string",
+                    "enum": [
+                      "double",
+                      "treble",
+                      "segment"
+                    ]
+                  },
+                  "rounds": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "visits": {
+                    "type": "array",
+                    "description": "Every visit of the game after the draw, in order",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "seat",
+                        "round",
+                        "darts"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "seat": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "round": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "darts": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "number",
+                              "multiplier",
+                              "effect"
+                            ],
+                            "additionalProperties": false,
+                            "properties": {
+                              "number": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 50
+                              },
+                              "multiplier": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 3
+                              },
+                              "effect": {
+                                "type": "object",
+                                "description": "What the dart did: none, arm (towards becoming a killer), hit (lives taken from seat; the thrower itself for its own number) or heal",
+                                "required": [
+                                  "kind"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "none",
+                                      "arm",
+                                      "hit",
+                                      "heal"
+                                    ]
+                                  },
+                                  "hits": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 3
+                                  },
+                                  "killer": {
+                                    "type": "boolean"
+                                  },
+                                  "seat": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "lives": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 3
+                                  },
+                                  "out": {
+                                    "type": "boolean"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "seats": {
+                    "type": "array",
+                    "description": "One per seat, in seat order",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "place",
+                        "number",
+                        "lives",
+                        "livesTaken",
+                        "taken",
+                        "killerDarts",
+                        "outBy"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "place": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "number": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 20,
+                          "nullable": true
+                        },
+                        "lives": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 5,
+                          "description": "Lives left at the end"
+                        },
+                        "livesTaken": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "taken": {
+                          "type": "array",
+                          "description": "Lives taken from each seat, by seat (its own entry: lost to its own number)",
+                          "items": {
+                            "type": "integer",
+                            "minimum": 0
+                          }
+                        },
+                        "killerDarts": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "nullable": true,
+                          "description": "Darts it threw to become a killer"
+                        },
+                        "outBy": {
+                          "type": "object",
+                          "nullable": true,
+                          "description": "The dart that took its last life",
+                          "required": [
+                            "seat",
+                            "round",
+                            "number",
+                            "multiplier"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "seat": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "round": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "number": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 50
+                            },
+                            "multiplier": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 3
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "mode",
                   "summary",
                   "darts"
                 ],
@@ -112259,6 +113307,7 @@
                 "cricket": "#/components/schemas/CricketDetail",
                 "mission": "#/components/schemas/MissionDetail",
                 "shanghai": "#/components/schemas/ShanghaiDetail",
+                "killer": "#/components/schemas/KillerDetail",
                 "dungeon": "#/components/schemas/DungeonDetail"
               }
             }
@@ -138516,6 +139565,215 @@
             "type": "object",
             "required": [
               "mode",
+              "lives",
+              "ring",
+              "rounds",
+              "visits",
+              "seats"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "killer"
+                ]
+              },
+              "lives": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 5,
+                "description": "Lives each seat started with"
+              },
+              "ring": {
+                "type": "string",
+                "enum": [
+                  "double",
+                  "treble",
+                  "segment"
+                ]
+              },
+              "rounds": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "visits": {
+                "type": "array",
+                "description": "Every visit of the game after the draw, in order",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "seat",
+                    "round",
+                    "darts"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "seat": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "round": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "darts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "number",
+                          "multiplier",
+                          "effect"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "number": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 50
+                          },
+                          "multiplier": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 3
+                          },
+                          "effect": {
+                            "type": "object",
+                            "description": "What the dart did: none, arm (towards becoming a killer), hit (lives taken from seat; the thrower itself for its own number) or heal",
+                            "required": [
+                              "kind"
+                            ],
+                            "additionalProperties": false,
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "none",
+                                  "arm",
+                                  "hit",
+                                  "heal"
+                                ]
+                              },
+                              "hits": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 3
+                              },
+                              "killer": {
+                                "type": "boolean"
+                              },
+                              "seat": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "lives": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 3
+                              },
+                              "out": {
+                                "type": "boolean"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "seats": {
+                "type": "array",
+                "description": "One per seat, in seat order",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "place",
+                    "number",
+                    "lives",
+                    "livesTaken",
+                    "taken",
+                    "killerDarts",
+                    "outBy"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "place": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "number": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 20,
+                      "nullable": true
+                    },
+                    "lives": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 5,
+                      "description": "Lives left at the end"
+                    },
+                    "livesTaken": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "taken": {
+                      "type": "array",
+                      "description": "Lives taken from each seat, by seat (its own entry: lost to its own number)",
+                      "items": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "killerDarts": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "nullable": true,
+                      "description": "Darts it threw to become a killer"
+                    },
+                    "outBy": {
+                      "type": "object",
+                      "nullable": true,
+                      "description": "The dart that took its last life",
+                      "required": [
+                        "seat",
+                        "round",
+                        "number",
+                        "multiplier"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "seat": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "round": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "number": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 50
+                        },
+                        "multiplier": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 3
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "mode",
               "summary",
               "darts"
             ],
@@ -138804,6 +140062,7 @@
             "cricket": "#/components/schemas/CricketDetail",
             "mission": "#/components/schemas/MissionDetail",
             "shanghai": "#/components/schemas/ShanghaiDetail",
+            "killer": "#/components/schemas/KillerDetail",
             "dungeon": "#/components/schemas/DungeonDetail"
           }
         }

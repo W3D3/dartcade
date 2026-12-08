@@ -276,6 +276,16 @@ describe('other games', () => {
       expect(triggersFor(g({ outcome: 'defeat', winner: 0 }), g({ outcome: 'defeat', winner: 0 }))).toEqual([])
     })
   })
+  it('killer: a killer made, a life taken, a player out', () => {
+    const seat = (lives: number, killer: boolean, out = false) => ({ lives, killer, out })
+    const g = (...seats: ReturnType<typeof seat>[]) => snap('killer', { phase: 'game', currentPlayer: 0, winner: null, seats })
+    expect(triggersFor(g(seat(3, false), seat(3, false)), g(seat(3, true), seat(3, false)))).toEqual([{ kind: 'killer.made', seat: 0 }])
+    expect(triggersFor(g(seat(3, true), seat(3, false)), g(seat(3, true), seat(2, false)))).toEqual([{ kind: 'killer.lifeLost', seat: 1 }])
+    expect(triggersFor(g(seat(3, true), seat(3, false), seat(1, false)), g(seat(3, true), seat(3, false), seat(0, false, true)))).toEqual([
+      { kind: 'killer.out', seat: 2 },
+    ])
+  })
+
   it('hilo: a life lost', () => {
     const g = (lives: number) => snap('hilo', { phase: 'game', currentPlayer: 0, winner: null, seats: [{ lives }, { lives: 3 }] })
     expect(triggersFor(g(3), g(2))).toEqual([{ kind: 'hilo.lifeLost', seat: 0 }])

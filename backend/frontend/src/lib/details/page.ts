@@ -112,6 +112,11 @@ const HEADLINE = {
   hilo: () => NO_HEADLINE,
   mission: () => NO_HEADLINE,
   dungeon: () => NO_HEADLINE,
+  killer: (d, sides) => {
+    if (d.detail.mode !== 'killer') return NO_HEADLINE
+    const taken = sides.map(s => (Object.hasOwn(s.values, 'livesTaken') ? s.values.livesTaken : 0))
+    return scored(taken, `Lives taken · ${d.detail.rounds} rounds`)
+  },
   shanghai: (d, sides) => {
     if (d.detail.mode !== 'shanghai') return NO_HEADLINE
     const totals = sides.map(s => (Object.hasOwn(s.values, 'total') ? s.values.total : 0))

@@ -23,10 +23,11 @@ export function gameState(s: Snapshot | null): GameState {
     cricket: s?.gameId === 'cricket' ? s.game : null,
     mission: s?.gameId === 'mission' ? s.game : null,
     shanghai: s?.gameId === 'shanghai' ? s.game : null,
+    killer: s?.gameId === 'killer' ? s.game : null,
     dungeon: s?.gameId === 'dungeon' ? s.game : null,
   }
 }
 
-/** The bull off that decides who throws first, while a game (X01, 121, Catch 40, Higher Lower, Cricket, Shanghai) is still in it; null otherwise. */
-export const bullOffOf = ({ x01, p121, catch40, hilo, cricket, shanghai }: GameState) =>
-  [x01, p121, catch40, hilo, cricket, shanghai].find(g => g?.phase === 'bulloff')?.bullOff ?? null
+/** The bull off that decides who throws first, while a game (X01, 121, Catch 40, Higher Lower, Cricket, Shanghai, Killer) is still in it; null otherwise. */
+export const bullOffOf = ({ x01, p121, catch40, hilo, cricket, shanghai, killer }: GameState) =>
+  [x01, p121, catch40, hilo, cricket, shanghai, killer].find(g => g?.phase === 'bulloff')?.bullOff ?? null

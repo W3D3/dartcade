@@ -20,6 +20,7 @@ import type {
   MissionView,
   P121ModuleView,
   ShanghaiModuleView,
+  KillerModuleView,
   X01ModuleView,
 } from './views.js'
 import type { Rng } from './rng.js'
@@ -117,6 +118,7 @@ export type P121Detail = components['schemas']['P121Detail']
 export type Catch40Detail = components['schemas']['Catch40Detail']
 export type HiloDetail = components['schemas']['HiloDetail']
 export type ShanghaiDetail = components['schemas']['ShanghaiDetail']
+export type KillerDetail = components['schemas']['KillerDetail']
 export type CricketDetail = components['schemas']['CricketDetail']
 export type MissionDetail = components['schemas']['MissionDetail']
 export type DungeonDetail = components['schemas']['DungeonDetail']
@@ -269,6 +271,7 @@ export type AnyGameModule =
   | GameModule<unknown, GameConfig, CricketModuleView, 'cricket', CricketDetail>
   | GameModule<unknown, GameConfig, MissionView, 'mission', MissionDetail>
   | GameModule<unknown, GameConfig, ShanghaiModuleView, 'shanghai', ShanghaiDetail>
+  | GameModule<unknown, GameConfig, KillerModuleView, 'killer', KillerDetail>
   | GameModule<unknown, GameConfig, DungeonView, 'dungeon', DungeonDetail>
 
 /** A game's config as the API and the database carry it (a JSON object). */

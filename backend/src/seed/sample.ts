@@ -52,6 +52,7 @@ export const GAMES: SampleGame[] = [
   { game: 'minigolf', players: ['michael', 'admin'] },
   { game: 'cricket', players: ['luke', 'gerwyn'] },
   { game: 'shanghai', players: ['admin', 'phil'] },
+  { game: 'killer', players: ['admin', 'phil', 'michael', 'luke'] },
   { game: 'cricket', config: { mode: 'cutthroat' }, players: ['admin', 'phil', 'michael'] },
   ...COACH_GAMES.map(({ players, config, script }): SampleGame => ({ game: 'x01', config, players, script })),
   { game: 'x01', config: { startScore: 501, firstTo: 1 }, players: ['admin', 'luke', 'gerwyn', 'phil'] },
@@ -109,6 +110,11 @@ function aim(session: Session, up: number, thrown: number): Point | UserAction {
     case 'shanghai': {
       const v = m.view(session.currentState, session.players)
       return v.winner !== null || thrown >= 3 ? TAKEOUT : pointFor(v.target === 25 ? 'Bull' : `S${v.target}`)
+    }
+    // The bots' own aim: their double until they are a killer, then the weakest player's
+    case 'killer': {
+      const p = m.botTarget?.(session.currentState, up, thrown)
+      return p === undefined || p === null || p === 'takeout' ? TAKEOUT : p
     }
     // One putt a visit
     case 'minigolf': {
