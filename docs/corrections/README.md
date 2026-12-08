@@ -18,3 +18,30 @@ The correction picker used to sit in the match column, so opening it shrank and 
 | X01 party    | 390x844   | ![](before-x01-party-390x844-selected.jpg)     | ![](x01-party-390x844-selected.jpg)     |
 | Cricket duel | 1440x900  | ![](before-cricket-duel-1440x900-selected.jpg) | ![](cricket-duel-1440x900-selected.jpg) |
 | Cricket duel | 390x844   | ![](before-cricket-duel-390x844-selected.jpg)  | ![](cricket-duel-390x844-selected.jpg)  |
+
+## The lens
+
+A round magnifier shows the spot you are aiming at, three times bigger (the mouse wheel sets 2x to 5x), with a crosshair, the segment outlined and its name in the rim ("T20", "Miss", "Cancel" past the board). It draws the board's own picture, so the other darts and the selected one show in it.
+
+- Touch: hold a finger on the board (or drag a dart). The lens floats above the finger, flips below it near the top of the screen and stays whole on screen. Lifting the finger puts the dart there.
+- Mouse: with a dart selected, the lens sits over the pointer while it is on the board. A click puts the dart there.
+- Keyboard: with a dart selected, the arrow keys move it a step at a time under the lens, Enter puts it there, Escape lets go. A live region reads out the segment.
+
+The board never moves or resizes while the lens is open.
+
+| Size                      | Visit                             | Lens on T20                          | Near miss                                 | Board edge                           |
+| ------------------------- | --------------------------------- | ------------------------------------ | ----------------------------------------- | ------------------------------------ |
+| Desktop 1920x1080         | ![](x01-duel-1920x1080-visit.jpg) | ![](x01-duel-1920x1080-lens-t20.jpg) |                                           |                                      |
+| Desktop 1440x900          | ![](x01-duel-1440x900-visit.jpg)  | ![](x01-duel-1440x900-lens-t20.jpg)  | ![](x01-duel-1440x900-lens-near-miss.jpg) | ![](x01-duel-1440x900-lens-edge.jpg) |
+| Tablet landscape 1180x820 | ![](x01-duel-1180x820-visit.jpg)  | ![](x01-duel-1180x820-lens-t20.jpg)  |                                           |                                      |
+| Tablet portrait 820x1180  | ![](x01-duel-820x1180-visit.jpg)  | ![](x01-duel-820x1180-lens-t20.jpg)  | ![](x01-duel-820x1180-lens-near-miss.jpg) | ![](x01-duel-820x1180-lens-edge.jpg) |
+| Phone landscape 844x390   | ![](x01-duel-844x390-visit.jpg)   | ![](x01-duel-844x390-lens-t20.jpg)   |                                           | ![](x01-duel-844x390-lens-edge.jpg)  |
+| Phone portrait 390x844    | ![](x01-duel-390x844-visit.jpg)   | ![](x01-duel-390x844-lens-t20.jpg)   | ![](x01-duel-390x844-lens-near-miss.jpg)  | ![](x01-duel-390x844-lens-edge.jpg)  |
+
+Other layouts, lens on T20:
+
+| Layout       | Desktop 1440x900                        | Phone 390x844                          |
+| ------------ | --------------------------------------- | -------------------------------------- |
+| X01 solo     | ![](x01-solo-1440x900-lens-t20.jpg)     | ![](x01-solo-390x844-lens-t20.jpg)     |
+| X01 party    | ![](x01-party-1440x900-lens-t20.jpg)    | ![](x01-party-390x844-lens-t20.jpg)    |
+| Cricket duel | ![](cricket-duel-1440x900-lens-t20.jpg) | ![](cricket-duel-390x844-lens-t20.jpg) |
