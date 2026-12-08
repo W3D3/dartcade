@@ -61,7 +61,7 @@
     selectedDart?: number | null
     /** A dart was dragged to a new spot (any dart can be dragged while this is set). */
     onDartMove?: (index: number, hit: { segment: Segment; coords: { x: number; y: number } }) => void
-    /** The selected dart was tapped (not dragged): the parent deselects it. */
+    /** A marker was tapped (not dragged) while a dart is selected: the selected one lets go, another becomes the selected one. */
     onDartSelect?: (index: number) => void
     /** Magnification around the bull (1 = whole board); changes animate. */
     zoom?: number
@@ -213,9 +213,9 @@
     drag = null
     const tapped = Math.hypot(c.x - from.x, c.y - from.y) < 0.01
     // Nothing selected: a tap on a marker is an ordinary board tap (it may place a dart on the same
-    // spot, as in a bull-bull-bull). Selecting is done from the slots; a tap on the selected dart
-    // deselects it.
-    if (tapped && selectedDart !== index) return
+    // spot, as in a bull-bull-bull). While a dart is selected, a tap on a marker picks that dart (or,
+    // on the selected one, lets go of it).
+    if (tapped && selectedDart === null) return
     // The click that follows is not another dart
     justDragged = true
     setTimeout(() => {

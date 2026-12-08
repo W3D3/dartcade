@@ -72,7 +72,8 @@
     if (!hit.outside) onDartMove?.(openDart, hit)
     openDart = null
   }
-  const deselectDart = () => (openDart = null)
+  // A marker tapped while a dart is selected: the same one lets go, another takes its place
+  const tapDart = (i: number) => (openDart = openDart === i ? null : i)
 
   function keyDart(segment: Segment): void {
     if (openDart === null) {
@@ -113,7 +114,7 @@
         onBoardClick={canThrow && (!locked || openDart !== null) ? boardTap : undefined}
         selectedDart={openDart}
         onDartMove={canThrow ? onDartMove : undefined}
-        onDartSelect={canThrow ? deselectDart : undefined}
+        onDartSelect={canThrow ? tapDart : undefined}
       />
       {@render over?.()}
     </div>
