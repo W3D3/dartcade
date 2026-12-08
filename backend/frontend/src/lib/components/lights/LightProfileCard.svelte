@@ -17,6 +17,7 @@
   import { isDefaultSeatColors } from '$lib/lights/seatColors'
   import SeatColorPicker from './SeatColorPicker.svelte'
   import RuleList from './RuleList.svelte'
+  import ResetButton from './ResetButton.svelte'
 
   let {
     profile,
@@ -26,6 +27,7 @@
     onseatcolor,
     onresetseatcolors,
     onenabled,
+    onresetafter,
     onselect,
     onduplicate,
     onimport,
@@ -46,6 +48,8 @@
     onresetseatcolors: () => void
     /** Switches the effect at this place in the profile on or off. */
     onenabled: (index: number, enabled: boolean) => void
+    /** Sets the effect's reset of the board after it (null: none). */
+    onresetafter: (index: number, ms: number | null) => void
     onselect: (profileId: string) => void
     onduplicate: () => void
     /** The file the player chose. */
@@ -209,23 +213,40 @@
                 aria-label="{label.when}{label.filter ? ` ${label.filter}` : ''} on"
                 class="col-start-3 row-start-1 md:col-start-5"
               />
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={!canTest}
-                aria-label="Test rule {i + 1}: {label.when}{label.filter ? ` ${label.filter}` : ''}"
-                onclick={() => ontest(i)}
-                class="col-start-3 row-start-2 md:col-start-6 md:row-start-1"
-              >
-                ▶ Test
-              </Button>
+              <span class="col-start-3 row-start-2 md:col-start-6 md:row-start-1 flex gap-[6px] justify-self-end">
+                <ResetButton
+                  trigger={rule.when.trigger}
+                  resetAfterMs={rule.resetAfterMs}
+                  name={label.when}
+                  onreset={(ms: number | null) => onresetafter(i, ms)}
+                />
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={!canTest}
+                  aria-label="Test rule {i + 1}: {label.when}{label.filter ? ` ${label.filter}` : ''}"
+                  onclick={() => ontest(i)}
+                >
+                  ▶ Test
+                </Button>
+              </span>
             </li>
           {/each}
         </ol>
       </section>
     {/each}
   {:else}
-    <RuleList rules={profile.rules} seatColors={profile.seatColors} {canTest} {onmove} {onenabled} {onedit} {onadd} {ontest} />
+    <RuleList
+      rules={profile.rules}
+      seatColors={profile.seatColors}
+      {canTest}
+      {onmove}
+      {onenabled}
+      {onresetafter}
+      {onedit}
+      {onadd}
+      {ontest}
+    />
   {/if}
   {#if profile.builtIn}
     <span class="text-caption text-text-dim">

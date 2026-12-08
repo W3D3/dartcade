@@ -12,6 +12,7 @@
   import { listKeyMove, listPlacement, type Direction, type Placement } from '$lib/lobby/dnd'
   import { createReorder } from '$lib/lobby/reorder.svelte'
   import type { LightRule } from '$lib/api'
+  import ResetButton from './ResetButton.svelte'
   import { lookSwatches, ruleLabel } from '$lib/lights/view'
 
   let {
@@ -20,6 +21,7 @@
     canTest,
     onmove,
     onenabled,
+    onresetafter,
     onedit,
     onadd,
     ontest,
@@ -30,6 +32,7 @@
     /** Moves the rule at `from` to `to` (its place with it taken out); resolves to whether it was saved. */
     onmove: (from: number, to: number) => Promise<boolean>
     onenabled: (index: number, enabled: boolean) => void
+    onresetafter: (index: number, ms: number | null) => void
     onedit: (index: number) => void
     onadd: () => void
     ontest: (index: number) => void
@@ -111,6 +114,12 @@
           class="col-start-3 row-start-1 md:col-start-5 justify-self-end"
         />
         <span class="col-start-3 row-start-2 md:col-start-6 md:row-start-1 flex gap-[6px] justify-self-end">
+          <ResetButton
+            trigger={rule.when.trigger}
+            resetAfterMs={rule.resetAfterMs}
+            name={label.when}
+            onreset={(ms: number | null) => onresetafter(item.index, ms)}
+          />
           <Button
             variant="outline"
             size="sm"
