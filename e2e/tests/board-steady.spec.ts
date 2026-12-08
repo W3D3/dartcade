@@ -19,6 +19,8 @@ const GAMES = [
 ]
 
 test.use({ reducedMotion: 'reduce' })
+// A lobby, three darts and five looks at the board: more than the default 30 s on a busy machine
+test.setTimeout(90_000)
 
 const board = (page: Page) => page.getByRole('application', { name: 'Dartboard' })
 const boxOf = async (page: Page) => {
@@ -37,6 +39,14 @@ async function showBoard(page: Page) {
   await expect(board(page)).toBeVisible()
 }
 
+/** The correction picker lies clear of the board: a dart can still be tapped or moved there. */
+async function pickerClear(page: Page, what: string) {
+  const p = (await page.getByRole('dialog', { name: /^Correct dart/ }).boundingBox())!
+  const b = await boxOf(page)
+  const apart = p.y >= b.y + b.height || p.y + p.height <= b.y || p.x >= b.x + b.width || p.x + p.width <= b.x
+  expect(apart, `${what}: picker ${JSON.stringify(p)} over the board ${JSON.stringify(b)}`).toBe(true)
+}
+
 for (const viewport of VIEWS) {
   for (const game of GAMES) {
     test(`${game.name} ${viewport.width}x${viewport.height}: the board keeps its box while a dart is corrected`, async ({
@@ -45,10 +55,14 @@ for (const viewport of VIEWS) {
       await startGame(page, { mode: 'X01', guests: game.guests })
       await page.setViewportSize(viewport)
       await showBoard(page)
+      // Lazy panels (the live coach) arrive after the page: measure once they have
+      await page.waitForLoadState('networkidle')
+      await page.waitForTimeout(500)
 
       const start = await boxOf(page)
       const unit = start.width / 2.3
-      for (const x of [-0.05, 0, 0.05])
+      const spot = (x: number, y: number) => ({ x: start.x + start.width / 2 + x * unit, y: start.y + start.height / 2 - y * unit })
+      for (const x of [-0.08, 0, 0.08])
         await page.mouse.click(start.x + start.width / 2 + x * unit, start.y + start.height / 2 - 0.6 * unit)
       await expect(page.getByRole('button', { name: /Correct this dart/ })).toHaveCount(3)
       const before = await boxOf(page)
@@ -61,12 +75,18 @@ for (const viewport of VIEWS) {
       await expect(page.locator('[data-dart-selected]')).toHaveCount(1)
       await expect(page.getByRole('dialog', { name: 'Correct dart 1' })).toBeVisible()
       expect(await boxOf(page), 'quick picks open').toEqual(before)
+      await pickerClear(page, 'quick picks')
 
       await page.getByRole('button', { name: 'Other…' }).click()
       await expect(page.getByRole('button', { name: 'Single 20' })).toBeVisible()
       expect(await boxOf(page), 'every segment open').toEqual(before)
+      await pickerClear(page, 'every segment')
 
-      await page.keyboard.press('Escape')
+      // With the picker open the board still takes taps: another dart's marker picks that dart, a spot moves it
+      await page.mouse.click(spot(0, 0.6).x, spot(0, 0.6).y)
+      await expect(page.getByRole('dialog', { name: 'Correct dart 2' })).toBeVisible()
+      await page.mouse.click(spot(0.4, 0).x, spot(0.4, 0).y)
+      await expect(page.getByRole('button', { name: /^Dart 2: S6/ })).toBeVisible()
       await expect(page.locator('[data-dart-selected]')).toHaveCount(0)
       expect(await boxOf(page), 'closed again').toEqual(before)
     })
