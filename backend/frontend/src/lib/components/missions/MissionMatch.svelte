@@ -335,7 +335,7 @@
   {@render otherRows()}
   {@render board()}
   {@render thisVisit(false)}
-  <div class="relative shrink-0"><DartSlots {slots} {onCorrect} bind:openDart showPopover={!keypad} popoverAbove /></div>
+  <div class="shrink-0"><DartSlots {slots} {onCorrect} bind:openDart showPopover={!keypad} /></div>
   {@render controls(phone)}
   <div class="flex shrink-0 justify-end">{@render giveUp()}</div>
 {/snippet}

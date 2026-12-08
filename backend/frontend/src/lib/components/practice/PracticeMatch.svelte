@@ -155,7 +155,7 @@
 
 {#snippet phoneLayout()}
   {@render card(cp, 'phone', true, vd(cp), false)}
-  <div class="relative shrink-0"><DartSlots {slots} {onCorrect} bind:openDart showPopover={!keypad} popoverAbove /></div>
+  <div class="shrink-0"><DartSlots {slots} {onCorrect} bind:openDart showPopover={!keypad} /></div>
   {@render board()}
   {@render madeCard()}
   <section class="shrink-0 flex flex-col gap-2" aria-label="Target ladder">
