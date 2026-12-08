@@ -5,6 +5,7 @@ import { sql, type Kysely } from 'kysely'
 import type { Database } from '../db/schema.js'
 import { openTestSchema } from '../db/testSchema.js'
 import { pruneChats } from '../db/chat.js'
+import { getViewableGame } from '../db/history.js'
 import { ChatService, type ChatPush } from '../chat/service.js'
 import { flagEnabled, loadFlagUser, setOverrides, setupFlags } from '../flags/index.js'
 import { insertLobby, insertUsers } from '../test/fixtures.js'
@@ -248,9 +249,51 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('chat API', () => {
       .insertInto('game_players')
       .values(['played', 'running'].map(id => ({ session_id: id, seat: 0, name: 'ann', user_id: 'ann', placement: 1, stats: '{}' })))
       .execute()
-    const share = (gameId: string) => call('ann', 'POST', `/api/chat/${dm.id}/messages`, { clientId: `s-${gameId}`, gameId })
+    const share = (gameId: string, chatId = dm.id) =>
+      call('ann', 'POST', `/api/chat/${chatId}/messages`, { clientId: `s-${gameId}-${chatId}`, gameId })
+    expect(await getViewableGame(db, 'played', 'ben')).toBeUndefined()
     expect((await share('played')).json()).toMatchObject({ kind: 'match', body: '', data: { gameId: 'played' } })
     expect((await share('running')).statusCode).toBe(400)
+    // The friend may open what was shared with them, nobody else
+    expect(await getViewableGame(db, 'played', 'ben')).toMatchObject({ id: 'played' })
+    expect(await getViewableGame(db, 'played', 'cat')).toBeUndefined()
+    // Only into a DM: a lobby's members could not open it
+    await insertLobby(db, { id: 'l1', host_user_id: 'ann' })
+    lobbies.set('l1', { name: 'Friday darts', members: ['ann', 'cat'] })
+    const room = (await call('ann', 'GET', '/api/chat/lobby/l1')).json()
+    expect((await share('played', room.id)).statusCode).toBe(400)
+  })
+
+  it("shows a lobby invite in the friends' DM and marks it once they joined", async () => {
+    await insertLobby(db, { id: 'l1', host_user_id: 'ann' })
+    const invite = {
+      lobbyId: 'l1',
+      lobbyName: 'Friday darts',
+      inviteId: 'i1',
+      inviterId: 'ann',
+      nextGame: { gameId: 'x01', config: { startScore: 501 } },
+    }
+    await chat.postInvite({ ...invite, inviteeId: 'ben' })
+    await chat.postInvite({ ...invite, inviteId: 'i2', inviteeId: 'stranger' })
+    const dm = await openDm('ben', 'ann')
+    const [card] = (await page('ben', dm.id)).messages
+    expect(card).toMatchObject({
+      kind: 'invite',
+      sender: { id: 'ann' },
+      data: { lobbyId: 'l1', inviteId: 'i1', inviteeId: 'ben', name: 'Friday darts', mode: 'x01', config: { startScore: 501 } },
+    })
+    expect(pushesTo('ben', 'chat.message')).toHaveLength(1)
+    // Not a friend: no DM, no card
+    expect(await db.selectFrom('chat_messages').select('id').execute()).toHaveLength(1)
+
+    pushed = []
+    await chat.joined('l1', 'ben')
+    const after = (await page('ben', dm.id)).messages[0]
+    expect(after.id).toBe(card.id)
+    expect(Date.parse(after.data.joinedAt)).not.toBeNaN()
+    expect(pushesTo('ann', 'chat.message')).toHaveLength(1)
+    await chat.joined('l1', 'ben')
+    expect(pushesTo('ann', 'chat.message')).toHaveLength(1)
   })
 
   it('takes reports to the moderators, who remove the line or dismiss the report', async () => {

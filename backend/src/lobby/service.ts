@@ -72,6 +72,19 @@ export type LobbyDeps = {
   gameAvailable?: (userId: string, gameId: string) => Promise<boolean>
   /** Whether the user may give handicaps (lobby.handicap.enabled); everyone when left out. */
   handicapsAvailable?: (userId: string) => Promise<boolean>
+  /** A member invited someone (chat shows it in their DM). Not awaited. */
+  onInvited?: (invite: LobbyInviteSent) => void
+  /** Someone joined the lobby, any way (their invites to it are accepted). Not awaited. */
+  onJoined?: (lobbyId: string, userId: string) => void
+}
+
+export type LobbyInviteSent = {
+  lobbyId: string
+  lobbyName: string
+  inviteId: string
+  inviterId: string
+  inviteeId: string
+  nextGame: NextGame | null
 }
 
 const refOf = (l: LobbyState): LobbyRef => ({ id: l.id, name: l.name, code: l.code })
@@ -512,6 +525,7 @@ export class LobbyService implements GameEndedConsumer {
       throw err
     }
     const fresh = await this.refreshAndPublish(lobby.id, { alsoUsers: [userId], status: true })
+    this.deps.onJoined?.(lobby.id, userId)
     return refOf(fresh ?? lobby)
   }
 
@@ -891,6 +905,14 @@ export class LobbyService implements GameEndedConsumer {
       }
       // Members' friend lists mark the invitee
       await this.refreshAndPublish(lobbyId, { status: true })
+      this.deps.onInvited?.({
+        lobbyId,
+        lobbyName: lobby.name,
+        inviteId: id,
+        inviterId: userId,
+        inviteeId: inviteeUserId,
+        nextGame: lobby.nextGame,
+      })
       return { id }
     })
   }

@@ -15,6 +15,7 @@ async function registeredRoutes() {
     lobbies: {} as any,
     hub: {} as any,
     friends: {} as any,
+    chat: {} as any,
     matchmaking: {} as any,
     tournaments: {} as any,
     onRoute: (r: RouteOptions) => {

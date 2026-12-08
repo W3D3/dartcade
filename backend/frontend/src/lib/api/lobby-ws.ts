@@ -1027,7 +1027,7 @@ export interface ChatMessageData {
    */
   userId?: string
   /**
-   * system: their name when it happened.
+   * system: their name when it happened; invite: the lobby's name.
    */
   name?: string
   /**
@@ -1046,6 +1046,24 @@ export interface ChatMessageData {
    * invite: the invite.
    */
   inviteId?: string
+  /**
+   * invite: the lobby's next game mode when it was sent.
+   */
+  mode?: string
+  /**
+   * invite: the next game's options when it was sent.
+   */
+  config?: {
+    [k: string]: unknown
+  }
+  /**
+   * invite: who was invited.
+   */
+  inviteeId?: string
+  /**
+   * invite: when they joined the lobby.
+   */
+  joinedAt?: string
 }
 /**
  * Pushed on /ws/me when someone in a chat is typing (at most every 2 s; show it for a few seconds). Never stored.

@@ -11,6 +11,7 @@ describe('API docs', () => {
       lobbies: {} as any,
       hub: {} as any,
       friends: {} as any,
+      chat: {} as any,
       matchmaking: {} as any,
       tournaments: {} as any,
     })
@@ -32,6 +33,7 @@ describe('API docs', () => {
       lobbies: {} as any,
       hub: {} as any,
       friends: {} as any,
+      chat: {} as any,
       matchmaking: {} as any,
       tournaments: {} as any,
     })

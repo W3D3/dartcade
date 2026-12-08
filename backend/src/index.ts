@@ -1,4 +1,5 @@
 import { join, dirname } from 'path'
+import { createChatService } from './chat/create.js'
 import { flagEnabled, loadFlagUser, modeAvailable, setOverrides } from './flags/index.js'
 import { loadOverrides } from './db/flagOverrides.js'
 import { fileURLToPath } from 'url'
@@ -269,12 +270,23 @@ const lobbies: LobbyService = new LobbyService({
   onStatusChange: userIds => {
     friends.touch(userIds)
   },
+  onInvited: invite => {
+    chat.postInvite(invite).catch((err: unknown) => {
+      warn('chat invite card failed', { lobbyId: invite.lobbyId, err })
+    })
+  },
+  onJoined: (lobbyId, userId) => {
+    chat.joined(lobbyId, userId).catch((err: unknown) => {
+      warn('chat invite joined failed', { lobbyId, err })
+    })
+  },
   onBoardsChanged: boardIds => {
     lights.onLobbyBoards(boardIds).catch((err: unknown) => {
       warn('lights lobby boards failed', { boardIds, err })
     })
   },
 })
+const chat = createChatService({ db, hub, lobbies, engine })
 setAccountCleanup(async userId => {
   await cleanUpAccount({ engine, lobbies }, userId)
   for (const e of await withdrawEntriesOf(db, userId)) if (e.running) await tournaments.withdrawn(e.tournamentId, e.entryId)
@@ -375,6 +387,7 @@ const app = await buildApp({
   lobbies,
   hub,
   friends,
+  chat,
   lights,
   bigScreen,
   samples,

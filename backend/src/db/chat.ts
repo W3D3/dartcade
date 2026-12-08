@@ -362,6 +362,40 @@ export async function blockersOf(db: Kysely<Database>, senderId: string, userIds
   return new Set(rows.map(r => r.user_id))
 }
 
+/** Stamps `joinedAt` on the user's invite cards to the lobby that don't have one; returns them as they are now. */
+export async function markInvitesJoined(db: Kysely<Database>, lobbyId: string, userId: string): Promise<MessageRecord[]> {
+  const rows = await db
+    .updateTable('chat_messages')
+    .set({ data: sql`data || jsonb_build_object('joinedAt', to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'))` })
+    .where('kind', '=', 'invite')
+    .where(sql<boolean>`data->>'lobbyId' = ${lobbyId} AND data->>'inviteeId' = ${userId} AND NOT data ? 'joinedAt'`)
+    .returning('id')
+    .execute()
+  return rows.length === 0
+    ? []
+    : messages(db)
+        .where(
+          'm.id',
+          'in',
+          rows.map(r => r.id),
+        )
+        .execute()
+}
+
+/** Whether the game was shared (and not removed) in a DM the user is in: they may then open it. */
+export async function sharedWith(db: Kysely<Database>, gameId: string, userId: string): Promise<boolean> {
+  const row = await db
+    .selectFrom('chat_messages as m')
+    .innerJoin('chat_conversations as c', 'c.id', 'm.conversation_id')
+    .select('m.id')
+    .where('m.kind', '=', 'match')
+    .where('m.deleted_at', 'is', null)
+    .where(sql<boolean>`m.data->>'gameId' = ${gameId}`)
+    .where(eb => eb.or([eb('c.user_a', '=', userId), eb('c.user_b', '=', userId)]))
+    .executeTakeFirst()
+  return row !== undefined
+}
+
 /** Whether the user played in this finished, valid game (what may be shared in chat). */
 export async function playedFinishedGame(db: Kysely<Database>, userId: string, gameId: string): Promise<boolean> {
   const row = await db
