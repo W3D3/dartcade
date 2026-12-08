@@ -262,6 +262,7 @@
     const place: LensPlace = lensPrefs.touch === 'side' ? 'side' : 'above'
     return { at, spot, px: width, zoom: lensPrefs.zoom, place, off: false, frame: { width, height: width } }
   })
+  const aimed = $derived(shown && !shown.off ? checkoutHighlight(spotLabel(inView(shown.at))) : null)
   // The selected dart follows the lens's spot (a drag moves its own), so the dart shows where it would land
   const lensDartAt = $derived(lens && lens.via !== 'drag' && !lensOff ? snap(inView(lens.at)) : null)
   // Drawn on the board but not in the lens (BoardLens sets the property on its copy): the dart's name, which the
@@ -653,6 +654,26 @@
           {/if}
         {/if}
 
+        <!-- The segment under the lens's spot, outlined on the board and so in the lens: under the darts and
+             their labels, which stay on top of it -->
+        {#if aimed}
+          <g
+            data-lens-segment
+            fill="none"
+            stroke="var(--color-accent)"
+            stroke-width="2"
+            stroke-linejoin="round"
+            style="pointer-events:none"
+          >
+            {#if 'wedge' in aimed}<path d={aimed.wedge} vector-effect="non-scaling-stroke" />{:else}<circle
+                cx="0"
+                cy="0"
+                r={aimed.bull}
+                vector-effect="non-scaling-stroke"
+              />{/if}
+          </g>
+        {/if}
+
         <!-- Darts -->
         {#each darts as dart, i (i)}
           {@const moving = drag?.index === i ? drag.at : selectedDart === i ? lensDartAt : null}
@@ -757,8 +778,6 @@
       place={shown.place}
       label={lensPrefs.label || shown.off ? label : null}
       off={shown.off}
-      highlight={shown.off ? null : checkoutHighlight(label)}
-      boardZoom={zoom}
       frame={shown.frame}
     />
   {/if}
