@@ -21,7 +21,7 @@ The correction picker used to sit in the match column, so opening it shrank and 
 
 ## The lens
 
-A round magnifier shows the spot you are aiming at, three times bigger by default (the mouse wheel changes it for the open lens), with the segment outlined and its name in the rim ("T20", "Miss", "Cancel" past the board). It draws the board's own picture, so the other darts show in it, and the selected dart sits on the spot with its one ring (no crosshair, no dart labels inside the lens).
+A round magnifier shows the spot you are aiming at, three times bigger by default (the mouse wheel changes it for the open lens), with the segment outlined and its name in the rim ("T20", "Miss", "Cancel" past the board). It draws the board's own picture, so the other darts show in it, and the selected dart sits on the spot with its one ring (no crosshair, no dart labels inside the lens). Placing a new dart (nothing selected) one thin ring marks the spot: ![](x01-duel-390x844-lens-new-dart.jpg)
 
 - Touch: hold a finger on the board (or drag a dart). The lens floats above the finger, flips below it near the top of the screen and stays whole on screen. Lifting the finger puts the dart there.
 - Mouse: with a dart selected, the lens sits over the pointer while it is on the board. A click puts the dart there.
