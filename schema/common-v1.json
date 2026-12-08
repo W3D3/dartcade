@@ -239,6 +239,46 @@
         }
       }
     },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "One line of a chat (docs/superpowers/specs/2026-12-08-chat-design.md). A removed message keeps its place with an empty body.",
+      "type": "object",
+      "required": ["id", "chatId", "kind", "body", "createdAt", "removed"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "description": "Ascending within the server: a newer message has a larger id (compare as numbers)." },
+        "chatId": { "type": "string" },
+        "sender": { "$ref": "#/$defs/UserRef", "description": "Who wrote it; left out for a system line." },
+        "kind": {
+          "type": "string",
+          "enum": ["text", "system", "match", "invite"],
+          "description": "text: what someone wrote; system: something that happened (data.event); match: a shared game (data.gameId); invite: a lobby invite (data.lobbyId)."
+        },
+        "body": { "type": "string", "description": "Plain text, never HTML. Empty for a removed message and for card kinds." },
+        "data": { "$ref": "#/$defs/ChatMessageData", "description": "Left out for a plain text message." },
+        "clientId": {
+          "type": "string",
+          "description": "The id the sender's client gave the message (to match an optimistic line); only for the sender."
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "removed": { "type": "boolean", "description": "A moderator removed it." }
+      }
+    },
+    "ChatMessageData": {
+      "title": "ChatMessageData",
+      "description": "What a card or system line is about; which fields are set depends on the message's kind.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "event": { "type": "string", "enum": ["created", "joined", "left", "ready", "game"], "description": "system: what happened." },
+        "userId": { "type": "string", "description": "system: who it happened to or who did it." },
+        "name": { "type": "string", "description": "system: their name when it happened." },
+        "detail": { "type": "string", "description": "system: what changed (the new game's rules line)." },
+        "gameId": { "type": "string", "description": "match: the shared game." },
+        "lobbyId": { "type": "string", "description": "invite: the lobby." },
+        "inviteId": { "type": "string", "description": "invite: the invite." }
+      }
+    },
     "UserRef": {
       "title": "UserRef",
       "type": "object",

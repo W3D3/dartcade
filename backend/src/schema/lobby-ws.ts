@@ -99,6 +99,10 @@ export type MeServerMessage =
   | MatchmakingEndedMessage
   | TeamInviteMessage
   | GuestClaimMessage
+  | ChatNewMessage
+  | ChatTypingMessage
+  | ChatReadMessage
+  | ChatRemovedMessage
 
 /**
  * Messages the backend pushes on the lobby WebSocket (/ws/lobby?lobbyId=…) and on the per-user WebSocket (/ws/me: a me message, and a friends message with your friends and requests). Both only push: changes go through the REST API (schema/api-v1.yaml). The server closes them with a WsCloseCode from game-ws-v1.json: 4403 after you left or were removed, 4404 after the lobby closed.
@@ -951,4 +955,129 @@ export interface TeamInviteMessage {
 export interface GuestClaimMessage {
   type: 'guest.claim'
   invite: GuestClaimInvite
+}
+/**
+ * Pushed on /ws/me to everyone in a chat when a message arrives (yours too, from another tab). Not sent to someone who blocked the sender.
+ *
+ * This interface was referenced by `LobbyWs`'s JSON-Schema
+ * via the `definition` "ChatNewMessage".
+ */
+export interface ChatNewMessage {
+  type: 'chat.message'
+  message: ChatMessage
+}
+/**
+ * One line of a chat (docs/superpowers/specs/2026-12-08-chat-design.md). A removed message keeps its place with an empty body.
+ */
+export interface ChatMessage {
+  /**
+   * Ascending within the server: a newer message has a larger id (compare as numbers).
+   */
+  id: string
+  chatId: string
+  sender?: UserRef2
+  /**
+   * text: what someone wrote; system: something that happened (data.event); match: a shared game (data.gameId); invite: a lobby invite (data.lobbyId).
+   */
+  kind: 'text' | 'system' | 'match' | 'invite'
+  /**
+   * Plain text, never HTML. Empty for a removed message and for card kinds.
+   */
+  body: string
+  data?: ChatMessageData
+  /**
+   * The id the sender's client gave the message (to match an optimistic line); only for the sender.
+   */
+  clientId?: string
+  createdAt: string
+  /**
+   * A moderator removed it.
+   */
+  removed: boolean
+}
+/**
+ * Who wrote it; left out for a system line.
+ */
+export interface UserRef2 {
+  id: string
+  /**
+   * Their handle, shown as @name
+   */
+  name: string
+  avatar: Avatar1
+  /**
+   * Their country (ISO 3166-1 alpha-2), as on their profile; left out when they have none.
+   */
+  country?: string
+  /**
+   * Their X01 3-dart average over the last 30 days, as on their profile; left out without a game.
+   */
+  average?: number
+}
+/**
+ * Left out for a plain text message.
+ */
+export interface ChatMessageData {
+  /**
+   * system: what happened.
+   */
+  event?: 'created' | 'joined' | 'left' | 'ready' | 'game'
+  /**
+   * system: who it happened to or who did it.
+   */
+  userId?: string
+  /**
+   * system: their name when it happened.
+   */
+  name?: string
+  /**
+   * system: what changed (the new game's rules line).
+   */
+  detail?: string
+  /**
+   * match: the shared game.
+   */
+  gameId?: string
+  /**
+   * invite: the lobby.
+   */
+  lobbyId?: string
+  /**
+   * invite: the invite.
+   */
+  inviteId?: string
+}
+/**
+ * Pushed on /ws/me when someone in a chat is typing (at most every 2 s; show it for a few seconds). Never stored.
+ *
+ * This interface was referenced by `LobbyWs`'s JSON-Schema
+ * via the `definition` "ChatTypingMessage".
+ */
+export interface ChatTypingMessage {
+  type: 'chat.typing'
+  chatId: string
+  user: UserRef1
+}
+/**
+ * Pushed on /ws/me in a DM when someone read up to a message (the other side shows Seen), and to your own tabs (their unread count goes).
+ *
+ * This interface was referenced by `LobbyWs`'s JSON-Schema
+ * via the `definition` "ChatReadMessage".
+ */
+export interface ChatReadMessage {
+  type: 'chat.read'
+  chatId: string
+  userId: string
+  messageId: string
+}
+/**
+ * Pushed on /ws/me to everyone in a chat when a moderator removed one of its messages.
+ *
+ * This interface was referenced by `LobbyWs`'s JSON-Schema
+ * via the `definition` "ChatRemovedMessage".
+ */
+export interface ChatRemovedMessage {
+  type: 'chat.removed'
+  chatId: string
+  messageId: string
 }

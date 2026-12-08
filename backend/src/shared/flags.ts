@@ -104,6 +104,12 @@ export const FLAG_META = {
       'Lets the host of a finished game ask a friend to take over a guest seat (Claim guests on the match details), and the friend answer on Invites. Both need it: off, the API answers 404 and the invite is not shown.',
     defaultRule: 'admins',
   },
+  'chat.enabled': {
+    kind: 'boolean',
+    description:
+      'Chat: messages between friends, in a lobby and during a match, with blocking, muting and reports for the moderators. Both sides need it: off, the API answers 404 and nothing is pushed.',
+    defaultRule: 'admins',
+  },
   'lobby.handicap.enabled': {
     kind: 'boolean',
     description:

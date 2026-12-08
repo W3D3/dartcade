@@ -66,6 +66,12 @@ type AdminUserId = string
 // BoardId defines model for BoardId.
 type BoardId = string
 
+// ChatId defines model for ChatId.
+type ChatId = string
+
+// ChatMessageId defines model for ChatMessageId.
+type ChatMessageId = string
+
 // DungeonContentPart defines model for DungeonContentPart.
 type DungeonContentPart string
 

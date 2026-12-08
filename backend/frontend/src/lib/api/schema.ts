@@ -4167,6 +4167,280 @@ export interface paths {
         patch: operations["saveMinigolfHole"];
         trace?: never;
     };
+    "/api/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Your chats, newest first
+         * @description Your DMs that have a message and your open lobby's chat, with the last line and what you haven't read. 404 while chat.enabled is off for you.
+         */
+        get: operations["listChats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chat/dm/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Open your chat with a friend (made the first time)
+         * @description Only with a friend whose chat is on. An existing thread opens again after an unfriending, read only.
+         */
+        put: operations["openDirectChat"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chat/lobby/{lobbyId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lobbyId: string;
+            };
+            cookie?: never;
+        };
+        /** Your open lobby's chat (members only) */
+        get: operations["openLobbyChat"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chat/game/{sessionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        /** A running game's chat (its host, players and, for a lobby game, the lobby) */
+        get: operations["openGameChat"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chat/{chatId}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chatId: components["parameters"]["ChatId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * A page of a chat's messages, oldest first
+         * @description The newest page, or the one before `before`. Lines from people you blocked are left out.
+         */
+        get: operations["listChatMessages"];
+        put?: never;
+        /**
+         * Send a message, or share a game you played
+         * @description Text is trimmed and NFC-normalised, control characters other than new lines are dropped, at most 500 characters. Sending the same clientId again returns the message it made. 429 past 20 messages in 30 seconds.
+         */
+        post: operations["sendChatMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chat/{chatId}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chatId: components["parameters"]["ChatId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark a chat read up to a message (never moves back) */
+        post: operations["readChat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chat/{chatId}/typing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chatId: components["parameters"]["ChatId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Tell the others you are typing (not stored; at most every 2 s goes out) */
+        post: operations["typingInChat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chat/{chatId}/mute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chatId: components["parameters"]["ChatId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Mute or unmute a chat (no toast, no sound, not in the unread badge) */
+        put: operations["muteChat"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chat/messages/{messageId}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                messageId: components["parameters"]["ChatMessageId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Report someone else's message to the moderators (once per message) */
+        post: operations["reportChatMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chat/blocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The people you blocked */
+        get: operations["listChatBlocks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chat/blocks/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Block someone (no DMs either way; their lobby and match lines are hidden from you) */
+        put: operations["blockInChat"];
+        post?: never;
+        /** Unblock someone */
+        delete: operations["unblockInChat"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/chat/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Open chat reports, oldest first, each with the lines around it (admin or moderator) */
+        get: operations["listChatReports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/chat/reports/{reportId}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reportId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close a report and keep the message (admin or moderator; audited chat.dismiss) */
+        post: operations["dismissChatReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/chat/messages/{messageId}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                messageId: components["parameters"]["ChatMessageId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Remove a message for everyone and close its reports (admin or moderator; audited chat.remove) */
+        post: operations["removeChatMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4284,6 +4558,92 @@ export interface components {
             country?: string;
             /** @description Their X01 3-dart average over the last 30 days, as on their profile; left out without a game. */
             average?: number;
+        };
+        /**
+         * ChatMessage
+         * @description One line of a chat (docs/superpowers/specs/2026-12-08-chat-design.md). A removed message keeps its place with an empty body.
+         */
+        ChatMessage: {
+            /** @description Ascending within the server: a newer message has a larger id (compare as numbers). */
+            id: string;
+            chatId: string;
+            /** @description Who wrote it; left out for a system line. */
+            sender?: components["schemas"]["UserRef"];
+            /**
+             * @description text: what someone wrote; system: something that happened (data.event); match: a shared game (data.gameId); invite: a lobby invite (data.lobbyId).
+             * @enum {string}
+             */
+            kind: "text" | "system" | "match" | "invite";
+            /** @description Plain text, never HTML. Empty for a removed message and for card kinds. */
+            body: string;
+            /** @description Left out for a plain text message. */
+            data?: components["schemas"]["ChatMessageData"];
+            /** @description The id the sender's client gave the message (to match an optimistic line); only for the sender. */
+            clientId?: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** @description A moderator removed it. */
+            removed: boolean;
+        };
+        ChatSummary: {
+            id: string;
+            /** @enum {string} */
+            kind: "dm" | "lobby" | "game";
+            /** @description The friend's name, the lobby's name, or the game's name */
+            title: string;
+            /** @description dm: the friend */
+            peer: components["schemas"]["UserRef"] | (null);
+            lobbyId: string | null;
+            gameId: string | null;
+            /** @description The newest message you can see */
+            last: components["schemas"]["ChatMessage"] | (null);
+            /** @description Messages after the last one you read, not yours, not from someone you blocked */
+            unread: number;
+            muted: boolean;
+            /** @description dm: the last message the friend read (Seen) */
+            peerReadId: string | null;
+            /** @description False when you may only read: no longer friends, blocked either way, or their chat is off */
+            canSend: boolean;
+        };
+        ChatList: {
+            chats: components["schemas"]["ChatSummary"][];
+        };
+        ChatPage: {
+            messages: components["schemas"]["ChatMessage"][];
+            /** @description There are older messages */
+            more: boolean;
+        };
+        /** @description Either text, or gameId to share a finished game you played */
+        SendChatMessage: {
+            clientId: string;
+            text?: string;
+            gameId?: string;
+        };
+        ChatConflict: {
+            error: string;
+            /**
+             * @description not_friend: only friends; blocked: one of you blocked the other; unavailable: their chat is off; repeat: the same text again too soon
+             * @enum {string}
+             */
+            code: "not_friend" | "blocked" | "unavailable" | "repeat";
+        };
+        ChatReport: {
+            id: string;
+            reason: string;
+            /** Format: date-time */
+            createdAt: string;
+            reporter: components["schemas"]["UserRef"];
+            message: components["schemas"]["ChatMessage"];
+            /** @description Up to 5 lines before and after it, the message included, oldest first */
+            context: components["schemas"]["ChatMessage"][];
+            chat: {
+                /** @enum {string} */
+                kind: "dm" | "lobby" | "game";
+                title: string;
+            };
+        };
+        ChatReportList: {
+            reports: components["schemas"]["ChatReport"][];
         };
         /**
          * AvatarChoice
@@ -6648,6 +7008,8 @@ export interface components {
             friendsVisibility: components["schemas"]["FriendsVisibility"];
             /** @description Friend search finds you by partial name or email; exact-name requests work either way */
             discoverable: boolean;
+            /** @description Friends may message you (chat); off, nobody can */
+            chatMessages: boolean;
             /** @description May open admin pages (the minigolf test bench) */
             isAdmin: boolean;
             /** @description May look at any game and invalidate it (admins and moderators) */
@@ -6698,6 +7060,7 @@ export interface components {
             showLastOnline?: components["schemas"]["ShowLastOnline"];
             friendsVisibility?: components["schemas"]["FriendsVisibility"];
             discoverable?: boolean;
+            chatMessages?: boolean;
             avatar?: components["schemas"]["AvatarChoice"];
             country?: components["schemas"]["Country"];
         };
@@ -8331,6 +8694,29 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        /**
+         * ChatMessageData
+         * @description What a card or system line is about; which fields are set depends on the message's kind.
+         */
+        ChatMessageData: {
+            /**
+             * @description system: what happened.
+             * @enum {string}
+             */
+            event?: "created" | "joined" | "left" | "ready" | "game";
+            /** @description system: who it happened to or who did it. */
+            userId?: string;
+            /** @description system: their name when it happened. */
+            name?: string;
+            /** @description system: what changed (the new game's rules line). */
+            detail?: string;
+            /** @description match: the shared game. */
+            gameId?: string;
+            /** @description invite: the lobby. */
+            lobbyId?: string;
+            /** @description invite: the invite. */
+            inviteId?: string;
+        };
     };
     responses: {
         /** @description The request doesn't match the spec */
@@ -8473,6 +8859,15 @@ export interface components {
                 "application/json": components["schemas"]["FriendConflict"];
             };
         };
+        /** @description Chat refused it (code says why) */
+        ChatConflict: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ChatConflict"];
+            };
+        };
         /** @description The game or seat can no longer be claimed, or the friend is seated or asked for another seat already */
         GuestClaimConflict: {
             headers: {
@@ -8534,6 +8929,8 @@ export interface components {
         };
     };
     parameters: {
+        ChatId: string;
+        ChatMessageId: string;
         /** @description The admin page's part of the content */
         DungeonContentPart: "segments" | "enemies";
         /** @description Account ids (comma separated); keeps games any of them played */
@@ -15592,6 +15989,417 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listChats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The chats */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    openDirectChat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The chat */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatSummary"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["ChatConflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    openLobbyChat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lobbyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The chat */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatSummary"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    openGameChat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The chat */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatSummary"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listChatMessages: {
+        parameters: {
+            query?: {
+                before?: string;
+            };
+            header?: never;
+            path: {
+                chatId: components["parameters"]["ChatId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The messages */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatPage"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    sendChatMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chatId: components["parameters"]["ChatId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendChatMessage"];
+            };
+        };
+        responses: {
+            /** @description The message */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatMessage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["ChatConflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    readChat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chatId: components["parameters"]["ChatId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    messageId: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Read */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    typingInChat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chatId: components["parameters"]["ChatId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sent */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    muteChat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chatId: components["parameters"]["ChatId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    muted: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    reportChatMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                messageId: components["parameters"]["ChatMessageId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Reported (a second report changes nothing) */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listChatBlocks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Who you blocked */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        users: components["schemas"]["UserRef"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    blockInChat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Blocked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    unblockInChat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Unblocked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listChatReports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The open reports */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatReportList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    dismissChatReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reportId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dismissed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    removeChatMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                messageId: components["parameters"]["ChatMessageId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             429: components["responses"]["TooManyRequests"];
         };
     };

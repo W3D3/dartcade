@@ -60,6 +60,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('account names', () => {
       showLastOnline: 'friends',
       friendsVisibility: 'friends',
       discoverable: true,
+      chatMessages: true,
       role: null,
       avatar: defaultAvatar,
       country: null,

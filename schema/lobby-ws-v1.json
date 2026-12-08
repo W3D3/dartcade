@@ -712,6 +712,54 @@
         "invite": { "$ref": "common-v1.json#/$defs/GuestClaimInvite" }
       }
     },
+    "ChatNewMessage": {
+      "title": "ChatNewMessage",
+      "description": "Pushed on /ws/me to everyone in a chat when a message arrives (yours too, from another tab). Not sent to someone who blocked the sender.",
+      "type": "object",
+      "required": ["type", "message"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "chat.message" },
+        "message": { "$ref": "common-v1.json#/$defs/ChatMessage" }
+      }
+    },
+    "ChatTypingMessage": {
+      "title": "ChatTypingMessage",
+      "description": "Pushed on /ws/me when someone in a chat is typing (at most every 2 s; show it for a few seconds). Never stored.",
+      "type": "object",
+      "required": ["type", "chatId", "user"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "chat.typing" },
+        "chatId": { "type": "string" },
+        "user": { "$ref": "common-v1.json#/$defs/UserRef" }
+      }
+    },
+    "ChatReadMessage": {
+      "title": "ChatReadMessage",
+      "description": "Pushed on /ws/me in a DM when someone read up to a message (the other side shows Seen), and to your own tabs (their unread count goes).",
+      "type": "object",
+      "required": ["type", "chatId", "userId", "messageId"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "chat.read" },
+        "chatId": { "type": "string" },
+        "userId": { "type": "string" },
+        "messageId": { "type": "string" }
+      }
+    },
+    "ChatRemovedMessage": {
+      "title": "ChatRemovedMessage",
+      "description": "Pushed on /ws/me to everyone in a chat when a moderator removed one of its messages.",
+      "type": "object",
+      "required": ["type", "chatId", "messageId"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "chat.removed" },
+        "chatId": { "type": "string" },
+        "messageId": { "type": "string" }
+      }
+    },
     "MeServerMessage": {
       "title": "MeServerMessage",
       "description": "Everything /ws/me pushes.",
@@ -729,7 +777,11 @@
         { "$ref": "#/$defs/MatchmakingMessage" },
         { "$ref": "#/$defs/MatchmakingEndedMessage" },
         { "$ref": "#/$defs/TeamInviteMessage" },
-        { "$ref": "#/$defs/GuestClaimMessage" }
+        { "$ref": "#/$defs/GuestClaimMessage" },
+        { "$ref": "#/$defs/ChatNewMessage" },
+        { "$ref": "#/$defs/ChatTypingMessage" },
+        { "$ref": "#/$defs/ChatReadMessage" },
+        { "$ref": "#/$defs/ChatRemovedMessage" }
       ]
     }
   }

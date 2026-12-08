@@ -1,0 +1,348 @@
+import '../test/authByHeader.js'
+import { useDbSingleton } from '../test/db.js'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { sql, type Kysely } from 'kysely'
+import type { Database } from '../db/schema.js'
+import { openTestSchema } from '../db/testSchema.js'
+import { pruneChats } from '../db/chat.js'
+import { ChatService, type ChatPush } from '../chat/service.js'
+import { flagEnabled, loadFlagUser, setOverrides, setupFlags } from '../flags/index.js'
+import { insertLobby, insertUsers } from '../test/fixtures.js'
+import { CHAT_RULES } from '../shared/chat.js'
+import { createFastify } from './fastify.js'
+import { adminChatApiPlugin, chatApiPlugin } from './chat.js'
+
+describe.skipIf(!process.env.TEST_DATABASE_URL)('chat API', () => {
+  let db: Kysely<Database>
+  let close: () => Promise<void>
+  let pushed: { userId: string; msg: ChatPush }[]
+  let clock: number
+  let lobbies: Map<string, { name: string; members: string[] }>
+  let games: Map<string, { title: string; members: string[] }>
+  let chat: ChatService
+  let app: ReturnType<typeof createFastify>
+
+  beforeAll(async () => {
+    ;({ db, close } = await openTestSchema('chat_api_test'))
+    useDbSingleton(db)
+    await setupFlags(new Set())
+    await setOverrides(new Map([['chat.enabled', { mode: 'users', userIds: ['ben'] }]]))
+  })
+  afterAll(async () => setOverrides(new Map()))
+  beforeEach(async () => {
+    await sql`TRUNCATE "user", lobbies, game_sessions CASCADE`.execute(db)
+    // Admins have chat.enabled by default; `stranger` and `off` do not, `mod` moderates
+    await insertUsers(db, [
+      ...['ann', 'cat'].map(id => ({ id, role: 'admin' })),
+      // ben gets chat through a flag override below: an admin would pass the moderator check
+      'ben',
+      { id: 'mod', role: 'moderator' },
+      'stranger',
+      'off',
+    ])
+    for (const [a, b] of [
+      ['ann', 'ben'],
+      ['ann', 'cat'],
+      ['ann', 'off'],
+    ])
+      await db
+        .insertInto('friendships')
+        .values({ id: `f-${a}-${b}`, requester_id: a, addressee_id: b, status: 'accepted' })
+        .execute()
+    pushed = []
+    clock = Date.parse('2026-12-08T18:00:00Z')
+    lobbies = new Map()
+    games = new Map()
+    chat = new ChatService({
+      db,
+      available: async userId => flagEnabled('chat.enabled', await loadFlagUser(db, userId)),
+      push: (userId, msg) => pushed.push({ userId, msg }),
+      lobby: id => Promise.resolve(lobbies.get(id) ?? null),
+      currentLobby: userId => Promise.resolve([...lobbies].find(([, l]) => l.members.includes(userId))?.[0] ?? null),
+      game: id => Promise.resolve(games.get(id) ?? null),
+      now: () => clock,
+    })
+    app = createFastify()
+    app.register(chatApiPlugin, { db, chat })
+    app.register(adminChatApiPlugin, { db, chat })
+  })
+  afterAll(async () => close())
+
+  const call = (user: string, method: 'GET' | 'PUT' | 'DELETE' | 'POST', url: string, payload?: object) =>
+    app.inject({ method, url, payload, headers: { 'x-user': user } })
+  let sent = 0
+  const send = (user: string, chatId: string, text: string, clientId = `c${++sent}`) =>
+    call(user, 'POST', `/api/chat/${chatId}/messages`, { clientId, text })
+  const openDm = async (user: string, other: string) => {
+    const res = await call(user, 'PUT', `/api/chat/dm/${other}`)
+    expect(res.statusCode).toBe(200)
+    return res.json<{ id: string; canSend: boolean }>()
+  }
+  const list = async (user: string) => (await call(user, 'GET', '/api/chat')).json<{ chats: any[] }>().chats
+  const page = async (user: string, chatId: string) =>
+    (await call(user, 'GET', `/api/chat/${chatId}/messages`)).json<{ messages: any[]; more: boolean }>()
+  const pushesTo = (userId: string, type: ChatPush['type']) => pushed.filter(p => p.userId === userId && p.msg.type === type)
+
+  it('is absent while chat is off for the caller', async () => {
+    expect((await call('stranger', 'GET', '/api/chat')).statusCode).toBe(404)
+  })
+
+  it('lets friends message each other and pushes each line to both', async () => {
+    const dm = await openDm('ann', 'ben')
+    expect(dm.canSend).toBe(true)
+    const res = await send('ann', dm.id, '  Rematch tomorrow?  ')
+    expect(res.statusCode).toBe(201)
+    expect(res.json()).toMatchObject({ body: 'Rematch tomorrow?', kind: 'text', sender: { id: 'ann' }, clientId: expect.any(String) })
+    expect(pushesTo('ben', 'chat.message')).toHaveLength(1)
+    // The other tabs of the sender hear it too, but only the sender sees the client id
+    expect(pushesTo('ann', 'chat.message')).toHaveLength(1)
+    const toBen = pushesTo('ben', 'chat.message').at(0)?.msg
+    expect(toBen?.type === 'chat.message' && toBen.message.clientId).toBeFalsy()
+
+    expect(await list('ben')).toMatchObject([
+      { id: dm.id, kind: 'dm', title: 'ann', unread: 1, canSend: true, last: { body: 'Rematch tomorrow?' } },
+    ])
+    expect((await list('ann'))[0].unread).toBe(0)
+  })
+
+  it('refuses a stranger, and someone whose chat is off', async () => {
+    expect((await call('ann', 'PUT', '/api/chat/dm/stranger')).json()).toMatchObject({ code: 'not_friend' })
+    expect((await call('ann', 'PUT', '/api/chat/dm/off')).json()).toMatchObject({ code: 'unavailable' })
+    expect((await call('ann', 'PUT', '/api/chat/dm/nobody')).statusCode).toBe(404)
+  })
+
+  it('refuses friends who switched messages off', async () => {
+    await db.updateTable('user').set({ chat_messages: false }).where('id', '=', 'ben').execute()
+    expect((await call('ann', 'PUT', '/api/chat/dm/ben')).json()).toMatchObject({ code: 'unavailable' })
+  })
+
+  it('keeps a thread readable after an unfriending, but nobody can send into it', async () => {
+    const dm = await openDm('ann', 'ben')
+    await send('ann', dm.id, 'hi')
+    await db.deleteFrom('friendships').where('id', '=', 'f-ann-ben').execute()
+    expect((await openDm('ben', 'ann')).canSend).toBe(false)
+    expect((await page('ben', dm.id)).messages).toHaveLength(1)
+    expect((await send('ben', dm.id, 'hello?')).json()).toMatchObject({ code: 'not_friend' })
+    expect((await list('ann'))[0].canSend).toBe(false)
+  })
+
+  it('shows Seen: reading moves the marker forward, never back, and tells both sides', async () => {
+    const dm = await openDm('ann', 'ben')
+    const first = (await send('ann', dm.id, 'one')).json().id
+    const second = (await send('ann', dm.id, 'two')).json().id
+    await call('ben', 'POST', `/api/chat/${dm.id}/read`, { messageId: second })
+    await call('ben', 'POST', `/api/chat/${dm.id}/read`, { messageId: first })
+    expect((await list('ben'))[0].unread).toBe(0)
+    expect((await list('ann'))[0].peerReadId).toBe(second)
+    expect(pushesTo('ann', 'chat.read').map(p => p.msg)).toContainEqual({
+      type: 'chat.read',
+      chatId: dm.id,
+      userId: 'ben',
+      messageId: second,
+    })
+  })
+
+  it('cleans text and refuses empty and too long messages', async () => {
+    const dm = await openDm('ann', 'ben')
+    expect((await send('ann', dm.id, 'a\u0007b\r\n\n\n\nc')).json().body).toBe('ab\n\nc')
+    expect((await send('ann', dm.id, ' \u0000 ')).statusCode).toBe(400)
+    expect((await send('ann', dm.id, 'x'.repeat(CHAT_RULES.maxLength + 1))).statusCode).toBe(400)
+    expect((await send('ann', dm.id, '🎯'.repeat(CHAT_RULES.maxLength))).statusCode).toBe(201)
+  })
+
+  it('returns the first message for a retried send, and pushes it once', async () => {
+    const dm = await openDm('ann', 'ben')
+    const a = (await send('ann', dm.id, 'hi', 'same')).json()
+    const b = (await send('ann', dm.id, 'hi', 'same')).json()
+    expect(b.id).toBe(a.id)
+    expect(pushesTo('ben', 'chat.message')).toHaveLength(1)
+  })
+
+  it('refuses the same text twice in a row, and a flood', async () => {
+    const dm = await openDm('ann', 'ben')
+    await send('ann', dm.id, 'gg')
+    expect((await send('ann', dm.id, 'gg')).json()).toMatchObject({ code: 'repeat' })
+    clock += CHAT_RULES.repeatMs
+    expect((await send('ann', dm.id, 'gg')).statusCode).toBe(201)
+    for (let i = 2; i < CHAT_RULES.burst; i++) expect((await send('ann', dm.id, `n${i}`)).statusCode).toBe(201)
+    expect((await send('ann', dm.id, 'one too many')).statusCode).toBe(429)
+    clock += CHAT_RULES.burstMs
+    expect((await send('ann', dm.id, 'later')).statusCode).toBe(201)
+  })
+
+  it('blocks DMs both ways and hides the blocked person in shared chats', async () => {
+    const dm = await openDm('ann', 'ben')
+    expect((await call('ann', 'PUT', '/api/chat/blocks/ben')).statusCode).toBe(204)
+    expect((await send('ben', dm.id, 'hey')).json()).toMatchObject({ code: 'blocked' })
+    expect((await send('ann', dm.id, 'hey')).json()).toMatchObject({ code: 'blocked' })
+    expect((await call('ann', 'GET', '/api/chat/blocks')).json().users).toMatchObject([{ id: 'ben' }])
+
+    await insertLobby(db, { id: 'l1', host_user_id: 'ann' })
+    lobbies.set('l1', { name: 'Friday darts', members: ['ann', 'ben', 'cat'] })
+    const room = (await call('ben', 'GET', '/api/chat/lobby/l1')).json()
+    pushed = []
+    await send('ben', room.id, 'evening all')
+    expect(pushesTo('cat', 'chat.message')).toHaveLength(1)
+    expect(pushesTo('ann', 'chat.message')).toHaveLength(0)
+    expect((await page('ann', room.id)).messages).toHaveLength(0)
+    expect((await page('cat', room.id)).messages).toHaveLength(1)
+
+    await call('ann', 'DELETE', '/api/chat/blocks/ben')
+    expect((await page('ann', room.id)).messages).toHaveLength(1)
+  })
+
+  it('lets only the lobby members into its chat, lists it, and lets them mute it', async () => {
+    await insertLobby(db, { id: 'l1', host_user_id: 'ann' })
+    lobbies.set('l1', { name: 'Friday darts', members: ['ann', 'cat', 'stranger'] })
+    expect((await call('ben', 'GET', '/api/chat/lobby/l1')).statusCode).toBe(404)
+    const room = (await call('cat', 'GET', '/api/chat/lobby/l1')).json()
+    expect(room).toMatchObject({ kind: 'lobby', title: 'Friday darts', lobbyId: 'l1' })
+    expect((await call('ben', 'GET', `/api/chat/${room.id}/messages`)).statusCode).toBe(404)
+    await send('cat', room.id, 'ready when you are')
+    // The stranger is a member, but chat is off for them: nothing is pushed
+    expect(pushed.map(p => p.userId).sort()).toEqual(['ann', 'cat'])
+    expect(await list('ann')).toMatchObject([{ id: room.id, kind: 'lobby', title: 'Friday darts', unread: 1 }])
+    await call('ann', 'PUT', `/api/chat/${room.id}/mute`, { muted: true })
+    expect((await list('ann'))[0].muted).toBe(true)
+    // A closed lobby's chat is gone
+    lobbies.delete('l1')
+    expect((await send('cat', room.id, 'still there?')).statusCode).toBe(404)
+  })
+
+  it("lets a game's people chat while it runs", async () => {
+    await db
+      .insertInto('game_sessions')
+      .values({ id: 'g1', owner_user_id: 'ann', game_id: 'x01', config: '{}', status: 'active' })
+      .execute()
+    games.set('g1', { title: 'X01', members: ['ann', 'ben'] })
+    expect((await call('cat', 'GET', '/api/chat/game/g1')).statusCode).toBe(404)
+    const room = (await call('ann', 'GET', '/api/chat/game/g1')).json()
+    expect(room).toMatchObject({ kind: 'game', title: 'X01', gameId: 'g1', canSend: true })
+    await send('ben', room.id, 'nice shot!')
+    expect(pushesTo('ann', 'chat.message')).toHaveLength(1)
+    games.delete('g1')
+    expect((await call('ann', 'GET', '/api/chat/game/g1')).statusCode).toBe(404)
+  })
+
+  it('pushes typing to the others only, at most every 2 s', async () => {
+    const dm = await openDm('ann', 'ben')
+    await call('ann', 'POST', `/api/chat/${dm.id}/typing`)
+    await call('ann', 'POST', `/api/chat/${dm.id}/typing`)
+    expect(pushesTo('ben', 'chat.typing')).toHaveLength(1)
+    expect(pushesTo('ann', 'chat.typing')).toHaveLength(0)
+    clock += CHAT_RULES.typingMs
+    await call('ann', 'POST', `/api/chat/${dm.id}/typing`)
+    expect(pushesTo('ben', 'chat.typing')).toHaveLength(2)
+  })
+
+  it('shares a finished game the sender played, and nothing else', async () => {
+    const dm = await openDm('ann', 'ben')
+    await db
+      .insertInto('game_sessions')
+      .values([
+        { id: 'played', owner_user_id: 'ann', game_id: 'x01', config: '{}', status: 'finished', finished_at: new Date() },
+        { id: 'running', owner_user_id: 'ann', game_id: 'x01', config: '{}', status: 'active' },
+      ])
+      .execute()
+    await db
+      .insertInto('game_players')
+      .values(['played', 'running'].map(id => ({ session_id: id, seat: 0, name: 'ann', user_id: 'ann', placement: 1, stats: '{}' })))
+      .execute()
+    const share = (gameId: string) => call('ann', 'POST', `/api/chat/${dm.id}/messages`, { clientId: `s-${gameId}`, gameId })
+    expect((await share('played')).json()).toMatchObject({ kind: 'match', body: '', data: { gameId: 'played' } })
+    expect((await share('running')).statusCode).toBe(400)
+  })
+
+  it('takes reports to the moderators, who remove the line or dismiss the report', async () => {
+    const dm = await openDm('ann', 'ben')
+    await send('ann', dm.id, 'before')
+    const bad = (await send('ben', dm.id, 'something nasty')).json().id
+    await send('ann', dm.id, 'after')
+    expect((await call('ben', 'POST', `/api/chat/messages/${bad}/report`, { reason: 'mine' })).statusCode).toBe(400)
+    expect((await call('cat', 'POST', `/api/chat/messages/${bad}/report`, { reason: 'not my chat' })).statusCode).toBe(404)
+    expect((await call('ann', 'POST', `/api/chat/messages/${bad}/report`, { reason: 'rude' })).statusCode).toBe(204)
+    expect((await call('ann', 'POST', `/api/chat/messages/${bad}/report`, { reason: 'again' })).statusCode).toBe(204)
+
+    expect((await call('ben', 'GET', '/api/admin/chat/reports')).statusCode).toBe(403)
+    const [report, ...more] = (await call('mod', 'GET', '/api/admin/chat/reports')).json().reports
+    expect(more).toHaveLength(0)
+    expect(report).toMatchObject({
+      reason: 'rude',
+      reporter: { id: 'ann' },
+      message: { id: bad, body: 'something nasty' },
+      chat: { kind: 'dm' },
+    })
+    expect(report.context.map((m: { body: string }) => m.body)).toEqual(['before', 'something nasty', 'after'])
+
+    pushed = []
+    expect((await call('mod', 'POST', `/api/admin/chat/messages/${bad}/remove`)).statusCode).toBe(204)
+    expect((await page('ann', dm.id)).messages[1]).toMatchObject({ id: bad, body: '', removed: true })
+    expect(pushesTo('ann', 'chat.removed')).toHaveLength(1)
+    expect((await call('mod', 'GET', '/api/admin/chat/reports')).json().reports).toEqual([])
+    const audit = await db.selectFrom('admin_audit').select(['action', 'target']).execute()
+    expect(audit).toEqual([{ action: 'chat.remove', target: bad }])
+
+    const other = (await send('ben', dm.id, 'meh')).json().id
+    await call('ann', 'POST', `/api/chat/messages/${other}/report`, { reason: 'meh' })
+    const [open] = (await call('mod', 'GET', '/api/admin/chat/reports')).json().reports
+    expect((await call('mod', 'POST', `/api/admin/chat/reports/${open.id}/dismiss`)).statusCode).toBe(204)
+    expect((await call('mod', 'POST', `/api/admin/chat/reports/${open.id}/dismiss`)).statusCode).toBe(404)
+    expect((await page('ann', dm.id)).messages.at(-1)).toMatchObject({ body: 'meh', removed: false })
+  })
+
+  it('prunes old DMs, old match chats and closed lobbies, keeping lines under an open report', async () => {
+    const dm = await openDm('ann', 'ben')
+    const old = (await send('ann', dm.id, 'old')).json().id
+    const reported = (await send('ben', dm.id, 'old and reported')).json().id
+    await send('ann', dm.id, 'new')
+    await call('ann', 'POST', `/api/chat/messages/${reported}/report`, { reason: 'rude' })
+    await insertLobby(db, { id: 'l1', host_user_id: 'ann', closed_at: new Date(Date.now() - 2 * 3600_000) })
+    lobbies.set('l1', { name: 'Old lobby', members: ['ann', 'ben'] })
+    const room = (await call('ann', 'GET', '/api/chat/lobby/l1')).json()
+    await send('ann', room.id, 'bye')
+    const longAgo = new Date(Date.now() - CHAT_RULES.dmKeepMs - 1000)
+    await db.updateTable('chat_messages').set({ created_at: longAgo }).where('id', 'in', [old, reported]).execute()
+
+    // Empty and over an hour old, but the lobby is open and the game runs: both stay
+    await insertLobby(db, { id: 'open', host_user_id: 'ann' })
+    lobbies.set('open', { name: 'Still open', members: ['ann', 'ben'] })
+    const openRoom = (await call('ann', 'GET', '/api/chat/lobby/open')).json()
+    await db
+      .insertInto('game_sessions')
+      .values({ id: 'g1', owner_user_id: 'ann', game_id: 'x01', config: '{}', status: 'active' })
+      .execute()
+    games.set('g1', { title: 'X01', members: ['ann', 'ben'] })
+    const gameRoom = (await call('ann', 'GET', '/api/chat/game/g1')).json()
+    await call('ann', 'PUT', `/api/chat/${openRoom.id}/mute`, { muted: true })
+    await db.updateTable('chat_conversations').set({ created_at: longAgo }).execute()
+
+    await pruneChats(db, new Date())
+    const left = await db.selectFrom('chat_messages').select('body').orderBy('id').execute()
+    expect(left.map(m => m.body)).toEqual(['old and reported', 'new'])
+    const kept = await db.selectFrom('chat_conversations').select('id').orderBy('id').execute()
+    expect(kept.map(c => c.id).sort()).toEqual([dm.id, openRoom.id, gameRoom.id].sort())
+    const mute = await db
+      .selectFrom('chat_reads')
+      .select('muted')
+      .where('conversation_id', '=', openRoom.id)
+      .where('user_id', '=', 'ann')
+      .executeTakeFirst()
+    expect(mute?.muted).toBe(true)
+    expect((await send('ben', openRoom.id, 'still here')).statusCode).toBe(201)
+
+    // Once the game is over its empty chat goes too
+    await db.updateTable('game_sessions').set({ status: 'finished' }).where('id', '=', 'g1').execute()
+    await pruneChats(db, new Date())
+    expect((await db.selectFrom('chat_conversations').select('id').execute()).map(c => c.id)).not.toContain(gameRoom.id)
+  })
+
+  it("takes a deleted account's messages, reports and blocks with it", async () => {
+    const dm = await openDm('ann', 'ben')
+    await send('ben', dm.id, 'hi')
+    await call('ann', 'PUT', '/api/chat/blocks/cat')
+    await db.deleteFrom('user').where('id', '=', 'ann').execute()
+    expect(await db.selectFrom('chat_conversations').select('id').execute()).toEqual([])
+    expect(await db.selectFrom('chat_messages').select('id').execute()).toEqual([])
+    expect(await db.selectFrom('chat_blocks').select('user_id').execute()).toEqual([])
+  })
+})

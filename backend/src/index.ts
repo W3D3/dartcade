@@ -5,6 +5,7 @@ import { fileURLToPath } from 'url'
 import { db, takeInstanceLock, url as dbUrl } from './db/index.js'
 import { deletePairingCodesExpiredBefore, runMigrations } from './db/queries.js'
 import { pruneActivity } from './db/activity.js'
+import { pruneChats } from './db/chat.js'
 import { listOfficialCourses, publishedCourse, publishedOfficialHoles, seedOfficialCourses } from './db/minigolfCourses.js'
 import { setCourseSource } from './games/minigolfCourseSource.js'
 import { setDungeonContent } from './games/dungeonContent.js'
@@ -321,6 +322,8 @@ const sweeps: [what: string, run: () => Promise<unknown>][] = [
   ['pairing code', () => deletePairingCodesExpiredBefore(db, new Date(Date.now() - HOUR_MS))],
   // Home shows a week of friend activity; a month is kept
   ['friend activity', () => pruneActivity(db, new Date(Date.now() - 30 * 24 * HOUR_MS))],
+  // DMs 90 days, match chats 7, a closed lobby's chat an hour (shared/chat.ts)
+  ['chat', () => pruneChats(db, new Date())],
 ]
 // Camera darts kept as training data for the dart detection model, on boards that share, while the
 // flag is on for the board's owner; DART_SAMPLES_MAX_GB caps them (0: none kept)

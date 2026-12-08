@@ -123,6 +123,7 @@ describe('flags', () => {
       { key: 'matchmaking.enabled', value: true, reason: 'TARGETING_MATCH', variant: 'on' },
       { key: 'achievements.enabled', value: true, reason: 'TARGETING_MATCH', variant: 'on' },
       { key: 'guestClaims.enabled', value: true, reason: 'TARGETING_MATCH', variant: 'on' },
+      { key: 'chat.enabled', value: true, reason: 'TARGETING_MATCH', variant: 'on' },
       { key: 'lobby.handicap.enabled', value: true, reason: 'TARGETING_MATCH', variant: 'on' },
       { key: 'progression.enabled', value: true, reason: 'TARGETING_MATCH', variant: 'on' },
       { key: 'progression.manualDarts', value: false, reason: 'TARGETING_MATCH', variant: 'off' },
