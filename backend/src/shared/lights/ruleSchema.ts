@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { isGameId } from '../gameNames.js'
 import { TRIGGER_GAME } from './groups.js'
 import { PRESETS } from './presets.js'
+import { RESET_AFTER_MS, resetBlocked } from './reset.js'
 import type { Look, Rule, TriggerKind } from './types.js'
 import { checkWledState } from './wledState.js'
 
@@ -103,6 +104,7 @@ const ruleFields = z.object({
   enabled: z.boolean(),
   look: lookSchema,
   holdMs: int(HOLD_MS.min, HOLD_MS.max).optional(),
+  resetAfterMs: int(RESET_AFTER_MS.min, RESET_AFTER_MS.max).optional(),
 })
 
 /** The field names a rule, its `when` and its look (of any kind) may have, from the schemas themselves: what an import
@@ -125,6 +127,8 @@ export const ruleSchema = ruleFields.transform((r): Rule => ({
   enabled: r.enabled,
   look: lookOf(r.look),
   ...(r.type === 'flash' && r.holdMs !== undefined && { holdMs: r.holdMs }),
+  // Only an effect that plays on a clear board may reset it
+  ...(r.resetAfterMs !== undefined && resetBlocked(r.when.trigger) === null && { resetAfterMs: r.resetAfterMs }),
 }))
 
 export const rulesSchema = z.array(ruleSchema).max(MAX_RULES)

@@ -269,7 +269,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('070_light_calibration_started m
              ('p2', 'u1', 'Only old', '[]', ${JSON.stringify([JSON.parse(rules)[1]])}::jsonb)`.execute(db)
     await sql`INSERT INTO boards (id, owner_user_id, name, token_hash, light_effect_overrides)
       VALUES ('b1', 'u1', 'b1', 'h1', '{"calibration.started|any||": false, "turn|mine||": false}'::jsonb)`.execute(db)
-    await runMigrations(db)
+    // Only as far as 070: 088 changes the overrides' shape again (its own test below)
+    await runMigrations(db, { until: '070_light_calibration_started.sql' })
   })
 
   afterAll(async () => {
@@ -289,6 +290,39 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('070_light_calibration_started m
   it("drops the effect's override from a board and keeps the others", async () => {
     const board = await db.selectFrom('boards').select('light_effect_overrides').where('id', '=', 'b1').executeTakeFirstOrThrow()
     expect(board.light_effect_overrides).toEqual({ 'turn|mine||': false })
+  })
+})
+
+describe.skipIf(!process.env.TEST_DATABASE_URL)('088_light_board_reset migration', () => {
+  const SCHEMA_088 = 'mig_088_test'
+  let admin: Kysely<Database>
+  let db: Kysely<Database>
+
+  beforeAll(async () => {
+    admin = createDb(url)
+    await sql.raw(`DROP SCHEMA IF EXISTS ${SCHEMA_088} CASCADE`).execute(admin)
+    await sql.raw(`CREATE SCHEMA ${SCHEMA_088}`).execute(admin)
+    db = createDb(`${url}${url.includes('?') ? '&' : '?'}options=-c%20search_path%3D${SCHEMA_088}`)
+    await runMigrations(db, { until: '086_chat.sql' })
+    await sql`INSERT INTO "user" (id, name, email) VALUES ('u1', 'Christoph', 'c@example.com')`.execute(db)
+    await sql`INSERT INTO boards (id, owner_user_id, name, token_hash, light_effect_overrides)
+      VALUES ('b1', 'u1', 'b1', 'h1', '{"turn|other||": false, "lobby|any||": true}'::jsonb),
+             ('b2', 'u1', 'b2', 'h2', NULL)`.execute(db)
+    await runMigrations(db)
+  })
+
+  afterAll(async () => {
+    await db.destroy()
+    await sql.raw(`DROP SCHEMA IF EXISTS ${SCHEMA_088} CASCADE`).execute(admin)
+    await admin.destroy()
+  })
+
+  it('turns each switched effect into an object, leaves a board with none alone and resets after lights by default', async () => {
+    const boards = await db.selectFrom('boards').select(['id', 'light_effect_overrides', 'light_reset']).orderBy('id').execute()
+    expect(boards).toEqual([
+      { id: 'b1', light_effect_overrides: { 'turn|other||': { enabled: false }, 'lobby|any||': { enabled: true } }, light_reset: true },
+      { id: 'b2', light_effect_overrides: null, light_reset: true },
+    ])
   })
 })
 

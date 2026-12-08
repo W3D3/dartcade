@@ -22,6 +22,8 @@ const dev = (id: string, board: string) => ({
 function setup(over: Partial<LightsDeps> = {}) {
   const sent: Sent[] = []
   const timers: { ms: number; fn: () => void }[] = []
+  const resets: { board: string; ms: number; trigger: string }[] = []
+  const boardEvents: string[] = []
   const snaps = new Map<string, Snapshot>()
   const sessions = new Map<string, { boardId: string | null; seats: { boardId: string | null }[] }>()
   const deps: LightsDeps = {
@@ -35,6 +37,10 @@ function setup(over: Partial<LightsDeps> = {}) {
     sessionOnBoard: () => null,
     inLobby: () => Promise.resolve(true),
     later: (ms, fn) => void timers.push({ ms, fn }),
+    resets: {
+      schedule: (board, ms, trigger) => void resets.push({ board, ms, trigger }),
+      onBoardEvent: (board, kind) => void boardEvents.push(`${board} ${kind}`),
+    },
     warn: () => undefined,
     ...over,
   }
@@ -45,7 +51,7 @@ function setup(over: Partial<LightsDeps> = {}) {
     await new Promise(r => setTimeout(r, 0))
   }
   const svc = new LightsService(deps)
-  return { svc, sent, snaps, sessions, timers, elapse }
+  return { svc, sent, snaps, sessions, timers, resets, boardEvents, elapse }
 }
 
 const x01 = (g: Record<string, unknown>) =>
@@ -76,6 +82,38 @@ describe('LightsService', () => {
     expect(a.device_id).toBe('dev-b1')
     expect(a.hold_ms).toBeUndefined()
     expect((a.state as { seg: { col: number[][] }[] }).seg[0].col).toEqual([[86, 212, 232]])
+  })
+
+  describe('resetting the board after an effect that asks for it', () => {
+    it('the seat colour asks for a reset once it settled; a flash with darts on the board never does', async () => {
+      const { svc, snaps, sessions, resets } = setup()
+      sessions.set('s', { boardId: 'b1', seats: [{ boardId: null }, { boardId: null }] })
+      snaps.set('s', x01({ currentVisitDarts: [{}, {}], scores: [341, 501], visitStartScores: [501, 501] }))
+      await svc.onPush('s')
+      expect(resets).toEqual([{ board: 'b1', ms: 1500, trigger: 'turn' }])
+      snaps.set('s', x01({ currentVisitDarts: [{}, {}, {}], scores: [321, 501], visitStartScores: [501, 501] }))
+      await svc.onPush('s') // 180: a flash with the darts still in
+      expect(resets).toHaveLength(1)
+    })
+
+    it('the takeout bringing the seat colour back asks again; the board’s events reach the resets first', async () => {
+      const { svc, snaps, sessions, resets, boardEvents } = setup()
+      sessions.set('s', { boardId: 'b1', seats: [{ boardId: null }] })
+      snaps.set('s', x01({}))
+      await svc.onPush('s')
+      resets.length = 0
+      await svc.onBoardEvent('b1', 'takeout.started')
+      expect(resets).toEqual([]) // the takeout pulse plays during the takeout
+      await svc.onBoardEvent('b1', 'takeout.finished')
+      expect(resets).toEqual([{ board: 'b1', ms: 1500, trigger: 'turn' }])
+      expect(boardEvents).toEqual(['b1 takeout.started', 'b1 takeout.finished'])
+    })
+
+    it('Test plays the effect but never resets the board', async () => {
+      const { svc, resets } = setup()
+      expect(await svc.test('b1', 0)).toBe(true)
+      expect(resets).toEqual([])
+    })
   })
 
   it('remote game: a bust flashes only the throwing board; the other board shows waiting', async () => {

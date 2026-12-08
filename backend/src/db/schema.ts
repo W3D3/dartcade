@@ -1,7 +1,7 @@
 import type { ColumnType, Generated, RawBuilder } from 'kysely'
 import type { Handicap } from '../shared/handicap.js'
 import type { components } from '../schema/api.js'
-import type { Rule, SegmentMode } from '../shared/lights/types.js'
+import type { EffectChange, Rule, SegmentMode } from '../shared/lights/types.js'
 import type { LegReview } from '../shared/coach/review.js'
 import type { MatchOutcome, MatchStatus, TournamentStatus } from '../shared/tournaments/state.js'
 import type { Prize } from '../shared/tournaments/prizes.js'
@@ -72,8 +72,10 @@ export interface BoardsTable {
   lights_enabled: ColumnType<boolean, boolean | undefined, boolean>
   /** The seat colours of the board's light profile (written as JSON); null: the built-in ones (migration 061). */
   light_seat_colors: ColumnType<string[] | null, string | null | undefined, string | null>
-  /** Effects of the built-in light profile the board switched on or off, by `ruleKey` (migration 065); null: as shipped. */
-  light_effect_overrides: ColumnType<Record<string, boolean> | null, string | null | undefined, RawBuilder<unknown> | string | null>
+  /** What the board changed of the built-in light profile's effects, by `ruleKey` (migrations 065, 088); null: as shipped. */
+  light_effect_overrides: ColumnType<Record<string, EffectChange> | null, string | null | undefined, RawBuilder<unknown> | string | null>
+  /** Reset the board after a light effect that asks for it (migration 088). */
+  light_reset: ColumnType<boolean, boolean | undefined, boolean>
   /** The light profile the board uses (migration 063); null: the built-in one. */
   light_profile_id: string | null
   /** Start the board's stopped Board Manager session with a lobby game (migration 042). */
