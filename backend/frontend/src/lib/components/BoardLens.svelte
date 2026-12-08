@@ -1,8 +1,9 @@
 <!--
   The correction lens: a round magnifier over the dartboard (see boardAim.ts). It draws the board's own
   picture (`<use>` of the board SVG's content, so every dart, target and photo shows), magnified around
-  the spot (DartBoard outlines the segment under it, under the darts) and names it in the rim. No crosshair: the selected dart itself
-  sits on the spot (DartBoard draws it there), with its one ring.
+  the spot (DartBoard outlines the segment under it, under the darts) and names it in the rim. No crosshair:
+  the selected dart itself sits on the spot (DartBoard draws it there), with its one ring; with no dart of
+  its own there (a new dart, the bull off, minigolf) a single thin ring marks the spot instead.
 -->
 <script lang="ts">
   import { scale } from 'svelte/transition'
@@ -19,6 +20,7 @@
     label,
     off = false,
     frame = null,
+    marker = false,
   }: {
     /** The id of the board SVG's drawing, shown magnified. */
     content: string
@@ -39,6 +41,8 @@
     off?: boolean
     /** Inside this box (its own pixels, `spot` too) instead of the screen: the Settings preview. */
     frame?: { width: number; height: number } | null
+    /** Mark the spot: no dart of its own sits on it. */
+    marker?: boolean
   } = $props()
 
   const noMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -66,6 +70,11 @@
   <svg viewBox="{box.x} {box.y} {box.w} {box.w}" class="block size-full">
     <use href="#{content}" style="--board-lens-hidden: hidden" />
   </svg>
+  {#if marker}
+    <svg data-lens-spot viewBox="-50 -50 100 100" class="absolute inset-0 size-full [filter:drop-shadow(0_0_1px_rgb(0_0_0/0.9))]">
+      <circle r="4" fill="none" stroke={tone} stroke-width="1.4" />
+    </svg>
+  {/if}
   <!-- Glass: a soft highlight up top and the rim's inner shadow -->
   <div
     class="absolute inset-0 rounded-full bg-[radial-gradient(circle_at_32%_22%,rgba(255,255,255,0.14),transparent_42%)] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.06),inset_0_-10px_24px_rgba(0,0,0,0.45)]"
