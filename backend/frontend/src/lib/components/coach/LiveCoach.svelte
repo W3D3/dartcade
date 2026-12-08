@@ -117,7 +117,7 @@
   {#if loaded.failed}{@render failed()}{:else}<LiveCoachSkeleton {compact} />{/if}
 {:else if compact}
   <details class="group shrink-0 card" aria-labelledby="live-coach-title">
-    <summary class="flex items-center gap-2 px-3 py-2 cursor-pointer list-none text-[14px]">
+    <summary class="flex items-center gap-2 px-3 h-11 cursor-pointer list-none text-[14px]">
       <h2 id="live-coach-title" class="text-[14px] font-semibold">Coach</h2>
       {#if top}
         <span class="text-text-muted">· aim <b class="font-display text-[17px] text-accent">{top.label}</b> {top.detail}</span>
