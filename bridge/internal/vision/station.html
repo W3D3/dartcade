@@ -11,6 +11,10 @@
   h1 { font-size: 16px; margin: 0; }
   #status { margin: 12px 16px 0; padding: 10px 16px; border-radius: 12px; font-size: clamp(22px, 3.5vw, 48px); font-weight: 800; text-align: center; color: #111418; }
   #status.ready, #status.visit { background: var(--good); }
+  /* ?screen: the board's own monitor, status and scoreboard only (no camera images to load) */
+  body.screen header, body.screen main { display: none; }
+  body.screen #status { font-size: 6vw; }
+  body.screen .throw .seg { font-size: 16vw; } body.screen .total .seg { font-size: 13vw; }
   #status.takeout { background: var(--warn); }
   #status.waiting { background: #9aa4b1; }
   #status.uncalibrated { background: var(--bad); }
@@ -57,6 +61,7 @@
   <button id="showdarts" title="Colour the visit's darts on the cameras: 1 red, 2 blue, 3 yellow (d)">Show darts</button>
   <button id="hidemarks" title="Hide the marks drawn over the images (h)">Hide marks</button>
   <span id="error"></span>
+  <span id="timing" class="dim" title="how often a shot is taken, and how long one takes to process"></span>
 </header>
 <div id="status">…</div>
 <section id="scoreboard"></section>
@@ -268,11 +273,18 @@ function renderScoreboard() {
   $('scoreboard').innerHTML = boxes.join('') + `<div class="total"><div class="seg">${v.length ? total : ''}</div><div class="pts">${v.length ? 'visit' : ''}</div></div>`;
 }
 
+const SCREEN = new URLSearchParams(location.search).has('screen');
+if (SCREEN) document.body.classList.add('screen');
+
 function render() {
   renderScoreboard();
-  renderMasks();
   $('status').textContent = state.phase;
   $('status').className = state.status;
+  if (SCREEN) return;
+  const behind = state.gapMs > 50; // 30 shots a second is a shot every 33 ms
+  $('timing').textContent = `a shot every ${Math.round(state.gapMs)} ms · processing ${Math.round(state.stepMs)} ms`;
+  $('timing').style.color = behind ? 'var(--warn)' : '';
+  renderMasks();
   $('error').textContent = state.error || '';
   $('prompt').textContent = mode?.kind === 'calibrate' ? `Camera ${mode.cam}: click ${TARGETS[mode.clicks.length]} (${mode.clicks.length + 1} of ${TARGETS.length})`
     : mode?.kind === 'auto' ? `Camera ${mode.cam}: with the board empty, click the middle of the 20's bed (Esc to cancel)`
@@ -299,11 +311,12 @@ function render() {
 async function refresh() {
   const first = !state;
   state = await (await fetch(`/api/state?page=${page}${dartsOnly ? '&darts=1' : ''}`)).json();
-  if (first) buildCams();
+  if (first && !SCREEN) buildCams();
   render();
 }
 
 function reloadImages() {
+  if (SCREEN) return;
   state?.cams.forEach((_, i) => { const next = new Image(); next.onload = () => { $('img' + i).src = next.src; }; next.src = `/cam/${i}?t=${Date.now()}`; });
 }
 

@@ -40,6 +40,9 @@ type Station struct {
 	log     []string
 	visit   []VisitDart            // the darts scored in the current (or, until the next first dart, the last) visit
 	lastErr atomic.Pointer[string] // written from the dataset's background writes too, so no mu
+	stepMs  float64                // how long a shot takes to process, smoothed
+	gapMs   float64                // the time between shots, smoothed: above 1000/fps the tracker falls behind
+	lastAt  time.Time
 }
 
 // VisitDart is a dart of the visit as the scoreboard shows it.
@@ -145,9 +148,16 @@ func (s *Station) Run(ctx context.Context, interval time.Duration) error {
 		}
 		s.mu.Lock()
 		var evs []differ.Event
+		started := time.Now()
 		if s.tracker != nil {
 			evs = s.tracker.Step(shot)
 		}
+		smooth := func(avg *float64, v float64) { *avg = *avg*0.9 + v*0.1 }
+		smooth(&s.stepMs, float64(time.Since(started).Microseconds())/1000)
+		if !s.lastAt.IsZero() {
+			smooth(&s.gapMs, float64(shot.At.Sub(s.lastAt).Microseconds())/1000)
+		}
+		s.lastAt = shot.At
 		for _, e := range evs {
 			s.note(e.Kind)
 		}
@@ -435,7 +445,7 @@ func (s *Station) state(page int, darts bool) any {
 		status, phase = s.tracker.Phase()
 	}
 	return map[string]any{
-		"cams": cams, "status": status, "phase": phase, "log": s.log, "error": s.lastError(), "visit": s.visitView(),
+		"cams": cams, "status": status, "phase": phase, "log": s.log, "error": s.lastError(), "visit": s.visitView(), "stepMs": s.stepMs, "gapMs": s.gapMs,
 		"records": pageOf(all, page), "total": len(all), "page": page, "pageSize": pageSize, "latest": latest,
 		"targets": CalibrationPoints(), "autoWarnPx": autoWarnPx,
 	}
