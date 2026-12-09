@@ -32,9 +32,13 @@ const when = (iso: string) =>
 export const peakLine = (peak: AdminActivityOnline['peak']): string | null =>
   peak ? `Peak ${formatCount(peak.online)} · ${when(peak.at)}` : null
 
+/** "Most playing 41 · Sat 14 Nov, 20:41 UTC", or null without samples. */
+export const peakInGameLine = (peak: AdminActivityOnline['peakInGame']): string | null =>
+  peak ? `Most playing ${formatCount(peak.inGame)} · ${when(peak.at)}` : null
+
 /** An average to one decimal, without a trailing ".0". */
 export const avgText = (n: number): string => (Number.isInteger(n) ? formatCount(n) : n.toFixed(1))
 
 /** A bucket's numbers as the tooltip and the drill-down read them. */
 export const onlineSummary = (b: OnlineBucket): string =>
-  `avg ${avgText(b.onlineAvg)}, peak ${formatCount(b.onlineMax)}, low ${formatCount(b.onlineMin)}`
+  `online: most ${formatCount(b.onlineMax)}, avg ${avgText(b.onlineAvg)}, low ${formatCount(b.onlineMin)}; playing: most ${formatCount(b.inGameMax)}, avg ${avgText(b.inGameAvg)}`
