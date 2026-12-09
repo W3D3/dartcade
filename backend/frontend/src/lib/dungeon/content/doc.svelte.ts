@@ -12,6 +12,9 @@ export type Simulation = Schemas['DungeonSimulation']
 export type SimOptions = Omit<Schemas['DungeonSimulateRequest'], 'drafts'>
 export type PlayOptions = Schemas['DungeonPlayRequest']
 
+/** One change the form makes against the code, as the diff card lists it. */
+export type Change = { id: string; kind: 'changed' | 'added'; before: string | null; after: string }
+
 export const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 export const without = <T>(r: Record<string, T>, id: string): Record<string, T> =>
   Object.fromEntries(Object.entries(r).filter(([k]) => k !== id))

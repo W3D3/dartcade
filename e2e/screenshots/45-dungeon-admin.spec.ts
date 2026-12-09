@@ -52,3 +52,28 @@ for (const [name, view] of [
     await ctx.close()
   })
 }
+
+for (const [name, view] of [
+  ['desktop', { ...VIEW.wide, height: 2400 }],
+  ['phone', { ...VIEW.phone, height: 2600 }],
+] as const) {
+  test(`the artifacts tab, ${name}`, async ({ browser }) => {
+    const { ctx, page } = await open(browser, 'admin', view)
+    await page.goto('/#/admin/dungeon/artifacts')
+    await expect(page.getByTestId('content-status')).toContainText('Nothing saved')
+    // Crystal Ball retuned, weighed on the first hero (no licensed art in the stack: the fallback sprites show)
+    await page.getByRole('button', { name: /^Crystal Ball/ }).click()
+    await page.getByLabel('Rule 1 effect 1 value', { exact: true }).fill('25')
+    // Twice the runs (with and without it) with the best-aim bots: fewer runs keep the shot quick
+    await page.getByLabel('Runs').fill('20')
+    await page.getByRole('button', { name: 'Simulate Crystal Ball' }).click()
+    await expect(page.getByTestId('sim-delta')).toBeVisible({ timeout: 60_000 })
+    await shot(page, `dungeon-admin/artifacts-${name}.png`)
+    if (name === 'desktop') {
+      await page.getByRole('button', { name: /^Tower Shield/ }).click()
+      await expect(page.getByTestId('class-flag')).toBeVisible()
+      await shot(page, `dungeon-admin/artifacts-class-${name}.png`)
+    }
+    await ctx.close()
+  })
+}
