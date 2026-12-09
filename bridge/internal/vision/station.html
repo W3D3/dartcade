@@ -58,20 +58,20 @@
   <section>
     <div class="prompt" id="prompt"></div>
     <div id="cams"></div>
-  </section>
-  <aside>
-    <div class="panel">
-      <div class="dim" id="btitle">Board view</div>
-      <div class="view"><img id="bimg" alt=""><canvas id="bcv"></canvas></div>
-      <div class="dim">What changed in <span style="color:#ff5c5c">camera 0</span>, <span style="color:#5cff5c">1</span> and <span style="color:#7aa0ff">2</span>, laid on the board: the tip is where they meet. Click it to label. Segment: <input id="seg" placeholder="T20" size="5"></div>
-    </div>
-    <div class="panel">
+    <div class="panel" style="margin-top:12px">
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px">
         <button id="newer">Newer</button><button id="older">Older</button><span class="dim" id="pageinfo"></span>
         <label class="dim"><input type="checkbox" id="dartsonly"> hide changes with no dart found</label>
       </div>
       <table><thead><tr><th>Detector</th><th>Cams</th><th>Label</th><th></th></tr></thead><tbody id="darts"></tbody></table>
       <p class="dim">Tip: click the real tip on one or more cameras (Esc when done). Miss: off the board or bounced out. No dart: a hand, a shadow. Takeout: darts being pulled out.</p>
+    </div>
+  </section>
+  <aside>
+    <div class="panel">
+      <div class="dim" id="btitle">Board view</div>
+      <div class="view"><img id="bimg" alt=""><canvas id="bcv"></canvas></div>
+      <div class="dim">What changed in <span style="color:#ff5c5c">camera 0</span>, <span style="color:#5cff5c">1</span> and <span style="color:#7aa0ff">2</span>, laid on the board: the tip is where they meet. Click it to label. Segment: <input id="seg" placeholder="T20" size="5"></div>
     </div>
     <div class="panel"><div id="log"></div></div>
   </aside>
