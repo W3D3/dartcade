@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"image"
 	"math"
 	"os"
 	"path/filepath"
@@ -14,13 +15,15 @@ import (
 const MMPerUnit = 170.0
 
 // CameraCalibration is one camera's: the pixels clicked for CalibrationPoints and the homography
-// fitted to them.
+// fitted to them, or (Edges > 0) the click on the 20 and the homography AutoCalibrate fitted to the
+// board's edges.
 type CameraCalibration struct {
 	Device  string     `json:"device"` // Device.Input, so a camera moved to another port is noticed
 	Clicks  []Point    `json:"clicks"`
 	Board   Homography `json:"homography"` // board → image
 	ErrorPx float64    `json:"errorPx"`
 	ErrorMM float64    `json:"errorMm"`
+	Edges   int        `json:"edges,omitempty"`
 }
 
 // Calibration is every camera's, in the bridge's state dir as vision.json, for frames of
@@ -57,6 +60,21 @@ func Calibrate(device string, clicks []Point) (CameraCalibration, error) {
 		ErrorPx: ReprojectionError(h, targets, clicks),
 		ErrorMM: math.Sqrt(mm/float64(len(clicks))) * MMPerUnit,
 	}, nil
+}
+
+// AutoCalibration is a camera's calibration found by AutoCalibrate in img (the empty board) from a
+// click on the 20's bed. Its error in millimetres is the edges' at the board's scale round the bull.
+func AutoCalibration(device string, img *image.Gray, twenty Point) (CameraCalibration, RefineStats, error) {
+	h, stats, err := AutoCalibrate(img, twenty)
+	if err != nil {
+		return CameraCalibration{}, stats, err
+	}
+	o, x, y := h.Apply(Point{}), h.Apply(Point{0.1, 0}), h.Apply(Point{0, 0.1})
+	pxPerMM := (math.Hypot(x.X-o.X, x.Y-o.Y) + math.Hypot(y.X-o.X, y.Y-o.Y)) / 2 / (0.1 * MMPerUnit)
+	return CameraCalibration{
+		Device: device, Clicks: []Point{twenty}, Board: h,
+		ErrorPx: stats.ErrorPx, ErrorMM: stats.ErrorPx / pxPerMM, Edges: stats.Points,
+	}, stats, nil
 }
 
 // LoadCalibration reads path; a missing file is an empty calibration.

@@ -42,6 +42,7 @@
   td, th { padding: 3px 4px; text-align: left; border-bottom: 1px solid var(--line); }
   #log { font: 12px ui-monospace, monospace; color: var(--dim); max-height: 220px; overflow: auto; white-space: pre-wrap; }
   .dim { color: var(--dim); }
+  .warn { color: var(--warn); } .bad { color: var(--bad); }
 </style>
 </head>
 <body>
@@ -82,7 +83,8 @@ const TARGETS = ['the outer double wire between 20 and 1', 'the outer double wir
   'the outer double wire between 3 and 19', 'the outer double wire between 11 and 14', "the bull's centre"];
 let state = null;
 let page = 0, dartsOnly = false;
-let mode = null; // {kind: 'calibrate', cam, clicks: []} or {kind: 'label', id}
+let mode = null; // {kind: 'calibrate', cam, clicks: []}, {kind: 'auto', cam} or {kind: 'label', id}
+const autoNote = {}; // per camera, what the last automatic calibration said: {text, cls}
 const $ = (id) => document.getElementById(id);
 
 function apply(h, x, y) {
@@ -102,11 +104,13 @@ function buildCams() {
     const el = document.createElement('div');
     el.className = 'cam';
     el.innerHTML = `<div class="top"><div><b>Camera ${i}</b> <span class="name" title="${c.name}">${c.name}</span></div>
-      <button data-cal="${i}">Calibrate</button></div>
+      <div><button data-auto title="Click the 20 on the empty board: the rest is found">Auto</button>
+      <button data-cal title="Click four wires and the bull">Calibrate</button></div></div>
       <div class="view"><img id="img${i}" alt=""><canvas id="cv${i}" width="${c.width}" height="${c.height}"></canvas></div>
       <div class="dim" id="info${i}"></div>`;
     $('cams').appendChild(el);
-    el.querySelector('button').onclick = () => { mode = { kind: 'calibrate', cam: i, clicks: [] }; render(); };
+    el.querySelector('[data-cal]').onclick = () => { mode = { kind: 'calibrate', cam: i, clicks: [] }; render(); };
+    el.querySelector('[data-auto]').onclick = () => { mode = { kind: 'auto', cam: i }; render(); };
     $('cv' + i).onclick = (e) => click(i, e);
     attachLoupe($('img' + i), $('cv' + i));
   });
@@ -119,12 +123,29 @@ async function click(i, e) {
     mode.clicks.push(p);
     if (mode.clicks.length === TARGETS.length) {
       const m = mode; mode = null;
-      await post('/api/calibrate', { cam: m.cam, clicks: m.clicks });
+      if (await post('/api/calibrate', { cam: m.cam, clicks: m.clicks })) delete autoNote[m.cam];
     }
+  } else if (mode?.kind === 'auto' && mode.cam === i) {
+    mode = { kind: 'finding', cam: i }; render();
+    await autocalibrate(i, p);
+    mode = null;
   } else if (mode?.kind === 'label') {
     await post('/api/click', { id: mode.id, cam: i, pixel: p }); // stays in label mode: click more cameras
   }
   await refresh();
+}
+
+async function autocalibrate(i, twenty) {
+  const r = await fetch('/api/autocalibrate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cam: i, twenty }) });
+  if (r.status === 422) {
+    const f = await r.json();
+    const fit = f.edges > 0 ? ` (${f.edges} edges, ${f.errorPx.toFixed(2)} px)` : '';
+    autoNote[i] = { text: `auto refused${fit}: ${f.error}; the old calibration is kept`, cls: 'bad' };
+  } else if (!r.ok) {
+    autoNote[i] = { text: `auto failed: ${await r.text()}`, cls: 'bad' };
+  } else {
+    delete autoNote[i];
+  }
 }
 
 function drawCam(i) {
@@ -144,6 +165,8 @@ function drawCam(i) {
       const [x1, y1] = apply(h, 0.094 * Math.cos(a), 0.094 * Math.sin(a)), [x2, y2] = apply(h, Math.cos(a), Math.sin(a));
       g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
     }
+    const [tx, ty] = apply(h, 0, 1.12); // so a calibration turned a segment or two shows at once
+    g.fillStyle = 'rgba(102,187,106,0.9)'; g.font = `bold ${16 * lw}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('20', tx, ty);
     const rec = boardRecord();
     if (rec?.detected) {
       for (const s of rec.detected.sightings.filter((s) => s.Cam === i)) { dot(g, s.Pixel.X, s.Pixel.Y, 5 * lw, '#ef5350'); }
@@ -153,7 +176,13 @@ function drawCam(i) {
     for (const c of rec?.label?.clicks?.filter((c) => c.cam === i) ?? []) dot(g, c.pixel.X, c.pixel.Y, 4 * lw, '#4fc3f7');
   }
   if (mode?.kind === 'calibrate' && mode.cam === i) mode.clicks.forEach((p) => cross(g, p.X, p.Y, 8 * lw, '#ffca28', 2 * lw));
-  $('info' + i).textContent = (c.calibrated ? `calibrated, error ${c.errorPx.toFixed(1)} px (${c.errorMm.toFixed(1)} mm)` : 'not calibrated') + (c.lock ? ` · ${c.lock}` : '') + (c.frame ? '' : ' · no frame yet');
+  const how = c.edges > 0 ? `calibrated automatically on ${c.edges} edges, fit ${c.errorPx.toFixed(2)} px (${c.errorMm.toFixed(1)} mm)`
+    : `calibrated, error ${c.errorPx.toFixed(1)} px (${c.errorMm.toFixed(1)} mm)`;
+  const loose = c.edges > 0 && c.errorPx > state.autoWarnPx;
+  $('info' + i).innerHTML = '';
+  $('info' + i).append((c.calibrated ? how : 'not calibrated') + (c.lock ? ` · ${c.lock}` : '') + (c.frame ? '' : ' · no frame yet'));
+  const note = autoNote[i] ?? (loose ? { text: 'a loose fit: check the green rings sit on the board and the 20 on the 20', cls: 'warn' } : null);
+  if (note) { const s = document.createElement('div'); s.className = note.cls; s.textContent = note.text; $('info' + i).append(s); }
 }
 
 function dot(g, x, y, r, color) { g.fillStyle = color; g.beginPath(); g.arc(x, y, r, 0, 2 * Math.PI); g.fill(); }
@@ -220,6 +249,8 @@ function render() {
   $('status').className = state.status;
   $('error').textContent = state.error || '';
   $('prompt').textContent = mode?.kind === 'calibrate' ? `Camera ${mode.cam}: click ${TARGETS[mode.clicks.length]} (${mode.clicks.length + 1} of ${TARGETS.length})`
+    : mode?.kind === 'auto' ? `Camera ${mode.cam}: with the board empty, click the middle of the 20's bed (Esc to cancel)`
+    : mode?.kind === 'finding' ? `Camera ${mode.cam}: finding the board…`
     : mode?.kind === 'label' ? `Click the real tip of ${mode.id} on one or more cameras, Esc when done` : '';
   state.cams.forEach((_, i) => drawCam(i));
   drawBoard();

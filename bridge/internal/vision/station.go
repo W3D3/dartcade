@@ -202,23 +202,44 @@ func (s *Station) Handler() http.Handler {
 			http.Error(w, "no such camera", http.StatusBadRequest)
 			return
 		}
-		cam := s.Cams[body.Cam]
-		cc, err := Calibrate(cam.Device.Input, body.Clicks)
+		cc, err := Calibrate(s.Cams[body.Cam].Device.Input, body.Clicks)
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusBadRequest)
 			return
 		}
-		s.mu.Lock()
-		defer s.mu.Unlock()
-		cal := s.cal.With(cc, cam.Size)
-		if err := cal.Save(s.CalPath); err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+		s.keep(w, body.Cam, cc)
+	})
+	// The camera's latest frame, which must show the empty board, calibrated from a click on the 20.
+	// A poor fit is refused (422 with what was found) and the old calibration kept.
+	mux.HandleFunc("POST /api/autocalibrate", func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			Cam    int   `json:"cam"`
+			Twenty Point `json:"twenty"`
+		}
+		if !readJSON(w, r, &body) {
 			return
 		}
-		s.cal = cal
-		s.rebuild()
-		s.note(fmt.Sprintf("camera %d calibrated: %.1f px, %.1f mm", body.Cam, cc.ErrorPx, cc.ErrorMM))
-		writeJSON(w, cc)
+		if body.Cam < 0 || body.Cam >= len(s.Cams) {
+			http.Error(w, "no such camera", http.StatusBadRequest)
+			return
+		}
+		cam := s.Cams[body.Cam]
+		img, _ := cam.Latest()
+		if img == nil {
+			http.Error(w, "no frame yet", http.StatusServiceUnavailable)
+			return
+		}
+		cc, stats, err := AutoCalibration(cam.Device.Input, img, body.Twenty)
+		if err != nil {
+			s.mu.Lock()
+			s.note(fmt.Sprintf("camera %d: automatic calibration refused: %v", body.Cam, err))
+			s.mu.Unlock()
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusUnprocessableEntity)
+			json.NewEncoder(w).Encode(map[string]any{"error": err.Error(), "edges": stats.Points, "errorPx": stats.ErrorPx})
+			return
+		}
+		s.keep(w, body.Cam, cc)
 	})
 	mux.HandleFunc("POST /api/reset", func(w http.ResponseWriter, _ *http.Request) {
 		s.mu.Lock()
@@ -232,6 +253,25 @@ func (s *Station) Handler() http.Handler {
 	})
 	labelRoutes(mux, s.Data)
 	return mux
+}
+
+// keep saves cc as camera i's calibration and answers with it.
+func (s *Station) keep(w http.ResponseWriter, i int, cc CameraCalibration) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	cal := s.cal.With(cc, s.Cams[i].Size)
+	if err := cal.Save(s.CalPath); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	s.cal = cal
+	s.rebuild()
+	how := "by hand"
+	if cc.Edges > 0 {
+		how = fmt.Sprintf("automatically on %d edges", cc.Edges)
+	}
+	s.note(fmt.Sprintf("camera %d calibrated %s: %.1f px, %.1f mm", i, how, cc.ErrorPx, cc.ErrorMM))
+	writeJSON(w, cc)
 }
 
 func (s *Station) camera(i string) (*Camera, bool) {
@@ -252,7 +292,12 @@ type camState struct {
 	Homography *Homography `json:"homography,omitempty"`
 	ErrorPx    float64     `json:"errorPx"`
 	ErrorMM    float64     `json:"errorMm"`
+	Edges      int         `json:"edges"` // > 0: calibrated automatically, on this many edges
 }
+
+// autoWarnPx is the fit above which the page asks to check an automatic calibration by eye: good
+// fits on real cameras miss their edges by 0.7–1.1 px, AutoCalibrate refuses past MaxAutoErrorPx.
+const autoWarnPx = 1.0
 
 // pageSize is how many records a page of the vision page's table holds.
 const pageSize = 15
@@ -267,7 +312,7 @@ func (s *Station) state(page int, darts bool) any {
 		img, _ := c.Latest()
 		cams[i] = camState{Name: c.Device.Name, Width: c.Size.Width, Height: c.Size.Height, Lock: s.Locks[i], Frame: img != nil}
 		if cc, ok := s.cal.For(c); ok {
-			cams[i].Calibrated, cams[i].Homography, cams[i].ErrorPx, cams[i].ErrorMM = true, &cc.Board, cc.ErrorPx, cc.ErrorMM
+			cams[i].Calibrated, cams[i].Homography, cams[i].ErrorPx, cams[i].ErrorMM, cams[i].Edges = true, &cc.Board, cc.ErrorPx, cc.ErrorMM, cc.Edges
 		}
 	}
 	everything := s.Data.Records()
@@ -288,7 +333,7 @@ func (s *Station) state(page int, darts bool) any {
 	return map[string]any{
 		"cams": cams, "status": status, "phase": phase, "log": s.log, "error": s.lastError(), "visit": append([]VisitDart{}, s.visit...),
 		"records": pageOf(all, page), "total": len(all), "page": page, "pageSize": pageSize, "latest": latest,
-		"targets": CalibrationPoints(),
+		"targets": CalibrationPoints(), "autoWarnPx": autoWarnPx,
 	}
 }
 
