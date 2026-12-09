@@ -1,0 +1,102 @@
+package vision
+
+import (
+	"image"
+	"time"
+
+	"dartcade/bridge/internal/differ"
+	"dartcade/bridge/internal/schema"
+	"github.com/oklog/ulid/v2"
+)
+
+// Tracker turns shots into the board's events: a dart that landed and settled is dart.detected
+// (opening a visit first), a large change while a visit is open is takeout.started, and the
+// board looking empty again is takeout.finished.
+type Tracker struct {
+	det *Detector
+
+	// SettleShots is how many shots in a row must look alike before a change counts: a dart in
+	// flight, or still wobbling, is not scored.
+	SettleShots int
+	// MotionShare is the share of changed pixels between two shots above which something moved.
+	MotionShare float64
+	// TakeoutShare is the share above which the movement is a hand, not a dart.
+	TakeoutShare float64
+
+	empty     []*image.Gray // the board with no darts, taken after the last takeout
+	lastDart  []*image.Gray // the board as the last dart left it: the next dart's before
+	prev      []*image.Gray
+	still     int // shots in a row like the one before
+	visit     ulid.ULID
+	darts     int
+	inTakeout bool
+	takeoutAt time.Time
+}
+
+// NewTracker takes a detector over the board's cameras.
+func NewTracker(det *Detector) *Tracker {
+	return &Tracker{det: det, SettleShots: 3, MotionShare: 0.0005, TakeoutShare: 0.02}
+}
+
+// Step takes the next shot and returns the events it caused, if any.
+func (t *Tracker) Step(s Shot) []differ.Event {
+	prev := t.prev
+	t.prev = s.View
+	if prev == nil {
+		return nil
+	}
+	moved := t.det.Changed(prev, s.View)
+	if moved > t.MotionShare {
+		t.still = 0
+		if moved > t.TakeoutShare && !t.visit.IsZero() && !t.inTakeout {
+			t.inTakeout, t.takeoutAt = true, s.At
+			return []differ.Event{t.event(s, "takeout.started", &schema.TakeoutStartedData{
+				VisitId: t.visitID(), Trigger: schema.TakeoutStartedDataTriggerStatusTakeoutInProgress,
+			})}
+		}
+		return nil
+	}
+	t.still++
+	if t.still != t.SettleShots {
+		return nil
+	}
+	// Settled: once per still period
+	if t.empty == nil {
+		t.empty, t.lastDart = s.View, s.View
+		return nil
+	}
+	if t.inTakeout {
+		if t.det.Changed(t.empty, s.View) > t.MotionShare {
+			return nil // a dart is still in the board
+		}
+		evs := []differ.Event{t.event(s, "takeout.finished", &schema.TakeoutFinishedData{
+			VisitId: t.visitID(), Trigger: schema.TakeoutFinishedDataTriggerNumThrowsZero,
+			DurationMs: int(s.At.Sub(t.takeoutAt).Milliseconds()),
+		})}
+		t.empty, t.lastDart = s.View, s.View // the light may have changed since: start from now
+		t.visit, t.darts, t.inTakeout = ulid.ULID{}, 0, false
+		return evs
+	}
+	tip, _, ok := t.det.Locate(t.lastDart, s.View)
+	if !ok {
+		return nil
+	}
+	t.lastDart = s.View
+	var evs []differ.Event
+	if t.visit.IsZero() {
+		t.visit = ulid.Make()
+		evs = append(evs, t.event(s, "visit.opened", &schema.VisitOpenedData{VisitId: t.visitID()}))
+	}
+	evs = append(evs, t.event(s, "dart.detected", &schema.DartDetectedData{VisitId: t.visitID(), Index: t.darts, Dart: DartAt(tip)}))
+	t.darts++
+	return evs
+}
+
+func (t *Tracker) visitID() schema.VisitId { return schema.VisitId(t.visit.String()) }
+
+// shortcut: the takeout triggers and RecvMonoNs borrow Board Manager's values (its trigger enums, wall
+// time as the monotonic clock); the detector PR adds a camera trigger to the schema and a monotonic
+// capture clock.
+func (t *Tracker) event(s Shot, kind string, data any) differ.Event {
+	return differ.Event{Kind: kind, Data: data, RecvWall: s.At, RecvMonoNs: s.At.UnixNano()}
+}

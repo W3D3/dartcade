@@ -1,0 +1,101 @@
+package vision
+
+import (
+	"image"
+	"math"
+	"math/rand/v2"
+	"slices"
+	"testing"
+	"time"
+)
+
+// randomDart is a tip anywhere on the board (r ≤ 1, uniform by area) with its own lean.
+func randomDart(rng *rand.Rand) SynthDart {
+	r, a := math.Sqrt(rng.Float64()), rng.Float64()*2*math.Pi
+	return SynthDart{Tip: Point{r * math.Cos(a), r * math.Sin(a)}, Turn: (rng.Float64() - 0.5) * 0.5}
+}
+
+func render(rig []*SynthCamera, darts []SynthDart, rng *rand.Rand) []*image.Gray {
+	views := make([]*image.Gray, len(rig))
+	for i, c := range rig {
+		views[i] = c.Render(darts, 1, 2, rng)
+	}
+	return views
+}
+
+func calibrations(rig []*SynthCamera) []Homography {
+	hs := make([]Homography, len(rig))
+	for i, c := range rig {
+		hs[i] = c.Board
+	}
+	return hs
+}
+
+// Synthetic only: says the geometry, blob and fusion logic work end to end, not how a real board
+// does. Up to two darts already in the board, so the new one can be partly hidden.
+func TestLocateOnSyntheticDarts(t *testing.T) {
+	for _, size := range []struct{ w, h, n int }{{640, 360, 300}, {1280, 720, 30}} {
+		rng := rand.New(rand.NewPCG(7, uint64(size.w)))
+		rig := SynthRig(size.w, size.h)
+		det, err := NewDetector(calibrations(rig))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var errsMM []float64
+		var spent time.Duration
+		right, missed := 0, 0
+		for trial := 0; trial < size.n; trial++ {
+			board := make([]SynthDart, rng.IntN(3))
+			for i := range board {
+				board[i] = randomDart(rng)
+			}
+			dart := randomDart(rng)
+			before, after := render(rig, board, rng), render(rig, append(board, dart), rng)
+			start := time.Now()
+			tip, _, ok := det.Locate(before, after)
+			spent += time.Since(start)
+			if !ok {
+				missed++
+				continue
+			}
+			errsMM = append(errsMM, math.Hypot(tip.X-dart.Tip.X, tip.Y-dart.Tip.Y)*170)
+			if SegmentAt(tip).Name == SegmentAt(dart.Tip).Name {
+				right++
+			}
+		}
+		slices.Sort(errsMM)
+		p := func(q float64) float64 { return errsMM[int(q*float64(len(errsMM)-1))] }
+		agree := float64(right) / float64(size.n)
+		t.Logf("%dx%d, %d darts: segment right %.1f%%, not found %d, error median %.2f mm, p95 %.2f mm, max %.2f mm, Locate %.1f ms",
+			size.w, size.h, size.n, 100*agree, missed, p(0.5), p(0.95), p(1), float64(spent.Microseconds())/1000/float64(size.n))
+		if agree < 0.95 || p(0.5) > 2 {
+			t.Errorf("worse than the synthetic baseline (95%% right, median under 2 mm)")
+		}
+	}
+}
+
+func TestLocateNeedsTwoCameras(t *testing.T) {
+	rng := rand.New(rand.NewPCG(3, 4))
+	rig := SynthRig(320, 180)
+	det, _ := NewDetector(calibrations(rig))
+	before := render(rig, nil, rng)
+	after := slices.Clone(before)
+	after[1] = rig[1].Render([]SynthDart{{Tip: Point{0, 0.6}}}, 1, 2, rng) // one camera sees a dart
+	if _, seen, ok := det.Locate(before, after); ok || len(seen) != 1 {
+		t.Errorf("scored a dart only one camera saw (%d sightings)", len(seen))
+	}
+	if _, _, ok := det.Locate(before, render(rig, nil, rng)); ok {
+		t.Error("scored a dart in sensor noise")
+	}
+}
+
+func BenchmarkLocate720p(b *testing.B) {
+	rng := rand.New(rand.NewPCG(1, 1))
+	rig := SynthRig(1280, 720)
+	det, _ := NewDetector(calibrations(rig))
+	before, after := render(rig, nil, rng), render(rig, []SynthDart{{Tip: Point{0.2, 0.5}}}, rng)
+	b.ResetTimer()
+	for range b.N {
+		det.Locate(before, after)
+	}
+}
