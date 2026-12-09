@@ -24,7 +24,7 @@ func TestFFmpegArgsPerOS(t *testing.T) {
 		{"darwin", Device{Input: "0:none", Number: -1},
 			[]string{"-f", "avfoundation", "-video_size", "1280x720", "-framerate", "30", "-i", "0:none"}},
 	} {
-		want := append(append([]string{"-hide_banner", "-loglevel", "error", "-nostdin"}, c.in...),
+		want := append(append([]string{"-hide_banner", "-loglevel", "error", "-nostdin", "-fflags", "nobuffer", "-flags", "low_delay"}, c.in...),
 			"-an", "-vf", "fps=15,scale=1280:720,format=gray", "-f", "rawvideo", "pipe:1")
 		if got := ffmpegArgs(c.goos, c.dev, s); !slices.Equal(got, want) {
 			t.Errorf("%s:\n got %q\nwant %q", c.goos, got, want)

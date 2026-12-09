@@ -96,7 +96,7 @@ func (d *Detector) Locate(before, after []*image.Gray) (Point, []Sighting, bool)
 	var views []view
 	for cam := range before {
 		blob := largestBlob(before[cam], after[cam], d.regionOf(cam, before[cam]), d.Threshold)
-		if len(blob) < d.MinArea {
+		if len(blob) < max(d.MinArea, minDartBlob(after[cam])) { // a speck is no camera's view of a dart
 			continue
 		}
 		v := view{cam: cam, px: endsOf(blob), area: len(blob)}

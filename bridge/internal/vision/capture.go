@@ -92,7 +92,9 @@ func parseAVFoundation(out string) []Device {
 // ffmpegArgs is the command line that streams dev as gray frames of size s on stdout.
 func ffmpegArgs(goos string, dev Device, s Size) []string {
 	mode, rate := fmt.Sprintf("%dx%d", s.Width, s.Height), strconv.Itoa(s.FPS)
-	args := []string{"-hide_banner", "-loglevel", "error", "-nostdin"}
+	// Low delay: the newest frame, not a queue of older ones (on the owner's Pi one camera ran 0.6 s
+	// behind the others at 30 shots a second)
+	args := []string{"-hide_banner", "-loglevel", "error", "-nostdin", "-fflags", "nobuffer", "-flags", "low_delay"}
 	switch goos {
 	case "linux":
 		args = append(args, "-f", "v4l2", "-input_format", "mjpeg", "-video_size", mode, "-framerate", "30")
