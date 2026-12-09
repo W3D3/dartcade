@@ -207,3 +207,56 @@ func TestStationPagesRecords(t *testing.T) {
 		t.Errorf("darts only: total %d, %+v", p.Total, p.Records)
 	}
 }
+
+// Auto: a click on the 20 in the camera's latest frame calibrates it and saves it; a click on the 1
+// is refused with what was found, and the calibration it had stays.
+func TestStationAutoCalibrates(t *testing.T) {
+	rc := SynthRig(1280, 720)[0]
+	cam := newCamera(Device{Name: "cam0", Input: "cam0"}, Size{1280, 720, 30})
+	r, w := io.Pipe()
+	go cam.read(r)
+	go w.Write(rc.Render(nil, 1, 2, rand.New(rand.NewPCG(5, 6))).Pix)
+	for deadline := time.Now().Add(5 * time.Second); ; time.Sleep(10 * time.Millisecond) {
+		if img, _ := cam.Latest(); img != nil {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("no frame")
+		}
+	}
+	data, _ := OpenDataset("")
+	calPath := filepath.Join(t.TempDir(), "vision.json")
+	st, err := NewStation([]*Camera{cam}, calPath, data, Tuning{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(st.Handler())
+	defer srv.Close()
+
+	post(t, srv.URL+"/api/autocalibrate", map[string]any{"cam": 0, "twenty": rc.Project(Point{0, 0.78})})
+	cal, err := LoadCalibration(calPath)
+	if err != nil || len(cal.Cameras) != 1 {
+		t.Fatalf("saved %+v, %v", cal, err)
+	}
+	got := cal.Cameras[0]
+	if off := errorAgainst(got.Board, rc.Project); got.Edges < minAutoPoints || off > 1.5 {
+		t.Errorf("calibrated on %d edges, %.2f px off", got.Edges, off)
+	}
+
+	raw, _ := json.Marshal(map[string]any{"cam": 0, "twenty": rc.Project(Point{0.28, 0.72})})
+	res, err := http.Post(srv.URL+"/api/autocalibrate", "application/json", bytes.NewReader(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var refused struct {
+		Error string `json:"error"`
+	}
+	json.NewDecoder(res.Body).Decode(&refused)
+	res.Body.Close()
+	if res.StatusCode != http.StatusUnprocessableEntity || refused.Error == "" {
+		t.Errorf("a click on the 1: %d %+v", res.StatusCode, refused)
+	}
+	if after, _ := LoadCalibration(calPath); after.Cameras[0].Board != got.Board {
+		t.Error("a refused calibration replaced the saved one")
+	}
+}
