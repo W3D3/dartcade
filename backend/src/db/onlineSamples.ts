@@ -60,7 +60,11 @@ export type OnlineBucket = {
   inGameAvg: number
   inGameMax: number
 }
-export type OnlineSeries = { buckets: OnlineBucket[]; peak: { online: number; at: string } | null }
+export type OnlineSeries = {
+  buckets: OnlineBucket[]
+  peak: { online: number; at: string } | null
+  peakInGame: { inGame: number; at: string } | null
+}
 
 // Minute rows and hourly rows as one list of (when, samples, min, avg, max, game avg, game max); the
 // average of a bucket weighs each row by its samples. The two tables never hold the same hour.
@@ -75,12 +79,13 @@ const rows = (from: Date, to: Date) => sql`(
 /** Min, average and peak of accounts online per `g` bucket (UTC; weeks start on Monday) between `from` and `to`, and the busiest moment. */
 export async function onlineSeries(db: Kysely<Database>, from: Date, to: Date, g: OnlineGranularity): Promise<OnlineSeries> {
   const bucket = sql`date_trunc(${sql.lit(g)}, at at time zone 'UTC') at time zone 'UTC'`
-  const [buckets, peak] = await Promise.all([
+  const [buckets, peak, peakGame] = await Promise.all([
     sql<{ at: Date; samples: string; lo: number; avg: number; hi: number; g_avg: number; g_hi: number }>`
       select ${bucket} as at, sum(n) as samples, min(lo) as lo, sum(avg * n) / sum(n) as avg, max(hi) as hi,
         sum(g_avg * n) / sum(n) as g_avg, max(g_hi) as g_hi
       from ${rows(from, to)} group by 1 order by 1`.execute(db),
     sql<{ at: Date; hi: number }>`select at, hi from ${rows(from, to)} order by hi desc, at asc limit 1`.execute(db),
+    sql<{ at: Date; hi: number }>`select at, g_hi as hi from ${rows(from, to)} order by g_hi desc, at asc limit 1`.execute(db),
   ])
   return {
     buckets: buckets.rows.map(r => ({
@@ -93,5 +98,6 @@ export async function onlineSeries(db: Kysely<Database>, from: Date, to: Date, g
       inGameMax: r.g_hi,
     })),
     peak: peak.rows[0] ? { online: peak.rows[0].hi, at: peak.rows[0].at.toISOString() } : null,
+    peakInGame: peakGame.rows[0] ? { inGame: peakGame.rows[0].hi, at: peakGame.rows[0].at.toISOString() } : null,
   }
 }

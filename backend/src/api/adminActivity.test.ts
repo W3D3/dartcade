@@ -10,7 +10,7 @@ import { insertTournament, insertUsers } from '../test/fixtures.js'
 
 const NOW = Date.UTC(2026, 10, 15, 12, 0, 0)
 const HOUR = 3_600_000
-const live = { online: 7, runningGames: { x01: 2, cricket: 1 }, rankedQueue: 3, openLobbies: 4, bridges: 2, boardsOnline: 1 }
+const live = { online: 7, inGame: 3, runningGames: { x01: 2, cricket: 1 }, rankedQueue: 3, openLobbies: 4, bridges: 2, boardsOnline: 1 }
 
 describe.skipIf(!process.env.TEST_DATABASE_URL)('GET /api/admin/activity', { timeout: 20_000 }, () => {
   let db: Kysely<Database>
@@ -142,7 +142,9 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('GET /api/admin/activity', { tim
           inGameMax: 2,
         },
       ])
+      expect(body.nowInGame).toBe(3)
       expect(body.peak).toEqual({ online: 8, at: new Date(NOW - 2 * HOUR).toISOString() })
+      expect(body.peakInGame).toEqual({ inGame: 2, at: new Date(NOW - HOUR).toISOString() })
       const swap = `/online?from=${new Date(NOW).toISOString()}&to=${new Date(NOW - HOUR).toISOString()}&granularity=day`
       expect((await getOnline('admin', swap)).statusCode).toBe(400)
       const wide = `/online?from=${new Date(NOW - 400 * 86_400_000).toISOString()}&to=${new Date(NOW).toISOString()}&granularity=hour`

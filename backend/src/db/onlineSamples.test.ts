@@ -102,6 +102,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('online samples', { timeout: 20_
     expect(out.buckets.map(b => b.at)).toEqual([new Date(day - DAY).toISOString(), new Date(day).toISOString()])
     expect(out.buckets[1]).toMatchObject({ samples: 62, onlineMin: 4, onlineMax: 40, onlineAvg: 10.6, inGameMax: 8 })
     expect(out.peak).toEqual({ online: 40, at: new Date(day + 5 * HOUR).toISOString() })
+    expect(out.peakInGame).toEqual({ inGame: 8, at: new Date(day + 5 * HOUR).toISOString() })
   })
 
   it('starts weeks on Monday', async () => {
@@ -116,6 +117,6 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('online samples', { timeout: 20_
   })
 
   it('has no peak without samples', async () => {
-    expect(await onlineSeries(db, new Date(NOW - DAY), new Date(NOW), 'hour')).toEqual({ buckets: [], peak: null })
+    expect(await onlineSeries(db, new Date(NOW - DAY), new Date(NOW), 'hour')).toEqual({ buckets: [], peak: null, peakInGame: null })
   })
 })

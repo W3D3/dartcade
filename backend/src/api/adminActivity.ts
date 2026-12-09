@@ -21,6 +21,8 @@ type Drill = components['schemas']['AdminActivityDrill']
 type Activity = components['schemas']['AdminActivity']
 type Live = {
   online: number
+  /** Accounts seated in a running game (human seats; spectators and bots are not counted). */
+  inGame: number
   /** Running games per game id. */
   runningGames: Record<string, number>
   rankedQueue: number
@@ -131,7 +133,7 @@ export function adminActivityApiPlugin(app: FastifyInstance, opts: Opts, done: (
       if (!(start < end) || onlineBucketCount(start, end, granularity) > MAX_ONLINE_BUCKETS)
         return reply.code(400).send({ error: 'invalid range' })
       const [series, l] = await Promise.all([onlineSeries(db, start, end, granularity), live()])
-      return { now: l.online, generatedAt: new Date(now()).toISOString(), ...series }
+      return { now: l.online, nowInGame: l.inGame, generatedAt: new Date(now()).toISOString(), ...series }
     },
   )
 
