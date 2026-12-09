@@ -88,3 +88,34 @@ func TestTrackerTellsAPassingDartFromAHand(t *testing.T) {
 		t.Errorf("events %v, want %s", kinds, want)
 	}
 }
+
+// Darts pulled out one at a time, with no hand big enough to see: the first one out is the takeout
+// starting, not a dart; the board is empty again only when the last one is out.
+func TestTrackerTakeoutDartByDart(t *testing.T) {
+	rng := rand.New(rand.NewPCG(35, 36))
+	rig := SynthRig(640, 360)
+	det, _ := NewDetector(calibrations(rig))
+	tr := NewTracker(det)
+	var kinds []string
+	at := time.Unix(0, 0)
+	step := func(darts ...SynthDart) {
+		for range 4 {
+			at = at.Add(time.Second / 15)
+			for _, e := range tr.Step(Shot{At: at, View: render(rig, darts, rng)}) {
+				kinds = append(kinds, e.Kind)
+			}
+		}
+	}
+	a, b := SynthDart{Tip: Point{0.02, 0.6}}, SynthDart{Tip: Point{-0.4, -0.3}}
+	step()
+	step(a)
+	step(a, b)
+	step(b) // a pulled out
+	if want := "[visit.opened dart.detected dart.detected takeout.started]"; fmt.Sprint(kinds) != want {
+		t.Errorf("after the first dart out: %v, want %s", kinds, want)
+	}
+	step() // b pulled out
+	if kinds[len(kinds)-1] != "takeout.finished" {
+		t.Errorf("after the last dart out: %v", kinds)
+	}
+}

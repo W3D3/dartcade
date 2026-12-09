@@ -149,6 +149,47 @@ func (d *Detector) Locate(before, after []*image.Gray) (Point, []Sighting, bool)
 	return tip, seen, true
 }
 
+// dartBlob is the smallest dart's blob as a share of a camera's frame: 120 px at 1280×720 (on
+// the owner's board the faintest dart was 210 px, light glinting on flights at most 53).
+const dartBlob = 120.0 / (1280 * 720)
+
+func minDartBlob(img *image.Gray) int { return int(dartBlob * float64(len(img.Pix))) }
+
+// Empty reports whether no camera sees anything dart-sized that differs from the empty board.
+func (d *Detector) Empty(empty, now []*image.Gray) bool {
+	for cam := range now {
+		if len(largestBlob(empty[cam], now[cam], d.regionOf(cam, now[cam]), d.Threshold)) >= minDartBlob(now[cam]) {
+			return false
+		}
+	}
+	return true
+}
+
+// Removed reports whether the change from before to after took something away: in most of the
+// cameras that see a change, most of its pixels now look as they do on the empty board. A dart
+// pulled out looks like that; a dart landing doesn't (it covers the board where it lands).
+func (d *Detector) Removed(before, after, empty []*image.Gray) bool {
+	seen, back := 0, 0
+	for cam := range after {
+		blob := largestBlob(before[cam], after[cam], d.regionOf(cam, after[cam]), d.Threshold)
+		if len(blob) < minDartBlob(after[cam]) {
+			continue
+		}
+		seen++
+		same := 0
+		for _, p := range blob {
+			i := p.Y*after[cam].Stride + p.X
+			if absDiff(after[cam].Pix[i], empty[cam].Pix[i]) <= d.Threshold {
+				same++
+			}
+		}
+		if same*10 > len(blob)*6 {
+			back++
+		}
+	}
+	return seen > 0 && back*2 > seen
+}
+
 // Confidence levels of a scored dart.
 const (
 	Sure   = "sure"   // every camera put it in the same segment, within 6 mm of each other

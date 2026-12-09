@@ -82,7 +82,7 @@ func (t *Tracker) Step(s Shot) []differ.Event {
 		return nil
 	}
 	if t.inTakeout {
-		if t.det.Changed(t.empty, s.View) > t.MotionShare {
+		if !t.det.Empty(t.empty, s.View) {
 			return nil // a dart is still in the board
 		}
 		evs := []differ.Event{t.event(s, "takeout.finished", &schema.TakeoutFinishedData{
@@ -95,6 +95,16 @@ func (t *Tracker) Step(s Shot) []differ.Event {
 	}
 	if t.big > 0 { // something a takeout's size is in view, still: a hand, not a dart
 		return nil
+	}
+	if t.det.Removed(t.lastDart, s.View, t.empty) { // a dart pulled out: the takeout has begun
+		t.lastDart = s.View
+		if t.visit.IsZero() {
+			return nil
+		}
+		t.inTakeout, t.takeoutAt = true, s.At
+		return []differ.Event{t.event(s, "takeout.started", &schema.TakeoutStartedData{
+			VisitId: t.visitID(), Trigger: schema.TakeoutStartedDataTriggerStatusTakeoutInProgress,
+		})}
 	}
 	before := t.lastDart
 	tip, seen, ok := t.det.Locate(before, s.View)
