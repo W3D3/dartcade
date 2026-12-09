@@ -54,7 +54,7 @@ func TestBenchReadsARecordedDataset(t *testing.T) {
 	if err := Bench(dir, 25, 40, &out); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out.String(), "clicked       1 darts  found 100.0%  segment right 100.0%") {
+	if !strings.Contains(out.String(), "tip           1 darts  found 100.0%  segment right 100.0%") {
 		t.Errorf("report:\n%s", out.String())
 	}
 }

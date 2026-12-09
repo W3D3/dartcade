@@ -204,8 +204,9 @@ func exportCases(dir string) ([]benchCase, error) {
 	return cases, nil
 }
 
-// datasetCases is a recorded dataset's darts with a clicked tip (misses and non-darts are left out:
-// the detector is measured on where it puts a dart). A session is a run of records less than ten
+// datasetCases is a recorded dataset's darts with a clicked tip or a typed segment (misses and
+// non-darts are left out: the detector is measured on where it puts a dart; a typed segment counts
+// for the segment only). A session is a run of records less than ten
 // minutes apart.
 func datasetCases(dir string) ([]benchCase, error) {
 	ds, err := OpenDataset(dir)
@@ -220,7 +221,7 @@ func datasetCases(dir string) ([]benchCase, error) {
 			session++
 		}
 		last = r.At
-		if r.Label == nil || r.Label.Kind != LabelTip {
+		if r.Label == nil || r.Label.Kind != LabelTip && r.Label.Kind != LabelSegment {
 			continue
 		}
 		cases = append(cases, benchCase{
@@ -236,7 +237,7 @@ func datasetCases(dir string) ([]benchCase, error) {
 				return before, after, nil
 			},
 			homs: r.Homographies, tip: r.Label.Tip, segment: r.Label.Segment,
-			tier: "clicked", day: r.At.Format("2006-01-02"), group: fmt.Sprint(session),
+			tier: r.Label.Kind, day: r.At.Format("2006-01-02"), group: fmt.Sprint(session),
 		})
 	}
 	return cases, nil

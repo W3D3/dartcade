@@ -2,6 +2,7 @@ package vision
 
 import (
 	_ "embed"
+	"image/png"
 	"net/http"
 	"slices"
 	"strconv"
@@ -25,8 +26,59 @@ func LabelHandler(ds *Dataset) http.Handler {
 	return mux
 }
 
-// labelRoutes are the label API both pages share: a click on a camera, a mark, a recorded frame.
+// boardViewSize is the board view's width and height in pixels.
+const boardViewSize = 720
+
+// labelRoutes are the label API both pages share: a click on a camera or the board view, a typed
+// segment, a mark, a recorded frame, the board view.
 func labelRoutes(mux *http.ServeMux, ds *Dataset) {
+	mux.HandleFunc("GET /rec/{id}/board", func(w http.ResponseWriter, r *http.Request) {
+		id := r.PathValue("id")
+		before, after, err := ds.Frames(id)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusNotFound)
+			return
+		}
+		var homs []Homography
+		for _, rec := range ds.Records() {
+			if rec.ID == id {
+				homs = rec.Homographies
+			}
+		}
+		w.Header().Set("Content-Type", "image/png")
+		w.Header().Set("Cache-Control", "max-age=86400") // a record's frames never change
+		png.Encode(w, BoardView(before, after, homs, boardViewSize))
+	})
+	mux.HandleFunc("POST /api/board-click", func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			ID  string `json:"id"`
+			Tip Point  `json:"tip"`
+		}
+		if !readJSON(w, r, &body) {
+			return
+		}
+		rec, err := ds.ClickBoard(body.ID, body.Tip)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		writeJSON(w, rec)
+	})
+	mux.HandleFunc("POST /api/segment", func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			ID      string `json:"id"`
+			Segment string `json:"segment"`
+		}
+		if !readJSON(w, r, &body) {
+			return
+		}
+		rec, err := ds.SetSegment(body.ID, body.Segment)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		writeJSON(w, rec)
+	})
 	mux.HandleFunc("POST /api/click", func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
 			ID    string `json:"id"`

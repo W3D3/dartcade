@@ -16,7 +16,10 @@
   #list div { padding: 4px 8px; border-bottom: 1px solid var(--line); cursor: pointer; font-variant-numeric: tabular-nums; }
   #list div.sel { background: #26303b; }
   #list .dim, .dim { color: var(--dim); }
-  #cams { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 10px; }
+  #cams { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; margin-top: 10px; }
+  #boardview { max-width: 640px; }
+  .legend span { padding: 0 4px; border-radius: 3px; }
+  #seg { width: 70px; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
   .view { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px; }
   .view img, .view canvas { width: 100%; display: block; }
   .view canvas { position: absolute; left: 6px; top: 6px; width: calc(100% - 12px); cursor: crosshair; }
@@ -30,11 +33,16 @@
   <span id="progress"></span>
   <label><input type="checkbox" id="only"> unlabelled only</label>
   <span id="current"></span>
-  <span class="dim">click the tip on one or more cameras · <kbd>m</kbd> miss · <kbd>x</kbd> no dart · <kbd>c</kbd> clear · <kbd>b</kbd> before/after · <kbd>n</kbd>/<kbd>p</kbd> next/previous unlabelled · <kbd>←</kbd><kbd>→</kbd> step</span>
+  <label>segment <input id="seg" placeholder="T20"></label>
+  <span class="dim">click the tip on the board (or on cameras) · <kbd>s</kbd> type a segment · <kbd>m</kbd> miss · <kbd>x</kbd> no dart · <kbd>c</kbd> clear · <kbd>b</kbd> before/after · <kbd>n</kbd>/<kbd>p</kbd> next/previous unlabelled · <kbd>←</kbd><kbd>→</kbd> step</span>
 </header>
 <main>
   <div id="list"></div>
-  <section id="cams"></section>
+  <section>
+    <div class="view" id="boardview"><img id="bimg" alt="board view"><canvas id="bcv"></canvas>
+      <div class="dim legend">Board view: what changed in <span style="color:#ff5c5c">camera 0</span>, <span style="color:#5cff5c">camera 1</span> and <span style="color:#7aa0ff">camera 2</span>, laid on the board. The tip is where the colours meet (white).</div></div>
+    <div id="cams"></div>
+  </section>
 </main>
 <canvas id="loupe" width="220" height="220"></canvas>
 <script>
@@ -43,7 +51,11 @@ const ZOOM = 4;
 let records = [], sel = 0, phase = 'after';
 const $ = (id) => document.getElementById(id);
 const apply = (h, x, y) => { const w = h[6] * x + h[7] * y + h[8]; return [(h[0] * x + h[1] * y + h[2]) / w, (h[3] * x + h[4] * y + h[5]) / w]; };
-const labelText = (l) => !l ? '' : l.kind === 'tip' ? l.segment : l.kind === 'miss' ? 'miss' : 'no dart';
+const labelText = (l) => !l ? '' : l.kind === 'tip' || l.kind === 'segment' ? l.segment : l.kind === 'miss' ? 'miss' : 'no dart';
+const NUMBERS = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
+// The board view's frame: r = 1 at a third of its width, 20 at the top
+const toView = (S, x, y) => [S / 2 + (x * S) / 3, S / 2 - (y * S) / 3];
+const fromView = (S, px, py) => ({ X: ((px - S / 2) * 3) / S, Y: ((S / 2 - py) * 3) / S });
 
 async function post(path, body) {
   const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -66,6 +78,16 @@ function renderCams() {
   const r = records[sel];
   if (!r) { $('cams').innerHTML = '<p class="dim">No records in this dataset.</p>'; return; }
   $('current').innerHTML = `<b>${r.id}</b> · showing <b>${phase}</b> · detector ${r.detected?.segment ?? 'found nothing'} · label <b>${labelText(r.label) || '–'}</b>`;
+  const bimg = $('bimg'), bcv = $('bcv');
+  bimg.onload = () => { bcv.width = bimg.naturalWidth; bcv.height = bimg.naturalHeight; drawBoard(); };
+  bimg.src = `/rec/${r.id}/board`;
+  bcv.onclick = async (e) => {
+    const tip = fromView(bcv.width, (e.offsetX / bcv.clientWidth) * bcv.width, (e.offsetY / bcv.clientHeight) * bcv.height);
+    const rec = await post('/api/board-click', { id: r.id, tip });
+    if (rec) { records[sel] = rec; renderList(); renderCams(); }
+  };
+  bcv.onmousemove = (e) => loupe(bimg, e, bcv);
+  bcv.onmouseleave = () => ($('loupe').style.display = 'none');
   $('cams').innerHTML = r.homographies.map((_, i) => `<div class="view"><img id="img${i}" src="/rec/${r.id}/${phase}/${i}" alt="camera ${i}"><canvas id="cv${i}"></canvas><div class="dim">camera ${i}</div></div>`).join('');
   r.homographies.forEach((h, i) => {
     const img = $('img' + i), cv = $('cv' + i);
@@ -91,6 +113,22 @@ function draw(i) {
   if (r.label?.tip) { const [x, y] = apply(h, r.label.tip.X, r.label.tip.Y); cross(g, x, y, 8 * lw, '#4fc3f7', 1.5 * lw); }
 }
 
+function drawBoard() {
+  const r = records[sel], cv = $('bcv'), g = cv.getContext('2d'), S = cv.width;
+  g.clearRect(0, 0, S, S);
+  g.strokeStyle = 'rgba(255,255,255,0.25)'; g.lineWidth = 1;
+  for (const rad of RINGS) { g.beginPath(); g.arc(S / 2, S / 2, (rad * S) / 3, 0, 2 * Math.PI); g.stroke(); }
+  g.fillStyle = 'rgba(255,255,255,0.6)'; g.font = `${S / 40}px system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  NUMBERS.forEach((n, k) => {
+    const a = Math.PI / 2 - (k * Math.PI) / 10, b = a - Math.PI / 20;
+    const [x1, y1] = toView(S, 0.094 * Math.cos(b), 0.094 * Math.sin(b)), [x2, y2] = toView(S, Math.cos(b), Math.sin(b));
+    g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+    const [tx, ty] = toView(S, 1.12 * Math.cos(a), 1.12 * Math.sin(a)); g.fillText(n, tx, ty);
+  });
+  if (r.detected) { const [x, y] = toView(S, r.detected.tip.X, r.detected.tip.Y); cross(g, x, y, 10, '#ffca28', 1.5); }
+  if (r.label?.tip) { const [x, y] = toView(S, r.label.tip.X, r.label.tip.Y); cross(g, x, y, 10, '#4fc3f7', 2); }
+}
+
 function cross(g, x, y, r, color, lw) { g.strokeStyle = color; g.lineWidth = lw; g.beginPath(); g.moveTo(x - r, y); g.lineTo(x + r, y); g.moveTo(x, y - r); g.lineTo(x, y + r); g.stroke(); }
 
 function loupe(img, e, cv) {
@@ -108,11 +146,17 @@ async function mark(kind) { const rec = await post('/api/mark', { id: records[se
 
 document.addEventListener('keydown', (e) => {
   if (e.target.tagName === 'INPUT') return;
-  const k = { m: () => mark('miss'), x: () => mark('nodart'), c: () => mark(''), n: () => nextUnlabelled(1), p: () => nextUnlabelled(-1),
+  const k = { s: () => $('seg').focus(), m: () => mark('miss'), x: () => mark('nodart'), c: () => mark(''), n: () => nextUnlabelled(1), p: () => nextUnlabelled(-1),
     ArrowRight: () => select(sel + 1), ArrowLeft: () => select(sel - 1), b: () => { phase = phase === 'after' ? 'before' : 'after'; renderCams(); } }[e.key];
   if (k) { e.preventDefault(); k(); }
 });
 $('only').onchange = renderList;
+$('seg').onkeydown = async (e) => {
+  if (e.key === 'Escape') { e.target.blur(); return; }
+  if (e.key !== 'Enter') return;
+  const rec = await post('/api/segment', { id: records[sel].id, segment: e.target.value.trim().toUpperCase().replace(/^BULL$/, 'Bull') });
+  if (rec) { records[sel] = rec; e.target.value = ''; e.target.blur(); nextUnlabelled(1); renderList(); renderCams(); }
+};
 
 (async () => {
   records = await (await fetch('/api/records')).json();

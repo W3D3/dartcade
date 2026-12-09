@@ -55,15 +55,19 @@ type Detection struct {
 
 // Label kinds.
 const (
-	LabelTip    = "tip"    // the tip was clicked on one or more cameras
-	LabelMiss   = "miss"   // a dart off the board or bounced out: no tip to click
-	LabelNoDart = "nodart" // not a dart at all (a hand, a shadow, the light)
+	LabelTip     = "tip"     // the tip was clicked, on the board view or on cameras
+	LabelSegment = "segment" // only the segment is known (typed), not the spot
+	LabelMiss    = "miss"    // a dart off the board or bounced out: no tip to click
+	LabelNoDart  = "nodart"  // not a dart at all (a hand, a shadow, the light)
 )
 
-// Label is what a person says happened. For a tip, Clicks (pixels per camera) are the truth; Tip
-// is their board position through the record's homographies, averaged over the cameras clicked.
+// Label is what a person says happened. A tip is clicked either on the board view (Board, in board
+// units) or on one or more cameras (Clicks, pixels per camera: the truth, whose board position
+// through the record's homographies is averaged over the cameras clicked); the latest way wins.
+// Tip is the board position either way.
 type Label struct {
 	Kind    string  `json:"kind"`
+	Board   *Point  `json:"board,omitempty"`
 	Clicks  []Click `json:"clicks,omitempty"`
 	Tip     *Point  `json:"tip,omitempty"`
 	Segment string  `json:"segment,omitempty"`
@@ -80,8 +84,17 @@ type Dataset struct {
 	dir     string
 	mu      sync.Mutex
 	records []*Record
-	Fail    func(error) // hears a failed background write; optional
+	recent  []recentFrames // the newest records' frames, for the board view before (or without) the files
+	Fail    func(error)    // hears a failed background write; optional
 }
+
+type recentFrames struct {
+	id            string
+	before, after []*image.Gray
+}
+
+// keepRecent is how many records' frames stay in memory (three 720p cameras: about 5.5 MB each).
+const keepRecent = 10
 
 // OpenDataset reads dir's records, creating the directory and its dataset.json if needed. An
 // empty dir is a dataset kept in memory.
@@ -130,6 +143,10 @@ func (d *Dataset) Add(at time.Time, index int, homs []Homography, before, after 
 	defer d.mu.Unlock()
 	r := &Record{ID: fmt.Sprintf("%s-%04d", at.Format("20060102-150405"), len(d.records)+1), At: at, Index: index, Homographies: homs, Detected: det}
 	d.records = append(d.records, r)
+	d.recent = append(d.recent, recentFrames{r.ID, before, after})
+	if len(d.recent) > keepRecent {
+		d.recent = d.recent[1:]
+	}
 	if d.dir == "" {
 		return r
 	}
@@ -150,6 +167,34 @@ func (d *Dataset) Add(at time.Time, index int, homs []Homography, before, after 
 		d.save(r)
 	}()
 	return r
+}
+
+// Frames is a record's before and after frames: from memory for the newest, else from its files.
+func (d *Dataset) Frames(id string) (before, after []*image.Gray, err error) {
+	d.mu.Lock()
+	r, err := d.find(id)
+	for _, f := range d.recent {
+		if f.id == id {
+			d.mu.Unlock()
+			return f.before, f.after, nil
+		}
+	}
+	d.mu.Unlock()
+	if err != nil {
+		return nil, nil, err
+	}
+	if d.dir == "" {
+		return nil, nil, fmt.Errorf("vision: the frames of %s are no longer kept", id)
+	}
+	for cam := range r.Homographies {
+		b, errB := readGray(d.FramePath(id, "before", cam))
+		a, errA := readGray(d.FramePath(id, "after", cam))
+		if err := errors.Join(errB, errA); err != nil {
+			return nil, nil, err
+		}
+		before, after = append(before, b), append(after, a)
+	}
+	return before, after, nil
 }
 
 // FramePath is a record's frame file.
@@ -181,7 +226,7 @@ func (d *Dataset) Click(id string, cam int, px Point) (Record, error) {
 		return Record{}, fmt.Errorf("vision: no camera %d", cam)
 	}
 	l := Label{Kind: LabelTip}
-	if r.Label != nil && r.Label.Kind == LabelTip {
+	if r.Label != nil && r.Label.Kind == LabelTip && r.Label.Board == nil {
 		l.Clicks = slices.DeleteFunc(slices.Clone(r.Label.Clicks), func(c Click) bool { return c.Cam == cam })
 	}
 	l.Clicks = append(l.Clicks, Click{Cam: cam, Pixel: px})
@@ -193,6 +238,47 @@ func (d *Dataset) Click(id string, cam int, px Point) (Record, error) {
 	r.Label = &l
 	d.save(r)
 	return *r, nil
+}
+
+// ClickBoard sets the tip as clicked on the board view, replacing any camera clicks.
+func (d *Dataset) ClickBoard(id string, p Point) (Record, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	r, err := d.find(id)
+	if err != nil {
+		return Record{}, err
+	}
+	r.Label = &Label{Kind: LabelTip, Board: &p, Tip: &p, Segment: SegmentAt(p).Name}
+	d.save(r)
+	return *r, nil
+}
+
+// SetSegment labels a record with only its segment, as board.ts names them (T20, S5, 25, Bull, …).
+func (d *Dataset) SetSegment(id, segment string) (Record, error) {
+	if !validSegment(segment) {
+		return Record{}, fmt.Errorf("vision: no segment %q", segment)
+	}
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	r, err := d.find(id)
+	if err != nil {
+		return Record{}, err
+	}
+	r.Label = &Label{Kind: LabelSegment, Segment: segment}
+	d.save(r)
+	return *r, nil
+}
+
+func validSegment(s string) bool {
+	if s == "25" || s == "Bull" {
+		return true
+	}
+	var bed byte
+	var n int
+	if _, err := fmt.Sscanf(s, "%c%d", &bed, &n); err != nil || fmt.Sprintf("%c%d", bed, n) != s {
+		return false
+	}
+	return (bed == 'S' || bed == 'D' || bed == 'T' || bed == 'M') && n >= 1 && n <= 20
 }
 
 // Mark labels a record a miss or not a dart, or clears its label (kind "").

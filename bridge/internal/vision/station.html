@@ -44,7 +44,11 @@
     <div id="cams"></div>
   </section>
   <aside>
-    <div class="panel"><svg id="board" viewBox="-1.25 -1.25 2.5 2.5" width="100%"></svg></div>
+    <div class="panel">
+      <div class="dim" id="btitle">Board view</div>
+      <div class="view"><img id="bimg" alt=""><canvas id="bcv"></canvas></div>
+      <div class="dim">What changed in <span style="color:#ff5c5c">camera 0</span>, <span style="color:#5cff5c">1</span> and <span style="color:#7aa0ff">2</span>, laid on the board: the tip is where they meet. Click it to label. Segment: <input id="seg" placeholder="T20" size="5"></div>
+    </div>
     <div class="panel">
       <table><thead><tr><th>Detector</th><th>Cams</th><th>Label</th><th></th></tr></thead><tbody id="darts"></tbody></table>
       <p class="dim">Tip: click the real tip on one or more cameras (Esc when done). Miss: off the board or bounced out. No dart: a hand, a shadow.</p>
@@ -133,17 +137,46 @@ function drawCam(i) {
 function dot(g, x, y, r, color) { g.fillStyle = color; g.beginPath(); g.arc(x, y, r, 0, 2 * Math.PI); g.fill(); }
 function cross(g, x, y, r, color, lw) { g.strokeStyle = color; g.lineWidth = lw; g.beginPath(); g.moveTo(x - r, y); g.lineTo(x + r, y); g.moveTo(x, y - r); g.lineTo(x, y + r); g.stroke(); }
 
+const NUMBERS = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
+const toView = (S, x, y) => [S / 2 + (x * S) / 3, S / 2 - (y * S) / 3];
+let boardId = null;
+
+// The record the board view shows: the one being labelled, else the newest
+function boardRecord() { return state.records.find((r) => r.id === mode?.id) ?? state.records.at(-1); }
+
 function drawBoard() {
-  const svg = $('board');
-  let out = RINGS.map((r) => `<circle r="${r}" fill="none" stroke="#2c333d" stroke-width="0.008"/>`).join('');
-  for (let k = 0; k < 20; k++) { const a = Math.PI / 2 - Math.PI / 20 - (k * Math.PI) / 10; out += `<line x1="${0.094 * Math.cos(a)}" y1="${-0.094 * Math.sin(a)}" x2="${Math.cos(a)}" y2="${-Math.sin(a)}" stroke="#2c333d" stroke-width="0.006"/>`; }
-  for (const r of state.records.slice(-3)) {
-    const d = r.detected;
-    if (d) out += `<circle cx="${d.tip.X}" cy="${-d.tip.Y}" r="0.025" fill="#ffca28"/><text x="${d.tip.X + 0.04}" y="${-d.tip.Y}" font-size="0.09" fill="#e6e9ee">${d.segment}</text>`;
-    if (r.label?.tip) out += `<circle cx="${r.label.tip.X}" cy="${-r.label.tip.Y}" r="0.02" fill="#4fc3f7"/>`;
-  }
-  svg.innerHTML = out;
+  const rec = boardRecord(), img = $('bimg'), cv = $('bcv');
+  if (!rec) { $('btitle').textContent = 'Board view: no dart yet'; return; }
+  $('btitle').textContent = `Board view of ${rec.id}`;
+  if (boardId !== rec.id) { boardId = rec.id; img.onload = () => { cv.width = img.naturalWidth; cv.height = img.naturalHeight; drawBoard(); }; img.src = `/rec/${rec.id}/board`; return; }
+  const g = cv.getContext('2d'), S = cv.width;
+  g.clearRect(0, 0, S, S);
+  g.strokeStyle = 'rgba(255,255,255,0.25)'; g.lineWidth = 1;
+  for (const r of RINGS) { g.beginPath(); g.arc(S / 2, S / 2, (r * S) / 3, 0, 2 * Math.PI); g.stroke(); }
+  g.fillStyle = 'rgba(255,255,255,0.6)'; g.font = `${S / 30}px system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  NUMBERS.forEach((n, k) => {
+    const a = Math.PI / 2 - (k * Math.PI) / 10, b = a - Math.PI / 20;
+    const [x1, y1] = toView(S, 0.094 * Math.cos(b), 0.094 * Math.sin(b)), [x2, y2] = toView(S, Math.cos(b), Math.sin(b));
+    g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+    const [tx, ty] = toView(S, 1.12 * Math.cos(a), 1.12 * Math.sin(a)); g.fillText(n, tx, ty);
+  });
+  if (rec.detected) { const [x, y] = toView(S, rec.detected.tip.X, rec.detected.tip.Y); cross(g, x, y, 10, '#ffca28', 1.5); }
+  if (rec.label?.tip) { const [x, y] = toView(S, rec.label.tip.X, rec.label.tip.Y); cross(g, x, y, 10, '#4fc3f7', 2); }
 }
+
+$('bcv').onclick = async (e) => {
+  const rec = boardRecord(), cv = $('bcv'), S = cv.width;
+  if (!rec) return;
+  const px = (e.offsetX / cv.clientWidth) * S, py = (e.offsetY / cv.clientHeight) * S;
+  await post('/api/board-click', { id: rec.id, tip: { X: ((px - S / 2) * 3) / S, Y: ((S / 2 - py) * 3) / S } });
+  refresh();
+};
+$('seg').onkeydown = async (e) => {
+  const rec = boardRecord();
+  if (e.key !== 'Enter' || !rec) return;
+  if (await post('/api/segment', { id: rec.id, segment: e.target.value.trim().toUpperCase().replace(/^BULL$/, 'Bull') })) e.target.value = '';
+  refresh();
+};
 
 function render() {
   $('phase').textContent = state.phase;
@@ -156,7 +189,7 @@ function render() {
     const d = r.detected, l = r.label;
     const spread = d ? Math.max(...d.sightings.map((s) => Math.hypot(s.Tip.X - d.tip.X, s.Tip.Y - d.tip.Y))) * 170 | 0 : 0;
     const off = d && l?.tip ? ` <span class="dim">${(Math.hypot(d.tip.X - l.tip.X, d.tip.Y - l.tip.Y) * 170).toFixed(1)} mm off</span>` : '';
-    const label = !l ? '' : l.kind === 'tip' ? `<b>${l.segment}</b>${off}` : l.kind === 'miss' ? 'miss' : 'no dart';
+    const label = !l ? '' : l.kind === 'tip' ? `<b>${l.segment}</b>${off}` : l.kind === 'segment' ? `<b>${l.segment}</b> <span class="dim">(segment only)</span>` : l.kind === 'miss' ? 'miss' : 'no dart';
     return `<tr${mode?.id === r.id ? ' style="outline:1px solid var(--warn)"' : ''}><td>${d ? `<b>${d.segment}</b>` : '<span class="dim">none</span>'}</td>
       <td>${d ? `${d.sightings.map((s) => s.Cam).join(',')} <span class="dim">±${spread} mm</span>` : ''}</td><td>${label}</td>
       <td><button data-tip="${r.id}">Tip</button> <button data-mark="miss" data-id="${r.id}">Miss</button> <button data-mark="nodart" data-id="${r.id}">No dart</button></td></tr>`;
