@@ -7,8 +7,8 @@ import (
 )
 
 // Detector finds a new dart's tip by comparing each camera's frame before and after it landed.
-// Classical, no learned model: the pixels that changed, their largest connected blob, its main
-// axis, and the end where the blob is narrower (the barrel, not the flight) is the tip.
+// Classical, no learned model: the pixels that changed, their largest connected blob, the two ends
+// of its main axis, and the end the cameras agree on is the tip (see Locate).
 type Detector struct {
 	toBoard   []Homography // image → board, per camera
 	region    [][]bool     // per camera, the pixels on or near the board; built from the first frame
@@ -78,32 +78,78 @@ func (d *Detector) regionOf(cam int, img *image.Gray) []bool {
 	return d.region[cam]
 }
 
-// Locate is where the dart that appeared between before and after landed: the median of the
-// cameras that saw it (two or more must, so one camera's mistake can't score a dart alone, unless
-// the rig has just one).
+// Locate is where the dart that appeared between before and after landed. Each camera sees the
+// dart as a blob with two ends. Only the tip lies on the board plane, so only the tip maps to the
+// same board point from every camera; the flight, standing out of the plane, maps somewhere
+// different from each. So the tip is the end the cameras agree on, and the answer the median of
+// their chosen ends: a camera that saw something else (a shadow, a hand) is outvoted rather than
+// dropped, which on the owner's board stills scored more darts right than any cut-off. Two or more
+// cameras must see a dart (one camera alone can't score it), unless the rig has just one, which
+// falls back to the blob's narrower end.
 func (d *Detector) Locate(before, after []*image.Gray) (Point, []Sighting, bool) {
-	var seen []Sighting
+	type view struct {
+		cam   int
+		px    [2]Point // the blob's ends in the image, the narrower first
+		board [2]Point
+		area  int
+	}
+	var views []view
 	for cam := range before {
 		blob := largestBlob(before[cam], after[cam], d.regionOf(cam, before[cam]), d.Threshold)
 		if len(blob) < d.MinArea {
 			continue
 		}
-		px := tipOf(blob)
-		tip := d.toBoard[cam].Apply(px)
-		if math.Hypot(tip.X, tip.Y) > 1.3 { // off the board: a hand or a shadow, not a tip
-			continue
+		v := view{cam: cam, px: endsOf(blob), area: len(blob)}
+		for i, p := range v.px {
+			v.board[i] = d.toBoard[cam].Apply(p)
 		}
-		seen = append(seen, Sighting{Cam: cam, Tip: tip, Pixel: px, Area: len(blob)})
+		views = append(views, v)
 	}
-	if len(seen) < min(2, len(d.toBoard)) { // a single-camera rig has only the one opinion
+	sighting := func(v view, i int) Sighting {
+		return Sighting{Cam: v.cam, Tip: v.board[i], Pixel: v.px[i], Area: v.area}
+	}
+	if len(views) < min(2, len(d.toBoard)) {
+		var seen []Sighting
+		for _, v := range views {
+			seen = append(seen, sighting(v, 0))
+		}
 		return Point{}, seen, false
+	}
+	// The end the other cameras come closest to agreeing with
+	best, bestCost := views[0].board[0], math.Inf(1)
+	for _, v := range views {
+		for _, cand := range v.board {
+			var cost float64
+			for _, o := range views {
+				if o.cam != v.cam {
+					cost += math.Min(dist(cand, o.board[0]), dist(cand, o.board[1]))
+				}
+			}
+			if cost < bestCost {
+				best, bestCost = cand, cost
+			}
+		}
+	}
+	var seen []Sighting
+	for _, v := range views {
+		i := 0
+		if dist(v.board[1], best) < dist(v.board[0], best) {
+			i = 1
+		}
+		seen = append(seen, sighting(v, i))
 	}
 	xs, ys := make([]float64, len(seen)), make([]float64, len(seen))
 	for i, s := range seen {
 		xs[i], ys[i] = s.Tip.X, s.Tip.Y
 	}
-	return Point{median(xs), median(ys)}, seen, true
+	tip := Point{median(xs), median(ys)}
+	if math.Hypot(tip.X, tip.Y) > 1.3 { // off the board: not a dart
+		return Point{}, seen, false
+	}
+	return tip, seen, true
 }
+
+func dist(a, b Point) float64 { return math.Hypot(a.X-b.X, a.Y-b.Y) }
 
 // largestBlob is the changed pixels (as x, y) inside region of the largest region that changed. Changed pixels
 // up to joinPx apart count as one region: where a part of the dart has the gray of the bed behind
@@ -159,8 +205,8 @@ func largestBlob(a, b *image.Gray, region []bool, threshold uint8) []image.Point
 	return best
 }
 
-// tipOf is the end of the blob's main axis where it is narrower, in pixel coordinates.
-func tipOf(blob []image.Point) Point {
+// endsOf is the two ends of the blob's main axis in pixel coordinates, the narrower end first.
+func endsOf(blob []image.Point) [2]Point {
 	var mx, my float64
 	for _, p := range blob {
 		mx, my = mx+float64(p.X), my+float64(p.Y)
@@ -181,7 +227,7 @@ func tipOf(blob []image.Point) Point {
 		along[i], across[i] = dx*ux+dy*uy, -dx*uy+dy*ux
 		lo, hi = math.Min(lo, along[i]), math.Max(hi, along[i])
 	}
-	// The width of each end's last fifth: the narrower end is the tip
+	// The width of each end's last fifth: the narrower end is likelier the tip
 	end := 0.2 * (hi - lo)
 	var loEnd, hiEnd []float64
 	for i, t := range along {
@@ -192,18 +238,20 @@ func tipOf(blob []image.Point) Point {
 			hiEnd = append(hiEnd, across[i])
 		}
 	}
-	tipAt := lo
-	if stddev(hiEnd) < stddev(loEnd) {
-		tipAt = hi
-	}
-	// The pixels within a pixel of that end, at their centres
-	var tx, ty, k float64
-	for i, p := range blob {
-		if math.Abs(along[i]-tipAt) <= 1 {
-			tx, ty, k = tx+float64(p.X)+0.5, ty+float64(p.Y)+0.5, k+1
+	// Each end is the pixels within a pixel of it, at their centres
+	at := func(t float64) Point {
+		var tx, ty, k float64
+		for i, p := range blob {
+			if math.Abs(along[i]-t) <= 1 {
+				tx, ty, k = tx+float64(p.X)+0.5, ty+float64(p.Y)+0.5, k+1
+			}
 		}
+		return Point{tx / k, ty / k}
 	}
-	return Point{tx / k, ty / k}
+	if stddev(hiEnd) < stddev(loEnd) {
+		return [2]Point{at(hi), at(lo)}
+	}
+	return [2]Point{at(lo), at(hi)}
 }
 
 func absDiff(a, b uint8) uint8 {
