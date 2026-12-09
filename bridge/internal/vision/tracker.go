@@ -46,6 +46,7 @@ type Tracker struct {
 	settled   bool      // the still period since lastMove has been dealt with
 	bigSince  time.Time // since when the board is a takeout's worth away from the last settled one; zero: it isn't
 	pre       []Shot    // the last still shots, to start a clip with
+	steady    []Shot    // the still shots since the last motion (at most StillShots): what is decided on is their average
 	clip      []Shot    // the shots since the motion began
 	visit     ulid.ULID
 	darts     int
@@ -57,6 +58,9 @@ type Tracker struct {
 func NewTracker(det *Detector) *Tracker {
 	return &Tracker{det: det, SettleFor: 180 * time.Millisecond, MotionShare: 0.002, TakeoutShare: 0.02, TakeoutFor: 270 * time.Millisecond, GiveUpAfter: 4 * time.Second, LateFor: time.Second}
 }
+
+// StillShots caps how many still shots are averaged: 0.5 s at 30 shots a second.
+const StillShots = 15
 
 // ClipShots caps a clip: 1.5 s at 30 shots a second (a hand in view for longer keeps its start).
 const ClipShots = 45
@@ -87,7 +91,7 @@ func (t *Tracker) Step(s Shot) []differ.Event {
 		if t.settled { // the motion begins: a clip from the last still shots on
 			t.clip = append([]Shot(nil), t.pre...)
 		}
-		t.lastMove, t.settled = s.At, false
+		t.lastMove, t.settled, t.steady = s.At, false, nil
 		t.keep(s)
 		return nil
 	}
@@ -101,9 +105,14 @@ func (t *Tracker) Step(s Shot) []differ.Event {
 		return nil
 	}
 	t.keep(s)
+	if t.steady = append(t.steady, s); len(t.steady) > StillShots {
+		t.steady = t.steady[1:]
+	}
 	if s.At.Sub(t.lastMove) < t.SettleFor {
 		return nil
 	}
+	// Decide on the average of the still shots, not one frame: sensor noise and glints average out
+	s = Shot{At: s.At, View: average(t.steady)}
 	// Every camera must see the change before it counts: one running behind shows it later (on
 	// the owner's Pi up to 0.6 s), and two cameras alone let one wrong view decide. Up to LateFor
 	// after the motion began; then the cameras that see it decide.
@@ -112,7 +121,7 @@ func (t *Tracker) Step(s Shot) []differ.Event {
 	}
 	t.settled = true
 	clip := t.clip
-	t.clip, t.pre = nil, []Shot{s}
+	t.clip, t.pre = nil, []Shot{t.steady[len(t.steady)-1]} // a raw frame: clips show what the cameras saw
 	// Settled: once per still period
 	if t.empty == nil {
 		t.empty, t.lastDart = s.View, s.View
@@ -171,6 +180,30 @@ func (t *Tracker) finishTakeout(s Shot) []differ.Event {
 	t.empty, t.lastDart = s.View, s.View
 	t.visit, t.darts, t.inTakeout = ulid.ULID{}, 0, false
 	return evs
+}
+
+// average is each camera's mean frame over shots.
+func average(shots []Shot) []*image.Gray {
+	if len(shots) == 1 {
+		return shots[0].View
+	}
+	out := make([]*image.Gray, len(shots[0].View))
+	for cam := range out {
+		first := shots[0].View[cam]
+		sum := make([]uint32, len(first.Pix))
+		for _, sh := range shots {
+			for i, v := range sh.View[cam].Pix {
+				sum[i] += uint32(v)
+			}
+		}
+		g := image.NewGray(first.Rect)
+		n := uint32(len(shots))
+		for i, v := range sum {
+			g.Pix[i] = uint8((v + n/2) / n)
+		}
+		out[cam] = g
+	}
+	return out
 }
 
 // keep adds s to the clip, up to ClipShots.

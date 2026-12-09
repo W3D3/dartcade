@@ -5,6 +5,7 @@ import (
 	"image"
 	"math/rand/v2"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -266,5 +267,21 @@ func TestTrackerWaitsForALateCamera(t *testing.T) {
 	step(15, func() []*image.Gray { return render(rig, dart, rng) })
 	if len(seen) != 1 || len(seen[0]) != 3 {
 		t.Errorf("%d darts scored, sightings %v", len(seen), seen)
+	}
+}
+
+func TestAverageOfStillShots(t *testing.T) {
+	shot := func(vals ...uint8) Shot {
+		g := image.NewGray(image.Rect(0, 0, len(vals), 1))
+		copy(g.Pix, vals)
+		return Shot{View: []*image.Gray{g}}
+	}
+	got := average([]Shot{shot(10, 0, 255), shot(20, 1, 255), shot(31, 1, 254)})[0].Pix
+	if want := []uint8{20, 1, 255}; !slices.Equal(got, want) { // 61/3, 2/3, 764/3 rounded
+		t.Errorf("average %v, want %v", got, want)
+	}
+	one := shot(7, 8)
+	if average([]Shot{one})[0] != one.View[0] {
+		t.Error("a single shot should be passed through")
 	}
 }
