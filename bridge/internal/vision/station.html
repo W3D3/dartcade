@@ -48,6 +48,7 @@
 <header>
   <h1>Dartcade vision (prototype)</h1>
   <button id="reset" title="Forget the board: the next still view is the empty board">Reset</button>
+  <button id="missed" title="A dart landed that it didn't see: add it and click its tip">Missed a dart</button>
   <button id="hidemarks" title="Hide the marks drawn over the images (h)">Hide marks</button>
   <span id="error"></span>
 </header>
@@ -208,7 +209,7 @@ function renderScoreboard() {
   const v = state.visit;
   const boxes = [0, 1, 2].map((i) => {
     const d = v[i];
-    return `<div class="throw${i === v.length - 1 ? ' newest' : ''}"><div class="seg">${d ? d.segment : '–'}</div><div class="pts">${d ? `${d.score} · ${conf(d)}` : ''}</div></div>`;
+    return `<div class="throw${i === v.length - 1 ? ' newest' : ''}"><div class="seg">${d ? d.segment : '–'}</div><div class="pts">${d ? `${d.score} · ${d.labelled ? '<span class="conf" style="color:var(--accent)">labelled</span>' : d.segment === '?' ? 'click its tip' : conf(d)}` : ''}</div></div>`;
   });
   const total = v.reduce((sum, d) => sum + d.score, 0);
   $('scoreboard').innerHTML = boxes.join('') + `<div class="total"><div class="seg">${v.length ? total : ''}</div><div class="pts">${v.length ? 'visit' : ''}</div></div>`;
@@ -251,6 +252,13 @@ function reloadImages() {
 }
 
 $('reset').onclick = async () => { await post('/api/reset'); refresh(); };
+$('missed').onclick = async () => {
+  const r = await fetch('/api/missed', { method: 'POST' });
+  if (!r.ok) { alert(await r.text()); return; }
+  mode = { kind: 'label', id: (await r.json()).id }; // label it: click its tip on the board view or a camera
+  page = 0;
+  refresh();
+};
 $('newer').onclick = () => { page = Math.max(0, page - 1); refresh(); };
 $('older').onclick = () => { page++; refresh(); };
 $('dartsonly').onchange = (e) => { dartsOnly = e.target.checked; page = 0; refresh(); };

@@ -35,6 +35,7 @@ type Station struct {
 	mu      sync.Mutex
 	cal     Calibration
 	tracker *Tracker
+	homs    []Homography // the tracker's calibrations
 	log     []string
 	visit   []VisitDart            // the darts scored in the current (or, until the next first dart, the last) visit
 	lastErr atomic.Pointer[string] // written from the dataset's background writes too, so no mu
@@ -47,6 +48,45 @@ type VisitDart struct {
 	Score      int     `json:"score"`
 	Confidence string  `json:"confidence"`
 	SpreadMM   float64 `json:"spreadMm"`
+	Labelled   bool    `json:"labelled"` // Segment and Score are a person's label
+}
+
+// visitView is the scoreboard: each dart as labelled if a person labelled it, else as detected.
+func (s *Station) visitView() []VisitDart {
+	labels := map[string]*Label{}
+	for _, r := range s.Data.Records() {
+		labels[r.ID] = r.Label
+	}
+	out := make([]VisitDart, len(s.visit))
+	for i, d := range s.visit {
+		out[i] = d
+		switch l := labels[d.Record]; {
+		case l == nil:
+		case l.Kind == LabelTip || l.Kind == LabelSegment:
+			out[i].Segment, out[i].Score, out[i].Labelled = l.Segment, scoreOf(l.Segment), true
+		case l.Kind == LabelMiss:
+			out[i].Segment, out[i].Score, out[i].Labelled = "Miss", 0, true
+		default:
+			out[i].Segment, out[i].Score, out[i].Labelled = "no dart", 0, true
+		}
+	}
+	return out
+}
+
+// scoreOf is a segment's score by its name (T20, S5, 25, Bull, M5).
+func scoreOf(name string) int {
+	switch name {
+	case "Bull":
+		return 50
+	case "25":
+		return 25
+	}
+	var bed byte
+	var n int
+	if _, err := fmt.Sscanf(name, "%c%d", &bed, &n); err != nil {
+		return 0
+	}
+	return map[byte]int{'S': 1, 'D': 2, 'T': 3}[bed] * n
 }
 
 // Tuning overrides the detector's and tracker's defaults; a zero field keeps the default.
@@ -113,7 +153,7 @@ func (s *Station) rebuild() {
 	if s.tuning.Threshold > 0 {
 		det.Threshold = s.tuning.Threshold
 	}
-	s.tracker = NewTracker(det)
+	s.tracker, s.homs = NewTracker(det), hs
 	if s.tuning.MotionShare > 0 {
 		s.tracker.MotionShare = s.tuning.MotionShare
 	}
@@ -220,6 +260,39 @@ func (s *Station) Handler() http.Handler {
 		s.note(fmt.Sprintf("camera %d calibrated: %.1f px, %.1f mm", body.Cam, cc.ErrorPx, cc.ErrorMM))
 		writeJSON(w, cc)
 	})
+	mux.HandleFunc("POST /api/missed", func(w http.ResponseWriter, _ *http.Request) {
+		views := make([]*image.Gray, len(s.Cams))
+		for i, c := range s.Cams {
+			if views[i], _ = c.Latest(); views[i] == nil {
+				http.Error(w, "no frame yet", http.StatusServiceUnavailable)
+				return
+			}
+		}
+		s.mu.Lock()
+		if s.tracker == nil {
+			s.mu.Unlock()
+			http.Error(w, "not calibrated", http.StatusConflict)
+			return
+		}
+		shot := Shot{At: time.Now(), View: views}
+		before, index, evs, ok := s.tracker.Missed(shot)
+		if !ok {
+			s.mu.Unlock()
+			http.Error(w, "the board isn't in play (waiting for the empty board or a takeout)", http.StatusConflict)
+			return
+		}
+		rec := s.Data.Add(shot.At, index, s.homs, before, views, nil)
+		if index == 0 {
+			s.visit = nil
+		}
+		s.visit = append(s.visit, VisitDart{Record: rec.ID, Segment: "?"})
+		s.note(fmt.Sprintf("a missed dart added: %s", rec.ID))
+		s.mu.Unlock()
+		if s.Out != nil && len(evs) > 0 {
+			s.Out <- evs
+		}
+		writeJSON(w, rec)
+	})
 	mux.HandleFunc("POST /api/reset", func(w http.ResponseWriter, _ *http.Request) {
 		s.mu.Lock()
 		defer s.mu.Unlock()
@@ -286,7 +359,7 @@ func (s *Station) state(page int, darts bool) any {
 		status, phase = s.tracker.Phase()
 	}
 	return map[string]any{
-		"cams": cams, "status": status, "phase": phase, "log": s.log, "error": s.lastError(), "visit": append([]VisitDart{}, s.visit...),
+		"cams": cams, "status": status, "phase": phase, "log": s.log, "error": s.lastError(), "visit": s.visitView(),
 		"records": pageOf(all, page), "total": len(all), "page": page, "pageSize": pageSize, "latest": latest,
 		"targets": CalibrationPoints(),
 	}

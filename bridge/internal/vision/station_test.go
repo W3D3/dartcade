@@ -102,20 +102,36 @@ func TestStationScoresAndRecordsADart(t *testing.T) {
 	if len(s.Visit) != 2 || s.Visit[0].Segment != "T20" || s.Visit[0].Score != 60 || s.Visit[1].Segment != "D16" || s.Visit[1].Score != 32 || s.Visit[0].Confidence != Sure {
 		t.Errorf("scoreboard %+v", s.Visit)
 	}
+	// A dart it didn't see: added by hand, on the scoreboard as "?" until labelled, then as labelled
+	res, err := http.Post(srv.URL+"/api/missed", "application/json", nil)
+	if err != nil || res.StatusCode != 200 {
+		t.Fatalf("missed: %v %v", err, res.Status)
+	}
+	var missed Record
+	json.NewDecoder(res.Body).Decode(&missed)
+	res.Body.Close()
+	s = waitFor("the missed dart", func(s state) bool { return len(s.Visit) == 3 })
+	if s.Visit[2].Segment != "?" || missed.Index != 2 || missed.Detected != nil {
+		t.Errorf("missed dart %+v, record %+v", s.Visit[2], missed)
+	}
+	post(t, srv.URL+"/api/segment", map[string]any{"id": missed.ID, "segment": "S5"})
+	if s = waitFor("its label", func(s state) bool { return s.Visit[2].Labelled }); s.Visit[2].Segment != "S5" || s.Visit[2].Score != 5 {
+		t.Errorf("labelled missed dart %+v", s.Visit[2])
+	}
 	post(t, srv.URL+"/api/reset", nil)
-	if s = waitFor("the reset", func(s state) bool { return len(s.Visit) == 0 }); len(s.Records) != 2 {
+	if s = waitFor("the reset", func(s state) bool { return len(s.Visit) == 0 }); len(s.Records) != 3 {
 		t.Errorf("reset dropped records: %d", len(s.Records))
 	}
-	first, second := s.Records[1].ID, s.Records[0].ID
+	first, second := s.Records[2].ID, s.Records[1].ID
 	post(t, srv.URL+"/api/click", map[string]any{"id": first, "cam": 0, "pixel": rig[0].Board.Apply(tip)})
 	post(t, srv.URL+"/api/click", map[string]any{"id": first, "cam": 1, "pixel": rig[1].Board.Apply(tip)})
 	post(t, srv.URL+"/api/mark", map[string]any{"id": second, "kind": LabelMiss})
 
 	var files []string
-	for deadline := time.Now().Add(5 * time.Second); len(files) < 14 && time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
+	for deadline := time.Now().Add(5 * time.Second); len(files) < 21 && time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
 		files, _ = filepath.Glob(filepath.Join(data.Dir(), "*", "*"))
 	}
-	if len(files) != 14 { // per record: before and after of each camera, and record.json
+	if len(files) != 21 { // per record: before and after of each camera, and record.json
 		t.Errorf("recorded %v", files)
 	}
 	// What a later session (or the labelling page) reads back
@@ -124,7 +140,7 @@ func TestStationScoresAndRecordsADart(t *testing.T) {
 		t.Fatal(err)
 	}
 	recs := again.Records()
-	if len(recs) != 2 || recs[0].Label == nil || len(recs[0].Label.Clicks) != 2 || recs[0].ErrorMM() > 2 || recs[1].Label == nil || recs[1].Label.Kind != LabelMiss {
+	if len(recs) != 3 || recs[0].Label == nil || len(recs[0].Label.Clicks) != 2 || recs[0].ErrorMM() > 2 || recs[1].Label == nil || recs[1].Label.Kind != LabelMiss {
 		t.Errorf("read back %+v", recs)
 	}
 }
