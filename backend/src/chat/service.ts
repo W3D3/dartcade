@@ -15,6 +15,11 @@ type ChatPage = components['schemas']['ChatPage']
 type ChatReport = components['schemas']['ChatReport']
 type ConflictCode = components['schemas']['ChatConflict']['code']
 type UserRef = components['schemas']['UserRef']
+type ChatKind = ChatSummary['kind']
+
+/** The flag a kind of chat sits behind: friends' DMs, or a lobby's and a match's chat. */
+export const chatFlag = (kind: ChatKind): 'chat.friends.enabled' | 'chat.ingame.enabled' =>
+  kind === 'dm' ? 'chat.friends.enabled' : 'chat.ingame.enabled'
 export type ChatPush = ChatNewMessage | ChatTypingMessage | ChatReadMessage | ChatRemovedMessage
 
 /** A refusal the API answers with: 404, 400, 429 or a 409 carrying its code. */
@@ -29,8 +34,8 @@ export class ChatError extends Error {
 
 export interface ChatDeps {
   db: Kysely<Database>
-  /** Whether chat.enabled is on for the user. */
-  available: (userId: string) => Promise<boolean>
+  /** Whether the user has this kind of chat: a DM needs chat.friends.enabled, a lobby's or game's chat.ingame.enabled. */
+  available: (userId: string, kind: ChatKind) => Promise<boolean>
   /** Sends a message to the user's /ws/me sockets. */
   push: (userId: string, msg: ChatPush) => void
   /** An open lobby's name and members; null once closed or unknown. */
@@ -65,7 +70,8 @@ export class ChatService {
   private async room(userId: string, chatId: string): Promise<Room> {
     const chat = await q.getChat(this.db, chatId)
     const room = chat && (await this.roomOf(chat))
-    if (!room || !room.members.includes(userId)) throw new ChatError('not_found', 'not found')
+    if (!room || !room.members.includes(userId) || !(await this.deps.available(userId, room.chat.kind)))
+      throw new ChatError('not_found', 'not found')
     return room
   }
 
@@ -86,15 +92,15 @@ export class ChatService {
   private async dmRefusal(a: string, b: string): Promise<ConflictCode | null> {
     if (!(await areFriends(this.db, a, b))) return 'not_friend'
     if (await q.blockedEitherWay(this.db, a, b)) return 'blocked'
-    const ready = await Promise.all([a, b].map(async u => (await this.deps.available(u)) && (await q.acceptsMessages(this.db, u))))
+    const ready = await Promise.all([a, b].map(async u => (await this.deps.available(u, 'dm')) && (await q.acceptsMessages(this.db, u))))
     return ready.every(Boolean) ? null : 'unavailable'
   }
 
   /** Which of these people the user may message now: `dmRefusal` for a whole list at once. */
   private async sendableDms(userId: string, peerIds: string[]): Promise<Set<string>> {
-    if (peerIds.length === 0 || !(await this.deps.available(userId)) || !(await q.acceptsMessages(this.db, userId))) return new Set()
+    if (peerIds.length === 0 || !(await this.deps.available(userId, 'dm')) || !(await q.acceptsMessages(this.db, userId))) return new Set()
     const ok = await q.messageablePeers(this.db, userId, peerIds)
-    const flags = await Promise.all([...ok].map(async p => [p, await this.deps.available(p)] as const))
+    const flags = await Promise.all([...ok].map(async p => [p, await this.deps.available(p, 'dm')] as const))
     return new Set(flags.filter(([, on]) => on).map(([p]) => p))
   }
 
@@ -116,16 +122,17 @@ export class ChatService {
 
   /** Your DMs with a line and your open lobby's chat, newest first. */
   async list(userId: string): Promise<ChatSummary[]> {
-    const lobbyId = await this.deps.currentLobby(userId)
+    const [dms, inGame] = await Promise.all([this.deps.available(userId, 'dm'), this.deps.available(userId, 'lobby')])
+    const lobbyId = inGame ? await this.deps.currentLobby(userId) : null
     const lobby = lobbyId === null ? null : await this.deps.lobby(lobbyId)
     const lobbyChat = lobbyId === null || !lobby ? undefined : await q.ensureChat(this.db, ulid(), { kind: 'lobby', lobbyId })
-    const rows = await q.chatSummaries(this.db, userId, { dmsAnd: lobbyChat ? [lobbyChat.id] : [] })
+    const rows = (await q.chatSummaries(this.db, userId, { dmsAnd: lobbyChat ? [lobbyChat.id] : [] })).filter(r => dms || r.kind !== 'dm')
     return this.summaries(userId, rows, () => lobby?.name ?? '')
   }
 
   /** Opens (makes) the DM with a friend. An old thread with someone no longer a friend opens read only. */
   async openDm(userId: string, otherId: string): Promise<ChatSummary> {
-    if (otherId === userId) throw new ChatError('not_found', 'not found')
+    if (otherId === userId || !(await this.deps.available(userId, 'dm'))) throw new ChatError('not_found', 'not found')
     const [userA, userB] = dmPair(userId, otherId)
     const existing = await q.findChat(this.db, { kind: 'dm', userA, userB })
     if (!existing) {
@@ -139,14 +146,16 @@ export class ChatService {
 
   async openLobby(userId: string, lobbyId: string): Promise<ChatSummary> {
     const lobby = await this.deps.lobby(lobbyId)
-    if (!lobby || !lobby.members.includes(userId)) throw new ChatError('not_found', 'not found')
+    if (!lobby || !lobby.members.includes(userId) || !(await this.deps.available(userId, 'lobby')))
+      throw new ChatError('not_found', 'not found')
     const chat = await q.ensureChat(this.db, ulid(), { kind: 'lobby', lobbyId })
     return this.summary(userId, { chat, title: lobby.name, members: lobby.members })
   }
 
   async openGame(userId: string, sessionId: string): Promise<ChatSummary> {
     const game = await this.deps.game(sessionId)
-    if (!game || !game.members.includes(userId)) throw new ChatError('not_found', 'not found')
+    if (!game || !game.members.includes(userId) || !(await this.deps.available(userId, 'game')))
+      throw new ChatError('not_found', 'not found')
     const chat = await q.ensureChat(this.db, ulid(), { kind: 'game', sessionId })
     return this.summary(userId, { chat, title: game.title, members: game.members })
   }
@@ -215,7 +224,7 @@ export class ChatService {
       room.members
         .filter(m => !blockers.has(m))
         .map(async m => {
-          if (await this.deps.available(m)) this.deps.push(m, build(m))
+          if (await this.deps.available(m, room.chat.kind)) this.deps.push(m, build(m))
         }),
     )
   }
@@ -265,7 +274,7 @@ export class ChatService {
     const msg: ChatReadMessage = { type: 'chat.read', chatId, userId, messageId }
     // Your own tabs drop the count; in a DM the other side shows Seen
     const to = room.chat.kind === 'dm' ? room.members : [userId]
-    for (const m of to) if (await this.deps.available(m)) this.deps.push(m, msg)
+    for (const m of to) if (await this.deps.available(m, room.chat.kind)) this.deps.push(m, msg)
   }
 
   async typing(userId: string, chatId: string): Promise<void> {

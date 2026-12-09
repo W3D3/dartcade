@@ -27,7 +27,7 @@ const home = flag('home.enabled', true)
 const coach = flag('coach.enabled')
 const tournaments = flag('tournaments.enabled')
 const stats = flag('stats.enabled')
-const chatOn = flag('chat.enabled')
+const chatOn = flag('chat.friends.enabled')
 const chatUnread = toStore(() => chat.unread)
 
 /** What every nav (tab bar, rail, side nav, phone menu) shows: the features that are on and the counts for the badges. Add a nav flag here, once. */

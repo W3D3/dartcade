@@ -1,6 +1,6 @@
 <script lang="ts">
   // Chat for the whole app (mounted once in App.svelte): starts the chat store for the signed-in
-  // user while chat.enabled is on, feeds it the /ws/me pushes, and toasts a new line from someone
+  // user while chat.friends.enabled or chat.ingame.enabled is on, feeds it the /ws/me pushes, and toasts a new line from someone
   // else unless that chat is on screen or muted. No toast over a match: the match chat has its own.
   import { onDestroy, onMount } from 'svelte'
   import { get } from 'svelte/store'
@@ -15,12 +15,14 @@
   import { hrefs } from '$lib/routes'
   import { createToast } from '$lib/toast'
 
-  const on = flag('chat.enabled')
+  // The store runs while either kind of chat is on; the server serves and pushes only the kinds that are
+  const friends = flag('chat.friends.enabled')
+  const inGame = flag('chat.ingame.enabled')
   const toast = createToast<ChatMessage>(6000)
 
   $effect(() => {
     const id = $currentUser?.id ?? null
-    if (id && $on) {
+    if (id && ($friends || $inGame)) {
       if (chat.myId !== id) void chat.start(id)
     } else if (chat.myId !== null) chat.reset()
   })
@@ -61,8 +63,11 @@
   <Toast
     actionLabel="Reply"
     onaction={() => {
+      // Before the dismiss: m reads the toast, which the dismiss empties. A lobby's chat lives in
+      // the lobby (the Chats page is friends chat only)
+      const to = chat.chat(m.chatId)?.kind === 'lobby' ? hrefs.lobby('panel=chat') : hrefs.chat(m.chatId)
       toast.dismiss()
-      window.location.hash = hrefs.chat(m.chatId)
+      window.location.hash = to
     }}
     onclose={toast.dismiss}
   >

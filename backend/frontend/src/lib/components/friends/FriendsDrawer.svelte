@@ -41,7 +41,7 @@
     return () => clearInterval(tick)
   })
 
-  const chatOn = flag('chat.enabled')
+  const chatOn = flag('chat.friends.enabled')
   const tab = $derived($chatOn ? $friendsDrawerTab : 'friends')
   const close = () => {
     friendsDrawerOpen.set(false)

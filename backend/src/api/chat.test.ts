@@ -6,7 +6,7 @@ import type { Database } from '../db/schema.js'
 import { openTestSchema } from '../db/testSchema.js'
 import { pruneChats } from '../db/chat.js'
 import { getViewableGame } from '../db/history.js'
-import { ChatService, type ChatPush } from '../chat/service.js'
+import { ChatService, chatFlag, type ChatPush } from '../chat/service.js'
 import { flagEnabled, loadFlagUser, setOverrides, setupFlags } from '../flags/index.js'
 import { insertLobby, insertUsers } from '../test/fixtures.js'
 import { CHAT_RULES } from '../shared/chat.js'
@@ -27,12 +27,18 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('chat API', () => {
     ;({ db, close } = await openTestSchema('chat_api_test'))
     useDbSingleton(db)
     await setupFlags(new Set())
-    await setOverrides(new Map([['chat.enabled', { mode: 'users', userIds: ['ben'] }]]))
+    // ben has both through overrides (an admin would pass the moderator check); fr only friends' chat, ig only in-game
+    await setOverrides(
+      new Map([
+        ['chat.friends.enabled', { mode: 'users', userIds: ['ben', 'fr'] }],
+        ['chat.ingame.enabled', { mode: 'users', userIds: ['ben', 'ig'] }],
+      ]),
+    )
   })
   afterAll(async () => setOverrides(new Map()))
   beforeEach(async () => {
     await sql`TRUNCATE "user", lobbies, game_sessions CASCADE`.execute(db)
-    // Admins have chat.enabled by default; `stranger` and `off` do not, `mod` moderates
+    // Admins have both chat flags by default; `stranger` and `off` have neither, `mod` moderates
     await insertUsers(db, [
       ...['ann', 'cat'].map(id => ({ id, role: 'admin' })),
       // ben gets chat through a flag override below: an admin would pass the moderator check
@@ -40,11 +46,15 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('chat API', () => {
       { id: 'mod', role: 'moderator' },
       'stranger',
       'off',
+      'fr',
+      'ig',
     ])
     for (const [a, b] of [
       ['ann', 'ben'],
       ['ann', 'cat'],
       ['ann', 'off'],
+      ['ann', 'fr'],
+      ['ann', 'ig'],
     ])
       await db
         .insertInto('friendships')
@@ -56,7 +66,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('chat API', () => {
     games = new Map()
     chat = new ChatService({
       db,
-      available: async userId => flagEnabled('chat.enabled', await loadFlagUser(db, userId)),
+      available: async (userId, kind) => flagEnabled(chatFlag(kind), await loadFlagUser(db, userId)),
       push: (userId, msg) => pushed.push({ userId, msg }),
       lobby: id => Promise.resolve(lobbies.get(id) ?? null),
       currentLobby: userId => Promise.resolve([...lobbies].find(([, l]) => l.members.includes(userId))?.[0] ?? null),
@@ -83,6 +93,42 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('chat API', () => {
   const page = async (user: string, chatId: string) =>
     (await call(user, 'GET', `/api/chat/${chatId}/messages`)).json<{ messages: any[]; more: boolean }>()
   const pushesTo = (userId: string, type: ChatPush['type']) => pushed.filter(p => p.userId === userId && p.msg.type === type)
+
+  it("gives friends' chat and in-game chat each its own flag", async () => {
+    await insertLobby(db, { id: 'l1', host_user_id: 'ann' })
+    lobbies.set('l1', { name: 'Friday darts', members: ['ann', 'fr', 'ig'] })
+    await db
+      .insertInto('game_sessions')
+      .values({ id: 'g1', owner_user_id: 'ann', game_id: 'x01', config: '{}', status: 'active' })
+      .execute()
+    games.set('g1', { title: 'X01', members: ['ann', 'fr', 'ig'] })
+
+    // Friends only: DMs, no lobby or match chat (nor its line in the list, nor its pushes)
+    expect((await call('fr', 'PUT', '/api/chat/dm/ann')).statusCode).toBe(200)
+    expect((await call('fr', 'GET', '/api/chat/lobby/l1')).statusCode).toBe(404)
+    expect((await call('fr', 'GET', '/api/chat/game/g1')).statusCode).toBe(404)
+    // In-game only: the lobby and the match, no DMs, even with a friend
+    expect((await call('ig', 'PUT', '/api/chat/dm/ann')).statusCode).toBe(404)
+    const room = (await call('ig', 'GET', '/api/chat/lobby/l1')).json()
+    expect(room).toMatchObject({ kind: 'lobby' })
+    expect((await call('ig', 'GET', '/api/chat/game/g1')).statusCode).toBe(200)
+    // A friend without friends' chat can't be messaged
+    expect((await call('ann', 'PUT', '/api/chat/dm/ig')).json()).toMatchObject({ code: 'unavailable' })
+
+    pushed = []
+    await send('ig', room.id, 'evening all')
+    expect(pushed.map(p => p.userId).sort()).toEqual(['ann', 'ig'])
+    expect((await call('fr', 'GET', `/api/chat/${room.id}/messages`)).statusCode).toBe(404)
+    expect((await list('fr')).map(c => c.kind)).toEqual([])
+    expect((await list('ig')).map(c => c.kind)).toEqual(['lobby'])
+    expect((await list('ann')).map(c => c.kind).sort()).toEqual(['lobby'])
+
+    // A lobby invite card needs friends' chat on both sides
+    await chat.postInvite({ lobbyId: 'l1', lobbyName: 'Friday darts', inviteId: 'i1', inviterId: 'ann', inviteeId: 'ig', nextGame: null })
+    expect(await db.selectFrom('chat_messages').select('kind').where('kind', '=', 'invite').execute()).toEqual([])
+    // Blocks and reports work with either flag
+    expect((await call('ig', 'PUT', '/api/chat/blocks/fr')).statusCode).toBe(204)
+  })
 
   it('is absent while chat is off for the caller', async () => {
     expect((await call('stranger', 'GET', '/api/chat')).statusCode).toBe(404)

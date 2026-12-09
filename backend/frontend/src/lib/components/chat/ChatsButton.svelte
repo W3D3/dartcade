@@ -8,7 +8,7 @@
   import { flag } from '$lib/flags'
   import { hrefs } from '$lib/routes'
 
-  const on = flag('chat.enabled')
+  const on = flag('chat.friends.enabled')
   const active = $derived($location.startsWith('/chat'))
   const unread = $derived(chat.unread)
 </script>

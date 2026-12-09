@@ -140,7 +140,7 @@
   const seatUsers = $derived(snapshot?.seats.map(seat => seat.userId ?? '').join(',') ?? '')
   // Match chat (Match-Chat boards) once two people with an account play (alone, there's nobody to
   // talk to), while the game runs: the server closes a game's chat when it ends
-  const chatOn = flag('chat.enabled')
+  const chatOn = flag('chat.ingame.enabled')
   const chatAccounts = $derived(new Set(snapshot?.seats.flatMap(seat => (seat.userId ? [seat.userId] : [])) ?? []).size)
   $effect(() => {
     const ids = seatUsers.split(',')

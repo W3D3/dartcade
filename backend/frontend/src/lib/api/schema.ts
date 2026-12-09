@@ -4176,7 +4176,7 @@ export interface paths {
         };
         /**
          * Your chats, newest first
-         * @description Your DMs that have a message and your open lobby's chat, with the last line and what you haven't read. 404 while chat.enabled is off for you.
+         * @description Your DMs that have a message (with chat.friends.enabled) and your open lobby's chat (with chat.ingame.enabled), with the last line and what you haven't read. 404 while both are off for you.
          */
         get: operations["listChats"];
         put?: never;

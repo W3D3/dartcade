@@ -104,10 +104,16 @@ export const FLAG_META = {
       'Lets the host of a finished game ask a friend to take over a guest seat (Claim guests on the match details), and the friend answer on Invites. Both need it: off, the API answers 404 and the invite is not shown.',
     defaultRule: 'admins',
   },
-  'chat.enabled': {
+  'chat.friends.enabled': {
     kind: 'boolean',
     description:
-      'Chat: messages between friends, in a lobby and during a match, with blocking, muting and reports for the moderators. Both sides need it: off, the API answers 404 and nothing is pushed.',
+      'Chat between friends: the Chats page, its tab in the friends drawer, the unread badge, message toasts, lobby invites and shared games in the chat, the Settings switch. Both friends need it: off, their chat answers 404 and nothing is pushed. Lobby and match chat are chat.ingame.enabled.',
+    defaultRule: 'admins',
+  },
+  'chat.ingame.enabled': {
+    kind: 'boolean',
+    description:
+      'Chat in a lobby and during a match: the lobby chat and the match Chat button. Each person needs it to read or write there; it works without chat.friends.enabled. Blocking, reports and moderation work whenever either chat flag is on.',
     defaultRule: 'admins',
   },
   'lobby.handicap.enabled': {

@@ -1,7 +1,7 @@
 <script lang="ts">
   // Chats (Chat and Chat-Phone boards): from tablets up the list and the open thread side by
   // side; on a phone the list, and an opened thread full screen with Back. `#/chat/<id>` opens one,
-  // `#/chat?with=<userId>` opens (makes) the DM with a friend. Behind chat.enabled.
+  // `#/chat?with=<userId>` opens (makes) the DM with a friend. Behind chat.friends.enabled.
   import { onMount } from 'svelte'
   import { MessagesSquare } from '@lucide/svelte'
   import { MediaQuery } from 'svelte/reactivity'
@@ -17,7 +17,7 @@
 
   let { params = {} }: { params?: { id?: string } } = $props()
 
-  const on = flag('chat.enabled')
+  const on = flag('chat.friends.enabled')
   const phone = new MediaQuery('max-width: 767px')
   const id = $derived(params.id ?? null)
   const withUser = $derived(new URLSearchParams($querystring ?? '').get('with'))

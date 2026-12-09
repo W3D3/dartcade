@@ -19,7 +19,7 @@ test('lobby chat', async ({ browser }) => {
   const phil = await open(browser, 'phil', VIEW.wide)
   const luke = await open(browser, 'luke', VIEW.wide)
   const ids = await Promise.all([michael, phil, luke].map(s => userId(s.page)))
-  await api(admin.page).put('/api/admin/flags/chat.enabled', { mode: 'users', userIds: ids })
+  await api(admin.page).put('/api/admin/flags/chat.ingame.enabled', { mode: 'users', userIds: ids })
 
   const lobby = await hostLobby(michael.page, 'Friday darts', X01({ startScore: 501, firstTo: 2 }))
   await joinLobby(phil.page, lobby)

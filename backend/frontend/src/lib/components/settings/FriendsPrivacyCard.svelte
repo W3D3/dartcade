@@ -12,7 +12,9 @@
   import { chat } from '$lib/chat/store.svelte'
   import { flag } from '$lib/flags'
 
-  const chatOn = flag('chat.enabled')
+  // The switch is about DMs; blocks also hide someone in lobby and match chat
+  const friendsChat = flag('chat.friends.enabled')
+  const inGameChat = flag('chat.ingame.enabled')
   const blocked = $derived(chat.blocked)
 
   let error = $state('')
@@ -73,7 +75,7 @@
       checked={$currentUser.discoverable}
       onchange={(v: boolean) => void save({ discoverable: v })}
     />
-    {#if $chatOn}
+    {#if $friendsChat}
       <SettingSwitch
         id="privacy-chat"
         label="Friends can message me"
@@ -81,23 +83,23 @@
         checked={$currentUser.chatMessages}
         onchange={(v: boolean) => void save({ chatMessages: v })}
       />
-      {#if blocked.length > 0}
-        <div class="flex flex-col gap-2">
-          <span class="text-body text-text">Blocked in chat</span>
-          <ul class="p-0 flex flex-col gap-1">
-            {#each blocked as b (b.id)}
-              <li class="flex items-center justify-between gap-3 text-label text-ink-2">
-                {b.name}
-                <button
-                  type="button"
-                  class="border-0 bg-transparent p-0 text-accent text-label font-semibold cursor-pointer"
-                  onclick={() => void chat.unblock(b.id)}>Unblock</button
-                >
-              </li>
-            {/each}
-          </ul>
-        </div>
-      {/if}
+    {/if}
+    {#if ($friendsChat || $inGameChat) && blocked.length > 0}
+      <div class="flex flex-col gap-2">
+        <span class="text-body text-text">Blocked in chat</span>
+        <ul class="p-0 flex flex-col gap-1">
+          {#each blocked as b (b.id)}
+            <li class="flex items-center justify-between gap-3 text-label text-ink-2">
+              {b.name}
+              <button
+                type="button"
+                class="border-0 bg-transparent p-0 text-accent text-label font-semibold cursor-pointer"
+                onclick={() => void chat.unblock(b.id)}>Unblock</button
+              >
+            </li>
+          {/each}
+        </ul>
+      </div>
     {/if}
     {#if error}<ErrorText>{error}</ErrorText>{/if}
   {/if}

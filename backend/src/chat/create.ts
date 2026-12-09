@@ -7,7 +7,7 @@ import type { LobbyService } from '../lobby/service.js'
 import { canWatchSession } from '../session/access.js'
 import type { SessionEngine } from '../session/engine.js'
 import { gameTitle } from '../shared/gameNames.js'
-import { ChatService } from './service.js'
+import { ChatService, chatFlag } from './service.js'
 
 const memberIds = (l: { people: { userId: string | null }[] }) => l.people.flatMap(p => (p.userId === null ? [] : [p.userId]))
 
@@ -20,7 +20,7 @@ export function createChatService(deps: {
   const { db, hub, lobbies, engine } = deps
   return new ChatService({
     db,
-    available: async userId => flagEnabled('chat.enabled', await loadFlagUser(db, userId)),
+    available: async (userId, kind) => flagEnabled(chatFlag(kind), await loadFlagUser(db, userId)),
     push: (userId, msg) => hub.sendChat(userId, msg),
     lobby: async id => {
       const lobby = await lobbies.view(id)
