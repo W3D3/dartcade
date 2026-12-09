@@ -82,7 +82,7 @@ import { matchmakingApiPlugin } from './api/matchmaking.js'
 import bundledSpec from './schema/api-v1.bundled.json' with { type: 'json' }
 import { z } from 'zod'
 import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, resolve, sep } from 'node:path'
 import { maxSampleBytes, type SampleCollector } from './detection/collector.js'
 
 export type AppDeps = {
@@ -241,7 +241,18 @@ export async function buildApp({
   if (frontendDist) {
     try {
       // index.html only through the not-found handler below, which serves the rewritten copy
-      await app.register(fastifyStatic, { root: frontendDist, wildcard: false, index: false, allowedPath: path => path !== '/index.html' })
+      // /assets/ holds only the public build files. Third-party tools on another origin (a session-replay or
+      // monitoring player) fetch them cross-origin, so they get a wildcard CORS header. Nothing is credentialed; keep it to this folder.
+      const assetsDir = join(resolve(frontendDist), 'assets') + sep
+      await app.register(fastifyStatic, {
+        root: frontendDist,
+        wildcard: false,
+        index: false,
+        allowedPath: path => path !== '/index.html',
+        setHeaders: (res, file) => {
+          if (file.startsWith(assetsDir)) res.setHeader('access-control-allow-origin', '*')
+        },
+      })
     } catch {
       /* not built yet */
     }

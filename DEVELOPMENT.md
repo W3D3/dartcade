@@ -121,6 +121,8 @@ Backend-only (set automatically by the dev compose, documented here for manual r
 
 Dev mail lands in Mailpit at http://localhost:8025.
 
+Files under `/assets/` (the public build) are served with `Access-Control-Allow-Origin: *`, so tools on another origin, such as a session-replay player, can load them. No other path gets it.
+
 ### Mail in production
 
 Any SMTP relay works; [Resend](https://resend.com) is a simple example:
