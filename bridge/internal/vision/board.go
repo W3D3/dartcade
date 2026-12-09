@@ -63,13 +63,14 @@ func DartAt(p Point) schema.Dart {
 	}
 }
 
-// CalibrationPoints are where the outer double wire crosses the wires at 20|1, 6|10, 3|19 and
-// 11|14: four points a person can click on any camera view, about 90° apart.
-func CalibrationPoints() [4]Point {
-	var ps [4]Point
-	for k, i := range [4]int{0, 5, 10, 15} { // the board-order index of 20, 6, 3, 11
+// CalibrationPoints are what a person clicks on each camera view: where the outer double wire
+// crosses the wires at 20|1, 6|10, 3|19 and 11|14 (about 90° apart, which fix the homography),
+// then the bull's centre (one point more than needed, so the fit has an error to report).
+func CalibrationPoints() []Point {
+	ps := make([]Point, 0, 5)
+	for _, i := range [4]int{0, 5, 10, 15} { // the board-order index of 20, 6, 3, 11
 		a := math.Pi/2 - float64(i)*2*half - half
-		ps[k] = Point{math.Cos(a), math.Sin(a)}
+		ps = append(ps, Point{math.Cos(a), math.Sin(a)})
 	}
-	return ps
+	return append(ps, Point{})
 }

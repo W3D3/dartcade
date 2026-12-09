@@ -1,6 +1,7 @@
 package vision
 
 import (
+	"fmt"
 	"image"
 	"time"
 
@@ -22,6 +23,8 @@ type Tracker struct {
 	MotionShare float64
 	// TakeoutShare is the share above which the movement is a hand, not a dart.
 	TakeoutShare float64
+	// OnDart, when set, hears each scored dart with the shots it was found between.
+	OnDart func(index int, before, after []*image.Gray, tip Point, seen []Sighting)
 
 	empty     []*image.Gray // the board with no darts, taken after the last takeout
 	lastDart  []*image.Gray // the board as the last dart left it: the next dart's before
@@ -77,11 +80,15 @@ func (t *Tracker) Step(s Shot) []differ.Event {
 		t.visit, t.darts, t.inTakeout = ulid.ULID{}, 0, false
 		return evs
 	}
-	tip, _, ok := t.det.Locate(t.lastDart, s.View)
+	before := t.lastDart
+	tip, seen, ok := t.det.Locate(before, s.View)
 	if !ok {
 		return nil
 	}
 	t.lastDart = s.View
+	if t.OnDart != nil {
+		t.OnDart(t.darts, before, s.View, tip, seen)
+	}
 	var evs []differ.Event
 	if t.visit.IsZero() {
 		t.visit = ulid.Make()
@@ -90,6 +97,25 @@ func (t *Tracker) Step(s Shot) []differ.Event {
 	evs = append(evs, t.event(s, "dart.detected", &schema.DartDetectedData{VisitId: t.visitID(), Index: t.darts, Dart: DartAt(tip)}))
 	t.darts++
 	return evs
+}
+
+// Reset forgets the board: the next still shot is the empty board again.
+func (t *Tracker) Reset() {
+	*t = Tracker{det: t.det, SettleShots: t.SettleShots, MotionShare: t.MotionShare, TakeoutShare: t.TakeoutShare, OnDart: t.OnDart}
+}
+
+// Phase says what the tracker is waiting for, for people.
+func (t *Tracker) Phase() string {
+	switch {
+	case t.empty == nil:
+		return "waiting for a still, empty board"
+	case t.inTakeout:
+		return "takeout: waiting for the empty board"
+	case t.visit.IsZero():
+		return "ready: throw"
+	default:
+		return fmt.Sprintf("visit: %d darts", t.darts)
+	}
 }
 
 func (t *Tracker) visitID() schema.VisitId { return schema.VisitId(t.visit.String()) }

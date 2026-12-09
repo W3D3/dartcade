@@ -43,6 +43,9 @@ func TestDartAt(t *testing.T) {
 
 func TestCalibrationPointsSitOnTheWires(t *testing.T) {
 	ps := CalibrationPoints()
+	if ps[4] != (Point{}) {
+		t.Errorf("the fifth point is %v, want the bull", ps[4])
+	}
 	for i, want := range [][2]string{{"20", "1"}, {"6", "10"}, {"3", "19"}, {"11", "14"}} {
 		p := ps[i]
 		if r := math.Hypot(p.X, p.Y); math.Abs(r-1) > 1e-12 {

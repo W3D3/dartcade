@@ -10,12 +10,12 @@ import (
 var sideCam = Homography{180, 40, 640, -30, 90, 360, 0.05, -0.25, 1}
 
 func TestFitRecoversAKnownHomography(t *testing.T) {
-	src := CalibrationPoints()
+	src := CalibrationPoints()[:4]
 	dst := make([]Point, 4)
 	for i, p := range src {
 		dst[i] = sideCam.Apply(p)
 	}
-	h, err := FitHomography(src[:], dst)
+	h, err := FitHomography(src, dst)
 	if err != nil {
 		t.Fatal(err)
 	}

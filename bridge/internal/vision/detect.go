@@ -11,15 +11,22 @@ import (
 // axis, and the end where the blob is narrower (the barrel, not the flight) is the tip.
 type Detector struct {
 	toBoard   []Homography // image → board, per camera
+	region    [][]bool     // per camera, the pixels on or near the board; built from the first frame
 	Threshold uint8        // a pixel changed when it differs by more than this
 	MinArea   int          // smaller blobs are noise
 }
 
+// regionR is how far round the board pixels count, in board units: past the number ring, so a
+// dart's flight standing out of the board near the double is still part of its blob, but not a
+// person walking past the side of the frame.
+const regionR = 1.4
+
 // Sighting is one camera's estimate of the tip.
 type Sighting struct {
-	Cam  int
-	Tip  Point // board units
-	Area int   // pixels in the blob
+	Cam   int
+	Tip   Point // board units
+	Pixel Point // the tip in the camera's image
+	Area  int   // pixels in the blob
 }
 
 // NewDetector takes each camera's calibration (board → image).
@@ -35,36 +42,60 @@ func NewDetector(cams []Homography) (*Detector, error) {
 	return d, nil
 }
 
-// Changed is the share of pixels that differ between a and b, over every camera.
+// Changed is the share of the board's pixels that differ between a and b, over every camera.
 func (d *Detector) Changed(a, b []*image.Gray) float64 {
 	var n, total int
 	for i := range a {
+		region := d.regionOf(i, a[i])
 		for j, v := range a[i].Pix {
-			if absDiff(v, b[i].Pix[j]) > d.Threshold {
-				n++
+			if region[j] {
+				total++
+				if absDiff(v, b[i].Pix[j]) > d.Threshold {
+					n++
+				}
 			}
 		}
-		total += len(a[i].Pix)
+	}
+	if total == 0 {
+		return 0
 	}
 	return float64(n) / float64(total)
 }
 
+func (d *Detector) regionOf(cam int, img *image.Gray) []bool {
+	if d.region == nil {
+		d.region = make([][]bool, len(d.toBoard))
+	}
+	w, h := img.Rect.Dx(), img.Rect.Dy()
+	if len(d.region[cam]) != w*h {
+		r := make([]bool, w*h)
+		for i := range r {
+			p := d.toBoard[cam].Apply(Point{float64(i%w) + 0.5, float64(i/w) + 0.5})
+			r[i] = math.Hypot(p.X, p.Y) <= regionR
+		}
+		d.region[cam] = r
+	}
+	return d.region[cam]
+}
+
 // Locate is where the dart that appeared between before and after landed: the median of the
-// cameras that saw it (two or more must, so one camera's mistake can't score a dart alone).
+// cameras that saw it (two or more must, so one camera's mistake can't score a dart alone, unless
+// the rig has just one).
 func (d *Detector) Locate(before, after []*image.Gray) (Point, []Sighting, bool) {
 	var seen []Sighting
 	for cam := range before {
-		blob := largestBlob(before[cam], after[cam], d.Threshold)
+		blob := largestBlob(before[cam], after[cam], d.regionOf(cam, before[cam]), d.Threshold)
 		if len(blob) < d.MinArea {
 			continue
 		}
-		tip := d.toBoard[cam].Apply(tipOf(blob))
+		px := tipOf(blob)
+		tip := d.toBoard[cam].Apply(px)
 		if math.Hypot(tip.X, tip.Y) > 1.3 { // off the board: a hand or a shadow, not a tip
 			continue
 		}
-		seen = append(seen, Sighting{Cam: cam, Tip: tip, Area: len(blob)})
+		seen = append(seen, Sighting{Cam: cam, Tip: tip, Pixel: px, Area: len(blob)})
 	}
-	if len(seen) < 2 {
+	if len(seen) < min(2, len(d.toBoard)) { // a single-camera rig has only the one opinion
 		return Point{}, seen, false
 	}
 	xs, ys := make([]float64, len(seen)), make([]float64, len(seen))
@@ -74,15 +105,15 @@ func (d *Detector) Locate(before, after []*image.Gray) (Point, []Sighting, bool)
 	return Point{median(xs), median(ys)}, seen, true
 }
 
-// largestBlob is the changed pixels (as x, y) of the largest region that changed. Changed pixels
+// largestBlob is the changed pixels (as x, y) inside region of the largest region that changed. Changed pixels
 // up to joinPx apart count as one region: where a part of the dart has the gray of the bed behind
 // it, it leaves a gap that would otherwise split the dart in two.
-func largestBlob(a, b *image.Gray, threshold uint8) []image.Point {
+func largestBlob(a, b *image.Gray, region []bool, threshold uint8) []image.Point {
 	const joinPx = 2
 	w, h := a.Rect.Dx(), a.Rect.Dy()
 	changed := make([]bool, w*h)
 	for i, v := range a.Pix {
-		changed[i] = absDiff(v, b.Pix[i]) > threshold
+		changed[i] = region[i] && absDiff(v, b.Pix[i]) > threshold
 	}
 	label := make([]int32, w*h) // 0: outside every region or not visited; -1: inside, not yet visited
 	for i, c := range changed {
