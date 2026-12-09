@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vision bench report</title>
+<style>
+  :root { color-scheme: dark; --bg: #111418; --card: #1b2027; --line: #2c333d; --text: #e6e9ee; --dim: #8c96a3; --accent: #4fc3f7; --bad: #ef5350; --good: #66bb6a; --warn: #ffca28; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, sans-serif; }
+  header { padding: 12px 16px; border-bottom: 1px solid var(--line); display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; }
+  h1 { font-size: 18px; margin: 0; }
+  pre { margin: 0; padding: 8px 16px; color: var(--dim); font-size: 12px; overflow-x: auto; border-bottom: 1px solid var(--line); }
+  main { display: grid; grid-template-columns: 300px 1fr; gap: 12px; padding: 12px 16px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .list { background: var(--card); border: 1px solid var(--line); border-radius: 8px; max-height: calc(100vh - 80px); overflow: auto; align-self: start; position: sticky; top: 12px; }
+  .row { padding: 6px 10px; border-bottom: 1px solid var(--line); cursor: pointer; }
+  .row.sel { background: #26303b; outline: 1px solid var(--warn); }
+  .row .v { color: var(--dim); font-size: 12px; }
+  .detail { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-content: start; }
+  @media (max-width: 1200px) { .detail { grid-template-columns: 1fr; } }
+  .cam { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px; overflow: hidden; }
+  .view { position: relative; overflow: hidden; }
+  .zoom { position: relative; transform-origin: 0 0; }
+  .view img, .view canvas { width: 100%; display: block; }
+  .view canvas { position: absolute; inset: 0; height: 100%; }
+  .key span { margin-right: 12px; }
+  .dim { color: var(--dim); }
+  body.nomarks canvas { visibility: hidden; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Vision bench report</h1>
+  <span id="count" class="dim"></span>
+  <span class="key"><span style="color:var(--accent)">✚ label</span><span style="color:var(--warn)">✚ detector</span><span style="color:var(--bad)">● each camera's tip</span><span class="dim">j / k: next / previous · h: hide marks · wheel: zoom</span></span>
+</header>
+<pre id="summary"></pre>
+<main>
+  <div class="list" id="list"></div>
+  <div>
+    <h2 id="title" style="margin: 0 0 8px; font-size: 16px"></h2>
+    <div class="detail" id="detail"></div>
+  </div>
+</main>
+<script>{{ZOOM}}</script>
+<script>
+const DATA = {{DATA}};
+const $ = (id) => document.getElementById(id);
+const radii = (r) => [r.Bull50, r.Bull25, r.Single, r.Treble, r.Outer, 1];
+const apply = (h, x, y) => { const w = h[6] * x + h[7] * y + h[8]; return [(h[0] * x + h[1] * y + h[2]) / w, (h[3] * x + h[4] * y + h[5]) / w]; };
+const toView = (S, x, y) => [S / 2 + (x * S) / 3, S / 2 - (y * S) / 3];
+const cross = (g, x, y, r, color, lw) => { g.strokeStyle = color; g.lineWidth = lw; g.beginPath(); g.moveTo(x - r, y); g.lineTo(x + r, y); g.moveTo(x, y - r); g.lineTo(x, y + r); g.stroke(); };
+const dot = (g, x, y, r, color) => { g.fillStyle = color; g.beginPath(); g.arc(x, y, r, 0, 2 * Math.PI); g.fill(); };
+let sel = 0;
+
+// The board's wires, label, detector and sightings over one image; to maps board units to its pixels
+function draw(cv, to, rec, cam, scale) {
+  const g = cv.getContext('2d'), z = zoomOf(cv), lw = scale / Math.sqrt(z);
+  g.clearRect(0, 0, cv.width, cv.height);
+  g.strokeStyle = 'rgba(102,187,106,0.6)'; g.lineWidth = lw;
+  const rings = radii(rec.Rings);
+  for (const r of rings) {
+    g.beginPath();
+    for (let k = 0; k <= 160; k++) { const a = (k / 160) * 2 * Math.PI; const [x, y] = to(r * Math.cos(a), r * Math.sin(a)); k ? g.lineTo(x, y) : g.moveTo(x, y); }
+    g.stroke();
+  }
+  for (let k = 0; k < 20; k++) {
+    const a = Math.PI / 2 - Math.PI / 20 - (k * Math.PI) / 10;
+    const [x1, y1] = to(rings[1] * Math.cos(a), rings[1] * Math.sin(a)), [x2, y2] = to(Math.cos(a), Math.sin(a));
+    g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+  }
+  for (const s of rec.Sightings ?? []) {
+    if (cam === null || s.Cam === cam) { const [x, y] = to(s.Tip.X, s.Tip.Y); dot(g, x, y, 4 * lw, '#ef5350'); }
+  }
+  if (rec.Found) { const [x, y] = to(rec.Tip.X, rec.Tip.Y); cross(g, x, y, 10 * lw, '#ffca28', 2 * lw); }
+  if (rec.LabelTip) { const [x, y] = to(rec.LabelTip.X, rec.LabelTip.Y); cross(g, x, y, 10 * lw, '#4fc3f7', 2 * lw); }
+}
+
+function panel(title, src, redraw) {
+  const el = document.createElement('div');
+  el.className = 'cam';
+  el.innerHTML = `<div class="dim">${title}</div><div class="view"><div class="zoom"><img alt=""><canvas></canvas></div></div>`;
+  const img = el.querySelector('img'), cv = el.querySelector('canvas');
+  img.onload = () => { cv.width = img.naturalWidth; cv.height = img.naturalHeight; redraw(cv); };
+  img.src = src;
+  attachZoom(el.querySelector('.view'), () => redraw(cv));
+  return el;
+}
+
+function show(i) {
+  const rec = DATA.wrong[i];
+  sel = i;
+  document.querySelectorAll('.row').forEach((r, k) => r.classList.toggle('sel', k === i));
+  $('title').textContent = `${rec.ID}: ${rec.Verdict}`;
+  const detail = $('detail');
+  detail.innerHTML = '';
+  detail.append(panel('Board view: each camera\'s change in its colour (0 red, 1 green, 2 blue), the tip where they meet', rec.Board, (cv) => draw(cv, (x, y) => toView(cv.width, x, y), rec, null, cv.width / 720)));
+  rec.Frames.forEach((src, cam) => detail.append(panel(`Camera ${cam}, after`, src, (cv) => draw(cv, (x, y) => apply(rec.Homographies[cam], x, y), rec, cam, cv.width / 640))));
+}
+
+$('summary').textContent = DATA.summary;
+$('count').textContent = `${DATA.wrong.length} of ${DATA.total} darts wrong`;
+$('list').innerHTML = DATA.wrong.map((r) => `<div class="row"><b>${r.Label}</b> → ${r.Found ? r.Segment : 'none'} <div class="v">${r.ID} · ${r.Verdict}</div></div>`).join('');
+document.querySelectorAll('.row').forEach((r, k) => (r.onclick = () => show(k)));
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'j') show(Math.min(DATA.wrong.length - 1, sel + 1));
+  if (e.key === 'k') show(Math.max(0, sel - 1));
+});
+if (DATA.wrong.length) show(0);
+</script>
+</body>
+</html>

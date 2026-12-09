@@ -115,6 +115,7 @@ func (t Tally) String() string {
 
 // benchCase is one labelled dart, from either layout.
 type benchCase struct {
+	id               string
 	load             func() (before, after []*image.Gray, err error)
 	empty            func() ([]*image.Gray, error) // the board before the visit's first dart; nil: unknown
 	homs             []Homography                  // nil: warped stills, whatever their width
@@ -124,10 +125,26 @@ type benchCase struct {
 	tier, day, group string
 }
 
-// Bench runs the detector over every labelled dart in dir and writes the tallies to w: per tier,
-// then per day and per game or session (numbered, not named). dir is a dataset recorded by `bridge
-// vision --record` (it has dataset.json; only its tip labels count) or an admin sample export.
-func Bench(dir string, threshold uint8, minArea int, w io.Writer) error {
+// BenchResult is the detector on one labelled dart.
+type BenchResult struct {
+	ID               string
+	Tier, Day, Group string
+	Label            string // the label's segment
+	LabelTip         *Point // the label's position, if it has one
+	Found            bool
+	Tip              Point  // the detector's, if found
+	Segment          string // the detector's, if found
+	Right            bool
+	ErrorMM          float64 // the tip's distance from the label's; NaN without both
+	Sightings        []Sighting
+	Homographies     []Homography
+	Rings            Rings
+	load             func() (before, after []*image.Gray, err error)
+}
+
+// RunBench runs the detector over every labelled dart in dir: a dataset recorded by `bridge vision
+// --record` (it has dataset.json; its tip and segment labels count) or an admin sample export.
+func RunBench(dir string, threshold uint8, minArea int) ([]BenchResult, error) {
 	var cases []benchCase
 	var err error
 	if _, statErr := os.Stat(filepath.Join(dir, "dataset.json")); statErr == nil {
@@ -136,10 +153,50 @@ func Bench(dir string, threshold uint8, minArea int, w io.Writer) error {
 		cases, err = exportCases(dir)
 	}
 	if err != nil {
-		return err
+		return nil, err
 	}
-	tiers := map[string]*Tally{}
-	days, groups := map[string]*Tally{}, map[string]*Tally{}
+	var out []BenchResult
+	for _, c := range cases {
+		before, after, err := c.load()
+		if err != nil {
+			return nil, err
+		}
+		homs := c.homs
+		if homs == nil {
+			homs = slices.Repeat([]Homography{WarpedStill(before[0].Rect.Dx())}, len(before))
+		}
+		det, err := NewDetector(homs, c.rings)
+		if err != nil {
+			return nil, err
+		}
+		det.Threshold, det.MinArea = threshold, minArea
+		var empty []*image.Gray
+		if c.empty != nil {
+			if empty, err = c.empty(); err != nil {
+				return nil, err
+			}
+		}
+		tip, seen, found := det.Locate(before, after, empty)
+		r := BenchResult{
+			ID: c.id, Tier: c.tier, Day: c.day, Group: c.group, Label: normaliseName(c.segment), LabelTip: c.tip,
+			Found: found, Sightings: seen, Homographies: homs, Rings: c.rings, ErrorMM: math.NaN(), load: c.load,
+		}
+		if found {
+			r.Tip, r.Segment = tip, c.rings.SegmentAt(tip).Name
+			r.Right = r.Segment == r.Label
+			if c.tip != nil {
+				r.ErrorMM = dist(tip, *c.tip) * MMPerUnit
+			}
+		}
+		out = append(out, r)
+	}
+	return out, nil
+}
+
+// WriteSummary writes the tallies: per tier, then per day and per game or session (numbered, not
+// named).
+func WriteSummary(w io.Writer, results []BenchResult) {
+	tiers, days, groups := map[string]*Tally{}, map[string]*Tally{}, map[string]*Tally{}
 	var tierOrder, dayOrder, groupOrder []string
 	group := func(m map[string]*Tally, order *[]string, k string) *Tally {
 		if m[k] == nil {
@@ -148,34 +205,9 @@ func Bench(dir string, threshold uint8, minArea int, w io.Writer) error {
 		}
 		return m[k]
 	}
-	for _, c := range cases {
-		before, after, err := c.load()
-		if err != nil {
-			return err
-		}
-		homs := c.homs
-		if homs == nil {
-			homs = slices.Repeat([]Homography{WarpedStill(before[0].Rect.Dx())}, len(before))
-		}
-		det, err := NewDetector(homs, c.rings)
-		if err != nil {
-			return err
-		}
-		det.Threshold, det.MinArea = threshold, minArea
-		var empty []*image.Gray
-		if c.empty != nil {
-			if empty, err = c.empty(); err != nil {
-				return err
-			}
-		}
-		tip, _, found := det.Locate(before, after, empty)
-		right := found && c.rings.SegmentAt(tip).Name == normaliseName(c.segment)
-		var errMM float64
-		if c.tip != nil {
-			errMM = math.Hypot(tip.X-c.tip.X, tip.Y-c.tip.Y) * MMPerUnit
-		}
-		for _, t := range []*Tally{group(tiers, &tierOrder, c.tier), group(days, &dayOrder, c.day), group(groups, &groupOrder, c.group)} {
-			t.add(found, right, errMM, c.tip != nil)
+	for _, r := range results {
+		for _, t := range []*Tally{group(tiers, &tierOrder, r.Tier), group(days, &dayOrder, r.Day), group(groups, &groupOrder, r.Group)} {
+			t.add(r.Found, r.Right, r.ErrorMM, r.LabelTip != nil)
 		}
 	}
 	for _, k := range tierOrder {
@@ -189,7 +221,6 @@ func Bench(dir string, threshold uint8, minArea int, w io.Writer) error {
 	for i, g := range groupOrder {
 		fmt.Fprintf(w, "  %-8s %s\n", fmt.Sprint("#", i+1), groups[g])
 	}
-	return nil
 }
 
 // exportCases is an admin sample export's darts.
@@ -204,7 +235,7 @@ func exportCases(dir string) ([]benchCase, error) {
 			continue
 		}
 		cases = append(cases, benchCase{
-			load:  func() ([]*image.Gray, []*image.Gray, error) { return s.stills(dir) },
+			id: s.ID, load: func() ([]*image.Gray, []*image.Gray, error) { return s.stills(dir) },
 			rings: StandardRings, tip: s.Final.Coords, segment: s.Final.Segment,
 			tier: s.tier(), day: s.CapturedAt[:min(10, len(s.CapturedAt))], group: s.Game,
 		})
@@ -249,16 +280,13 @@ func datasetCases(dir string) ([]benchCase, error) {
 			continue
 		}
 		cases = append(cases, benchCase{
+			id: r.ID,
 			load: func() (before, after []*image.Gray, err error) {
-				for cam := range r.Homographies {
-					b, errB := readGray(ds.FramePath(r.ID, "before", cam))
-					a, errA := readGray(ds.FramePath(r.ID, "after", cam))
-					if err := errors.Join(errB, errA); err != nil {
-						return nil, nil, err
-					}
-					before, after = append(before, b), append(after, a)
+				if before, err = frames(r.ID, "before", len(r.Homographies)); err != nil {
+					return nil, nil, err
 				}
-				return before, after, nil
+				after, err = frames(r.ID, "after", len(r.Homographies))
+				return before, after, err
 			},
 			empty: func() ([]*image.Gray, error) { return frames(records[first].ID, "before", len(r.Homographies)) },
 			homs:  r.Homographies, rings: r.Board(), tip: r.Label.Tip, segment: r.Label.Segment,

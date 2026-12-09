@@ -135,17 +135,37 @@ func pickDevices(all []vision.Device, list string) ([]vision.Device, error) {
 	return out, nil
 }
 
-// runVisionBench is `bridge vision bench DIR`: the detector on an admin sample export.
+// runVisionBench is `bridge vision bench DIR`: the detector on a recorded dataset or an admin
+// sample export, as tallies, and optionally a JUnit report (CI) and a page of the darts it got wrong.
 func runVisionBench(args []string) {
 	fs := flag.NewFlagSet("vision bench", flag.ExitOnError)
 	threshold := fs.Int("threshold", 25, "Gray levels a pixel must change by")
 	minArea := fs.Int("min-area", 40, "Smallest blob, in pixels")
+	junit := fs.String("junit", "", "Write a JUnit report (one test per dart) to this file")
+	report := fs.String("report", "", "Write a page of the darts it got wrong (index.html and its images) to this directory")
 	fs.Parse(args)
 	if fs.NArg() != 1 {
 		log.Fatal("usage: bridge vision bench [flags] DIR")
 	}
-	if err := vision.Bench(fs.Arg(0), uint8(*threshold), *minArea, os.Stdout); err != nil {
+	results, err := vision.RunBench(fs.Arg(0), uint8(*threshold), *minArea)
+	if err != nil {
 		log.Fatal(err)
+	}
+	vision.WriteSummary(os.Stdout, results)
+	if *junit != "" {
+		f, err := os.Create(*junit)
+		if err != nil {
+			log.Fatal(err)
+		}
+		if err := errors.Join(vision.WriteJUnit(f, results), f.Close()); err != nil {
+			log.Fatal(err)
+		}
+	}
+	if *report != "" {
+		if err := vision.WriteReport(*report, results); err != nil {
+			log.Fatal(err)
+		}
+		fmt.Println("report:", filepath.Join(*report, "index.html"))
 	}
 }
 

@@ -37,9 +37,11 @@ func TestBenchReadsAnExport(t *testing.T) {
 	os.WriteFile(filepath.Join(dir, "labels.jsonl"), []byte(labels.String()), 0o644)
 
 	var out strings.Builder
-	if err := Bench(dir, 25, 20, &out); err != nil {
+	results, err := RunBench(dir, 25, 20)
+	if err != nil {
 		t.Fatal(err)
 	}
+	WriteSummary(&out, results)
 	if !strings.Contains(out.String(), "corrected     3 darts  found 100.0%  segment right 100.0%") {
 		t.Errorf("report:\n%s", out.String())
 	}
@@ -51,10 +53,44 @@ func TestBenchReadsARecordedDataset(t *testing.T) {
 	ds, rec, rig := recordOne(t, dir, tip)
 	ds.Click(rec.ID, 0, rig[0].Board.Apply(tip))
 	var out strings.Builder
-	if err := Bench(dir, 25, 40, &out); err != nil {
+	results, err := RunBench(dir, 25, 40)
+	if err != nil {
 		t.Fatal(err)
 	}
+	WriteSummary(&out, results)
 	if !strings.Contains(out.String(), "tip           1 darts  found 100.0%  segment right 100.0%") {
 		t.Errorf("report:\n%s", out.String())
+	}
+}
+
+// A dart the detector gets wrong (labelled elsewhere): it fails in the JUnit report and is on the
+// report's page with its board view and camera frames.
+func TestBenchReportsTheWrongDarts(t *testing.T) {
+	dir := t.TempDir()
+	ds, rec, _ := recordOne(t, dir, Point{0.02, 0.6})
+	ds.ClickBoard(rec.ID, Point{-0.4, -0.3}) // a person says it landed far from where it did
+	results, err := RunBench(dir, 25, 40)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var junit strings.Builder
+	if err := WriteJUnit(&junit, results); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(junit.String(), `tests="1" failures="1"`) || !strings.Contains(junit.String(), "detected T20, label S16") {
+		t.Errorf("junit:\n%s", junit.String())
+	}
+	out := filepath.Join(t.TempDir(), "report")
+	if err := WriteReport(out, results); err != nil {
+		t.Fatal(err)
+	}
+	page, err := os.ReadFile(filepath.Join(out, "index.html"))
+	if err != nil || !strings.Contains(string(page), rec.ID) || strings.Contains(string(page), "{{DATA}}") {
+		t.Errorf("page: %v", err)
+	}
+	for _, name := range []string{rec.ID + "-board.png", rec.ID + "-after-0.jpg", rec.ID + "-after-2.jpg"} {
+		if _, err := os.Stat(filepath.Join(out, name)); err != nil {
+			t.Error(err)
+		}
 	}
 }
