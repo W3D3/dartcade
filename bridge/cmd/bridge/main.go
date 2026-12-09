@@ -25,6 +25,7 @@ import (
 	"dartcade/bridge/internal/telemetry"
 	"dartcade/bridge/internal/transport"
 	"dartcade/bridge/internal/update"
+	"dartcade/bridge/internal/vision"
 	"dartcade/bridge/internal/wled"
 	"github.com/charmbracelet/log"
 	"github.com/kardianos/service"
@@ -355,7 +356,7 @@ func run(ctx context.Context, cfg Config, cfgPath string, con *console, helperAd
 		}
 	}()
 
-	runDiffer(ctx, client.Frames(), resendMotion, eventCh, paths)
+	bmSource{client.Frames(), resendMotion, paths}.Run(ctx, eventCh)
 	log.Info("shutting down")
 }
 
@@ -392,26 +393,33 @@ func flushTelemetry(ctx context.Context, tel *telemetry.Recorder, paths *diag.Pa
 	}
 }
 
-// runDiffer turns Board Manager frames into event batches on eventCh until ctx ends or
-// frames is closed, counting each frame in paths. A signal on resendMotion sends the current
-// motion state again (the backend just connected). It is eventCh's only sender, so it closes it
-// when it returns.
-func runDiffer(ctx context.Context, frames <-chan bm.BMFrame, resendMotion <-chan struct{}, eventCh chan<- []differ.Event, paths *diag.Paths) {
+// bmSource is the board's events as Board Manager reports them: its frames through the differ,
+// counting each frame in paths. A signal on resendMotion sends the current motion state again (the
+// backend just connected).
+type bmSource struct {
+	frames       <-chan bm.BMFrame
+	resendMotion <-chan struct{}
+	paths        *diag.Paths
+}
+
+var _ vision.Source = bmSource{}
+
+func (b bmSource) Run(ctx context.Context, eventCh chan<- []differ.Event) error {
 	defer close(eventCh)
 	s := differ.State{}
 	for {
 		select {
 		case <-ctx.Done():
-			return
-		case frame, ok := <-frames:
+			return nil
+		case frame, ok := <-b.frames:
 			if !ok {
-				return
+				return nil
 			}
 			var evs []differ.Event
 			s, evs = differ.Process(s, frame)
-			paths.Observe(frame, evs)
+			b.paths.Observe(frame, evs)
 			sendBatch(eventCh, evs)
-		case <-resendMotion:
+		case <-b.resendMotion:
 			sendBatch(eventCh, differ.ReplayMotion(s))
 		}
 	}

@@ -19,7 +19,7 @@ func TestRunDifferClosesEventsWhenItStops(t *testing.T) {
 		frames <- bm.BMFrame{Kind: "bm_connect"}
 		close(frames)
 		done := make(chan struct{})
-		go func() { runDiffer(context.Background(), frames, nil, events, &diag.Paths{}); close(done) }()
+		go func() { bmSource{frames, nil, &diag.Paths{}}.Run(context.Background(), events); close(done) }()
 		waitReturned(t, done)
 		if evs, ok := <-events; !ok || evs[0].Kind != "bm.link" {
 			t.Fatalf("first batch = %v, %v; want the bm.link", evs, ok)
@@ -32,7 +32,7 @@ func TestRunDifferClosesEventsWhenItStops(t *testing.T) {
 		ctx, cancel := context.WithCancel(context.Background())
 		events := make(chan []differ.Event)
 		done := make(chan struct{})
-		go func() { runDiffer(ctx, make(chan bm.BMFrame), nil, events, &diag.Paths{}); close(done) }()
+		go func() { bmSource{make(chan bm.BMFrame), nil, &diag.Paths{}}.Run(ctx, events); close(done) }()
 		cancel()
 		waitReturned(t, done)
 		if _, ok := <-events; ok {
@@ -48,7 +48,7 @@ func TestRunDifferResendsMotionStateOnSignal(t *testing.T) {
 	events := make(chan []differ.Event, 8)
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	go runDiffer(ctx, frames, resend, events, &diag.Paths{})
+	go bmSource{frames, resend, &diag.Paths{}}.Run(ctx, events)
 
 	resend <- struct{}{} // nothing seen yet: nothing to say
 	began := time.Date(2026, 1, 1, 10, 0, 0, 0, time.UTC)
@@ -73,6 +73,6 @@ func waitReturned(t *testing.T, done <-chan struct{}) {
 	select {
 	case <-done:
 	case <-time.After(2 * time.Second):
-		t.Fatal("runDiffer did not return")
+		t.Fatal("the Board Manager source did not return")
 	}
 }
