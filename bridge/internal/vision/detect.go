@@ -182,11 +182,19 @@ func (d *Detector) Empty(empty, now []*image.Gray) bool {
 	return true
 }
 
-// Unseen is how many cameras don't see a dart-sized change between before and after.
+// Unseen is how many cameras don't see a dart's worth of changed pixels between before and after.
+// It runs on every shot while a late camera is waited for, so it only counts (no blob search: on
+// the owner's Pi that made the tracker fall behind its 30 shots a second).
 func (d *Detector) Unseen(before, after []*image.Gray) int {
 	n := 0
 	for cam := range after {
-		if len(largestBlob(before[cam], after[cam], d.regionOf(cam, after[cam]), d.Threshold)) < minDartBlob(after[cam]) {
+		region, changed := d.regionOf(cam, after[cam]), 0
+		for i, v := range after[cam].Pix {
+			if region[i] && absDiff(v, before[cam].Pix[i]) > d.Threshold {
+				changed++
+			}
+		}
+		if changed < minDartBlob(after[cam]) {
 			n++
 		}
 	}
