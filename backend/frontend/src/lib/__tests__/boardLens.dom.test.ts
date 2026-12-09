@@ -106,14 +106,15 @@ describe('the lens on screen', () => {
     expect(at({ x: 385, y: 500 }, true).left).toBe(390 - LENS.edgePx - 160)
   })
 
-  it('marks the spot with one thin ring only when no dart sits on it', () => {
-    app = mount(BoardLens, { target: document.body, props: { ...props, spot: { x: 200, y: 500 }, place: 'above', marker: true } })
+  it('marks the spot with a crosshair (lines, no ring) only when no dart sits on it', () => {
+    app = mount(BoardLens, { target: document.body, props: { ...props, spot: { x: 200, y: 500 }, place: 'above', crosshair: true } })
     flushSync()
-    expect(lens()!.querySelectorAll('[data-lens-spot] circle')).toHaveLength(1)
+    expect(lens()!.querySelectorAll('[data-lens-crosshair] path')).toHaveLength(1)
+    expect(lens()!.querySelectorAll('[data-lens-crosshair] circle')).toHaveLength(0)
     void unmount(app)
     app = mount(BoardLens, { target: document.body, props: { ...props, spot: { x: 200, y: 500 }, place: 'above' } })
     flushSync()
-    expect(lens()!.querySelector('[data-lens-spot]')).toBeNull()
+    expect(lens()!.querySelector('[data-lens-crosshair]')).toBeNull()
   })
 
   it('names the spot in its rim and magnifies the board around it', () => {

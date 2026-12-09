@@ -122,7 +122,7 @@ test('x01-duel 390x844: the lens beside the finger, large', async ({ browser }) 
   await ctx.close()
 })
 
-// A held finger with no dart selected (placing a new one): one thin ring marks the spot
+// A held finger with no dart selected (placing a new one): a thin crosshair marks the spot
 test('x01-duel 390x844: the lens placing a new dart', async ({ browser }) => {
   test.skip(before, 'new with the lens')
   const { ctx, page } = await open(browser, 'luke', SIZES['390x844'])
@@ -132,7 +132,7 @@ test('x01-duel 390x844: the lens placing a new dart', async ({ browser }) => {
   await showBoard(page)
   await boardDart(page, 'T20')
   const release = await pointAt(page, { x: 0.32, y: 0.52 }, true)
-  await expect(page.locator('[data-lens-spot]')).toBeVisible()
+  await expect(page.locator('[data-lens-crosshair]')).toBeVisible()
   await shot(page, file('x01-duel', '390x844', 'lens-new-dart'), { keepPointer: true })
   await release()
   await page.request.delete(`/api/sessions/${sessionId}`, { headers: { Origin: BASE } })
