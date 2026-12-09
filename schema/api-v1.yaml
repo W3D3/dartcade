@@ -6186,10 +6186,20 @@ components:
 
     AdminActivityOnline:
       type: object
-      required: [now, generatedAt, buckets, peak]
+      required: [now, nowInGame, generatedAt, buckets, peak, peakInGame]
       additionalProperties: false
       properties:
         now: { type: integer, description: Accounts online right now (Invisible ones too) }
+        nowInGame: { type: integer, description: 'Accounts seated in a running game right now (human seats; spectators and bots not counted)' }
+        peakInGame:
+          type: object
+          nullable: true
+          description: The moment of the range with the most accounts in a running game, null without samples
+          required: [inGame, at]
+          additionalProperties: false
+          properties:
+            inGame: { type: integer }
+            at: { type: string, format: date-time }
         generatedAt: { type: string, format: date-time }
         peak:
           type: object

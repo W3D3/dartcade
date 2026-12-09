@@ -419,6 +419,7 @@ export async function buildApp({
       for (const s of engine.getAllSessions()) if (s.status === 'active') runningGames[s.module.id] = (runningGames[s.module.id] ?? 0) + 1
       return {
         online: friends.onlineCount(),
+        inGame: engine.accountsInGame(),
         runningGames,
         rankedQueue: matchmaking.searchList().length,
         openLobbies: (await getOpenLobbyIds(db)).length,
