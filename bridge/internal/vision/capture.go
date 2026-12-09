@@ -102,8 +102,8 @@ func ffmpegArgs(goos string, dev Device, s Size) []string {
 		// Each frame stamped with when the camera took it (wall clock), and logged (showinfo, at
 		// info level), so the bridge can measure how far behind each camera's frames arrive
 		args[2] = "info"
-		args = append(args, "-f", "v4l2", "-input_format", "mjpeg", "-video_size", mode, "-framerate", "30", "-ts", "mono2abs")
-		filters += ",showinfo"
+		args = append(args, "-f", "v4l2", "-input_format", "mjpeg", "-video_size", mode, "-framerate", "30", "-ts", "mono2abs", "-copyts")
+		filters += ",showinfo" // -copyts: keep those times, not rebased to start at 0
 	case "windows":
 		args = append(args, "-f", "dshow", "-rtbufsize", "64M", "-vcodec", "mjpeg", "-video_size", mode, "-framerate", "30")
 		if dev.Number > 0 {

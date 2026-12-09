@@ -23,7 +23,7 @@ func TestFFmpegArgsPerOS(t *testing.T) {
 	}{
 		{"linux", Device{Input: "/dev/v4l/by-path/usb-0:1-video-index0", Number: -1}, slices.Concat(
 			[]string{"-hide_banner", "-loglevel", "info", "-nostdin", "-nostats", "-fflags", "nobuffer", "-flags", "low_delay"},
-			[]string{"-f", "v4l2", "-input_format", "mjpeg", "-video_size", "1280x720", "-framerate", "30", "-ts", "mono2abs", "-i", "/dev/v4l/by-path/usb-0:1-video-index0"},
+			[]string{"-f", "v4l2", "-input_format", "mjpeg", "-video_size", "1280x720", "-framerate", "30", "-ts", "mono2abs", "-copyts", "-i", "/dev/v4l/by-path/usb-0:1-video-index0"},
 			out("fps=15,scale=1280:720,format=gray,showinfo"))},
 		{"windows", Device{Input: "video=USB Camera", Number: 2}, slices.Concat(base,
 			[]string{"-f", "dshow", "-rtbufsize", "64M", "-vcodec", "mjpeg", "-video_size", "1280x720", "-framerate", "30", "-video_device_number", "2", "-i", "video=USB Camera"},
