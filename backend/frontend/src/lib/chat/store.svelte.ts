@@ -1,5 +1,6 @@
 // The signed-in user's chats: the list, each opened thread, what is being sent, who is typing.
 // Loaded over REST, kept current by the chat pushes on /ws/me (ChatHost feeds them in).
+import { untrack } from 'svelte'
 import { api, type ChatMessage, type ChatSummary, type UserRef } from '$lib/api'
 import type { ChatNewMessage, ChatReadMessage, ChatRemovedMessage, ChatTypingMessage } from '$lib/api/lobby-ws'
 import { mergeMessages, newClientId, nowIso, unreadTotal, type PendingMessage } from './view'
@@ -33,6 +34,31 @@ export class ChatStore {
   private lastTyping: Partial<Record<string, number>> = {}
   // The newest line each chat was marked read up to here (no second POST for it)
   private readTo: Partial<Record<string, number>> = {}
+
+  /**
+   * A screen showing the chat mounted: its lines are read at once and never toast. One entry per
+   * screen, so with two screens on it (a page and a drawer) it stays visible until both are gone.
+   * untrack: a caller's effect must not re-run on its own write.
+   */
+  show(chatId: string): void {
+    this.visible = [...untrack(() => this.visible), chatId]
+  }
+
+  /** Shown to the player right now: a screen shows it and the browser tab is in front. */
+  onScreen(chatId: string): boolean {
+    return this.visible.includes(chatId) && (typeof document === 'undefined' || document.visibilityState === 'visible')
+  }
+
+  /** The browser tab came back: what is on screen is read now. */
+  async readOnScreen(): Promise<void> {
+    await Promise.all(this.visible.filter((id, i, all) => all.indexOf(id) === i && this.onScreen(id)).map(id => this.read(id)))
+  }
+
+  /** A screen showing the chat unmounted: its one entry goes. */
+  hide(chatId: string): void {
+    const i = this.visible.indexOf(chatId)
+    if (i !== -1) this.visible = [...this.visible.slice(0, i), ...this.visible.slice(i + 1)]
+  }
 
   get unread(): number {
     return unreadTotal(this.chats)
@@ -235,7 +261,7 @@ export class ChatStore {
     if (fresh) {
       chat.last = message
       this.chats = [chat, ...this.chats.filter(c => c !== chat)]
-      if (message.sender?.id !== this.myId && !this.visible.includes(message.chatId)) chat.unread += 1
+      if (message.sender?.id !== this.myId && !this.onScreen(message.chatId)) chat.unread += 1
     } else if (chat.last?.id === message.id) chat.last = message
     if (message.sender) this.stopTyping(message.chatId)
     return fresh
@@ -246,7 +272,7 @@ export class ChatStore {
     switch (push.type) {
       case 'chat.message': {
         const fresh = this.add(push.message)
-        if (this.visible.includes(push.message.chatId)) void this.read(push.message.chatId)
+        if (this.onScreen(push.message.chatId)) void this.read(push.message.chatId)
         return fresh && push.message.sender && push.message.sender.id !== this.myId ? push.message : null
       }
       case 'chat.typing': {

@@ -1,6 +1,7 @@
 // What the chat screens show (Chat, Chat-Phone, Chat-Drawer boards), as pure functions of the
 // messages and the clock: list times, day separators, grouped bubbles, Seen, previews, the badge.
 import type { ChatMessage, ChatSummary, GameSeat, GameSummary } from '$lib/api'
+import type { LobbyActivity } from '$lib/api/lobby-ws'
 import { calendarDaysAgo, dayMonth, ordinal, pad2, weekday } from '$lib/fmt'
 import { rulesLine } from '$lib/history'
 
@@ -175,4 +176,25 @@ export const nowIso = (): string => new Date().toISOString()
 /** A send's own id (the server returns the same message for a retry). getRandomValues, as randomUUID needs a secure context. */
 export function newClientId(): string {
   return Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('')
+}
+
+/** A lobby chat's line: a message (grouped as in a thread) or something that happened in the lobby. */
+export type LobbyItem = Extract<ThreadItem, { kind: 'message' }> | { kind: 'event'; key: string; activity: LobbyActivity }
+
+/**
+ * A lobby's chat (Lobby-Chat board): its messages and its history (joined, ready, the game changed,
+ * …) in time order, oldest first. An event ends a run of one person's lines.
+ */
+export function lobbyTimeline(messages: readonly ChatMessage[], activity: readonly LobbyActivity[], myId: string, now: Date): LobbyItem[] {
+  const events = activity.map(a => ({ at: Date.parse(a.at), item: { kind: 'event' as const, key: `event-${a.id}`, activity: a } }))
+  const lines = threadItems(messages, myId, now).flatMap(i =>
+    i.kind === 'message' ? [{ at: Date.parse(i.message.createdAt), item: i }] : [],
+  )
+  const merged = [...events, ...lines].sort((a, b) => a.at - b.at).map(x => x.item)
+  return merged.map((item, i) => {
+    if (item.kind === 'event') return item
+    const prev = merged.at(i - 1)
+    const next = merged.at(i + 1)
+    return { ...item, first: item.first || i === 0 || prev?.kind === 'event', last: item.last || next?.kind === 'event' }
+  })
 }

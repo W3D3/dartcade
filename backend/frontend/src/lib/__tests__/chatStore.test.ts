@@ -126,6 +126,30 @@ describe('pushes', () => {
     expect(posts).toHaveLength(1)
   })
 
+  it('keeps a chat visible while any screen still shows it', async () => {
+    const store = await started()
+    store.show('c1')
+    store.show('c1')
+    store.hide('c1')
+    store.receive({ type: 'chat.message', message: message('2', 'lena') })
+    expect(store.chat('c1')?.unread).toBe(0)
+    store.hide('c1')
+    store.receive({ type: 'chat.message', message: message('3', 'lena') })
+    expect(store.chat('c1')?.unread).toBe(1)
+  })
+
+  it('counts a line as unread while the browser tab is in the background, and reads it on return', async () => {
+    const store = await started()
+    store.show('c1')
+    vi.stubGlobal('document', { visibilityState: 'hidden' })
+    store.receive({ type: 'chat.message', message: message('2', 'lena') })
+    expect(store.chat('c1')?.unread).toBe(1)
+    vi.stubGlobal('document', { visibilityState: 'visible' })
+    await store.readOnScreen()
+    expect(store.chat('c1')?.unread).toBe(0)
+    vi.unstubAllGlobals()
+  })
+
   it('takes an updated card (same id) in place without counting it again', async () => {
     const store = await started()
     const card = message('2', 'lena', { kind: 'invite', body: '', data: { lobbyId: 'l1', inviteId: 'i1' } })

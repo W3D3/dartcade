@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ChatMessage, ChatSummary, GameSummary } from '$lib/api'
-import { dayLabel, filterChats, listTime, matchCard, preview, seenId, threadItems, unreadTotal } from '$lib/chat/view'
+import { dayLabel, filterChats, listTime, lobbyTimeline, matchCard, preview, seenId, threadItems, unreadTotal } from '$lib/chat/view'
 
 const now = new Date(2026, 11, 8, 20, 42, 30)
 const at = (d: number, h: number, m: number) => new Date(2026, 11, d, h, m).toISOString()
@@ -120,4 +120,20 @@ it('builds the Match shared card from the sharer', () => {
   expect(card?.right).toEqual({ name: 'lena', score: '2', won: false })
   expect(card?.line).toMatch(/^X01 · .*avg 74\.3 vs 71\.8$/)
   expect(matchCard(game, 'ann', 'lena', 'X01')?.left.name).toBe('ann')
+})
+
+it('puts the lobby history between the lines by time, and an event ends a run', () => {
+  const event = (id: string, at: string, kind: 'joined' | 'ready') => ({
+    id,
+    at,
+    kind,
+    actorUserId: 'max',
+    actorName: 'max',
+    data: { name: 'max' },
+  })
+  const ms = [msg('lena', at(8, 20, 41)), msg('lena', at(8, 20, 42)), msg('max', at(8, 20, 44))]
+  const items = lobbyTimeline(ms, [event('a2', at(8, 20, 43), 'ready'), event('a1', at(8, 20, 40), 'joined')], 'ann', now)
+  expect(
+    items.map(i => (i.kind === 'event' ? i.activity.kind : `${i.message.sender?.id}:${i.first ? 'F' : ''}${i.last ? 'L' : ''}`)),
+  ).toEqual(['joined', 'lena:F', 'lena:L', 'ready', 'max:FL'])
 })

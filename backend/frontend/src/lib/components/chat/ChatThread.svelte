@@ -10,7 +10,6 @@
   import { createFriendActions } from '$lib/friends/controller.svelte'
   import { rowAction, statusLine } from '$lib/friends/view'
   import { me } from '$lib/lobby/sockets'
-  import { untrack } from 'svelte'
   import ChatComposer from './ChatComposer.svelte'
   import ChatMenu from './ChatMenu.svelte'
   import ChatMessageItem from './ChatMessageItem.svelte'
@@ -53,10 +52,9 @@
   // component when you pick another chat
   $effect(() => {
     const id = chatId
-    // untrack: reading the list here would make this effect re-run on its own write
-    chat.visible = [...untrack(() => chat.visible), id]
+    chat.show(id)
     return () => {
-      chat.visible = chat.visible.filter(v => v !== id)
+      chat.hide(id)
     }
   })
 
