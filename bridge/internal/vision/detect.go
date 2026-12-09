@@ -107,7 +107,9 @@ func (d *Detector) Locate(before, after []*image.Gray) (Point, []Sighting, bool)
 			if i > 0 && elongation(blob) < 3 {
 				continue
 			}
-			for _, p := range endsOf(blob) {
+			ends := endsOf(blob)
+			for j, p := range ends {
+				p = followTip(before[cam], after[cam], p, ends[1-j], d.Threshold/2)
 				v.cands = append(v.cands, cand{p, d.toBoard[cam].Apply(p), len(blob)})
 			}
 		}
@@ -374,6 +376,39 @@ func endsOf(blob []image.Point) [2]Point {
 		return [2]Point{at(hi), at(lo)}
 	}
 	return [2]Point{at(lo), at(hi)}
+}
+
+// followTip walks on from end, away from other (the blob's other end), while the line still
+// differs from before by more than threshold (within a pixel across), up to 40 px: the steel point
+// is thin and close to the board's own colour, so the blob, cut at the detector's threshold, often
+// stops short of it (on the owner's board in 9 of 46 camera views).
+func followTip(before, after *image.Gray, end, other Point, threshold uint8) Point {
+	dx, dy := end.X-other.X, end.Y-other.Y
+	l := math.Hypot(dx, dy)
+	if l == 0 {
+		return end
+	}
+	dx, dy = dx/l, dy/l
+	last, gap := end, 0
+	for t := 1.0; t <= 40; t++ {
+		p := Point{end.X + t*dx, end.Y + t*dy}
+		found := false
+		for _, w := range []float64{-1, 0, 1} {
+			q := Point{p.X - w*dy, p.Y + w*dx}
+			a, okA := sample(after, q)
+			b, okB := sample(before, q)
+			if okA && okB && math.Abs(a-b) > float64(threshold) {
+				found = true
+				break
+			}
+		}
+		if found {
+			last, gap = p, 0
+		} else if gap++; gap > 2 {
+			break
+		}
+	}
+	return last
 }
 
 // elongation is how much longer than wide the blob is (the square root of its covariance's

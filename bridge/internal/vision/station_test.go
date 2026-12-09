@@ -103,7 +103,7 @@ func TestStationScoresAndRecordsADart(t *testing.T) {
 		t.Errorf("second dart %+v", s.Records[0])
 	}
 
-	if len(s.Visit) != 2 || s.Visit[0].Segment != "T20" || s.Visit[0].Score != 60 || s.Visit[1].Segment != "D16" || s.Visit[1].Score != 32 || s.Visit[0].Confidence != Sure {
+	if len(s.Visit) != 2 || s.Visit[0].Segment != "T20" || s.Visit[0].Score != 60 || s.Visit[1].Segment != "D16" || s.Visit[1].Score != 32 || s.Visit[0].Confidence == "" { // the level itself: TestAssessConfidence
 		t.Errorf("scoreboard %+v", s.Visit)
 	}
 	// A dart it didn't see: added by hand, on the scoreboard as "?" until labelled, then as labelled
