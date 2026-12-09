@@ -99,3 +99,30 @@ func BenchmarkLocate720p(b *testing.B) {
 		det.Locate(before, after)
 	}
 }
+
+func TestAssessConfidence(t *testing.T) {
+	cams := func(tips ...Point) []Sighting {
+		var out []Sighting
+		for i, c := range tips {
+			out = append(out, Sighting{Cam: i, Tip: c})
+		}
+		return out
+	}
+	t20 := Point{0, 0.6}
+	mm := func(x float64) float64 { return x / MMPerUnit }
+	for _, c := range []struct {
+		name string
+		seen []Sighting
+		want string
+	}{
+		{"three cameras together", cams(Point{0, 0.6}, Point{mm(2), 0.6}, Point{0, 0.6 + mm(2)}), Sure},
+		{"two cameras only", cams(Point{0, 0.6}, Point{mm(1), 0.6}), Likely},
+		{"one across the wire", cams(Point{0, 0.6}, Point{0, 0.6}, Point{0, 0.58 - mm(1)}), Likely},
+		{"cameras far apart", cams(Point{0, 0.6}, Point{mm(25), 0.6}, Point{0, 0.6}), Unsure},
+		{"no two in its segment", cams(Point{0.2, 0.55}, Point{-0.2, 0.55}, Point{0, 0.6}), Unsure},
+	} {
+		if _, got := Assess(t20, c.seen); got != c.want {
+			t.Errorf("%s: %s, want %s", c.name, got, c.want)
+		}
+	}
+}

@@ -149,6 +149,34 @@ func (d *Detector) Locate(before, after []*image.Gray) (Point, []Sighting, bool)
 	return tip, seen, true
 }
 
+// Confidence levels of a scored dart.
+const (
+	Sure   = "sure"   // every camera put it in the same segment, within 6 mm of each other
+	Likely = "likely" // in between
+	Unsure = "unsure" // fewer than two cameras put it in its segment, or they were over 20 mm apart
+)
+
+// Assess is how far the cameras' tips lie from the answer at most (mm) and how sure the answer's
+// segment is: a rule of thumb from the cameras' agreement, not a probability. On the owner's board
+// the darts scored wrong had the cameras 22 and 78 mm apart; the right ones a few millimetres.
+func Assess(tip Point, seen []Sighting) (spreadMM float64, level string) {
+	seg, agree := SegmentAt(tip).Name, 0
+	for _, s := range seen {
+		spreadMM = math.Max(spreadMM, dist(s.Tip, tip)*MMPerUnit)
+		if SegmentAt(s.Tip).Name == seg {
+			agree++
+		}
+	}
+	switch {
+	case agree < 2 || spreadMM > 20:
+		return spreadMM, Unsure
+	case agree == len(seen) && len(seen) >= 3 && spreadMM <= 6:
+		return spreadMM, Sure
+	default:
+		return spreadMM, Likely
+	}
+}
+
 func dist(a, b Point) float64 { return math.Hypot(a.X-b.X, a.Y-b.Y) }
 
 // largestBlob is the changed pixels (as x, y) inside region of the largest region that changed. Changed pixels

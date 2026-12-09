@@ -99,7 +99,7 @@ func TestStationScoresAndRecordsADart(t *testing.T) {
 		t.Errorf("second dart %+v", s.Records[0])
 	}
 
-	if len(s.Visit) != 2 || s.Visit[0].Segment != "T20" || s.Visit[0].Score != 60 || s.Visit[1].Segment != "D16" || s.Visit[1].Score != 32 {
+	if len(s.Visit) != 2 || s.Visit[0].Segment != "T20" || s.Visit[0].Score != 60 || s.Visit[1].Segment != "D16" || s.Visit[1].Score != 32 || s.Visit[0].Confidence != Sure {
 		t.Errorf("scoreboard %+v", s.Visit)
 	}
 	post(t, srv.URL+"/api/reset", nil)

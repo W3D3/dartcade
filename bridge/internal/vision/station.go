@@ -42,9 +42,11 @@ type Station struct {
 
 // VisitDart is a dart of the visit as the scoreboard shows it.
 type VisitDart struct {
-	Record  string `json:"record"`
-	Segment string `json:"segment"`
-	Score   int    `json:"score"`
+	Record     string  `json:"record"`
+	Segment    string  `json:"segment"`
+	Score      int     `json:"score"`
+	Confidence string  `json:"confidence"`
+	SpreadMM   float64 `json:"spreadMm"`
 }
 
 // Tuning overrides the detector's and tracker's defaults; a zero field keeps the default.
@@ -118,7 +120,8 @@ func (s *Station) rebuild() {
 	s.tracker.OnChange = func(index int, before, after []*image.Gray, tip Point, seen []Sighting, found bool) {
 		var det *Detection
 		if found {
-			det = &Detection{Tip: tip, Segment: SegmentAt(tip).Name, Sightings: seen}
+			spread, level := Assess(tip, seen)
+			det = &Detection{Tip: tip, Segment: SegmentAt(tip).Name, Sightings: seen, SpreadMM: spread, Confidence: level}
 		}
 		rec := s.Data.Add(time.Now(), index, hs, before, after, det)
 		if found {
@@ -126,7 +129,7 @@ func (s *Station) rebuild() {
 				s.visit = nil
 			}
 			d := DartAt(tip)
-			s.visit = append(s.visit, VisitDart{Record: rec.ID, Segment: d.Segment.Name, Score: d.Score})
+			s.visit = append(s.visit, VisitDart{Record: rec.ID, Segment: d.Segment.Name, Score: d.Score, Confidence: det.Confidence, SpreadMM: det.SpreadMM})
 		}
 		if !found {
 			s.note("a change no dart was found in")
@@ -278,12 +281,12 @@ func (s *Station) state(page int, darts bool) any {
 			all = append(all, r)
 		}
 	}
-	phase := "not calibrated: calibrate every camera"
+	status, phase := "uncalibrated", "not calibrated: calibrate every camera"
 	if s.tracker != nil {
-		phase = s.tracker.Phase()
+		status, phase = s.tracker.Phase()
 	}
 	return map[string]any{
-		"cams": cams, "phase": phase, "log": s.log, "error": s.lastError(), "visit": append([]VisitDart{}, s.visit...),
+		"cams": cams, "status": status, "phase": phase, "log": s.log, "error": s.lastError(), "visit": append([]VisitDart{}, s.visit...),
 		"records": pageOf(all, page), "total": len(all), "page": page, "pageSize": pageSize, "latest": latest,
 		"targets": CalibrationPoints(),
 	}

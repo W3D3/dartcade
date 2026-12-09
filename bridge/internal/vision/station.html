@@ -9,7 +9,13 @@
   body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, sans-serif; }
   header { display: flex; gap: 16px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
   h1 { font-size: 16px; margin: 0; }
-  #phase { font-weight: 600; color: var(--accent); }
+  #status { margin: 12px 16px 0; padding: 10px 16px; border-radius: 12px; font-size: clamp(22px, 3.5vw, 48px); font-weight: 800; text-align: center; color: #111418; }
+  #status.ready, #status.visit { background: var(--good); }
+  #status.takeout { background: var(--warn); }
+  #status.waiting { background: #9aa4b1; }
+  #status.uncalibrated { background: var(--bad); }
+  .conf { font-size: clamp(14px, 1.6vw, 24px); font-weight: 700; }
+  .conf.sure { color: var(--good); } .conf.likely { color: var(--warn); } .conf.unsure { color: var(--bad); }
   #error { color: var(--bad); }
   button { background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; cursor: pointer; }
   button.on { border-color: var(--warn); color: var(--warn); }
@@ -41,10 +47,10 @@
 <body>
 <header>
   <h1>Dartcade vision (prototype)</h1>
-  <span id="phase">…</span>
   <button id="reset" title="Forget the board: the next still view is the empty board">Reset</button>
   <span id="error"></span>
 </header>
+<div id="status">…</div>
 <section id="scoreboard"></section>
 <main>
   <section>
@@ -194,11 +200,14 @@ $('seg').onkeydown = async (e) => {
   refresh();
 };
 
+// A dart's confidence with the cameras' spread, coloured by level (records before it existed have none)
+function conf(d) { return d.confidence ? `<span class="conf ${d.confidence}">${d.confidence}</span> <span class="dim">±${Math.round(d.spreadMm)} mm</span>` : ''; }
+
 function renderScoreboard() {
   const v = state.visit;
   const boxes = [0, 1, 2].map((i) => {
     const d = v[i];
-    return `<div class="throw${i === v.length - 1 ? ' newest' : ''}"><div class="seg">${d ? d.segment : '–'}</div><div class="pts">${d ? d.score : ''}</div></div>`;
+    return `<div class="throw${i === v.length - 1 ? ' newest' : ''}"><div class="seg">${d ? d.segment : '–'}</div><div class="pts">${d ? `${d.score} · ${conf(d)}` : ''}</div></div>`;
   });
   const total = v.reduce((sum, d) => sum + d.score, 0);
   $('scoreboard').innerHTML = boxes.join('') + `<div class="total"><div class="seg">${v.length ? total : ''}</div><div class="pts">${v.length ? 'visit' : ''}</div></div>`;
@@ -206,7 +215,8 @@ function renderScoreboard() {
 
 function render() {
   renderScoreboard();
-  $('phase').textContent = state.phase;
+  $('status').textContent = state.phase;
+  $('status').className = state.status;
   $('error').textContent = state.error || '';
   $('prompt').textContent = mode?.kind === 'calibrate' ? `Camera ${mode.cam}: click ${TARGETS[mode.clicks.length]} (${mode.clicks.length + 1} of ${TARGETS.length})`
     : mode?.kind === 'label' ? `Click the real tip of ${mode.id} on one or more cameras, Esc when done` : '';
@@ -217,11 +227,10 @@ function render() {
   $('newer').disabled = page === 0; $('older').disabled = page + 1 >= pages;
   $('darts').innerHTML = state.records.map((r) => {
     const d = r.detected, l = r.label;
-    const spread = d ? Math.max(...d.sightings.map((s) => Math.hypot(s.Tip.X - d.tip.X, s.Tip.Y - d.tip.Y))) * 170 | 0 : 0;
     const off = d && l?.tip ? ` <span class="dim">${(Math.hypot(d.tip.X - l.tip.X, d.tip.Y - l.tip.Y) * 170).toFixed(1)} mm off</span>` : '';
     const label = !l ? '' : l.kind === 'tip' ? `<b>${l.segment}</b>${off}` : l.kind === 'segment' ? `<b>${l.segment}</b> <span class="dim">(segment only)</span>` : l.kind === 'miss' ? 'miss' : 'no dart';
-    return `<tr${mode?.id === r.id ? ' style="outline:1px solid var(--warn)"' : ''}><td>${d ? `<b>${d.segment}</b>` : '<span class="dim">none</span>'}</td>
-      <td>${d ? `${d.sightings.map((s) => s.Cam).join(',')} <span class="dim">±${spread} mm</span>` : ''}</td><td>${label}</td>
+    return `<tr${mode?.id === r.id ? ' style="outline:1px solid var(--warn)"' : ''}><td>${d ? `<b>${d.segment}</b> ${conf(d)}` : '<span class="dim">none</span>'}</td>
+      <td>${d ? d.sightings.map((s) => s.Cam).join(',') : ''}</td><td>${label}</td>
       <td><button data-tip="${r.id}">Tip</button> <button data-mark="miss" data-id="${r.id}">Miss</button> <button data-mark="nodart" data-id="${r.id}">No dart</button></td></tr>`;
   }).join('');
   document.querySelectorAll('[data-tip]').forEach((b) => (b.onclick = () => { mode = { kind: 'label', id: b.dataset.tip }; render(); }));

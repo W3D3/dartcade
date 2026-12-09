@@ -108,17 +108,18 @@ func (t *Tracker) Reset() {
 	*t = Tracker{det: t.det, SettleShots: t.SettleShots, MotionShare: t.MotionShare, TakeoutShare: t.TakeoutShare, OnChange: t.OnChange}
 }
 
-// Phase says what the tracker is waiting for, for people.
-func (t *Tracker) Phase() string {
+// Phase is what the tracker is waiting for: its kind (waiting, takeout, ready, visit) and a line for
+// people.
+func (t *Tracker) Phase() (kind, text string) {
 	switch {
 	case t.empty == nil:
-		return "waiting for a still, empty board"
+		return "waiting", "waiting for a still, empty board"
 	case t.inTakeout:
-		return "takeout: waiting for the empty board"
+		return "takeout", "takeout: waiting for the empty board"
 	case t.visit.IsZero():
-		return "ready: throw"
+		return "ready", "ready: throw"
 	default:
-		return fmt.Sprintf("visit: %d darts", t.darts)
+		return "visit", fmt.Sprintf("visit: %d darts", t.darts)
 	}
 }
 

@@ -48,9 +48,11 @@ type Record struct {
 
 // Detection is what the detector made of it.
 type Detection struct {
-	Tip       Point      `json:"tip"`
-	Segment   string     `json:"segment"`
-	Sightings []Sighting `json:"sightings"`
+	Tip        Point      `json:"tip"`
+	Segment    string     `json:"segment"`
+	Sightings  []Sighting `json:"sightings"`
+	SpreadMM   float64    `json:"spreadMm"`   // see Assess
+	Confidence string     `json:"confidence"` // see Assess
 }
 
 // Label kinds.
