@@ -6,7 +6,7 @@
   import Avatar from '$lib/components/Avatar.svelte'
   import StatusRing from '$lib/components/friends/StatusRing.svelte'
   import { chat } from '$lib/chat/store.svelte'
-  import { DM_REPLIES, dayLabel, seenId, threadItems, timeOf } from '$lib/chat/view'
+  import { DM_REPLIES, dayLabel, seenId, threadItems } from '$lib/chat/view'
   import { createFriendActions } from '$lib/friends/controller.svelte'
   import { rowAction, statusLine } from '$lib/friends/view'
   import { me } from '$lib/lobby/sockets'
@@ -14,6 +14,8 @@
   import ChatComposer from './ChatComposer.svelte'
   import ChatMenu from './ChatMenu.svelte'
   import ChatMessageItem from './ChatMessageItem.svelte'
+  import PendingLine from './PendingLine.svelte'
+  import { pinToBottom } from '$lib/chat/pin'
   import TypingBubble from './TypingBubble.svelte'
 
   let {
@@ -47,14 +49,10 @@
     summary && !summary.canSend ? `You can't message ${summary.title} right now. Only friends can message each other.` : null,
   )
 
-  let log = $state<HTMLDivElement | null>(null)
-  let pinned = true
-
   // On screen: its lines are read at once and never toast. Follows chatId, as the page keeps this
   // component when you pick another chat
   $effect(() => {
     const id = chatId
-    pinned = true
     // untrack: reading the list here would make this effect re-run on its own write
     chat.visible = [...untrack(() => chat.visible), id]
     return () => {
@@ -65,25 +63,6 @@
   $effect(() => {
     void chat.ensureThread(chatId).then(() => chat.read(chatId))
   })
-
-  // Stays at the newest line as lines arrive, unless you scrolled up to read
-  // Stays at the newest line whenever the lines grow (a new one, a card that loaded late), unless
-  // you scrolled up to read
-  let content = $state<HTMLDivElement | null>(null)
-  $effect(() => {
-    if (!content || typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(() => {
-      if (pinned) log?.scrollTo({ top: log.scrollHeight })
-    })
-    observer.observe(content)
-    return () => observer.disconnect()
-  })
-
-  function onscroll() {
-    if (!log) return
-    pinned = log.scrollHeight - log.scrollTop - log.clientHeight < 48
-    if (log.scrollTop < 40) void chat.older(chatId)
-  }
 
   const STATUS_TONE = { ink: 'text-text-muted', playing: 'text-live-text', muted: 'text-text-dim' } as const
   const iconBtn =
@@ -145,14 +124,13 @@
     </header>
 
     <div
-      bind:this={log}
-      {onscroll}
+      use:pinToBottom={{ key: chatId, ontop: () => void chat.older(chatId) }}
       role="log"
       aria-live="polite"
       aria-label="Messages"
       class="grow min-h-0 overflow-y-auto scrollbar-themed {variant === 'page' ? 'py-5 px-7' : 'py-3 px-[14px]'}"
     >
-      <div bind:this={content} class="min-h-full flex flex-col justify-end gap-[10px]">
+      <div class="min-h-full flex flex-col justify-end gap-[10px]">
         {#if thread?.more}<p class="text-center text-caption text-text-dim">
             {thread.loading ? 'Loading…' : 'Scroll up for earlier messages'}
           </p>{/if}
@@ -178,31 +156,7 @@
           {/if}
         {/each}
         {#each thread?.pending ?? [] as p (p.clientId)}
-          <div class="flex flex-col items-end gap-[3px]">
-            <div
-              class="max-w-[78%] py-[9px] px-[14px] text-body leading-[1.45] whitespace-pre-wrap wrap-break-word rounded-[18px_18px_6px_18px] border
-           {p.failed ? 'bg-transparent border-danger-line' : 'bg-accent-tint border-accent-line-strong opacity-70'}"
-            >
-              {p.text}
-            </div>
-            {#if p.failed}
-              <span class="px-1 text-micro text-danger-text flex gap-2"
-                >{p.error ?? 'Not sent'} ·
-                <button
-                  type="button"
-                  class="border-0 bg-transparent p-0 text-accent cursor-pointer"
-                  onclick={() => void chat.retry(chatId, p.clientId)}>Retry</button
-                >
-                <button
-                  type="button"
-                  class="border-0 bg-transparent p-0 text-text-muted cursor-pointer"
-                  onclick={() => chat.discard(chatId, p.clientId)}>Discard</button
-                ></span
-              >
-            {:else}
-              <span class="px-1 text-micro text-text-dim">{timeOf(p.at)} · Sending…</span>
-            {/if}
-          </div>
+          <PendingLine pending={p} onretry={() => void chat.retry(chatId, p.clientId)} ondiscard={() => chat.discard(chatId, p.clientId)} />
         {/each}
         {#if typing && peer}<TypingBubble name={typing} face={{ avatar: peer.avatar, userId: peer.id }} />{/if}
       </div>
