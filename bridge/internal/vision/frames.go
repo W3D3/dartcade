@@ -106,10 +106,12 @@ func readGray(path string) (*image.Gray, error) {
 	if err != nil {
 		return nil, fmt.Errorf("vision: %s: %w", path, err)
 	}
-	if g, ok := img.(*image.Gray); ok {
+	// The detector reads Pix as tightly packed rows from (0, 0): a decoder's padded or offset image
+	// (Go's JPEG decoder pads to 8-pixel blocks) is copied into one that is.
+	if g, ok := img.(*image.Gray); ok && g.Rect.Min == (image.Point{}) && g.Stride == g.Rect.Dx() {
 		return g, nil
 	}
-	g := image.NewGray(img.Bounds())
+	g := image.NewGray(image.Rect(0, 0, img.Bounds().Dx(), img.Bounds().Dy()))
 	draw.Draw(g, g.Bounds(), img, img.Bounds().Min, draw.Src)
 	return g, nil
 }
