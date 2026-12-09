@@ -87,56 +87,71 @@ func (d *Detector) regionOf(cam int, img *image.Gray) []bool {
 // cameras must see a dart (one camera alone can't score it), unless the rig has just one, which
 // falls back to the blob's narrower end.
 func (d *Detector) Locate(before, after []*image.Gray) (Point, []Sighting, bool) {
+	// A camera's candidates for the tip: both ends of its largest change, and of its next largest
+	// if they're shaped like a dart (an old dart knocked, a shadow, a flight can be the largest)
+	type cand struct {
+		px, board Point
+		area      int
+	}
 	type view struct {
 		cam   int
-		px    [2]Point // the blob's ends in the image, the narrower first
-		board [2]Point
-		area  int
+		cands []cand // the largest change's narrower end first
 	}
 	var views []view
 	for cam := range before {
-		blob := largestBlob(before[cam], after[cam], d.regionOf(cam, before[cam]), d.Threshold)
-		if len(blob) < max(d.MinArea, minDartBlob(after[cam])) { // a speck is no camera's view of a dart
-			continue
+		v := view{cam: cam}
+		for i, blob := range blobs(before[cam], after[cam], d.regionOf(cam, before[cam]), d.Threshold, 3) {
+			if len(blob) < max(d.MinArea, minDartBlob(after[cam])) { // a speck is no camera's view of a dart
+				break
+			}
+			if i > 0 && elongation(blob) < 3 {
+				continue
+			}
+			for _, p := range endsOf(blob) {
+				v.cands = append(v.cands, cand{p, d.toBoard[cam].Apply(p), len(blob)})
+			}
 		}
-		v := view{cam: cam, px: endsOf(blob), area: len(blob)}
-		for i, p := range v.px {
-			v.board[i] = d.toBoard[cam].Apply(p)
+		if len(v.cands) > 0 {
+			views = append(views, v)
 		}
-		views = append(views, v)
 	}
-	sighting := func(v view, i int) Sighting {
-		return Sighting{Cam: v.cam, Tip: v.board[i], Pixel: v.px[i], Area: v.area}
+	sighting := func(v view, c cand) Sighting {
+		return Sighting{Cam: v.cam, Tip: c.board, Pixel: c.px, Area: c.area}
 	}
 	if len(views) < min(2, len(d.toBoard)) {
 		var seen []Sighting
 		for _, v := range views {
-			seen = append(seen, sighting(v, 0))
+			seen = append(seen, sighting(v, v.cands[0]))
 		}
 		return Point{}, seen, false
 	}
-	// The end the other cameras come closest to agreeing with
-	best, bestCost := views[0].board[0], math.Inf(1)
+	nearest := func(v view, p Point) cand {
+		best := v.cands[0]
+		for _, c := range v.cands[1:] {
+			if dist(c.board, p) < dist(best.board, p) {
+				best = c
+			}
+		}
+		return best
+	}
+	// The candidate the other cameras come closest to agreeing with
+	best, bestCost := views[0].cands[0].board, math.Inf(1)
 	for _, v := range views {
-		for _, cand := range v.board {
+		for _, c := range v.cands {
 			var cost float64
 			for _, o := range views {
 				if o.cam != v.cam {
-					cost += math.Min(dist(cand, o.board[0]), dist(cand, o.board[1]))
+					cost += dist(c.board, nearest(o, c.board).board)
 				}
 			}
 			if cost < bestCost {
-				best, bestCost = cand, cost
+				best, bestCost = c.board, cost
 			}
 		}
 	}
 	var seen []Sighting
 	for _, v := range views {
-		i := 0
-		if dist(v.board[1], best) < dist(v.board[0], best) {
-			i = 1
-		}
-		seen = append(seen, sighting(v, i))
+		seen = append(seen, sighting(v, nearest(v, best)))
 	}
 	xs, ys := make([]float64, len(seen)), make([]float64, len(seen))
 	for i, s := range seen {
@@ -252,6 +267,14 @@ func dist(a, b Point) float64 { return math.Hypot(a.X-b.X, a.Y-b.Y) }
 // up to joinPx apart count as one region: where a part of the dart has the gray of the bed behind
 // it, it leaves a gap that would otherwise split the dart in two.
 func largestBlob(a, b *image.Gray, region []bool, threshold uint8) []image.Point {
+	if bs := blobs(a, b, region, threshold, 1); len(bs) > 0 {
+		return bs[0]
+	}
+	return nil
+}
+
+// blobs is the n largest regions that changed, largest first (see largestBlob).
+func blobs(a, b *image.Gray, region []bool, threshold uint8, n int) [][]image.Point {
 	const joinPx = 2
 	w, h := a.Rect.Dx(), a.Rect.Dy()
 	changed := make([]bool, w*h)
@@ -270,7 +293,8 @@ func largestBlob(a, b *image.Gray, region []bool, threshold uint8) []image.Point
 			}
 		}
 	}
-	var best, cur []image.Point
+	var all [][]image.Point
+	var cur []image.Point
 	var stack []int
 	next := int32(0)
 	for start, l := range label {
@@ -295,11 +319,12 @@ func largestBlob(a, b *image.Gray, region []bool, threshold uint8) []image.Point
 				}
 			}
 		}
-		if len(cur) > len(best) {
-			best = slices.Clone(cur)
+		if len(cur) >= 20 { // smaller is noise, never a dart
+			all = append(all, slices.Clone(cur))
 		}
 	}
-	return best
+	slices.SortFunc(all, func(x, y []image.Point) int { return len(y) - len(x) })
+	return all[:min(n, len(all))]
 }
 
 // endsOf is the two ends of the blob's main axis in pixel coordinates, the narrower end first.
@@ -349,6 +374,26 @@ func endsOf(blob []image.Point) [2]Point {
 		return [2]Point{at(hi), at(lo)}
 	}
 	return [2]Point{at(lo), at(hi)}
+}
+
+// elongation is how much longer than wide the blob is (the square root of its covariance's
+// eigenvalues' ratio): a dart is long and thin, a shadow or a hand is not.
+func elongation(blob []image.Point) float64 {
+	var mx, my float64
+	for _, p := range blob {
+		mx, my = mx+float64(p.X), my+float64(p.Y)
+	}
+	n := float64(len(blob))
+	mx, my = mx/n, my/n
+	var sxx, syy, sxy float64
+	for _, p := range blob {
+		dx, dy := float64(p.X)-mx, float64(p.Y)-my
+		sxx, syy, sxy = sxx+dx*dx, syy+dy*dy, sxy+dx*dy
+	}
+	tr, det := sxx+syy, sxx*syy-sxy*sxy
+	disc := math.Sqrt(math.Max(0, tr*tr/4-det))
+	l1, l2 := tr/2+disc, tr/2-disc
+	return math.Sqrt(l1 / math.Max(l2, 1e-9))
 }
 
 func absDiff(a, b uint8) uint8 {
