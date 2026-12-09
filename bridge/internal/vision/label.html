@@ -22,7 +22,7 @@
   #seg { width: 70px; background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
   .view { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px; }
   .view img, .view canvas { width: 100%; display: block; }
-  .view canvas { position: absolute; left: 6px; top: 6px; width: calc(100% - 12px); cursor: crosshair; }
+  .view canvas { position: absolute; inset: 0; height: 100%; cursor: crosshair; }
   kbd { border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; font-size: 12px; }
 </style>
 </head>
@@ -34,17 +34,17 @@
   <span id="current"></span>
   <label>segment <input id="seg" placeholder="T20"></label>
   <button id="hidemarks" title="Hide the marks drawn over the images (h)">Hide marks</button>
-  <span class="dim">click the tip on the board (or on cameras), the wheel zooms the magnifier · <kbd>s</kbd> type a segment · <kbd>m</kbd> miss · <kbd>x</kbd> no dart · <kbd>t</kbd> takeout · <kbd>c</kbd> clear · <kbd>b</kbd> before/after · <kbd>h</kbd> hide marks · <kbd>n</kbd>/<kbd>p</kbd> next/previous unlabelled · <kbd>←</kbd><kbd>→</kbd> step</span>
+  <span class="dim">click the tip on the board (or on cameras) · the wheel zooms, drag to move, ⤢ full width · <kbd>s</kbd> type a segment · <kbd>m</kbd> miss · <kbd>x</kbd> no dart · <kbd>t</kbd> takeout · <kbd>c</kbd> clear · <kbd>b</kbd> before/after · <kbd>h</kbd> hide marks · <kbd>n</kbd>/<kbd>p</kbd> next/previous unlabelled · <kbd>←</kbd><kbd>→</kbd> step</span>
 </header>
 <main>
   <div id="list"></div>
   <section>
-    <div class="view" id="boardview"><img id="bimg" alt="board view"><canvas id="bcv"></canvas>
+    <div class="view" id="boardview"><div class="zoom"><img id="bimg" alt="board view"><canvas id="bcv"></canvas></div>
       <div class="dim legend">Board view: what changed in <span style="color:#ff5c5c">camera 0</span>, <span style="color:#5cff5c">camera 1</span> and <span style="color:#7aa0ff">camera 2</span>, laid on the board. The tip is where the colours meet (white).</div></div>
     <div id="cams"></div>
   </section>
 </main>
-<script src="/loupe.js"></script>
+<script src="/zoom.js"></script>
 <script>
 const RINGS = [0.037, 0.094, 0.582, 0.629, 0.953, 1.0];
 let records = [], sel = 0, phase = 'after';
@@ -81,25 +81,26 @@ function renderCams() {
   bimg.onload = () => { bcv.width = bimg.naturalWidth; bcv.height = bimg.naturalHeight; drawBoard(); };
   bimg.src = `/rec/${r.id}/board`;
   bcv.onclick = async (e) => {
-    const tip = fromView(bcv.width, (e.offsetX / bcv.clientWidth) * bcv.width, (e.offsetY / bcv.clientHeight) * bcv.height);
+    const p = pixelOf(e, bcv), tip = fromView(bcv.width, p.X, p.Y);
     const rec = await post('/api/board-click', { id: r.id, tip });
     if (rec) { records[sel] = rec; renderList(); renderCams(); }
   };
-  $('cams').innerHTML = r.homographies.map((_, i) => `<div class="view"><img id="img${i}" src="/rec/${r.id}/${phase}/${i}" alt="camera ${i}"><canvas id="cv${i}"></canvas><div class="dim">camera ${i}</div></div>`).join('');
+  $('cams').innerHTML = r.homographies.map((_, i) => `<div class="view"><div class="zoom"><img id="img${i}" src="/rec/${r.id}/${phase}/${i}" alt="camera ${i}"><canvas id="cv${i}"></canvas></div><div class="dim">camera ${i} <button class="widen" data-wide title="Full width">⤢</button></div></div>`).join('');
   r.homographies.forEach((h, i) => {
     const img = $('img' + i), cv = $('cv' + i);
     img.onload = () => { cv.width = img.naturalWidth; cv.height = img.naturalHeight; draw(i); };
     cv.onclick = async (e) => {
-      const p = { X: (e.offsetX / cv.clientWidth) * cv.width, Y: (e.offsetY / cv.clientHeight) * cv.height };
+      const p = pixelOf(e, cv);
       const rec = await post('/api/click', { id: r.id, cam: i, pixel: p });
       if (rec) { records[sel] = rec; renderList(); renderCams(); }
     };
-    attachLoupe(img, cv);
+    attachZoom(cv.closest('.view'), () => draw(i));
+    cv.closest('.view').querySelector('[data-wide]').onclick = (e) => e.currentTarget.closest('.view').classList.toggle('wide');
   });
 }
 
 function draw(i) {
-  const r = records[sel], h = r.homographies[i], cv = $('cv' + i), g = cv.getContext('2d'), lw = cv.width / 640;
+  const r = records[sel], h = r.homographies[i], cv = $('cv' + i), g = cv.getContext('2d'), lw = cv.width / 640 / zoomOf(cv);
   g.clearRect(0, 0, cv.width, cv.height);
   g.strokeStyle = 'rgba(102,187,106,0.45)'; g.lineWidth = lw;
   for (const rad of RINGS) { g.beginPath(); for (let k = 0; k <= 120; k++) { const a = (k / 120) * 2 * Math.PI; const [x, y] = apply(h, rad * Math.cos(a), rad * Math.sin(a)); k ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
@@ -110,19 +111,19 @@ function draw(i) {
 }
 
 function drawBoard() {
-  const r = records[sel], cv = $('bcv'), g = cv.getContext('2d'), S = cv.width;
+  const r = records[sel], cv = $('bcv'), g = cv.getContext('2d'), S = cv.width, z = zoomOf(cv);
   g.clearRect(0, 0, S, S);
-  g.strokeStyle = 'rgba(255,255,255,0.25)'; g.lineWidth = 1;
+  g.strokeStyle = 'rgba(255,255,255,0.25)'; g.lineWidth = 1 / z;
   for (const rad of RINGS) { g.beginPath(); g.arc(S / 2, S / 2, (rad * S) / 3, 0, 2 * Math.PI); g.stroke(); }
-  g.fillStyle = 'rgba(255,255,255,0.6)'; g.font = `${S / 40}px system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = 'rgba(255,255,255,0.6)'; g.font = `${S / 40 / z}px system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle';
   NUMBERS.forEach((n, k) => {
     const a = Math.PI / 2 - (k * Math.PI) / 10, b = a - Math.PI / 20;
     const [x1, y1] = toView(S, 0.094 * Math.cos(b), 0.094 * Math.sin(b)), [x2, y2] = toView(S, Math.cos(b), Math.sin(b));
     g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
     const [tx, ty] = toView(S, 1.12 * Math.cos(a), 1.12 * Math.sin(a)); g.fillText(n, tx, ty);
   });
-  if (r.detected) { const [x, y] = toView(S, r.detected.tip.X, r.detected.tip.Y); cross(g, x, y, 10, '#ffca28', 1.5); }
-  if (r.label?.tip) { const [x, y] = toView(S, r.label.tip.X, r.label.tip.Y); cross(g, x, y, 10, '#4fc3f7', 2); }
+  if (r.detected) { const [x, y] = toView(S, r.detected.tip.X, r.detected.tip.Y); cross(g, x, y, 10 / z, '#ffca28', 1.5 / z); }
+  if (r.label?.tip) { const [x, y] = toView(S, r.label.tip.X, r.label.tip.Y); cross(g, x, y, 10 / z, '#4fc3f7', 2 / z); }
 }
 
 function cross(g, x, y, r, color, lw) { g.strokeStyle = color; g.lineWidth = lw; g.beginPath(); g.moveTo(x - r, y); g.lineTo(x + r, y); g.moveTo(x, y - r); g.lineTo(x, y + r); g.stroke(); }
@@ -139,7 +140,7 @@ document.addEventListener('keydown', (e) => {
   if (k) { e.preventDefault(); k(); }
 });
 $('only').onchange = renderList;
-attachLoupe($('bimg'), $('bcv'));
+attachZoom($('bcv').closest('.view'), () => drawBoard());
 $('seg').onkeydown = async (e) => {
   if (e.key === 'Escape') { e.target.blur(); return; }
   if (e.key !== 'Enter') return;

@@ -70,19 +70,19 @@
         <label class="dim"><input type="checkbox" id="dartsonly"> hide changes with no dart found</label>
       </div>
       <table><thead><tr><th>Detector</th><th>Cams</th><th>Label</th><th></th></tr></thead><tbody id="darts"></tbody></table>
-      <p class="dim">Tip: click the real tip on one or more cameras (Esc when done). Miss: off the board or bounced out. No dart: a hand, a shadow. Takeout: darts being pulled out.</p>
+      <p class="dim">The wheel zooms an image, drag to move it, ⤢ makes a camera full width. Tip: click the real tip on one or more cameras (Esc when done). Miss: off the board or bounced out. No dart: a hand, a shadow. Takeout: darts being pulled out.</p>
     </div>
   </section>
   <aside>
     <div class="panel">
       <div class="dim" id="btitle">Board view</div>
-      <div class="view"><img id="bimg" alt=""><canvas id="bcv"></canvas></div>
+      <div class="view"><div class="zoom"><img id="bimg" alt=""><canvas id="bcv"></canvas></div></div>
       <div class="dim">What changed in <span style="color:#ff5c5c">camera 0</span>, <span style="color:#5cff5c">1</span> and <span style="color:#7aa0ff">2</span>, laid on the board: the tip is where they meet. Click it to label. Segment: <input id="seg" placeholder="T20" size="5"></div>
     </div>
     <div class="panel"><div id="log"></div></div>
   </aside>
 </main>
-<script src="/loupe.js"></script>
+<script src="/zoom.js"></script>
 <script>
 const RINGS = [0.037, 0.094, 0.582, 0.629, 0.953, 1.0];
 const TARGETS = ['the outer double wire between 20 and 1', 'the outer double wire between 6 and 10',
@@ -110,21 +110,22 @@ function buildCams() {
     const el = document.createElement('div');
     el.className = 'cam';
     el.innerHTML = `<div class="top"><div><b>Camera ${i}</b> <span class="name" title="${c.name}">${c.name}</span></div>
-      <div><button data-auto title="Click the 20 on the empty board: the rest is found">Auto</button>
+      <div><button class="widen" data-wide title="Full width">⤢</button> <button data-auto title="Click the 20 on the empty board: the rest is found">Auto</button>
       <button data-cal title="Click four wires and the bull">Calibrate</button></div></div>
-      <div class="view"><img id="img${i}" alt=""><div class="masks" id="masks${i}"></div><canvas id="cv${i}" width="${c.width}" height="${c.height}"></canvas></div>
+      <div class="view"><div class="zoom"><img id="img${i}" alt=""><div class="masks" id="masks${i}"></div><canvas id="cv${i}" width="${c.width}" height="${c.height}"></canvas></div></div>
       <div class="dim" id="info${i}"></div>`;
     $('cams').appendChild(el);
     el.querySelector('[data-cal]').onclick = () => { mode = { kind: 'calibrate', cam: i, clicks: [] }; render(); };
     el.querySelector('[data-auto]').onclick = () => { mode = { kind: 'auto', cam: i }; render(); };
     $('cv' + i).onclick = (e) => click(i, e);
-    attachLoupe($('img' + i), $('cv' + i));
+    attachZoom($('cv' + i).closest('.view'), () => drawCam(i));
+    el.querySelector('[data-wide]').onclick = () => el.classList.toggle('wide');
   });
 }
 
 async function click(i, e) {
   const cv = $('cv' + i);
-  const p = { X: (e.offsetX / cv.clientWidth) * cv.width, Y: (e.offsetY / cv.clientHeight) * cv.height };
+  const p = pixelOf(e, cv);
   if (mode?.kind === 'calibrate' && mode.cam === i) {
     mode.clicks.push(p);
     if (mode.clicks.length === TARGETS.length) {
@@ -157,7 +158,7 @@ async function autocalibrate(i, twenty) {
 function drawCam(i) {
   const c = state.cams[i], cv = $('cv' + i), g = cv.getContext('2d');
   g.clearRect(0, 0, cv.width, cv.height);
-  const lw = cv.width / 640;
+  const lw = cv.width / 640 / zoomOf(cv); // thin at any zoom
   if (c.calibrated) {
     const h = c.homography;
     g.strokeStyle = 'rgba(102,187,106,0.7)'; g.lineWidth = lw;
@@ -206,26 +207,26 @@ function drawBoard() {
   if (!rec) { $('btitle').textContent = 'Board view: no dart yet'; return; }
   $('btitle').textContent = `Board view of ${rec.id}`;
   if (boardId !== rec.id) { boardId = rec.id; img.onload = () => { cv.width = img.naturalWidth; cv.height = img.naturalHeight; drawBoard(); }; img.src = `/rec/${rec.id}/board`; return; }
-  const g = cv.getContext('2d'), S = cv.width;
+  const g = cv.getContext('2d'), S = cv.width, z = zoomOf(cv);
   g.clearRect(0, 0, S, S);
-  g.strokeStyle = 'rgba(255,255,255,0.25)'; g.lineWidth = 1;
+  g.strokeStyle = 'rgba(255,255,255,0.25)'; g.lineWidth = 1 / z;
   for (const r of RINGS) { g.beginPath(); g.arc(S / 2, S / 2, (r * S) / 3, 0, 2 * Math.PI); g.stroke(); }
-  g.fillStyle = 'rgba(255,255,255,0.6)'; g.font = `${S / 30}px system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = 'rgba(255,255,255,0.6)'; g.font = `${S / 30 / z}px system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle';
   NUMBERS.forEach((n, k) => {
     const a = Math.PI / 2 - (k * Math.PI) / 10, b = a - Math.PI / 20;
     const [x1, y1] = toView(S, 0.094 * Math.cos(b), 0.094 * Math.sin(b)), [x2, y2] = toView(S, Math.cos(b), Math.sin(b));
     g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
     const [tx, ty] = toView(S, 1.12 * Math.cos(a), 1.12 * Math.sin(a)); g.fillText(n, tx, ty);
   });
-  if (rec.detected) { const [x, y] = toView(S, rec.detected.tip.X, rec.detected.tip.Y); cross(g, x, y, 10, '#ffca28', 1.5); }
-  if (rec.label?.tip) { const [x, y] = toView(S, rec.label.tip.X, rec.label.tip.Y); cross(g, x, y, 10, '#4fc3f7', 2); }
+  if (rec.detected) { const [x, y] = toView(S, rec.detected.tip.X, rec.detected.tip.Y); cross(g, x, y, 10 / z, '#ffca28', 1.5 / z); }
+  if (rec.label?.tip) { const [x, y] = toView(S, rec.label.tip.X, rec.label.tip.Y); cross(g, x, y, 10 / z, '#4fc3f7', 2 / z); }
 }
 
-attachLoupe($('bimg'), $('bcv'));
+attachZoom($('bcv').closest('.view'), () => drawBoard());
 $('bcv').onclick = async (e) => {
   const rec = boardRecord(), cv = $('bcv'), S = cv.width;
   if (!rec) return;
-  const px = (e.offsetX / cv.clientWidth) * S, py = (e.offsetY / cv.clientHeight) * S;
+  const { X: px, Y: py } = pixelOf(e, cv);
   await post('/api/board-click', { id: rec.id, tip: { X: ((px - S / 2) * 3) / S, Y: ((S / 2 - py) * 3) / S } });
   refresh();
 };
