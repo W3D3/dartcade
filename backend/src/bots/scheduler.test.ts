@@ -33,6 +33,7 @@ beforeEach(() => {
   vi.useFakeTimers()
 })
 afterEach(() => {
+  vi.restoreAllMocks()
   vi.useRealTimers()
 })
 
@@ -129,15 +130,16 @@ describe('bot scheduler', () => {
   })
 
   it('a bot in a bull off aims at the bull (not wherever X01 scoring would aim), and the bull off resolves', async () => {
+    // The game's rng seed comes from Math.random (newSeed): pin it so the bot's throw is the same every run
+    vi.spyOn(Math, 'random').mockReturnValue(0.5)
     const push = vi.fn()
     const engine = new SessionEngine(makeStore(), push)
     const { sessionId } = await engine.createWithSeats({
       ownerUserId: 'chris',
       gameId: 'x01',
       config: { ...x01Module.defaultConfig, bullOff: 'wdc', botSpeed: 'fast' },
-      // Level 10's tight grouping makes a near-bull landing reliable enough to assert on
-      // directly, which is the point: a throw aimed at treble 20 instead (the bug this
-      // regression test exists for) would land ~100mm out, not within this radius.
+      // With the seed pinned, the throw is fixed: aimed at the bull it lands within this radius,
+      // while one aimed at treble 20 instead (the bug this regression test exists for) lands ~100mm out.
       seats: [{ ...seat('Bot Lvl 10', 'chris', null, { level: 10 }) }, { ...seat('Bot Lvl 10', 'chris', null, { level: 10 }) }],
     })
     expect((engine.getSnapshot(sessionId)!.game as X01Game).phase).toBe('bulloff')
