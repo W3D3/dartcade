@@ -197,3 +197,37 @@ func TestTrackerRetakesAStaleEmptyBoard(t *testing.T) {
 		t.Errorf("events %v, want %s", kinds, want)
 	}
 }
+
+// A bounce-out lying on the surround never leaves with the darts: once the board has been still
+// for GiveUpAfter, the takeout ends with it there, and the next visit scores.
+func TestTrackerTakeoutGivesUpOnWhatStays(t *testing.T) {
+	rng := rand.New(rand.NewPCG(41, 42))
+	rig := SynthRig(640, 360)
+	det, _ := NewDetector(calibrations(rig))
+	tr := NewTracker(det)
+	var kinds []string
+	at := time.Unix(0, 0)
+	step := func(n int, darts ...SynthDart) {
+		for range n {
+			at = at.Add(time.Second / 15)
+			for _, e := range tr.Step(Shot{At: at, View: render(rig, darts, rng)}) {
+				kinds = append(kinds, e.Kind)
+			}
+		}
+	}
+	a, bounced := SynthDart{Tip: Point{0.02, 0.6}}, SynthDart{Tip: Point{0.3, -1.25}} // on the surround, below the board
+	step(5)
+	step(5, a)
+	step(5, bounced) // a pulled out; the bounce-out stays
+	if kinds[len(kinds)-1] != "takeout.started" {
+		t.Fatalf("events %v", kinds)
+	}
+	step(15*5, bounced) // five seconds, nobody touches it
+	if kinds[len(kinds)-1] != "takeout.finished" {
+		t.Fatalf("still in takeout: %v", kinds)
+	}
+	step(5, bounced, SynthDart{Tip: Point{-0.4, 0.3}})
+	if kinds[len(kinds)-1] != "dart.detected" {
+		t.Errorf("the next dart: %v", kinds)
+	}
+}

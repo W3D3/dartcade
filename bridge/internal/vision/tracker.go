@@ -28,6 +28,9 @@ type Tracker struct {
 	// camera fills much of its view too, but only for a frame or two.
 	TakeoutShare float64
 	TakeoutFor   time.Duration
+	// GiveUpAfter ends a takeout that can't end on an empty board: the board still this long and
+	// something stays (a bounce-out on the surround, a dart dropped on it, the light changed).
+	GiveUpAfter time.Duration
 	// OnChange, when set, hears every settled change while the board is in play, with the shots it
 	// came between: a scored dart (found), or a change the detector could not score (a dart it
 	// missed, a shadow), which a dataset needs just as much. clip is the shots from just before the
@@ -50,7 +53,7 @@ type Tracker struct {
 
 // NewTracker takes a detector over the board's cameras.
 func NewTracker(det *Detector) *Tracker {
-	return &Tracker{det: det, SettleFor: 180 * time.Millisecond, MotionShare: 0.002, TakeoutShare: 0.02, TakeoutFor: 270 * time.Millisecond}
+	return &Tracker{det: det, SettleFor: 180 * time.Millisecond, MotionShare: 0.002, TakeoutShare: 0.02, TakeoutFor: 270 * time.Millisecond, GiveUpAfter: 4 * time.Second}
 }
 
 // ClipShots caps a clip: 1.5 s at 30 shots a second (a hand in view for longer keeps its start).
@@ -87,6 +90,9 @@ func (t *Tracker) Step(s Shot) []differ.Event {
 		return nil
 	}
 	if t.settled {
+		if t.inTakeout && s.At.Sub(t.lastMove) >= t.GiveUpAfter {
+			return t.finishTakeout(s)
+		}
 		if t.pre = append(t.pre, s); len(t.pre) > 2 {
 			t.pre = t.pre[len(t.pre)-2:]
 		}
@@ -106,15 +112,9 @@ func (t *Tracker) Step(s Shot) []differ.Event {
 	}
 	if t.inTakeout {
 		if !t.det.Empty(t.empty, s.View) {
-			return nil // a dart is still in the board
+			return nil // a dart is still in the board (or GiveUpAfter ends it)
 		}
-		evs := []differ.Event{t.event(s, "takeout.finished", &schema.TakeoutFinishedData{
-			VisitId: t.visitID(), Trigger: schema.TakeoutFinishedDataTriggerNumThrowsZero,
-			DurationMs: int(s.At.Sub(t.takeoutAt).Milliseconds()),
-		})}
-		t.empty, t.lastDart = s.View, s.View // the light may have changed since: start from now
-		t.visit, t.darts, t.inTakeout = ulid.ULID{}, 0, false
-		return evs
+		return t.finishTakeout(s)
 	}
 	if !t.bigSince.IsZero() { // a takeout's worth away from the last settled board, and still
 		if t.visit.IsZero() {
@@ -153,6 +153,18 @@ func (t *Tracker) Step(s Shot) []differ.Event {
 	return evs
 }
 
+// finishTakeout ends the takeout: the board as it is now is the empty board (the light may have
+// changed since, or something stayed behind: a bounce-out on the surround).
+func (t *Tracker) finishTakeout(s Shot) []differ.Event {
+	evs := []differ.Event{t.event(s, "takeout.finished", &schema.TakeoutFinishedData{
+		VisitId: t.visitID(), Trigger: schema.TakeoutFinishedDataTriggerNumThrowsZero,
+		DurationMs: int(s.At.Sub(t.takeoutAt).Milliseconds()),
+	})}
+	t.empty, t.lastDart = s.View, s.View
+	t.visit, t.darts, t.inTakeout = ulid.ULID{}, 0, false
+	return evs
+}
+
 // keep adds s to the clip, up to ClipShots.
 func (t *Tracker) keep(s Shot) {
 	if len(t.clip) < ClipShots {
@@ -180,7 +192,7 @@ func (t *Tracker) Missed(s Shot) (before []*image.Gray, index int, evs []differ.
 
 // Reset forgets the board: the next still shot is the empty board again.
 func (t *Tracker) Reset() {
-	*t = Tracker{det: t.det, SettleFor: t.SettleFor, MotionShare: t.MotionShare, TakeoutShare: t.TakeoutShare, TakeoutFor: t.TakeoutFor, OnChange: t.OnChange}
+	*t = Tracker{det: t.det, SettleFor: t.SettleFor, MotionShare: t.MotionShare, TakeoutShare: t.TakeoutShare, TakeoutFor: t.TakeoutFor, GiveUpAfter: t.GiveUpAfter, OnChange: t.OnChange}
 }
 
 // Phase is what the tracker is waiting for: its kind (waiting, takeout, ready, visit) and a line for
