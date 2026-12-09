@@ -44,3 +44,17 @@ func TestBenchReadsAnExport(t *testing.T) {
 		t.Errorf("report:\n%s", out.String())
 	}
 }
+
+func TestBenchReadsARecordedDataset(t *testing.T) {
+	dir := t.TempDir()
+	tip := Point{0.02, 0.6}
+	ds, rec, rig := recordOne(t, dir, tip)
+	ds.Click(rec.ID, 0, rig[0].Board.Apply(tip))
+	var out strings.Builder
+	if err := Bench(dir, 25, 40, &out); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), "clicked       1 darts  found 100.0%  segment right 100.0%") {
+		t.Errorf("report:\n%s", out.String())
+	}
+}

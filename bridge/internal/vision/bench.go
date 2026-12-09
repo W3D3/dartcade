@@ -13,12 +13,15 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 )
 
-// The real-data benchmark: the detector on a directory in the admin page's sample export layout
-// (<id>/before-<cam>.jpg, <id>/after-<cam>.jpg, labels.jsonl). Those stills are warped top-down
-// onto the board (px = W/2 + x·W/3, py = W/2 − y·W/3), so every camera's homography is that one
-// map: this measures the tip finding and fusion on real photographs, not our calibration.
+// The real-data benchmark: the detector on labelled darts, from a dataset recorded by `bridge vision
+// --record` (raw camera frames, each record's own calibration, tips clicked by a person) or from
+// the admin page's sample export (<id>/before-<cam>.jpg, <id>/after-<cam>.jpg, labels.jsonl). The
+// export's stills are warped top-down onto the board (px = W/2 + x·W/3, py = W/2 − y·W/3), so every
+// camera's homography is that one map: it measures the tip finding and fusion on real photographs,
+// not our calibration.
 
 // Sample is one line of labels.jsonl.
 type Sample struct {
@@ -110,16 +113,32 @@ func (t Tally) String() string {
 	return out
 }
 
-// Bench runs det (made for warped stills) over every sample in dir and writes the tallies to w:
-// per tier, then per day and per game (games numbered, not named).
+// benchCase is one labelled dart, from either layout.
+type benchCase struct {
+	load             func() (before, after []*image.Gray, err error)
+	homs             []Homography // nil: warped stills, whatever their width
+	tip              *Point       // the label's position, if it has one
+	segment          string
+	tier, day, group string
+}
+
+// Bench runs the detector over every labelled dart in dir and writes the tallies to w: per tier,
+// then per day and per game or session (numbered, not named). dir is a dataset recorded by `bridge
+// vision --record` (it has dataset.json; only its tip labels count) or an admin sample export.
 func Bench(dir string, threshold uint8, minArea int, w io.Writer) error {
-	samples, err := LoadSamples(dir)
+	var cases []benchCase
+	var err error
+	if _, statErr := os.Stat(filepath.Join(dir, "dataset.json")); statErr == nil {
+		cases, err = datasetCases(dir)
+	} else {
+		cases, err = exportCases(dir)
+	}
 	if err != nil {
 		return err
 	}
 	tiers := map[string]*Tally{}
-	days, games := map[string]*Tally{}, map[string]*Tally{}
-	var dayOrder, gameOrder []string
+	days, groups := map[string]*Tally{}, map[string]*Tally{}
+	var tierOrder, dayOrder, groupOrder []string
 	group := func(m map[string]*Tally, order *[]string, k string) *Tally {
 		if m[k] == nil {
 			m[k] = &Tally{}
@@ -127,54 +146,100 @@ func Bench(dir string, threshold uint8, minArea int, w io.Writer) error {
 		}
 		return m[k]
 	}
-	var det *Detector
-	for _, s := range samples {
-		if s.Final == nil {
-			continue
-		}
-		before, after, err := s.stills(dir)
+	for _, c := range cases {
+		before, after, err := c.load()
 		if err != nil {
 			return err
 		}
-		if det == nil {
-			hs := make([]Homography, len(before))
-			for i := range hs {
-				hs[i] = WarpedStill(before[0].Rect.Dx())
-			}
-			if det, err = NewDetector(hs); err != nil {
-				return err
-			}
-			det.Threshold, det.MinArea = threshold, minArea
+		homs := c.homs
+		if homs == nil {
+			homs = slices.Repeat([]Homography{WarpedStill(before[0].Rect.Dx())}, len(before))
 		}
+		det, err := NewDetector(homs)
+		if err != nil {
+			return err
+		}
+		det.Threshold, det.MinArea = threshold, minArea
 		tip, _, found := det.Locate(before, after)
-		right := found && SegmentAt(tip).Name == normaliseName(s.Final.Segment)
+		right := found && SegmentAt(tip).Name == normaliseName(c.segment)
 		var errMM float64
-		hasPos := s.Final.Coords != nil
-		if hasPos {
-			errMM = math.Hypot(tip.X-s.Final.Coords.X, tip.Y-s.Final.Coords.Y) * MMPerUnit
+		if c.tip != nil {
+			errMM = math.Hypot(tip.X-c.tip.X, tip.Y-c.tip.Y) * MMPerUnit
 		}
-		for _, t := range []*Tally{
-			group(tiers, new([]string), s.tier()),
-			group(days, &dayOrder, s.CapturedAt[:min(10, len(s.CapturedAt))]),
-			group(games, &gameOrder, s.Game),
-		} {
-			t.add(found, right, errMM, hasPos)
+		for _, t := range []*Tally{group(tiers, &tierOrder, c.tier), group(days, &dayOrder, c.day), group(groups, &groupOrder, c.group)} {
+			t.add(found, right, errMM, c.tip != nil)
 		}
 	}
-	for _, k := range []string{"corrected", "confirmed"} {
-		if t := tiers[k]; t != nil {
-			fmt.Fprintf(w, "%-10s %s\n", k, t)
-		}
+	for _, k := range tierOrder {
+		fmt.Fprintf(w, "%-10s %s\n", k, tiers[k])
 	}
 	fmt.Fprintln(w, "by day:")
 	for _, d := range dayOrder {
 		fmt.Fprintf(w, "  %s %s\n", d, days[d])
 	}
-	fmt.Fprintln(w, "by game:")
-	for i, g := range gameOrder {
-		fmt.Fprintf(w, "  game %-3d %s\n", i+1, games[g])
+	fmt.Fprintln(w, "by game or session:")
+	for i, g := range groupOrder {
+		fmt.Fprintf(w, "  %-8s %s\n", fmt.Sprint("#", i+1), groups[g])
 	}
 	return nil
+}
+
+// exportCases is an admin sample export's darts.
+func exportCases(dir string) ([]benchCase, error) {
+	samples, err := LoadSamples(dir)
+	if err != nil {
+		return nil, err
+	}
+	var cases []benchCase
+	for _, s := range samples {
+		if s.Final == nil {
+			continue
+		}
+		cases = append(cases, benchCase{
+			load: func() ([]*image.Gray, []*image.Gray, error) { return s.stills(dir) },
+			tip:  s.Final.Coords, segment: s.Final.Segment,
+			tier: s.tier(), day: s.CapturedAt[:min(10, len(s.CapturedAt))], group: s.Game,
+		})
+	}
+	return cases, nil
+}
+
+// datasetCases is a recorded dataset's darts with a clicked tip (misses and non-darts are left out:
+// the detector is measured on where it puts a dart). A session is a run of records less than ten
+// minutes apart.
+func datasetCases(dir string) ([]benchCase, error) {
+	ds, err := OpenDataset(dir)
+	if err != nil {
+		return nil, err
+	}
+	var cases []benchCase
+	var last time.Time
+	session := 0
+	for _, r := range ds.Records() {
+		if r.At.Sub(last) > 10*time.Minute {
+			session++
+		}
+		last = r.At
+		if r.Label == nil || r.Label.Kind != LabelTip {
+			continue
+		}
+		cases = append(cases, benchCase{
+			load: func() (before, after []*image.Gray, err error) {
+				for cam := range r.Homographies {
+					b, errB := readGray(ds.FramePath(r.ID, "before", cam))
+					a, errA := readGray(ds.FramePath(r.ID, "after", cam))
+					if err := errors.Join(errB, errA); err != nil {
+						return nil, nil, err
+					}
+					before, after = append(before, b), append(after, a)
+				}
+				return before, after, nil
+			},
+			homs: r.Homographies, tip: r.Label.Tip, segment: r.Label.Segment,
+			tier: "clicked", day: r.At.Format("2006-01-02"), group: fmt.Sprint(session),
+		})
+	}
+	return cases, nil
 }
 
 // normaliseName reads the game's segment names as SegmentAt's: the inner bull is Bull, a miss
