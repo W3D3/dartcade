@@ -1,7 +1,13 @@
 # Chat
 
 Players talk to each other: friends one to one, everyone in a lobby, and the players of a match
-while it runs. Behind the flag `chat.enabled` (admins only by default).
+while it runs. Behind two flags, both admins only by default: `chat.friends.enabled` (friends'
+chats, the Chats page, the drawer's Chats tab, the unread badge, chat toasts, invite and shared
+game cards, the Settings switch) and `chat.ingame.enabled` (the lobby's and the match's chat).
+Each works without the other. There is no master flag: the API answers while either is on and
+the service checks the flag of each conversation's kind (`chatFlag`), so a lobby's members chat
+without DMs and a friend's chat works without the lobby's. Blocks, reports and moderation work
+under either, and the retention sweep runs whatever the flags say.
 
 ## What the artboards show
 
@@ -100,4 +106,4 @@ the same sentences.
 3. Lobby chat (with the system lines from the lobby's own events).
 4. Match chat.
 
-Each lands behind `chat.enabled`.
+Each lands behind its flag: parts 1 and 2 `chat.friends.enabled`, 3 and 4 `chat.ingame.enabled`.

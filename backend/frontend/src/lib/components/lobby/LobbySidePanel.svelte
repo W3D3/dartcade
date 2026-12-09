@@ -36,7 +36,9 @@
   } = $props()
 
   // The tab is in the URL (#/lobby?panel=history); Friends is no param
-  const tab = $derived(readParam($querystring, 'panel', ['history', 'chat'] as const, 'friends'))
+  const picked = $derived(readParam($querystring, 'panel', ['history', 'chat'] as const, 'friends'))
+  // From 2xl up the chat is the page's own column, not a tab here
+  const tab = $derived(picked === 'chat' && !chatTab ? 'friends' : picked)
   const friends = $derived($me?.friends?.friends ?? [])
   const loaded = $derived($me?.friends != null)
   const rows = $derived(lobbyFriendRows(friends))

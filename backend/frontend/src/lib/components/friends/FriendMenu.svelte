@@ -9,7 +9,7 @@
   import { hrefs } from '$lib/routes'
 
   let { name, id, onremove }: { name: string; id: string; onremove: () => void } = $props()
-  const chatOn = flag('chat.enabled')
+  const chatOn = flag('chat.friends.enabled')
   let confirming = $state(false)
 </script>
 

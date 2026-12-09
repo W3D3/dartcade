@@ -6,7 +6,7 @@ import { requireAuth } from '../auth/middleware.js'
 import { ChatError, type ChatService } from '../chat/service.js'
 import type { Database } from '../db/schema.js'
 import { ApiError, notFound } from './errors.js'
-import { requireFlag } from './flagGate.js'
+import { flagEnabled, loadFlagUser } from '../flags/index.js'
 import { fromSpec } from './spec.js'
 import type { Route } from './route.js'
 
@@ -29,8 +29,13 @@ export function chatApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: Err
   const { db, chat } = opts
   const auth = { preValidation: requireAuth }
 
-  // Every route here: 404 while chat is off for the caller (after requireAuth, a preValidation)
-  app.addHook('preHandler', async req => requireFlag(db, 'chat.enabled', req.userId))
+  // Every route here: 404 while both chat flags are off for the caller (after requireAuth, a
+  // preValidation); the service then checks the flag of each kind (DM, lobby, match) it serves
+  app.addHook('preHandler', async req => {
+    const user = await loadFlagUser(db, req.userId)
+    const on = await Promise.all([flagEnabled('chat.friends.enabled', user), flagEnabled('chat.ingame.enabled', user)])
+    if (!on.some(Boolean)) throw notFound()
+  })
 
   app.get<Route<'listChats'>>('/api/chat', { ...auth, schema: fromSpec('listChats') }, async req => ({
     chats: await chat.list(req.userId),
@@ -98,7 +103,7 @@ export function chatApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: Err
   done()
 }
 
-/** Reported chat lines for moderators and admins; not behind chat.enabled, so reports can always be settled. */
+/** Reported chat lines for moderators and admins; behind no chat flag, so reports can always be settled. */
 export function adminChatApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: Error) => void): void {
   const { chat } = opts
   const moderatorOnly = { preValidation: [requireAuth, requireModerator] }

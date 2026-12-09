@@ -47,7 +47,7 @@ test('chat between friends', async ({ browser }) => {
   const michael = await open(browser, 'michael', VIEW.wide)
   const phil = await open(browser, 'phil', VIEW.wide)
   const [michaelId, philId] = [await userId(michael.page), await userId(phil.page)]
-  await api(admin.page).put('/api/admin/flags/chat.enabled', { mode: 'users', userIds: [michaelId, philId] })
+  await api(admin.page).put('/api/admin/flags/chat.friends.enabled', { mode: 'users', userIds: [michaelId, philId] })
   await api(michael.page).tryPost('/api/friends/requests', { name: 'phil' })
   await api(phil.page).tryPost('/api/friends/requests', { name: 'michael' })
 

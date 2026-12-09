@@ -14,7 +14,7 @@ test('match chat', async ({ browser }) => {
   const michael = await open(browser, 'michael', VIEW.wide)
   const phil = await open(browser, 'phil', VIEW.phone)
   const ids = await Promise.all([michael, phil].map(s => userId(s.page)))
-  await api(admin.page).put('/api/admin/flags/chat.enabled', { mode: 'users', userIds: ids })
+  await api(admin.page).put('/api/admin/flags/chat.ingame.enabled', { mode: 'users', userIds: ids })
 
   const lobby = await hostLobby(michael.page, 'Friday darts', X01({ startScore: 501, firstTo: 2 }))
   await joinLobby(phil.page, lobby)

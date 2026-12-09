@@ -33,7 +33,7 @@
   import { createLobbyStore, me, type LobbyEnd } from '$lib/lobby/sockets'
 
   let lobby = $state<Lobby | null>(null)
-  const chatOn = flag('chat.enabled')
+  const chatOn = flag('chat.ingame.enabled')
   // Decided here, not by CSS: a hidden chat would still count as on screen (its lines read, no toast)
   const wide = new MediaQuery('min-width: 1536px')
   const lgUp = new MediaQuery('min-width: 1024px')
