@@ -11,6 +11,7 @@ import (
 // of its main axis, and the end the cameras agree on is the tip (see Locate).
 type Detector struct {
 	toBoard   []Homography // image → board, per camera
+	toImage   []Homography // board → image, per camera
 	region    [][]bool     // per camera, the pixels on or near the board; built from the first frame
 	Threshold uint8        // a pixel changed when it differs by more than this
 	MinArea   int          // smaller blobs are noise
@@ -37,7 +38,7 @@ func NewDetector(cams []Homography) (*Detector, error) {
 		if err != nil {
 			return nil, err
 		}
-		d.toBoard = append(d.toBoard, inv)
+		d.toBoard, d.toImage = append(d.toBoard, inv), append(d.toImage, h)
 	}
 	return d, nil
 }
@@ -164,7 +165,66 @@ func (d *Detector) Locate(before, after []*image.Gray) (Point, []Sighting, bool)
 	if math.Hypot(tip.X, tip.Y) > 1.3 { // off the board: not a dart
 		return Point{}, seen, false
 	}
+	if spread, _ := Assess(tip, seen); spread > refineMM {
+		tip = d.overlapTip(before, after, tip)
+	}
 	return tip, seen, true
+}
+
+// refineMM: cameras' tips further apart than this are settled by overlapTip. On the owner's labelled
+// darts that took segments right from 42 % to 50 % and the p90 error from 16 to 10 mm (two darts got
+// worse, three much better).
+const refineMM = 10
+
+// overlapMM is how far from the cameras' answer overlapTip looks: further out, the overlap of
+// barrels and flights (thicker than the tip) wins.
+const overlapMM = 25
+
+// overlapTip is the point near p where every camera's change overlaps most. Only the tip lies on
+// the board, so only there do the cameras' changes meet (the board view shows it white): a camera
+// whose change thins out toward the tip stops short of it on its own, and the median with it.
+func (d *Detector) overlapTip(before, after []*image.Gray, near Point) Point {
+	const cell, box = 3.0 / 540, 2 // about 1 mm; the overlap is summed over 5×5 cells, so one noisy cell doesn't win
+	n := int(math.Ceil(overlapMM/MMPerUnit/cell)) + box
+	side := 2*n + 1
+	at := func(i, j int) Point { return Point{near.X + float64(i-n)*cell, near.Y + float64(j-n)*cell} }
+	score := make([]float64, side*side)
+	for j := range side {
+		for i := range side {
+			m, seen := 1.0, 0
+			for c, h := range d.toImage {
+				q := h.Apply(at(i, j))
+				a, okA := sample(after[c], q)
+				b, okB := sample(before[c], q)
+				if !okA || !okB {
+					continue
+				}
+				seen++
+				m = math.Min(m, math.Max(0, math.Min(1, (math.Abs(a-b)-8)/25)))
+			}
+			if seen >= 2 {
+				score[j*side+i] = m
+			}
+		}
+	}
+	best, bestV := near, 0.0
+	for j := box; j < side-box; j++ {
+		for i := box; i < side-box; i++ {
+			if dist(at(i, j), near)*MMPerUnit > overlapMM {
+				continue
+			}
+			v := 0.0
+			for dy := -box; dy <= box; dy++ {
+				for dx := -box; dx <= box; dx++ {
+					v += score[(j+dy)*side+i+dx]
+				}
+			}
+			if v > bestV {
+				best, bestV = at(i, j), v
+			}
+		}
+	}
+	return best
 }
 
 // dartBlob is the smallest dart's blob as a share of a camera's frame: 120 px at 1280×720 (on

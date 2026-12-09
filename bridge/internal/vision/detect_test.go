@@ -139,3 +139,20 @@ func TestWithoutSlivers(t *testing.T) {
 		t.Errorf("a small but sound view left out: %+v", got)
 	}
 }
+
+// A camera stopping short puts the cameras' answer off the tip: the cameras' changes still overlap
+// only at the tip, and overlapTip finds it from 15 mm away.
+func TestOverlapTipFindsWhereTheCamerasMeet(t *testing.T) {
+	rng := rand.New(rand.NewPCG(3, 4))
+	rig := SynthRig(1280, 720)
+	det, err := NewDetector(calibrations(rig))
+	if err != nil {
+		t.Fatal(err)
+	}
+	dart := randomDart(rng)
+	before, after := render(rig, nil, rng), render(rig, []SynthDart{dart}, rng)
+	start := Point{dart.Tip.X + 15/MMPerUnit, dart.Tip.Y}
+	if got := det.overlapTip(before, after, start); dist(got, dart.Tip)*MMPerUnit > 3 {
+		t.Errorf("found %v, the tip is %v: %.1f mm off", got, dart.Tip, dist(got, dart.Tip)*MMPerUnit)
+	}
+}
