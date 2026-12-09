@@ -1,6 +1,7 @@
 <script lang="ts">
   // Under the next game (Lobby, Lobby-New, Tablet-Lobby boards): two tabs, "Friends · N online"
-  // with every friend and Invite, and the lobby history. The host also sets who can join here.
+  // with every friend and Invite, and the lobby history. The host also sets who can join here. With
+  // chat on, a third tab holds the lobby chat below 2xl (from 2xl up it is the page's right column).
   import { hrefs } from '$lib/routes'
   import { querystring } from 'svelte-spa-router'
   import { readParam, setParam } from '$lib/urlState'
@@ -11,6 +12,7 @@
   import * as Tabs from '$lib/components/ui/tabs/index.js'
   import StatusRing from '$lib/components/friends/StatusRing.svelte'
   import ActivityList from './ActivityList.svelte'
+  import LobbyChat from './LobbyChat.svelte'
   import LobbyAccessPanel from './LobbyAccessPanel.svelte'
   import { me } from '$lib/lobby/sockets'
   import { lobbyFriendRows } from '$lib/lobby/friendsTab'
@@ -20,18 +22,21 @@
     lobby,
     viewerId,
     host,
+    chatTab = false,
     oninvite,
     onaccess,
   }: {
     lobby: Lobby
     viewerId: string | null
     host: boolean
+    /** The lobby chat as a third tab: chat is on and the page has no chat column (below 2xl). */
+    chatTab?: boolean
     oninvite: (userId: string) => Promise<boolean>
     onaccess: (access: LobbyAccess) => void
   } = $props()
 
   // The tab is in the URL (#/lobby?panel=history); Friends is no param
-  const tab = $derived(readParam($querystring, 'panel', ['history'] as const, 'friends'))
+  const tab = $derived(readParam($querystring, 'panel', ['history', 'chat'] as const, 'friends'))
   const friends = $derived($me?.friends?.friends ?? [])
   const loaded = $derived($me?.friends != null)
   const rows = $derived(lobbyFriendRows(friends))
@@ -51,8 +56,9 @@
   const tabs = $derived([
     { key: 'friends' as const, label: `Friends · ${online} online` },
     { key: 'history' as const, label: 'Lobby history' },
+    ...(chatTab ? [{ key: 'chat' as const, label: 'Chat' }] : []),
   ])
-  const pickTab = (v: string) => setParam('/lobby', $querystring, 'panel', v === 'history' ? 'history' : null)
+  const pickTab = (v: string) => setParam('/lobby', $querystring, 'panel', v === 'history' || v === 'chat' ? v : null)
   const TONE = { ink: 'text-text-muted', playing: 'text-live-text', muted: 'text-text-dim' }
 </script>
 
@@ -61,7 +67,7 @@
   <Tabs.Root value={tab} onValueChange={pickTab} class="contents">
     <Tabs.List aria-label="Friends or lobby history" class="shrink-0 grid grid-flow-col auto-cols-fr gap-1 p-1 bg-bg rounded-md">
       {#each tabs as t (t.key)}
-        <Tabs.Trigger variant="pill" value={t.key} class="h-[34px] px-3 text-[14px] truncate">{t.label}</Tabs.Trigger>
+        <Tabs.Trigger variant="pill" value={t.key} class="h-[34px] px-3 text-[14px] truncate ">{t.label}</Tabs.Trigger>
       {/each}
     </Tabs.List>
 
@@ -128,5 +134,13 @@
         <ActivityList activity={lobby.activity} {viewerId} since={lobby.createdAt} />
       {/if}
     </Tabs.Content>
+    {#if chatTab}
+      <Tabs.Content
+        value="chat"
+        class="flex flex-col h-[480px] shrink-0 -mx-4 -mb-4 md:mx-[-20px] md:mb-[-18px] overflow-hidden rounded-b-card"
+      >
+        {#if tab === 'chat'}<LobbyChat {lobby} {viewerId} />{/if}
+      </Tabs.Content>
+    {/if}
   </Tabs.Root>
 </section>

@@ -12,6 +12,9 @@
   import LobbyHeader from '$lib/components/lobby/LobbyHeader.svelte'
   import LobbyPeople from '$lib/components/lobby/LobbyPeople.svelte'
   import GameRunningBar from '$lib/components/lobby/GameRunningBar.svelte'
+  import { MediaQuery } from 'svelte/reactivity'
+  import LobbyChat from '$lib/components/lobby/LobbyChat.svelte'
+  import { flag } from '$lib/flags'
   import LobbySidePanel from '$lib/components/lobby/LobbySidePanel.svelte'
   import NextGameCard from '$lib/components/lobby/NextGameCard.svelte'
   import MemberPanel from '$lib/components/lobby/MemberPanel.svelte'
@@ -30,6 +33,10 @@
   import { createLobbyStore, me, type LobbyEnd } from '$lib/lobby/sockets'
 
   let lobby = $state<Lobby | null>(null)
+  const chatOn = flag('chat.enabled')
+  // Decided here, not by CSS: a hidden chat would still count as on screen (its lines read, no toast)
+  const wide = new MediaQuery('min-width: 1536px')
+  const lgUp = new MediaQuery('min-width: 1024px')
   let ended = $state<LobbyEnd | null>(null)
   // failed: the lobby couldn't be loaded (not a 404, which is "not in a lobby")
   let phase = $state<'loading' | 'none' | 'open' | 'failed'>('loading')
@@ -219,87 +226,103 @@
 {/snippet}
 
 <Layout title="Lobby">
-  <main class="flex grow min-h-0 flex-col gap-4 md:gap-[22px] box-border min-w-0 overflow-y-auto p-4 md:p-8 xl:px-11">
-    {#if ended}
-      <EmptyState
-        title={ended === 'closed' ? 'The lobby was closed' : "You're no longer in the lobby"}
-        text="Start a new lobby, join one with a code, or play a game of your own."
-        actions={startOrJoin}
-      />
-    {:else if phase === 'failed'}
-      <div class="flex flex-col items-start gap-3">
-        <ErrorText>Couldn't load the lobby.</ErrorText>
-        <Button variant="outline" size="md" onclick={() => void load()}>Try again</Button>
-      </div>
-    {:else if phase === 'none'}
-      <EmptyState
-        title="You're not in a lobby"
-        text="A lobby keeps your crew together between games: everyone joins once, on their own board or phone."
-        actions={startOrJoin}
-      />
-      {@render errorBanner()}
-    {:else if lobby}
-      {@const l = lobby}
-      <LobbyHeader
-        {lobby}
-        {viewerId}
-        onrename={rename}
-        onnewcode={() => void newCode()}
-        onclose={() => void close()}
-        onleave={() => void leave()}
-      />
-      {@render errorBanner()}
-      <!-- Lobby board: people on the left; the next game, then friends and the history on the right.
+  <div class="flex grow min-h-0 min-w-0">
+    <main class="flex grow min-h-0 flex-col gap-4 md:gap-[22px] box-border min-w-0 overflow-y-auto p-4 md:p-8 xl:px-11">
+      {#if ended}
+        <EmptyState
+          title={ended === 'closed' ? 'The lobby was closed' : "You're no longer in the lobby"}
+          text="Start a new lobby, join one with a code, or play a game of your own."
+          actions={startOrJoin}
+        />
+      {:else if phase === 'failed'}
+        <div class="flex flex-col items-start gap-3">
+          <ErrorText>Couldn't load the lobby.</ErrorText>
+          <Button variant="outline" size="md" onclick={() => void load()}>Try again</Button>
+        </div>
+      {:else if phase === 'none'}
+        <EmptyState
+          title="You're not in a lobby"
+          text="A lobby keeps your crew together between games: everyone joins once, on their own board or phone."
+          actions={startOrJoin}
+        />
+        {@render errorBanner()}
+      {:else if lobby}
+        {@const l = lobby}
+        <LobbyHeader
+          {lobby}
+          {viewerId}
+          onrename={rename}
+          onnewcode={() => void newCode()}
+          onclose={() => void close()}
+          onleave={() => void leave()}
+        />
+        {@render errorBanner()}
+        <!-- Lobby board: people on the left; the next game, then friends and the history on the right.
            Two columns from lg (tablets: the right one 420 px wide); one below, as on phones -->
-      <div
-        class="flex flex-col gap-4 md:gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_420px] xl:grid-cols-[minmax(0,580px)_minmax(0,1fr)] lg:grow lg:min-h-0"
-      >
-        <div class="order-2 lg:order-0 flex flex-col gap-3 min-w-0 lg:min-h-0">
-          <LobbyPeople
+        <div
+          class="flex flex-col gap-4 md:gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_420px] xl:grid-cols-[minmax(0,580px)_minmax(0,1fr)] lg:grow lg:min-h-0"
+        >
+          <div class="order-2 lg:order-0 flex flex-col gap-3 min-w-0 lg:min-h-0">
+            <LobbyPeople
+              lobby={l}
+              {viewerId}
+              {ownBoards}
+              locked={searchingDuo}
+              onupdate={updatePerson}
+              onremove={removePerson}
+              onguest={addGuest}
+              onbot={addBot}
+              oninvite={invite}
+              onboardsopen={() => void reloadBoards()}
+            />
+          </div>
+          <div class="order-1 lg:order-0 flex flex-col gap-4 md:gap-5 min-w-0 lg:min-h-0">
+            {#if l.currentSessionId}
+              <GameRunningBar sessionId={l.currentSessionId} playing={playsInGame(l, viewerId)} />
+            {/if}
+            {#if searchingDuo}
+              <SearchPanel />
+              <WhatHappensNext />
+            {:else if host}
+              <NextGameCard
+                lobby={l}
+                onupdate={updateLobby}
+                onplays={(personId: string, plays: boolean) => updatePerson(personId, { plays })}
+                onteammove={setTeam}
+                onteamplace={updatePerson}
+                onteamshuffle={shuffleTeams}
+                busy={starting}
+                onstart={() => void start()}
+              />
+            {:else if mine}
+              <MemberPanel lobby={l} me={mine} onupdate={updatePerson} />
+            {/if}
+            {#if lgUp.current}<div class="flex flex-col grow min-h-[280px]">{@render side()}</div>{/if}
+          </div>
+          {#if !lgUp.current}<div class="order-3 flex flex-col max-h-[520px]">{@render side()}</div>{/if}
+        </div>
+        {#snippet side()}
+          <LobbySidePanel
             lobby={l}
             {viewerId}
-            {ownBoards}
-            locked={searchingDuo}
-            onupdate={updatePerson}
-            onremove={removePerson}
-            onguest={addGuest}
-            onbot={addBot}
+            {host}
+            chatTab={$chatOn && !wide.current}
             oninvite={invite}
-            onboardsopen={() => void reloadBoards()}
+            onaccess={(access: LobbyAccess) => void updateLobby({ access })}
           />
-        </div>
-        <div class="order-1 lg:order-0 flex flex-col gap-4 md:gap-5 min-w-0 lg:min-h-0">
-          {#if l.currentSessionId}
-            <GameRunningBar sessionId={l.currentSessionId} playing={playsInGame(l, viewerId)} />
-          {/if}
-          {#if searchingDuo}
-            <SearchPanel />
-            <WhatHappensNext />
-          {:else if host}
-            <NextGameCard
-              lobby={l}
-              onupdate={updateLobby}
-              onplays={(personId: string, plays: boolean) => updatePerson(personId, { plays })}
-              onteammove={setTeam}
-              onteamplace={updatePerson}
-              onteamshuffle={shuffleTeams}
-              busy={starting}
-              onstart={() => void start()}
-            />
-          {:else if mine}
-            <MemberPanel lobby={l} me={mine} onupdate={updatePerson} />
-          {/if}
-          <div class="hidden lg:flex lg:flex-col lg:grow lg:min-h-[280px]">{@render side()}</div>
-        </div>
-        <div class="order-3 lg:hidden flex flex-col max-h-[520px]">{@render side()}</div>
-      </div>
-      {#snippet side()}
-        <LobbySidePanel lobby={l} {viewerId} {host} oninvite={invite} onaccess={(access: LobbyAccess) => void updateLobby({ access })} />
-      {/snippet}
-    {:else}
-      <LoadingBlock label="Loading the lobby" onretry={() => void load()} />
+        {/snippet}
+      {:else}
+        <LoadingBlock label="Loading the lobby" onretry={() => void load()} />
+      {/if}
+    </main>
+    {#if $chatOn && lobby && wide.current}
+      <!-- Lobby-Chat: from 2xl up the chat is the page's right column (the lobby's own xl columns need the
+         width below that); below, a tab of the side panel -->
+      <aside class="flex w-[380px] shrink-0 flex-col border-l border-surface-paused">
+        <LobbyChat {lobby} {viewerId} />
+      </aside>
     {/if}
-  </main>
+  </div>
 </Layout>
 
 {#if startProblem}

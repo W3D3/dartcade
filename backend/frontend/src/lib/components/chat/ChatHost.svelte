@@ -25,12 +25,21 @@
     } else if (chat.myId !== null) chat.reset()
   })
 
+  // Back to this browser tab: the chat on screen is read now
+  $effect(() => {
+    const back = () => {
+      if (document.visibilityState === 'visible') void chat.readOnScreen()
+    }
+    document.addEventListener('visibilitychange', back)
+    return () => document.removeEventListener('visibilitychange', back)
+  })
+
   const seen = get(me.chat)
   onDestroy(
     me.chat.subscribe(push => {
       if (!push || push === seen || chat.myId === null) return
       const fresh = chat.receive(push)
-      if (!fresh || chat.chat(fresh.chatId)?.muted || chat.visible.includes(fresh.chatId)) return
+      if (!fresh || chat.chat(fresh.chatId)?.muted || chat.onScreen(fresh.chatId)) return
       if (get(location).startsWith('/session/')) return
       toast.show(fresh)
     }),
