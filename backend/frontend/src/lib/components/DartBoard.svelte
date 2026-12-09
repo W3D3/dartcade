@@ -263,7 +263,8 @@
     return { at, spot, px: width, zoom: lensPrefs.zoom, place, off: false, frame: { width, height: width } }
   })
   const aimed = $derived(shown && !shown.off ? checkoutHighlight(spotLabel(inView(shown.at))) : null)
-  // The selected dart follows the lens's spot (a drag moves its own), so the dart shows where it would land
+  // The selected dart follows the lens's spot (a drag moves its own), so the dart shows where it would land; it
+  // takes no pointer then, so the click that puts it there reaches the board instead of letting it go
   const lensDartAt = $derived(lens && lens.via !== 'drag' && !lensOff ? snap(inView(lens.at)) : null)
   // Drawn on the board but not in the lens (BoardLens sets the property on its copy): the dart's name, which the
   // lens's rim already says, and the last dart's extra rings
@@ -684,7 +685,7 @@
             <!-- svelte-ignore a11y_no_static_element_interactions -->
             <g
               class="group {canDrag(i) ? (drag ? 'cursor-grabbing' : 'cursor-grab') : ''}"
-              style="touch-action:none"
+              style="touch-action:none;{moving && drag?.index !== i ? 'pointer-events:none' : ''}"
               onpointerdown={e => dragStart(e, i)}
               onpointermove={dragMove}
               onpointerup={dragEnd}
@@ -779,7 +780,7 @@
       label={lensPrefs.label || shown.off ? label : null}
       off={shown.off}
       frame={shown.frame}
-      marker={lens?.via === 'press' && selectedDart === null}
+      crosshair={lens?.via === 'press' && selectedDart === null}
     />
   {/if}
   <p class="sr-only" aria-live="polite">{lensLabel}</p>
