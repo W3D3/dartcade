@@ -98,6 +98,7 @@ type Dataset struct {
 	records []*Record
 	recent  []recentFrames // the newest records' frames, for the board view before (or without) the files
 	writes  sync.WaitGroup // frames being written
+	queue   chan func()    // the writes, one at a time: a dart's images must not take every core from the cameras' ffmpeg
 	Fail    func(error)    // hears a failed background write; optional
 }
 
@@ -153,7 +154,6 @@ func (d *Dataset) Dir() string { return d.dir }
 // so no copy), its record.json last.
 func (d *Dataset) Add(at time.Time, index int, homs []Homography, before, after []*image.Gray, det *Detection, clip []Shot) *Record {
 	d.mu.Lock()
-	defer d.mu.Unlock()
 	r := &Record{ID: fmt.Sprintf("%s-%04d", at.Format("20060102-150405"), len(d.records)+1), At: at, Index: index, Homographies: homs, Detected: det}
 	for _, s := range clip {
 		r.ClipMs = append(r.ClipMs, s.At.Sub(clip[0].At).Milliseconds())
@@ -164,14 +164,26 @@ func (d *Dataset) Add(at time.Time, index int, homs []Homography, before, after 
 		d.recent = d.recent[1:]
 	}
 	if d.dir == "" {
+		d.mu.Unlock()
 		return r
 	}
 	if err := os.MkdirAll(filepath.Join(d.dir, r.ID), 0o755); err != nil {
+		d.mu.Unlock()
 		d.fail(err)
 		return r
 	}
 	d.writes.Add(1)
-	go func() {
+	if d.queue == nil {
+		d.queue = make(chan func(), 64)
+		go func() {
+			for write := range d.queue {
+				write()
+			}
+		}()
+	}
+	queue := d.queue
+	d.mu.Unlock() // each write takes mu when it saves record.json: queue it without holding it
+	queue <- func() {
 		defer d.writes.Done()
 		for phase, views := range map[string][]*image.Gray{"before": before, "after": after} {
 			for cam, v := range views {
@@ -190,7 +202,7 @@ func (d *Dataset) Add(at time.Time, index int, homs []Homography, before, after 
 		d.mu.Lock()
 		defer d.mu.Unlock()
 		d.save(r)
-	}()
+	}
 	return r
 }
 
@@ -227,7 +239,7 @@ func writeJPEGFile(path string, img image.Image) error {
 	if err != nil {
 		return err
 	}
-	if err := jpeg.Encode(f, img, &jpeg.Options{Quality: 92}); err != nil {
+	if err := jpeg.Encode(f, img, &jpeg.Options{Quality: 85}); err != nil {
 		f.Close()
 		return err
 	}
