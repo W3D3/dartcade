@@ -1,6 +1,7 @@
 package vision
 
 import (
+	"fmt"
 	"image"
 	"math/rand/v2"
 	"testing"
@@ -53,5 +54,37 @@ func TestTrackerReportsChangesItCannotScore(t *testing.T) {
 	}
 	if len(scored) != 1 || scored[0] != "T20" {
 		t.Errorf("dart.detected for %v, want only the T20", scored)
+	}
+}
+
+// A dart flying close past a camera fills much of its view for a shot: that is no takeout, and the
+// dart it becomes is scored (the owner's third dart was lost this way).
+func TestTrackerTellsAPassingDartFromAHand(t *testing.T) {
+	rng := rand.New(rand.NewPCG(33, 34))
+	rig := SynthRig(640, 360)
+	det, _ := NewDetector(calibrations(rig))
+	tr := NewTracker(det)
+	var kinds []string
+	at := time.Unix(0, 0)
+	step := func(n int, views func() []*image.Gray) {
+		for range n {
+			at = at.Add(time.Second / 15)
+			for _, e := range tr.Step(Shot{At: at, View: views()}) {
+				kinds = append(kinds, e.Kind)
+			}
+		}
+	}
+	t20, s20 := SynthDart{Tip: Point{0.02, 0.6}}, SynthDart{Tip: Point{-0.05, 0.4}}
+	step(4, func() []*image.Gray { return render(rig, nil, rng) })
+	step(4, func() []*image.Gray { return render(rig, []SynthDart{t20}, rng) })
+	step(1, func() []*image.Gray { // the next dart in flight, right in front of camera 0
+		views := render(rig, []SynthDart{t20}, rng)
+		views[0] = rig[0].RenderHand([]SynthDart{t20}, rng)
+		return views
+	})
+	step(4, func() []*image.Gray { return render(rig, []SynthDart{t20, s20}, rng) })
+	want := "[visit.opened dart.detected dart.detected]"
+	if fmt.Sprint(kinds) != want {
+		t.Errorf("events %v, want %s", kinds, want)
 	}
 }

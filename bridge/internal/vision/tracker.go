@@ -23,8 +23,11 @@ type Tracker struct {
 	// something moved. On the owner's board a landing dart changed 0.5–0.7 %, light glinting on the
 	// flights of darts already in the board at most 0.06 %.
 	MotionShare float64
-	// TakeoutShare is the share above which the movement is a hand, not a dart.
+	// TakeoutShare is how much of the board must differ from the last settled board (as the last
+	// dart left it) to be a hand pulling darts, and TakeoutShots how many shots in a row: a dart
+	// flying close past a camera fills much of its view too, but only for a frame or two.
 	TakeoutShare float64
+	TakeoutShots int
 	// OnChange, when set, hears every settled change while the board is in play, with the shots it
 	// came between: a scored dart (found), or a change the detector could not score (a dart it
 	// missed, a shadow), which a dataset needs just as much.
@@ -34,6 +37,7 @@ type Tracker struct {
 	lastDart  []*image.Gray // the board as the last dart left it: the next dart's before
 	prev      []*image.Gray
 	still     int // shots in a row like the one before
+	big       int // shots in a row a takeout's worth away from the last settled board
 	visit     ulid.ULID
 	darts     int
 	inTakeout bool
@@ -42,7 +46,7 @@ type Tracker struct {
 
 // NewTracker takes a detector over the board's cameras.
 func NewTracker(det *Detector) *Tracker {
-	return &Tracker{det: det, SettleShots: 3, MotionShare: 0.002, TakeoutShare: 0.02}
+	return &Tracker{det: det, SettleShots: 3, MotionShare: 0.002, TakeoutShare: 0.02, TakeoutShots: 4}
 }
 
 // Step takes the next shot and returns the events it caused, if any.
@@ -53,14 +57,19 @@ func (t *Tracker) Step(s Shot) []differ.Event {
 		return nil
 	}
 	moved := t.det.Changed(prev, s.View)
+	if t.lastDart != nil && t.det.Changed(t.lastDart, s.View) > t.TakeoutShare {
+		t.big++
+	} else {
+		t.big = 0
+	}
+	if t.big >= t.TakeoutShots && !t.visit.IsZero() && !t.inTakeout {
+		t.inTakeout, t.takeoutAt = true, s.At
+		return []differ.Event{t.event(s, "takeout.started", &schema.TakeoutStartedData{
+			VisitId: t.visitID(), Trigger: schema.TakeoutStartedDataTriggerStatusTakeoutInProgress,
+		})}
+	}
 	if moved > t.MotionShare {
 		t.still = 0
-		if moved > t.TakeoutShare && !t.visit.IsZero() && !t.inTakeout {
-			t.inTakeout, t.takeoutAt = true, s.At
-			return []differ.Event{t.event(s, "takeout.started", &schema.TakeoutStartedData{
-				VisitId: t.visitID(), Trigger: schema.TakeoutStartedDataTriggerStatusTakeoutInProgress,
-			})}
-		}
 		return nil
 	}
 	t.still++
@@ -84,6 +93,9 @@ func (t *Tracker) Step(s Shot) []differ.Event {
 		t.visit, t.darts, t.inTakeout = ulid.ULID{}, 0, false
 		return evs
 	}
+	if t.big > 0 { // something a takeout's size is in view, still: a hand, not a dart
+		return nil
+	}
 	before := t.lastDart
 	tip, seen, ok := t.det.Locate(before, s.View)
 	t.lastDart = s.View // a missed dart is in the board too: the next dart is the change after it
@@ -103,9 +115,27 @@ func (t *Tracker) Step(s Shot) []differ.Event {
 	return evs
 }
 
+// Missed counts a dart the tracker didn't see (a person says one landed) into the visit: now is
+// the board with it, and becomes the next dart's before. It returns the board before it and the
+// dart's place in the visit, and visit.opened if this opened the visit; false while the board
+// isn't in play (no empty board yet, or a takeout).
+func (t *Tracker) Missed(s Shot) (before []*image.Gray, index int, evs []differ.Event, ok bool) {
+	if t.lastDart == nil || t.inTakeout {
+		return nil, 0, nil, false
+	}
+	if t.visit.IsZero() {
+		t.visit = ulid.Make()
+		evs = append(evs, t.event(s, "visit.opened", &schema.VisitOpenedData{VisitId: t.visitID()}))
+	}
+	before, index = t.lastDart, t.darts
+	t.lastDart = s.View
+	t.darts++
+	return before, index, evs, true
+}
+
 // Reset forgets the board: the next still shot is the empty board again.
 func (t *Tracker) Reset() {
-	*t = Tracker{det: t.det, SettleShots: t.SettleShots, MotionShare: t.MotionShare, TakeoutShare: t.TakeoutShare, OnChange: t.OnChange}
+	*t = Tracker{det: t.det, SettleShots: t.SettleShots, MotionShare: t.MotionShare, TakeoutShare: t.TakeoutShare, TakeoutShots: t.TakeoutShots, OnChange: t.OnChange}
 }
 
 // Phase is what the tracker is waiting for: its kind (waiting, takeout, ready, visit) and a line for

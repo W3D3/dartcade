@@ -29,7 +29,7 @@ func TestCameraSourceReplaysAVisit(t *testing.T) {
 	add(4, func() []*image.Gray { return render(rig, nil, rng) })
 	add(4, func() []*image.Gray { return render(rig, []SynthDart{t20}, rng) })
 	add(4, func() []*image.Gray { return render(rig, []SynthDart{t20, d16}, rng) })
-	add(2, func() []*image.Gray {
+	add(6, func() []*image.Gray { // a hand stays a while
 		views := make([]*image.Gray, len(rig))
 		for i, c := range rig {
 			views[i] = c.RenderHand([]SynthDart{t20}, rng)
