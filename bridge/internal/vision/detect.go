@@ -203,14 +203,16 @@ func (d *Detector) Removed(before, after, empty []*image.Gray) bool {
 
 // Confidence levels of a scored dart.
 const (
-	Sure   = "sure"   // every camera put it in the same segment, within 6 mm of each other
+	Sure   = "sure"   // two or more cameras, all in its segment, within 6 mm, and clear of the bed's edges
 	Likely = "likely" // in between
 	Unsure = "unsure" // fewer than two cameras put it in its segment, or they were over 20 mm apart
 )
 
 // Assess is how far the cameras' tips lie from the answer at most (mm) and how sure the answer's
-// segment is: a rule of thumb from the cameras' agreement, not a probability. On the owner's board
-// the darts scored wrong had the cameras 22 and 78 mm apart; the right ones a few millimetres.
+// segment is: a rule of thumb from the cameras' agreement and how close the tip is to a wire, not
+// a probability. Sure needs the tip at least max(3 mm, spread) from the nearest ring or radial
+// wire: on the owner's labelled darts that rule left every wrong dart out of "sure" (14 of 14),
+// most of the near misses being single against treble a few millimetres from the ring.
 func Assess(tip Point, seen []Sighting) (spreadMM float64, level string) {
 	seg, agree := SegmentAt(tip).Name, 0
 	for _, s := range seen {
@@ -222,11 +224,26 @@ func Assess(tip Point, seen []Sighting) (spreadMM float64, level string) {
 	switch {
 	case agree < 2 || spreadMM > 20:
 		return spreadMM, Unsure
-	case agree == len(seen) && len(seen) >= 3 && spreadMM <= 6:
+	case agree == len(seen) && len(seen) >= 2 && spreadMM <= 6 && edgeMM(tip) >= math.Max(3, spreadMM):
 		return spreadMM, Sure
 	default:
 		return spreadMM, Likely
 	}
+}
+
+// edgeMM is how far p is from the nearest wire: a ring, or (outside the bull) a radial wire.
+func edgeMM(p Point) float64 {
+	r := math.Hypot(p.X, p.Y)
+	d := math.Inf(1)
+	for _, w := range []float64{rBull50, rBull25, rSingle, rTreble, rOuter, rDouble} {
+		d = math.Min(d, math.Abs(r-w))
+	}
+	if r > rBull25 {
+		cw := math.Mod(math.Pi/2-math.Atan2(p.Y, p.X)+2*math.Pi, 2*math.Pi)
+		u := math.Mod(cw+half, 2*half) // the wires sit half a segment either side of its centre
+		d = math.Min(d, r*math.Sin(math.Min(u, 2*half-u)))
+	}
+	return d * MMPerUnit
 }
 
 func dist(a, b Point) float64 { return math.Hypot(a.X-b.X, a.Y-b.Y) }

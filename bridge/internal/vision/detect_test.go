@@ -108,7 +108,6 @@ func TestAssessConfidence(t *testing.T) {
 		}
 		return out
 	}
-	t20 := Point{0, 0.6}
 	mm := func(x float64) float64 { return x / MMPerUnit }
 	for _, c := range []struct {
 		name string
@@ -116,12 +115,14 @@ func TestAssessConfidence(t *testing.T) {
 		want string
 	}{
 		{"three cameras together", cams(Point{0, 0.6}, Point{mm(2), 0.6}, Point{0, 0.6 + mm(2)}), Sure},
-		{"two cameras only", cams(Point{0, 0.6}, Point{mm(1), 0.6}), Likely},
+		{"two cameras together", cams(Point{0, 0.6}, Point{mm(1), 0.6}), Sure},
+		{"together but on the treble's edge", cams(Point{0, 0.585}, Point{mm(1), 0.585}, Point{0, 0.585}), Likely},
+		{"together but beside a radial wire", cams(Point{0.6 * math.Sin(0.15), 0.6 * math.Cos(0.15)}, Point{0.6 * math.Sin(0.15), 0.6 * math.Cos(0.15)}), Likely},
 		{"one across the wire", cams(Point{0, 0.6}, Point{0, 0.6}, Point{0, 0.58 - mm(1)}), Likely},
 		{"cameras far apart", cams(Point{0, 0.6}, Point{mm(25), 0.6}, Point{0, 0.6}), Unsure},
 		{"no two in its segment", cams(Point{0.2, 0.55}, Point{-0.2, 0.55}, Point{0, 0.6}), Unsure},
 	} {
-		if _, got := Assess(t20, c.seen); got != c.want {
+		if _, got := Assess(c.seen[0].Tip, c.seen); got != c.want {
 			t.Errorf("%s: %s, want %s", c.name, got, c.want)
 		}
 	}
