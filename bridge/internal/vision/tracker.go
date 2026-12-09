@@ -152,7 +152,7 @@ func (t *Tracker) Step(s Shot) []differ.Event {
 		})}
 	}
 	before := t.lastDart
-	tip, seen, ok := t.det.Locate(before, s.View)
+	tip, seen, ok := t.det.Locate(before, s.View, t.empty)
 	t.lastDart = s.View // a missed dart is in the board too: the next dart is the change after it
 	if t.OnChange != nil {
 		t.OnChange(t.darts, before, s.View, tip, seen, ok, clip)

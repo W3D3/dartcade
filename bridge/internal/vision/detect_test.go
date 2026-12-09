@@ -52,7 +52,7 @@ func TestLocateOnSyntheticDarts(t *testing.T) {
 			dart := randomDart(rng)
 			before, after := render(rig, board, rng), render(rig, append(board, dart), rng)
 			start := time.Now()
-			tip, _, ok := det.Locate(before, after)
+			tip, _, ok := det.Locate(before, after, nil)
 			spent += time.Since(start)
 			if !ok {
 				missed++
@@ -81,10 +81,10 @@ func TestLocateNeedsTwoCameras(t *testing.T) {
 	before := render(rig, nil, rng)
 	after := slices.Clone(before)
 	after[1] = rig[1].Render([]SynthDart{{Tip: Point{0, 0.6}}}, 1, 2, rng) // one camera sees a dart
-	if _, seen, ok := det.Locate(before, after); ok || len(seen) != 1 {
+	if _, seen, ok := det.Locate(before, after, nil); ok || len(seen) != 1 {
 		t.Errorf("scored a dart only one camera saw (%d sightings)", len(seen))
 	}
-	if _, _, ok := det.Locate(before, render(rig, nil, rng)); ok {
+	if _, _, ok := det.Locate(before, render(rig, nil, rng), nil); ok {
 		t.Error("scored a dart in sensor noise")
 	}
 }
@@ -96,7 +96,7 @@ func BenchmarkLocate720p(b *testing.B) {
 	before, after := render(rig, nil, rng), render(rig, []SynthDart{{Tip: Point{0.2, 0.5}}}, rng)
 	b.ResetTimer()
 	for range b.N {
-		det.Locate(before, after)
+		det.Locate(before, after, nil)
 	}
 }
 
@@ -154,5 +154,29 @@ func TestOverlapTipFindsWhereTheCamerasMeet(t *testing.T) {
 	start := Point{dart.Tip.X + 15/MMPerUnit, dart.Tip.Y}
 	if got := det.overlapTip(before, after, start); dist(got, dart.Tip)*MMPerUnit > 3 {
 		t.Errorf("found %v, the tip is %v: %.1f mm off", got, dart.Tip, dist(got, dart.Tip)*MMPerUnit)
+	}
+}
+
+// A dart that knocks one already in the board: the two merge into one blob whose ends are the old
+// dart's tip and a flight (6 mm off without the empty board). With the empty board they separate.
+func TestLocateSeparatesAKnockedDart(t *testing.T) {
+	rig := SynthRig(1280, 720)
+	det, err := NewDetector(calibrations(rig))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rng := rand.New(rand.NewPCG(9, 9))
+	old := SynthDart{Tip: Point{-0.35, -0.25}}
+	knocked, dart := SynthDart{Tip: old.Tip, Turn: 0.2}, SynthDart{Tip: Point{-0.32, -0.25}, Turn: -0.2}
+	empty, before, after := render(rig, nil, rng), render(rig, []SynthDart{old}, rng), render(rig, []SynthDart{knocked, dart}, rng)
+	for _, c := range []struct {
+		name  string
+		empty []*image.Gray
+	}{{"without the empty board", nil}, {"with it", empty}} {
+		tip, _, ok := det.Locate(before, after, c.empty)
+		t.Logf("%s: %.1f mm off, found %v", c.name, dist(tip, dart.Tip)*MMPerUnit, ok)
+	}
+	if tip, _, ok := det.Locate(before, after, empty); !ok || dist(tip, dart.Tip)*MMPerUnit > 3 {
+		t.Errorf("found %v (%v), the new dart is at %v", tip, ok, dart.Tip)
 	}
 }

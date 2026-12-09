@@ -86,8 +86,9 @@ func (d *Detector) regionOf(cam int, img *image.Gray) []bool {
 // their chosen ends: a camera that saw something else (a shadow, a hand) is outvoted rather than
 // dropped, which on the owner's board stills scored more darts right than any cut-off. Two or more
 // cameras must see a dart (one camera alone can't score it), unless the rig has just one, which
-// falls back to the blob's narrower end.
-func (d *Detector) Locate(before, after []*image.Gray) (Point, []Sighting, bool) {
+// falls back to the blob's narrower end. empty is the board before the visit's first dart (nil: not
+// known): it separates the new dart from a dart it knocked when the two merged into one blob.
+func (d *Detector) Locate(before, after, empty []*image.Gray) (Point, []Sighting, bool) {
 	// A camera's candidates for the tip: both ends of its largest change, and of its next largest
 	// if they're shaped like a dart (an old dart knocked, a shadow, a flight can be the largest)
 	type cand struct {
@@ -101,7 +102,18 @@ func (d *Detector) Locate(before, after []*image.Gray) (Point, []Sighting, bool)
 	var views []view
 	for cam := range before {
 		v := view{cam: cam}
-		for i, blob := range blobs(before[cam], after[cam], d.regionOf(cam, before[cam]), d.Threshold, 3) {
+		region := d.regionOf(cam, before[cam])
+		found := blobs(before[cam], after[cam], region, d.Threshold, 3)
+		if empty != nil && len(found) > 0 && elongation(found[0]) < mergedElongation {
+			// Not one dart's shape: the new dart and one it knocked merged. Only what was still empty
+			// board before can be the new dart.
+			region = slices.Clone(region)
+			for i, v := range before[cam].Pix {
+				region[i] = region[i] && absDiff(v, empty[cam].Pix[i]) <= d.Threshold
+			}
+			found = blobs(before[cam], after[cam], region, d.Threshold, 3)
+		}
+		for i, blob := range found {
 			if len(blob) < max(d.MinArea, minDartBlob(after[cam])) { // a speck is no camera's view of a dart
 				break
 			}
@@ -170,6 +182,10 @@ func (d *Detector) Locate(before, after []*image.Gray) (Point, []Sighting, bool)
 	}
 	return tip, seen, true
 }
+
+// mergedElongation: a camera's largest change less elongated than this is two darts merged (one
+// dart alone was 4–15 on the owner's board, a new dart merged with one it knocked about 2).
+const mergedElongation = 3
 
 // refineMM: cameras' tips further apart than this are settled by overlapTip. On the owner's labelled
 // darts that took segments right from 42 % to 50 % and the p90 error from 16 to 10 mm (two darts got

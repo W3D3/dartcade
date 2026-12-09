@@ -116,8 +116,9 @@ func (t Tally) String() string {
 // benchCase is one labelled dart, from either layout.
 type benchCase struct {
 	load             func() (before, after []*image.Gray, err error)
-	homs             []Homography // nil: warped stills, whatever their width
-	tip              *Point       // the label's position, if it has one
+	empty            func() ([]*image.Gray, error) // the board before the visit's first dart; nil: unknown
+	homs             []Homography                  // nil: warped stills, whatever their width
+	tip              *Point                        // the label's position, if it has one
 	segment          string
 	tier, day, group string
 }
@@ -160,7 +161,13 @@ func Bench(dir string, threshold uint8, minArea int, w io.Writer) error {
 			return err
 		}
 		det.Threshold, det.MinArea = threshold, minArea
-		tip, _, found := det.Locate(before, after)
+		var empty []*image.Gray
+		if c.empty != nil {
+			if empty, err = c.empty(); err != nil {
+				return err
+			}
+		}
+		tip, _, found := det.Locate(before, after, empty)
 		right := found && SegmentAt(tip).Name == normaliseName(c.segment)
 		var errMM float64
 		if c.tip != nil {
@@ -216,7 +223,23 @@ func datasetCases(dir string) ([]benchCase, error) {
 	var cases []benchCase
 	var last time.Time
 	session := 0
-	for _, r := range ds.Records() {
+	records := ds.Records()
+	frames := func(id, phase string, cams int) (out []*image.Gray, err error) {
+		for cam := range cams {
+			g, err := readGray(ds.FramePath(id, phase, cam))
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, g)
+		}
+		return out, nil
+	}
+	for p, r := range records {
+		// The visit's first record, whose before is the empty board: back while the darts count down
+		first := p
+		for first > 0 && records[first-1].Index <= records[first].Index && records[first].At.Sub(records[first-1].At) < time.Minute {
+			first--
+		}
 		if r.At.Sub(last) > 10*time.Minute {
 			session++
 		}
@@ -236,7 +259,8 @@ func datasetCases(dir string) ([]benchCase, error) {
 				}
 				return before, after, nil
 			},
-			homs: r.Homographies, tip: r.Label.Tip, segment: r.Label.Segment,
+			empty: func() ([]*image.Gray, error) { return frames(records[first].ID, "before", len(r.Homographies)) },
+			homs:  r.Homographies, tip: r.Label.Tip, segment: r.Label.Segment,
 			tier: r.Label.Kind, day: r.At.Format("2006-01-02"), group: fmt.Sprint(session),
 		})
 	}
