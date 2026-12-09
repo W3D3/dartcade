@@ -258,6 +258,39 @@ finds nearly every dart and puts the tip within a few millimetres most of the ti
 segments are wrong; a model, better views (raw frames, our own exposure) or both are needed for
 play.
 
+## Recording a dataset
+
+The new model must learn from our own frames, so the prototype records them. `bridge vision
+--record DIR` keeps every settled change of the board in a dataset: each dart the detector scored
+and each change it could not score (a dart it missed, a shadow), since the missed ones teach a
+model the most. Without `--record` the same records are kept in memory for the page only.
+
+```
+DIR/dataset.json           provenance: captured directly from the cameras, no Board Manager
+DIR/<id>/before-<cam>.png  each camera before the change, lossless gray, full frame
+DIR/<id>/after-<cam>.png   and after it
+DIR/<id>/record.json       time, place in the visit, each camera's homography then, the
+                           detector's answer (or none), the label
+```
+
+**Labels** are a person's: the tip clicked on one or more cameras' after frames (`tip`: the clicks
+per camera are kept as the truth; the board position is their mean through the record's own
+homographies, so recalibrating later in a session doesn't move earlier labels, and better
+calibration later can recompute them), `miss` (off the board or bounced out) or `nodart` (a hand,
+a shadow). Label live on the vision page (Tip, Miss, No dart beside each record), or later at a
+desk with `bridge vision label DIR`: the after frames of each camera with the board drawn over
+them, a 4× loupe for the click, keys for miss, no dart, clear, before/after and the next unlabelled
+record. `bridge vision bench DIR` scores the detector against the clicked tips.
+
+**Privacy.** The frames are each camera's whole view, so the room around the board is in them.
+That is what a model on raw frames needs, and it is fine on the owner's own machine; before a
+dataset is shared or uploaded it is cropped to the board (the consent design above). Volunteers'
+recordings wait for that step.
+
+Not recorded yet: the frames between "before" and "after" (the dart in flight). Continuous video
+is about 36 GB an hour for three 720p MJPEG cameras; short clips around each dart can follow if a
+model needs motion.
+
 ## Performance budget
 
 Target on a Pi 4 or 5 with 3 cameras: a dart scored within 1 s of landing, the bridge under one
