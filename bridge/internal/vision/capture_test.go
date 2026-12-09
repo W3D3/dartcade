@@ -3,32 +3,54 @@ package vision
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"io"
 	"os/exec"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 )
 
 func TestFFmpegArgsPerOS(t *testing.T) {
 	s := Size{1280, 720, 15}
+	base := []string{"-hide_banner", "-loglevel", "error", "-nostdin", "-nostats", "-fflags", "nobuffer", "-flags", "low_delay"}
+	out := func(filters string) []string { return []string{"-an", "-vf", filters, "-f", "rawvideo", "pipe:1"} }
 	for _, c := range []struct {
 		goos string
 		dev  Device
-		in   []string
+		want []string
 	}{
-		{"linux", Device{Input: "/dev/v4l/by-path/usb-0:1-video-index0", Number: -1},
-			[]string{"-f", "v4l2", "-input_format", "mjpeg", "-video_size", "1280x720", "-framerate", "30", "-i", "/dev/v4l/by-path/usb-0:1-video-index0"}},
-		{"windows", Device{Input: "video=USB Camera", Number: 2},
-			[]string{"-f", "dshow", "-rtbufsize", "64M", "-vcodec", "mjpeg", "-video_size", "1280x720", "-framerate", "30", "-video_device_number", "2", "-i", "video=USB Camera"}},
-		{"darwin", Device{Input: "0:none", Number: -1},
-			[]string{"-f", "avfoundation", "-video_size", "1280x720", "-framerate", "30", "-i", "0:none"}},
+		{"linux", Device{Input: "/dev/v4l/by-path/usb-0:1-video-index0", Number: -1}, slices.Concat(
+			[]string{"-hide_banner", "-loglevel", "info", "-nostdin", "-nostats", "-fflags", "nobuffer", "-flags", "low_delay"},
+			[]string{"-f", "v4l2", "-input_format", "mjpeg", "-video_size", "1280x720", "-framerate", "30", "-ts", "mono2abs", "-i", "/dev/v4l/by-path/usb-0:1-video-index0"},
+			out("fps=15,scale=1280:720,format=gray,showinfo"))},
+		{"windows", Device{Input: "video=USB Camera", Number: 2}, slices.Concat(base,
+			[]string{"-f", "dshow", "-rtbufsize", "64M", "-vcodec", "mjpeg", "-video_size", "1280x720", "-framerate", "30", "-video_device_number", "2", "-i", "video=USB Camera"},
+			out("fps=15,scale=1280:720,format=gray"))},
+		{"darwin", Device{Input: "0:none", Number: -1}, slices.Concat(base,
+			[]string{"-f", "avfoundation", "-video_size", "1280x720", "-framerate", "30", "-i", "0:none"},
+			out("fps=15,scale=1280:720,format=gray"))},
 	} {
-		want := append(append([]string{"-hide_banner", "-loglevel", "error", "-nostdin", "-fflags", "nobuffer", "-flags", "low_delay"}, c.in...),
-			"-an", "-vf", "fps=15,scale=1280:720,format=gray", "-f", "rawvideo", "pipe:1")
-		if got := ffmpegArgs(c.goos, c.dev, s); !slices.Equal(got, want) {
-			t.Errorf("%s:\n got %q\nwant %q", c.goos, got, want)
+		if got := ffmpegArgs(c.goos, c.dev, s); !slices.Equal(got, c.want) {
+			t.Errorf("%s:\n got %q\nwant %q", c.goos, got, c.want)
 		}
+	}
+}
+
+// ffmpeg's showinfo lines are the cameras' capture times; anything else is kept for an error.
+func TestFFmpegLogMeasuresTheDelay(t *testing.T) {
+	c := newCamera(Device{}, Size{4, 2, 1})
+	l := &ffmpegLog{onFrame: c.taken}
+	taken := float64(time.Now().Add(-150*time.Millisecond).UnixNano()) / 1e9
+	fmt.Fprintf(l, "[Parsed_showinfo_3 @ 0x55] n:   7 pts:%d pts_time:%.6f duration: 33333 fmt:gray\n", int64(taken*1e6), taken)
+	fmt.Fprintf(l, "[Parsed_showinfo_3 @ 0x55] n:   8 pts_time:\n") // nothing to read: ignored
+	l.Write([]byte("[video4linux2 @ 0x1] Cannot open video device: busy\n"))
+	if d := c.Delay(); d < 140*time.Millisecond || d > 400*time.Millisecond {
+		t.Errorf("delay %v, want about 150 ms", d)
+	}
+	if got := l.String(); !strings.Contains(got, "Cannot open") || strings.Contains(got, "showinfo") {
+		t.Errorf("error tail %q", got)
 	}
 }
 

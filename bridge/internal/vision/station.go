@@ -224,7 +224,7 @@ func writePNGFile(path string, img image.Image) error {
 	if err != nil {
 		return err
 	}
-	if err := png.Encode(f, img); err != nil {
+	if err := (&png.Encoder{CompressionLevel: png.BestSpeed}).Encode(f, img); err != nil { // lossless, and quick
 		f.Close()
 		return err
 	}
@@ -391,6 +391,7 @@ type camState struct {
 	Height     int         `json:"height"`
 	Lock       string      `json:"lock"`
 	Frame      bool        `json:"frame"`
+	DelayMs    int64       `json:"delayMs"` // how far behind its frames arrive; 0: unknown
 	Calibrated bool        `json:"calibrated"`
 	Homography *Homography `json:"homography,omitempty"`
 	ErrorPx    float64     `json:"errorPx"`
@@ -413,7 +414,7 @@ func (s *Station) state(page int, darts bool) any {
 	cams := make([]camState, len(s.Cams))
 	for i, c := range s.Cams {
 		img, _ := c.Latest()
-		cams[i] = camState{Name: c.Device.Name, Width: c.Size.Width, Height: c.Size.Height, Lock: s.Locks[i], Frame: img != nil}
+		cams[i] = camState{Name: c.Device.Name, Width: c.Size.Width, Height: c.Size.Height, Lock: s.Locks[i], Frame: img != nil, DelayMs: c.Delay().Milliseconds()}
 		if cc, ok := s.cal.For(c); ok {
 			cams[i].Calibrated, cams[i].Homography, cams[i].ErrorPx, cams[i].ErrorMM, cams[i].Edges = true, &cc.Board, cc.ErrorPx, cc.ErrorMM, cc.Edges
 		}

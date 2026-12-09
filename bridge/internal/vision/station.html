@@ -187,7 +187,7 @@ function drawCam(i) {
     : `calibrated, error ${c.errorPx.toFixed(1)} px (${c.errorMm.toFixed(1)} mm)`;
   const loose = c.edges > 0 && c.errorPx > state.autoWarnPx;
   $('info' + i).innerHTML = '';
-  $('info' + i).append((c.calibrated ? how : 'not calibrated') + (c.lock ? ` · ${c.lock}` : '') + (c.frame ? '' : ' · no frame yet'));
+  $('info' + i).append((c.delayMs ? `${c.delayMs} ms behind · ` : '') + (c.calibrated ? how : 'not calibrated') + (c.lock ? ` · ${c.lock}` : '') + (c.frame ? '' : ' · no frame yet'));
   const note = autoNote[i] ?? (loose ? { text: 'a loose fit: check the green rings sit on the board and the 20 on the 20', cls: 'warn' } : null);
   if (note) { const s = document.createElement('div'); s.className = note.cls; s.textContent = note.text; $('info' + i).append(s); }
 }

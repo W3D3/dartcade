@@ -1,6 +1,7 @@
 package vision
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -94,10 +95,15 @@ func ffmpegArgs(goos string, dev Device, s Size) []string {
 	mode, rate := fmt.Sprintf("%dx%d", s.Width, s.Height), strconv.Itoa(s.FPS)
 	// Low delay: the newest frame, not a queue of older ones (on the owner's Pi one camera ran 0.6 s
 	// behind the others at 30 shots a second)
-	args := []string{"-hide_banner", "-loglevel", "error", "-nostdin", "-fflags", "nobuffer", "-flags", "low_delay"}
+	args := []string{"-hide_banner", "-loglevel", "error", "-nostdin", "-nostats", "-fflags", "nobuffer", "-flags", "low_delay"}
+	filters := "fps=" + rate + ",scale=" + fmt.Sprintf("%d:%d", s.Width, s.Height) + ",format=gray"
 	switch goos {
 	case "linux":
-		args = append(args, "-f", "v4l2", "-input_format", "mjpeg", "-video_size", mode, "-framerate", "30")
+		// Each frame stamped with when the camera took it (wall clock), and logged (showinfo, at
+		// info level), so the bridge can measure how far behind each camera's frames arrive
+		args[2] = "info"
+		args = append(args, "-f", "v4l2", "-input_format", "mjpeg", "-video_size", mode, "-framerate", "30", "-ts", "mono2abs")
+		filters += ",showinfo"
 	case "windows":
 		args = append(args, "-f", "dshow", "-rtbufsize", "64M", "-vcodec", "mjpeg", "-video_size", mode, "-framerate", "30")
 		if dev.Number > 0 {
@@ -108,7 +114,7 @@ func ffmpegArgs(goos string, dev Device, s Size) []string {
 	case "lavfi": // ffmpeg's own test pattern, for tests
 		args = append(args, "-f", "lavfi")
 	}
-	return append(args, "-i", dev.Input, "-an", "-vf", "fps="+rate+",scale="+fmt.Sprintf("%d:%d", s.Width, s.Height)+",format=gray", "-f", "rawvideo", "pipe:1")
+	return append(args, "-i", dev.Input, "-an", "-vf", filters, "-f", "rawvideo", "pipe:1")
 }
 
 // Camera keeps the newest frame of one running ffmpeg.
@@ -119,6 +125,7 @@ type Camera struct {
 	latest *image.Gray
 	at     time.Time
 	err    error
+	delay  time.Duration
 	done   chan struct{}
 }
 
@@ -133,12 +140,12 @@ func openWith(ctx context.Context, goos string, dev Device, s Size) (*Camera, er
 	if err != nil {
 		return nil, err
 	}
-	stderr := &tailBuffer{}
+	c := newCamera(dev, s)
+	stderr := &ffmpegLog{onFrame: c.taken}
 	cmd.Stderr = stderr
 	if err := cmd.Start(); err != nil {
 		return nil, fmt.Errorf("vision: starting ffmpeg (is it installed?): %w", err)
 	}
-	c := newCamera(dev, s)
 	go func() {
 		err := c.read(out)
 		werr := cmd.Wait()
@@ -232,6 +239,57 @@ func (l *Live) Next() (Shot, error) {
 			}
 		}
 	}
+}
+
+// ffmpegLog reads ffmpeg's log: a showinfo line (pts_time:<seconds>, the wall clock when the camera
+// took the frame) goes to onFrame, anything else into the last 2 KB, for an error message.
+type ffmpegLog struct {
+	tailBuffer
+	onFrame func(taken time.Time)
+	line    []byte
+}
+
+func (l *ffmpegLog) Write(p []byte) (int, error) {
+	for _, b := range p {
+		if b != '\n' {
+			l.line = append(l.line, b)
+			continue
+		}
+		if i := bytes.Index(l.line, []byte("pts_time:")); i >= 0 {
+			if f := bytes.Fields(l.line[i+len("pts_time:"):]); len(f) > 0 && l.onFrame != nil {
+				if sec, err := strconv.ParseFloat(string(f[0]), 64); err == nil {
+					l.onFrame(time.Unix(0, int64(sec*1e9)))
+				}
+			}
+		} else {
+			l.tailBuffer.Write(append(l.line, '\n'))
+		}
+		l.line = l.line[:0]
+	}
+	return len(p), nil
+}
+
+// taken notes when the camera took its latest frame: the camera's delay is how long ago that was
+// when the frame arrived, smoothed.
+func (c *Camera) taken(at time.Time) {
+	d := time.Since(at)
+	if d < 0 || d > time.Minute { // not a capture time (another clock): no delay to tell
+		return
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.delay == 0 {
+		c.delay = d
+	} else {
+		c.delay = (c.delay*7 + d) / 8
+	}
+}
+
+// Delay is how far behind the camera's frames arrive, smoothed; 0 when unknown (not Linux).
+func (c *Camera) Delay() time.Duration {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.delay
 }
 
 // tailBuffer keeps the last 2 KB written, for ffmpeg's error message.
