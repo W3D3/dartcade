@@ -170,6 +170,7 @@ function drawCam(i) {
   const c = state.cams[i], cv = $('cv' + i), g = cv.getContext('2d');
   g.clearRect(0, 0, cv.width, cv.height);
   const lw = cv.width / 640 / zoomOf(cv); // thin at any zoom
+  const mk = cv.width / 640 / Math.sqrt(zoomOf(cv)); // markers grow as you zoom in, slower than the picture
   if (c.calibrated) {
     const h = c.homography;
     g.strokeStyle = 'rgba(102,187,106,0.7)'; g.lineWidth = lw;
@@ -187,13 +188,14 @@ function drawCam(i) {
     g.fillStyle = 'rgba(102,187,106,0.9)'; g.font = `bold ${16 * lw}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('20', tx, ty);
     const rec = boardRecord();
     if (rec?.detected) {
-      for (const s of rec.detected.sightings.filter((s) => s.Cam === i)) { dot(g, s.Pixel.X, s.Pixel.Y, 5 * lw, '#ef5350'); }
-      const [x, y] = apply(h, rec.detected.tip.X, rec.detected.tip.Y); cross(g, x, y, 9 * lw, '#ffca28', 2 * lw);
+      for (const s of rec.detected.sightings.filter((s) => s.Cam === i)) { dot(g, s.Pixel.X, s.Pixel.Y, 5 * mk, '#ef5350'); }
+      spreadCircle(g, rec.detected, (x, y) => apply(h, x, y), 1.5 * mk);
+      const [x, y] = apply(h, rec.detected.tip.X, rec.detected.tip.Y); cross(g, x, y, 9 * mk, '#ffca28', 2 * mk);
     }
-    if (rec?.label?.tip) { const [lx, ly] = apply(h, rec.label.tip.X, rec.label.tip.Y); cross(g, lx, ly, 9 * lw, '#4fc3f7', 2 * lw); }
-    for (const c of rec?.label?.clicks?.filter((c) => c.cam === i) ?? []) dot(g, c.pixel.X, c.pixel.Y, 4 * lw, '#4fc3f7');
+    if (rec?.label?.tip) { const [lx, ly] = apply(h, rec.label.tip.X, rec.label.tip.Y); cross(g, lx, ly, 9 * mk, '#4fc3f7', 2 * mk); }
+    for (const c of rec?.label?.clicks?.filter((c) => c.cam === i) ?? []) dot(g, c.pixel.X, c.pixel.Y, 4 * mk, '#4fc3f7');
   }
-  if (mode?.kind === 'calibrate' && mode.cam === i) mode.clicks.forEach((p) => cross(g, p.X, p.Y, 8 * lw, '#ffca28', 2 * lw));
+  if (mode?.kind === 'calibrate' && mode.cam === i) mode.clicks.forEach((p) => cross(g, p.X, p.Y, 8 * mk, '#ffca28', 2 * mk));
   const how = c.edges > 0 ? `calibrated automatically on ${c.edges} edges, fit ${c.errorPx.toFixed(2)} px (${c.errorMm.toFixed(1)} mm)`
     : `calibrated, error ${c.errorPx.toFixed(1)} px (${c.errorMm.toFixed(1)} mm)`;
   const loose = c.edges > 0 && c.errorPx > state.autoWarnPx;
@@ -204,6 +206,16 @@ function drawCam(i) {
 }
 
 function dot(g, x, y, r, color) { g.fillStyle = color; g.beginPath(); g.arc(x, y, r, 0, 2 * Math.PI); g.fill(); }
+// The detected tip's confidence circle: every camera's tip lies within it, and a sure dart's stays
+// clear of the wires (Assess: max(3 mm, spread)). to maps board units to the canvas.
+const CONF_COLOURS = { sure: '#66bb6a', likely: '#ffca28', unsure: '#ef5350' };
+function spreadCircle(g, d, to, lw) {
+  const r = Math.max(3, d.spreadMm ?? 0) / 170;
+  g.strokeStyle = CONF_COLOURS[d.confidence] ?? '#ffca28'; g.lineWidth = lw;
+  g.beginPath();
+  for (let k = 0; k <= 48; k++) { const a = (k / 48) * 2 * Math.PI; const [x, y] = to(d.tip.X + r * Math.cos(a), d.tip.Y + r * Math.sin(a)); k ? g.lineTo(x, y) : g.moveTo(x, y); }
+  g.stroke();
+}
 function cross(g, x, y, r, color, lw) { g.strokeStyle = color; g.lineWidth = lw; g.beginPath(); g.moveTo(x - r, y); g.lineTo(x + r, y); g.moveTo(x, y - r); g.lineTo(x, y + r); g.stroke(); }
 
 const NUMBERS = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
@@ -229,8 +241,12 @@ function drawBoard() {
     g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
     const [tx, ty] = toView(S, 1.12 * Math.cos(a), 1.12 * Math.sin(a)); g.fillText(n, tx, ty);
   });
-  if (rec.detected) { const [x, y] = toView(S, rec.detected.tip.X, rec.detected.tip.Y); cross(g, x, y, 10 / z, '#ffca28', 1.5 / z); }
-  if (rec.label?.tip) { const [x, y] = toView(S, rec.label.tip.X, rec.label.tip.Y); cross(g, x, y, 10 / z, '#4fc3f7', 2 / z); }
+  const mk = 1 / Math.sqrt(z); // markers grow as you zoom in, slower than the picture
+  if (rec.detected) {
+    spreadCircle(g, rec.detected, (x, y) => toView(S, x, y), 1.5 * mk);
+    const [x, y] = toView(S, rec.detected.tip.X, rec.detected.tip.Y); cross(g, x, y, 10 * mk, '#ffca28', 1.5 * mk);
+  }
+  if (rec.label?.tip) { const [x, y] = toView(S, rec.label.tip.X, rec.label.tip.Y); cross(g, x, y, 10 * mk, '#4fc3f7', 2 * mk); }
 }
 
 attachZoom($('bcv').closest('.view'), () => drawBoard());
