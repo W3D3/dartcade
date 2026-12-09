@@ -246,6 +246,21 @@ func writeJPEGFile(path string, img image.Image) error {
 	return f.Close()
 }
 
+// recentFrame is one of a record's frames while it is still kept in memory, else nil.
+func (d *Dataset) recentFrame(id, phase string, cam int) *image.Gray {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	for _, f := range d.recent {
+		if f.id == id && cam >= 0 && cam < len(f.after) {
+			if phase == "before" {
+				return f.before[cam]
+			}
+			return f.after[cam]
+		}
+	}
+	return nil
+}
+
 // Wait waits for the frames being written: call it before exiting, after the last Add.
 func (d *Dataset) Wait() { d.writes.Wait() }
 

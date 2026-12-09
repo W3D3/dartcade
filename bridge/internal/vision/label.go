@@ -3,6 +3,7 @@ package vision
 import (
 	_ "embed"
 	"image/color"
+	"image/jpeg"
 	"image/png"
 	"net/http"
 	"slices"
@@ -141,7 +142,17 @@ func labelRoutes(mux *http.ServeMux, ds *Dataset) {
 		id, phase := r.PathValue("id"), r.PathValue("phase")
 		cam, err := strconv.Atoi(r.PathValue("cam"))
 		known := slices.ContainsFunc(ds.Records(), func(rec Record) bool { return rec.ID == id })
-		if ds.Dir() == "" || err != nil || !known || phase != "before" && phase != "after" {
+		if err != nil || !known || phase != "before" && phase != "after" {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Cache-Control", "max-age=86400")       // a record's frames never change
+		if img := ds.recentFrame(id, phase, cam); img != nil { // the newest may not be written yet
+			w.Header().Set("Content-Type", "image/jpeg")
+			jpeg.Encode(w, img, &jpeg.Options{Quality: 90})
+			return
+		}
+		if ds.Dir() == "" {
 			http.NotFound(w, r)
 			return
 		}

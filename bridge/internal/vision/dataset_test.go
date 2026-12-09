@@ -88,7 +88,8 @@ func TestLabelPageServesARecordedDataset(t *testing.T) {
 	if code, body := get("/api/records"); code != 200 || !strings.Contains(body, rec.ID) {
 		t.Errorf("records: %d %s", code, body)
 	}
-	if code, body := get("/rec/" + rec.ID + "/after/2"); code != 200 || !strings.HasPrefix(body, "\x89PNG") {
+	// The newest frames come from memory (a JPEG) before they are written, older ones from their PNG
+	if code, body := get("/rec/" + rec.ID + "/after/2"); code != 200 || !strings.HasPrefix(body, "\xff\xd8") && !strings.HasPrefix(body, "\x89PNG") {
 		t.Errorf("frame: %d", code)
 	}
 	for _, path := range []string{"/rec/..%2Fdataset.json/after/0", "/rec/" + rec.ID + "/record.json/0", "/rec/nope/after/0"} {

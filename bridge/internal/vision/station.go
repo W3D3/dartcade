@@ -268,7 +268,8 @@ func (s *Station) Handler() http.Handler {
 	})
 	mux.HandleFunc("GET /api/state", func(w http.ResponseWriter, r *http.Request) {
 		page, _ := strconv.Atoi(r.URL.Query().Get("page"))
-		writeJSON(w, s.state(max(0, page), r.URL.Query().Get("darts") == "1"))
+		q := r.URL.Query()
+		writeJSON(w, s.state(max(0, page), q.Get("darts") == "1", q.Get("select")))
 	})
 	mux.HandleFunc("POST /api/calibrate", func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
@@ -417,8 +418,9 @@ const autoWarnPx = 1.0
 const pageSize = 15
 
 // state is what the page shows: the cameras, the tracker, and one page of the records, newest
-// first (only those with a dart found or labelled, with darts), plus the newest record overall.
-func (s *Station) state(page int, darts bool) any {
+// first (only those with a dart found or labelled, with darts), plus the newest record overall and
+// the selected one with its page (-1: not in the table).
+func (s *Station) state(page int, darts bool, selected string) any {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	cams := make([]camState, len(s.Cams))
@@ -435,8 +437,17 @@ func (s *Station) state(page int, darts bool) any {
 		latest = &everything[len(everything)-1]
 	}
 	var all []Record // newest first
+	var sel *Record
+	selPage := -1
 	for i := len(everything) - 1; i >= 0; i-- {
-		if r := everything[i]; !darts || r.Detected != nil || r.Label != nil && r.Label.Kind != LabelNoDart && r.Label.Kind != LabelTakeout {
+		r := everything[i]
+		if r.ID == selected {
+			sel = &everything[i]
+		}
+		if !darts || r.Detected != nil || r.Label != nil && r.Label.Kind != LabelNoDart && r.Label.Kind != LabelTakeout {
+			if r.ID == selected {
+				selPage = len(all) / pageSize
+			}
 			all = append(all, r)
 		}
 	}
@@ -447,6 +458,7 @@ func (s *Station) state(page int, darts bool) any {
 	return map[string]any{
 		"cams": cams, "status": status, "phase": phase, "log": s.log, "error": s.lastError(), "visit": s.visitView(), "stepMs": s.stepMs, "gapMs": s.gapMs,
 		"records": pageOf(all, page), "total": len(all), "page": page, "pageSize": pageSize, "latest": latest,
+		"selected": sel, "selectedPage": selPage,
 		"targets": CalibrationPoints(), "autoWarnPx": autoWarnPx,
 	}
 }

@@ -41,6 +41,10 @@
   .view .masks img { position: absolute; inset: 0; height: 100%; pointer-events: none; }
   .view .masks { display: none; }
   body.showdarts .view .masks { display: block; }
+  body.past .view .masks { display: none; } /* the visit's darts don't belong on an older dart's frames */
+  .throw[data-rec], #darts tr { cursor: pointer; }
+  .throw.selected { outline: 3px solid var(--warn); }
+  #darts tr.selected { outline: 1px solid var(--warn); }
   .throw.d0 { border-top: 8px solid #ff5252; } .throw.d1 { border-top: 8px solid #40c4ff; } .throw.d2 { border-top: 8px solid #ffd740; }
   .view canvas { position: absolute; inset: 0; height: 100%; cursor: crosshair; }
   .prompt { color: var(--warn); font-weight: 600; min-height: 1.4em; }
@@ -94,7 +98,14 @@ const TARGETS = ['the outer double wire between 20 and 1', 'the outer double wir
   'the outer double wire between 3 and 19', 'the outer double wire between 11 and 14', "the bull's centre"];
 let state = null;
 let page = 0, dartsOnly = false;
-let mode = null; // {kind: 'calibrate', cam, clicks: []}, {kind: 'auto', cam} or {kind: 'label', id}
+let mode = null; // {kind: 'calibrate', cam, clicks: []}, {kind: 'auto', cam} or {kind: 'label'} (of the selected record)
+let selected = null; // the record the page looks at: cameras and board view show it as it landed; null: live and the newest
+let jump = false; // turn the table to the selected record's page on the next refresh
+
+function select(id, label = false) {
+  selected = id; mode = label ? { kind: 'label' } : null; jump = true;
+  refresh();
+}
 const autoNote = {}; // per camera, what the last automatic calibration said: {text, cls}
 const $ = (id) => document.getElementById(id);
 
@@ -120,8 +131,9 @@ function buildCams() {
       <div class="view"><div class="zoom"><img id="img${i}" alt=""><div class="masks" id="masks${i}"></div><canvas id="cv${i}" width="${c.width}" height="${c.height}"></canvas></div></div>
       <div class="dim" id="info${i}"></div>`;
     $('cams').appendChild(el);
-    el.querySelector('[data-cal]').onclick = () => { mode = { kind: 'calibrate', cam: i, clicks: [] }; render(); };
-    el.querySelector('[data-auto]').onclick = () => { mode = { kind: 'auto', cam: i }; render(); };
+    // Calibrating works on the live picture, never a selected dart's frames
+    el.querySelector('[data-cal]').onclick = () => { selected = null; mode = { kind: 'calibrate', cam: i, clicks: [] }; render(); };
+    el.querySelector('[data-auto]').onclick = () => { selected = null; mode = { kind: 'auto', cam: i }; render(); };
     $('cv' + i).onclick = (e) => click(i, e);
     attachZoom($('cv' + i).closest('.view'), () => drawCam(i));
     el.querySelector('[data-wide]').onclick = () => el.classList.toggle('wide');
@@ -142,7 +154,7 @@ async function click(i, e) {
     await autocalibrate(i, p);
     mode = null;
   } else if (mode?.kind === 'label') {
-    await post('/api/click', { id: mode.id, cam: i, pixel: p }); // stays in label mode: click more cameras
+    await post('/api/click', { id: selected, cam: i, pixel: p }); // stays in label mode: click more cameras
   }
   await refresh();
 }
@@ -204,8 +216,8 @@ const NUMBERS = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9,
 const toView = (S, x, y) => [S / 2 + (x * S) / 3, S / 2 - (y * S) / 3];
 let boardId = null;
 
-// The record the board view shows: the one being labelled, else the newest
-function boardRecord() { return state.records.find((r) => r.id === mode?.id) ?? state.latest; }
+// The record the board view shows: the selected one, else the newest
+function boardRecord() { return state.selected ?? state.latest; }
 
 function drawBoard() {
   const rec = boardRecord(), img = $('bimg'), cv = $('bcv');
@@ -267,10 +279,11 @@ function renderScoreboard() {
   const v = state.visit;
   const boxes = [0, 1, 2].map((i) => {
     const d = v[i];
-    return `<div class="throw d${i}${i === v.length - 1 ? ' newest' : ''}"><div class="seg">${d ? d.segment : '–'}</div><div class="pts">${d ? `${d.score} · ${d.labelled ? '<span class="conf" style="color:var(--accent)">labelled</span>' : d.segment === '?' ? 'click its tip' : conf(d)}` : ''}</div></div>`;
+    return `<div class="throw d${i}${i === v.length - 1 ? ' newest' : ''}${d && d.record === selected ? ' selected' : ''}"${d ? ` data-rec="${d.record}"` : ''}><div class="seg">${d ? d.segment : '–'}</div><div class="pts">${d ? `${d.score} · ${d.labelled ? '<span class="conf" style="color:var(--accent)">labelled</span>' : d.segment === '?' ? 'click its tip' : conf(d)}` : ''}</div></div>`;
   });
   const total = v.reduce((sum, d) => sum + d.score, 0);
   $('scoreboard').innerHTML = boxes.join('') + `<div class="total"><div class="seg">${v.length ? total : ''}</div><div class="pts">${v.length ? 'visit' : ''}</div></div>`;
+  if (!SCREEN) $('scoreboard').querySelectorAll('[data-rec]').forEach((b) => (b.onclick = () => select(b.dataset.rec)));
 }
 
 const SCREEN = new URLSearchParams(location.search).has('screen');
@@ -289,7 +302,9 @@ function render() {
   $('prompt').textContent = mode?.kind === 'calibrate' ? `Camera ${mode.cam}: click ${TARGETS[mode.clicks.length]} (${mode.clicks.length + 1} of ${TARGETS.length})`
     : mode?.kind === 'auto' ? `Camera ${mode.cam}: with the board empty, click the middle of the 20's bed (Esc to cancel)`
     : mode?.kind === 'finding' ? `Camera ${mode.cam}: finding the board…`
-    : mode?.kind === 'label' ? `Click the real tip of ${mode.id} on one or more cameras, Esc when done` : '';
+    : mode?.kind === 'label' ? `Click the real tip of ${selected} on one or more cameras or the board view, Esc when done`
+    : selected ? `Looking at ${selected} from ${new Date(state.selected?.at).toLocaleTimeString()}, as it landed. Esc for live` : '';
+  showFrames();
   state.cams.forEach((_, i) => drawCam(i));
   drawBoard();
   const pages = Math.max(1, Math.ceil(state.total / state.pageSize));
@@ -299,39 +314,56 @@ function render() {
     const d = r.detected, l = r.label;
     const off = d && l?.tip ? ` <span class="dim">${(Math.hypot(d.tip.X - l.tip.X, d.tip.Y - l.tip.Y) * 170).toFixed(1)} mm off</span>` : '';
     const label = !l ? '' : l.kind === 'tip' ? `<b>${l.segment}</b>${off}` : l.kind === 'segment' ? `<b>${l.segment}</b> <span class="dim">(segment only)</span>` : l.kind === 'miss' ? 'miss' : l.kind === 'bounce' ? 'bounce-out' : l.kind === 'takeout' ? 'takeout' : 'no dart';
-    return `<tr${mode?.id === r.id ? ' style="outline:1px solid var(--warn)"' : ''}><td>${d ? `<b>${d.segment}</b> ${conf(d)}` : '<span class="dim">none</span>'}</td>
+    return `<tr data-row="${r.id}"${selected === r.id ? ' class="selected"' : ''}><td>${d ? `<b>${d.segment}</b> ${conf(d)}` : '<span class="dim">none</span>'}</td>
       <td>${d ? d.sightings.map((s) => s.Cam).join(',') : ''}</td><td>${label}</td>
       <td><button data-tip="${r.id}">Tip</button> <button data-mark="miss" data-id="${r.id}">Miss</button> <button data-mark="bounce" data-id="${r.id}">Bounce-out</button> <button data-mark="nodart" data-id="${r.id}">No dart</button> <button data-mark="takeout" data-id="${r.id}">Takeout</button></td></tr>`;
   }).join('');
-  document.querySelectorAll('[data-tip]').forEach((b) => (b.onclick = () => { mode = { kind: 'label', id: b.dataset.tip }; render(); }));
+  document.querySelectorAll('[data-row]').forEach((tr) => (tr.onclick = (e) => { if (!e.target.closest('button')) select(tr.dataset.row); }));
+  document.querySelectorAll('[data-tip]').forEach((b) => (b.onclick = () => select(b.dataset.tip, true)));
   document.querySelectorAll('[data-mark]').forEach((b) => (b.onclick = async () => { await post('/api/mark', { id: b.dataset.id, kind: b.dataset.mark }); mode = null; refresh(); }));
   $('log').textContent = state.log.slice().reverse().join('\n');
 }
 
 async function refresh() {
   const first = !state;
-  state = await (await fetch(`/api/state?page=${page}${dartsOnly ? '&darts=1' : ''}`)).json();
+  state = await (await fetch(`/api/state?page=${page}${dartsOnly ? '&darts=1' : ''}${selected ? `&select=${selected}` : ''}`)).json();
+  if (jump) {
+    jump = false;
+    if (state.selectedPage >= 0 && state.selectedPage !== page) { page = state.selectedPage; return refresh(); }
+  }
   if (first && !SCREEN) buildCams();
   render();
 }
 
 function reloadImages() {
-  if (SCREEN) return;
-  state?.cams.forEach((_, i) => { const next = new Image(); next.onload = () => { $('img' + i).src = next.src; }; next.src = `/cam/${i}?t=${Date.now()}`; });
+  if (SCREEN || selected) return;
+  state?.cams.forEach((_, i) => { const next = new Image(); next.onload = () => { if (!selected) $('img' + i).src = next.src; }; next.src = `/cam/${i}?t=${Date.now()}`; });
+}
+
+// The cameras show the selected record's after frames, else live
+let shown = null;
+function showFrames() {
+  if (shown === selected) return;
+  shown = selected;
+  document.body.classList.toggle('past', !!selected);
+  if (selected) state.cams.forEach((_, i) => { $('img' + i).src = `/rec/${selected}/after/${i}`; });
+  else reloadImages();
 }
 
 $('reset').onclick = async () => { await post('/api/reset'); refresh(); };
 $('missed').onclick = async () => {
   const r = await fetch('/api/missed', { method: 'POST' });
   if (!r.ok) { alert(await r.text()); return; }
-  mode = { kind: 'label', id: (await r.json()).id }; // label it: click its tip on the board view or a camera
-  page = 0;
-  refresh();
+  select((await r.json()).id, true); // label it: click its tip on the board view or a camera
 };
 $('newer').onclick = () => { page = Math.max(0, page - 1); refresh(); };
 $('older').onclick = () => { page++; refresh(); };
 $('dartsonly').onchange = (e) => { dartsOnly = e.target.checked; page = 0; refresh(); };
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { mode = null; render(); } });
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (mode) mode = null; else selected = null;
+  render();
+});
 refresh();
 setInterval(refresh, 500);
 setInterval(reloadImages, 700);

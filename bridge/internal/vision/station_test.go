@@ -182,19 +182,21 @@ func TestStationPagesRecords(t *testing.T) {
 	data.Mark(recs[5].ID, LabelMiss) // a labelled miss counts as a dart thrown
 	data.Mark(recs[6].ID, LabelNoDart)
 	type statePage struct {
-		Records []Record `json:"records"`
-		Total   int      `json:"total"`
-		Latest  *Record  `json:"latest"`
+		Records      []Record `json:"records"`
+		Total        int      `json:"total"`
+		Latest       *Record  `json:"latest"`
+		Selected     *Record  `json:"selected"`
+		SelectedPage int      `json:"selectedPage"`
 	}
-	get := func(n int, darts bool) statePage {
-		raw, _ := json.Marshal(st.state(n, darts))
+	get := func(n int, darts bool, sel ...string) statePage {
+		raw, _ := json.Marshal(st.state(n, darts, strings.Join(sel, "")))
 		var p statePage
 		json.Unmarshal(raw, &p)
 		return p
 	}
 	// A fresh station: empty lists, not null, for the page
 	fresh, _ := NewStation(nil, filepath.Join(t.TempDir(), "vision.json"), &Dataset{}, Tuning{})
-	if raw, _ := json.Marshal(fresh.state(0, false)); !bytes.Contains(raw, []byte(`"log":[]`)) || !bytes.Contains(raw, []byte(`"records":[]`)) {
+	if raw, _ := json.Marshal(fresh.state(0, false, "")); !bytes.Contains(raw, []byte(`"log":[]`)) || !bytes.Contains(raw, []byte(`"records":[]`)) {
 		t.Errorf("fresh state %s", raw)
 	}
 	if p := get(0, false); p.Total != 40 || len(p.Records) != pageSize || p.Records[0].ID != recs[39].ID || p.Latest.ID != recs[39].ID {
@@ -205,6 +207,13 @@ func TestStationPagesRecords(t *testing.T) {
 	}
 	if p := get(0, true); p.Total != 5 || p.Records[0].ID != recs[30].ID || p.Records[3].ID != recs[5].ID || p.Latest.ID != recs[39].ID {
 		t.Errorf("darts only: total %d, %+v", p.Total, p.Records)
+	}
+	// A selected record comes with the page it is on, from any page; a glint the darts filter hides has none
+	if p := get(0, false, recs[5].ID); p.Selected.ID != recs[5].ID || p.SelectedPage != 2 {
+		t.Errorf("selected on page %d: %+v", p.SelectedPage, p.Selected)
+	}
+	if p := get(0, true, recs[7].ID); p.Selected.ID != recs[7].ID || p.SelectedPage != -1 {
+		t.Errorf("hidden selection on page %d", p.SelectedPage)
 	}
 }
 
