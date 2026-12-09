@@ -1,5 +1,6 @@
-// A magnifier beside the cursor over an image and the overlay canvas drawn on it (the canvas has
-// the image's pixel size), with a crosshair where a click lands. The mouse wheel zooms 2–12×.
+// A magnifier beside the cursor over an image, with a crosshair where a click lands, and nothing
+// else drawn on it, so a dart's tip stays visible. The mouse wheel zooms 2–12×. Also the toggle that
+// hides the marks drawn over the images (h, or a button with id hidemarks): clicks still land.
 (() => {
   const SIZE = 240;
   const l = document.createElement('canvas');
@@ -21,7 +22,6 @@
     g.fillStyle = '#000';
     g.fillRect(0, 0, SIZE, SIZE);
     g.drawImage(img, x - s / 2, y - s / 2, s, s, 0, 0, SIZE, SIZE);
-    g.drawImage(cv, x - s / 2, y - s / 2, s, s, 0, 0, SIZE, SIZE);
     g.strokeStyle = '#ff4081';
     g.lineWidth = 1;
     g.beginPath();
@@ -34,6 +34,19 @@
     g.font = '12px system-ui';
     g.fillText(`${Math.round(zoom * 10) / 10}× · wheel to zoom`, 6, SIZE - 6);
   }
+
+  const toggleMarks = () => {
+    const hidden = document.body.classList.toggle('nomarks');
+    const button = document.getElementById('hidemarks');
+    if (button) button.textContent = hidden ? 'Show marks' : 'Hide marks';
+  };
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'h' && e.target.tagName !== 'INPUT') toggleMarks();
+  });
+  const style = document.createElement('style');
+  style.textContent = 'body.nomarks .view canvas { opacity: 0 }';
+  document.head.appendChild(style);
+  addEventListener('DOMContentLoaded', () => document.getElementById('hidemarks')?.addEventListener('click', toggleMarks));
 
   window.attachLoupe = (img, cv) => {
     cv.addEventListener('mousemove', (e) => { at = { img, cv, e }; draw(); });
