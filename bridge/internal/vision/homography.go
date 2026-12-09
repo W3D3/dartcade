@@ -3,6 +3,7 @@ package vision
 import (
 	"errors"
 	"math"
+	"slices"
 )
 
 // Homography maps one plane onto another: (x, y) → (h0·x + h1·y + h2, h3·x + h4·y + h5) / (h6·x + h7·y + h8).
@@ -33,7 +34,7 @@ func (h Homography) Inverse() (Homography, error) {
 
 // FitHomography is the least-squares homography taking each src point to its dst point (four or
 // more pairs): the direct linear transform with both point sets normalised first (Hartley), the
-// textbook way to keep it well conditioned for pixel coordinates. Solving the 8×8 normal equations
+// textbook way to keep it well conditioned for pixel coordinates. Solving the normal equations
 // with h8 = 1 is enough here: h8 is never near 0 for a camera that sees the board's centre.
 func FitHomography(src, dst []Point) (Homography, error) {
 	if len(src) != len(dst) || len(src) < 4 {
@@ -41,21 +42,13 @@ func FitHomography(src, dst []Point) (Homography, error) {
 	}
 	ns, ts := normalise(src)
 	nd, td := normalise(dst)
-	var ata [8][9]float64 // AᵀA | Aᵀb
+	ls := newLeastSquares(8)
 	for i := range ns {
 		x, y, u, v := ns[i].X, ns[i].Y, nd[i].X, nd[i].Y
-		for _, row := range [2][9]float64{
-			{x, y, 1, 0, 0, 0, -u * x, -u * y, u},
-			{0, 0, 0, x, y, 1, -v * x, -v * y, v},
-		} {
-			for r := 0; r < 8; r++ {
-				for c := 0; c < 9; c++ {
-					ata[r][c] += row[r] * row[c]
-				}
-			}
-		}
+		ls.add(x, y, 1, 0, 0, 0, -u*x, -u*y, u)
+		ls.add(0, 0, 0, x, y, 1, -v*x, -v*y, v)
 	}
-	sol, err := solve8(ata)
+	sol, err := ls.solve()
 	if err != nil {
 		return Homography{}, err
 	}
@@ -113,30 +106,55 @@ func mul(a, b Homography) Homography {
 	return m
 }
 
-// solve8 solves the augmented 8×9 system by Gaussian elimination with partial pivoting.
-func solve8(m [8][9]float64) ([8]float64, error) {
-	for col := 0; col < 8; col++ {
+// leastSquares is the normal equations (AᵀA | Aᵀb) of a linear least squares problem in n unknowns.
+type leastSquares [][]float64
+
+func newLeastSquares(n int) leastSquares {
+	ls := make(leastSquares, n)
+	for r := range ls {
+		ls[r] = make([]float64, n+1)
+	}
+	return ls
+}
+
+// add is one equation: n coefficients, then its value.
+func (ls leastSquares) add(row ...float64) {
+	for r := range ls {
+		for c := range ls[r] {
+			ls[r][c] += row[r] * row[c]
+		}
+	}
+}
+
+// solve is the unknowns, by Gaussian elimination with partial pivoting (on a copy).
+func (ls leastSquares) solve() ([]float64, error) {
+	n := len(ls)
+	m := make([][]float64, n)
+	for r := range m {
+		m[r] = slices.Clone(ls[r])
+	}
+	for col := range n {
 		p := col
-		for r := col + 1; r < 8; r++ {
+		for r := col + 1; r < n; r++ {
 			if math.Abs(m[r][col]) > math.Abs(m[p][col]) {
 				p = r
 			}
 		}
 		if math.Abs(m[p][col]) < 1e-12 {
-			return [8]float64{}, errDegenerate
+			return nil, errDegenerate
 		}
 		m[col], m[p] = m[p], m[col]
-		for r := col + 1; r < 8; r++ {
+		for r := col + 1; r < n; r++ {
 			f := m[r][col] / m[col][col]
-			for c := col; c < 9; c++ {
+			for c := col; c <= n; c++ {
 				m[r][c] -= f * m[col][c]
 			}
 		}
 	}
-	var x [8]float64
-	for r := 7; r >= 0; r-- {
-		s := m[r][8]
-		for c := r + 1; c < 8; c++ {
+	x := make([]float64, n)
+	for r := n - 1; r >= 0; r-- {
+		s := m[r][n]
+		for c := r + 1; c < n; c++ {
 			s -= m[r][c] * x[c]
 		}
 		x[r] = s / m[r][r]
