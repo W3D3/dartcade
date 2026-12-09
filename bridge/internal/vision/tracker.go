@@ -31,6 +31,8 @@ type Tracker struct {
 	// GiveUpAfter ends a takeout that can't end on an empty board: the board still this long and
 	// something stays (a bounce-out on the surround, a dart dropped on it, the light changed).
 	GiveUpAfter time.Duration
+	// LateFor is how long after a change began a camera that doesn't see it yet is waited for.
+	LateFor time.Duration
 	// OnChange, when set, hears every settled change while the board is in play, with the shots it
 	// came between: a scored dart (found), or a change the detector could not score (a dart it
 	// missed, a shadow), which a dataset needs just as much. clip is the shots from just before the
@@ -53,7 +55,7 @@ type Tracker struct {
 
 // NewTracker takes a detector over the board's cameras.
 func NewTracker(det *Detector) *Tracker {
-	return &Tracker{det: det, SettleFor: 180 * time.Millisecond, MotionShare: 0.002, TakeoutShare: 0.02, TakeoutFor: 270 * time.Millisecond, GiveUpAfter: 4 * time.Second}
+	return &Tracker{det: det, SettleFor: 180 * time.Millisecond, MotionShare: 0.002, TakeoutShare: 0.02, TakeoutFor: 270 * time.Millisecond, GiveUpAfter: 4 * time.Second, LateFor: time.Second}
 }
 
 // ClipShots caps a clip: 1.5 s at 30 shots a second (a hand in view for longer keeps its start).
@@ -100,6 +102,12 @@ func (t *Tracker) Step(s Shot) []differ.Event {
 	}
 	t.keep(s)
 	if s.At.Sub(t.lastMove) < t.SettleFor {
+		return nil
+	}
+	// Every camera must see the change before it counts: one running behind shows it later (on
+	// the owner's Pi up to 0.6 s), and two cameras alone let one wrong view decide. Up to LateFor
+	// after the motion began; then the cameras that see it decide.
+	if t.empty != nil && !t.inTakeout && t.bigSince.IsZero() && s.At.Sub(t.clip[0].At) < t.LateFor && t.det.Unseen(t.lastDart, s.View) > 0 {
 		return nil
 	}
 	t.settled = true
@@ -192,7 +200,7 @@ func (t *Tracker) Missed(s Shot) (before []*image.Gray, index int, evs []differ.
 
 // Reset forgets the board: the next still shot is the empty board again.
 func (t *Tracker) Reset() {
-	*t = Tracker{det: t.det, SettleFor: t.SettleFor, MotionShare: t.MotionShare, TakeoutShare: t.TakeoutShare, TakeoutFor: t.TakeoutFor, GiveUpAfter: t.GiveUpAfter, OnChange: t.OnChange}
+	*t = Tracker{det: t.det, SettleFor: t.SettleFor, MotionShare: t.MotionShare, TakeoutShare: t.TakeoutShare, TakeoutFor: t.TakeoutFor, GiveUpAfter: t.GiveUpAfter, LateFor: t.LateFor, OnChange: t.OnChange}
 }
 
 // Phase is what the tracker is waiting for: its kind (waiting, takeout, ready, visit) and a line for

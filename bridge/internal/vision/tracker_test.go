@@ -47,6 +47,9 @@ func TestTrackerReportsChangesItCannotScore(t *testing.T) {
 	oneCam := render(rig, nil, rng)
 	oneCam[1] = rig[1].Render([]SynthDart{hidden}, 1, 2, rng)
 	step(oneCam)
+	for range 4 { // more than LateFor on: the other cameras never see it
+		step(oneCam)
+	}
 	both := render(rig, []SynthDart{t20}, rng)
 	both[1] = rig[1].Render([]SynthDart{hidden, t20}, 1, 2, rng)
 	step(both)
@@ -229,5 +232,39 @@ func TestTrackerTakeoutGivesUpOnWhatStays(t *testing.T) {
 	step(5, bounced, SynthDart{Tip: Point{-0.4, 0.3}})
 	if kinds[len(kinds)-1] != "dart.detected" {
 		t.Errorf("the next dart: %v", kinds)
+	}
+}
+
+// A camera running behind shows the dart half a second after the others: the dart is scored once,
+// from all three cameras, not twice (the owner's phantom S19).
+func TestTrackerWaitsForALateCamera(t *testing.T) {
+	rng := rand.New(rand.NewPCG(43, 44))
+	rig := SynthRig(640, 360)
+	det, _ := NewDetector(calibrations(rig))
+	tr := NewTracker(det)
+	tr.MotionShare = 0.0005 // at 640×360 a dart in two cameras is a smaller share than at 720p
+	var seen [][]Sighting
+	tr.OnChange = func(_ int, _, _ []*image.Gray, _ Point, s []Sighting, found bool, _ []Shot) {
+		if found {
+			seen = append(seen, s)
+		}
+	}
+	at := time.Unix(0, 0)
+	step := func(n int, views func() []*image.Gray) {
+		for range n {
+			at = at.Add(time.Second / 30)
+			tr.Step(Shot{At: at, View: views()})
+		}
+	}
+	dart := []SynthDart{{Tip: Point{0.3, 0.3}}}
+	step(10, func() []*image.Gray { return render(rig, nil, rng) })
+	step(15, func() []*image.Gray { // camera 0 still shows the board without it, 0.5 s
+		views := render(rig, dart, rng)
+		views[0] = rig[0].Render(nil, 1, 2, rng)
+		return views
+	})
+	step(15, func() []*image.Gray { return render(rig, dart, rng) })
+	if len(seen) != 1 || len(seen[0]) != 3 {
+		t.Errorf("%d darts scored, sightings %v", len(seen), seen)
 	}
 }

@@ -165,6 +165,17 @@ func (d *Detector) Empty(empty, now []*image.Gray) bool {
 	return true
 }
 
+// Unseen is how many cameras don't see a dart-sized change between before and after.
+func (d *Detector) Unseen(before, after []*image.Gray) int {
+	n := 0
+	for cam := range after {
+		if len(largestBlob(before[cam], after[cam], d.regionOf(cam, after[cam]), d.Threshold)) < minDartBlob(after[cam]) {
+			n++
+		}
+	}
+	return n
+}
+
 // Removed reports whether the change from before to after took something away: in most of the
 // cameras that see a change, most of its pixels now look as they do on the empty board. A dart
 // pulled out looks like that; a dart landing doesn't (it covers the board where it lands).
