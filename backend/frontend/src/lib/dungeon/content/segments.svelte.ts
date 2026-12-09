@@ -2,12 +2,11 @@
 // the page edits on it, the items and the board a run starts with, and what it changes against the code.
 import { EMPTY_SEGMENTS, checkSegments, segmentsDiff } from '$shared/dungeon/content/overrides.js'
 import { SEGMENT_ITEMS, describeItem, isSegmentItemId, type SegmentItemDef } from '$shared/dungeon/content/segmentItems.js'
-import { ContentDoc, clone, same, without } from './doc.svelte'
+import { ContentDoc, clone, same, without, type Change } from './doc.svelte'
+
+export type { Change }
 
 export type { ContentState, PlayOptions, SimOptions, Simulation } from './doc.svelte'
-
-/** One change the form makes against the code, as the diff card lists it. */
-export type Change = { id: string; kind: 'changed' | 'added'; before: string | null; after: string }
 
 export class SegmentsEditor extends ContentDoc<'segments'> {
   readonly items: Record<string, SegmentItemDef>

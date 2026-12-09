@@ -2,10 +2,10 @@
 // enemies it edits and what it changes against the code.
 import { CODE_ENEMIES, EMPTY_ENEMIES, checkEnemies, enemiesDiff } from '$shared/dungeon/content/overrides.js'
 import type { EnemyDef } from '$shared/dungeon/content/types.js'
-import { ContentDoc, clone, same, without } from './doc.svelte'
-import { enemySummary } from './enemyText'
+import { ContentDoc, clone, same, without, type Change } from './doc.svelte'
 
-export type Change = { id: string; kind: 'changed' | 'added'; before: string | null; after: string }
+export type { Change }
+import { enemySummary } from './enemyText'
 
 const isCode = (id: string) => Object.hasOwn(CODE_ENEMIES, id)
 

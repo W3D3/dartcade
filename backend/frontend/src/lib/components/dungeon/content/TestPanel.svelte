@@ -16,6 +16,7 @@
     dirty,
     simulate,
     play,
+    grant = null,
   }: {
     busy: boolean
     /** The form has problems: nothing can run it. */
@@ -24,6 +25,8 @@
     dirty: boolean
     simulate: (o: SimOptions) => Promise<Simulation | null>
     play: (o: PlayOptions) => Promise<string | null>
+    /** The artifact under test (the Artifacts tab): Simulate weighs it on the first hero, Play it gives it to them; `saved`: the saved set has it. */
+    grant?: { id: string; name: string; saved: boolean } | null
   } = $props()
 
   let opts = $state<SimOptions>({ runs: 50, party: 2, difficulty: 'medium', floors: 5, average: 45 })
@@ -32,7 +35,7 @@
   const pct = (n: number, of: number) => `${Math.round((n / of) * 100)}%`
 
   async function start() {
-    const id = await play({ difficulty: opts.difficulty, floors: opts.floors })
+    const id = await play({ difficulty: opts.difficulty, floors: opts.floors, ...(grant && { grant: grant.id }) })
     if (id) void push(hrefs.session(id).slice(1))
   }
 </script>
@@ -61,13 +64,28 @@
         {#each FLOOR_COUNTS as f (f)}<option value={f}>{f}</option>{/each}
       </select></label
     >
-    <button class={BTN} disabled={busy || disabled} onclick={async () => (result = await simulate($state.snapshot(opts)))}>Simulate</button>
-    <button class={BTN} disabled={busy || dirty} onclick={start}>{dirty ? 'Play it (save first)' : 'Play it'}</button>
+    <button
+      class={BTN}
+      disabled={busy || disabled}
+      onclick={async () => (result = await simulate({ ...$state.snapshot(opts), ...(grant && { grant: grant.id }) }))}
+      >{grant ? `Simulate ${grant.name}` : 'Simulate'}</button
+    >
+    <button class={BTN} disabled={busy || dirty || (grant !== null && !grant.saved)} onclick={start}
+      >{dirty ? 'Play it (save first)' : grant ? `Give ${grant.name} to the first hero and play` : 'Play it'}</button
+    >
   </div>
   <p class="text-xs text-text-muted">
     Simulate: bots aim at the treble 20 with the average's spread, take the first treasure and the first event choice. Play it: a run on
     your board with the saved content.
   </p>
+  {#if result?.baseline}
+    {@const delta = Math.round((result.victories / result.runs - result.baseline.victories / result.baseline.runs) * 100)}
+    <p class="text-sm" data-testid="sim-delta">
+      The first hero with it: win rate {pct(result.victories, result.runs)} against {pct(result.baseline.victories, result.baseline.runs)} without,
+      <strong>{delta >= 0 ? '+' : ''}{delta} points</strong>; HP left {result.hpLeft} against {result.baseline.hpLeft}. The same runs, one
+      seed.
+    </p>
+  {/if}
   {#if result}
     <dl class="grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-4" data-testid="sim-result">
       <dt class="text-text-muted">Win rate</dt>

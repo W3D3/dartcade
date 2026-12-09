@@ -14,7 +14,7 @@ description and a hook or a modifier, and no id is used by two kinds of content.
 
 The code's content is the default and the source of truth. To prototype and balance without a deploy,
 an admin can override some of it on the Dungeons & Darts admin page (`#/admin/dungeon`, one tab per tool): the Segment items
-(`#/admin/dungeon/segments`) and Enemies (`#/admin/dungeon/enemies`) tabs. Each tab edits a form that holds only what differs from the code, tests
+(`#/admin/dungeon/segments`), Enemies (`#/admin/dungeon/enemies`) and Artifacts (`#/admin/dungeon/artifacts`) tabs. Each tab edits a form that holds only what differs from the code, tests
 it (Simulate plays bot runs on the server on the unsaved form, Play it starts a run on the admin's board
 with the saved set) and saves it (the Overview tab lists what is overridden and resets it all; the Simulate tab runs bots on the saved content). The schemas in `content/overrides.ts` decide what may be saved; the
 saved documents live in the `dungeon_content` table (`backend/src/db/dungeonContent.ts`, API
@@ -24,8 +24,11 @@ A save replaces the live content (`backend/src/games/dungeonContent.ts`) that ev
 starts (`init` in `backend/src/games/dungeon.ts`, into `RunState.content`). Nothing keeps a game's content
 with it: a stored run replays with what is saved now, and one that no longer replays after a restart is
 aborted by the engine's rebuild. That is fine for a prototyping tool and is why final numbers belong in
-the code. Only what the pages can edit is read this way: content with code hooks (artifacts, classes)
-still comes from the registries. The engine reads enemies from the run's content (`RunState.content.enemies`)
+the code. Only what the pages can edit is read this way: the classes, which keep code, still come from
+their registry. Artifacts are rules (`content/artifactRules.ts`), read from `RunState.content.artifacts`;
+the view's `artifacts` carries the live name, rarity, text, trigger, art and sprite of every artifact it names,
+and the SPA reads them through `artifactInfo` (`lib/dungeon/artifactInfo.svelte.ts`), so tooltips, the
+glossary and every screen show an edit. A class artifact can be retuned but stays its class's. The engine reads enemies from the run's content (`RunState.content.enemies`)
 through a `roster` argument (`defencesAt`, `planIntents`, `enemyTurn`, `intentView`), which defaults to the
 code's `ENEMIES` for the playground and tests. An admin's enemy borrows a built-in `sprite`, may pick another
 intent's animation (`Intent.fx`) and `appears` alone in extra encounters (`encounterPool` in `content/rooms.ts`);
@@ -33,20 +36,30 @@ the view carries each enemy's `name`, `sprite` and its intent's `fx`, so the SPA
 
 ## Add an artifact
 
-1. Add an entry to `ARTIFACTS` in `content/artifacts.ts`, keyed by its id in camel case:
+1. Add an entry to `ARTIFACTS` in `content/artifacts.ts`, keyed by its id in camel case. An artifact is data:
+   its rules (`content/artifactRules.ts`), each a hook, the conditions that must all hold and its effects. The
+   same shape is what the Artifacts tab edits and saves, so an admin can retune it without a deploy:
 
    ```ts
    shotgunShell: {
    	name: 'Shotgun Shell',
+   	sprite: 'shotgunShell',
    	rarity: 'common',
-   	status: 'accepted',
-   	description: 'Each dart on a different segment than your previous dart deals +8 damage.',
    	trigger: 'On each dart',
-   	hooks: {
-   		onDart: ({ hit, previous }) => (previous && previous.number !== hit.number ? [{ effect: 'base_add', value: 8 }] : []),
-   	},
+   	text: 'Each dart on a different segment than your previous dart deals +8 damage.',
+   	rules: [{ hook: 'onDart', when: [{ kind: 'scoring' }], effects: [{ effect: 'base_add', value: 8 }] }],
    },
    ```
+
+   The conditions are `scoring`, `rings` (a list of rings; `bull` and `bullseye` are the bull), `sameAsPrevious`,
+   `allThreeSame`, `allDifferent`, `dart` (its place in the visit, 1 to 3), `targetChilled`, `anotherEnemy` and
+   `healerNumber`; an after-visit rule may only use the visit-wide two. A value is a number or one read from the
+   game: `heroBlock`, `dealtSum` (the visit's damage so far, after a dart) or `numberHit`, times a share and
+   rounded (`{ from: 'numberHit', times: 0.25, roundTo: 5 }` is Tower Shield's block). A read value of 0 or
+   less drops its effect; a fixed negative one (a curse) applies. `text` keeps a hand-written line; without
+   it the text is rendered from the rules (`describeArtifact`). A condition the engine lacks is a code change:
+   a new `Cond` in `artifactRules.ts` (`holds`, `condText`), its schema in `artifactSchema.ts` and its row in
+   the tab's `RuleEditor.svelte`.
 
 2. Add its sprite to `SPRITES` in `backend/frontend/src/lib/dungeon/sprites.ts`: a palette and one string per
    pixel row, each character an index into the palette and `.` transparent. Draw no outline: the screens draw
@@ -79,7 +92,7 @@ A lasting change that no single dart causes is a modifier (`Modifiers` in `conte
 it applies: `maxHp` when the run starts (`beginRun` in `run.ts`), `blockCarry` at the end of a round
 (`enemyTurn.ts`).
 
-Treasure rooms offer every artifact in `ARTIFACTS`, so a new one shows up in offers at once.
+Treasure rooms and shops offer every artifact of the run's content but the class ones (`offeredIds` in `artifacts.ts`), so a new one, in code or saved on the Artifacts tab, shows up in offers at once.
 
 ## Add a segment item
 
