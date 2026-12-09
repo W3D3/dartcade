@@ -149,8 +149,16 @@ position.
    needed for an 8×8 linear system; a cgo OpenCV binding would break the static builds.
 3. **Readout.** The reprojection error in pixels and in millimetres on the board, per camera.
    Above about 2 mm the page asks to click again.
-4. **Refine (later).** Snap each clicked point to the nearest wire in the image (edges along the
-   expected ring), so the player's clicks only need to be close.
+4. **Refine (tried, not yet used).** Fitting the homography to the board's own edges (the bull,
+   treble and double rings and the bed boundaries, the edge nearest each predicted point within
+   4 px; about 790 points per camera) cut a click calibration's error by half to three quarters on
+   the synthetic board. On the owner's cameras (2026-12-09) it fitted the edges to 1.1–1.3 px but
+   pulled the double ring 4–7 px inward at the sides, while his five clicks sat on it: one
+   homography can't fit every ring through these lenses (lens distortion, inferred from where it
+   misses), so a fit over every ring compromises. It needs a radial distortion term before it
+   beats the clicks; the same fit, started from a detected board, is the automatic calibration.
+   Also learned: the double ring is only about 10 px wide at 720p, so an edge search must take
+   the edge nearest the prediction, not the strongest (the ring's other side is stronger).
 5. **Store** in the bridge's state dir (`vision.json`: per camera its device, mode, exposure,
    white balance and homography), written atomically like `bridge.toml`.
 6. **Drift.** After each takeout the empty board is compared with the calibration's reference
