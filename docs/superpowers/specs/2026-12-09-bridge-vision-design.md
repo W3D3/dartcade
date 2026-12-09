@@ -149,16 +149,29 @@ position.
    needed for an 8×8 linear system; a cgo OpenCV binding would break the static builds.
 3. **Readout.** The reprojection error in pixels and in millimetres on the board, per camera.
    Above about 2 mm the page asks to click again.
-4. **Refine (tried, not yet used).** Fitting the homography to the board's own edges (the bull,
-   treble and double rings and the bed boundaries, the edge nearest each predicted point within
-   4 px; about 790 points per camera) cut a click calibration's error by half to three quarters on
-   the synthetic board. On the owner's cameras (2026-12-09) it fitted the edges to 1.1–1.3 px but
-   pulled the double ring 4–7 px inward at the sides, while his five clicks sat on it: one
-   homography can't fit every ring through these lenses (lens distortion, inferred from where it
-   misses), so a fit over every ring compromises. It needs a radial distortion term before it
-   beats the clicks; the same fit, started from a detected board, is the automatic calibration.
-   Also learned: the double ring is only about 10 px wide at 720p, so an edge search must take
-   the edge nearest the prediction, not the strongest (the ring's other side is stronger).
+4. **Automatic** (`vision.AutoCalibrate`, the page's Auto; the five clicks stay as the fallback).
+   The player clicks once on the 20's bed of the empty board; the bridge finds the bull (edge lines
+   voting), the board's view up to its rotation (ring edges along rays from the bull, the ellipses
+   they lie on, and of those the one that puts every ring where the image changes most once scaled,
+   since the bright rim round the numbers draws as many rays as the double ring), the rotation
+   (the click, then the beds' alternating colours) and then fits the homography to about 700–900 of
+   the board's own edges (`vision.Refine`). Each edge is located by fitting a step with a wire in it
+   (dark, wire, light) to the brightness across it, judged on the whole profile, and the
+   homography is fitted point to line (an edge says where it is across itself, not along). It
+   refuses (the page keeps the old calibration and says why) when the clicked bed isn't dark,
+   fewer than 600 edges are found, they miss by more than 1.25 px on average, or the click isn't
+   on the 20 of what was found. Not caught: a click on another dark bed (the 12 or 18) gives a
+   calibration turned two segments; the page draws the 20 where the calibration puts it.
+   Measured: on the synthetic rig within 0.05–0.2 px of the true camera (poses, exposure, noise),
+   1 px with slight barrel distortion (k1 −0.02). On the owner's three cameras (2026-12-09, one rig): all 66 empty frames
+   calibrated, the edges fitted to 0.7–1.1 px, repeatable within 2.4 px, the double ring 6–10 px
+   from where the five clicks put it; mapping the recorded darts' tips through each camera, the
+   cameras' farthest-apart tip went from a median 8.3 mm (clicked) to 5.1 mm (automatic). The
+   long tail (90th percentile 112 mm, either way) is detection, not calibration.
+   (`TestAutoCalibrateOnRecordedFrames`, run with `VISION_DATASET` set.) The earlier finding that a
+   plain edge fit pulled the double ring 4–7 px inward came from the edge search (taking a side of
+   each wire, and point-to-point fitting), not from the lens: the clicks themselves sit 3–4 px off
+   at the treble ring.
 5. **Store** in the bridge's state dir (`vision.json`: per camera its device, mode, exposure,
    white balance and homography), written atomically like `bridge.toml`.
 6. **Drift.** After each takeout the empty board is compared with the calibration's reference
@@ -166,9 +179,10 @@ position.
    threshold (a bumped camera), the board's status says so and the Boards page prompts to
    recalibrate.
 
-Lens distortion: cheap UVC lenses show some barrel distortion, which a homography ignores. v1
-measures it (the reprojection error over 20 points shows it) before adding a radial term, which
-needs a small non-linear fit.
+Lens distortion: a one-parameter radial term (k1 round the image centre) fitted with the
+homography fixed strong synthetic barrel distortion (6.3 px to 0.1 px) but made the owner's cameras
+worse (edges 1.2–1.4 px instead of 0.7–1.1, tips 5.7 mm apart instead of 5.1), so it is not used; a
+lens strong enough to matter is refused (the fit misses by more than 1.25 px) rather than trusted.
 
 The prototype calibrates on its own local page (`bridge vision`, served by the bridge on the board's
 machine). In the product, the calibration UI travels over the existing bridge socket: the backend asks for a still

@@ -7,13 +7,14 @@ import (
 )
 
 // SynthCamera renders a made-up camera's view of the board, for tests and for bootstrapping a
-// dataset before real frames exist. It is a cartoon: flat beds, no lens distortion, no shadows or
-// glare. Accuracy measured on it says the pipeline's geometry and logic work, nothing about real
+// dataset before real frames exist. It is a cartoon: flat beds, no shadows or glare, and lens
+// distortion only when K1 says. Accuracy measured on it says the pipeline's geometry and logic work, nothing about real
 // boards.
 type SynthCamera struct {
 	Board         Homography // board → image
 	Width, Height int
-	Lean          Point // the image direction a dart's barrel rises from its tip, unit length
+	Lean          Point   // the image direction a dart's barrel rises from its tip, unit length
+	K1            float64 // radial lens distortion: see Lens
 	background    *image.Gray
 }
 
@@ -72,6 +73,13 @@ func (c *SynthCamera) RenderHand(darts []SynthDart, rng *rand.Rand) *image.Gray 
 	return img
 }
 
+// Project is where the camera sees the board point p.
+func (c *SynthCamera) Project(p Point) Point { return c.lens().Distort(c.Board.Apply(p)) }
+
+func (c *SynthCamera) lens() Lens {
+	return Lens{K1: c.K1, Centre: Point{float64(c.Width) / 2, float64(c.Height) / 2}, Scale: float64(c.Width) / 2}
+}
+
 func (c *SynthCamera) drawBoard() *image.Gray {
 	inv, err := c.Board.Inverse()
 	if err != nil {
@@ -80,7 +88,8 @@ func (c *SynthCamera) drawBoard() *image.Gray {
 	img := image.NewGray(image.Rect(0, 0, c.Width, c.Height))
 	for y := 0; y < c.Height; y++ {
 		for x := 0; x < c.Width; x++ {
-			img.Pix[y*img.Stride+x] = shade(inv.Apply(Point{float64(x) + 0.5, float64(y) + 0.5}))
+			p := c.lens().Undistort(Point{float64(x) + 0.5, float64(y) + 0.5})
+			img.Pix[y*img.Stride+x] = shade(inv.Apply(p))
 		}
 	}
 	return img
@@ -125,7 +134,7 @@ func shade(p Point) uint8 {
 
 // drawDart draws the barrel (narrow, shiny) rising from the tip, the shaft, then the flight (wide).
 func (c *SynthCamera) drawDart(img *image.Gray, d SynthDart) {
-	tip := c.Board.Apply(d.Tip)
+	tip := c.Project(d.Tip)
 	cs, sn := math.Cos(d.Turn), math.Sin(d.Turn)
 	dir := Point{c.Lean.X*cs - c.Lean.Y*sn, c.Lean.X*sn + c.Lean.Y*cs}
 	unit := float64(c.Height) / 360 // the parts' sizes at 360 px high
@@ -148,4 +157,37 @@ func (c *SynthCamera) drawDart(img *image.Gray, d SynthDart) {
 			}
 		}
 	}
+}
+
+// Lens is a camera's radial distortion around Centre: a point r from it (in units of Scale pixels)
+// that a pinhole camera would see appears at r·(1 + K1·r²). Cheap wide lenses bend straight lines
+// outward at the middle (barrel distortion, K1 < 0).
+type Lens struct {
+	K1     float64
+	Centre Point
+	Scale  float64
+}
+
+// Distort is where the lens puts a pinhole camera's point p.
+func (l Lens) Distort(p Point) Point {
+	if l.K1 == 0 {
+		return p
+	}
+	dx, dy := (p.X-l.Centre.X)/l.Scale, (p.Y-l.Centre.Y)/l.Scale
+	f := 1 + l.K1*(dx*dx+dy*dy)
+	return Point{l.Centre.X + dx*f*l.Scale, l.Centre.Y + dy*f*l.Scale}
+}
+
+// Undistort is Distort's inverse, by fixed-point iteration (the distortion is small).
+func (l Lens) Undistort(p Point) Point {
+	if l.K1 == 0 {
+		return p
+	}
+	dx, dy := (p.X-l.Centre.X)/l.Scale, (p.Y-l.Centre.Y)/l.Scale
+	ux, uy := dx, dy
+	for range 20 {
+		f := 1 + l.K1*(ux*ux+uy*uy)
+		ux, uy = dx/f, dy/f
+	}
+	return Point{l.Centre.X + ux*l.Scale, l.Centre.Y + uy*l.Scale}
 }
