@@ -29,8 +29,8 @@ describe('hero loadout popup', () => {
     plate('Max').click()
     await expect.poll(popup).not.toBeNull()
     const text = popup()!.textContent
-    expect(text).toContain(ARTIFACTS.pinCushion.description)
-    expect(text).toContain(ARTIFACTS.tinderbox.description)
+    expect(text).toContain(ARTIFACTS.pinCushion.text)
+    expect(text).toContain(ARTIFACTS.tinderbox.text)
     expect(text).toContain('Block 7')
     expect(popup()!.querySelectorAll('[data-testid="loadout-artifact"]')).toHaveLength(2)
     document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))

@@ -4,7 +4,7 @@
 // becomes one trace step, so the screen can pop and explain the dart at once. The after-visit
 // triggers fire once, when the visit is over.
 import { turnClock, type Clock } from './clock.js'
-import { ARTIFACTS } from './content/artifacts.js'
+import { artifactEntry, type ArtifactDef } from './content/artifactRules.js'
 import { defencesAt } from './content/enemies.js'
 import type { DungeonContent } from './content/overrides.js'
 import { itemEntry } from './content/segmentItems.js'
@@ -67,11 +67,21 @@ export type FieldResult = { heroes: Hero[]; enemies: Enemy[]; gold: number; heal
 type Source = { source: TraceSource; id: string; entry: ContentEntry }
 
 // Who fires for this dart, in trigger order: the items on the number hit, then the artifacts (the class's own first)
+// An artifact's hooks, built once per definition (the content object a run holds)
+const entries = new WeakMap<ArtifactDef, ContentEntry>()
+function entryOf(def: ArtifactDef): ContentEntry {
+  const known = entries.get(def)
+  if (known) return known
+  const e = artifactEntry(def)
+  entries.set(def, e)
+  return e
+}
+
 function sourcesFor(hero: Hero, hit: Hit | null, items: PlacedItem[], content: DungeonContent): Source[] {
   const onNumber = hit ? items.filter(p => hit.ring !== 'miss' && p.number === hit.number) : []
   return [
     ...onNumber.map(p => ({ source: 'segment' as const, id: p.item, entry: itemEntry(content.items[p.item]) })),
-    ...hero.artifacts.map(id => ({ source: 'artifact' as const, id, entry: ARTIFACTS[id] })),
+    ...hero.artifacts.map(id => ({ source: 'artifact' as const, id, entry: entryOf(content.artifacts[id]) })),
   ]
 }
 

@@ -4,7 +4,7 @@
   import { Check, Circle, CirclePlus, Play, Shield, Swords, WandSparkles } from '@lucide/svelte'
   import type { DungeonGame, UserAction } from '$lib/api/game-ws'
   import { CLASS_COLOR } from '$lib/dungeon/view'
-  import { ARTIFACTS } from '$shared/dungeon/content/artifacts'
+  import { artifactInfo } from '$lib/dungeon/artifactInfo.svelte'
   import { CLASSES, CLASS_IDS, isClassId, modifiersOf, type ClassId } from '$shared/dungeon/content/classes'
   import { DIFFICULTIES, DIFFICULTY_LABEL, DUNGEON_RULES, FLOOR_COUNTS } from '$shared/dungeon/rules'
   import ArtifactIcon from './ArtifactIcon.svelte'
@@ -68,7 +68,7 @@
     <ul class="grid grid-cols-1 gap-3 p-0 sm:grid-cols-2 xl:min-h-0 xl:flex-1 xl:grid-cols-5">
       {#each CLASS_IDS as id (id)}
         {@const entry = CLASSES[id]}
-        {@const own = ARTIFACTS[entry.artifact]}
+        {@const own = artifactInfo(entry.artifact)}
         {@const owner = takenBy(id)}
         {@const hp = Math.round(DUNGEON_RULES.startHp * (modifiersOf(id).maxHp ?? 1))}
         {@const Glyph = GLYPH[id]}
@@ -99,8 +99,8 @@
             <div class="flex items-start gap-2.5">
               <ArtifactIcon id={entry.artifact} scale={2} />
               <div class="flex min-w-0 flex-col gap-1">
-                <span class="font-display text-xs font-bold uppercase tracking-wider text-dg-gold">{own.name}</span>
-                <span class="text-sm">{own.description}</span>
+                <span class="font-display text-xs font-bold uppercase tracking-wider text-dg-gold">{own?.name}</span>
+                <span class="text-sm">{own?.description}</span>
               </div>
             </div>
             {#if healerFor !== null && id === 'healer'}

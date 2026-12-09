@@ -14,7 +14,7 @@ import { costOf, EVENTS } from '../shared/dungeon/content/events.js'
 import { hitOf, type Hit } from '../shared/dungeon/hit.js'
 import { roomsAbove } from '../shared/dungeon/map.js'
 import { resolveDart } from '../shared/dungeon/resolve.js'
-import { enemyScale, type Difficulty, type DungeonConfig } from '../shared/dungeon/rules.js'
+import { DUNGEON_RULES, enemyScale, type Difficulty, type DungeonConfig } from '../shared/dungeon/rules.js'
 import { alive, spawnEnemies } from '../shared/dungeon/state.js'
 import { planIntents } from '../shared/dungeon/enemyTurn.js'
 import type { BattleRoom, Encounter } from '../shared/dungeon/content/rooms.js'
@@ -48,6 +48,8 @@ export type SimInput = {
   seed: number
   /** One per seat; by default the party takes the classes in their order, the Healer last. */
   classes?: ClassId[]
+  /** An artifact the first hero starts with besides their class's (the Artifacts tab's test: what it is worth). */
+  grant?: string
 }
 
 export type SimResult = {
@@ -189,7 +191,15 @@ function party(input: RunInput, rng: Rng): RunState {
   const classes = input.classes ?? DEFAULT_CLASSES.slice(0, input.party)
   let s: RunState = startRun(cfg, input.party, Math.floor(rng() * 2 ** 32), input.content)
   classes.forEach((c, seat) => (s = pickClass(s, seat, c, c === 'healer' ? HEAL_SEGMENT : null)))
-  return beginRun(s)
+  const begun = beginRun(s)
+  const grant = input.grant
+  // As beginRun's grant: a hero who owns it already (the Brawler's Iron Knuckles) is not given a second copy
+  return grant
+    ? {
+        ...begun,
+        heroes: begun.heroes.map(h => (h.seat === 0 && !h.artifacts.includes(grant) ? { ...h, artifacts: [...h.artifacts, grant] } : h)),
+      }
+    : begun
 }
 
 // Where the bots throw the next dart: memoised, as the best aim depends on little (aimKey)
@@ -254,8 +264,10 @@ export function playRun(input: RunInput, rng: Rng, log: string[] | null = null):
     if (scene.phase === 'treasure') {
       // The best artifact (the rarest: a shop's price ranks them) the party can pay for (a treasure's and an elite's are free), else nothing
       const offer = scene.offers[s.turn] ?? []
+      const roster = s.content.artifacts
+      const price = (id: string) => priceOf(id, DUNGEON_RULES, roster)
       const index = offer.reduce(
-        (best, a, i) => ((!scene.shop || priceOf(a) <= s.gold) && (best < 0 || priceOf(a) > priceOf(offer[best])) ? i : best),
+        (best, a, i) => ((!scene.shop || price(a) <= s.gold) && (best < 0 || price(a) > price(offer[best])) ? i : best),
         -1,
       )
       s = index < 0 ? passTreasure(s, s.turn) : pickTreasure(s, s.turn, index)

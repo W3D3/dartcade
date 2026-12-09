@@ -1,6 +1,7 @@
 // Dungeon: a co-op roguelike (docs/superpowers/specs/2026-11-27-dungeon-design.md). The rules and the
 // content live in shared/dungeon; this module maps the engine's darts and actions onto the run and
 // the run onto the view. The run's generator is seeded from `init`'s rng, so a replay is the same run.
+import { describeArtifact } from '../shared/dungeon/content/artifactRules.js'
 import { defencesAt } from '../shared/dungeon/content/enemies.js'
 import { intentView } from '../shared/dungeon/enemyTurn.js'
 import { hitOf } from '../shared/dungeon/hit.js'
@@ -37,7 +38,7 @@ import { row, values } from './matchStats.js'
 
 export type { DungeonConfig }
 
-export const configMeta: Record<keyof DungeonConfig, ConfigFieldMeta> = {
+export const configMeta: Record<Exclude<keyof DungeonConfig, 'grant'>, ConfigFieldMeta> = {
   difficulty: {
     label: 'Difficulty',
     tooltip: 'Enemy HP and damage: Easy for a first run, Medium for about 25 to 45 a visit, Hard and Expert for strong throwers.',
@@ -76,6 +77,24 @@ function locked(s: RunState): boolean {
     default:
       return true
   }
+}
+
+// Every artifact the view names, as the run's content has it: the SPA reads names, text and art from here
+function artifactsOf(s: RunState): DungeonView['artifacts'] {
+  const scene = s.scene
+  const ids = new Set([
+    ...s.heroes.flatMap(h => h.artifacts),
+    ...(scene.phase === 'treasure' ? scene.offers.flatMap(o => o ?? []) : []),
+    ...(s.lastEvent?.artifacts.map(a => a.artifact) ?? []),
+  ])
+  return Object.fromEntries(
+    [...ids].flatMap(id => {
+      if (!Object.hasOwn(s.content.artifacts, id)) return []
+      const def = s.content.artifacts[id]
+      const { name, rarity, trigger, art, sprite } = def
+      return [[id, { name, rarity, trigger, description: def.text ?? describeArtifact(def), sprite, ...(art !== undefined && { art }) }]]
+    }),
+  )
 }
 
 export const dungeonModule: GameModule<RunState, DungeonConfig, DungeonView, 'dungeon', DungeonDetail> = {
@@ -157,6 +176,7 @@ export const dungeonModule: GameModule<RunState, DungeonConfig, DungeonView, 'du
       heroes: s.heroes,
       items: s.items,
       itemNames: Object.fromEntries(Object.entries(s.content.items).map(([id, d]) => [id, d.name])),
+      artifacts: artifactsOf(s),
       battle: battle && {
         room: battle.room,
         round: battle.round,

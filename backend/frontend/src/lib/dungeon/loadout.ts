@@ -2,11 +2,11 @@
 // the artifacts. Texts come from the content registries, so an edited artifact shows its live numbers. The engine tracks no hero
 // statuses and no per-fight counters (hooks read only the visit), so none are listed.
 import type { DungeonGame } from '$lib/api/game-ws'
-import { ARTIFACTS, isArtifactId, type ArtifactId } from '$shared/dungeon/content/artifacts'
+import { artifactInfo } from './artifactInfo.svelte'
 import { CLASSES, isClassId, type ClassId } from '$shared/dungeon/content/classes'
 import type { Rarity } from '$shared/dungeon/content/types'
 
-type Owned = { id: ArtifactId; name: string; rarity: Rarity; description: string; trigger: string }
+type Owned = { id: string; name: string; rarity: Rarity; description: string; trigger: string }
 export type Loadout = {
   name: string
   classId: ClassId | null
@@ -32,7 +32,10 @@ export function loadoutOf(hero: DungeonGame['heroes'][number], name: string): Lo
     dead: hero.hp === 0,
     healSegment: hero.healSegment,
     className: classId ? CLASSES[classId].name : null,
-    artifacts: hero.artifacts.filter(isArtifactId).map(id => ({ id, ...pick(ARTIFACTS[id]) })),
+    artifacts: hero.artifacts.flatMap(id => {
+      const a = artifactInfo(id)
+      return a ? [{ id, ...pick(a) }] : []
+    }),
   }
 }
 

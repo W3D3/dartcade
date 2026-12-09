@@ -8,7 +8,7 @@
   import type { DungeonSummary } from '$lib/api/game-ws'
   import { CLASS_COLOR, ROOMS, RUN_XP_LIMIT } from '$lib/dungeon/view'
   import { fmtClock } from '$lib/missions/view'
-  import { isArtifactId } from '$shared/dungeon/content/artifacts'
+  import { knownArtifact } from '$lib/dungeon/artifactInfo.svelte'
   import { CLASSES, isClassId } from '$shared/dungeon/content/classes'
   import { ENEMIES, isEnemyId } from '$shared/dungeon/content/enemies'
   import { DIFFICULTY_LABEL } from '$shared/dungeon/rules'
@@ -139,7 +139,7 @@
         <div class="flex flex-col gap-1 border-t border-dg-line pt-2 max-md:hidden">
           <span class="text-sm text-dg-muted">Artifacts · {h.artifacts.length}</span>
           <div class="flex flex-wrap gap-1">
-            {#each h.artifacts.filter(isArtifactId) as id (id)}<ArtifactIcon {id} owner={names[h.seat]} />{/each}
+            {#each h.artifacts.filter(knownArtifact) as id (id)}<ArtifactIcon {id} owner={names[h.seat]} />{/each}
           </div>
         </div>
         <div class="flex flex-col gap-1 border-t border-dg-line pt-2 max-md:hidden" role="img" aria-label="Damage by floor">

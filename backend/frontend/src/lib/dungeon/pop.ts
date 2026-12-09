@@ -4,7 +4,6 @@
 // the first n beats. Pure, so the player only counts beats; the numbers are the server's trace, never
 // recomputed here.
 import type { DungeonClock, DungeonTrace, DungeonTraceStep } from '$lib/api/game-ws'
-import { ARTIFACTS, isArtifactId } from '$shared/dungeon/content/artifacts'
 import { ENEMIES, isEnemyId } from '$shared/dungeon/content/enemies'
 import type { EnemyEntry } from '$shared/dungeon/content/types'
 import { onSpot, type Hit, type Spot } from '$shared/dungeon/hit'
@@ -189,7 +188,8 @@ export type Chip = {
   /** Line and fill: blue adds, red multiplies, the rest by the effect. */
   line: string
   fill: string
-  artifact: keyof typeof ARTIFACTS | null
+  /** The artifact that made it, by id (its art plays); null for the rest. */
+  artifact: string | null
 }
 
 const LOOK: Record<DungeonTraceStep['effect'], { line: string; fill: string }> = {
@@ -222,7 +222,7 @@ const DEFENCE = { weakness: ['Weak to', 'weak'], resist: ['Resists', 'resist'], 
 /** A step as its chip shows it: the change and who made it. `dart` names a defence's spot ("Weak to doubles"); `items` the run's item names. */
 export function chipOf(step: DungeonTraceStep, dart: Pick<Dart, 'number' | 'ring'> | null, items: ItemNames = {}): Chip {
   const id = step.id
-  const artifact = id !== null && isArtifactId(id) ? id : null
+  const artifact = step.source === 'artifact' ? id : null
   const defence = step.source === 'weakness' || step.source === 'resist' || step.source === 'immune' ? DEFENCE[step.source] : null
   const hit: Hit | null = dart && { number: dart.number, ring: dart.ring, score: 0 }
   const name = defence ? `${defence[0]} ${hit ? spotWord(id ?? '', hit, defence[1]) : ''}`.trim() : contentName(id, items)

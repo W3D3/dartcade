@@ -6930,10 +6930,18 @@ export interface components {
             };
         };
         /** @description A part's document, by the part in the path */
-        DungeonContentDoc: components["schemas"]["DungeonSegmentsDoc"] | components["schemas"]["DungeonEnemiesDoc"];
+        DungeonContentDoc: components["schemas"]["DungeonSegmentsDoc"] | components["schemas"]["DungeonEnemiesDoc"] | components["schemas"]["DungeonArtifactsDoc"];
+        /** @description What the artifacts differ from the code in, by id (ArtifactsDocSchema in shared/dungeon/content/overrides.ts and artifactSchema.ts is the authority and checks every field) */
+        DungeonArtifactsDoc: {
+            artifacts: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+        };
         DungeonContentState: {
             /** @enum {string} */
-            part: "segments" | "enemies";
+            part: "segments" | "enemies" | "artifacts";
             /** @description Null: the code content */
             saved: components["schemas"]["DungeonContentDoc"] | (null);
             /** @description Why the stored document no longer passes the schema (then runs play the code content) */
@@ -6947,6 +6955,7 @@ export interface components {
         DungeonDrafts: {
             segments?: components["schemas"]["DungeonSegmentsDoc"];
             enemies?: components["schemas"]["DungeonEnemiesDoc"];
+            artifacts?: components["schemas"]["DungeonArtifactsDoc"];
         };
         DungeonSimulateRequest: {
             drafts: components["schemas"]["DungeonDrafts"];
@@ -6958,6 +6967,8 @@ export interface components {
             floors: 5 | 7 | 9;
             /** @description The bots' 3-dart average */
             average: number;
+            /** @description An artifact the first hero starts with besides their own; the answer then has the same runs without it as `baseline` */
+            grant?: string;
         };
         DungeonSimulation: {
             runs: number;
@@ -6972,12 +6983,22 @@ export interface components {
             hpLeft: number;
             /** @description The first run, visit by visit */
             log: string[];
+            /** @description With `grant`: the same runs (one seed) without the artifact; null otherwise */
+            baseline: {
+                runs: number;
+                victories: number;
+                cleared: number;
+                damageTaken: number;
+                hpLeft: number;
+            } | null;
         };
         DungeonPlayRequest: {
             /** @enum {string} */
             difficulty: "easy" | "medium" | "hard" | "expert";
             /** @enum {integer} */
             floors: 5 | 7 | 9;
+            /** @description DEV: the first hero starts with this artifact too; the run pays no XP */
+            grant?: string;
         };
         /** @description A mode (on/off flags) or a number (number flags) */
         SetFlagOverrideRequest: {
@@ -8945,7 +8966,7 @@ export interface components {
         ChatId: string;
         ChatMessageId: string;
         /** @description The admin page's part of the content */
-        DungeonContentPart: "segments" | "enemies";
+        DungeonContentPart: "segments" | "enemies" | "artifacts";
         /** @description Account ids (comma separated); keeps games any of them played */
         ActivityGamesUsersIn: string;
         /** @description Account ids (comma separated); drops games any of them played */

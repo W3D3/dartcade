@@ -9,9 +9,9 @@ describe('loadoutOf', () => {
     const l = loadoutOf(hero(0, { classId: 'brawler', artifacts: ['ironKnuckles', 'pinCushion', 'tinderbox'], block: 5 }), 'Lena')
     expect(l.className).toBe(CLASSES.brawler.name)
     expect(l.artifacts.map(a => [a.id, a.description, a.trigger])).toEqual([
-      ['ironKnuckles', ARTIFACTS.ironKnuckles.description, 'On each dart'],
-      ['pinCushion', ARTIFACTS.pinCushion.description, 'On each dart'],
-      ['tinderbox', ARTIFACTS.tinderbox.description, 'On a treble'],
+      ['ironKnuckles', ARTIFACTS.ironKnuckles.text, 'On each dart'],
+      ['pinCushion', ARTIFACTS.pinCushion.text, 'On each dart'],
+      ['tinderbox', ARTIFACTS.tinderbox.text, 'On a treble'],
     ])
     expect(l).toMatchObject({ hp: 70, maxHp: 80, block: 5, dead: false })
   })
@@ -20,6 +20,6 @@ describe('loadoutOf', () => {
     expect(l).toMatchObject({ dead: true, className: null, artifacts: [] })
   })
   it('skips an artifact id the content no longer has', () => {
-    expect(loadoutOf(hero(0, { artifacts: ['gone' as never, 'pinCushion'] }), 'Lena').artifacts).toHaveLength(1)
+    expect(loadoutOf(hero(0, { artifacts: ['gone', 'pinCushion'] }), 'Lena').artifacts).toHaveLength(1)
   })
 })

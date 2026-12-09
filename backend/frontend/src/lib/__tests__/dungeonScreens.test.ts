@@ -40,6 +40,7 @@ const game = (over: Partial<DungeonGame> = {}): DungeonGame => ({
   heroes: [hero(0, 'brawler'), hero(1, 'healer'), hero(2, null)],
   items: [],
   itemNames: {},
+  artifacts: {},
   battle: null,
   trace: null,
   offers: null,

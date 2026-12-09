@@ -7,6 +7,7 @@
   import { dungeonAudio, playCues } from '$lib/dungeon/audio/session.svelte'
   import { sceneOf, type SceneKey } from '$lib/dungeon/view'
   import { gameState } from '$lib/gameState'
+  import { learnArtifacts } from '$lib/dungeon/artifactInfo.svelte'
   import MapScene from './MapScene.svelte'
   import PartyScene from './PartyScene.svelte'
   import RoomScene from './RoomScene.svelte'
@@ -28,6 +29,10 @@
 
   let props: MatchProps = $props()
   const game = $derived(gameState(props.snapshot).dungeon)
+  // The run's artifacts as its content has them (an admin's edits): every screen and tooltip reads them
+  $effect.pre(() => {
+    if (game) learnArtifacts(game.artifacts)
+  })
   const Scene = $derived(game ? SCENES[sceneOf(game)] : null)
 
   // The run's music follows its scene, and its moves on (a room, a vote, a pick) have their sounds; the

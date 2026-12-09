@@ -30,8 +30,9 @@ const (
 
 // Defines values for DungeonContentPart.
 const (
-	Enemies  DungeonContentPart = "enemies"
-	Segments DungeonContentPart = "segments"
+	Artifacts DungeonContentPart = "artifacts"
+	Enemies   DungeonContentPart = "enemies"
+	Segments  DungeonContentPart = "segments"
 )
 
 // ErrorResponse defines model for ErrorResponse.

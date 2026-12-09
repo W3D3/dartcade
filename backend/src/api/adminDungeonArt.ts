@@ -9,7 +9,7 @@ import { requireAuth } from '../auth/middleware.js'
 import { ArtError, ART_MAX_BYTES, ART_MAX_IMAGES, etagOf, parseGif, parsePng } from '../dungeon/art.js'
 import { artBytes, deleteArt, insertArt, listArt, renameArt, type ArtRow } from '../db/dungeonArt.js'
 import { ARTIFACTS } from '../shared/dungeon/content/artifacts.js'
-import type { ContentEntry } from '../shared/dungeon/content/types.js'
+import type { ArtifactDef } from '../shared/dungeon/content/artifactRules.js'
 import { ART_SLUG, slugify } from '../shared/dungeon/artSlug.js'
 import { ApiError } from './errors.js'
 import { RATE } from './rateLimits.js'
@@ -20,7 +20,7 @@ type Opts = FastifyPluginOptions & { db: Kysely<Database>; maxImages?: number }
 
 /** The artifact definitions that show a library image. */
 const usesOf = (slug: string): string[] =>
-  Object.entries<ContentEntry>(ARTIFACTS)
+  Object.entries<ArtifactDef>(ARTIFACTS)
     .filter(([, a]) => a.art === slug)
     .map(([id]) => id)
 

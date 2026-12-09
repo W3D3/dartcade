@@ -1,7 +1,8 @@
 <script lang="ts">
   // The lab's stage: the game's own BattleStage, dart pop, This visit and room screens fed from the lab's state,
   // on a chosen background at an integer zoom. The animations reach it only through the controller.
-  import { ARTIFACTS, OFFERED_IDS } from '$shared/dungeon/content/artifacts'
+  import { OFFERED_IDS } from '$shared/dungeon/content/artifacts'
+  import { artifactInfo } from '$lib/dungeon/artifactInfo.svelte'
   import type { LabController } from '$lib/dungeon/lab/controller.svelte'
   import { fight, NAMES, sampleGame } from '$lib/dungeon/lab/sample'
   import { stagedBattle } from '$lib/dungeon/battle'
@@ -29,7 +30,7 @@
       phase: 'treasure',
       battle: null,
       elite: true,
-      offers: ctl.state.cast.heroes.map(() => OFFERED_IDS.filter(id => ARTIFACTS[id].rarity !== 'common').slice(0, 3)),
+      offers: ctl.state.cast.heroes.map(() => OFFERED_IDS.filter(id => artifactInfo(id)?.rarity !== 'common').slice(0, 3)),
     }),
   )
   const ended = $derived(

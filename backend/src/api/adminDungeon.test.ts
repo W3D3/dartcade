@@ -128,6 +128,34 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('admin dungeon content API', { t
     expect(bad.json().details).toContainEqual({ path: 'enemies.imp.pattern', message: 'Call summons dragon, which is no enemy' })
   })
 
+  it('saves the artifacts part, keeps class artifacts class ones, and weighs one on the first hero', async () => {
+    const charm = { name: 'Lucky Charm', rarity: 'rare', trigger: 'On each dart', sprite: 'pinCushion', rules: [] }
+    expect((await call('PUT', '/content/artifacts', { artifacts: { charm } })).statusCode).toBe(200)
+    expect(dungeonContent().artifacts.charm).toMatchObject({ name: 'Lucky Charm' })
+    const bad = await call('PUT', '/content/artifacts', { artifacts: { charm: { ...charm, rarity: 'class' } } })
+    expect(bad.statusCode).toBe(400)
+    expect(bad.json().details).toContainEqual({
+      path: 'artifacts.charm.rarity',
+      message: 'Only the classes’ own artifacts are class artifacts',
+    })
+
+    const sim = await call('POST', '/simulate', {
+      drafts: {},
+      runs: 2,
+      party: 1,
+      difficulty: 'easy',
+      floors: 5,
+      average: 60,
+      grant: 'charm',
+    })
+    expect(sim.statusCode).toBe(200)
+    expect(sim.json().baseline).toMatchObject({ runs: 2 })
+    expect(
+      (await call('POST', '/simulate', { drafts: {}, runs: 1, party: 1, difficulty: 'easy', floors: 5, average: 60, grant: 'nope' }))
+        .statusCode,
+    ).toBe(400)
+  })
+
   it("starts a run on the admin's own seat", async () => {
     const r = await call('POST', '/play', { difficulty: 'hard', floors: 7 })
     expect(r.statusCode).toBe(201)

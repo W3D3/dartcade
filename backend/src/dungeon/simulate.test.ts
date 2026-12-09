@@ -64,4 +64,9 @@ describe('simulate', () => {
     expect(Math.min(...elites)).toBeGreaterThan(Math.max(...fights))
     expect(Math.min(...boss)).toBeGreaterThan(Math.max(...elites))
   }, 60_000)
+
+  it('gives a granted artifact only to a first hero who lacks it: the Brawler keeps one Iron Knuckles', () => {
+    const input = { ...base, runs: 3, party: 1 }
+    expect(simulate({ ...input, grant: 'ironKnuckles' })).toEqual(simulate(input))
+  })
 })

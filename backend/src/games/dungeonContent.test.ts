@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import type { BoardEvent } from '../session/types.js'
 import { CODE_ENEMIES, DEFAULT_CONTENT, resolveContent, type SegmentsDoc } from '../shared/dungeon/content/overrides.js'
+import { ARTIFACTS, offeredIds } from '../shared/dungeon/content/artifacts.js'
+import type { ArtifactDef } from '../shared/dungeon/content/artifactRules.js'
 import type { EnemyDef } from '../shared/dungeon/content/types.js'
 import { SEGMENT_ITEMS } from '../shared/dungeon/content/segmentItems.js'
 import type { RunState } from '../shared/dungeon/run.js'
@@ -89,5 +91,36 @@ describe('the saved content', () => {
       }
     }
     expect(kinds).toContain('imp')
+  })
+
+  it("plays an admin's artifacts: a granted one is the first hero's from the start (no XP), and the view names it as saved", () => {
+    const charm: ArtifactDef = {
+      name: 'Lucky Charm',
+      rarity: 'rare',
+      trigger: 'On each dart',
+      sprite: 'pinCushion',
+      rules: [{ hook: 'onDart', when: [{ kind: 'dart', n: 1 }], effects: [{ effect: 'base_add', value: 20 }] }],
+    }
+    setDungeonContent(resolveContent({ artifacts: { artifacts: { charm, tinderbox: { ...ARTIFACTS.tinderbox, name: 'Firestarter' } } } }))
+    let s = game.init({ ...cfg, grant: 'charm' }, players, seededRng(3))
+    s = game.onUserAction(s, { type: 'dungeon_pick_class', seat: 0, classId: 'brawler' }).state
+    s = game.onUserAction(s, { type: 'dungeon_start' }).state
+    expect(s.heroes[0].artifacts).toEqual(['ironKnuckles', 'charm'])
+    expect(s.dev).toBe(true)
+    const view = game.view(s, players)
+    expect(view.artifacts.charm).toMatchObject({
+      name: 'Lucky Charm',
+      rarity: 'rare',
+      sprite: 'pinCushion',
+      description: 'A dart, when it is your first dart: +20 damage.',
+    })
+    expect(view.artifacts.ironKnuckles.name).toBe('Iron Knuckles')
+  })
+
+  it('never offers a class artifact, and offers a saved new one', () => {
+    const charm: ArtifactDef = { name: 'Lucky Charm', rarity: 'common', trigger: 'On each dart', sprite: 'pinCushion', rules: [] }
+    const roster = resolveContent({ artifacts: { artifacts: { charm } } }).artifacts
+    expect(offeredIds(roster)).toContain('charm')
+    expect(offeredIds(roster).some(id => roster[id].rarity === 'class')).toBe(false)
   })
 })

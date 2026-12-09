@@ -2,7 +2,7 @@
 // event, ended) and holds only that scene's data. Darts arrive one by one (in a fight each resolves as
 // it lands) and a visit ends with the takeout; choices (class, treasure pick, event vote) arrive
 // between visits. All randomness comes from the generator position stored in `rng`.
-import { ARTIFACTS, OFFERED_IDS, type ArtifactId } from './content/artifacts.js'
+import { ARTIFACTS, offeredIds, type ArtifactRoster } from './content/artifacts.js'
 import { CLASSES, isClassId, modifiersOf } from './content/classes.js'
 import { DEFAULT_CONTENT, type DungeonContent } from './content/overrides.js'
 import { costOf, EVENTS, EVENT_IDS, type Decision, type EventId, type Outcome } from './content/events.js'
@@ -43,7 +43,7 @@ export type Scene =
    * Each seat's artifacts to pick from; null once picked or passed (or for a downed hero), `taken` what each picked (null: nothing). In a shop each costs gold (rules.shop.prices).
    * `elite`: the reward of a won elite fight; `then`: the segment item that same fight dropped, placed once every pick is made.
    */
-  | { phase: 'treasure'; offers: (ArtifactId[] | null)[]; shop: boolean; taken: (ArtifactId | null)[]; elite: boolean; then: string | null }
+  | { phase: 'treasure'; offers: (string[] | null)[]; shop: boolean; taken: (string | null)[]; elite: boolean; then: string | null }
   /** An event or a won fight gave a segment item: the next dart's number takes it (`placed`), the takeout moves on. */
   | { phase: 'place'; item: string; placed: PlacedItem | null; fight: boolean }
   | { phase: 'rest' }
@@ -74,7 +74,7 @@ export type EventResult = {
   decision: number
   cleared: number
   items: PlacedItem[]
-  artifacts: { seat: number; artifact: ArtifactId }[]
+  artifacts: { seat: number; artifact: string }[]
 }
 
 export type RunState = {
@@ -181,7 +181,11 @@ export function beginRun(s: RunState): RunState {
     return { ...h, hp: maxHp, maxHp }
   })
   const [map, rng] = withRng(s, r => generateMap(s.cfg.floors, r, rulesOf(s.cfg)))
-  return toMap({ ...s, rng, map, heroes, items: [...s.content.board] })
+  const grant = s.cfg.grant
+  if (grant === undefined || !Object.hasOwn(s.content.artifacts, grant))
+    return toMap({ ...s, rng, map, heroes, items: [...s.content.board] })
+  const granted = heroes.map(h => (h.seat === 0 && !h.artifacts.includes(grant) ? { ...h, artifacts: [...h.artifacts, grant] } : h))
+  return toMap({ ...s, rng, map, heroes: granted, items: [...s.content.board], dev: true })
 }
 
 /** A hero picks a class nobody else has (again, until the run starts) and gets its starting artifact; the Healer names its number. */
@@ -237,7 +241,9 @@ function enterRoom(s: RunState, room: MapRoom): RunState {
     case 'shop': {
       const shop = type === 'shop'
       const size = shop ? rulesOf(s.cfg).shop.offerSize : rulesOf(s.cfg).offerSize
-      const [offers, rng] = withRng(at, r => at.heroes.map(h => (alive(h) ? drawArtifacts(r, h.artifacts, size) : [])))
+      const [offers, rng] = withRng(at, r =>
+        at.heroes.map(h => (alive(h) ? drawArtifacts(r, at.content.artifacts, h.artifacts, size) : [])),
+      )
       const open = offers.map(o => (o.length > 0 ? o : null))
       const first = open.findIndex(o => o !== null)
       const taken = at.heroes.map(() => null)
@@ -255,11 +261,11 @@ function enterRoom(s: RunState, room: MapRoom): RunState {
 }
 
 // Up to n artifacts the hero doesn't own yet, without repeats; the first `better` come from the uncommon and above while any are left
-function drawArtifacts(rng: Rng, owned: readonly ArtifactId[], n: number, better = 0): ArtifactId[] {
-  const pool = OFFERED_IDS.filter(id => !owned.includes(id))
-  const out: ArtifactId[] = []
+function drawArtifacts(rng: Rng, roster: ArtifactRoster, owned: readonly string[], n: number, better = 0): string[] {
+  const pool = offeredIds(roster).filter(id => !owned.includes(id))
+  const out: string[] = []
   while (out.length < n && pool.length > 0) {
-    const uncommonUp = out.length < better ? pool.filter(id => ARTIFACTS[id].rarity !== 'common') : []
+    const uncommonUp = out.length < better ? pool.filter(id => roster[id].rarity !== 'common') : []
     const from = uncommonUp.length > 0 ? uncommonUp : pool
     const id = from[pick(rng, from.length)]
     out.push(...pool.splice(pool.indexOf(id), 1))
@@ -458,7 +464,9 @@ function winFight(s: RunState, room: BattleRoom): RunState {
   const itemIds = Object.keys(s.content.items)
   const [[item, offers], rng] = withRng(s, r => {
     const dropped = itemIds.length > 0 && r() < rules.itemDrop[room] ? itemIds[pick(r, itemIds.length)] : null
-    const open = elite ? s.heroes.map(h => (alive(h) ? drawArtifacts(r, h.artifacts, rules.offerSize, rules.eliteBetter) : [])) : []
+    const open = elite
+      ? s.heroes.map(h => (alive(h) ? drawArtifacts(r, s.content.artifacts, h.artifacts, rules.offerSize, rules.eliteBetter) : []))
+      : []
     return [dropped, open.map(o => (o.length > 0 ? o : null))] as const
   })
   const first = offers.findIndex(o => o !== null)
@@ -481,8 +489,8 @@ const afterPicks = (s: RunState, item: string | null): RunState =>
   item ? { ...s, turn: firstLiving(s), visit: [], scene: { phase: 'place', item, placed: null, fight: true } } : finishRoom(s)
 
 /** What an artifact costs in a shop; a class artifact is never for sale. */
-export function priceOf(artifact: ArtifactId, rules: Rules = DUNGEON_RULES): number {
-  const rarity = ARTIFACTS[artifact].rarity
+export function priceOf(artifact: string, rules: Rules = DUNGEON_RULES, roster: ArtifactRoster = ARTIFACTS): number {
+  const rarity = roster[artifact].rarity
   return rarity === 'class' ? Infinity : rules.shop.prices[rarity]
 }
 
@@ -492,7 +500,7 @@ export function pickTreasure(s: RunState, seat: number, index: number): RunState
   if (scene.phase !== 'treasure') return s
   const artifact = scene.offers.at(seat)?.at(index)
   if (!artifact) return s
-  const price = scene.shop ? priceOf(artifact, rulesOf(s.cfg)) : 0
+  const price = scene.shop ? priceOf(artifact, rulesOf(s.cfg), s.content.artifacts) : 0
   if (price > s.gold) return s
   const heroes = s.heroes.map(h => (h.seat === seat ? { ...h, artifacts: [...h.artifacts, artifact] } : h))
   return nextOffer(
@@ -586,7 +594,7 @@ function applyOutcomes(s: RunState, id: EventId, decision: number, rng: Rng): Ru
         next = {
           ...next,
           heroes: next.heroes.map(h => {
-            const artifact = alive(h) ? drawArtifacts(rng, h.artifacts, 1).at(0) : undefined
+            const artifact = alive(h) ? drawArtifacts(rng, next.content.artifacts, h.artifacts, 1).at(0) : undefined
             if (!artifact) return h
             result.artifacts.push({ seat: h.seat, artifact })
             return { ...h, artifacts: [...h.artifacts, artifact] }

@@ -4,7 +4,7 @@
 import { drawFrom, pick } from '$shared/rng.js'
 import type { Hit } from '$shared/dungeon/hit.js'
 import { enemyTurn, type EnemyTurnLog } from '$shared/dungeon/enemyTurn.js'
-import { DEFAULT_CONTENT } from '$shared/dungeon/content/overrides.js'
+import { resolveContent } from '$shared/dungeon/content/overrides.js'
 import { resolveVisit, type Trace } from '$shared/dungeon/resolve.js'
 import { DUNGEON_RULES, rulesOf } from '$shared/dungeon/rules.js'
 import { alive, type Enemy, type Hero, type PlacedItem } from '$shared/dungeon/state.js'
@@ -107,7 +107,8 @@ export function step(setup: Setup, s: PState, a: Action): PState {
         enemies: s.enemies,
         items: s.items,
         gold: s.gold,
-        content: DEFAULT_CONTENT,
+        // The code's content as it is now: an artifact registered at runtime takes part
+        content: resolveContent({}),
       })
       return {
         ...s,
