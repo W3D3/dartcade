@@ -27,8 +27,9 @@ the board. So:
 - **No reverse engineering** of Autodarts software, algorithms or UI. Public computer-vision
   methods only, cited below.
 
-Status: design plus a foundation (`bridge/internal/vision`). Off, unreleased, not wired to any
-camera. Each later stage is its own PR, after the owner reads this.
+Status: design, a foundation (`bridge/internal/vision`), the real-data benchmark and a prototype
+(`bridge vision`: capture, a calibration page, live darts) to try on the owner's board. None of it
+runs in a normal bridge or sends anything to the backend.
 
 ## Goals and non-goals
 
@@ -47,7 +48,7 @@ Non-goals for v1:
 
 - Beating Board Manager's accuracy. v1 must be playable and honest about its confidence; the
   player corrects darts as today.
-- Windows and macOS capture (they keep Board Manager as the source; see Capture).
+- Locked exposure and white balance on Windows and macOS (ffmpeg can't set them there).
 - A learned model, unless real data shows the classical pipeline can't reach a playable rate.
 - Running both sources at once on one board (they would fight over the cameras).
 
@@ -102,13 +103,23 @@ Options, for a bridge that is built with `CGO_ENABLED=0` for five OS/arch pairs
 | ffmpeg subprocess (`-f v4l2`, `dshow`, `avfoundation`)              | yes   | yes           | yes          | a ~80 MB dependency the user installs; control of camera settings differs per OS; good as a fallback and for recording datasets |
 | GStreamer / libcamera                                               | yes   | partly        | no           | libcamera is for CSI cameras, not UVC; GStreamer needs cgo or a subprocess                                                      |
 
-**Recommendation: raw V4L2 through `x/sys/unix` for Linux in v1.** Pure Go, static, every control
-we need. Windows and macOS keep Board Manager as their source until there is demand; then an
-ffmpeg subprocess source is the cheapest way there.
+**Chosen: an ffmpeg subprocess per camera on every OS, from the start** (the owner's call: cross
+platform from day one). ffmpeg opens the camera (`v4l2`, `dshow`, `avfoundation`), decodes the
+MJPEG with its own fast decoder and writes raw grayscale frames to the bridge, which reads them
+from a pipe (`vision.OpenCamera`). The bridge stays static and cgo-free on all five builds, and the
+decoding cost is ffmpeg's, not Go's `image/jpeg`. The price is that ffmpeg must be installed (it is
+on Raspberry Pi OS; Windows and macOS users install it). Raw V4L2 ioctls remain the Linux-only
+fallback if the subprocess turns out to be a problem. Cameras are found by USB port on Linux
+(`/dev/v4l/by-path/*usb*-video-index0`: the owner's three cameras share one serial number, so
+`by-id` can't tell them apart), by name and index on Windows (identical names are told apart with
+`-video_device_number`), by index on macOS.
 
-Camera settings, applied at open and re-checked every minute: manual exposure (a fixed value chosen
-during calibration), white balance auto off (temperature fixed), power-line frequency 50 Hz,
-autofocus off where present. The cameras must not adjust on their own: a light changing in the room
+Camera settings (Linux, through the V4L2 control ioctls on the device node, which work while ffmpeg
+streams): after the automatics settle for three seconds, exposure and white balance are fixed at
+the values they chose, the frame rate is kept (no longer exposures in the dark) and the power-line
+filter set to 50 Hz; the automatics are restored on exit, so Board Manager finds the cameras as it
+left them (`vision.LockSettings`). ffmpeg can't set these through DirectShow or AVFoundation, so on
+Windows and macOS the cameras keep their automatics for now. The cameras must not adjust on their own: a light changing in the room
 must show as a changed frame, which the tracker can then decide about, not as a slow drift the
 camera hides and the reference frame no longer matches.
 
@@ -117,10 +128,9 @@ frame of every camera at a tick (15 per second while idle). Skew between cameras
 frame period (33 ms at 30 fps); the tracker only scores a dart after several identical shots, so
 skew cannot split a dart across shots.
 
-**MJPEG decode** is the main cost: every frame must be decoded to see if anything changed. Go's
-`image/jpeg` has no reduced-size decode. To be measured on the Pi in the capture PR; the levers, in
-order: decode at most 10–15 shots per second, use the 800×600 mode, decode only the luma channel
-(a small fork of the decoder's colour step), and only then a cgo-free SIMD decoder.
+**MJPEG decode** is the main cost: every frame must be decoded to see if anything changed. ffmpeg
+does it (above), at the camera's 30 fps, and drops frames to the shot rate (15 per second) after
+decoding. To be measured on the Pi; the levers are the 800×600 mode and fewer shots per second.
 
 ## Calibration
 
@@ -130,9 +140,10 @@ distortion; the dart's tip lies on the board plane, so mapping the tip's pixel b
 position.
 
 1. **Points.** The player clicks the four points where the outer double wire meets the wires at
-   20|1, 6|10, 3|19 and 11|14 (`vision.CalibrationPoints`), about 90° apart, on a still of each
-   camera in the web app. Optional: more points (every wire crossing of the double ring, 20 of
-   them) to average out click error.
+   20|1, 6|10, 3|19 and 11|14, about 90° apart, then the bull's centre (`vision.CalibrationPoints`),
+   on a still of each camera. Four points fix a homography; the fifth gives the fit an error to
+   report. Optional later: more points (every wire crossing of the double ring) to average out
+   click error.
 2. **Solve.** `vision.FitHomography`: the normalised direct linear transform (Hartley and
    Zisserman, _Multiple View Geometry_, 2nd ed., section 4.4), pure Go, no dependency. OpenCV is not
    needed for an 8×8 linear system; a cgo OpenCV binding would break the static builds.
@@ -151,7 +162,8 @@ Lens distortion: cheap UVC lenses show some barrel distortion, which a homograph
 measures it (the reprojection error over 20 points shows it) before adding a radial term, which
 needs a small non-linear fit.
 
-The calibration UI travels over the existing bridge socket: the backend asks for a still
+The prototype calibrates on its own local page (`bridge vision`, served by the bridge on the board's
+machine). In the product, the calibration UI travels over the existing bridge socket: the backend asks for a still
 (`vision.still`), the SPA shows it, the clicks go back as `vision.calibrate` with the points. New
 messages in `schema/adbridge-v1.json`, owner-only on the backend like the live camera preview.
 
@@ -165,13 +177,18 @@ Implemented in the foundation (classical, no learned model):
    something moves; above a large one (2 % here) it is a hand: `takeout.started`.
 3. **Settle.** A change counts only after `SettleShots` (3) still shots: no scoring of a dart in
    flight or wobbling.
-4. **Tip per camera.** Pixels that changed between "before" and now, joined into regions (gaps up to
-   2 px are bridged, as a dart part with the bed's gray behind it leaves holes), the largest region,
-   its main axis (principal component), and the end where the region is narrower: the barrel, not
-   the flight. That end's pixel, mapped through the camera's inverse homography, is the tip on the
-   board.
-5. **Fusion.** At least two cameras must see the dart; the tip is the median of their estimates.
-   One camera alone never scores.
+4. **Ends per camera.** Only pixels within 1.4 board radii count (a person beside the board is not
+   motion). Pixels that changed between "before" and now, joined into regions (gaps up to 2 px are
+   bridged, as a dart part with the bed's gray behind it leaves holes), the largest region, and the
+   two ends of its main axis (principal component), each mapped through the camera's inverse
+   homography onto the board.
+5. **Tip by agreement.** Only the tip lies on the board plane, so only the tip maps to the same
+   board point from every camera; the flight, standing out of the plane, lands somewhere different
+   from each. The tip is the end the cameras agree on, and the answer the median of each camera's
+   chosen end, so one camera that saw something else is outvoted. At least two cameras must see the
+   dart (a one-camera rig falls back to the region's narrower end). On the owner's board stills this
+   rule scored more darts right than the narrower-end guess it replaced, and more than any cut-off
+   that drops a disagreeing camera (see the benchmark).
 6. **Score.** `vision.SegmentAt`, ported from `backend/src/shared/board.ts` and tested against the
    fixture that file generates (`detection-lab/tests/fixtures/board.json`).
 7. **Takeout finished** when a settled shot matches the empty reference again. The new empty board
@@ -204,6 +221,42 @@ not). Inference options:
 
 Recommendation: classical only for v1; if a model is needed, hand-written inference for one tiny
 network, so the bridge stays a static binary.
+
+## Real-data benchmark
+
+`bridge vision bench DIR` runs the detector over a directory in the admin page's sample export
+layout (`<id>/before-<cam>.jpg`, `<id>/after-<cam>.jpg`, `labels.jsonl`) and reports darts found,
+segment right and tip error, per label tier, day and game.
+
+**Provenance.** The only real images used are the owner's own board images: collected through the
+existing sample collection (`dart_samples`) with his consent, from his own board, in his own games,
+corrected and verified by him. They were read from production read-only into a temporary directory,
+used, and deleted; none are in the repository, and no other user's images were read. Two tiers:
+
+- **corrected**: darts he corrected (dragged, or a segment chosen). A gold label, but very few.
+- **confirmed**: darts he left as scored in his games. Their position is the Autodarts answer he
+  accepted, so this tier measures agreement with that, not truth: a weaker label.
+
+**What it tests.** These stills are Board Manager's top-down warps of each camera, so every camera's
+homography is the same fixed map (`vision.WarpedStill`). It tests the tip finding and the fusion on
+real photographs of one board; not our capture, not our calibration, and nothing about other boards,
+cameras or lighting.
+
+Results (2026-12-09, one owner's board, about 450 darts over three days and six games):
+
+| Detector                                         | Found  | Segment right | Tip error median / p90 |
+| ------------------------------------------------ | ------ | ------------- | ---------------------- |
+| narrower end per camera, median (the foundation) | 97.8 % | 69.3 %        | 3.3 / 34.9 mm          |
+| end the cameras agree on, median (now)           | 99.8 % | 72.7 %        | 3.2 / 24.6 mm          |
+| the same, dropping cameras more than 25 mm off   | 69.3 % | 59.3 %        | 1.9 / 8.4 mm           |
+
+Per day the "now" row ranged from 67 % to 76 % segments right. The change threshold matters: 15 is
+within noise of the default 25, while 40 collapses to 32 %, because the thin steel point vanishes.
+The rule and its settings were chosen on these same darts, so the numbers are optimistic. The three
+corrected darts are too few to say anything. Read as: on real photographs, the classical pipeline
+finds nearly every dart and puts the tip within a few millimetres most of the time, but a quarter of
+segments are wrong; a model, better views (raw frames, our own exposure) or both are needed for
+play.
 
 ## Performance budget
 
@@ -263,22 +316,24 @@ No camera frame leaves the device unless its owner turned that on for that board
   folder of golden recordings with the expected events.
 - Synthetic scenes as Go tests (`TestCameraSourceReplaysAVisit`: two darts, a hand, the empty board,
   written to disk and replayed).
-- Live capture can't be tested in CI. The capture PR tests the ioctl layer against `v4l2loopback`
-  where available and is tried by hand on the owner's Pi.
+- Live capture: `TestCameraStreamsFromFFmpeg` runs the real ffmpeg on its own test pattern
+  (`lavfi`) through the same pipe, skipped where ffmpeg is missing; `TestStationScoresAndRecordsADart`
+  runs the whole prototype (cameras, calibration API, tracker, page state, recording) on
+  synthetic frames. Real cameras are tried by hand on the owner's Pi.
 
 ## Delivery
 
 Each stage is one PR, reviewed before the next starts. Nothing reaches players until stage 7.
 
-| #   | Stage                                                                                                                                                                                                                                                                                                                                                                 | Done when                                                                  |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| 1   | **Foundation** (this PR): design, `Source` interface (Board Manager behind it, unchanged), geometry port, homography solver, synthetic renderer, classical detector and tracker on synthetic frames, directory replay                                                                                                                                                 | tests pass; the running bridge behaves exactly as before                   |
-| 2   | **Real-data benchmark**: a harness that reads the owner's verified darts (before and after stills of his own boards, read-only, outside git) and runs the classical detector on them; tip error and segment accuracy per game and day. Those stills are Board Manager's top-down warps, so they test the detector and fusion on real photographs, not our calibration | a measured accuracy on real photographs, stated as one owner's boards only |
-| 3   | **Capture**: V4L2 source with locked exposure and white balance, `--source camera` (hidden), a `record` subcommand writing replay folders                                                                                                                                                                                                                             | a recording session on the owner's rig with Board Manager stopped          |
-| 4   | **Calibration**: click UI over the bridge socket, `vision.json`, reprojection readout                                                                                                                                                                                                                                                                                 | the owner's three cameras calibrated under 2 mm                            |
-| 5   | **Detector on real frames**: tuned on the recordings, frame events and `source_seq`, `board.status`/`motion.state`, own stills, bounce-outs                                                                                                                                                                                                                           | golden recordings pass; a measured hit rate on our own labelled darts      |
-| 6   | **Consent and collection**: capture mode, crop and people filter, `source` provenance in `dart_samples`, labelling page                                                                                                                                                                                                                                               | first own dataset                                                          |
-| 7   | **Beta**: behind a flag for the owner's board, then volunteers; Windows/macOS decided then                                                                                                                                                                                                                                                                            | played games without Board Manager                                         |
+| #   | Stage                                                                                                                                                                                                                                                                                                                                                                                               | Done when                                                                  |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| 1   | **Foundation** (PR 831): design, `Source` interface (Board Manager behind it, unchanged), geometry port, homography solver, synthetic renderer, classical detector and tracker on synthetic frames, directory replay                                                                                                                                                                                | tests pass; the running bridge behaves exactly as before                   |
+| 2   | **Real-data benchmark** (done, `bridge vision bench`): a harness that reads the owner's verified darts (before and after stills of his own boards, read-only, outside git) and runs the classical detector on them; tip error and segment accuracy per game and day. Those stills are Board Manager's top-down warps, so they test the detector and fusion on real photographs, not our calibration | a measured accuracy on real photographs, stated as one owner's boards only |
+| 3   | **Capture**: ffmpeg on every OS, locked exposure and white balance on Linux, each dart's frames recorded (prototype done: `bridge vision --record`); still to do: `--source camera` feeding the backend                                                                                                                                                                                             | a recording session on the owner's rig with Board Manager stopped          |
+| 4   | **Calibration**: five clicks per camera, `vision.json`, reprojection readout (prototype done on `bridge vision`'s local page); still to do: the same in the web app over the bridge socket                                                                                                                                                                                                          | the owner's three cameras calibrated under 2 mm                            |
+| 5   | **Detector on real frames**: tuned on the recordings, frame events and `source_seq`, `board.status`/`motion.state`, own stills, bounce-outs                                                                                                                                                                                                                                                         | golden recordings pass; a measured hit rate on our own labelled darts      |
+| 6   | **Consent and collection**: capture mode, crop and people filter, `source` provenance in `dart_samples`, labelling page                                                                                                                                                                                                                                                                             | first own dataset                                                          |
+| 7   | **Beta**: behind a flag for the owner's board, then volunteers                                                                                                                                                                                                                                                                                                                                      | played games without Board Manager                                         |
 
 What is realistic: stages 2 to 4 are a few days each. Stage 5's accuracy is the unknown: a
 classical pipeline can be playable on a well-lit board with three cameras; reaching the rate
@@ -309,11 +364,12 @@ players expect from Board Manager will likely take the dataset and possibly the 
 
 Agreed with the owner on 2026-12-09:
 
-1. Linux (Pi and desktop) only for v1; Windows and macOS later, likely via ffmpeg.
+1. Cross platform from the start: Linux, Windows and macOS through ffmpeg (changed from Linux only
+   on the owner's word, 2026-12-09).
 2. Classical only in v1: no cgo, no ONNX runtime.
 3. Capture mode opt-in per board, off by default, cropped to the board. Volunteers need a privacy
    text reviewed first.
-4. Capture through raw V4L2 with `golang.org/x/sys/unix`.
+4. Capture through an ffmpeg subprocess on every OS; camera controls through V4L2 ioctls on Linux.
 5. The owner's own verified board images as the real-data benchmark (see the top).
 
 Open: the capture session on the Pi rig with Board Manager stopped. It is scheduled when the
