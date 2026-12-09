@@ -22,7 +22,7 @@ func recordOne(t *testing.T, dir string, tip Point) (*Dataset, Record, []*SynthC
 	if err != nil {
 		t.Fatal(err)
 	}
-	rec := ds.Add(time.Now(), 0, calibrations(rig), render(rig, nil, rng), render(rig, []SynthDart{{Tip: tip}}, rng), nil)
+	rec := ds.Add(time.Now(), 0, calibrations(rig), render(rig, nil, rng), render(rig, []SynthDart{{Tip: tip}}, rng), nil, nil)
 	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
 		if files, _ := filepath.Glob(filepath.Join(dir, rec.ID, "*")); len(files) == 7 {
 			return ds, *rec, rig
@@ -157,7 +157,7 @@ func TestBoardViewWithoutRecording(t *testing.T) {
 	rng := rand.New(rand.NewPCG(51, 52))
 	rig := SynthRig(320, 180)
 	ds, _ := OpenDataset("")
-	rec := ds.Add(time.Now(), 0, calibrations(rig), render(rig, nil, rng), render(rig, []SynthDart{{Tip: Point{0, 0.6}}}, rng), nil)
+	rec := ds.Add(time.Now(), 0, calibrations(rig), render(rig, nil, rng), render(rig, []SynthDart{{Tip: Point{0, 0.6}}}, rng), nil, nil)
 	srv := httptest.NewServer(LabelHandler(ds))
 	defer srv.Close()
 	res, err := http.Get(srv.URL + "/rec/" + rec.ID + "/board")

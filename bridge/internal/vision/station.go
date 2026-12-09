@@ -159,13 +159,13 @@ func (s *Station) rebuild() {
 	if s.tuning.MotionShare > 0 {
 		s.tracker.MotionShare = s.tuning.MotionShare
 	}
-	s.tracker.OnChange = func(index int, before, after []*image.Gray, tip Point, seen []Sighting, found bool) {
+	s.tracker.OnChange = func(index int, before, after []*image.Gray, tip Point, seen []Sighting, found bool, clip []Shot) {
 		var det *Detection
 		if found {
 			spread, level := Assess(tip, seen)
 			det = &Detection{Tip: tip, Segment: SegmentAt(tip).Name, Sightings: seen, SpreadMM: spread, Confidence: level}
 		}
-		rec := s.Data.Add(time.Now(), index, hs, before, after, det)
+		rec := s.Data.Add(time.Now(), index, hs, before, after, det, clip)
 		if found {
 			if index == 0 {
 				s.visit = nil
@@ -283,7 +283,7 @@ func (s *Station) Handler() http.Handler {
 			http.Error(w, "the board isn't in play (waiting for the empty board or a takeout)", http.StatusConflict)
 			return
 		}
-		rec := s.Data.Add(shot.At, index, s.homs, before, views, nil)
+		rec := s.Data.Add(shot.At, index, s.homs, before, views, nil, nil)
 		if index == 0 {
 			s.visit = nil
 		}

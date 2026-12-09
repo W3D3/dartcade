@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"image"
 	"math/rand/v2"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -26,7 +27,7 @@ func TestTrackerReportsChangesItCannotScore(t *testing.T) {
 		seg   string
 	}
 	var got []change
-	tr.OnChange = func(index int, _, _ []*image.Gray, tip Point, _ []Sighting, found bool) {
+	tr.OnChange = func(index int, _, _ []*image.Gray, tip Point, _ []Sighting, found bool, _ []Shot) {
 		got = append(got, change{index, found, SegmentAt(tip).Name})
 	}
 	hidden, t20 := SynthDart{Tip: Point{0.3, -0.3}}, SynthDart{Tip: Point{0.02, 0.6}}
@@ -118,4 +119,50 @@ func TestTrackerTakeoutDartByDart(t *testing.T) {
 	if kinds[len(kinds)-1] != "takeout.finished" {
 		t.Errorf("after the last dart out: %v", kinds)
 	}
+}
+
+// Each change comes with its clip: from the two still shots before the motion, through the impact,
+// to the shot it settled on, and a dataset keeps it.
+func TestTrackerKeepsTheClipOfAChange(t *testing.T) {
+	rng := rand.New(rand.NewPCG(37, 38))
+	rig := SynthRig(320, 180)
+	det, _ := NewDetector(calibrations(rig))
+	tr := NewTracker(det)
+	tr.MotionShare = 0.0005 // at 320×180 a dart is a smaller share of the board than at 720p
+	var clip []Shot
+	tr.OnChange = func(_ int, _, _ []*image.Gray, _ Point, _ []Sighting, _ bool, c []Shot) { clip = c }
+	at := time.Unix(0, 0)
+	var impact time.Time
+	for i := range 20 {
+		var darts []SynthDart
+		if i >= 8 {
+			darts = []SynthDart{{Tip: Point{0.02, 0.6}}}
+		}
+		at = at.Add(time.Second / 30)
+		if i == 8 {
+			impact = at
+		}
+		tr.Step(Shot{At: at, View: render(rig, darts, rng)})
+	}
+	if len(clip) < 8 || !clip[2].At.Equal(impact) || clip[len(clip)-1].At.Sub(impact) < tr.SettleFor {
+		t.Fatalf("clip of %d shots, impact at shot %v", len(clip), func() []int64 {
+			var ms []int64
+			for _, s := range clip {
+				ms = append(ms, s.At.Sub(impact).Milliseconds())
+			}
+			return ms
+		}())
+	}
+	dir := t.TempDir()
+	ds, _ := OpenDataset(dir)
+	rec := ds.Add(time.Now(), 0, calibrations(rig), clip[0].View, clip[len(clip)-1].View, nil, clip)
+	if len(rec.ClipMs) != len(clip) || rec.ClipMs[0] != 0 {
+		t.Errorf("clip times %v", rec.ClipMs)
+	}
+	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
+		if files, _ := filepath.Glob(filepath.Join(dir, rec.ID, "clip-*")); len(files) == 3*len(clip) {
+			return
+		}
+	}
+	t.Error("clip files not written")
 }

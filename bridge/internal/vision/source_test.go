@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"dartcade/bridge/internal/differ"
 	"dartcade/bridge/internal/schema"
@@ -48,6 +49,7 @@ func TestCameraSourceReplaysAVisit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	replay.Interval = time.Second / 15 // the shots above come in fours: 0.27 s each
 	det, _ := NewDetector(calibrations(rig))
 	out := make(chan []differ.Event, 16)
 	tr := NewTracker(det)

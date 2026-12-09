@@ -35,7 +35,7 @@ func runVision(args []string) {
 	listen := fs.String("listen", "localhost:8077", "Address of the local page (use :8077 to reach it from the network)")
 	cameras := fs.String("cameras", "", "Comma-separated cameras as --list shows their input (default: all)")
 	size := fs.String("size", "1280x720", "Capture size")
-	fps := fs.Int("fps", 15, "Shots per second")
+	fps := fs.Int("fps", 30, "Shots per second (15 if the machine struggles)")
 	configDir := fs.String("config-dir", "", "Directory holding bridge.toml; vision.json is kept next to it")
 	record := fs.String("record", "", "Dataset directory to record every dart's before and after frames and its label in (default: keep them in memory)")
 	noLock := fs.Bool("no-lock", false, "Leave exposure and white balance on automatic")

@@ -10,6 +10,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"slices"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -128,8 +130,9 @@ func TestStationScoresAndRecordsADart(t *testing.T) {
 	post(t, srv.URL+"/api/mark", map[string]any{"id": second, "kind": LabelMiss})
 
 	var files []string
-	for deadline := time.Now().Add(5 * time.Second); len(files) < 21 && time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
-		files, _ = filepath.Glob(filepath.Join(data.Dir(), "*", "*"))
+	for deadline := time.Now().Add(15 * time.Second); len(files) < 21 && time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
+		all, _ := filepath.Glob(filepath.Join(data.Dir(), "*", "*"))
+		files = slices.DeleteFunc(all, func(f string) bool { return strings.HasPrefix(filepath.Base(f), "clip-") })
 	}
 	if len(files) != 21 { // per record: before and after of each camera, and record.json
 		t.Errorf("recorded %v", files)
@@ -171,7 +174,7 @@ func TestStationPagesRecords(t *testing.T) {
 		if i%10 == 0 { // a dart now and then, glints in between
 			det = &Detection{Segment: "T20"}
 		}
-		data.Add(time.Unix(int64(i), 0), 0, nil, nil, nil, det)
+		data.Add(time.Unix(int64(i), 0), 0, nil, nil, nil, det, nil)
 	}
 	recs := data.Records()
 	data.Mark(recs[5].ID, LabelMiss) // a labelled miss counts as a dart thrown

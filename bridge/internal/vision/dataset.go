@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	"image/jpeg"
 	"math"
 	"os"
 	"path/filepath"
@@ -20,6 +21,7 @@ import (
 //	dataset.json            provenance (DatasetInfo)
 //	<id>/before-<cam>.png   each camera before the change, lossless gray
 //	<id>/after-<cam>.png    and after it
+//	<id>/clip-NN-<cam>.jpg  the shots in between, from just before the change began (JPEG)
 //	<id>/record.json        Record: what the detector said and the label
 //
 // The frames are the cameras' whole view, the room around the board included: keep a dataset on
@@ -44,6 +46,9 @@ type Record struct {
 	Homographies []Homography `json:"homographies"`
 	Detected     *Detection   `json:"detected"` // nil: the detector found no dart
 	Label        *Label       `json:"label,omitempty"`
+	// ClipMs is when each shot of the clip (clip-NN-<cam>.jpg) was taken, in milliseconds after the
+	// first: the shots from just before the change began until it settled.
+	ClipMs []int64 `json:"clipMs,omitempty"`
 }
 
 // Detection is what the detector made of it.
@@ -141,10 +146,13 @@ func (d *Dataset) Dir() string { return d.dir }
 
 // Add records a change: its frames are written in the background (they are never written to again,
 // so no copy), its record.json last.
-func (d *Dataset) Add(at time.Time, index int, homs []Homography, before, after []*image.Gray, det *Detection) *Record {
+func (d *Dataset) Add(at time.Time, index int, homs []Homography, before, after []*image.Gray, det *Detection, clip []Shot) *Record {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 	r := &Record{ID: fmt.Sprintf("%s-%04d", at.Format("20060102-150405"), len(d.records)+1), At: at, Index: index, Homographies: homs, Detected: det}
+	for _, s := range clip {
+		r.ClipMs = append(r.ClipMs, s.At.Sub(clip[0].At).Milliseconds())
+	}
 	d.records = append(d.records, r)
 	d.recent = append(d.recent, recentFrames{r.ID, before, after})
 	if len(d.recent) > keepRecent {
@@ -161,6 +169,13 @@ func (d *Dataset) Add(at time.Time, index int, homs []Homography, before, after 
 		for phase, views := range map[string][]*image.Gray{"before": before, "after": after} {
 			for cam, v := range views {
 				if err := writePNGFile(d.FramePath(r.ID, phase, cam), v); err != nil {
+					d.fail(err)
+				}
+			}
+		}
+		for i, s := range clip {
+			for cam, v := range s.View {
+				if err := writeJPEGFile(filepath.Join(d.dir, r.ID, fmt.Sprintf("clip-%02d-%d.jpg", i, cam)), v); err != nil {
 					d.fail(err)
 				}
 			}
@@ -198,6 +213,18 @@ func (d *Dataset) Frames(id string) (before, after []*image.Gray, err error) {
 		before, after = append(before, b), append(after, a)
 	}
 	return before, after, nil
+}
+
+func writeJPEGFile(path string, img image.Image) error {
+	f, err := os.Create(path)
+	if err != nil {
+		return err
+	}
+	if err := jpeg.Encode(f, img, &jpeg.Options{Quality: 92}); err != nil {
+		f.Close()
+		return err
+	}
+	return f.Close()
 }
 
 // FramePath is a record's frame file.
