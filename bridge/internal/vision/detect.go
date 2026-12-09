@@ -155,6 +155,7 @@ func (d *Detector) Locate(before, after []*image.Gray) (Point, []Sighting, bool)
 	for _, v := range views {
 		seen = append(seen, sighting(v, nearest(v, best)))
 	}
+	seen = withoutSlivers(seen)
 	xs, ys := make([]float64, len(seen)), make([]float64, len(seen))
 	for i, s := range seen {
 		xs[i], ys[i] = s.Tip.X, s.Tip.Y
@@ -169,6 +170,20 @@ func (d *Detector) Locate(before, after []*image.Gray) (Point, []Sighting, bool)
 // dartBlob is the smallest dart's blob as a share of a camera's frame: 120 px at 1280×720 (on
 // the owner's board the faintest dart was 210 px, light glinting on flights at most 53).
 const dartBlob = 120.0 / (1280 * 720)
+
+// withoutSlivers leaves out the cameras that see only a sliver of the dart (the rest behind darts
+// already in the board): their tip is far off while another camera sees many times more of it.
+func withoutSlivers(seen []Sighting) []Sighting {
+	big := 0
+	for _, s := range seen {
+		big = max(big, s.Area)
+	}
+	return slices.DeleteFunc(seen, func(s Sighting) bool { return s.Area*sliverShare < big })
+}
+
+// sliverShare: a camera whose dart is under 1/sliverShare of the best camera's is left out. On the
+// owner's labelled darts, sightings that small were up to 110 mm off.
+const sliverShare = 15
 
 func minDartBlob(img *image.Gray) int { return int(dartBlob * float64(len(img.Pix))) }
 

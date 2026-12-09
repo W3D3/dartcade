@@ -127,3 +127,15 @@ func TestAssessConfidence(t *testing.T) {
 		}
 	}
 }
+
+// The 13 that was a 4: one camera saw the whole dart, another a sliver beside an earlier dart.
+// The sliver is left out; cameras that see a similar amount all stay.
+func TestWithoutSlivers(t *testing.T) {
+	whole, sliver := Sighting{Cam: 2, Area: 5263}, Sighting{Cam: 1, Area: 137}
+	if got := withoutSlivers([]Sighting{sliver, whole}); len(got) != 1 || got[0].Cam != 2 {
+		t.Errorf("kept %+v", got)
+	}
+	if got := withoutSlivers([]Sighting{{Cam: 0, Area: 800}, {Cam: 1, Area: 270}, {Cam: 2, Area: 3502}}); len(got) != 3 {
+		t.Errorf("a small but sound view left out: %+v", got)
+	}
+}
