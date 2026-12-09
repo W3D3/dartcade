@@ -26,6 +26,10 @@ func runVision(args []string) {
 		runVisionBench(args[1:])
 		return
 	}
+	if len(args) > 0 && args[0] == "label" {
+		runVisionLabel(args[1:])
+		return
+	}
 	fs := flag.NewFlagSet("vision", flag.ExitOnError)
 	list := fs.Bool("list", false, "List the cameras and exit")
 	listen := fs.String("listen", "localhost:8077", "Address of the local page (use :8077 to reach it from the network)")
@@ -33,7 +37,7 @@ func runVision(args []string) {
 	size := fs.String("size", "1280x720", "Capture size")
 	fps := fs.Int("fps", 15, "Shots per second")
 	configDir := fs.String("config-dir", "", "Directory holding bridge.toml; vision.json is kept next to it")
-	record := fs.String("record", "", "Directory to save each dart's before and after frames in (default: none)")
+	record := fs.String("record", "", "Dataset directory to record every dart's before and after frames and its label in (default: keep them in memory)")
 	noLock := fs.Bool("no-lock", false, "Leave exposure and white balance on automatic")
 	threshold := fs.Int("threshold", 25, "Gray levels a pixel must change by to count as changed")
 	fs.Parse(args)
@@ -71,11 +75,14 @@ func runVision(args []string) {
 		}
 		log.Info("camera open", "cam", i, "input", d.Input)
 	}
-	st, err := vision.NewStation(cams, filepath.Join(filepath.Dir(cfgPath), "vision.json"), uint8(*threshold))
+	data, err := vision.OpenDataset(*record)
 	if err != nil {
 		log.Fatal(err)
 	}
-	st.RecordDir = *record
+	st, err := vision.NewStation(cams, filepath.Join(filepath.Dir(cfgPath), "vision.json"), data, uint8(*threshold))
+	if err != nil {
+		log.Fatal(err)
+	}
 	if !*noLock {
 		time.Sleep(3 * time.Second) // let the automatics settle on the lighting first
 		for i, d := range devs {
@@ -96,7 +103,7 @@ func runVision(args []string) {
 	srv := &http.Server{Handler: st.Handler(), ReadHeaderTimeout: 5 * time.Second}
 	go srv.Serve(ln)
 	defer srv.Close()
-	log.Info("vision page", "url", "http://"+ln.Addr().String(), "calibration", st.CalPath)
+	log.Info("vision page", "url", "http://"+ln.Addr().String(), "calibration", st.CalPath, "dataset", *record)
 	if err := st.Run(ctx, time.Second/time.Duration(*fps)); err != nil && ctx.Err() == nil {
 		log.Error("vision stopped", "err", err)
 	}
@@ -135,6 +142,32 @@ func runVisionBench(args []string) {
 		log.Fatal("usage: bridge vision bench [flags] DIR")
 	}
 	if err := vision.Bench(fs.Arg(0), uint8(*threshold), *minArea, os.Stdout); err != nil {
+		log.Fatal(err)
+	}
+}
+
+// runVisionLabel is `bridge vision label DIR`: a page to label a recorded dataset.
+func runVisionLabel(args []string) {
+	fs := flag.NewFlagSet("vision label", flag.ExitOnError)
+	listen := fs.String("listen", "localhost:8078", "Address of the labelling page")
+	fs.Parse(args)
+	if fs.NArg() != 1 {
+		log.Fatal("usage: bridge vision label [--listen addr] DIR")
+	}
+	if _, err := os.Stat(filepath.Join(fs.Arg(0), "dataset.json")); err != nil {
+		log.Fatal("not a dataset recorded by bridge vision --record", "dir", fs.Arg(0))
+	}
+	ds, err := vision.OpenDataset(fs.Arg(0))
+	if err != nil {
+		log.Fatal(err)
+	}
+	ln, err := net.Listen("tcp", *listen)
+	if err != nil {
+		log.Fatal(err)
+	}
+	log.Info("labelling page", "url", "http://"+ln.Addr().String(), "records", len(ds.Records()))
+	srv := &http.Server{Handler: vision.LabelHandler(ds), ReadHeaderTimeout: 5 * time.Second}
+	if err := srv.Serve(ln); err != nil {
 		log.Fatal(err)
 	}
 }

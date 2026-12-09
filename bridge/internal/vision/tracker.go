@@ -23,8 +23,10 @@ type Tracker struct {
 	MotionShare float64
 	// TakeoutShare is the share above which the movement is a hand, not a dart.
 	TakeoutShare float64
-	// OnDart, when set, hears each scored dart with the shots it was found between.
-	OnDart func(index int, before, after []*image.Gray, tip Point, seen []Sighting)
+	// OnChange, when set, hears every settled change while the board is in play, with the shots it
+	// came between: a scored dart (found), or a change the detector could not score (a dart it
+	// missed, a shadow), which a dataset needs just as much.
+	OnChange func(index int, before, after []*image.Gray, tip Point, seen []Sighting, found bool)
 
 	empty     []*image.Gray // the board with no darts, taken after the last takeout
 	lastDart  []*image.Gray // the board as the last dart left it: the next dart's before
@@ -82,12 +84,12 @@ func (t *Tracker) Step(s Shot) []differ.Event {
 	}
 	before := t.lastDart
 	tip, seen, ok := t.det.Locate(before, s.View)
+	t.lastDart = s.View // a missed dart is in the board too: the next dart is the change after it
+	if t.OnChange != nil {
+		t.OnChange(t.darts, before, s.View, tip, seen, ok)
+	}
 	if !ok {
 		return nil
-	}
-	t.lastDart = s.View
-	if t.OnDart != nil {
-		t.OnDart(t.darts, before, s.View, tip, seen)
 	}
 	var evs []differ.Event
 	if t.visit.IsZero() {
@@ -101,7 +103,7 @@ func (t *Tracker) Step(s Shot) []differ.Event {
 
 // Reset forgets the board: the next still shot is the empty board again.
 func (t *Tracker) Reset() {
-	*t = Tracker{det: t.det, SettleShots: t.SettleShots, MotionShare: t.MotionShare, TakeoutShare: t.TakeoutShare, OnDart: t.OnDart}
+	*t = Tracker{det: t.det, SettleShots: t.SettleShots, MotionShare: t.MotionShare, TakeoutShare: t.TakeoutShare, OnChange: t.OnChange}
 }
 
 // Phase says what the tracker is waiting for, for people.

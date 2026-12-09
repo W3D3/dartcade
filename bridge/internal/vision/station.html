@@ -46,8 +46,8 @@
   <aside>
     <div class="panel"><svg id="board" viewBox="-1.25 -1.25 2.5 2.5" width="100%"></svg></div>
     <div class="panel">
-      <table><thead><tr><th>#</th><th>Dart</th><th>Cams</th><th>Off by</th><th></th></tr></thead><tbody id="darts"></tbody></table>
-      <p class="dim">Label: click the button, then the real tip on any camera.</p>
+      <table><thead><tr><th>Detector</th><th>Cams</th><th>Label</th><th></th></tr></thead><tbody id="darts"></tbody></table>
+      <p class="dim">Tip: click the real tip on one or more cameras (Esc when done). Miss: off the board or bounced out. No dart: a hand, a shadow.</p>
     </div>
     <div class="panel"><div id="log"></div></div>
   </aside>
@@ -57,7 +57,7 @@ const RINGS = [0.037, 0.094, 0.582, 0.629, 0.953, 1.0];
 const TARGETS = ['the outer double wire between 20 and 1', 'the outer double wire between 6 and 10',
   'the outer double wire between 3 and 19', 'the outer double wire between 11 and 14', "the bull's centre"];
 let state = null;
-let mode = null; // {kind: 'calibrate', cam, clicks: []} or {kind: 'label', dart}
+let mode = null; // {kind: 'calibrate', cam, clicks: []} or {kind: 'label', id}
 const $ = (id) => document.getElementById(id);
 
 function apply(h, x, y) {
@@ -95,9 +95,8 @@ async function click(i, e) {
       const m = mode; mode = null;
       await post('/api/calibrate', { cam: m.cam, clicks: m.clicks });
     }
-  } else if (mode?.kind === 'label' && state.cams[i].calibrated) {
-    const m = mode; mode = null;
-    await post('/api/label', { dart: m.dart, cam: i, pixel: p });
+  } else if (mode?.kind === 'label') {
+    await post('/api/click', { id: mode.id, cam: i, pixel: p }); // stays in label mode: click more cameras
   }
   await refresh();
 }
@@ -119,12 +118,13 @@ function drawCam(i) {
       const [x1, y1] = apply(h, 0.094 * Math.cos(a), 0.094 * Math.sin(a)), [x2, y2] = apply(h, Math.cos(a), Math.sin(a));
       g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
     }
-    const last = state.darts.at(-1);
-    if (last) {
-      for (const s of last.sightings.filter((s) => s.Cam === i)) { dot(g, s.Pixel.X, s.Pixel.Y, 5 * lw, '#ef5350'); }
-      const [x, y] = apply(h, last.tip.X, last.tip.Y); cross(g, x, y, 9 * lw, '#ffca28', 2 * lw);
-      if (last.label) { const [lx, ly] = apply(h, last.label.X, last.label.Y); cross(g, lx, ly, 9 * lw, '#4fc3f7', 2 * lw); }
+    const rec = state.records.find((r) => r.id === mode?.id) ?? state.records.at(-1);
+    if (rec?.detected) {
+      for (const s of rec.detected.sightings.filter((s) => s.Cam === i)) { dot(g, s.Pixel.X, s.Pixel.Y, 5 * lw, '#ef5350'); }
+      const [x, y] = apply(h, rec.detected.tip.X, rec.detected.tip.Y); cross(g, x, y, 9 * lw, '#ffca28', 2 * lw);
     }
+    if (rec?.label?.tip) { const [lx, ly] = apply(h, rec.label.tip.X, rec.label.tip.Y); cross(g, lx, ly, 9 * lw, '#4fc3f7', 2 * lw); }
+    for (const c of rec?.label?.clicks?.filter((c) => c.cam === i) ?? []) dot(g, c.pixel.X, c.pixel.Y, 4 * lw, '#4fc3f7');
   }
   if (mode?.kind === 'calibrate' && mode.cam === i) mode.clicks.forEach((p) => cross(g, p.X, p.Y, 8 * lw, '#ffca28', 2 * lw));
   $('info' + i).textContent = (c.calibrated ? `calibrated, error ${c.errorPx.toFixed(1)} px (${c.errorMm.toFixed(1)} mm)` : 'not calibrated') + (c.lock ? ` · ${c.lock}` : '') + (c.frame ? '' : ' · no frame yet');
@@ -137,9 +137,10 @@ function drawBoard() {
   const svg = $('board');
   let out = RINGS.map((r) => `<circle r="${r}" fill="none" stroke="#2c333d" stroke-width="0.008"/>`).join('');
   for (let k = 0; k < 20; k++) { const a = Math.PI / 2 - Math.PI / 20 - (k * Math.PI) / 10; out += `<line x1="${0.094 * Math.cos(a)}" y1="${-0.094 * Math.sin(a)}" x2="${Math.cos(a)}" y2="${-Math.sin(a)}" stroke="#2c333d" stroke-width="0.006"/>`; }
-  for (const d of state.darts.slice(-3)) {
-    out += `<circle cx="${d.tip.X}" cy="${-d.tip.Y}" r="0.025" fill="#ffca28"/><text x="${d.tip.X + 0.04}" y="${-d.tip.Y}" font-size="0.09" fill="#e6e9ee">${d.segment}</text>`;
-    if (d.label) out += `<circle cx="${d.label.X}" cy="${-d.label.Y}" r="0.02" fill="#4fc3f7"/>`;
+  for (const r of state.records.slice(-3)) {
+    const d = r.detected;
+    if (d) out += `<circle cx="${d.tip.X}" cy="${-d.tip.Y}" r="0.025" fill="#ffca28"/><text x="${d.tip.X + 0.04}" y="${-d.tip.Y}" font-size="0.09" fill="#e6e9ee">${d.segment}</text>`;
+    if (r.label?.tip) out += `<circle cx="${r.label.tip.X}" cy="${-r.label.tip.Y}" r="0.02" fill="#4fc3f7"/>`;
   }
   svg.innerHTML = out;
 }
@@ -148,12 +149,20 @@ function render() {
   $('phase').textContent = state.phase;
   $('error').textContent = state.error || '';
   $('prompt').textContent = mode?.kind === 'calibrate' ? `Camera ${mode.cam}: click ${TARGETS[mode.clicks.length]} (${mode.clicks.length + 1} of ${TARGETS.length})`
-    : mode?.kind === 'label' ? `Click the real tip of dart ${mode.dart} on any calibrated camera` : '';
+    : mode?.kind === 'label' ? `Click the real tip of ${mode.id} on one or more cameras, Esc when done` : '';
   state.cams.forEach((_, i) => drawCam(i));
   drawBoard();
-  $('darts').innerHTML = state.darts.slice(-15).reverse().map((d) => `<tr><td>${d.id}</td><td><b>${d.segment}</b> <span class="dim">(${d.tip.X.toFixed(3)}, ${d.tip.Y.toFixed(3)})</span></td>
-    <td title="the farthest a camera put the tip from the answer">${d.sightings.map((s) => s.Cam).join(',')} <span class="dim">±${Math.max(...d.sightings.map((s) => Math.hypot(s.Tip.X - d.tip.X, s.Tip.Y - d.tip.Y))) * 170 | 0} mm</span></td><td>${d.errorMm != null ? d.errorMm.toFixed(1) + ' mm' : ''}</td><td><button data-label="${d.id}">Label</button></td></tr>`).join('');
-  document.querySelectorAll('[data-label]').forEach((b) => (b.onclick = () => { mode = { kind: 'label', dart: +b.dataset.label }; render(); }));
+  $('darts').innerHTML = state.records.slice().reverse().map((r) => {
+    const d = r.detected, l = r.label;
+    const spread = d ? Math.max(...d.sightings.map((s) => Math.hypot(s.Tip.X - d.tip.X, s.Tip.Y - d.tip.Y))) * 170 | 0 : 0;
+    const off = d && l?.tip ? ` <span class="dim">${(Math.hypot(d.tip.X - l.tip.X, d.tip.Y - l.tip.Y) * 170).toFixed(1)} mm off</span>` : '';
+    const label = !l ? '' : l.kind === 'tip' ? `<b>${l.segment}</b>${off}` : l.kind === 'miss' ? 'miss' : 'no dart';
+    return `<tr${mode?.id === r.id ? ' style="outline:1px solid var(--warn)"' : ''}><td>${d ? `<b>${d.segment}</b>` : '<span class="dim">none</span>'}</td>
+      <td>${d ? `${d.sightings.map((s) => s.Cam).join(',')} <span class="dim">±${spread} mm</span>` : ''}</td><td>${label}</td>
+      <td><button data-tip="${r.id}">Tip</button> <button data-mark="miss" data-id="${r.id}">Miss</button> <button data-mark="nodart" data-id="${r.id}">No dart</button></td></tr>`;
+  }).join('');
+  document.querySelectorAll('[data-tip]').forEach((b) => (b.onclick = () => { mode = { kind: 'label', id: b.dataset.tip }; render(); }));
+  document.querySelectorAll('[data-mark]').forEach((b) => (b.onclick = async () => { await post('/api/mark', { id: b.dataset.id, kind: b.dataset.mark }); mode = null; refresh(); }));
   $('log').textContent = state.log.slice().reverse().join('\n');
 }
 

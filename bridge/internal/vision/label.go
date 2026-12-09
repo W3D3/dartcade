@@ -1,0 +1,78 @@
+package vision
+
+import (
+	_ "embed"
+	"net/http"
+	"slices"
+	"strconv"
+)
+
+//go:embed label.html
+var labelPage []byte
+
+// LabelHandler is `bridge vision label`: a page to label a recorded dataset at a desk, after the
+// throwing. Served locally like the vision page.
+func LabelHandler(ds *Dataset) http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Write(labelPage)
+	})
+	mux.HandleFunc("GET /api/records", func(w http.ResponseWriter, _ *http.Request) {
+		writeJSON(w, ds.Records())
+	})
+	labelRoutes(mux, ds)
+	return mux
+}
+
+// labelRoutes are the label API both pages share: a click on a camera, a mark, a recorded frame.
+func labelRoutes(mux *http.ServeMux, ds *Dataset) {
+	mux.HandleFunc("POST /api/click", func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			ID    string `json:"id"`
+			Cam   int    `json:"cam"`
+			Pixel Point  `json:"pixel"`
+		}
+		if !readJSON(w, r, &body) {
+			return
+		}
+		rec, err := ds.Click(body.ID, body.Cam, body.Pixel)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		writeJSON(w, rec)
+	})
+	mux.HandleFunc("POST /api/mark", func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			ID   string `json:"id"`
+			Kind string `json:"kind"`
+		}
+		if !readJSON(w, r, &body) {
+			return
+		}
+		rec, err := ds.Mark(body.ID, body.Kind)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		writeJSON(w, rec)
+	})
+	mux.HandleFunc("GET /rec/{id}/{phase}/{cam}", func(w http.ResponseWriter, r *http.Request) {
+		id, phase := r.PathValue("id"), r.PathValue("phase")
+		cam, err := strconv.Atoi(r.PathValue("cam"))
+		known := slices.ContainsFunc(ds.Records(), func(rec Record) bool { return rec.ID == id })
+		if ds.Dir() == "" || err != nil || !known || phase != "before" && phase != "after" {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "image/png")
+		http.ServeFile(w, r, ds.FramePath(id, phase, cam))
+	})
+}
+
+// lastRecords is the newest n records, oldest first.
+func lastRecords(ds *Dataset, n int) []Record {
+	all := ds.Records()
+	return all[max(0, len(all)-n):]
+}

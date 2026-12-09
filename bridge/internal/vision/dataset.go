@@ -1,0 +1,267 @@
+package vision
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"image"
+	"math"
+	"os"
+	"path/filepath"
+	"slices"
+	"sync"
+	"time"
+)
+
+// A dataset is a directory of darts recorded straight from the board's cameras by `bridge vision
+// --record`, with no Board Manager involved, labelled by a person (live on the vision page or later
+// with `bridge vision label`):
+//
+//	dataset.json            provenance (DatasetInfo)
+//	<id>/before-<cam>.png   each camera before the change, lossless gray
+//	<id>/after-<cam>.png    and after it
+//	<id>/record.json        Record: what the detector said and the label
+//
+// The frames are the cameras' whole view, the room around the board included: keep a dataset on
+// the machine it was recorded on, and crop it to the board before sharing it.
+
+const datasetFormat = 1
+
+// DatasetInfo is dataset.json.
+type DatasetInfo struct {
+	Format  int       `json:"format"`
+	Source  string    `json:"source"`
+	Created time.Time `json:"created"`
+}
+
+// Record is one settled change of the board: a dart, or something the detector could not score.
+type Record struct {
+	ID    string    `json:"id"`
+	At    time.Time `json:"at"`
+	Index int       `json:"index"` // the dart's place in its visit, as the tracker counted
+	// Homographies are each camera's calibration (board → image) when it was recorded, so a
+	// recalibration later in the session doesn't move its labels.
+	Homographies []Homography `json:"homographies"`
+	Detected     *Detection   `json:"detected"` // nil: the detector found no dart
+	Label        *Label       `json:"label,omitempty"`
+}
+
+// Detection is what the detector made of it.
+type Detection struct {
+	Tip       Point      `json:"tip"`
+	Segment   string     `json:"segment"`
+	Sightings []Sighting `json:"sightings"`
+}
+
+// Label kinds.
+const (
+	LabelTip    = "tip"    // the tip was clicked on one or more cameras
+	LabelMiss   = "miss"   // a dart off the board or bounced out: no tip to click
+	LabelNoDart = "nodart" // not a dart at all (a hand, a shadow, the light)
+)
+
+// Label is what a person says happened. For a tip, Clicks (pixels per camera) are the truth; Tip
+// is their board position through the record's homographies, averaged over the cameras clicked.
+type Label struct {
+	Kind    string  `json:"kind"`
+	Clicks  []Click `json:"clicks,omitempty"`
+	Tip     *Point  `json:"tip,omitempty"`
+	Segment string  `json:"segment,omitempty"`
+}
+
+// Click is the tip as clicked on one camera's after frame.
+type Click struct {
+	Cam   int   `json:"cam"`
+	Pixel Point `json:"pixel"`
+}
+
+// Dataset is the records of one directory, or in memory only (dir empty: nothing is written).
+type Dataset struct {
+	dir     string
+	mu      sync.Mutex
+	records []*Record
+	Fail    func(error) // hears a failed background write; optional
+}
+
+// OpenDataset reads dir's records, creating the directory and its dataset.json if needed. An
+// empty dir is a dataset kept in memory.
+func OpenDataset(dir string) (*Dataset, error) {
+	d := &Dataset{dir: dir}
+	if dir == "" {
+		return d, nil
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return nil, err
+	}
+	info := filepath.Join(dir, "dataset.json")
+	if _, err := os.Stat(info); errors.Is(err, os.ErrNotExist) {
+		raw, _ := json.MarshalIndent(DatasetInfo{
+			Format:  datasetFormat,
+			Source:  "Captured directly from the board's cameras by Dartcade's bridge vision, without Board Manager",
+			Created: time.Now().UTC(),
+		}, "", "  ")
+		if err := os.WriteFile(info, raw, 0o644); err != nil {
+			return nil, err
+		}
+	}
+	paths, _ := filepath.Glob(filepath.Join(dir, "*", "record.json"))
+	slices.Sort(paths)
+	for _, p := range paths {
+		raw, err := os.ReadFile(p)
+		if err != nil {
+			return nil, err
+		}
+		var r Record
+		if err := json.Unmarshal(raw, &r); err != nil {
+			return nil, fmt.Errorf("vision: %s: %w", p, err)
+		}
+		d.records = append(d.records, &r)
+	}
+	return d, nil
+}
+
+// Dir is where the dataset is kept; empty in memory.
+func (d *Dataset) Dir() string { return d.dir }
+
+// Add records a change: its frames are written in the background (they are never written to again,
+// so no copy), its record.json last.
+func (d *Dataset) Add(at time.Time, index int, homs []Homography, before, after []*image.Gray, det *Detection) *Record {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	r := &Record{ID: fmt.Sprintf("%s-%04d", at.Format("20060102-150405"), len(d.records)+1), At: at, Index: index, Homographies: homs, Detected: det}
+	d.records = append(d.records, r)
+	if d.dir == "" {
+		return r
+	}
+	if err := os.MkdirAll(filepath.Join(d.dir, r.ID), 0o755); err != nil {
+		d.fail(err)
+		return r
+	}
+	go func() {
+		for phase, views := range map[string][]*image.Gray{"before": before, "after": after} {
+			for cam, v := range views {
+				if err := writePNGFile(d.FramePath(r.ID, phase, cam), v); err != nil {
+					d.fail(err)
+				}
+			}
+		}
+		d.mu.Lock()
+		defer d.mu.Unlock()
+		d.save(r)
+	}()
+	return r
+}
+
+// FramePath is a record's frame file.
+func (d *Dataset) FramePath(id, phase string, cam int) string {
+	return filepath.Join(d.dir, id, fmt.Sprintf("%s-%d.png", phase, cam))
+}
+
+// Records is a copy of every record, oldest first.
+func (d *Dataset) Records() []Record {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	out := make([]Record, len(d.records))
+	for i, r := range d.records {
+		out[i] = *r
+	}
+	return out
+}
+
+// Click sets the tip as clicked on cam (replacing that camera's earlier click) and returns the
+// record as it now is.
+func (d *Dataset) Click(id string, cam int, px Point) (Record, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	r, err := d.find(id)
+	if err != nil {
+		return Record{}, err
+	}
+	if cam < 0 || cam >= len(r.Homographies) {
+		return Record{}, fmt.Errorf("vision: no camera %d", cam)
+	}
+	l := Label{Kind: LabelTip}
+	if r.Label != nil && r.Label.Kind == LabelTip {
+		l.Clicks = slices.DeleteFunc(slices.Clone(r.Label.Clicks), func(c Click) bool { return c.Cam == cam })
+	}
+	l.Clicks = append(l.Clicks, Click{Cam: cam, Pixel: px})
+	tip, err := tipOfClicks(l.Clicks, r.Homographies)
+	if err != nil {
+		return Record{}, err
+	}
+	l.Tip, l.Segment = &tip, SegmentAt(tip).Name
+	r.Label = &l
+	d.save(r)
+	return *r, nil
+}
+
+// Mark labels a record a miss or not a dart, or clears its label (kind "").
+func (d *Dataset) Mark(id, kind string) (Record, error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	r, err := d.find(id)
+	if err != nil {
+		return Record{}, err
+	}
+	switch kind {
+	case LabelMiss:
+		r.Label = &Label{Kind: LabelMiss, Segment: "Miss"}
+	case LabelNoDart:
+		r.Label = &Label{Kind: LabelNoDart}
+	case "":
+		r.Label = nil
+	default:
+		return Record{}, fmt.Errorf("vision: no label kind %q", kind)
+	}
+	d.save(r)
+	return *r, nil
+}
+
+// tipOfClicks is the mean board position of the clicks.
+func tipOfClicks(clicks []Click, homs []Homography) (Point, error) {
+	var sum Point
+	for _, c := range clicks {
+		inv, err := homs[c.Cam].Inverse()
+		if err != nil {
+			return Point{}, err
+		}
+		p := inv.Apply(c.Pixel)
+		sum.X, sum.Y = sum.X+p.X, sum.Y+p.Y
+	}
+	n := float64(len(clicks))
+	return Point{sum.X / n, sum.Y / n}, nil
+}
+
+// ErrorMM is how far the detector's tip is from the label's, in millimetres; NaN when either has no tip.
+func (r Record) ErrorMM() float64 {
+	if r.Detected == nil || r.Label == nil || r.Label.Tip == nil {
+		return math.NaN()
+	}
+	return math.Hypot(r.Detected.Tip.X-r.Label.Tip.X, r.Detected.Tip.Y-r.Label.Tip.Y) * MMPerUnit
+}
+
+func (d *Dataset) find(id string) (*Record, error) {
+	for _, r := range d.records {
+		if r.ID == id {
+			return r, nil
+		}
+	}
+	return nil, fmt.Errorf("vision: no record %q", id)
+}
+
+// save writes r's record.json. Under mu.
+func (d *Dataset) save(r *Record) {
+	if d.dir == "" {
+		return
+	}
+	raw, _ := json.MarshalIndent(r, "", "  ")
+	if err := os.WriteFile(filepath.Join(d.dir, r.ID, "record.json"), raw, 0o644); err != nil {
+		d.fail(err)
+	}
+}
+
+func (d *Dataset) fail(err error) {
+	if d.Fail != nil {
+		d.Fail(err)
+	}
+}

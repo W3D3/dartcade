@@ -10,57 +10,44 @@ import (
 	"image/jpeg"
 	"image/png"
 	"io"
-	"math"
 	"net/http"
 	"os"
-	"path/filepath"
 	"strconv"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"dartcade/bridge/internal/differ"
 )
 
 // Station is the prototype on a board: the cameras, the tracker and a local web page to calibrate
-// the cameras and watch what it scores (`bridge vision`). Nothing leaves the machine: the page is
-// served on the address given, and recordings stay in RecordDir.
+// the cameras, watch what it scores and label it (`bridge vision`). Every settled change goes into
+// a Dataset, kept in memory or, with a directory, recorded. Nothing leaves the machine: the page is
+// served on the address given.
 type Station struct {
 	Cams      []*Camera
 	Locks     []string // per camera, what LockSettings said
 	CalPath   string
-	RecordDir string // empty: record nothing
+	Data      *Dataset
 	threshold uint8
 	Out       chan<- []differ.Event // optional: where the events go
 
 	mu      sync.Mutex
 	cal     Calibration
 	tracker *Tracker
-	darts   []*DartLog
 	log     []string
-	lastErr string
+	lastErr atomic.Pointer[string] // written from the dataset's background writes too, so no mu
 }
 
-// DartLog is a scored dart as the page shows it.
-type DartLog struct {
-	ID        int        `json:"id"`
-	Index     int        `json:"index"` // in its visit
-	Segment   string     `json:"segment"`
-	Tip       Point      `json:"tip"`
-	Sightings []Sighting `json:"sightings"`
-	At        time.Time  `json:"at"`
-	// Label is where a person says the tip really is, ErrorMM how far the dart was from it.
-	Label   *Point   `json:"label,omitempty"`
-	ErrorMM *float64 `json:"errorMm,omitempty"`
-	dir     string
-}
-
-// NewStation loads the calibration at calPath; threshold is the detector's (0: its default).
-func NewStation(cams []*Camera, calPath string, threshold uint8) (*Station, error) {
+// NewStation loads the calibration at calPath and records into data; threshold is the detector's
+// (0: its default).
+func NewStation(cams []*Camera, calPath string, data *Dataset, threshold uint8) (*Station, error) {
 	cal, err := LoadCalibration(calPath)
 	if err != nil {
 		return nil, err
 	}
-	s := &Station{Cams: cams, CalPath: calPath, cal: cal, Locks: make([]string, len(cams)), threshold: threshold}
+	s := &Station{Cams: cams, CalPath: calPath, Data: data, cal: cal, Locks: make([]string, len(cams)), threshold: threshold}
+	data.Fail = s.fail
 	s.rebuild()
 	return s, nil
 }
@@ -74,9 +61,7 @@ func (s *Station) Run(ctx context.Context, interval time.Duration) error {
 			return nil
 		}
 		if err != nil {
-			s.mu.Lock()
-			s.lastErr = err.Error()
-			s.mu.Unlock()
+			s.fail(err)
 			return err
 		}
 		s.mu.Lock()
@@ -107,22 +92,22 @@ func (s *Station) rebuild() {
 	}
 	det, err := NewDetector(hs)
 	if err != nil {
-		s.lastErr = err.Error()
+		s.fail(err)
 		return
 	}
 	if s.threshold > 0 {
 		det.Threshold = s.threshold
 	}
 	s.tracker = NewTracker(det)
-	s.tracker.OnDart = s.onDart
-}
-
-func (s *Station) onDart(index int, before, after []*image.Gray, tip Point, seen []Sighting) {
-	d := &DartLog{ID: len(s.darts) + 1, Index: index, Segment: SegmentAt(tip).Name, Tip: tip, Sightings: seen, At: time.Now()}
-	s.darts = append(s.darts, d)
-	if s.RecordDir != "" {
-		d.dir = filepath.Join(s.RecordDir, fmt.Sprintf("%s-%03d", d.At.Format("20060102-150405"), d.ID))
-		go s.record(d, before, after)
+	s.tracker.OnChange = func(index int, before, after []*image.Gray, tip Point, seen []Sighting, found bool) {
+		var det *Detection
+		if found {
+			det = &Detection{Tip: tip, Segment: SegmentAt(tip).Name, Sightings: seen}
+		}
+		s.Data.Add(time.Now(), index, hs, before, after, det)
+		if !found {
+			s.note("a change no dart was found in")
+		}
 	}
 }
 
@@ -133,39 +118,9 @@ func (s *Station) note(line string) {
 	}
 }
 
-// record writes a dart's frames and result (frames are never written to again, so no copy).
-func (s *Station) record(d *DartLog, before, after []*image.Gray) {
-	if err := os.MkdirAll(d.dir, 0o755); err != nil {
-		s.fail(err)
-		return
-	}
-	for phase, views := range map[string][]*image.Gray{"before": before, "after": after} {
-		for i, v := range views {
-			if err := writePNGFile(filepath.Join(d.dir, fmt.Sprintf("%s-%d.png", phase, i)), v); err != nil {
-				s.fail(err)
-			}
-		}
-	}
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.writeDart(d)
-}
-
-// writeDart saves the dart's result next to its frames. Under mu.
-func (s *Station) writeDart(d *DartLog) {
-	if d.dir == "" {
-		return
-	}
-	raw, _ := json.MarshalIndent(d, "", "  ")
-	if err := os.WriteFile(filepath.Join(d.dir, "dart.json"), raw, 0o644); err != nil {
-		s.lastErr = err.Error()
-	}
-}
-
 func (s *Station) fail(err error) {
-	s.mu.Lock()
-	s.lastErr = err.Error()
-	s.mu.Unlock()
+	msg := err.Error()
+	s.lastErr.Store(&msg)
 }
 
 func writePNGFile(path string, img image.Image) error {
@@ -247,35 +202,7 @@ func (s *Station) Handler() http.Handler {
 		s.note("reset: waiting for the empty board")
 		w.WriteHeader(http.StatusNoContent)
 	})
-	mux.HandleFunc("POST /api/label", func(w http.ResponseWriter, r *http.Request) {
-		var body struct {
-			Dart  int   `json:"dart"`
-			Cam   int   `json:"cam"`
-			Pixel Point `json:"pixel"`
-		}
-		if !readJSON(w, r, &body) {
-			return
-		}
-		s.mu.Lock()
-		defer s.mu.Unlock()
-		if body.Dart < 1 || body.Dart > len(s.darts) || body.Cam < 0 || body.Cam >= len(s.Cams) {
-			http.Error(w, "no such dart or camera", http.StatusBadRequest)
-			return
-		}
-		cc, ok := s.cal.For(s.Cams[body.Cam])
-		inv, err := cc.Board.Inverse()
-		if !ok || err != nil {
-			http.Error(w, "camera not calibrated", http.StatusBadRequest)
-			return
-		}
-		d := s.darts[body.Dart-1]
-		p := inv.Apply(body.Pixel)
-		mm := math.Hypot(p.X-d.Tip.X, p.Y-d.Tip.Y) * MMPerUnit
-		d.Label, d.ErrorMM = &p, &mm
-		s.writeDart(d)
-		s.note(fmt.Sprintf("dart %d labelled %s: %.1f mm off", d.ID, SegmentAt(p).Name, mm))
-		writeJSON(w, d)
-	})
+	labelRoutes(mux, s.Data)
 	return mux
 }
 
@@ -315,9 +242,16 @@ func (s *Station) state() any {
 		phase = s.tracker.Phase()
 	}
 	return map[string]any{
-		"cams": cams, "phase": phase, "darts": s.darts, "log": s.log, "error": s.lastErr,
+		"cams": cams, "phase": phase, "records": lastRecords(s.Data, 15), "log": s.log, "error": s.lastError(),
 		"targets": CalibrationPoints(),
 	}
+}
+
+func (s *Station) lastError() string {
+	if p := s.lastErr.Load(); p != nil {
+		return *p
+	}
+	return ""
 }
 
 func writeJSON(w http.ResponseWriter, v any) {
