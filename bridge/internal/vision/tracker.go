@@ -116,8 +116,13 @@ func (t *Tracker) Step(s Shot) []differ.Event {
 		t.visit, t.darts, t.inTakeout = ulid.ULID{}, 0, false
 		return evs
 	}
-	if !t.bigSince.IsZero() { // something a takeout's size is in view, still: a hand, not a dart
-		return nil
+	if !t.bigSince.IsZero() { // a takeout's worth away from the last settled board, and still
+		if t.visit.IsZero() {
+			// Nothing in play: whoever stood in view when the reference was taken has gone, or the
+			// light changed. The board as it is now is the empty board.
+			t.empty, t.lastDart, t.bigSince = s.View, s.View, time.Time{}
+		}
+		return nil // in a visit: a hand resting in view, not a dart (a takeout once it lasts)
 	}
 	if t.det.Removed(t.lastDart, s.View, t.empty) { // a dart pulled out: the takeout has begun
 		t.lastDart = s.View

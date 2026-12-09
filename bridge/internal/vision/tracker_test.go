@@ -159,10 +159,41 @@ func TestTrackerKeepsTheClipOfAChange(t *testing.T) {
 	if len(rec.ClipMs) != len(clip) || rec.ClipMs[0] != 0 {
 		t.Errorf("clip times %v", rec.ClipMs)
 	}
-	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
-		if files, _ := filepath.Glob(filepath.Join(dir, rec.ID, "clip-*")); len(files) == 3*len(clip) {
-			return
+	ds.Wait()
+	if files, _ := filepath.Glob(filepath.Join(dir, rec.ID, "clip-*")); len(files) != 3*len(clip) {
+		t.Errorf("%d clip files written, want %d", len(files), 3*len(clip))
+	}
+}
+
+// The reference was taken with someone in view (calibrating, say); once they've gone the board is
+// a takeout's worth away from it, still, with nothing in play. That must not block every dart: the
+// board as it is becomes the empty board, and darts score again.
+func TestTrackerRetakesAStaleEmptyBoard(t *testing.T) {
+	rng := rand.New(rand.NewPCG(39, 40))
+	rig := SynthRig(640, 360)
+	det, _ := NewDetector(calibrations(rig))
+	tr := NewTracker(det)
+	var kinds []string
+	at := time.Unix(0, 0)
+	step := func(n int, views func() []*image.Gray) {
+		for range n {
+			at = at.Add(time.Second / 15)
+			for _, e := range tr.Step(Shot{At: at, View: views()}) {
+				kinds = append(kinds, e.Kind)
+			}
 		}
 	}
-	t.Error("clip files not written")
+	person := func() []*image.Gray {
+		views := render(rig, nil, rng)
+		for i, c := range rig {
+			views[i] = c.RenderHand(nil, rng)
+		}
+		return views
+	}
+	step(5, person)                                                // the "empty" board, with someone in front of it
+	step(6, func() []*image.Gray { return render(rig, nil, rng) }) // they step away
+	step(5, func() []*image.Gray { return render(rig, []SynthDart{{Tip: Point{0.02, 0.6}}}, rng) })
+	if want := "[visit.opened dart.detected]"; fmt.Sprint(kinds) != want {
+		t.Errorf("events %v, want %s", kinds, want)
+	}
 }
