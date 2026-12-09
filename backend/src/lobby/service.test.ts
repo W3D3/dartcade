@@ -132,6 +132,23 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('LobbyService', () => {
     expect(statusChanged).not.toHaveBeenCalled()
   })
 
+  it('notes in the history (and so in the lobby chat) who got ready and what the game changed to', async () => {
+    const { id, code } = await lobbies.create('chris')
+    await lobbies.join('lena', id, code)
+    const lena = (await lobbies.view(id))?.people.find(p => p.userId === 'lena')
+    await lobbies.updatePerson('lena', id, lena!.id, { ready: true })
+    // Ready again is no news; not ready isn't either
+    await lobbies.updatePerson('lena', id, lena!.id, { ready: true })
+    await lobbies.updatePerson('lena', id, lena!.id, { ready: false })
+    await lobbies.update('chris', id, { nextGame: { gameId: 'x01', config: { startScore: 301 } } })
+    const activity = (await lobbies.view(id))?.activity ?? []
+    expect(activity.slice(0, 2).map(a => [a.kind, a.actorUserId, a.data])).toMatchObject([
+      ['game_changed', 'chris', { name: 'Christoph', gameId: 'x01', config: { startScore: 301 } }],
+      ['ready', 'lena', { name: 'Lena', userId: 'lena' }],
+    ])
+    expect(activity.filter(a => a.kind === 'ready')).toHaveLength(1)
+  })
+
   describe('create, join, leave', () => {
     it('keeps the default name within the 48 characters a rename allows', async () => {
       await insertUsers(db, [{ id: 'long', name: 'Bartholomew Maximilian von Hohenzollern-Sigmaringen' }])

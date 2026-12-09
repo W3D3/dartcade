@@ -121,6 +121,14 @@ export function activityLine(a: LobbyActivity, viewerId: string | null): Part[] 
       return you ? [t("You're the host now")] : [name, t(' is the host now')]
     case 'game_aborted':
       return a.actorUserId === null ? [game, t(' was aborted')] : [actor, t(' aborted '), game]
+    case 'ready':
+      return you ? [t("You're ready")] : [name, t(' is ready')]
+    case 'game_changed':
+      return [
+        actor,
+        t(' changed the game to '),
+        { text: nextGameLine({ gameId: a.data.gameId ?? '', config: a.data.config ?? {} }), bold: true },
+      ]
     case 'game_played': {
       const parts: Part[] = [t('Played '), game]
       const n = a.data.players?.length ?? 0

@@ -132,6 +132,20 @@ describe('lobby text', () => {
     expect(nextGameSummary(x01, {}, null)).toBe('501 · Double out · First to 3 legs')
   })
 
+  it('says who is ready and what the game changed to (lobby chat)', () => {
+    const ready = act({ kind: 'ready', actorUserId: 'max', actorName: 'Max', data: { name: 'Max', userId: 'max' } })
+    expect(text(activityLine(ready, 'lena'))).toBe('Max is ready')
+    expect(text(activityLine(ready, 'max'))).toBe("You're ready")
+    const changed = act({
+      kind: 'game_changed',
+      actorUserId: 'chris',
+      actorName: 'Christoph',
+      data: { name: 'Christoph', gameId: 'x01', config: { startScore: 501, outMode: 'double', firstTo: 3 } },
+    })
+    expect(text(activityLine(changed, 'lena'))).toBe('Christoph changed the game to X01 · 501 · Double out · First to 3 legs')
+    expect(bold(activityLine(changed, 'lena'))).toEqual(['Christoph', 'X01 · 501 · Double out · First to 3 legs'])
+  })
+
   it("writes the feed from the viewer's side, names in bold", () => {
     // A member moving a guest (userId null): never counts as moving themselves, even if named the same
     const moved = act({
