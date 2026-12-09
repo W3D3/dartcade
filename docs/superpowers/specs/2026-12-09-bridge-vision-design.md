@@ -273,14 +273,21 @@ DIR/<id>/record.json       time, place in the visit, each camera's homography th
                            detector's answer (or none), the label
 ```
 
-**Labels** are a person's: the tip clicked on one or more cameras' after frames (`tip`: the clicks
-per camera are kept as the truth; the board position is their mean through the record's own
-homographies, so recalibrating later in a session doesn't move earlier labels, and better
-calibration later can recompute them), `miss` (off the board or bounced out) or `nodart` (a hand,
-a shadow). Label live on the vision page (Tip, Miss, No dart beside each record), or later at a
-desk with `bridge vision label DIR`: the after frames of each camera with the board drawn over
-them, a 4× loupe for the click, keys for miss, no dart, clear, before/after and the next unlabelled
-record. `bridge vision bench DIR` scores the detector against the clicked tips.
+**Labels** are a person's. The easiest is the **board view**: each camera's frames warped top-down
+onto the board through its homography and laid over each other, with what changed in each camera
+painted in its own colour (`vision.BoardView`). Only the tip lies on the board plane, so only there
+do the cameras' changes meet: the tip shows white where red, green and blue add up, while the
+barrels and flights fan out in one colour each. One click there is the tip (`board`, in board
+units). Other labels: the tip clicked on one or more cameras' frames (`clicks`, pixels per camera,
+the most precise; the board position is their mean through the record's own homographies, so
+recalibrating later in a session doesn't move earlier labels, and better calibration later can
+recompute them), a typed `segment` (T20, S5, 25, Bull) when only the bed is known, `miss` (off the
+board or bounced out) or `nodart` (a hand, a shadow). Label live on the vision page (its board view
+shows the record being labelled, the newest records' frames are kept in memory so it works
+without `--record` too) or later at a desk with `bridge vision label DIR`: the board view first,
+each camera below it, a 4× loupe, keys for a segment, miss, no dart, clear, before/after and the
+next unlabelled record. `bridge vision bench DIR` scores the detector against the clicked tips and
+typed segments.
 
 **Privacy.** The frames are each camera's whole view, so the room around the board is in them.
 That is what a model on raw frames needs, and it is fine on the owner's own machine; before a
