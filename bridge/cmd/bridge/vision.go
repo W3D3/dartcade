@@ -109,6 +109,7 @@ func runVision(args []string) {
 	if err := st.Run(ctx, time.Second/time.Duration(*fps)); err != nil && ctx.Err() == nil {
 		log.Error("vision stopped", "err", err)
 	}
+	data.Wait() // the last records' frames, so none is left half written
 }
 
 // pickDevices is the cameras named in list (comma-separated inputs), or all of them.

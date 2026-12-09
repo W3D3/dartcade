@@ -93,6 +93,7 @@ type Dataset struct {
 	mu      sync.Mutex
 	records []*Record
 	recent  []recentFrames // the newest records' frames, for the board view before (or without) the files
+	writes  sync.WaitGroup // frames being written
 	Fail    func(error)    // hears a failed background write; optional
 }
 
@@ -165,7 +166,9 @@ func (d *Dataset) Add(at time.Time, index int, homs []Homography, before, after 
 		d.fail(err)
 		return r
 	}
+	d.writes.Add(1)
 	go func() {
+		defer d.writes.Done()
 		for phase, views := range map[string][]*image.Gray{"before": before, "after": after} {
 			for cam, v := range views {
 				if err := writePNGFile(d.FramePath(r.ID, phase, cam), v); err != nil {
@@ -226,6 +229,9 @@ func writeJPEGFile(path string, img image.Image) error {
 	}
 	return f.Close()
 }
+
+// Wait waits for the frames being written: call it before exiting, after the last Add.
+func (d *Dataset) Wait() { d.writes.Wait() }
 
 // FramePath is a record's frame file.
 func (d *Dataset) FramePath(id, phase string, cam int) string {

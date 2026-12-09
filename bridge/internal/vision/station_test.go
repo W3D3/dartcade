@@ -51,7 +51,9 @@ func TestStationScoresAndRecordsADart(t *testing.T) {
 	}
 	srv := httptest.NewServer(st.Handler())
 	defer srv.Close()
-	go st.Run(ctx, 20*time.Millisecond)
+	ran := make(chan struct{})
+	go func() { st.Run(ctx, 20*time.Millisecond); close(ran) }()
+	t.Cleanup(func() { cancel(); <-ran; data.Wait() }) // before the temp dir goes
 
 	for i, rc := range rig {
 		var clicks []Point
