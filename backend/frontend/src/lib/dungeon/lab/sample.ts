@@ -85,6 +85,7 @@ export function sampleGame(cast: Cast, over: Partial<DungeonGame> = {}): Dungeon
     heroes,
     items: [],
     itemNames: {},
+    artifacts: {},
     battle: null,
     trace: null,
     offers: null,

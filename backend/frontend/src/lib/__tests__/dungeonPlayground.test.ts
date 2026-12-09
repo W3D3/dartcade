@@ -178,10 +178,10 @@ describe('content discovery', () => {
     registry.fakeFeather = {
       name: 'Fake Feather',
       rarity: 'legendary',
-      status: 'draft',
-      description: 'Every dart deals +1000 damage.',
+      sprite: 'pinCushion',
+      text: 'Every dart deals +1000 damage.',
       trigger: 'On each dart',
-      hooks: { onDart: () => [{ effect: 'base_add', value: 1000 }] },
+      rules: [{ hook: 'onDart', when: [], effects: [{ effect: 'base_add', value: 1000 }] }],
     }
     const row = pickables(liveCatalogue().artifacts).find(p => p.id === 'fakeFeather')
     expect(row).toMatchObject({ name: 'Fake Feather', rarity: 'legendary', description: 'Every dart deals +1000 damage.' })

@@ -912,6 +912,25 @@ export type DungeonGame = EngineGameFields & {
   itemNames: {
     [k: string]: string
   }
+  /**
+   * Every artifact the view names (the heroes', the offers', the last event's), as the run's content has it: an admin may rename, retune or add artifacts (the Artifacts tab).
+   */
+  artifacts: {
+    [k: string]: {
+      name: string
+      rarity: 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'class'
+      trigger: string
+      description: string
+      /**
+       * Its art library slug; absent: its pixel sprite.
+       */
+      art?: string
+      /**
+       * The built-in artifact whose pixel sprite it shows.
+       */
+      sprite: string
+    }
+  }
   battle: {
     room: 'fight' | 'elite' | 'boss'
     round: number

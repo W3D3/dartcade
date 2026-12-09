@@ -1,3 +1,4 @@
+import type { ArtifactDef } from './content/artifactRules.js'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Hit } from './hit.js'
 import type { EnemyId } from './content/enemies.js'
@@ -91,6 +92,8 @@ function autoplay(s: RunState, aim: Hit[], limit = 500): RunState {
   }
   return s
 }
+
+const roster: Readonly<Record<string, ArtifactDef>> = ARTIFACTS
 
 describe('setup', () => {
   it('waits for the host to start once every hero has a class, then enters the floor 1 fight at full HP', () => {
@@ -507,7 +510,7 @@ describe('fight rewards', () => {
       const offer = s.scene.offers[0] ?? []
       expect(offer).toHaveLength(DUNGEON_RULES.offerSize)
       expect(new Set(offer).size).toBe(offer.length)
-      expect(offer.some(a => ARTIFACTS[a].rarity !== 'common')).toBe(true)
+      expect(offer.some(a => roster[a].rarity !== 'common')).toBe(true)
       for (const a of offer) {
         expect(isClassArtifact(a)).toBe(false)
         expect(s.heroes[0].artifacts).not.toContain(a)

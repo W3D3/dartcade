@@ -11,7 +11,12 @@ export const DIFFICULTY_LABEL: Record<Difficulty, string> = { easy: 'Easy', medi
 /** Floors in the act; the last one is the boss. */
 export const FLOOR_COUNTS = [5, 7, 9] as const
 
-export type DungeonConfig = { difficulty: Difficulty; floors: (typeof FLOOR_COUNTS)[number] }
+export type DungeonConfig = {
+  difficulty: Difficulty
+  floors: (typeof FLOOR_COUNTS)[number]
+  /** DEV, an admin's artifact test: the first hero starts with this artifact too, and the run pays no XP (like devResolveRoom). */
+  grant?: string
+}
 
 export const DEFAULT_CONFIG: DungeonConfig = { difficulty: 'medium', floors: 9 }
 

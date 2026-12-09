@@ -3,7 +3,7 @@
 // The darts pop as they land (lib/dungeon/pop.ts); these lines explain the same trace in words.
 import type { DungeonEnemy, DungeonGame, DungeonTrace, DungeonTraceStep } from '$lib/api/game-ws'
 import { HALF, R, SEGS, sectorPath, segAngle } from '$shared/board'
-import { ARTIFACTS, isArtifactId } from '$shared/dungeon/content/artifacts'
+import { artifactInfo } from './artifactInfo.svelte'
 import { CLASSES, isClassId } from '$shared/dungeon/content/classes'
 import { ENEMIES, isEnemyId } from '$shared/dungeon/content/enemies'
 import { EVENTS, isEventId, type Outcome } from '$shared/dungeon/content/events'
@@ -38,7 +38,8 @@ export type ItemNames = Readonly<Record<string, string>>
 export function contentName(id: string | null, items: ItemNames = {}): string {
   if (id === null) return ''
   if (Object.hasOwn(items, id)) return items[id]
-  if (isArtifactId(id)) return ARTIFACTS[id].name
+  const artifact = artifactInfo(id)
+  if (artifact) return artifact.name
   if (isSegmentItemId(id)) return SEGMENT_ITEMS[id].name
   if (isClassId(id)) return CLASSES[id].name
   if (isEnemyId(id)) return ENEMIES[id].name

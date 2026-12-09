@@ -1,6 +1,7 @@
 // What the playground can pick from. Every list is read from the engine's registries when asked, so
 // content added there (docs/adding-a-dungeon-artifact.md) shows up with no change here.
 import { ARTIFACTS } from '$shared/dungeon/content/artifacts.js'
+import { artifactEntry } from '$shared/dungeon/content/artifactRules.js'
 import { CLASSES } from '$shared/dungeon/content/classes.js'
 import { ENEMIES } from '$shared/dungeon/content/enemies.js'
 import { SEGMENT_ITEMS, itemEntry } from '$shared/dungeon/content/segmentItems.js'
@@ -18,7 +19,7 @@ export type Catalogue = {
 
 /** The registries as they are now (a getter, not a snapshot, so a registered entry is seen at once). */
 export const liveCatalogue = (): Catalogue => ({
-  artifacts: ARTIFACTS,
+  artifacts: Object.fromEntries(Object.entries(ARTIFACTS).map(([id, a]) => [id, artifactEntry(a)])),
   items: Object.fromEntries(Object.entries(SEGMENT_ITEMS).map(([id, d]) => [id, itemEntry(d)])),
   classes: CLASSES,
   enemies: ENEMIES,

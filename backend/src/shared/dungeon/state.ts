@@ -1,5 +1,4 @@
 // The pieces of a run's state that the rules pass around.
-import type { ArtifactId } from './content/artifacts.js'
 import type { ClassId } from './content/classes.js'
 import type { EnemyEntry } from './content/types.js'
 import type { Clock } from './clock.js'
@@ -16,7 +15,8 @@ export type Hero = {
   maxHp: number
   block: number
   /** In the order the hero got them: their hooks fire in this order. */
-  artifacts: ArtifactId[]
+  /** Ids of the run's artifacts (`DungeonContent.artifacts`). */
+  artifacts: string[]
 }
 
 export type Enemy = {

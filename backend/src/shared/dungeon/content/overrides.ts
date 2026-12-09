@@ -5,14 +5,17 @@
 // replays with whatever is saved now. The schemas here decide what a document may hold.
 import { z } from 'zod'
 import { CONTROL_CHARS } from '../../names.js'
-import { ARTIFACTS } from './artifacts.js'
+import { ARTIFACTS, isClassArtifact } from './artifacts.js'
 import { CLASSES } from './classes.js'
 import { ENEMIES } from './enemies.js'
+import { EFFECT_BOUNDS, EFFECT_KINDS } from './effectBounds.js'
+import { ArtifactDefSchema, ARTIFACT_LIMITS } from './artifactSchema.js'
+import type { ArtifactDef } from './artifactRules.js'
 import { ENEMY_LIMITS, EnemyDefSchema } from './enemySchema.js'
 import { ITEM_RINGS, SEGMENT_ITEMS, type SegmentItemDef } from './segmentItems.js'
-import type { EffectKind, EnemyDef } from './types.js'
+import type { EnemyDef } from './types.js'
 
-export const CONTENT_PARTS = ['segments', 'enemies'] as const
+export const CONTENT_PARTS = ['segments', 'enemies', 'artifacts'] as const
 export type ContentPart = (typeof CONTENT_PARTS)[number]
 
 export const CONTENT_LIMITS = { items: 40, effects: 6, name: 40, id: 32 } as const
@@ -20,30 +23,7 @@ export const CONTENT_LIMITS = { items: 40, effects: 6, name: 40, id: 32 } as con
 /** The numbers an item can sit on: 1 to 20 and the bull (25). */
 export const BOARD_NUMBERS: readonly number[] = [...Array.from({ length: 20 }, (_, i) => i + 1), 25]
 
-/** The values each effect may take, so a typo can't make a fight unwinnable or endless. */
-export const EFFECT_BOUNDS: Record<EffectKind, { min: number; max: number }> = {
-  base_add: { min: -100, max: 200 },
-  mult_add: { min: -5, max: 5 },
-  mult_mul: { min: 0, max: 10 },
-  block: { min: 0, max: 200 },
-  heal: { min: 0, max: 200 },
-  burn: { min: 0, max: 200 },
-  chill: { min: 1, max: 1 },
-  gold: { min: 0, max: 500 },
-  damage: { min: 0, max: 500 },
-}
-
-export const EFFECT_KINDS = [
-  'base_add',
-  'mult_add',
-  'mult_mul',
-  'block',
-  'heal',
-  'burn',
-  'chill',
-  'gold',
-  'damage',
-] as const satisfies readonly EffectKind[]
+export { EFFECT_BOUNDS, EFFECT_KINDS } from './effectBounds.js'
 
 export const EffectSchema = z
   .object({
@@ -83,7 +63,7 @@ const IDS = {
 }
 
 /** An id for a piece of content of kind `own`: an id of any other kind is taken. */
-const contentId = (own: 'enemies' | 'items') => {
+const contentId = (own: 'artifacts' | 'enemies' | 'items') => {
   const taken = new Set(Object.entries(IDS).flatMap(([kind, ids]) => (kind === own ? [] : ids)))
   return z
     .string()
@@ -93,7 +73,7 @@ const contentId = (own: 'enemies' | 'items') => {
 }
 
 // A record's ids, checked here rather than as its key schema: zod reports a bad key only as "Invalid key in record"
-function checkIds(ids: string[], own: 'enemies' | 'items', path: string, ctx: z.RefinementCtx): void {
+function checkIds(ids: string[], own: 'artifacts' | 'enemies' | 'items', path: string, ctx: z.RefinementCtx): void {
   const schema = contentId(own)
   for (const id of ids)
     for (const issue of schema.safeParse(id).error?.issues ?? []) ctx.addIssue({ code: 'custom', path: [path, id], message: issue.message })
@@ -152,8 +132,31 @@ export const EnemiesDocSchema = z
 /** Typed as the engine's EnemyDef (readonly arrays); the schema checks it field by field. */
 export type EnemiesDoc = { enemies: Record<string, EnemyDef> }
 
+/** The Artifacts tab's document: artifact overrides by id (a built-in id replaces it, a new one adds an artifact). A class artifact stays one, and nothing else becomes one. */
+export const ArtifactsDocSchema = z
+  .object({
+    artifacts: z
+      .record(z.string(), ArtifactDefSchema)
+      .refine(r => Object.keys(r).length <= ARTIFACT_LIMITS.artifacts, `At most ${ARTIFACT_LIMITS.artifacts} artifacts`),
+  })
+  .strict()
+  .superRefine((doc, ctx) => {
+    checkIds(Object.keys(doc.artifacts), 'artifacts', 'artifacts', ctx)
+    for (const [id, a] of Object.entries(doc.artifacts)) {
+      const classOne = isClassArtifact(id)
+      if (classOne !== (a.rarity === 'class'))
+        ctx.addIssue({
+          code: 'custom',
+          path: ['artifacts', id, 'rarity'],
+          message: classOne ? 'A class artifact stays a class artifact' : 'Only the classes’ own artifacts are class artifacts',
+        })
+    }
+  })
+
+export type ArtifactsDoc = { artifacts: Record<string, ArtifactDef> }
+
 /** Each part's document, by the part. */
-export type PartDoc = { segments: SegmentsDoc; enemies: EnemiesDoc }
+export type PartDoc = { segments: SegmentsDoc; enemies: EnemiesDoc; artifacts: ArtifactsDoc }
 
 export type Checked<T> = { doc: T; issues: [] } | { doc: null; issues: Issue[] }
 
@@ -163,6 +166,7 @@ const checked = <T>(r: z.ZodSafeParseResult<T>): Checked<T> =>
 /** A document from outside (a request, a file, the database): the document, or every issue. */
 export const checkSegments = (doc: unknown): Checked<SegmentsDoc> => checked(SegmentsDocSchema.safeParse(doc))
 export const checkEnemies = (doc: unknown): Checked<EnemiesDoc> => checked(EnemiesDocSchema.safeParse(doc))
+export const checkArtifacts = (doc: unknown): Checked<ArtifactsDoc> => checked(ArtifactsDocSchema.safeParse(doc))
 
 export const issueText = (i: Issue): string => `${i.path}: ${i.message}`
 
@@ -170,8 +174,10 @@ export const EMPTY_SEGMENTS: SegmentsDoc = { items: {}, board: [] }
 
 export const EMPTY_ENEMIES: EnemiesDoc = { enemies: {} }
 
+export const EMPTY_ARTIFACTS: ArtifactsDoc = { artifacts: {} }
+
 /** The saved document of each part; null: the code's content. */
-export type SavedContent = { segments?: SegmentsDoc | null; enemies?: EnemiesDoc | null }
+export type SavedContent = { segments?: SegmentsDoc | null; enemies?: EnemiesDoc | null; artifacts?: ArtifactsDoc | null }
 
 /** Everything a run plays with: the code's content with the saved documents over it. */
 export type DungeonContent = {
@@ -179,6 +185,7 @@ export type DungeonContent = {
   /** Items on the board before the first dart. */
   board: { number: number; item: string }[]
   enemies: Record<string, EnemyDef>
+  artifacts: Record<string, ArtifactDef>
 }
 
 /** The code's enemies as runs play them: each shows its own sprite and appears only in the code's encounters. */
@@ -189,10 +196,15 @@ export const CODE_ENEMIES: Record<string, EnemyDef> = Object.fromEntries(
 /** The code's content with the saved documents over it. */
 export function resolveContent(saved: SavedContent): DungeonContent {
   const seg = saved.segments ?? EMPTY_SEGMENTS
-  return { items: { ...SEGMENT_ITEMS, ...seg.items }, board: seg.board, enemies: { ...CODE_ENEMIES, ...saved.enemies?.enemies } }
+  return {
+    items: { ...SEGMENT_ITEMS, ...seg.items },
+    board: seg.board,
+    enemies: { ...CODE_ENEMIES, ...saved.enemies?.enemies },
+    artifacts: { ...ARTIFACTS, ...saved.artifacts?.artifacts },
+  }
 }
 
-export const DEFAULT_CONTENT: DungeonContent = resolveContent({ segments: null, enemies: null })
+export const DEFAULT_CONTENT: DungeonContent = resolveContent({})
 
 /** What a document changes against the code: the ids it overrides, the ids it adds, and the board. */
 export function segmentsDiff(doc: SegmentsDoc): { changed: string[]; added: string[]; board: boolean } {
@@ -208,4 +220,10 @@ export function segmentsDiff(doc: SegmentsDoc): { changed: string[]; added: stri
 export function enemiesDiff(doc: EnemiesDoc): { changed: string[]; added: string[] } {
   const ids = Object.keys(doc.enemies)
   return { changed: ids.filter(id => Object.hasOwn(ENEMIES, id)), added: ids.filter(id => !Object.hasOwn(ENEMIES, id)) }
+}
+
+/** The artifacts a document changes and the ones it adds. */
+export function artifactsDiff(doc: ArtifactsDoc): { changed: string[]; added: string[] } {
+  const ids = Object.keys(doc.artifacts)
+  return { changed: ids.filter(id => Object.hasOwn(ARTIFACTS, id)), added: ids.filter(id => !Object.hasOwn(ARTIFACTS, id)) }
 }

@@ -15,7 +15,7 @@ describe('playground panels', () => {
     expect(body).toContain('Skeleton')
     for (const a of Object.values(ARTIFACTS)) {
       expect(body).toContain(a.name)
-      expect(body).toContain(a.description)
+      expect(body).toContain(a.text)
     }
   })
 

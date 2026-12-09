@@ -8,7 +8,7 @@
 import type { Component } from 'svelte'
 import type { DungeonEnemy } from '$lib/api/game-ws'
 import { AlarmClock, ArrowUp, Ban, Flame, Ghost, Hourglass, Shield, Snowflake, Sparkles, Swords } from '@lucide/svelte'
-import { ARTIFACTS, type ArtifactId } from '$shared/dungeon/content/artifacts'
+import { artifactInfo } from './artifactInfo.svelte'
 import { CLASSES, type ClassId } from '$shared/dungeon/content/classes'
 import type { RoomType } from '$shared/dungeon/content/rooms'
 import type { EffectKind, Intent } from '$shared/dungeon/content/types'
@@ -26,7 +26,7 @@ export type Entry = {
   kicker?: string
   icon?: Component
   sprite?: SpriteId
-  art?: ArtifactId
+  art?: string
   outline?: string
   tone?: string
 }
@@ -286,18 +286,18 @@ export const highlight = (text: string): { text: string; keyword: boolean }[] =>
 // Content: the registry's own words, plus what is derived from its data
 export function classEntry(id: ClassId, live: { healSegment?: number | null } = {}): Entry {
   const c = CLASSES[id]
-  const own = ARTIFACTS[c.artifact]
+  const own = artifactInfo(c.artifact)
   const heal = id === 'healer' && live.healSegment ? ` Your number: ${live.healSegment}.` : ''
   return {
     title: c.name,
     sprite: id,
-    kicker: `Class · ${own.name}`,
-    text: `${own.description}${heal}`,
+    kicker: `Class · ${own?.name ?? c.artifact}`,
+    text: `${own?.description ?? ''}${heal}`,
   }
 }
 
-export const artifactEntry = (id: ArtifactId, owner: string | null = null): Entry => {
-  const a = ARTIFACTS[id]
+export const artifactEntry = (id: string, owner: string | null = null): Entry => {
+  const a = artifactInfo(id) ?? { name: id, rarity: 'common', trigger: '', description: '', sprite: id }
   return {
     title: a.name,
     art: id,

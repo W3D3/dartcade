@@ -11,7 +11,14 @@ import { ownBoardSeats } from '../db/lobbies.js'
 import { simulate } from '../dungeon/simulate.js'
 import { setDungeonContent } from '../games/dungeonContent.js'
 import type { SessionEngine } from '../session/engine.js'
-import { checkEnemies, checkSegments, issueText, resolveContent, type ContentPart } from '../shared/dungeon/content/overrides.js'
+import {
+  checkArtifacts,
+  checkEnemies,
+  checkSegments,
+  issueText,
+  resolveContent,
+  type ContentPart,
+} from '../shared/dungeon/content/overrides.js'
 import { ApiError } from './errors.js'
 import { engineApiError } from './engineErrors.js'
 import { requireFlag } from './flagGate.js'
@@ -24,7 +31,10 @@ type Opts = FastifyPluginOptions & { db: Kysely<Database>; engine: SessionEngine
 // A segments document is a few KB; this leaves room for the later parts
 const BODY_LIMIT = 64 * 1024
 
-const CHECK = { segments: checkSegments, enemies: checkEnemies } satisfies Record<ContentPart, (doc: unknown) => unknown>
+const CHECK = { segments: checkSegments, enemies: checkEnemies, artifacts: checkArtifacts } satisfies Record<
+  ContentPart,
+  (doc: unknown) => unknown
+>
 
 /** A part's document from the request, checked against its schema; 400 with every issue in `details`. */
 function parseDoc<P extends ContentPart>(part: P, doc: unknown): NonNullable<ReturnType<(typeof CHECK)[P]>['doc']> {
@@ -69,14 +79,18 @@ export function adminDungeonApiPlugin(app: FastifyInstance, opts: Opts, done: (e
     '/api/admin/dungeon/simulate',
     { preValidation: gate, schema: fromSpec('simulateDungeon'), bodyLimit: BODY_LIMIT, config: { rateLimit: RATE.lookup } },
     async req => {
-      const { drafts, runs, party, difficulty, floors, average } = req.body
+      const { drafts, runs, party, difficulty, floors, average, grant } = req.body
       // The unsaved documents given, the saved ones for every other part
       const content = resolveContent({
         ...(await savedContent(db)),
         ...(drafts.segments && { segments: parseDoc('segments', drafts.segments) }),
         ...(drafts.enemies && { enemies: parseDoc('enemies', drafts.enemies) }),
+        ...(drafts.artifacts && { artifacts: parseDoc('artifacts', drafts.artifacts) }),
       })
-      return simulate({ content, runs, party, difficulty, floors, average, seed: Date.now() })
+      if (grant !== undefined && !Object.hasOwn(content.artifacts, grant)) throw new ApiError(400, { error: 'no such artifact' })
+      const input = { content, runs, party, difficulty, floors, average, seed: Date.now() }
+      // With an artifact granted: the same runs (one seed) without it too, so the page shows what it is worth
+      return grant === undefined ? { ...simulate(input), baseline: null } : { ...simulate({ ...input, grant }), baseline: simulate(input) }
     },
   )
 

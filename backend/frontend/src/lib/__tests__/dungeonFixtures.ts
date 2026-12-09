@@ -97,6 +97,7 @@ export const game = (over: Partial<DungeonGame> = {}): DungeonGame => ({
   heroes: [hero(0, { block: 5, artifacts: ['pinCushion'] }), hero(1)],
   items: [{ number: 19, item: 'whetstoneRune' }],
   itemNames: {},
+  artifacts: {},
   battle: { room: 'fight', round: 2, target: 'e0', enemies: [view(slime), view(skeleton)], lastEnemyTurn: null },
   trace: null,
   offers: null,

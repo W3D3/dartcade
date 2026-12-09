@@ -15,7 +15,7 @@
   import { TurnPlayer } from '$lib/dungeon/turnPlayer.svelte'
   import { PopPlayer } from '$lib/dungeon/popPlayer.svelte'
   import { untrack } from 'svelte'
-  import { isArtifactId } from '$shared/dungeon/content/artifacts'
+  import { knownArtifact } from '$lib/dungeon/artifactInfo.svelte'
   import { hitOf } from '$shared/dungeon/hit'
   import { DUNGEON_RULES } from '$shared/dungeon/rules'
   import { CircleDollarSign } from '@lucide/svelte'
@@ -114,7 +114,7 @@
 {/snippet}
 
 {#snippet artifactIcons()}
-  {#each hero.artifacts.filter(isArtifactId) as a (a)}
+  {#each hero.artifacts.filter(knownArtifact) as a (a)}
     {#key firing === a ? pop?.now?.id : null}
       <span class="inline-flex {firing === a ? 'artifact-fire' : ''}" data-firing={firing === a || undefined}
         ><ArtifactIcon id={a} owner={thrower} scale={compact ? 2 : 3} /></span

@@ -8,8 +8,8 @@
   import type { DungeonGame, UserAction } from '$lib/api/game-ws'
   import { choosesFor } from '$lib/dungeon/battle'
   import { classOf, RARITY_COLOR } from '$lib/dungeon/view'
-  import { ARTIFACTS, isArtifactId, type ArtifactId } from '$shared/dungeon/content/artifacts'
-  import { priceOf } from '$shared/dungeon/run'
+  import { artifactInfo } from '$lib/dungeon/artifactInfo.svelte'
+  import { DUNGEON_RULES } from '$shared/dungeon/rules'
   import ArtifactArt from './ArtifactArt.svelte'
   import PixelSprite from './PixelSprite.svelte'
   import { termEntry } from '$lib/dungeon/glossary'
@@ -33,17 +33,21 @@
   const mine = $derived((pending.find(h => choosesFor(h.seat, who)) ?? pending.at(0))?.seat ?? null)
   const state = (seat: number): 'picked' | 'choosing' | 'waiting' =>
     !offers[seat] ? 'picked' : !choosesFor(seat, who) || seat === mine ? 'choosing' : 'waiting'
-  const pickedId = (seat: number): ArtifactId | null => {
+  const pickedId = (seat: number): string | null => {
     const id = game.taken?.[seat]
-    return id && isArtifactId(id) ? id : null
+    return id && artifactInfo(id) ? id : null
   }
   const room = $derived(game.shop ? 'roomShop' : game.elite ? 'eliteReward' : 'roomTreasure')
   const title = $derived(game.shop ? 'Shop' : game.elite ? 'Elite reward' : 'Treasure')
-  const priceFor = (id: string): number | null => (game.shop && isArtifactId(id) ? priceOf(id) : null)
+  // The run's own rarity (an admin may change it); a class artifact is never for sale
+  const priceFor = (id: string): number | null => {
+    const rarity = artifactInfo(id)?.rarity
+    return game.shop && rarity && rarity !== 'class' ? DUNGEON_RULES.shop.prices[rarity] : null
+  }
 </script>
 
 {#snippet card(id: string, seat: number, index: number | null, picked: boolean)}
-  {@const a = isArtifactId(id) ? ARTIFACTS[id] : null}
+  {@const a = artifactInfo(id)}
   {@const colour = a ? RARITY_COLOR[a.rarity] : RARITY_COLOR.common}
   {@const price = priceFor(id)}
   {@const open = index !== null && choosesFor(seat, who) && seat === mine && (price ?? 0) <= game.gold}
@@ -52,7 +56,7 @@
       class="flex size-[52px] shrink-0 items-center justify-center rounded-xl bg-dg-bg md:size-[72px]"
       style:filter="drop-shadow(0 0 8px {colour}66)"
     >
-      {#if isArtifactId(id)}<span class="max-md:scale-[.7]"><ArtifactArt {id} scale={4} /></span>{/if}
+      {#if a}<span class="max-md:scale-[.7]"><ArtifactArt {id} scale={4} /></span>{/if}
     </span>
     <span class="flex min-w-0 flex-col gap-1">
       <span class="flex flex-wrap items-baseline gap-x-2">
@@ -163,7 +167,7 @@
                 ? 'text-dg-text'
                 : 'text-dg-muted'}"
           >
-            {#if s === 'picked'}{picked ? `Picked ${ARTIFACTS[picked].name}` : 'Took nothing'}
+            {#if s === 'picked'}{picked ? `Picked ${artifactInfo(picked)?.name ?? picked}` : 'Took nothing'}
             {:else if s === 'waiting'}Up next<span class="max-md:hidden portrait:hidden">: revealed on their turn</span>
             {:else if choosesFor(h.seat, who)}<span class="md:hidden">Tap a card</span><span class="max-md:hidden"
                 >Choosing now: tap one</span

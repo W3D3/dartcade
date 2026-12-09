@@ -50,7 +50,7 @@ describe('glossary coverage', () => {
   })
 
   it('every class and artifact has a tooltip with its own words', () => {
-    for (const id of CLASS_IDS) expect(classEntry(id).text).toContain(ARTIFACTS[CLASSES[id].artifact].description)
+    for (const id of CLASS_IDS) expect(classEntry(id).text).toContain(ARTIFACTS[CLASSES[id].artifact].text)
     for (const id of ARTIFACT_IDS) expect(artifactEntry(id).title.length).toBeGreaterThan(0)
   })
 

@@ -3,8 +3,10 @@
 // it at startup.
 import type { Kysely } from 'kysely'
 import {
+  checkArtifacts,
   checkEnemies,
   checkSegments,
+  type ArtifactsDoc,
   type ContentPart,
   type EnemiesDoc,
   type SavedContent,
@@ -24,7 +26,12 @@ export async function savedRow(db: Kysely<Database>, part: ContentPart): Promise
 }
 
 /** Saves a part's document (already checked against its schema), with an audit row. */
-export async function saveContent(db: Kysely<Database>, part: ContentPart, doc: SegmentsDoc | EnemiesDoc, by: string): Promise<void> {
+export async function saveContent(
+  db: Kysely<Database>,
+  part: ContentPart,
+  doc: SegmentsDoc | EnemiesDoc | ArtifactsDoc,
+  by: string,
+): Promise<void> {
   const values = { doc: JSON.stringify(doc), updated_by: by, updated_at: new Date() }
   await db.transaction().execute(async trx => {
     await trx
@@ -45,5 +52,10 @@ export async function savedContent(db: Kysely<Database>): Promise<SavedContent> 
   const doc = (part: ContentPart) => rows.find(r => r.part === part)?.doc ?? null
   const segments = doc('segments')
   const enemies = doc('enemies')
-  return { segments: segments === null ? null : checkSegments(segments).doc, enemies: enemies === null ? null : checkEnemies(enemies).doc }
+  const artifacts = doc('artifacts')
+  return {
+    segments: segments === null ? null : checkSegments(segments).doc,
+    enemies: enemies === null ? null : checkEnemies(enemies).doc,
+    artifacts: artifacts === null ? null : checkArtifacts(artifacts).doc,
+  }
 }

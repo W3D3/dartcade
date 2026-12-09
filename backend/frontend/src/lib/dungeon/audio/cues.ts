@@ -4,7 +4,7 @@
 // picture stay together, and skipping an animation skips its sounds. An effect's sound is by its FxKind
 // (`FX_SOUND`), so each enemy attack sounds by its ATTACK_FX effect (a new kind fails the typecheck here).
 import type { DungeonGame, DungeonTrace } from '$lib/api/game-ws'
-import { ARTIFACTS, isArtifactId } from '$shared/dungeon/content/artifacts'
+import { artifactInfo } from '../artifactInfo.svelte'
 import type { Rarity } from '$shared/dungeon/content/types'
 import { sceneOf } from '../view'
 import { actionFx } from '../attackFx'
@@ -76,7 +76,8 @@ function stepSound(step: Step): Cue | null {
   if (step.source === 'weakness') return cue('hit.weak')
   if (step.source === 'resist') return cue('hit.resist')
   if (step.source === 'immune') return cue('hit.immune')
-  if (step.source === 'artifact' && step.id !== null && isArtifactId(step.id)) return cue(ARTIFACT_SOUND[ARTIFACTS[step.id].rarity])
+  const artifact = step.source === 'artifact' && step.id !== null ? artifactInfo(step.id) : null
+  if (artifact) return cue(ARTIFACT_SOUND[artifact.rarity])
   switch (step.effect) {
     case 'mult_add':
     case 'mult_mul':

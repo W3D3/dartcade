@@ -1,224 +1,218 @@
-// Artifacts, owned per hero (docs/superpowers/specs/2026-11-27-dungeon-content.md). Add one with an
-// entry here and a sprite in the SPA's sprite table: see docs/adding-a-dungeon-artifact.md.
+// Artifacts, owned per hero (docs/superpowers/specs/2026-11-27-dungeon-content.md), as data: each is its
+// rules (artifactRules.ts), which an admin can also edit at runtime (the Artifacts tab). Add one with an
+// entry here; see docs/adding-a-dungeon-artifact.md. `text` keeps the catalogue's wording.
 import { DUNGEON_RULES } from '../rules.js'
-import type { ContentEntry, DartContext, Effect } from './types.js'
+import type { ArtifactDef } from './artifactRules.js'
 
 export const chillPercent = Math.round(DUNGEON_RULES.chill * 100)
 
-const sameNumber = (a: { number: number; ring: string }, b: { number: number; ring: string }) => a.ring !== 'miss' && a.number === b.number
-
-const allDifferent = (visit: readonly { number: number; ring: string }[]) =>
-  visit.every(h => h.ring !== 'miss') && new Set(visit.map(h => h.number)).size === visit.length
-
-const allThree = (visit: readonly { number: number; ring: string }[]) => visit.length === 3 && visit.every(h => sameNumber(h, visit[0]))
-
-/** A class's attack: every scoring dart deals +5, and `mult` more when `when` holds. */
-const scoringPlus5 =
-  (mult: number, when: (hit: DartContext['hit']) => boolean) =>
-  ({ hit }: DartContext): Effect[] =>
-    hit.ring === 'miss' ? [] : [{ effect: 'base_add', value: 5 }, ...(when(hit) ? [{ effect: 'mult_mul' as const, value: mult }] : [])]
+const BULL = ['bull', 'bullseye'] as const
+// A class's attack: every scoring dart deals +5
+const plus5 = { hook: 'onDart', when: [{ kind: 'scoring' }], effects: [{ effect: 'base_add', value: 5 }] } as const
 
 export const ARTIFACTS = {
   pinCushion: {
     name: 'Pin Cushion',
     art: 'magic-charm',
+    sprite: 'pinCushion',
     rarity: 'common',
-    status: 'accepted',
-    description: 'Each dart on the same segment as your previous dart deals +10 damage.',
     trigger: 'On each dart',
-    hooks: {
-      onDart: ({ hit, previous }) => (previous && sameNumber(hit, previous) ? [{ effect: 'base_add', value: 10 }] : []),
-    },
+    text: 'Each dart on the same segment as your previous dart deals +10 damage.',
+    rules: [{ hook: 'onDart', when: [{ kind: 'sameAsPrevious' }], effects: [{ effect: 'base_add', value: 10 }] }],
   },
   twinBuckler: {
     name: 'Twin Buckler',
     art: 'ancient-idol',
+    sprite: 'twinBuckler',
     rarity: 'common',
-    status: 'draft',
-    description: 'Every double you hit also gives you 8 block.',
     trigger: 'On a double',
-    hooks: { onDart: ({ hit }) => (hit.ring === 'double' ? [{ effect: 'block', value: 8 }] : []) },
+    text: 'Every double you hit also gives you 8 block.',
+    rules: [{ hook: 'onDart', when: [{ kind: 'rings', rings: ['double'] }], effects: [{ effect: 'block', value: 8 }] }],
   },
   piercingSword: {
     name: 'Piercing Sword',
     art: 'magic-feather',
+    sprite: 'piercingSword',
     rarity: 'uncommon',
-    status: 'accepted',
-    description: 'Double damage when all three darts hit the same segment: the third deals double and hits again for the first two.',
     trigger: 'On each dart',
+    text: 'Double damage when all three darts hit the same segment: the third deals double and hits again for the first two.',
     // Known only at the third dart: it doubles itself and repays the doubling of the two before
-    hooks: {
-      onDart: ({ visit }) => (allThree(visit) ? [{ effect: 'mult_mul', value: 2 }] : []),
-      afterDart: ({ visit, dealt }) => {
-        const repeat = dealt.reduce((n, d) => n + d, 0)
-        return allThree(visit) && repeat > 0 ? [{ effect: 'damage', value: repeat }] : []
-      },
-    },
+    rules: [
+      { hook: 'onDart', when: [{ kind: 'allThreeSame' }], effects: [{ effect: 'mult_mul', value: 2 }] },
+      { hook: 'afterDart', when: [{ kind: 'allThreeSame' }], effects: [{ effect: 'damage', value: { from: 'dealtSum' } }] },
+    ],
   },
   tinderbox: {
     name: 'Tinderbox',
     art: 'fire-potion',
+    sprite: 'tinderbox',
     rarity: 'uncommon',
-    status: 'accepted',
-    description: 'Trebles apply Burn: 10 damage at the end of each round, stacking.',
     trigger: 'On a treble',
-    hooks: { onDart: ({ hit }) => (hit.ring === 'treble' ? [{ effect: 'burn', value: 10 }] : []) },
+    text: 'Trebles apply Burn: 10 damage at the end of each round, stacking.',
+    rules: [{ hook: 'onDart', when: [{ kind: 'rings', rings: ['treble'] }], effects: [{ effect: 'burn', value: 10 }] }],
   },
   frostbiteDagger: {
     name: 'Frostbite Dagger',
     art: 'ice-crystal',
+    sprite: 'frostbiteDagger',
     rarity: 'rare',
-    status: 'draft',
-    description: `Doubles apply Chill (enemy attacks -${chillPercent}%). A treble on a chilled enemy shatters it for x2.`,
     trigger: 'On a double',
-    hooks: {
-      onDart: ({ hit, target }) =>
-        hit.ring === 'double'
-          ? [{ effect: 'chill', value: 1 }]
-          : hit.ring === 'treble' && target?.chilled
-            ? [{ effect: 'mult_mul', value: 2 }]
-            : [],
-    },
+    text: `Doubles apply Chill (enemy attacks -${chillPercent}%). A treble on a chilled enemy shatters it for x2.`,
+    rules: [
+      { hook: 'onDart', when: [{ kind: 'rings', rings: ['double'] }], effects: [{ effect: 'chill', value: 1 }] },
+      {
+        hook: 'onDart',
+        when: [{ kind: 'rings', rings: ['treble'] }, { kind: 'targetChilled' }],
+        effects: [{ effect: 'mult_mul', value: 2 }],
+      },
+    ],
   },
   spikedBuckler: {
     name: 'Spiked Buckler',
     art: 'cursed-skull',
+    sprite: 'spikedBuckler',
     rarity: 'rare',
-    status: 'accepted',
-    description: 'Your last dart each visit deals bonus damage equal to your current block.',
     trigger: 'After your visit',
-    hooks: { afterVisit: ({ hero }) => (hero.block > 0 ? [{ effect: 'damage', value: hero.block }] : []) },
+    text: 'Your last dart each visit deals bonus damage equal to your current block.',
+    rules: [{ hook: 'afterVisit', when: [], effects: [{ effect: 'damage', value: { from: 'heroBlock' } }] }],
   },
   healthPotion: {
     name: 'Health Potion',
     art: 'health-potion',
+    sprite: 'healthPotion',
     rarity: 'common',
-    status: 'accepted',
-    description: 'A dart in the bull heals you 10.',
     trigger: 'On each dart',
-    hooks: { onDart: ({ hit }) => (hit.number === 25 ? [{ effect: 'heal', value: 10 }] : []) },
+    text: 'A dart in the bull heals you 10.',
+    rules: [{ hook: 'onDart', when: [{ kind: 'rings', rings: BULL }], effects: [{ effect: 'heal', value: 10 }] }],
   },
   runeCoin: {
     name: 'Rune Coin',
     art: 'rune-coin',
+    sprite: 'runeCoin',
     rarity: 'common',
-    status: 'accepted',
-    description: 'Every treble you hit in a fight earns the party 5 gold.',
     trigger: 'On a treble',
-    hooks: { onDart: ({ hit }) => (hit.ring === 'treble' ? [{ effect: 'gold', value: 5 }] : []) },
+    text: 'Every treble you hit in a fight earns the party 5 gold.',
+    rules: [{ hook: 'onDart', when: [{ kind: 'rings', rings: ['treble'] }], effects: [{ effect: 'gold', value: 5 }] }],
   },
   magicRing: {
     name: 'Magic Ring',
     art: 'magic-ring',
+    sprite: 'magicRing',
     rarity: 'uncommon',
-    status: 'accepted',
-    description: 'Darts in the bull deal x2 damage.',
     trigger: 'On each dart',
-    hooks: { onDart: ({ hit }) => (hit.number === 25 ? [{ effect: 'mult_mul', value: 2 }] : []) },
+    text: 'Darts in the bull deal x2 damage.',
+    rules: [{ hook: 'onDart', when: [{ kind: 'rings', rings: BULL }], effects: [{ effect: 'mult_mul', value: 2 }] }],
   },
   bomb: {
     name: 'Bomb',
     art: 'bomb',
+    sprite: 'bomb',
     rarity: 'uncommon',
-    status: 'accepted',
-    description: 'Every treble also blasts the next enemy for 10.',
     trigger: 'On a treble',
-    hooks: { afterDart: ({ hit, others }) => (hit.ring === 'treble' && others > 0 ? [{ effect: 'damage', value: 10, second: true }] : []) },
+    text: 'Every treble also blasts the next enemy for 10.',
+    rules: [
+      {
+        hook: 'afterDart',
+        when: [{ kind: 'rings', rings: ['treble'] }, { kind: 'anotherEnemy' }],
+        effects: [{ effect: 'damage', value: 10, second: true }],
+      },
+    ],
   },
   manaPotion: {
     name: 'Mana Potion',
     art: 'mana-potion',
+    sprite: 'manaPotion',
     rarity: 'rare',
-    status: 'accepted',
-    description: 'The third dart of a visit on three different numbers deals x2 damage.',
     trigger: 'On each dart',
-    hooks: { onDart: ({ index, visit }) => (index === 2 && allDifferent(visit) ? [{ effect: 'mult_mul', value: 2 }] : []) },
+    text: 'The third dart of a visit on three different numbers deals x2 damage.',
+    rules: [{ hook: 'onDart', when: [{ kind: 'dart', n: 3 }, { kind: 'allDifferent' }], effects: [{ effect: 'mult_mul', value: 2 }] }],
   },
   crystalBall: {
     name: 'Crystal Ball',
     art: 'crystal-ball',
+    sprite: 'crystalBall',
     rarity: 'rare',
-    status: 'accepted',
-    description: 'The first dart of each of your visits deals +15 damage.',
     trigger: 'On each dart',
-    hooks: { onDart: ({ index, hit }) => (index === 0 && hit.ring !== 'miss' ? [{ effect: 'base_add', value: 15 }] : []) },
+    text: 'The first dart of each of your visits deals +15 damage.',
+    rules: [{ hook: 'onDart', when: [{ kind: 'dart', n: 1 }, { kind: 'scoring' }], effects: [{ effect: 'base_add', value: 15 }] }],
   },
   // Class artifacts: each class starts with its own and only it can have it (rarity 'class', never offered)
   huntersQuiver: {
     name: "Hunter's Quiver",
     art: 'quiver',
+    sprite: 'huntersQuiver',
     rarity: 'class',
-    status: 'accepted',
-    description: 'Darts in the bull deal x3. Every dart that scores deals +5.',
     trigger: 'On each dart',
-    hooks: {
-      onDart: scoringPlus5(3, hit => hit.number === 25),
-    },
+    text: 'Darts in the bull deal x3. Every dart that scores deals +5.',
+    rules: [plus5, { hook: 'onDart', when: [{ kind: 'rings', rings: BULL }], effects: [{ effect: 'mult_mul', value: 3 }] }],
   },
   ironKnuckles: {
     name: 'Iron Knuckles',
     art: 'iron-knuckles',
+    sprite: 'ironKnuckles',
     rarity: 'class',
-    status: 'accepted',
-    description: 'Singles deal x2. Every dart that scores deals +5.',
     trigger: 'On each dart',
-    hooks: {
-      onDart: scoringPlus5(2, hit => hit.ring === 'single'),
-    },
+    text: 'Singles deal x2. Every dart that scores deals +5.',
+    rules: [plus5, { hook: 'onDart', when: [{ kind: 'rings', rings: ['single'] }], effects: [{ effect: 'mult_mul', value: 2 }] }],
   },
   chainTome: {
     name: 'Chain Tome',
     art: 'spell-book',
+    sprite: 'chainTome',
     rarity: 'class',
-    status: 'accepted',
-    description: 'Trebles deal x4. Every dart that scores deals +5.',
     trigger: 'On each dart',
-    hooks: {
-      onDart: scoringPlus5(4, hit => hit.ring === 'treble'),
-    },
+    text: 'Trebles deal x4. Every dart that scores deals +5.',
+    rules: [plus5, { hook: 'onDart', when: [{ kind: 'rings', rings: ['treble'] }], effects: [{ effect: 'mult_mul', value: 4 }] }],
   },
   towerShield: {
     name: 'Tower Shield',
     art: 'tower-shield',
+    sprite: 'towerShield',
     rarity: 'class',
-    status: 'accepted',
-    description: 'Every dart that scores gives you block: a quarter of the number hit, to the nearest 5. It also deals +5.',
     trigger: 'On each dart',
-    hooks: {
-      onDart: ({ hit }) => {
-        // A quarter of the number to the nearest 5: 20 gives 5, 1 and 2 give none
-        const block = Math.round(hit.number / 20) * 5
-        return hit.ring === 'miss'
-          ? []
-          : [...(block > 0 ? [{ effect: 'block' as const, value: block }] : []), { effect: 'base_add' as const, value: 5 }]
+    text: 'Every dart that scores gives you block: a quarter of the number hit, to the nearest 5. It also deals +5.',
+    // A quarter of the number to the nearest 5: 20 gives 5, 1 and 2 give none
+    rules: [
+      {
+        hook: 'onDart',
+        when: [{ kind: 'scoring' }],
+        effects: [{ effect: 'block', value: { from: 'numberHit', times: 0.25, roundTo: 5 } }],
       },
-    },
+      plus5,
+    ],
   },
   prayerBeads: {
     name: 'Prayer Beads',
     art: 'holy-symbol',
+    sprite: 'prayerBeads',
     rarity: 'class',
-    status: 'accepted',
-    description: 'Pick a number at run start. Darts on it heal every hero 5. Darts on it deal x2.',
     trigger: 'On each dart',
-    hooks: {
-      onDart: ({ hit, hero }) =>
-        hit.ring !== 'miss' && hit.number === hero.healSegment
-          ? [
-              { effect: 'heal', value: 5, party: true },
-              { effect: 'mult_mul', value: 2 },
-            ]
-          : [],
-    },
+    text: 'Pick a number at run start. Darts on it heal every hero 5. Darts on it deal x2.',
+    rules: [
+      {
+        hook: 'onDart',
+        when: [{ kind: 'healerNumber' }],
+        effects: [
+          { effect: 'heal', value: 5, party: true },
+          { effect: 'mult_mul', value: 2 },
+        ],
+      },
+    ],
   },
-} as const satisfies Record<string, ContentEntry>
+} satisfies Record<string, ArtifactDef>
 
 export type ArtifactId = keyof typeof ARTIFACTS
 export const isArtifactId = (id: string): id is ArtifactId => Object.hasOwn(ARTIFACTS, id)
 export const ARTIFACT_IDS: ArtifactId[] = Object.keys(ARTIFACTS).filter(isArtifactId)
 
-/** A class's own artifact: only its class starts with it, and no treasure or shop offers it. */
-export const isClassArtifact = (id: ArtifactId): boolean => ARTIFACTS[id].rarity === 'class'
+/** The artifacts a run knows by id: the code's, or its content's (DungeonContent.artifacts). */
+export type ArtifactRoster = Readonly<Record<string, ArtifactDef>>
 
-/** What a treasure or a shop may offer. */
-export const OFFERED_IDS: ArtifactId[] = ARTIFACT_IDS.filter(id => !isClassArtifact(id))
+/** A class's own artifact: only its class starts with it, and no treasure or shop offers it. */
+export const isClassArtifact = (id: string, roster: ArtifactRoster = ARTIFACTS): boolean => roster[id]?.rarity === 'class'
+
+/** What a treasure or a shop may offer: every artifact of the roster but the class ones. */
+export const offeredIds = (roster: ArtifactRoster = ARTIFACTS): string[] => Object.keys(roster).filter(id => !isClassArtifact(id, roster))
+
+/** What a treasure or a shop offers from the code's artifacts. */
+export const OFFERED_IDS: string[] = offeredIds()

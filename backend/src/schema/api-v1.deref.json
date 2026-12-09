@@ -35753,7 +35753,8 @@
             "type": "string",
             "enum": [
               "segments",
-              "enemies"
+              "enemies",
+              "artifacts"
             ]
           },
           "description": "The admin page's part of the content"
@@ -35785,7 +35786,8 @@
                       "type": "string",
                       "enum": [
                         "segments",
-                        "enemies"
+                        "enemies",
+                        "artifacts"
                       ]
                     },
                     "saved": {
@@ -35925,6 +35927,24 @@
                               "additionalProperties": false,
                               "properties": {
                                 "enemies": {
+                                  "type": "object",
+                                  "maxProperties": 40,
+                                  "additionalProperties": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "type": "object",
+                              "description": "What the artifacts differ from the code in, by id (ArtifactsDocSchema in shared/dungeon/content/overrides.ts and artifactSchema.ts is the authority and checks every field)",
+                              "required": [
+                                "artifacts"
+                              ],
+                              "additionalProperties": false,
+                              "properties": {
+                                "artifacts": {
                                   "type": "object",
                                   "maxProperties": 40,
                                   "additionalProperties": {
@@ -36241,6 +36261,24 @@
                         }
                       }
                     }
+                  },
+                  {
+                    "type": "object",
+                    "description": "What the artifacts differ from the code in, by id (ArtifactsDocSchema in shared/dungeon/content/overrides.ts and artifactSchema.ts is the authority and checks every field)",
+                    "required": [
+                      "artifacts"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "artifacts": {
+                        "type": "object",
+                        "maxProperties": 40,
+                        "additionalProperties": {
+                          "type": "object",
+                          "additionalProperties": true
+                        }
+                      }
+                    }
                   }
                 ]
               }
@@ -36267,7 +36305,8 @@
                       "type": "string",
                       "enum": [
                         "segments",
-                        "enemies"
+                        "enemies",
+                        "artifacts"
                       ]
                     },
                     "saved": {
@@ -36407,6 +36446,24 @@
                               "additionalProperties": false,
                               "properties": {
                                 "enemies": {
+                                  "type": "object",
+                                  "maxProperties": 40,
+                                  "additionalProperties": {
+                                    "type": "object",
+                                    "additionalProperties": true
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "type": "object",
+                              "description": "What the artifacts differ from the code in, by id (ArtifactsDocSchema in shared/dungeon/content/overrides.ts and artifactSchema.ts is the authority and checks every field)",
+                              "required": [
+                                "artifacts"
+                              ],
+                              "additionalProperties": false,
+                              "properties": {
+                                "artifacts": {
                                   "type": "object",
                                   "maxProperties": 40,
                                   "additionalProperties": {
@@ -36817,6 +36874,24 @@
                             }
                           }
                         }
+                      },
+                      "artifacts": {
+                        "type": "object",
+                        "description": "What the artifacts differ from the code in, by id (ArtifactsDocSchema in shared/dungeon/content/overrides.ts and artifactSchema.ts is the authority and checks every field)",
+                        "required": [
+                          "artifacts"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "artifacts": {
+                            "type": "object",
+                            "maxProperties": 40,
+                            "additionalProperties": {
+                              "type": "object",
+                              "additionalProperties": true
+                            }
+                          }
+                        }
                       }
                     }
                   },
@@ -36852,6 +36927,11 @@
                     "minimum": 15,
                     "maximum": 120,
                     "description": "The bots' 3-dart average"
+                  },
+                  "grant": {
+                    "type": "string",
+                    "maxLength": 32,
+                    "description": "An artifact the first hero starts with besides their own; the answer then has the same runs without it as `baseline`"
                   }
                 }
               }
@@ -36873,7 +36953,8 @@
                     "roundsPerFight",
                     "damageTaken",
                     "hpLeft",
-                    "log"
+                    "log",
+                    "baseline"
                   ],
                   "additionalProperties": false,
                   "properties": {
@@ -36907,6 +36988,35 @@
                         "type": "string"
                       },
                       "description": "The first run, visit by visit"
+                    },
+                    "baseline": {
+                      "type": "object",
+                      "nullable": true,
+                      "description": "With `grant`: the same runs (one seed) without the artifact; null otherwise",
+                      "required": [
+                        "runs",
+                        "victories",
+                        "cleared",
+                        "damageTaken",
+                        "hpLeft"
+                      ],
+                      "properties": {
+                        "runs": {
+                          "type": "integer"
+                        },
+                        "victories": {
+                          "type": "integer"
+                        },
+                        "cleared": {
+                          "type": "number"
+                        },
+                        "damageTaken": {
+                          "type": "number"
+                        },
+                        "hpLeft": {
+                          "type": "number"
+                        }
+                      }
                     }
                   }
                 }
@@ -37146,6 +37256,11 @@
                       7,
                       9
                     ]
+                  },
+                  "grant": {
+                    "type": "string",
+                    "maxLength": 32,
+                    "description": "DEV: the first hero starts with this artifact too; the run pays no XP"
                   }
                 }
               }
@@ -97849,7 +97964,8 @@
           "type": "string",
           "enum": [
             "segments",
-            "enemies"
+            "enemies",
+            "artifacts"
           ]
         },
         "description": "The admin page's part of the content"
@@ -126843,8 +126959,44 @@
                 }
               }
             }
+          },
+          {
+            "type": "object",
+            "description": "What the artifacts differ from the code in, by id (ArtifactsDocSchema in shared/dungeon/content/overrides.ts and artifactSchema.ts is the authority and checks every field)",
+            "required": [
+              "artifacts"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "artifacts": {
+                "type": "object",
+                "maxProperties": 40,
+                "additionalProperties": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           }
         ]
+      },
+      "DungeonArtifactsDoc": {
+        "type": "object",
+        "description": "What the artifacts differ from the code in, by id (ArtifactsDocSchema in shared/dungeon/content/overrides.ts and artifactSchema.ts is the authority and checks every field)",
+        "required": [
+          "artifacts"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "artifacts": {
+            "type": "object",
+            "maxProperties": 40,
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          }
+        }
       },
       "DungeonContentState": {
         "type": "object",
@@ -126861,7 +127013,8 @@
             "type": "string",
             "enum": [
               "segments",
-              "enemies"
+              "enemies",
+              "artifacts"
             ]
           },
           "saved": {
@@ -127001,6 +127154,24 @@
                     "additionalProperties": false,
                     "properties": {
                       "enemies": {
+                        "type": "object",
+                        "maxProperties": 40,
+                        "additionalProperties": {
+                          "type": "object",
+                          "additionalProperties": true
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "description": "What the artifacts differ from the code in, by id (ArtifactsDocSchema in shared/dungeon/content/overrides.ts and artifactSchema.ts is the authority and checks every field)",
+                    "required": [
+                      "artifacts"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "artifacts": {
                         "type": "object",
                         "maxProperties": 40,
                         "additionalProperties": {
@@ -127186,6 +127357,24 @@
                 }
               }
             }
+          },
+          "artifacts": {
+            "type": "object",
+            "description": "What the artifacts differ from the code in, by id (ArtifactsDocSchema in shared/dungeon/content/overrides.ts and artifactSchema.ts is the authority and checks every field)",
+            "required": [
+              "artifacts"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "artifacts": {
+                "type": "object",
+                "maxProperties": 40,
+                "additionalProperties": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
           }
         }
       },
@@ -127346,6 +127535,24 @@
                     }
                   }
                 }
+              },
+              "artifacts": {
+                "type": "object",
+                "description": "What the artifacts differ from the code in, by id (ArtifactsDocSchema in shared/dungeon/content/overrides.ts and artifactSchema.ts is the authority and checks every field)",
+                "required": [
+                  "artifacts"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "artifacts": {
+                    "type": "object",
+                    "maxProperties": 40,
+                    "additionalProperties": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  }
+                }
               }
             }
           },
@@ -127381,6 +127588,11 @@
             "minimum": 15,
             "maximum": 120,
             "description": "The bots' 3-dart average"
+          },
+          "grant": {
+            "type": "string",
+            "maxLength": 32,
+            "description": "An artifact the first hero starts with besides their own; the answer then has the same runs without it as `baseline`"
           }
         }
       },
@@ -127394,7 +127606,8 @@
           "roundsPerFight",
           "damageTaken",
           "hpLeft",
-          "log"
+          "log",
+          "baseline"
         ],
         "additionalProperties": false,
         "properties": {
@@ -127428,6 +127641,35 @@
               "type": "string"
             },
             "description": "The first run, visit by visit"
+          },
+          "baseline": {
+            "type": "object",
+            "nullable": true,
+            "description": "With `grant`: the same runs (one seed) without the artifact; null otherwise",
+            "required": [
+              "runs",
+              "victories",
+              "cleared",
+              "damageTaken",
+              "hpLeft"
+            ],
+            "properties": {
+              "runs": {
+                "type": "integer"
+              },
+              "victories": {
+                "type": "integer"
+              },
+              "cleared": {
+                "type": "number"
+              },
+              "damageTaken": {
+                "type": "number"
+              },
+              "hpLeft": {
+                "type": "number"
+              }
+            }
           }
         }
       },
@@ -127455,6 +127697,11 @@
               7,
               9
             ]
+          },
+          "grant": {
+            "type": "string",
+            "maxLength": 32,
+            "description": "DEV: the first hero starts with this artifact too; the run pays no XP"
           }
         }
       },

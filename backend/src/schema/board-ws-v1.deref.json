@@ -12809,6 +12809,7 @@
                                 "heroes",
                                 "items",
                                 "itemNames",
+                                "artifacts",
                                 "battle",
                                 "trace",
                                 "offers",
@@ -13122,6 +13123,51 @@
                                     "type": "string"
                                   },
                                   "description": "The name of each segment item the run knows, by id: the content it started with may rename or add items (shared/dungeon/content/overrides.ts)."
+                                },
+                                "artifacts": {
+                                  "type": "object",
+                                  "description": "Every artifact the view names (the heroes', the offers', the last event's), as the run's content has it: an admin may rename, retune or add artifacts (the Artifacts tab).",
+                                  "additionalProperties": {
+                                    "type": "object",
+                                    "required": [
+                                      "name",
+                                      "rarity",
+                                      "trigger",
+                                      "description",
+                                      "sprite"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "name": {
+                                        "type": "string"
+                                      },
+                                      "rarity": {
+                                        "type": "string",
+                                        "enum": [
+                                          "common",
+                                          "uncommon",
+                                          "rare",
+                                          "epic",
+                                          "legendary",
+                                          "class"
+                                        ]
+                                      },
+                                      "trigger": {
+                                        "type": "string"
+                                      },
+                                      "description": {
+                                        "type": "string"
+                                      },
+                                      "art": {
+                                        "type": "string",
+                                        "description": "Its art library slug; absent: its pixel sprite."
+                                      },
+                                      "sprite": {
+                                        "type": "string",
+                                        "description": "The built-in artifact whose pixel sprite it shows."
+                                      }
+                                    }
+                                  }
                                 },
                                 "battle": {
                                   "anyOf": [
@@ -27338,6 +27384,7 @@
                                 "heroes",
                                 "items",
                                 "itemNames",
+                                "artifacts",
                                 "battle",
                                 "trace",
                                 "offers",
@@ -27651,6 +27698,51 @@
                                     "type": "string"
                                   },
                                   "description": "The name of each segment item the run knows, by id: the content it started with may rename or add items (shared/dungeon/content/overrides.ts)."
+                                },
+                                "artifacts": {
+                                  "type": "object",
+                                  "description": "Every artifact the view names (the heroes', the offers', the last event's), as the run's content has it: an admin may rename, retune or add artifacts (the Artifacts tab).",
+                                  "additionalProperties": {
+                                    "type": "object",
+                                    "required": [
+                                      "name",
+                                      "rarity",
+                                      "trigger",
+                                      "description",
+                                      "sprite"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "name": {
+                                        "type": "string"
+                                      },
+                                      "rarity": {
+                                        "type": "string",
+                                        "enum": [
+                                          "common",
+                                          "uncommon",
+                                          "rare",
+                                          "epic",
+                                          "legendary",
+                                          "class"
+                                        ]
+                                      },
+                                      "trigger": {
+                                        "type": "string"
+                                      },
+                                      "description": {
+                                        "type": "string"
+                                      },
+                                      "art": {
+                                        "type": "string",
+                                        "description": "Its art library slug; absent: its pixel sprite."
+                                      },
+                                      "sprite": {
+                                        "type": "string",
+                                        "description": "The built-in artifact whose pixel sprite it shows."
+                                      }
+                                    }
+                                  }
                                 },
                                 "battle": {
                                   "anyOf": [
@@ -41938,6 +42030,7 @@
                                     "heroes",
                                     "items",
                                     "itemNames",
+                                    "artifacts",
                                     "battle",
                                     "trace",
                                     "offers",
@@ -42251,6 +42344,51 @@
                                         "type": "string"
                                       },
                                       "description": "The name of each segment item the run knows, by id: the content it started with may rename or add items (shared/dungeon/content/overrides.ts)."
+                                    },
+                                    "artifacts": {
+                                      "type": "object",
+                                      "description": "Every artifact the view names (the heroes', the offers', the last event's), as the run's content has it: an admin may rename, retune or add artifacts (the Artifacts tab).",
+                                      "additionalProperties": {
+                                        "type": "object",
+                                        "required": [
+                                          "name",
+                                          "rarity",
+                                          "trigger",
+                                          "description",
+                                          "sprite"
+                                        ],
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "name": {
+                                            "type": "string"
+                                          },
+                                          "rarity": {
+                                            "type": "string",
+                                            "enum": [
+                                              "common",
+                                              "uncommon",
+                                              "rare",
+                                              "epic",
+                                              "legendary",
+                                              "class"
+                                            ]
+                                          },
+                                          "trigger": {
+                                            "type": "string"
+                                          },
+                                          "description": {
+                                            "type": "string"
+                                          },
+                                          "art": {
+                                            "type": "string",
+                                            "description": "Its art library slug; absent: its pixel sprite."
+                                          },
+                                          "sprite": {
+                                            "type": "string",
+                                            "description": "The built-in artifact whose pixel sprite it shows."
+                                          }
+                                        }
+                                      }
                                     },
                                     "battle": {
                                       "anyOf": [
@@ -56467,6 +56605,7 @@
                                     "heroes",
                                     "items",
                                     "itemNames",
+                                    "artifacts",
                                     "battle",
                                     "trace",
                                     "offers",
@@ -56780,6 +56919,51 @@
                                         "type": "string"
                                       },
                                       "description": "The name of each segment item the run knows, by id: the content it started with may rename or add items (shared/dungeon/content/overrides.ts)."
+                                    },
+                                    "artifacts": {
+                                      "type": "object",
+                                      "description": "Every artifact the view names (the heroes', the offers', the last event's), as the run's content has it: an admin may rename, retune or add artifacts (the Artifacts tab).",
+                                      "additionalProperties": {
+                                        "type": "object",
+                                        "required": [
+                                          "name",
+                                          "rarity",
+                                          "trigger",
+                                          "description",
+                                          "sprite"
+                                        ],
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "name": {
+                                            "type": "string"
+                                          },
+                                          "rarity": {
+                                            "type": "string",
+                                            "enum": [
+                                              "common",
+                                              "uncommon",
+                                              "rare",
+                                              "epic",
+                                              "legendary",
+                                              "class"
+                                            ]
+                                          },
+                                          "trigger": {
+                                            "type": "string"
+                                          },
+                                          "description": {
+                                            "type": "string"
+                                          },
+                                          "art": {
+                                            "type": "string",
+                                            "description": "Its art library slug; absent: its pixel sprite."
+                                          },
+                                          "sprite": {
+                                            "type": "string",
+                                            "description": "The built-in artifact whose pixel sprite it shows."
+                                          }
+                                        }
+                                      }
                                     },
                                     "battle": {
                                       "anyOf": [

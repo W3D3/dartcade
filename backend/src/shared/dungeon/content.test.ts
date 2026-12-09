@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { SEGS } from '../board.js'
-import { OFFERED_IDS, ARTIFACTS } from './content/artifacts.js'
+import { OFFERED_IDS, ARTIFACTS, isClassArtifact } from './content/artifacts.js'
+import { artifactEntry } from './content/artifactRules.js'
 import { CLASSES } from './content/classes.js'
 import { ENEMIES, defencesAt, intentsOf, isEnemyId, isRhythm } from './content/enemies.js'
 import { EVENTS } from './content/events.js'
@@ -9,7 +10,7 @@ import { SEGMENT_ITEMS, itemEntry } from './content/segmentItems.js'
 import type { ContentEntry, Defences } from './content/types.js'
 
 const entries: [string, Record<string, ContentEntry>][] = [
-  ['artifacts', ARTIFACTS],
+  ['artifacts', Object.fromEntries(Object.entries(ARTIFACTS).map(([id, a]) => [id, artifactEntry(a)]))],
   ['segment items', Object.fromEntries(Object.entries(SEGMENT_ITEMS).map(([id, d]) => [id, itemEntry(d)]))],
 ]
 
@@ -17,7 +18,7 @@ describe('content registries', () => {
   it('every class starts with its own class artifact, which no treasure or shop offers', () => {
     for (const c of Object.values(CLASSES)) expect(ARTIFACTS[c.artifact].rarity).toBe('class')
     expect(new Set(Object.values(CLASSES).map(c => c.artifact)).size).toBe(Object.keys(CLASSES).length)
-    expect(OFFERED_IDS.some(id => ARTIFACTS[id].rarity === 'class')).toBe(false)
+    expect(OFFERED_IDS.some(id => isClassArtifact(id))).toBe(false)
   })
 
   it.each(entries)('every one of the %s has a name, a description and a hook or a modifier', (_, table) => {

@@ -3,24 +3,27 @@
      then rests on the still; with reduced motion, or for a still image, a ring flashes instead. -->
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte'
-  import { ARTIFACTS, type ArtifactId } from '$shared/dungeon/content/artifacts'
+  import { artifactInfo } from '$lib/dungeon/artifactInfo.svelte'
   import { artLibrary, artUrl, ensureArtLibrary } from '$lib/dungeon/art/library'
   import { OnePlay, FALLBACK_MS, freshGifUrl } from '$lib/dungeon/art/playback'
   import { artifactFired } from '$lib/dungeon/art/trigger'
   import { reducedMotion } from '$lib/dungeon/fx/effects'
-  import { ALL_SPRITES } from '$lib/dungeon/sprites'
+  import { ALL_SPRITES, isSpriteId } from '$lib/dungeon/sprites'
   import PixelSprite from './PixelSprite.svelte'
 
-  let { id, scale = 3, outline = null }: { id: ArtifactId; scale?: number; outline?: string | null } = $props()
+  let { id, scale = 3, outline = null }: { id: string; scale?: number; outline?: string | null } = $props()
 
-  const slug = $derived<string | undefined>(ARTIFACTS[id].art)
+  const info = $derived(artifactInfo(id))
+  // An admin's new artifact borrows a built-in one's pixel sprite
+  const sprite = $derived(info && isSpriteId(info.sprite) ? info.sprite : 'pinCushion')
+  const slug = $derived<string | undefined>(info?.art)
   const art = $derived(slug ? $artLibrary.items.find(a => a.slug === slug) : undefined)
   // About the size the artifact's pixel sprite has at this scale (14 px wide: scale 2 is 28 px, 3 is 42, 4 is 56), in
   // whole pixels of the art: half size for a small sprite, else 1x, 2x, ...
   const size = $derived.by(() => {
     if (!art) return 0
-    const sprite = ALL_SPRITES[id].w * scale
-    return sprite < art.width * 0.75 ? art.width / 2 : art.width * Math.max(1, Math.round(sprite / art.width))
+    const px = ALL_SPRITES[sprite].w * scale
+    return px < art.width * 0.75 ? art.width / 2 : art.width * Math.max(1, Math.round(px / art.width))
   })
 
   let shown = $state<{ src: string; ring: boolean } | null>(null)
@@ -69,5 +72,5 @@
     style:box-shadow={shown.ring ? '0 0 0 3px var(--color-dg-gold, #f2c14e)' : outline ? `0 0 0 2px ${outline}` : null}
   />
 {:else}
-  <PixelSprite {id} {scale} {outline} />
+  <PixelSprite id={sprite} {scale} {outline} />
 {/if}

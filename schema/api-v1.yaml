@@ -5367,7 +5367,7 @@ components:
         name: part,
         in: path,
         required: true,
-        schema: { type: string, enum: [segments, enemies] },
+        schema: { type: string, enum: [segments, enemies, artifacts] },
         description: The admin page's part of the content,
       }
     ActivityGamesUsersIn:
@@ -8904,12 +8904,20 @@ components:
       anyOf:
         - { $ref: '#/components/schemas/DungeonSegmentsDoc' }
         - { $ref: '#/components/schemas/DungeonEnemiesDoc' }
+        - { $ref: '#/components/schemas/DungeonArtifactsDoc' }
+    DungeonArtifactsDoc:
+      type: object
+      description: 'What the artifacts differ from the code in, by id (ArtifactsDocSchema in shared/dungeon/content/overrides.ts and artifactSchema.ts is the authority and checks every field)'
+      required: [artifacts]
+      additionalProperties: false
+      properties:
+        artifacts: { type: object, maxProperties: 40, additionalProperties: { type: object, additionalProperties: true } }
     DungeonContentState:
       type: object
       required: [part, saved, problems, savedBy, savedAt]
       additionalProperties: false
       properties:
-        part: { type: string, enum: [segments, enemies] }
+        part: { type: string, enum: [segments, enemies, artifacts] }
         saved:
           {
             anyOf: [{ $ref: '#/components/schemas/DungeonContentDoc' }, { type: string, nullable: true, enum: [null] }],
@@ -8930,6 +8938,7 @@ components:
       properties:
         segments: { $ref: '#/components/schemas/DungeonSegmentsDoc' }
         enemies: { $ref: '#/components/schemas/DungeonEnemiesDoc' }
+        artifacts: { $ref: '#/components/schemas/DungeonArtifactsDoc' }
     DungeonSimulateRequest:
       type: object
       required: [drafts, runs, party, difficulty, floors, average]
@@ -8941,9 +8950,15 @@ components:
         difficulty: { type: string, enum: [easy, medium, hard, expert] }
         floors: { type: integer, enum: [5, 7, 9] }
         average: { type: number, minimum: 15, maximum: 120, description: The bots' 3-dart average }
+        grant:
+          {
+            type: string,
+            maxLength: 32,
+            description: 'An artifact the first hero starts with besides their own; the answer then has the same runs without it as `baseline`',
+          }
     DungeonSimulation:
       type: object
-      required: [runs, victories, cleared, fights, roundsPerFight, damageTaken, hpLeft, log]
+      required: [runs, victories, cleared, fights, roundsPerFight, damageTaken, hpLeft, log, baseline]
       additionalProperties: false
       properties:
         runs: { type: integer }
@@ -8954,6 +8969,17 @@ components:
         damageTaken: { type: number, description: 'Across the party, the mean over the runs' }
         hpLeft: { type: number, description: 'Across the party at the end, the mean over the runs' }
         log: { type: array, items: { type: string }, description: 'The first run, visit by visit' }
+        baseline:
+          type: object
+          nullable: true
+          description: 'With `grant`: the same runs (one seed) without the artifact; null otherwise'
+          required: [runs, victories, cleared, damageTaken, hpLeft]
+          properties:
+            runs: { type: integer }
+            victories: { type: integer }
+            cleared: { type: number }
+            damageTaken: { type: number }
+            hpLeft: { type: number }
     DungeonPlayRequest:
       type: object
       required: [difficulty, floors]
@@ -8961,6 +8987,7 @@ components:
       properties:
         difficulty: { type: string, enum: [easy, medium, hard, expert] }
         floors: { type: integer, enum: [5, 7, 9] }
+        grant: { type: string, maxLength: 32, description: 'DEV: the first hero starts with this artifact too; the run pays no XP' }
     SetFlagOverrideRequest:
       type: object
       description: A mode (on/off flags) or a number (number flags)
