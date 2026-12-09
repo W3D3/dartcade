@@ -19,7 +19,9 @@ type Tracker struct {
 	// SettleShots is how many shots in a row must look alike before a change counts: a dart in
 	// flight, or still wobbling, is not scored.
 	SettleShots int
-	// MotionShare is the share of changed pixels between two shots above which something moved.
+	// MotionShare is the share of the board's pixels changing between two shots above which
+	// something moved. On the owner's board a landing dart changed 0.5–0.7 %, light glinting on the
+	// flights of darts already in the board at most 0.06 %.
 	MotionShare float64
 	// TakeoutShare is the share above which the movement is a hand, not a dart.
 	TakeoutShare float64
@@ -40,7 +42,7 @@ type Tracker struct {
 
 // NewTracker takes a detector over the board's cameras.
 func NewTracker(det *Detector) *Tracker {
-	return &Tracker{det: det, SettleShots: 3, MotionShare: 0.0005, TakeoutShare: 0.02}
+	return &Tracker{det: det, SettleShots: 3, MotionShare: 0.002, TakeoutShare: 0.02}
 }
 
 // Step takes the next shot and returns the events it caused, if any.

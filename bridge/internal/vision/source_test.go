@@ -50,7 +50,9 @@ func TestCameraSourceReplaysAVisit(t *testing.T) {
 	}
 	det, _ := NewDetector(calibrations(rig))
 	out := make(chan []differ.Event, 16)
-	if err := (CameraSource{Shots: replay, Tracker: NewTracker(det)}).Run(context.Background(), out); err != nil {
+	tr := NewTracker(det)
+	tr.MotionShare = 0.0005 // at 320×180 a dart is a smaller share of the board than at 720p
+	if err := (CameraSource{Shots: replay, Tracker: tr}).Run(context.Background(), out); err != nil {
 		t.Fatal(err)
 	}
 	var got []string
