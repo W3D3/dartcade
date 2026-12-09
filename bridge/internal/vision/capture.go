@@ -103,7 +103,9 @@ func ffmpegArgs(goos string, dev Device, s Size) []string {
 		// info level), so the bridge can measure how far behind each camera's frames arrive
 		args[2] = "info"
 		args = append(args, "-f", "v4l2", "-input_format", "mjpeg", "-video_size", mode, "-framerate", "30", "-ts", "mono2abs", "-copyts")
-		filters += ",showinfo" // -copyts: keep those times, not rebased to start at 0
+		// showinfo first: its pts is then in the camera's microseconds (-copyts keeps them, not rebased
+		// to start at 0); its pts_time is printed with six digits, too coarse to read
+		filters = "showinfo," + filters
 	case "windows":
 		args = append(args, "-f", "dshow", "-rtbufsize", "64M", "-vcodec", "mjpeg", "-video_size", mode, "-framerate", "30")
 		if dev.Number > 0 {
@@ -241,7 +243,7 @@ func (l *Live) Next() (Shot, error) {
 	}
 }
 
-// ffmpegLog reads ffmpeg's log: a showinfo line (pts_time:<seconds>, the wall clock when the camera
+// ffmpegLog reads ffmpeg's log: a showinfo line (pts:<microseconds>, the wall clock when the camera
 // took the frame) goes to onFrame, anything else into the last 2 KB, for an error message.
 type ffmpegLog struct {
 	tailBuffer
@@ -255,10 +257,10 @@ func (l *ffmpegLog) Write(p []byte) (int, error) {
 			l.line = append(l.line, b)
 			continue
 		}
-		if i := bytes.Index(l.line, []byte("pts_time:")); i >= 0 {
-			if f := bytes.Fields(l.line[i+len("pts_time:"):]); len(f) > 0 && l.onFrame != nil {
-				if sec, err := strconv.ParseFloat(string(f[0]), 64); err == nil {
-					l.onFrame(time.Unix(0, int64(sec*1e9)))
+		if i := bytes.Index(l.line, []byte(" pts:")); i >= 0 && bytes.Contains(l.line, []byte("showinfo")) {
+			if f := bytes.Fields(l.line[i+len(" pts:"):]); len(f) > 0 && l.onFrame != nil {
+				if us, err := strconv.ParseInt(string(f[0]), 10, 64); err == nil {
+					l.onFrame(time.UnixMicro(us))
 				}
 			}
 		} else {

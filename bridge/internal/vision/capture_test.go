@@ -24,7 +24,7 @@ func TestFFmpegArgsPerOS(t *testing.T) {
 		{"linux", Device{Input: "/dev/v4l/by-path/usb-0:1-video-index0", Number: -1}, slices.Concat(
 			[]string{"-hide_banner", "-loglevel", "info", "-nostdin", "-nostats", "-fflags", "nobuffer", "-flags", "low_delay"},
 			[]string{"-f", "v4l2", "-input_format", "mjpeg", "-video_size", "1280x720", "-framerate", "30", "-ts", "mono2abs", "-copyts", "-i", "/dev/v4l/by-path/usb-0:1-video-index0"},
-			out("fps=15,scale=1280:720,format=gray,showinfo"))},
+			out("showinfo,fps=15,scale=1280:720,format=gray"))},
 		{"windows", Device{Input: "video=USB Camera", Number: 2}, slices.Concat(base,
 			[]string{"-f", "dshow", "-rtbufsize", "64M", "-vcodec", "mjpeg", "-video_size", "1280x720", "-framerate", "30", "-video_device_number", "2", "-i", "video=USB Camera"},
 			out("fps=15,scale=1280:720,format=gray"))},
@@ -38,13 +38,15 @@ func TestFFmpegArgsPerOS(t *testing.T) {
 	}
 }
 
-// ffmpeg's showinfo lines are the cameras' capture times; anything else is kept for an error.
+// ffmpeg's showinfo lines carry the cameras' capture times (pts in microseconds; pts_time is
+// printed too coarsely, as on the owner's Pi: pts_time:1.79684e+09); anything else is kept for an
+// error.
 func TestFFmpegLogMeasuresTheDelay(t *testing.T) {
 	c := newCamera(Device{}, Size{4, 2, 1})
 	l := &ffmpegLog{onFrame: c.taken}
-	taken := float64(time.Now().Add(-150*time.Millisecond).UnixNano()) / 1e9
-	fmt.Fprintf(l, "[Parsed_showinfo_3 @ 0x55] n:   7 pts:%d pts_time:%.6f duration: 33333 fmt:gray\n", int64(taken*1e6), taken)
-	fmt.Fprintf(l, "[Parsed_showinfo_3 @ 0x55] n:   8 pts_time:\n") // nothing to read: ignored
+	taken := time.Now().Add(-150 * time.Millisecond).UnixMicro()
+	fmt.Fprintf(l, "[Parsed_showinfo_0 @ 0x55] n:   7 pts:%d pts_time:1.79684e+09 pos: -1 fmt:yuvj422p\n", taken)
+	fmt.Fprintf(l, "[Parsed_showinfo_0 @ 0x55] n:   8 pts:\n") // nothing to read: ignored
 	l.Write([]byte("[video4linux2 @ 0x1] Cannot open video device: busy\n"))
 	if d := c.Delay(); d < 140*time.Millisecond || d > 400*time.Millisecond {
 		t.Errorf("delay %v, want about 150 ms", d)
