@@ -6190,7 +6190,8 @@ components:
       additionalProperties: false
       properties:
         now: { type: integer, description: Accounts online right now (Invisible ones too) }
-        nowInGame: { type: integer, description: 'Accounts seated in a running game right now (human seats; spectators and bots not counted)' }
+        nowInGame:
+          { type: integer, description: 'Accounts seated in a running game right now (human seats; spectators and bots not counted)' }
         peakInGame:
           type: object
           nullable: true
