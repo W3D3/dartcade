@@ -42,7 +42,8 @@ func TestStationScoresAndRecordsADart(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	st, err := NewStation(cams, filepath.Join(dir, "state", "vision.json"), data, 0) // a state dir not made yet
+	// At 320×180 a dart is a smaller share of the board than at 720p, where the default is set
+	st, err := NewStation(cams, filepath.Join(dir, "state", "vision.json"), data, Tuning{MotionShare: 0.0005}) // a state dir not made yet
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -92,11 +93,12 @@ func TestStationScoresAndRecordsADart(t *testing.T) {
 	}
 	darts.Store(&[]SynthDart{{Tip: tip}, {Tip: Point{-0.789, -0.573}, Turn: 0.2}})
 	s = waitFor("the second dart", func(s state) bool { return len(s.Records) == 2 })
-	if d := s.Records[1].Detected; d == nil || d.Segment != "D16" || s.Records[1].Index != 1 {
-		t.Errorf("second dart %+v", s.Records[1])
+	// Newest first
+	if d := s.Records[0].Detected; d == nil || d.Segment != "D16" || s.Records[0].Index != 1 {
+		t.Errorf("second dart %+v", s.Records[0])
 	}
 
-	first, second := s.Records[0].ID, s.Records[1].ID
+	first, second := s.Records[1].ID, s.Records[0].ID
 	post(t, srv.URL+"/api/click", map[string]any{"id": first, "cam": 0, "pixel": rig[0].Board.Apply(tip)})
 	post(t, srv.URL+"/api/click", map[string]any{"id": first, "cam": 1, "pixel": rig[1].Board.Apply(tip)})
 	post(t, srv.URL+"/api/mark", map[string]any{"id": second, "kind": LabelMiss})
@@ -130,5 +132,44 @@ func post(t *testing.T, url string, body any) {
 	if res.StatusCode >= 300 {
 		msg, _ := io.ReadAll(res.Body)
 		t.Fatalf("%s: %d %s", url, res.StatusCode, msg)
+	}
+}
+
+// The table pages through the records, newest first, and can hide the changes with no dart in.
+func TestStationPagesRecords(t *testing.T) {
+	data, _ := OpenDataset("")
+	st, err := NewStation(nil, filepath.Join(t.TempDir(), "vision.json"), data, Tuning{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := range 40 {
+		var det *Detection
+		if i%10 == 0 { // a dart now and then, glints in between
+			det = &Detection{Segment: "T20"}
+		}
+		data.Add(time.Unix(int64(i), 0), 0, nil, nil, nil, det)
+	}
+	recs := data.Records()
+	data.Mark(recs[5].ID, LabelMiss) // a labelled miss counts as a dart thrown
+	data.Mark(recs[6].ID, LabelNoDart)
+	type statePage struct {
+		Records []Record `json:"records"`
+		Total   int      `json:"total"`
+		Latest  *Record  `json:"latest"`
+	}
+	get := func(n int, darts bool) statePage {
+		raw, _ := json.Marshal(st.state(n, darts))
+		var p statePage
+		json.Unmarshal(raw, &p)
+		return p
+	}
+	if p := get(0, false); p.Total != 40 || len(p.Records) != pageSize || p.Records[0].ID != recs[39].ID || p.Latest.ID != recs[39].ID {
+		t.Errorf("first page: total %d, %d records", p.Total, len(p.Records))
+	}
+	if p := get(2, false); len(p.Records) != 10 || p.Records[9].ID != recs[0].ID {
+		t.Errorf("last page: %d records", len(p.Records))
+	}
+	if p := get(0, true); p.Total != 5 || p.Records[0].ID != recs[30].ID || p.Records[3].ID != recs[5].ID || p.Latest.ID != recs[39].ID {
+		t.Errorf("darts only: total %d, %+v", p.Total, p.Records)
 	}
 }

@@ -25,12 +25,12 @@ import (
 // a Dataset, kept in memory or, with a directory, recorded. Nothing leaves the machine: the page is
 // served on the address given.
 type Station struct {
-	Cams      []*Camera
-	Locks     []string // per camera, what LockSettings said
-	CalPath   string
-	Data      *Dataset
-	threshold uint8
-	Out       chan<- []differ.Event // optional: where the events go
+	Cams    []*Camera
+	Locks   []string // per camera, what LockSettings said
+	CalPath string
+	Data    *Dataset
+	tuning  Tuning
+	Out     chan<- []differ.Event // optional: where the events go
 
 	mu      sync.Mutex
 	cal     Calibration
@@ -39,14 +39,19 @@ type Station struct {
 	lastErr atomic.Pointer[string] // written from the dataset's background writes too, so no mu
 }
 
-// NewStation loads the calibration at calPath and records into data; threshold is the detector's
-// (0: its default).
-func NewStation(cams []*Camera, calPath string, data *Dataset, threshold uint8) (*Station, error) {
+// Tuning overrides the detector's and tracker's defaults; a zero field keeps the default.
+type Tuning struct {
+	Threshold   uint8   // Detector.Threshold
+	MotionShare float64 // Tracker.MotionShare
+}
+
+// NewStation loads the calibration at calPath and records into data.
+func NewStation(cams []*Camera, calPath string, data *Dataset, tuning Tuning) (*Station, error) {
 	cal, err := LoadCalibration(calPath)
 	if err != nil {
 		return nil, err
 	}
-	s := &Station{Cams: cams, CalPath: calPath, Data: data, cal: cal, Locks: make([]string, len(cams)), threshold: threshold}
+	s := &Station{Cams: cams, CalPath: calPath, Data: data, cal: cal, Locks: make([]string, len(cams)), tuning: tuning}
 	data.Fail = s.fail
 	s.rebuild()
 	return s, nil
@@ -95,10 +100,13 @@ func (s *Station) rebuild() {
 		s.fail(err)
 		return
 	}
-	if s.threshold > 0 {
-		det.Threshold = s.threshold
+	if s.tuning.Threshold > 0 {
+		det.Threshold = s.tuning.Threshold
 	}
 	s.tracker = NewTracker(det)
+	if s.tuning.MotionShare > 0 {
+		s.tracker.MotionShare = s.tuning.MotionShare
+	}
 	s.tracker.OnChange = func(index int, before, after []*image.Gray, tip Point, seen []Sighting, found bool) {
 		var det *Detection
 		if found {
@@ -160,8 +168,9 @@ func (s *Station) Handler() http.Handler {
 		w.Header().Set("Cache-Control", "no-store")
 		jpeg.Encode(w, img, &jpeg.Options{Quality: 80})
 	})
-	mux.HandleFunc("GET /api/state", func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(w, s.state())
+	mux.HandleFunc("GET /api/state", func(w http.ResponseWriter, r *http.Request) {
+		page, _ := strconv.Atoi(r.URL.Query().Get("page"))
+		writeJSON(w, s.state(max(0, page), r.URL.Query().Get("darts") == "1"))
 	})
 	mux.HandleFunc("POST /api/calibrate", func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
@@ -226,7 +235,12 @@ type camState struct {
 	ErrorMM    float64     `json:"errorMm"`
 }
 
-func (s *Station) state() any {
+// pageSize is how many records a page of the vision page's table holds.
+const pageSize = 15
+
+// state is what the page shows: the cameras, the tracker, and one page of the records, newest
+// first (only those with a dart found or labelled, with darts), plus the newest record overall.
+func (s *Station) state(page int, darts bool) any {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	cams := make([]camState, len(s.Cams))
@@ -237,12 +251,24 @@ func (s *Station) state() any {
 			cams[i].Calibrated, cams[i].Homography, cams[i].ErrorPx, cams[i].ErrorMM = true, &cc.Board, cc.ErrorPx, cc.ErrorMM
 		}
 	}
+	everything := s.Data.Records()
+	var latest *Record
+	if len(everything) > 0 {
+		latest = &everything[len(everything)-1]
+	}
+	var all []Record // newest first
+	for i := len(everything) - 1; i >= 0; i-- {
+		if r := everything[i]; !darts || r.Detected != nil || r.Label != nil && r.Label.Kind != LabelNoDart {
+			all = append(all, r)
+		}
+	}
 	phase := "not calibrated: calibrate every camera"
 	if s.tracker != nil {
 		phase = s.tracker.Phase()
 	}
 	return map[string]any{
-		"cams": cams, "phase": phase, "records": lastRecords(s.Data, 15), "log": s.log, "error": s.lastError(),
+		"cams": cams, "phase": phase, "log": s.log, "error": s.lastError(),
+		"records": pageOf(all, page), "total": len(all), "page": page, "pageSize": pageSize, "latest": latest,
 		"targets": CalibrationPoints(),
 	}
 }
@@ -252,6 +278,11 @@ func (s *Station) lastError() string {
 		return *p
 	}
 	return ""
+}
+
+func pageOf(all []Record, page int) []Record {
+	from := min(page*pageSize, len(all))
+	return all[from:min(from+pageSize, len(all))]
 }
 
 func writeJSON(w http.ResponseWriter, v any) {

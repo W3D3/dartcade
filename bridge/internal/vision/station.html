@@ -50,6 +50,10 @@
       <div class="dim">What changed in <span style="color:#ff5c5c">camera 0</span>, <span style="color:#5cff5c">1</span> and <span style="color:#7aa0ff">2</span>, laid on the board: the tip is where they meet. Click it to label. Segment: <input id="seg" placeholder="T20" size="5"></div>
     </div>
     <div class="panel">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px">
+        <button id="newer">Newer</button><button id="older">Older</button><span class="dim" id="pageinfo"></span>
+        <label class="dim"><input type="checkbox" id="dartsonly"> hide changes with no dart found</label>
+      </div>
       <table><thead><tr><th>Detector</th><th>Cams</th><th>Label</th><th></th></tr></thead><tbody id="darts"></tbody></table>
       <p class="dim">Tip: click the real tip on one or more cameras (Esc when done). Miss: off the board or bounced out. No dart: a hand, a shadow.</p>
     </div>
@@ -61,6 +65,7 @@ const RINGS = [0.037, 0.094, 0.582, 0.629, 0.953, 1.0];
 const TARGETS = ['the outer double wire between 20 and 1', 'the outer double wire between 6 and 10',
   'the outer double wire between 3 and 19', 'the outer double wire between 11 and 14', "the bull's centre"];
 let state = null;
+let page = 0, dartsOnly = false;
 let mode = null; // {kind: 'calibrate', cam, clicks: []} or {kind: 'label', id}
 const $ = (id) => document.getElementById(id);
 
@@ -122,7 +127,7 @@ function drawCam(i) {
       const [x1, y1] = apply(h, 0.094 * Math.cos(a), 0.094 * Math.sin(a)), [x2, y2] = apply(h, Math.cos(a), Math.sin(a));
       g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
     }
-    const rec = state.records.find((r) => r.id === mode?.id) ?? state.records.at(-1);
+    const rec = boardRecord();
     if (rec?.detected) {
       for (const s of rec.detected.sightings.filter((s) => s.Cam === i)) { dot(g, s.Pixel.X, s.Pixel.Y, 5 * lw, '#ef5350'); }
       const [x, y] = apply(h, rec.detected.tip.X, rec.detected.tip.Y); cross(g, x, y, 9 * lw, '#ffca28', 2 * lw);
@@ -142,7 +147,7 @@ const toView = (S, x, y) => [S / 2 + (x * S) / 3, S / 2 - (y * S) / 3];
 let boardId = null;
 
 // The record the board view shows: the one being labelled, else the newest
-function boardRecord() { return state.records.find((r) => r.id === mode?.id) ?? state.records.at(-1); }
+function boardRecord() { return state.records.find((r) => r.id === mode?.id) ?? state.latest; }
 
 function drawBoard() {
   const rec = boardRecord(), img = $('bimg'), cv = $('bcv');
@@ -185,7 +190,10 @@ function render() {
     : mode?.kind === 'label' ? `Click the real tip of ${mode.id} on one or more cameras, Esc when done` : '';
   state.cams.forEach((_, i) => drawCam(i));
   drawBoard();
-  $('darts').innerHTML = state.records.slice().reverse().map((r) => {
+  const pages = Math.max(1, Math.ceil(state.total / state.pageSize));
+  $('pageinfo').textContent = `page ${page + 1} of ${pages} · ${state.total} ${dartsOnly ? 'with a dart' : 'changes'}`;
+  $('newer').disabled = page === 0; $('older').disabled = page + 1 >= pages;
+  $('darts').innerHTML = state.records.map((r) => {
     const d = r.detected, l = r.label;
     const spread = d ? Math.max(...d.sightings.map((s) => Math.hypot(s.Tip.X - d.tip.X, s.Tip.Y - d.tip.Y))) * 170 | 0 : 0;
     const off = d && l?.tip ? ` <span class="dim">${(Math.hypot(d.tip.X - l.tip.X, d.tip.Y - l.tip.Y) * 170).toFixed(1)} mm off</span>` : '';
@@ -201,7 +209,7 @@ function render() {
 
 async function refresh() {
   const first = !state;
-  state = await (await fetch('/api/state')).json();
+  state = await (await fetch(`/api/state?page=${page}${dartsOnly ? '&darts=1' : ''}`)).json();
   if (first) buildCams();
   render();
 }
@@ -211,6 +219,9 @@ function reloadImages() {
 }
 
 $('reset').onclick = async () => { await post('/api/reset'); refresh(); };
+$('newer').onclick = () => { page = Math.max(0, page - 1); refresh(); };
+$('older').onclick = () => { page++; refresh(); };
+$('dartsonly').onchange = (e) => { dartsOnly = e.target.checked; page = 0; refresh(); };
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { mode = null; render(); } });
 refresh();
 setInterval(refresh, 500);

@@ -122,9 +122,3 @@ func labelRoutes(mux *http.ServeMux, ds *Dataset) {
 		http.ServeFile(w, r, ds.FramePath(id, phase, cam))
 	})
 }
-
-// lastRecords is the newest n records, oldest first.
-func lastRecords(ds *Dataset, n int) []Record {
-	all := ds.Records()
-	return all[max(0, len(all)-n):]
-}

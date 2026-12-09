@@ -40,6 +40,7 @@ func runVision(args []string) {
 	record := fs.String("record", "", "Dataset directory to record every dart's before and after frames and its label in (default: keep them in memory)")
 	noLock := fs.Bool("no-lock", false, "Leave exposure and white balance on automatic")
 	threshold := fs.Int("threshold", 25, "Gray levels a pixel must change by to count as changed")
+	motion := fs.Float64("motion", 0.2, "Percent of the board's pixels that must change between two shots for something to have moved")
 	fs.Parse(args)
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -79,7 +80,8 @@ func runVision(args []string) {
 	if err != nil {
 		log.Fatal(err)
 	}
-	st, err := vision.NewStation(cams, filepath.Join(filepath.Dir(cfgPath), "vision.json"), data, uint8(*threshold))
+	st, err := vision.NewStation(cams, filepath.Join(filepath.Dir(cfgPath), "vision.json"), data,
+		vision.Tuning{Threshold: uint8(*threshold), MotionShare: *motion / 100})
 	if err != nil {
 		log.Fatal(err)
 	}
