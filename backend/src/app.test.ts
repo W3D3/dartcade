@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import type { AddressInfo } from 'net'
-import { mkdtempSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { buildApp, rumScriptUrl, WS_MAX_PAYLOAD } from './app.js'
@@ -207,5 +207,37 @@ describe('/api/auth/* client IP', () => {
     } finally {
       await app.close()
     }
+  })
+})
+
+describe('CORS on /assets', () => {
+  const frontendDist = mkdtempSync(join(tmpdir(), 'dist-'))
+  mkdirSync(join(frontendDist, 'assets'))
+  writeFileSync(join(frontendDist, 'index.html'), '<!doctype html><head></head>')
+  writeFileSync(join(frontendDist, 'assets', 'app-1.css'), 'a{}')
+  writeFileSync(join(frontendDist, 'app.js'), 'console.log(1)')
+
+  const get = async (url: string, method: 'GET' | 'HEAD' = 'GET') => {
+    const app = await buildApp({ ...deps(), frontendDist })
+    const res = await app.inject({ method, url })
+    await app.close()
+    return res
+  }
+
+  it.each(['GET', 'HEAD'] as const)('%s /assets/<file> allows any origin and keeps its other headers', async method => {
+    const res = await get('/assets/app-1.css', method)
+    expect(res.statusCode).toBe(200)
+    expect(res.headers['access-control-allow-origin']).toBe('*')
+    expect(res.headers['cache-control']).toContain('max-age')
+  })
+
+  it.each(['/index.html', '/', '/app.js', '/api/version'])('%s has no CORS header', async url => {
+    expect((await get(url)).headers['access-control-allow-origin']).toBeUndefined()
+  })
+
+  it('a missing asset is unchanged: the SPA fallback, no CORS header', async () => {
+    const res = await get('/assets/nope.css')
+    expect(res.headers['content-type']).toContain('text/html')
+    expect(res.headers['access-control-allow-origin']).toBeUndefined()
   })
 })
