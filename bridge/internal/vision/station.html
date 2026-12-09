@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dartcade vision</title>
+<style>
+  :root { color-scheme: dark; --bg: #111418; --card: #1b2027; --line: #2c333d; --text: #e6e9ee; --dim: #8c96a3; --accent: #4fc3f7; --bad: #ef5350; --good: #66bb6a; --warn: #ffca28; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, sans-serif; }
+  header { display: flex; gap: 16px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  h1 { font-size: 16px; margin: 0; }
+  #phase { font-weight: 600; color: var(--accent); }
+  #error { color: var(--bad); }
+  button { background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+  button.on { border-color: var(--warn); color: var(--warn); }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; padding: 16px; }
+  @media (max-width: 900px) { main { grid-template-columns: minmax(0, 1fr); } }
+  #cams { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+  .cam { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+  .cam .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .cam .name { font-size: 12px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .view { position: relative; }
+  .view img, .view canvas { width: 100%; display: block; }
+  .view canvas { position: absolute; inset: 0; height: 100%; cursor: crosshair; }
+  .prompt { color: var(--warn); font-weight: 600; min-height: 1.4em; }
+  aside { display: flex; flex-direction: column; gap: 12px; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  td, th { padding: 3px 4px; text-align: left; border-bottom: 1px solid var(--line); }
+  #log { font: 12px ui-monospace, monospace; color: var(--dim); max-height: 220px; overflow: auto; white-space: pre-wrap; }
+  .dim { color: var(--dim); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Dartcade vision (prototype)</h1>
+  <span id="phase">…</span>
+  <button id="reset" title="Forget the board: the next still view is the empty board">Reset</button>
+  <span id="error"></span>
+</header>
+<main>
+  <section>
+    <div class="prompt" id="prompt"></div>
+    <div id="cams"></div>
+  </section>
+  <aside>
+    <div class="panel"><svg id="board" viewBox="-1.25 -1.25 2.5 2.5" width="100%"></svg></div>
+    <div class="panel">
+      <table><thead><tr><th>#</th><th>Dart</th><th>Cams</th><th>Off by</th><th></th></tr></thead><tbody id="darts"></tbody></table>
+      <p class="dim">Label: click the button, then the real tip on any camera.</p>
+    </div>
+    <div class="panel"><div id="log"></div></div>
+  </aside>
+</main>
+<script>
+const RINGS = [0.037, 0.094, 0.582, 0.629, 0.953, 1.0];
+const TARGETS = ['the outer double wire between 20 and 1', 'the outer double wire between 6 and 10',
+  'the outer double wire between 3 and 19', 'the outer double wire between 11 and 14', "the bull's centre"];
+let state = null;
+let mode = null; // {kind: 'calibrate', cam, clicks: []} or {kind: 'label', dart}
+const $ = (id) => document.getElementById(id);
+
+function apply(h, x, y) {
+  const w = h[6] * x + h[7] * y + h[8];
+  return [(h[0] * x + h[1] * y + h[2]) / w, (h[3] * x + h[4] * y + h[5]) / w];
+}
+
+async function post(path, body) {
+  const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  if (!r.ok) alert(await r.text());
+  return r.ok;
+}
+
+function buildCams() {
+  $('cams').innerHTML = '';
+  state.cams.forEach((c, i) => {
+    const el = document.createElement('div');
+    el.className = 'cam';
+    el.innerHTML = `<div class="top"><div><b>Camera ${i}</b> <span class="name" title="${c.name}">${c.name}</span></div>
+      <button data-cal="${i}">Calibrate</button></div>
+      <div class="view"><img id="img${i}" alt=""><canvas id="cv${i}" width="${c.width}" height="${c.height}"></canvas></div>
+      <div class="dim" id="info${i}"></div>`;
+    $('cams').appendChild(el);
+    el.querySelector('button').onclick = () => { mode = { kind: 'calibrate', cam: i, clicks: [] }; render(); };
+    $('cv' + i).onclick = (e) => click(i, e);
+  });
+}
+
+async function click(i, e) {
+  const cv = $('cv' + i);
+  const p = { X: (e.offsetX / cv.clientWidth) * cv.width, Y: (e.offsetY / cv.clientHeight) * cv.height };
+  if (mode?.kind === 'calibrate' && mode.cam === i) {
+    mode.clicks.push(p);
+    if (mode.clicks.length === TARGETS.length) {
+      const m = mode; mode = null;
+      await post('/api/calibrate', { cam: m.cam, clicks: m.clicks });
+    }
+  } else if (mode?.kind === 'label' && state.cams[i].calibrated) {
+    const m = mode; mode = null;
+    await post('/api/label', { dart: m.dart, cam: i, pixel: p });
+  }
+  await refresh();
+}
+
+function drawCam(i) {
+  const c = state.cams[i], cv = $('cv' + i), g = cv.getContext('2d');
+  g.clearRect(0, 0, cv.width, cv.height);
+  const lw = cv.width / 640;
+  if (c.calibrated) {
+    const h = c.homography;
+    g.strokeStyle = 'rgba(102,187,106,0.7)'; g.lineWidth = lw;
+    for (const r of RINGS) {
+      g.beginPath();
+      for (let k = 0; k <= 120; k++) { const a = (k / 120) * 2 * Math.PI; const [x, y] = apply(h, r * Math.cos(a), r * Math.sin(a)); k ? g.lineTo(x, y) : g.moveTo(x, y); }
+      g.stroke();
+    }
+    for (let k = 0; k < 20; k++) {
+      const a = Math.PI / 2 - Math.PI / 20 - (k * Math.PI) / 10;
+      const [x1, y1] = apply(h, 0.094 * Math.cos(a), 0.094 * Math.sin(a)), [x2, y2] = apply(h, Math.cos(a), Math.sin(a));
+      g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+    }
+    const last = state.darts.at(-1);
+    if (last) {
+      for (const s of last.sightings.filter((s) => s.Cam === i)) { dot(g, s.Pixel.X, s.Pixel.Y, 5 * lw, '#ef5350'); }
+      const [x, y] = apply(h, last.tip.X, last.tip.Y); cross(g, x, y, 9 * lw, '#ffca28', 2 * lw);
+      if (last.label) { const [lx, ly] = apply(h, last.label.X, last.label.Y); cross(g, lx, ly, 9 * lw, '#4fc3f7', 2 * lw); }
+    }
+  }
+  if (mode?.kind === 'calibrate' && mode.cam === i) mode.clicks.forEach((p) => cross(g, p.X, p.Y, 8 * lw, '#ffca28', 2 * lw));
+  $('info' + i).textContent = (c.calibrated ? `calibrated, error ${c.errorPx.toFixed(1)} px (${c.errorMm.toFixed(1)} mm)` : 'not calibrated') + (c.lock ? ` · ${c.lock}` : '') + (c.frame ? '' : ' · no frame yet');
+}
+
+function dot(g, x, y, r, color) { g.fillStyle = color; g.beginPath(); g.arc(x, y, r, 0, 2 * Math.PI); g.fill(); }
+function cross(g, x, y, r, color, lw) { g.strokeStyle = color; g.lineWidth = lw; g.beginPath(); g.moveTo(x - r, y); g.lineTo(x + r, y); g.moveTo(x, y - r); g.lineTo(x, y + r); g.stroke(); }
+
+function drawBoard() {
+  const svg = $('board');
+  let out = RINGS.map((r) => `<circle r="${r}" fill="none" stroke="#2c333d" stroke-width="0.008"/>`).join('');
+  for (let k = 0; k < 20; k++) { const a = Math.PI / 2 - Math.PI / 20 - (k * Math.PI) / 10; out += `<line x1="${0.094 * Math.cos(a)}" y1="${-0.094 * Math.sin(a)}" x2="${Math.cos(a)}" y2="${-Math.sin(a)}" stroke="#2c333d" stroke-width="0.006"/>`; }
+  for (const d of state.darts.slice(-3)) {
+    out += `<circle cx="${d.tip.X}" cy="${-d.tip.Y}" r="0.025" fill="#ffca28"/><text x="${d.tip.X + 0.04}" y="${-d.tip.Y}" font-size="0.09" fill="#e6e9ee">${d.segment}</text>`;
+    if (d.label) out += `<circle cx="${d.label.X}" cy="${-d.label.Y}" r="0.02" fill="#4fc3f7"/>`;
+  }
+  svg.innerHTML = out;
+}
+
+function render() {
+  $('phase').textContent = state.phase;
+  $('error').textContent = state.error || '';
+  $('prompt').textContent = mode?.kind === 'calibrate' ? `Camera ${mode.cam}: click ${TARGETS[mode.clicks.length]} (${mode.clicks.length + 1} of ${TARGETS.length})`
+    : mode?.kind === 'label' ? `Click the real tip of dart ${mode.dart} on any calibrated camera` : '';
+  state.cams.forEach((_, i) => drawCam(i));
+  drawBoard();
+  $('darts').innerHTML = state.darts.slice(-15).reverse().map((d) => `<tr><td>${d.id}</td><td><b>${d.segment}</b> <span class="dim">(${d.tip.X.toFixed(3)}, ${d.tip.Y.toFixed(3)})</span></td>
+    <td>${d.sightings.map((s) => s.Cam).join(',')}</td><td>${d.errorMm != null ? d.errorMm.toFixed(1) + ' mm' : ''}</td><td><button data-label="${d.id}">Label</button></td></tr>`).join('');
+  document.querySelectorAll('[data-label]').forEach((b) => (b.onclick = () => { mode = { kind: 'label', dart: +b.dataset.label }; render(); }));
+  $('log').textContent = state.log.slice().reverse().join('\n');
+}
+
+async function refresh() {
+  const first = !state;
+  state = await (await fetch('/api/state')).json();
+  if (first) buildCams();
+  render();
+}
+
+function reloadImages() {
+  state?.cams.forEach((_, i) => { const next = new Image(); next.onload = () => { $('img' + i).src = next.src; }; next.src = `/cam/${i}?t=${Date.now()}`; });
+}
+
+$('reset').onclick = async () => { await post('/api/reset'); refresh(); };
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { mode = null; render(); } });
+refresh();
+setInterval(refresh, 500);
+setInterval(reloadImages, 700);
+</script>
+</body>
+</html>

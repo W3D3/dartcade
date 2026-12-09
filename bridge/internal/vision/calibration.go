@@ -23,11 +23,15 @@ type CameraCalibration struct {
 	ErrorMM float64    `json:"errorMm"`
 }
 
-// Calibration is every camera's, in the bridge's state dir as vision.json.
+// Calibration is every camera's, in the bridge's state dir as vision.json, for frames of
+// Width×Height pixels (the frame rate doesn't matter: a homography maps pixels).
 type Calibration struct {
-	Size    Size                `json:"size"`
+	Width   int                 `json:"width"`
+	Height  int                 `json:"height"`
 	Cameras []CameraCalibration `json:"cameras"`
 }
+
+func (c Calibration) fits(s Size) bool { return c.Width == s.Width && c.Height == s.Height }
 
 // Calibrate fits a camera's homography to its clicks on CalibrationPoints.
 func Calibrate(device string, clicks []Point) (CameraCalibration, error) {
@@ -92,19 +96,27 @@ func (c Calibration) Save(path string) error {
 	return os.Rename(tmp.Name(), path)
 }
 
-// For is the calibration of the camera at input, if it has one.
-func (c Calibration) For(input string) (CameraCalibration, bool) {
+// For is the calibration of cam, if it has one for cam's frame size.
+func (c Calibration) For(cam *Camera) (CameraCalibration, bool) {
+	if !c.fits(cam.Size) {
+		return CameraCalibration{}, false
+	}
 	for _, cc := range c.Cameras {
-		if cc.Device == input {
+		if cc.Device == cam.Device.Input {
 			return cc, true
 		}
 	}
 	return CameraCalibration{}, false
 }
 
-// With is c with cam's calibration replaced or added.
-func (c Calibration) With(cam CameraCalibration) Calibration {
-	out := Calibration{Size: c.Size}
+// With is c with cam's calibration, made at frame size s, replaced or added. Calibrations made at
+// another frame size no longer fit and are dropped.
+func (c Calibration) With(cam CameraCalibration, s Size) Calibration {
+	out := Calibration{Width: s.Width, Height: s.Height}
+	if !c.fits(s) {
+		out.Cameras = []CameraCalibration{cam}
+		return out
+	}
 	for _, cc := range c.Cameras {
 		if cc.Device != cam.Device {
 			out.Cameras = append(out.Cameras, cc)
