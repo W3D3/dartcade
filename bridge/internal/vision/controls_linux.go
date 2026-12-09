@@ -2,7 +2,7 @@ package vision
 
 import (
 	"errors"
-	"fmt"
+	"strings"
 	"unsafe"
 
 	"golang.org/x/sys/unix"
@@ -33,27 +33,40 @@ func ioctlCtrl(fd int, req uintptr, c *v4l2Control) error {
 	return nil
 }
 
+// controlNames are the controls as a person reads them.
+var controlNames = map[uint32]string{
+	cidExposureAuto:     "exposure",
+	cidExposureAbsolute: "exposure value",
+	cidExposurePriority: "exposure priority",
+	cidAutoWhiteBalance: "white balance",
+	cidWhiteBalanceTemp: "white balance value",
+	cidPowerLineFreq:    "50 Hz filter",
+}
+
 // LockSettings fixes the camera's exposure and white balance at what its automatics chose (call it
 // once they have settled), and sets the power-line filter to 50 Hz. It returns a func that puts
-// the automatics back, for Board Manager or the next program. Controls a camera lacks are skipped;
-// the error lists them.
-func LockSettings(dev Device) (restore func(), err error) {
+// the automatics back, for Board Manager or the next program, and a line saying what was set and
+// what this camera doesn't support (many lack some of these controls). The error is only for a
+// camera that couldn't be opened.
+func LockSettings(dev Device) (restore func(), summary string, err error) {
 	if dev.Path == "" {
-		return func() {}, errors.New("vision: no device node to set controls on")
+		return func() {}, "", errors.New("vision: no device node to set controls on")
 	}
 	fd, err := unix.Open(dev.Path, unix.O_RDWR|unix.O_CLOEXEC, 0)
 	if err != nil {
-		return func() {}, err
+		return func() {}, "", err
 	}
 	get := func(id uint32) (int32, error) {
 		c := v4l2Control{ID: id}
 		err := ioctlCtrl(fd, vidiocGCtrl, &c)
 		return c.Value, err
 	}
-	var failed []error
-	set := func(id uint32, v int32) {
+	var set, unsupported []string
+	try := func(id uint32, v int32) {
 		if err := ioctlCtrl(fd, vidiocSCtrl, &v4l2Control{ID: id, Value: v}); err != nil {
-			failed = append(failed, fmt.Errorf("control %#x=%d: %w", id, v, err))
+			unsupported = append(unsupported, controlNames[id])
+		} else {
+			set = append(set, controlNames[id])
 		}
 	}
 	type saved struct {
@@ -66,24 +79,36 @@ func LockSettings(dev Device) (restore func(), err error) {
 			before = append(before, saved{id, v})
 		}
 	}
+	// The values the automatics chose, to keep: a camera that can't say keeps its stored value
 	exposure, expErr := get(cidExposureAbsolute)
 	temp, tempErr := get(cidWhiteBalanceTemp)
 
-	set(cidExposureAuto, 1)
-	set(cidExposurePriority, 0) // keep the frame rate: no longer exposures in the dark
+	try(cidExposureAuto, 1)
+	try(cidExposurePriority, 0) // keep the frame rate: no longer exposures in the dark
 	if expErr == nil {
-		set(cidExposureAbsolute, exposure)
+		try(cidExposureAbsolute, exposure)
+	} else {
+		unsupported = append(unsupported, controlNames[cidExposureAbsolute])
 	}
-	set(cidAutoWhiteBalance, 0)
+	try(cidAutoWhiteBalance, 0)
 	if tempErr == nil {
-		set(cidWhiteBalanceTemp, temp)
+		try(cidWhiteBalanceTemp, temp)
+	} else {
+		unsupported = append(unsupported, controlNames[cidWhiteBalanceTemp])
 	}
-	set(cidPowerLineFreq, 1)
+	try(cidPowerLineFreq, 1)
 	restore = func() {
 		for _, s := range before {
 			_ = ioctlCtrl(fd, vidiocSCtrl, &v4l2Control{ID: s.id, Value: s.v})
 		}
 		unix.Close(fd)
 	}
-	return restore, errors.Join(failed...)
+	summary = "set: " + strings.Join(set, ", ")
+	if len(set) == 0 {
+		summary = "nothing could be set"
+	}
+	if len(unsupported) > 0 {
+		summary += " · not supported: " + strings.Join(unsupported, ", ")
+	}
+	return restore, summary, nil
 }

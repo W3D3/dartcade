@@ -88,13 +88,13 @@ func runVision(args []string) {
 	if !*noLock {
 		time.Sleep(3 * time.Second) // let the automatics settle on the lighting first
 		for i, d := range devs {
-			restore, err := vision.LockSettings(d)
+			restore, summary, err := vision.LockSettings(d)
 			defer restore()
-			st.Locks[i] = "exposure and white balance locked"
 			if err != nil {
-				st.Locks[i] = "lock: " + err.Error()
-				log.Warn("camera settings not (all) locked", "cam", i, "err", err)
+				summary = "settings not locked: " + err.Error()
 			}
+			st.Locks[i] = summary
+			log.Info("camera settings", "cam", i, "settings", summary)
 		}
 	}
 
