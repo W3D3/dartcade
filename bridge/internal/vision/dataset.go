@@ -49,6 +49,9 @@ type Record struct {
 	// ClipMs is when each shot of the clip (clip-NN-<cam>.jpg) was taken, in milliseconds after the
 	// first: the shots from just before the change began until it settled.
 	ClipMs []int64 `json:"clipMs,omitempty"`
+	// OnsetMs is when each camera first saw the change, in ClipMs's time (-1: never): cameras
+	// that disagree by much are running behind one another.
+	OnsetMs []int64 `json:"onsetMs,omitempty"`
 }
 
 // Detection is what the detector made of it.
@@ -315,6 +318,16 @@ func validSegment(s string) bool {
 		return false
 	}
 	return (bed == 'S' || bed == 'D' || bed == 'T' || bed == 'M') && n >= 1 && n <= 20
+}
+
+// SetOnsets records when each camera first saw the record's change.
+func (d *Dataset) SetOnsets(id string, ms []int64) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if r, err := d.find(id); err == nil {
+		r.OnsetMs = ms
+		d.save(r)
+	}
 }
 
 // Mark labels a record a miss, not a dart or a takeout, or clears its label (kind "").

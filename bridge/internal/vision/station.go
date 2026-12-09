@@ -12,6 +12,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"slices"
 	"strconv"
 	"sync"
 	"sync/atomic"
@@ -49,6 +50,25 @@ type VisitDart struct {
 	Confidence string  `json:"confidence"`
 	SpreadMM   float64 `json:"spreadMm"`
 	Labelled   bool    `json:"labelled"` // Segment and Score are a person's label
+}
+
+// onsets is when each camera first sees a dart-sized change in the clip, after its first shot.
+func onsets(det *Detector, clip []Shot) []int64 {
+	if len(clip) < 2 {
+		return nil
+	}
+	out := make([]int64, len(clip[0].View))
+	for cam := range out {
+		out[cam] = -1
+		for _, sh := range clip[1:] {
+			first, now := clip[0].View[cam], sh.View[cam]
+			if len(largestBlob(first, now, det.regionOf(cam, now), det.Threshold)) >= minDartBlob(now) {
+				out[cam] = sh.At.Sub(clip[0].At).Milliseconds()
+				break
+			}
+		}
+	}
+	return out
 }
 
 // visitView is the scoreboard: each dart as labelled if a person labelled it, else as detected.
@@ -166,6 +186,12 @@ func (s *Station) rebuild() {
 			det = &Detection{Tip: tip, Segment: SegmentAt(tip).Name, Sightings: seen, SpreadMM: spread, Confidence: level}
 		}
 		rec := s.Data.Add(time.Now(), index, hs, before, after, det, clip)
+		if on := onsets(s.tracker.det, clip); len(on) > 0 {
+			s.Data.SetOnsets(rec.ID, on)
+			if slices.Max(on)-slices.Min(on) > 100 || slices.Contains(on, -1) {
+				s.note(fmt.Sprintf("cameras saw %s at different times (ms per camera): %v", rec.ID, on))
+			}
+		}
 		if found {
 			if index == 0 {
 				s.visit = nil
