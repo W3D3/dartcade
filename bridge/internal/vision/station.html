@@ -38,14 +38,9 @@
   .cam .name { font-size: 12px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .view { position: relative; }
   .view img, .view canvas { width: 100%; display: block; }
-  .view .masks img { position: absolute; inset: 0; height: 100%; pointer-events: none; }
-  .view .masks { display: none; }
-  body.showdarts .view .masks { display: block; }
-  body.past .view .masks { display: none; } /* the visit's darts don't belong on an older dart's frames */
   .throw[data-rec], #darts tr { cursor: pointer; }
   .throw.selected { outline: 3px solid var(--warn); }
   #darts tr.selected { outline: 1px solid var(--warn); }
-  .throw.d0 { border-top: 8px solid #ff5252; } .throw.d1 { border-top: 8px solid #40c4ff; } .throw.d2 { border-top: 8px solid #ffd740; }
   .view canvas { position: absolute; inset: 0; height: 100%; cursor: crosshair; }
   .prompt { color: var(--warn); font-weight: 600; min-height: 1.4em; }
   aside { display: flex; flex-direction: column; gap: 12px; }
@@ -62,7 +57,6 @@
   <h1>Dartcade vision (prototype)</h1>
   <button id="reset" title="Forget the board: the next still view is the empty board">Reset</button>
   <button id="missed" title="A dart landed that it didn't see: add it and click its tip">Missed a dart</button>
-  <button id="showdarts" title="Colour the visit's darts on the cameras: 1 red, 2 blue, 3 yellow (d)">Show darts</button>
   <button id="hidemarks" title="Hide the marks drawn over the images (h)">Hide marks</button>
   <span id="error"></span>
   <span id="timing" class="dim" title="how often a shot is taken, and how long one takes to process"></span>
@@ -128,7 +122,7 @@ function buildCams() {
     el.innerHTML = `<div class="top"><div><b>Camera ${i}</b> <span class="name" title="${c.name}">${c.name}</span></div>
       <div><button class="widen" data-wide title="Full width">⤢</button> <button data-auto title="Click the 20 on the empty board: the rest is found">Auto</button>
       <button data-cal title="Click four wires and the bull">Calibrate</button></div></div>
-      <div class="view"><div class="zoom"><img id="img${i}" alt=""><div class="masks" id="masks${i}"></div><canvas id="cv${i}" width="${c.width}" height="${c.height}"></canvas></div></div>
+      <div class="view"><div class="zoom"><img id="img${i}" alt=""><canvas id="cv${i}" width="${c.width}" height="${c.height}"></canvas></div></div>
       <div class="dim" id="info${i}"></div>`;
     $('cams').appendChild(el);
     // Calibrating works on the live picture, never a selected dart's frames
@@ -257,29 +251,12 @@ $('seg').onkeydown = async (e) => {
 // A dart's confidence with the cameras' spread, coloured by level (records before it existed have none)
 function conf(d) { return d.confidence ? `<span class="conf ${d.confidence}">${d.confidence}</span> <span class="dim">±${Math.round(d.spreadMm)} mm</span>` : ''; }
 
-// The visit's darts coloured on each camera, from each dart's own recording: 1 red, 2 blue, 3 yellow
-const DART_COLOURS = ['ff5252', '40c4ff', 'ffd740'];
-let masksOf = '';
-function renderMasks() {
-  const ids = state.visit.map((d) => d.record).join(',');
-  if (ids === masksOf) return;
-  masksOf = ids;
-  state.cams.forEach((_, cam) => {
-    $('masks' + cam).innerHTML = state.visit.map((d, i) => `<img alt="" src="/rec/${d.record}/mask/${cam}?c=${DART_COLOURS[i % 3]}">`).join('');
-  });
-}
-const toggleDarts = () => {
-  const on = document.body.classList.toggle('showdarts');
-  $('showdarts').textContent = on ? 'Hide darts' : 'Show darts';
-};
-$('showdarts').onclick = toggleDarts;
-document.addEventListener('keydown', (e) => { if (e.key === 'd' && e.target.tagName !== 'INPUT') toggleDarts(); });
 
 function renderScoreboard() {
   const v = state.visit;
   const boxes = [0, 1, 2].map((i) => {
     const d = v[i];
-    return `<div class="throw d${i}${i === v.length - 1 ? ' newest' : ''}${d && d.record === selected ? ' selected' : ''}"${d ? ` data-rec="${d.record}"` : ''}><div class="seg">${d ? d.segment : '–'}</div><div class="pts">${d ? `${d.score} · ${d.labelled ? '<span class="conf" style="color:var(--accent)">labelled</span>' : d.segment === '?' ? 'click its tip' : conf(d)}` : ''}</div></div>`;
+    return `<div class="throw${i === v.length - 1 ? ' newest' : ''}${d && d.record === selected ? ' selected' : ''}"${d ? ` data-rec="${d.record}"` : ''}><div class="seg">${d ? d.segment : '–'}</div><div class="pts">${d ? `${d.score} · ${d.labelled ? '<span class="conf" style="color:var(--accent)">labelled</span>' : d.segment === '?' ? 'click its tip' : conf(d)}` : ''}</div></div>`;
   });
   const total = v.reduce((sum, d) => sum + d.score, 0);
   $('scoreboard').innerHTML = boxes.join('') + `<div class="total"><div class="seg">${v.length ? total : ''}</div><div class="pts">${v.length ? 'visit' : ''}</div></div>`;
@@ -297,7 +274,6 @@ function render() {
   const behind = state.gapMs > 50; // 30 shots a second is a shot every 33 ms
   $('timing').textContent = `a shot every ${Math.round(state.gapMs)} ms · processing ${Math.round(state.stepMs)} ms`;
   $('timing').style.color = behind ? 'var(--warn)' : '';
-  renderMasks();
   $('error').textContent = state.error || '';
   $('prompt').textContent = mode?.kind === 'calibrate' ? `Camera ${mode.cam}: click ${TARGETS[mode.clicks.length]} (${mode.clicks.length + 1} of ${TARGETS.length})`
     : mode?.kind === 'auto' ? `Camera ${mode.cam}: with the board empty, click the middle of the 20's bed (Esc to cancel)`

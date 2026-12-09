@@ -1,7 +1,6 @@
 package vision
 
 import (
-	"image/png"
 	"io"
 	"math"
 	"math/rand/v2"
@@ -96,31 +95,6 @@ func TestLabelPageServesARecordedDataset(t *testing.T) {
 		if code, _ := get(path); code != 404 {
 			t.Errorf("%s: %d, want 404", path, code)
 		}
-	}
-	// The dart's outline in one camera: coloured where it is, transparent elsewhere
-	res, err := http.Get(srv.URL + "/rec/" + rec.ID + "/mask/1?c=ff5252")
-	if err != nil {
-		t.Fatal(err)
-	}
-	mask, err := png.Decode(res.Body)
-	res.Body.Close()
-	if err != nil {
-		t.Fatal(err)
-	}
-	tip := rig[1].Board.Apply(Point{0.02, 0.6})
-	lit := 0
-	for y := int(tip.Y) - 40; y < int(tip.Y)+5; y++ {
-		for x := int(tip.X) - 40; x < int(tip.X)+40; x++ {
-			if _, _, _, a := mask.At(x, y).RGBA(); a > 0 {
-				lit++
-			}
-		}
-	}
-	if _, _, _, a := mask.At(5, 5).RGBA(); lit < 20 || a != 0 {
-		t.Errorf("mask: %d pixels near the dart, corner alpha %d", lit, a)
-	}
-	if code, _ := get("/rec/" + rec.ID + "/mask/1?c=red"); code != 404 {
-		t.Errorf("a colour that isn't RRGGBB: %d", code)
 	}
 	post(t, srv.URL+"/api/click", map[string]any{"id": rec.ID, "cam": 2, "pixel": rig[2].Board.Apply(Point{0.02, 0.6})})
 	if got := ds.Records()[0].Label; got == nil || got.Segment != "T20" {

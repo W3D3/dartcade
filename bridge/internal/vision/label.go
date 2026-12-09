@@ -2,7 +2,6 @@ package vision
 
 import (
 	_ "embed"
-	"image/color"
 	"image/jpeg"
 	"image/png"
 	"net/http"
@@ -57,25 +56,6 @@ func labelRoutes(mux *http.ServeMux, ds *Dataset) {
 		w.Header().Set("Content-Type", "image/png")
 		w.Header().Set("Cache-Control", "max-age=86400") // a record's frames never change
 		png.Encode(w, BoardView(before, after, homs, boardViewSize))
-	})
-	mux.HandleFunc("GET /rec/{id}/mask/{cam}", func(w http.ResponseWriter, r *http.Request) {
-		id := r.PathValue("id")
-		cam, err := strconv.Atoi(r.PathValue("cam"))
-		col, okCol := parseColour(r.URL.Query().Get("c"))
-		before, after, errF := ds.Frames(id)
-		if err != nil || !okCol || errF != nil || cam < 0 || cam >= len(after) {
-			http.NotFound(w, r)
-			return
-		}
-		var homs []Homography
-		for _, rec := range ds.Records() {
-			if rec.ID == id {
-				homs = rec.Homographies
-			}
-		}
-		w.Header().Set("Content-Type", "image/png")
-		w.Header().Set("Cache-Control", "max-age=86400") // a record's frames never change
-		png.Encode(w, DartMask(before[cam], after[cam], homs[cam], col))
 	})
 	mux.HandleFunc("POST /api/board-click", func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
@@ -159,13 +139,4 @@ func labelRoutes(mux *http.ServeMux, ds *Dataset) {
 		w.Header().Set("Content-Type", "image/png")
 		http.ServeFile(w, r, ds.FramePath(id, phase, cam))
 	})
-}
-
-// parseColour reads RRGGBB.
-func parseColour(hex string) (color.NRGBA, bool) {
-	v, err := strconv.ParseUint(hex, 16, 32)
-	if err != nil || len(hex) != 6 {
-		return color.NRGBA{}, false
-	}
-	return color.NRGBA{uint8(v >> 16), uint8(v >> 8), uint8(v), 255}, true
 }
