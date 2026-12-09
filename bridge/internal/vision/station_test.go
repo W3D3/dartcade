@@ -59,9 +59,10 @@ func TestStationScoresAndRecordsADart(t *testing.T) {
 		post(t, srv.URL+"/api/calibrate", map[string]any{"cam": i, "clicks": clicks})
 	}
 	type state struct {
-		Phase   string     `json:"phase"`
-		Records []Record   `json:"records"`
-		Cams    []camState `json:"cams"`
+		Phase   string      `json:"phase"`
+		Records []Record    `json:"records"`
+		Visit   []VisitDart `json:"visit"`
+		Cams    []camState  `json:"cams"`
 	}
 	waitFor := func(what string, ok func(state) bool) state {
 		t.Helper()
@@ -98,6 +99,13 @@ func TestStationScoresAndRecordsADart(t *testing.T) {
 		t.Errorf("second dart %+v", s.Records[0])
 	}
 
+	if len(s.Visit) != 2 || s.Visit[0].Segment != "T20" || s.Visit[0].Score != 60 || s.Visit[1].Segment != "D16" || s.Visit[1].Score != 32 {
+		t.Errorf("scoreboard %+v", s.Visit)
+	}
+	post(t, srv.URL+"/api/reset", nil)
+	if s = waitFor("the reset", func(s state) bool { return len(s.Visit) == 0 }); len(s.Records) != 2 {
+		t.Errorf("reset dropped records: %d", len(s.Records))
+	}
 	first, second := s.Records[1].ID, s.Records[0].ID
 	post(t, srv.URL+"/api/click", map[string]any{"id": first, "cam": 0, "pixel": rig[0].Board.Apply(tip)})
 	post(t, srv.URL+"/api/click", map[string]any{"id": first, "cam": 1, "pixel": rig[1].Board.Apply(tip)})

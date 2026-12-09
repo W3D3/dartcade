@@ -36,7 +36,15 @@ type Station struct {
 	cal     Calibration
 	tracker *Tracker
 	log     []string
+	visit   []VisitDart            // the darts scored in the current (or, until the next first dart, the last) visit
 	lastErr atomic.Pointer[string] // written from the dataset's background writes too, so no mu
+}
+
+// VisitDart is a dart of the visit as the scoreboard shows it.
+type VisitDart struct {
+	Record  string `json:"record"`
+	Segment string `json:"segment"`
+	Score   int    `json:"score"`
 }
 
 // Tuning overrides the detector's and tracker's defaults; a zero field keeps the default.
@@ -112,7 +120,14 @@ func (s *Station) rebuild() {
 		if found {
 			det = &Detection{Tip: tip, Segment: SegmentAt(tip).Name, Sightings: seen}
 		}
-		s.Data.Add(time.Now(), index, hs, before, after, det)
+		rec := s.Data.Add(time.Now(), index, hs, before, after, det)
+		if found {
+			if index == 0 {
+				s.visit = nil
+			}
+			d := DartAt(tip)
+			s.visit = append(s.visit, VisitDart{Record: rec.ID, Segment: d.Segment.Name, Score: d.Score})
+		}
 		if !found {
 			s.note("a change no dart was found in")
 		}
@@ -208,6 +223,7 @@ func (s *Station) Handler() http.Handler {
 		if s.tracker != nil {
 			s.tracker.Reset()
 		}
+		s.visit = nil
 		s.note("reset: waiting for the empty board")
 		w.WriteHeader(http.StatusNoContent)
 	})
@@ -267,7 +283,7 @@ func (s *Station) state(page int, darts bool) any {
 		phase = s.tracker.Phase()
 	}
 	return map[string]any{
-		"cams": cams, "phase": phase, "log": s.log, "error": s.lastError(),
+		"cams": cams, "phase": phase, "log": s.log, "error": s.lastError(), "visit": append([]VisitDart{}, s.visit...),
 		"records": pageOf(all, page), "total": len(all), "page": page, "pageSize": pageSize, "latest": latest,
 		"targets": CalibrationPoints(),
 	}

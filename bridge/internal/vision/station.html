@@ -13,6 +13,13 @@
   #error { color: var(--bad); }
   button { background: var(--card); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; cursor: pointer; }
   button.on { border-color: var(--warn); color: var(--warn); }
+  #scoreboard { display: flex; gap: 12px; align-items: stretch; padding: 12px 16px 0; }
+  .throw { flex: 1; background: var(--card); border: 2px solid var(--line); border-radius: 12px; text-align: center; padding: 8px; }
+  .throw.newest { border-color: var(--accent); }
+  .throw .seg { font-size: clamp(48px, 9vw, 150px); font-weight: 800; line-height: 1.05; }
+  .throw .pts, .total .pts { font-size: clamp(16px, 2vw, 28px); color: var(--dim); }
+  .total { min-width: 18%; text-align: center; padding: 8px; }
+  .total .seg { font-size: clamp(40px, 7vw, 120px); font-weight: 800; color: var(--accent); line-height: 1.05; }
   main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; padding: 16px; }
   @media (max-width: 900px) { main { grid-template-columns: minmax(0, 1fr); } }
   #cams { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
@@ -38,6 +45,7 @@
   <button id="reset" title="Forget the board: the next still view is the empty board">Reset</button>
   <span id="error"></span>
 </header>
+<section id="scoreboard"></section>
 <main>
   <section>
     <div class="prompt" id="prompt"></div>
@@ -186,7 +194,18 @@ $('seg').onkeydown = async (e) => {
   refresh();
 };
 
+function renderScoreboard() {
+  const v = state.visit;
+  const boxes = [0, 1, 2].map((i) => {
+    const d = v[i];
+    return `<div class="throw${i === v.length - 1 ? ' newest' : ''}"><div class="seg">${d ? d.segment : '–'}</div><div class="pts">${d ? d.score : ''}</div></div>`;
+  });
+  const total = v.reduce((sum, d) => sum + d.score, 0);
+  $('scoreboard').innerHTML = boxes.join('') + `<div class="total"><div class="seg">${v.length ? total : ''}</div><div class="pts">${v.length ? 'visit' : ''}</div></div>`;
+}
+
 function render() {
+  renderScoreboard();
   $('phase').textContent = state.phase;
   $('error').textContent = state.error || '';
   $('prompt').textContent = mode?.kind === 'calibrate' ? `Camera ${mode.cam}: click ${TARGETS[mode.clicks.length]} (${mode.clicks.length + 1} of ${TARGETS.length})`
