@@ -66,6 +66,8 @@ export const ACTIVITY_KINDS = [
   'game_played',
   'game_aborted',
   'host_changed',
+  'ready',
+  'game_changed',
 ] as const
 export type ActivityKind = (typeof ACTIVITY_KINDS)[number]
 
@@ -75,7 +77,8 @@ export type ActivityPlayer = { name: string; placement: number; forfeited: boole
  * What an activity line shows, stored with names as they were then. Per kind:
  * opened/joined/left/removed/guest_added/host_changed: name. board_moved: name, userId
  * (the person moved; null for a guest), fromBoardName, toBoardName. game_played:
- * sessionId, gameId, winnerName, players. game_aborted: sessionId, gameId.
+ * sessionId, gameId, winnerName, players. game_aborted: sessionId, gameId. ready: name, userId.
+ * game_changed: name (who changed it), gameId, config (the new next game).
  */
 export type ActivityData = {
   name?: string
@@ -86,6 +89,7 @@ export type ActivityData = {
   gameId?: string
   winnerName?: string | null
   players?: ActivityPlayer[]
+  config?: Record<string, unknown>
 }
 
 export type LobbyActivityEntry = {

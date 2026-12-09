@@ -206,7 +206,7 @@ export interface LobbyInvitee {
   createdAt: string
 }
 /**
- * Names as they were then. Per kind: opened, joined, left, removed, guest_added, host_changed: name. board_moved: name, userId (the person moved; null for a guest), fromBoardName, toBoardName (null = Manual). game_played: sessionId, gameId, winnerName, players. game_aborted: sessionId, gameId.
+ * Names as they were then. Per kind: opened, joined, left, removed, guest_added, host_changed: name. board_moved: name, userId (the person moved; null for a guest), fromBoardName, toBoardName (null = Manual). game_played: sessionId, gameId, winnerName, players. game_aborted: sessionId, gameId. ready: name, userId. game_changed: name (who), gameId, config (the new next game).
  *
  * This interface was referenced by `LobbyWs`'s JSON-Schema
  * via the `definition` "LobbyActivityData".
@@ -219,6 +219,9 @@ export interface LobbyActivityData {
   sessionId?: string
   gameId?: string
   winnerName?: string | null
+  config?: {
+    [k: string]: unknown
+  }
   players?: {
     name: string
     placement: number
@@ -242,6 +245,8 @@ export interface LobbyActivity {
     | 'game_played'
     | 'game_aborted'
     | 'host_changed'
+    | 'ready'
+    | 'game_changed'
   /**
    * Who did it; null for game_played.
    */

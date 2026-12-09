@@ -71,6 +71,7 @@ const ActivityDataSchema = z.object({
   gameId: z.string().optional(),
   winnerName: z.string().nullable().optional(),
   players: z.array(z.object({ name: z.string(), placement: z.number().int(), forfeited: z.boolean() })).optional(),
+  config: z.record(z.string(), z.unknown()).optional(),
 })
 
 function parsed<T>(schema: z.ZodType<T>, value: unknown): T | null {

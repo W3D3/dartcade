@@ -722,6 +722,10 @@ export class LobbyService implements GameEndedConsumer {
             )
           if (Object.keys(set).length > 0) await q.updateLobby(trx, lobbyId, set)
           if (set.next_game !== undefined) await this.fillTeams(trx, lobbyId, set.next_game)
+          if (set.next_game) {
+            const name = lobby.people.find(p => p.userId === userId)?.name ?? ''
+            await q.addActivity(trx, lobbyId, 'game_changed', userId, { name, gameId: set.next_game.gameId, config: set.next_game.config })
+          }
         })
       }
       if (patch.regenerateCode === true) await this.withFreshCode(null, code => q.updateLobby(this.db, lobbyId, { code }))
@@ -811,6 +815,8 @@ export class LobbyService implements GameEndedConsumer {
       const set = personColumns(patch, board)
       await this.db.transaction().execute(async trx => {
         if (Object.keys(set).length > 0) await q.updatePerson(trx, personId, set)
+        if (patch.ready === true && !person.ready)
+          await q.addActivity(trx, lobbyId, 'ready', userId, { name: person.name, userId: person.userId })
         if (patch.position !== undefined) await q.setPositions(trx, lobbyId, rules.reorder(lobby.people, personId, patch.position))
         if (board) {
           await q.addActivity(trx, lobbyId, 'board_moved', userId, {

@@ -389,7 +389,7 @@
     },
     "LobbyActivityData": {
       "title": "LobbyActivityData",
-      "description": "Names as they were then. Per kind: opened, joined, left, removed, guest_added, host_changed: name. board_moved: name, userId (the person moved; null for a guest), fromBoardName, toBoardName (null = Manual). game_played: sessionId, gameId, winnerName, players. game_aborted: sessionId, gameId.",
+      "description": "Names as they were then. Per kind: opened, joined, left, removed, guest_added, host_changed: name. board_moved: name, userId (the person moved; null for a guest), fromBoardName, toBoardName (null = Manual). game_played: sessionId, gameId, winnerName, players. game_aborted: sessionId, gameId. ready: name, userId. game_changed: name (who), gameId, config (the new next game).",
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -425,6 +425,10 @@
             "string",
             "null"
           ]
+        },
+        "config": {
+          "type": "object",
+          "additionalProperties": true
         },
         "players": {
           "type": "array",
@@ -483,7 +487,9 @@
             "board_moved",
             "game_played",
             "game_aborted",
-            "host_changed"
+            "host_changed",
+            "ready",
+            "game_changed"
           ]
         },
         "actorUserId": {
@@ -501,7 +507,7 @@
         },
         "data": {
           "title": "LobbyActivityData",
-          "description": "Names as they were then. Per kind: opened, joined, left, removed, guest_added, host_changed: name. board_moved: name, userId (the person moved; null for a guest), fromBoardName, toBoardName (null = Manual). game_played: sessionId, gameId, winnerName, players. game_aborted: sessionId, gameId.",
+          "description": "Names as they were then. Per kind: opened, joined, left, removed, guest_added, host_changed: name. board_moved: name, userId (the person moved; null for a guest), fromBoardName, toBoardName (null = Manual). game_played: sessionId, gameId, winnerName, players. game_aborted: sessionId, gameId. ready: name, userId. game_changed: name (who), gameId, config (the new next game).",
           "type": "object",
           "additionalProperties": false,
           "properties": {
@@ -537,6 +543,10 @@
                 "string",
                 "null"
               ]
+            },
+            "config": {
+              "type": "object",
+              "additionalProperties": true
             },
             "players": {
               "type": "array",
@@ -1051,7 +1061,9 @@
                   "board_moved",
                   "game_played",
                   "game_aborted",
-                  "host_changed"
+                  "host_changed",
+                  "ready",
+                  "game_changed"
                 ]
               },
               "actorUserId": {
@@ -1069,7 +1081,7 @@
               },
               "data": {
                 "title": "LobbyActivityData",
-                "description": "Names as they were then. Per kind: opened, joined, left, removed, guest_added, host_changed: name. board_moved: name, userId (the person moved; null for a guest), fromBoardName, toBoardName (null = Manual). game_played: sessionId, gameId, winnerName, players. game_aborted: sessionId, gameId.",
+                "description": "Names as they were then. Per kind: opened, joined, left, removed, guest_added, host_changed: name. board_moved: name, userId (the person moved; null for a guest), fromBoardName, toBoardName (null = Manual). game_played: sessionId, gameId, winnerName, players. game_aborted: sessionId, gameId. ready: name, userId. game_changed: name (who), gameId, config (the new next game).",
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
@@ -1105,6 +1117,10 @@
                       "string",
                       "null"
                     ]
+                  },
+                  "config": {
+                    "type": "object",
+                    "additionalProperties": true
                   },
                   "players": {
                     "type": "array",
@@ -1647,7 +1663,9 @@
                       "board_moved",
                       "game_played",
                       "game_aborted",
-                      "host_changed"
+                      "host_changed",
+                      "ready",
+                      "game_changed"
                     ]
                   },
                   "actorUserId": {
@@ -1665,7 +1683,7 @@
                   },
                   "data": {
                     "title": "LobbyActivityData",
-                    "description": "Names as they were then. Per kind: opened, joined, left, removed, guest_added, host_changed: name. board_moved: name, userId (the person moved; null for a guest), fromBoardName, toBoardName (null = Manual). game_played: sessionId, gameId, winnerName, players. game_aborted: sessionId, gameId.",
+                    "description": "Names as they were then. Per kind: opened, joined, left, removed, guest_added, host_changed: name. board_moved: name, userId (the person moved; null for a guest), fromBoardName, toBoardName (null = Manual). game_played: sessionId, gameId, winnerName, players. game_aborted: sessionId, gameId. ready: name, userId. game_changed: name (who), gameId, config (the new next game).",
                     "type": "object",
                     "additionalProperties": false,
                     "properties": {
@@ -1701,6 +1719,10 @@
                           "string",
                           "null"
                         ]
+                      },
+                      "config": {
+                        "type": "object",
+                        "additionalProperties": true
                       },
                       "players": {
                         "type": "array",
@@ -2266,7 +2288,9 @@
                           "board_moved",
                           "game_played",
                           "game_aborted",
-                          "host_changed"
+                          "host_changed",
+                          "ready",
+                          "game_changed"
                         ]
                       },
                       "actorUserId": {
@@ -2284,7 +2308,7 @@
                       },
                       "data": {
                         "title": "LobbyActivityData",
-                        "description": "Names as they were then. Per kind: opened, joined, left, removed, guest_added, host_changed: name. board_moved: name, userId (the person moved; null for a guest), fromBoardName, toBoardName (null = Manual). game_played: sessionId, gameId, winnerName, players. game_aborted: sessionId, gameId.",
+                        "description": "Names as they were then. Per kind: opened, joined, left, removed, guest_added, host_changed: name. board_moved: name, userId (the person moved; null for a guest), fromBoardName, toBoardName (null = Manual). game_played: sessionId, gameId, winnerName, players. game_aborted: sessionId, gameId. ready: name, userId. game_changed: name (who), gameId, config (the new next game).",
                         "type": "object",
                         "additionalProperties": false,
                         "properties": {
@@ -2320,6 +2344,10 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "config": {
+                            "type": "object",
+                            "additionalProperties": true
                           },
                           "players": {
                             "type": "array",
