@@ -66,3 +66,19 @@ func sample(img *image.Gray, q Point) (float64, bool) {
 }
 
 func clamp8(v float64) uint8 { return uint8(math.Max(0, math.Min(255, v))) }
+
+// DartMask is the dart that appeared between before and after in one camera, in col, on a
+// transparent image of the frame's size: the largest region that changed (within the board, as the
+// camera's calibration board → image puts it), as the detector sees the dart.
+func DartMask(before, after *image.Gray, board Homography, col color.NRGBA) *image.NRGBA {
+	out := image.NewNRGBA(after.Rect)
+	det, err := NewDetector([]Homography{board})
+	if err != nil {
+		return out
+	}
+	col.A = 170
+	for _, p := range largestBlob(before, after, det.regionOf(0, after), det.Threshold) {
+		out.SetNRGBA(p.X, p.Y, col)
+	}
+	return out
+}
