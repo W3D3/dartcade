@@ -173,7 +173,7 @@ function drawCam(i) {
   const mk = cv.width / 640 / Math.sqrt(zoomOf(cv)); // markers grow as you zoom in, slower than the picture
   if (c.calibrated) {
     const h = c.homography;
-    g.strokeStyle = 'rgba(102,187,106,0.7)'; g.lineWidth = lw;
+    g.strokeStyle = 'rgba(102,187,106,0.7)'; g.lineWidth = mk;
     for (const r of RINGS) {
       g.beginPath();
       for (let k = 0; k <= 120; k++) { const a = (k / 120) * 2 * Math.PI; const [x, y] = apply(h, r * Math.cos(a), r * Math.sin(a)); k ? g.lineTo(x, y) : g.moveTo(x, y); }
@@ -232,7 +232,7 @@ function drawBoard() {
   if (boardId !== rec.id) { boardId = rec.id; img.onload = () => { cv.width = img.naturalWidth; cv.height = img.naturalHeight; drawBoard(); }; img.src = `/rec/${rec.id}/board`; return; }
   const g = cv.getContext('2d'), S = cv.width, z = zoomOf(cv);
   g.clearRect(0, 0, S, S);
-  g.strokeStyle = 'rgba(255,255,255,0.25)'; g.lineWidth = 1 / z;
+  g.strokeStyle = 'rgba(255,255,255,0.25)'; g.lineWidth = 1 / Math.sqrt(z);
   for (const r of RINGS) { g.beginPath(); g.arc(S / 2, S / 2, (r * S) / 3, 0, 2 * Math.PI); g.stroke(); }
   g.fillStyle = 'rgba(255,255,255,0.6)'; g.font = `${S / 30 / z}px system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle';
   NUMBERS.forEach((n, k) => {
