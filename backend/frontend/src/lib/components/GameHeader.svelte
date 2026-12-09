@@ -5,6 +5,7 @@
   import { Button } from '$lib/components/ui/button/index.js'
   import RankedPill from '$lib/components/ranked/RankedPill.svelte'
   import DungeonAudioButton from '$lib/components/dungeon/audio/DungeonAudioButton.svelte'
+  import type { Snippet } from 'svelte'
   import ReportBugButton from '$lib/components/feedback/ReportBugButton.svelte'
   import WatchingPill from '$lib/components/watch/WatchingPill.svelte'
   import SettingsDrawer from '$lib/components/SettingsDrawer.svelte'
@@ -32,6 +33,7 @@
     onleave,
     onend,
     onviewmode,
+    chat,
   }: {
     title: string
     /** The phone header's name: the full one overflows next to its buttons. */
@@ -62,6 +64,8 @@
     onleave: () => void
     onend: () => void
     onviewmode: (m: 'board' | 'entry') => void
+    /** The match chat's button (MatchChat), given whether the header is the phone's. */
+    chat?: Snippet<[boolean]>
   } = $props()
 
   let showSettings = $state(false)
@@ -117,6 +121,7 @@
       <WatchingPill count={watching} />
       {#each boards as b (b.id)}<BoardStatusPanel board={b} compact />{/each}
       {#if gameId === 'dungeon'}<DungeonAudioButton bind:settings />{/if}
+      {@render chat?.(true)}
       <ReportBugButton />
       <Button
         variant="outline"
@@ -192,6 +197,7 @@
       {/each}
 
       {#if gameId === 'dungeon'}<DungeonAudioButton bind:settings />{/if}
+      {@render chat?.(false)}
       <ReportBugButton variant="labelled" />
 
       <Button

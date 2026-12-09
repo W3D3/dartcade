@@ -2,7 +2,7 @@
   // Chat for the whole app (mounted once in App.svelte): starts the chat store for the signed-in
   // user while chat.enabled is on, feeds it the /ws/me pushes, and toasts a new line from someone
   // else unless that chat is on screen or muted. No toast over a match: the match chat has its own.
-  import { onDestroy } from 'svelte'
+  import { onDestroy, onMount } from 'svelte'
   import { get } from 'svelte/store'
   import { location } from 'svelte-spa-router'
   import Toast from '$lib/components/ui/toast/toast.svelte'
@@ -34,12 +34,22 @@
     return () => document.removeEventListener('visibilitychange', back)
   })
 
+  // A friend's first line, once the list caught up with it: a call, so it toasts once
+  onMount(() => {
+    chat.onArrived = m => {
+      if (!chat.chat(m.chatId)?.muted && !chat.onScreen(m.chatId) && !get(location).startsWith('/session/')) toast.show(m)
+    }
+    return () => {
+      chat.onArrived = null
+    }
+  })
+
   const seen = get(me.chat)
   onDestroy(
     me.chat.subscribe(push => {
       if (!push || push === seen || chat.myId === null) return
       const fresh = chat.receive(push)
-      if (!fresh || chat.chat(fresh.chatId)?.muted || chat.onScreen(fresh.chatId)) return
+      if (!fresh || !chat.listed(fresh.chatId) || chat.chat(fresh.chatId)?.muted || chat.onScreen(fresh.chatId)) return
       if (get(location).startsWith('/session/')) return
       toast.show(fresh)
     }),

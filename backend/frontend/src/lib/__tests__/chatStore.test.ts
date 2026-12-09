@@ -150,6 +150,54 @@ describe('pushes', () => {
     vi.unstubAllGlobals()
   })
 
+  it("keeps a match's chat out of the list and the badge, and drops it when the match screen goes", async () => {
+    const store = await started()
+    const game = { ...dm, id: 'g1', kind: 'game' as const, title: 'X01', peer: null, gameId: 's1', last: null, peerReadId: null }
+    const handle = routes.handle
+    routes.handle = (method, path, o) => (path === '/api/chat/game/{sessionId}' ? Promise.resolve(ok(game)) : handle(method, path, o))
+    await store.openGame('s1')
+    expect(store.chats.map(c => c.id)).toEqual(['c1'])
+    store.receive({ type: 'chat.message', message: { ...message('5', 'lena'), chatId: 'g1' } })
+    expect(store.chat('g1')?.unread).toBe(1)
+    expect(store.unread).toBe(0)
+    store.closeGame('g1')
+    expect(store.chat('g1')).toBeUndefined()
+  })
+
+  it('loads the list once for a chat it does not know, then drops its lines; a new friend chat still toasts', async () => {
+    const store = await started()
+    const arrived: string[] = []
+    store.onArrived = m => {
+      arrived.push(m.chatId)
+    }
+    let lists = 0
+    const handle = routes.handle
+    routes.handle = (method, path, o) => {
+      if (method === 'GET' && path === '/api/chat') lists += 1
+      return handle(method, path, o)
+    }
+    const other = (id: string) => ({ ...message(id, 'max'), chatId: 'x9' })
+    expect(store.receive({ type: 'chat.message', message: other('7') })).toBeNull()
+    expect(store.receive({ type: 'chat.message', message: other('8') })).toBeNull()
+    await vi.waitFor(() => expect(lists).toBe(1))
+    expect(arrived).toEqual([])
+    expect(store.unread).toBe(0)
+
+    // A friend's first line: the reload brings the chat, and it is handed over for a toast
+    routes.handle = (method, path, o) =>
+      method === 'GET' && path === '/api/chat'
+        ? Promise.resolve(ok({ chats: [{ ...dm, id: 'c2', unread: 1, last: { ...message('9', 'max'), chatId: 'c2' } }] }))
+        : handle(method, path, o)
+    store.receive({ type: 'chat.message', message: { ...message('9', 'max'), chatId: 'c2' } })
+    await vi.waitFor(() => expect(arrived).toEqual(['c2']))
+    // Once: later lines, list reloads and opening or closing the thread don't hand it over again
+    store.receive({ type: 'chat.message', message: { ...message('10', 'max'), chatId: 'c2' } })
+    await store.load()
+    store.show('c2')
+    store.hide('c2')
+    expect(arrived).toEqual(['c2'])
+  })
+
   it('takes an updated card (same id) in place without counting it again', async () => {
     const store = await started()
     const card = message('2', 'lena', { kind: 'invite', body: '', data: { lobbyId: 'l1', inviteId: 'i1' } })
