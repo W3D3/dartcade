@@ -61,6 +61,7 @@ const (
 	LabelSegment = "segment" // only the segment is known (typed), not the spot
 	LabelMiss    = "miss"    // a dart off the board or bounced out: no tip to click
 	LabelNoDart  = "nodart"  // not a dart at all (a hand, a shadow, the light)
+	LabelTakeout = "takeout" // darts being pulled out
 )
 
 // Label is what a person says happened. A tip is clicked either on the board view (Board, in board
@@ -283,7 +284,7 @@ func validSegment(s string) bool {
 	return (bed == 'S' || bed == 'D' || bed == 'T' || bed == 'M') && n >= 1 && n <= 20
 }
 
-// Mark labels a record a miss or not a dart, or clears its label (kind "").
+// Mark labels a record a miss, not a dart or a takeout, or clears its label (kind "").
 func (d *Dataset) Mark(id, kind string) (Record, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
@@ -294,8 +295,8 @@ func (d *Dataset) Mark(id, kind string) (Record, error) {
 	switch kind {
 	case LabelMiss:
 		r.Label = &Label{Kind: LabelMiss, Segment: "Miss"}
-	case LabelNoDart:
-		r.Label = &Label{Kind: LabelNoDart}
+	case LabelNoDart, LabelTakeout:
+		r.Label = &Label{Kind: kind}
 	case "":
 		r.Label = nil
 	default:

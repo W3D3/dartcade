@@ -71,7 +71,7 @@
         <label class="dim"><input type="checkbox" id="dartsonly"> hide changes with no dart found</label>
       </div>
       <table><thead><tr><th>Detector</th><th>Cams</th><th>Label</th><th></th></tr></thead><tbody id="darts"></tbody></table>
-      <p class="dim">Tip: click the real tip on one or more cameras (Esc when done). Miss: off the board or bounced out. No dart: a hand, a shadow.</p>
+      <p class="dim">Tip: click the real tip on one or more cameras (Esc when done). Miss: off the board or bounced out. No dart: a hand, a shadow. Takeout: darts being pulled out.</p>
     </div>
     <div class="panel"><div id="log"></div></div>
   </aside>
@@ -230,10 +230,10 @@ function render() {
   $('darts').innerHTML = state.records.map((r) => {
     const d = r.detected, l = r.label;
     const off = d && l?.tip ? ` <span class="dim">${(Math.hypot(d.tip.X - l.tip.X, d.tip.Y - l.tip.Y) * 170).toFixed(1)} mm off</span>` : '';
-    const label = !l ? '' : l.kind === 'tip' ? `<b>${l.segment}</b>${off}` : l.kind === 'segment' ? `<b>${l.segment}</b> <span class="dim">(segment only)</span>` : l.kind === 'miss' ? 'miss' : 'no dart';
+    const label = !l ? '' : l.kind === 'tip' ? `<b>${l.segment}</b>${off}` : l.kind === 'segment' ? `<b>${l.segment}</b> <span class="dim">(segment only)</span>` : l.kind === 'miss' ? 'miss' : l.kind === 'takeout' ? 'takeout' : 'no dart';
     return `<tr${mode?.id === r.id ? ' style="outline:1px solid var(--warn)"' : ''}><td>${d ? `<b>${d.segment}</b> ${conf(d)}` : '<span class="dim">none</span>'}</td>
       <td>${d ? d.sightings.map((s) => s.Cam).join(',') : ''}</td><td>${label}</td>
-      <td><button data-tip="${r.id}">Tip</button> <button data-mark="miss" data-id="${r.id}">Miss</button> <button data-mark="nodart" data-id="${r.id}">No dart</button></td></tr>`;
+      <td><button data-tip="${r.id}">Tip</button> <button data-mark="miss" data-id="${r.id}">Miss</button> <button data-mark="nodart" data-id="${r.id}">No dart</button> <button data-mark="takeout" data-id="${r.id}">Takeout</button></td></tr>`;
   }).join('');
   document.querySelectorAll('[data-tip]').forEach((b) => (b.onclick = () => { mode = { kind: 'label', id: b.dataset.tip }; render(); }));
   document.querySelectorAll('[data-mark]').forEach((b) => (b.onclick = async () => { await post('/api/mark', { id: b.dataset.id, kind: b.dataset.mark }); mode = null; refresh(); }));

@@ -66,6 +66,8 @@ func (s *Station) visitView() []VisitDart {
 			out[i].Segment, out[i].Score, out[i].Labelled = l.Segment, scoreOf(l.Segment), true
 		case l.Kind == LabelMiss:
 			out[i].Segment, out[i].Score, out[i].Labelled = "Miss", 0, true
+		case l.Kind == LabelTakeout:
+			out[i].Segment, out[i].Score, out[i].Labelled = "takeout", 0, true
 		default:
 			out[i].Segment, out[i].Score, out[i].Labelled = "no dart", 0, true
 		}
@@ -350,7 +352,7 @@ func (s *Station) state(page int, darts bool) any {
 	}
 	var all []Record // newest first
 	for i := len(everything) - 1; i >= 0; i-- {
-		if r := everything[i]; !darts || r.Detected != nil || r.Label != nil && r.Label.Kind != LabelNoDart {
+		if r := everything[i]; !darts || r.Detected != nil || r.Label != nil && r.Label.Kind != LabelNoDart && r.Label.Kind != LabelTakeout {
 			all = append(all, r)
 		}
 	}
