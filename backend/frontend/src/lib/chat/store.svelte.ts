@@ -64,8 +64,20 @@ export class ChatStore {
     return unreadTotal(this.chats)
   }
 
+  /** A match's chat, held apart from `chats` (the list, the badge, the drawer): only its match screen shows it. */
+  games = $state<Partial<Record<string, ChatSummary>>>({})
+  // Chats a line came in for that this store doesn't know: tried once, then their lines are dropped
+  private unknown: Partial<Record<string, true>> = {}
+  /** Called once with a friend's first line when the list caught up with it (ChatHost toasts it). */
+  onArrived: ((message: ChatMessage) => void) | null = null
+
   chat(id: string): ChatSummary | undefined {
-    return this.chats.find(c => c.id === id)
+    return this.chats.find(c => c.id === id) ?? this.games[id]
+  }
+
+  /** In the Chats list (a DM or the lobby's chat), not a match's. */
+  listed(id: string): boolean {
+    return this.chats.some(c => c.id === id)
   }
 
   async start(myId: string): Promise<void> {
@@ -76,6 +88,8 @@ export class ChatStore {
   reset(): void {
     this.myId = null
     this.chats = []
+    this.games = {}
+    this.unknown = {}
     this.blocked = []
     this.loaded = false
     this.threads = {}
@@ -113,6 +127,18 @@ export class ChatStore {
     const { data } = await api.GET('/api/chat/lobby/{lobbyId}', { params: { path: { lobbyId } } })
     if (data) this.upsertChat(data)
     return data ?? null
+  }
+
+  /** A running game's chat (its players and, for a lobby game, the lobby); null when you aren't in it. */
+  async openGame(sessionId: string): Promise<ChatSummary | null> {
+    const { data } = await api.GET('/api/chat/game/{sessionId}', { params: { path: { sessionId } } })
+    if (data) this.games[data.id] = data
+    return data ?? null
+  }
+
+  /** The match screen closed: its chat goes (the game's room on the server goes with the game). */
+  closeGame(chatId: string): void {
+    this.games[chatId] = undefined
   }
 
   /** Loads the newest page of a thread the first time it is shown. */
@@ -254,8 +280,21 @@ export class ChatStore {
       if (message.clientId) thread.pending = thread.pending.filter(p => p.clientId !== message.clientId)
     }
     if (!chat) {
-      // A chat this list doesn't have yet (a friend's first message): load it
-      void this.load()
+      // Unknown here: a friend's first line (the list has it after a load), or a match this tab has
+      // no match screen for (a lobby member watching): one load, then its lines are dropped
+      if (!this.unknown[message.chatId]) {
+        this.unknown[message.chatId] = true
+        void this.load().then(() => {
+          if (this.listed(message.chatId) && message.sender && message.sender.id !== this.myId) this.onArrived?.(message)
+        })
+      }
+      return false
+    }
+    // A match's chat counts for its own button only, never the list
+    if (!this.listed(message.chatId)) {
+      if (fresh && message.sender?.id !== this.myId && !this.onScreen(message.chatId)) chat.unread += 1
+      if (fresh) chat.last = message
+      if (message.sender) this.stopTyping(message.chatId)
       return fresh
     }
     if (fresh) {

@@ -54,6 +54,7 @@
   import type { WinButton } from '../lib/winScreen.js'
   import ModeBar from '../lib/components/tournaments/mode/ModeBar.svelte'
   import { activeMode } from '../lib/tournaments/mode'
+  import MatchChat from '$lib/components/match/MatchChat.svelte'
   import { flag } from '$lib/flags'
   import { coachable } from '$shared/coach/coachable'
   import LiveCoachSkeleton from '$lib/components/coach/LiveCoachSkeleton.svelte'
@@ -137,6 +138,10 @@
   // The sound pack of each seat's player, from their profile; read again only when the seats change
   let seatSounds = $state.raw<(string | null)[]>([])
   const seatUsers = $derived(snapshot?.seats.map(seat => seat.userId ?? '').join(',') ?? '')
+  // Match chat (Match-Chat boards) once two people with an account play (alone, there's nobody to
+  // talk to), while the game runs: the server closes a game's chat when it ends
+  const chatOn = flag('chat.enabled')
+  const chatAccounts = $derived(new Set(snapshot?.seats.flatMap(seat => (seat.userId ? [seat.userId] : [])) ?? []).size)
   $effect(() => {
     const ids = seatUsers.split(',')
     if (!$progression || !seatUsers) {
@@ -585,7 +590,15 @@
         onleave={() => push(exitRoute(snapshot))}
         onend={() => (showEndConfirm = true)}
         onviewmode={setViewMode}
-      />
+      >
+        {#snippet chat(compact: boolean)}
+          {#if $chatOn && chatAccounts > 1 && snapshot && isActive}<MatchChat
+              sessionId={snapshot.sessionId}
+              players={snapshot.seats.length}
+              {compact}
+            />{/if}
+        {/snippet}
+      </GameHeader>
 
       {#if snapshot.voided}
         <div role="status" class="shrink-0 box-border px-7 py-3 border-b border-line bg-surface-1 text-body text-text">

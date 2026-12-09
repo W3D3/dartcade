@@ -136,6 +136,8 @@ export const filterChats = (chats: readonly ChatSummary[], q: string): ChatSumma
 /** The quick replies under a thread (Chat, Chat-Phone boards) and in a lobby (Lobby-Chat). */
 export const DM_REPLIES = ['On my way', 'Ready', 'Rematch?', 'Good game'] as const
 export const LOBBY_REPLIES = ['Ready', 'One sec', 'Let’s go', 'Good game'] as const
+/** One-tap reactions during a match (Match-Chat, Match-Chat-Phone boards). */
+export const MATCH_REACTIONS = ['Nice shot!', 'Unlucky', 'Shot!', 'Good game'] as const
 /** The quick-reactions popover behind the smiley. */
 export const EMOJI = ['🎯', '🔥', '👏', '😂', '😅', '😮', '👍', '🙏', '💯', '🍻'] as const
 
