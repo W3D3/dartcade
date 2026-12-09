@@ -67,7 +67,8 @@ type Detection struct {
 const (
 	LabelTip     = "tip"     // the tip was clicked, on the board view or on cameras
 	LabelSegment = "segment" // only the segment is known (typed), not the spot
-	LabelMiss    = "miss"    // a dart off the board or bounced out: no tip to click
+	LabelMiss    = "miss"    // a dart off the board: no tip to click
+	LabelBounce  = "bounce"  // a dart that hit the board and fell out
 	LabelNoDart  = "nodart"  // not a dart at all (a hand, a shadow, the light)
 	LabelTakeout = "takeout" // darts being pulled out
 )
@@ -330,7 +331,7 @@ func (d *Dataset) SetOnsets(id string, ms []int64) {
 	}
 }
 
-// Mark labels a record a miss, not a dart or a takeout, or clears its label (kind "").
+// Mark labels a record a miss, a bounce-out, not a dart or a takeout, or clears its label (kind "").
 func (d *Dataset) Mark(id, kind string) (Record, error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
@@ -341,7 +342,7 @@ func (d *Dataset) Mark(id, kind string) (Record, error) {
 	switch kind {
 	case LabelMiss:
 		r.Label = &Label{Kind: LabelMiss, Segment: "Miss"}
-	case LabelNoDart, LabelTakeout:
+	case LabelNoDart, LabelTakeout, LabelBounce:
 		r.Label = &Label{Kind: kind}
 	case "":
 		r.Label = nil

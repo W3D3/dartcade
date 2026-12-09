@@ -34,7 +34,7 @@
   <span id="current"></span>
   <label>segment <input id="seg" placeholder="T20"></label>
   <button id="hidemarks" title="Hide the marks drawn over the images (h)">Hide marks</button>
-  <span class="dim">click the tip on the board (or on cameras) · the wheel zooms, drag to move, ⤢ full width · <kbd>s</kbd> type a segment · <kbd>m</kbd> miss · <kbd>x</kbd> no dart · <kbd>t</kbd> takeout · <kbd>c</kbd> clear · <kbd>b</kbd> before/after · <kbd>h</kbd> hide marks · <kbd>n</kbd>/<kbd>p</kbd> next/previous unlabelled · <kbd>←</kbd><kbd>→</kbd> step</span>
+  <span class="dim">click the tip on the board (or on cameras) · the wheel zooms, drag to move, ⤢ full width · <kbd>s</kbd> type a segment · <kbd>m</kbd> miss · <kbd>o</kbd> bounce-out · <kbd>x</kbd> no dart · <kbd>t</kbd> takeout · <kbd>c</kbd> clear · <kbd>b</kbd> before/after · <kbd>h</kbd> hide marks · <kbd>n</kbd>/<kbd>p</kbd> next/previous unlabelled · <kbd>←</kbd><kbd>→</kbd> step</span>
 </header>
 <main>
   <div id="list"></div>
@@ -50,7 +50,7 @@ const RINGS = [0.037, 0.094, 0.582, 0.629, 0.953, 1.0];
 let records = [], sel = 0, phase = 'after';
 const $ = (id) => document.getElementById(id);
 const apply = (h, x, y) => { const w = h[6] * x + h[7] * y + h[8]; return [(h[0] * x + h[1] * y + h[2]) / w, (h[3] * x + h[4] * y + h[5]) / w]; };
-const labelText = (l) => !l ? '' : l.kind === 'tip' || l.kind === 'segment' ? l.segment : l.kind === 'miss' ? 'miss' : l.kind === 'takeout' ? 'takeout' : 'no dart';
+const labelText = (l) => !l ? '' : l.kind === 'tip' || l.kind === 'segment' ? l.segment : l.kind === 'miss' ? 'miss' : l.kind === 'bounce' ? 'bounce-out' : l.kind === 'takeout' ? 'takeout' : 'no dart';
 const NUMBERS = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
 // The board view's frame: r = 1 at a third of its width, 20 at the top
 const toView = (S, x, y) => [S / 2 + (x * S) / 3, S / 2 - (y * S) / 3];
@@ -135,7 +135,7 @@ async function mark(kind) { const rec = await post('/api/mark', { id: records[se
 
 document.addEventListener('keydown', (e) => {
   if (e.target.tagName === 'INPUT') return;
-  const k = { s: () => $('seg').focus(), m: () => mark('miss'), x: () => mark('nodart'), t: () => mark('takeout'), c: () => mark(''), n: () => nextUnlabelled(1), p: () => nextUnlabelled(-1),
+  const k = { s: () => $('seg').focus(), m: () => mark('miss'), o: () => mark('bounce'), x: () => mark('nodart'), t: () => mark('takeout'), c: () => mark(''), n: () => nextUnlabelled(1), p: () => nextUnlabelled(-1),
     ArrowRight: () => select(sel + 1), ArrowLeft: () => select(sel - 1), b: () => { phase = phase === 'after' ? 'before' : 'after'; renderCams(); } }[e.key];
   if (k) { e.preventDefault(); k(); }
 });

@@ -86,6 +86,8 @@ func (s *Station) visitView() []VisitDart {
 			out[i].Segment, out[i].Score, out[i].Labelled = l.Segment, scoreOf(l.Segment), true
 		case l.Kind == LabelMiss:
 			out[i].Segment, out[i].Score, out[i].Labelled = "Miss", 0, true
+		case l.Kind == LabelBounce:
+			out[i].Segment, out[i].Score, out[i].Labelled = "bounce-out", 0, true
 		case l.Kind == LabelTakeout:
 			out[i].Segment, out[i].Score, out[i].Labelled = "takeout", 0, true
 		default:

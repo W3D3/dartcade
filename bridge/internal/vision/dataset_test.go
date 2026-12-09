@@ -61,6 +61,9 @@ func TestClicksMakeTheLabel(t *testing.T) {
 	if got, _ = ds.Mark(rec.ID, LabelMiss); got.Label.Kind != LabelMiss || got.Label.Clicks != nil {
 		t.Errorf("miss %+v", got.Label)
 	}
+	if got, _ = ds.Mark(rec.ID, LabelBounce); got.Label.Kind != LabelBounce {
+		t.Errorf("bounce-out %+v", got.Label)
+	}
 	if got, _ = ds.Mark(rec.ID, LabelTakeout); got.Label.Kind != LabelTakeout {
 		t.Errorf("takeout %+v", got.Label)
 	}
