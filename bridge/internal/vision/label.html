@@ -46,7 +46,9 @@
 </main>
 <script src="/zoom.js"></script>
 <script>
-const RINGS = [0.037, 0.094, 0.582, 0.629, 0.953, 1.0];
+// A board's wire circles, innermost first (Rings in board.go); the regulation sizes when a record has none
+const STANDARD = { bull50: 0.037, bull25: 0.094, single: 0.582, treble: 0.629, outer: 0.953 };
+const radii = (r = STANDARD) => [r.bull50, r.bull25, r.single, r.treble, r.outer, 1];
 let records = [], sel = 0, phase = 'after';
 const $ = (id) => document.getElementById(id);
 const apply = (h, x, y) => { const w = h[6] * x + h[7] * y + h[8]; return [(h[0] * x + h[1] * y + h[2]) / w, (h[3] * x + h[4] * y + h[5]) / w]; };
@@ -103,8 +105,9 @@ function draw(i) {
   const r = records[sel], h = r.homographies[i], cv = $('cv' + i), g = cv.getContext('2d'), lw = cv.width / 640 / zoomOf(cv);
   g.clearRect(0, 0, cv.width, cv.height);
   g.strokeStyle = 'rgba(102,187,106,0.45)'; g.lineWidth = lw;
-  for (const rad of RINGS) { g.beginPath(); for (let k = 0; k <= 120; k++) { const a = (k / 120) * 2 * Math.PI; const [x, y] = apply(h, rad * Math.cos(a), rad * Math.sin(a)); k ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
-  for (let k = 0; k < 20; k++) { const a = Math.PI / 2 - Math.PI / 20 - (k * Math.PI) / 10; const [x1, y1] = apply(h, 0.094 * Math.cos(a), 0.094 * Math.sin(a)), [x2, y2] = apply(h, Math.cos(a), Math.sin(a)); g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); }
+  const rings = radii(r.rings ?? undefined);
+  for (const rad of rings) { g.beginPath(); for (let k = 0; k <= 120; k++) { const a = (k / 120) * 2 * Math.PI; const [x, y] = apply(h, rad * Math.cos(a), rad * Math.sin(a)); k ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
+  for (let k = 0; k < 20; k++) { const a = Math.PI / 2 - Math.PI / 20 - (k * Math.PI) / 10; const [x1, y1] = apply(h, rings[1] * Math.cos(a), rings[1] * Math.sin(a)), [x2, y2] = apply(h, Math.cos(a), Math.sin(a)); g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); }
   if (r.detected) { const [x, y] = apply(h, r.detected.tip.X, r.detected.tip.Y); cross(g, x, y, 8 * lw, '#ffca28', 1.5 * lw); }
   for (const c of r.label?.clicks?.filter((c) => c.cam === i) ?? []) { g.fillStyle = '#4fc3f7'; g.beginPath(); g.arc(c.pixel.X, c.pixel.Y, 3 * lw, 0, 2 * Math.PI); g.fill(); }
   if (r.label?.tip) { const [x, y] = apply(h, r.label.tip.X, r.label.tip.Y); cross(g, x, y, 8 * lw, '#4fc3f7', 1.5 * lw); }
@@ -114,11 +117,12 @@ function drawBoard() {
   const r = records[sel], cv = $('bcv'), g = cv.getContext('2d'), S = cv.width, z = zoomOf(cv);
   g.clearRect(0, 0, S, S);
   g.strokeStyle = 'rgba(255,255,255,0.25)'; g.lineWidth = 1 / z;
-  for (const rad of RINGS) { g.beginPath(); g.arc(S / 2, S / 2, (rad * S) / 3, 0, 2 * Math.PI); g.stroke(); }
+  const rings = radii(r.rings ?? undefined);
+  for (const rad of rings) { g.beginPath(); g.arc(S / 2, S / 2, (rad * S) / 3, 0, 2 * Math.PI); g.stroke(); }
   g.fillStyle = 'rgba(255,255,255,0.6)'; g.font = `${S / 40 / z}px system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle';
   NUMBERS.forEach((n, k) => {
     const a = Math.PI / 2 - (k * Math.PI) / 10, b = a - Math.PI / 20;
-    const [x1, y1] = toView(S, 0.094 * Math.cos(b), 0.094 * Math.sin(b)), [x2, y2] = toView(S, Math.cos(b), Math.sin(b));
+    const [x1, y1] = toView(S, rings[1] * Math.cos(b), rings[1] * Math.sin(b)), [x2, y2] = toView(S, Math.cos(b), Math.sin(b));
     g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
     const [tx, ty] = toView(S, 1.12 * Math.cos(a), 1.12 * Math.sin(a)); g.fillText(n, tx, ty);
   });

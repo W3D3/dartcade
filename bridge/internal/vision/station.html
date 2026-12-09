@@ -56,6 +56,7 @@
 <header>
   <h1>Dartcade vision (prototype)</h1>
   <button id="reset" title="Forget the board: the next still view is the empty board">Reset</button>
+  <button id="fitboard" title="With the board empty: measure its rings and fit every camera to them">Fit board</button>
   <button id="missed" title="A dart landed that it didn't see: add it and click its tip">Missed a dart</button>
   <button id="hidemarks" title="Hide the marks drawn over the images (h)">Hide marks</button>
   <span id="error"></span>
@@ -87,7 +88,9 @@
 </main>
 <script src="/zoom.js"></script>
 <script>
-const RINGS = [0.037, 0.094, 0.582, 0.629, 0.953, 1.0];
+// A board's wire circles, innermost first (Rings in board.go); the regulation sizes when a record has none
+const STANDARD = { bull50: 0.037, bull25: 0.094, single: 0.582, treble: 0.629, outer: 0.953 };
+const radii = (r = STANDARD) => [r.bull50, r.bull25, r.single, r.treble, r.outer, 1];
 const TARGETS = ['the outer double wire between 20 and 1', 'the outer double wire between 6 and 10',
   'the outer double wire between 3 and 19', 'the outer double wire between 11 and 14', "the bull's centre"];
 let state = null;
@@ -174,14 +177,15 @@ function drawCam(i) {
   if (c.calibrated) {
     const h = c.homography;
     g.strokeStyle = 'rgba(102,187,106,0.7)'; g.lineWidth = mk;
-    for (const r of RINGS) {
+    const rings = radii(state.rings);
+    for (const r of rings) {
       g.beginPath();
       for (let k = 0; k <= 120; k++) { const a = (k / 120) * 2 * Math.PI; const [x, y] = apply(h, r * Math.cos(a), r * Math.sin(a)); k ? g.lineTo(x, y) : g.moveTo(x, y); }
       g.stroke();
     }
     for (let k = 0; k < 20; k++) {
       const a = Math.PI / 2 - Math.PI / 20 - (k * Math.PI) / 10;
-      const [x1, y1] = apply(h, 0.094 * Math.cos(a), 0.094 * Math.sin(a)), [x2, y2] = apply(h, Math.cos(a), Math.sin(a));
+      const [x1, y1] = apply(h, rings[1] * Math.cos(a), rings[1] * Math.sin(a)), [x2, y2] = apply(h, Math.cos(a), Math.sin(a));
       g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
     }
     const [tx, ty] = apply(h, 0, 1.12); // so a calibration turned a segment or two shows at once
@@ -233,11 +237,12 @@ function drawBoard() {
   const g = cv.getContext('2d'), S = cv.width, z = zoomOf(cv);
   g.clearRect(0, 0, S, S);
   g.strokeStyle = 'rgba(255,255,255,0.25)'; g.lineWidth = 1 / Math.sqrt(z);
-  for (const r of RINGS) { g.beginPath(); g.arc(S / 2, S / 2, (r * S) / 3, 0, 2 * Math.PI); g.stroke(); }
+  const rings = radii(rec.rings ?? undefined);
+  for (const r of rings) { g.beginPath(); g.arc(S / 2, S / 2, (r * S) / 3, 0, 2 * Math.PI); g.stroke(); }
   g.fillStyle = 'rgba(255,255,255,0.6)'; g.font = `${S / 30 / z}px system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle';
   NUMBERS.forEach((n, k) => {
     const a = Math.PI / 2 - (k * Math.PI) / 10, b = a - Math.PI / 20;
-    const [x1, y1] = toView(S, 0.094 * Math.cos(b), 0.094 * Math.sin(b)), [x2, y2] = toView(S, Math.cos(b), Math.sin(b));
+    const [x1, y1] = toView(S, rings[1] * Math.cos(b), rings[1] * Math.sin(b)), [x2, y2] = toView(S, Math.cos(b), Math.sin(b));
     g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
     const [tx, ty] = toView(S, 1.12 * Math.cos(a), 1.12 * Math.sin(a)); g.fillText(n, tx, ty);
   });
@@ -343,6 +348,13 @@ function showFrames() {
 }
 
 $('reset').onclick = async () => { await post('/api/reset'); refresh(); };
+$('fitboard').onclick = async () => {
+  $('fitboard').disabled = true; $('fitboard').textContent = 'Fitting…';
+  const r = await fetch('/api/fit-board', { method: 'POST' });
+  $('fitboard').disabled = false; $('fitboard').textContent = 'Fit board';
+  if (!r.ok) alert(await r.text());
+  refresh();
+};
 $('missed').onclick = async () => {
   const r = await fetch('/api/missed', { method: 'POST' });
   if (!r.ok) { alert(await r.text()); return; }

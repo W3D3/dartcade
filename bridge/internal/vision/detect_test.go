@@ -37,7 +37,7 @@ func TestLocateOnSyntheticDarts(t *testing.T) {
 	for _, size := range []struct{ w, h, n int }{{640, 360, 300}, {1280, 720, 30}} {
 		rng := rand.New(rand.NewPCG(7, uint64(size.w)))
 		rig := SynthRig(size.w, size.h)
-		det, err := NewDetector(calibrations(rig))
+		det, err := NewDetector(calibrations(rig), StandardRings)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -59,7 +59,7 @@ func TestLocateOnSyntheticDarts(t *testing.T) {
 				continue
 			}
 			errsMM = append(errsMM, math.Hypot(tip.X-dart.Tip.X, tip.Y-dart.Tip.Y)*170)
-			if SegmentAt(tip).Name == SegmentAt(dart.Tip).Name {
+			if StandardRings.SegmentAt(tip).Name == StandardRings.SegmentAt(dart.Tip).Name {
 				right++
 			}
 		}
@@ -77,7 +77,7 @@ func TestLocateOnSyntheticDarts(t *testing.T) {
 func TestLocateNeedsTwoCameras(t *testing.T) {
 	rng := rand.New(rand.NewPCG(3, 4))
 	rig := SynthRig(320, 180)
-	det, _ := NewDetector(calibrations(rig))
+	det, _ := NewDetector(calibrations(rig), StandardRings)
 	before := render(rig, nil, rng)
 	after := slices.Clone(before)
 	after[1] = rig[1].Render([]SynthDart{{Tip: Point{0, 0.6}}}, 1, 2, rng) // one camera sees a dart
@@ -92,7 +92,7 @@ func TestLocateNeedsTwoCameras(t *testing.T) {
 func BenchmarkLocate720p(b *testing.B) {
 	rng := rand.New(rand.NewPCG(1, 1))
 	rig := SynthRig(1280, 720)
-	det, _ := NewDetector(calibrations(rig))
+	det, _ := NewDetector(calibrations(rig), StandardRings)
 	before, after := render(rig, nil, rng), render(rig, []SynthDart{{Tip: Point{0.2, 0.5}}}, rng)
 	b.ResetTimer()
 	for range b.N {
@@ -122,7 +122,7 @@ func TestAssessConfidence(t *testing.T) {
 		{"cameras far apart", cams(Point{0, 0.6}, Point{mm(25), 0.6}, Point{0, 0.6}), Unsure},
 		{"no two in its segment", cams(Point{0.2, 0.55}, Point{-0.2, 0.55}, Point{0, 0.6}), Unsure},
 	} {
-		if _, got := Assess(c.seen[0].Tip, c.seen); got != c.want {
+		if _, got := StandardRings.Assess(c.seen[0].Tip, c.seen); got != c.want {
 			t.Errorf("%s: %s, want %s", c.name, got, c.want)
 		}
 	}
@@ -145,7 +145,7 @@ func TestWithoutSlivers(t *testing.T) {
 func TestOverlapTipFindsWhereTheCamerasMeet(t *testing.T) {
 	rng := rand.New(rand.NewPCG(3, 4))
 	rig := SynthRig(1280, 720)
-	det, err := NewDetector(calibrations(rig))
+	det, err := NewDetector(calibrations(rig), StandardRings)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -161,7 +161,7 @@ func TestOverlapTipFindsWhereTheCamerasMeet(t *testing.T) {
 // dart's tip and a flight (6 mm off without the empty board). With the empty board they separate.
 func TestLocateSeparatesAKnockedDart(t *testing.T) {
 	rig := SynthRig(1280, 720)
-	det, err := NewDetector(calibrations(rig))
+	det, err := NewDetector(calibrations(rig), StandardRings)
 	if err != nil {
 		t.Fatal(err)
 	}

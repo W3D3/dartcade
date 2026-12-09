@@ -15,7 +15,7 @@ import (
 //     line and the bull is where the votes pile up.
 //  2. The board's view up to its rotation: along each ray from the bull the rings' edges are matched,
 //     the ellipses many rays' outer edges lie on are found, and of those the one that, taken as a
-//     circle round the bull and scaled, puts every ring where the image changes most (fitRings).
+//     circle round the bull and scaled, puts every ring where the image changes most (fitView).
 //  3. The rotation: towards the click, then to where the beds' alternating colours line up; the
 //     20's bed is dark, so a click on the light 1 or 5 is refused.
 //  4. Precision: hundreds of the board's edges are fitted (Refine).
@@ -24,13 +24,13 @@ import (
 // The board looks the same turned by a segment, so the click is all that says where the 20 is: a
 // click on another dark bed (the 12 or 18) gives a calibration turned by two segments that no
 // check here can tell; the page draws the 20 where the calibration puts it.
-func AutoCalibrate(img *image.Gray, twenty Point) (Homography, RefineStats, error) {
+func AutoCalibrate(img *image.Gray, twenty Point, rings Rings) (Homography, RefineStats, error) {
 	small := halve(img)
 	bull, err := findBull(small)
 	if err != nil {
 		return Homography{}, RefineStats{}, err
 	}
-	view, err := fitRings(small, bull)
+	view, err := fitView(small, bull)
 	if err != nil {
 		return Homography{}, RefineStats{}, err
 	}
@@ -54,7 +54,7 @@ func AutoCalibrate(img *image.Gray, twenty Point) (Homography, RefineStats, erro
 		return Homography{}, RefineStats{}, errors.New("vision: the clicked bed isn't dark, and the 20's is: click the 20")
 	}
 	h0 := mul(Homography{2, 0, 0, 0, 2, 0, 0, 0, 1}, turned(rho))
-	h, stats, err := Refine(img, h0)
+	h, stats, err := Refine(img, h0, rings)
 	if err != nil {
 		return h, stats, err
 	}
@@ -64,7 +64,7 @@ func AutoCalibrate(img *image.Gray, twenty Point) (Homography, RefineStats, erro
 	// The click must be on the 20's bed of what was found (a click off the board still gives a rotation)
 	if inv, err := h.Inverse(); err != nil {
 		return h, stats, err
-	} else if p := inv.Apply(twenty); SegmentAt(p).Number != 20 || math.Hypot(p.X, p.Y) <= rBull25 || math.Hypot(p.X, p.Y) > rDouble {
+	} else if p := inv.Apply(twenty); rings.SegmentAt(p).Number != 20 || math.Hypot(p.X, p.Y) <= rings.Bull25 || math.Hypot(p.X, p.Y) > 1 {
 		return h, stats, errors.New("vision: the click isn't on the 20's bed of the board found: click the 20")
 	}
 	return h, stats, nil
@@ -94,7 +94,7 @@ func alignBeds(img *image.Gray, turned func(float64) Homography, rho float64) (f
 				a := (float64(k) + 0.5) * 2 * math.Pi / 200
 				p := Point{rad * math.Cos(a), rad * math.Sin(a)}
 				if v, ok := sample(img, h.Apply(p)); ok {
-					par := regionAt(p).parity
+					par := StandardRings.regionAt(p).parity
 					sum[par], n[par] = sum[par]+v, n[par]+1
 				}
 			}
@@ -178,12 +178,12 @@ func findBull(img *image.Gray) (Point, error) {
 	return Point{sx / n, sy / n}, nil
 }
 
-// fitRings is the board's view around the bull, without its rotation (the 20 is wherever).
+// fitView is the board's view around the bull, without its rotation (the 20 is wherever).
 // Along any ray from the bull the brightness changes only at the rings (a bed keeps its colour along
 // the ray), so each ray is matched to the treble and double rings' radii, stretched by perspective
 // along it; the double ring's outer edge found on every ray gives the board's outer circle as the
 // camera sees it (an ellipse), which with the bull fixes the view.
-func fitRings(img *image.Gray, bull Point) (Homography, error) {
+func fitView(img *image.Gray, bull Point) (Homography, error) {
 	h := float64(img.Rect.Dy())
 	var outer []Point
 	for k := range 180 {
@@ -211,9 +211,12 @@ func fitRings(img *image.Gray, bull Point) (Homography, error) {
 		for alpha := 0.08 * h; alpha <= 0.8*h; alpha += 0.5 {
 			for beta := -0.6; beta <= 0.6001; beta += 0.02 {
 				t := func(r float64) float64 { return alpha * r / (1 + beta*r) }
-				v := at(t(rBull25)) + at(t(rSingle)) + at(t(rTreble)) + at(t(rOuter)) + at(t(rDouble))
+				v := 0.0
+				for _, r := range StandardRings.radii()[1:] { // close enough to find the view: Refine fits the rest
+					v += at(t(r))
+				}
 				if v > best {
-					best, bestOuter = v, t(rDouble)
+					best, bestOuter = v, t(1)
 				}
 			}
 		}
@@ -276,7 +279,10 @@ func scaleOf(img *image.Gray, view Homography) (Homography, float64) {
 	}
 	bestR, best := 1.0, -1.0
 	for r := 0.6; r <= 1.7; r += 0.001 { // the unit circle is the board's circle of radius r
-		v := at(rBull25/r) + at(rSingle/r) + at(rTreble/r) + at(rOuter/r) + at(rDouble/r)
+		v := 0.0
+		for _, w := range StandardRings.radii()[1:] {
+			v += at(w / r)
+		}
 		if v > best {
 			bestR, best = r, v
 		}

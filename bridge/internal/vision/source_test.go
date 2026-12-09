@@ -50,7 +50,7 @@ func TestCameraSourceReplaysAVisit(t *testing.T) {
 		t.Fatal(err)
 	}
 	replay.Interval = time.Second / 15 // the shots above come in fours: 0.27 s each
-	det, _ := NewDetector(calibrations(rig))
+	det, _ := NewDetector(calibrations(rig), StandardRings)
 	out := make(chan []differ.Event, 16)
 	tr := NewTracker(det)
 	tr.MotionShare = 0.0005 // at 320×180 a dart is a smaller share of the board than at 720p

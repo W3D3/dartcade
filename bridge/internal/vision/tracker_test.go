@@ -18,7 +18,7 @@ import (
 func TestTrackerReportsChangesItCannotScore(t *testing.T) {
 	rng := rand.New(rand.NewPCG(31, 32))
 	rig := SynthRig(640, 360)
-	det, _ := NewDetector(calibrations(rig))
+	det, _ := NewDetector(calibrations(rig), StandardRings)
 	tr := NewTracker(det)
 	tr.MotionShare = 0.00005 // one camera's dart is a small share of three cameras' board
 
@@ -29,7 +29,7 @@ func TestTrackerReportsChangesItCannotScore(t *testing.T) {
 	}
 	var got []change
 	tr.OnChange = func(index int, _, _ []*image.Gray, tip Point, _ []Sighting, found bool, _ []Shot) {
-		got = append(got, change{index, found, SegmentAt(tip).Name})
+		got = append(got, change{index, found, StandardRings.SegmentAt(tip).Name})
 	}
 	hidden, t20 := SynthDart{Tip: Point{0.3, -0.3}}, SynthDart{Tip: Point{0.02, 0.6}}
 	at := time.Unix(0, 0)
@@ -67,7 +67,7 @@ func TestTrackerReportsChangesItCannotScore(t *testing.T) {
 func TestTrackerTellsAPassingDartFromAHand(t *testing.T) {
 	rng := rand.New(rand.NewPCG(33, 34))
 	rig := SynthRig(640, 360)
-	det, _ := NewDetector(calibrations(rig))
+	det, _ := NewDetector(calibrations(rig), StandardRings)
 	tr := NewTracker(det)
 	var kinds []string
 	at := time.Unix(0, 0)
@@ -99,7 +99,7 @@ func TestTrackerTellsAPassingDartFromAHand(t *testing.T) {
 func TestTrackerTakeoutDartByDart(t *testing.T) {
 	rng := rand.New(rand.NewPCG(35, 36))
 	rig := SynthRig(640, 360)
-	det, _ := NewDetector(calibrations(rig))
+	det, _ := NewDetector(calibrations(rig), StandardRings)
 	tr := NewTracker(det)
 	var kinds []string
 	at := time.Unix(0, 0)
@@ -130,7 +130,7 @@ func TestTrackerTakeoutDartByDart(t *testing.T) {
 func TestTrackerKeepsTheClipOfAChange(t *testing.T) {
 	rng := rand.New(rand.NewPCG(37, 38))
 	rig := SynthRig(320, 180)
-	det, _ := NewDetector(calibrations(rig))
+	det, _ := NewDetector(calibrations(rig), StandardRings)
 	tr := NewTracker(det)
 	tr.MotionShare = 0.0005 // at 320×180 a dart is a smaller share of the board than at 720p
 	var clip []Shot
@@ -159,7 +159,7 @@ func TestTrackerKeepsTheClipOfAChange(t *testing.T) {
 	}
 	dir := t.TempDir()
 	ds, _ := OpenDataset(dir)
-	rec := ds.Add(time.Now(), 0, calibrations(rig), clip[0].View, clip[len(clip)-1].View, nil, clip)
+	rec := ds.Add(time.Now(), 0, calibrations(rig), StandardRings, clip[0].View, clip[len(clip)-1].View, nil, clip)
 	if len(rec.ClipMs) != len(clip) || rec.ClipMs[0] != 0 {
 		t.Errorf("clip times %v", rec.ClipMs)
 	}
@@ -175,7 +175,7 @@ func TestTrackerKeepsTheClipOfAChange(t *testing.T) {
 func TestTrackerRetakesAStaleEmptyBoard(t *testing.T) {
 	rng := rand.New(rand.NewPCG(39, 40))
 	rig := SynthRig(640, 360)
-	det, _ := NewDetector(calibrations(rig))
+	det, _ := NewDetector(calibrations(rig), StandardRings)
 	tr := NewTracker(det)
 	var kinds []string
 	at := time.Unix(0, 0)
@@ -207,7 +207,7 @@ func TestTrackerRetakesAStaleEmptyBoard(t *testing.T) {
 func TestTrackerTakeoutGivesUpOnWhatStays(t *testing.T) {
 	rng := rand.New(rand.NewPCG(41, 42))
 	rig := SynthRig(640, 360)
-	det, _ := NewDetector(calibrations(rig))
+	det, _ := NewDetector(calibrations(rig), StandardRings)
 	tr := NewTracker(det)
 	var kinds []string
 	at := time.Unix(0, 0)
@@ -241,7 +241,7 @@ func TestTrackerTakeoutGivesUpOnWhatStays(t *testing.T) {
 func TestTrackerWaitsForALateCamera(t *testing.T) {
 	rng := rand.New(rand.NewPCG(43, 44))
 	rig := SynthRig(640, 360)
-	det, _ := NewDetector(calibrations(rig))
+	det, _ := NewDetector(calibrations(rig), StandardRings)
 	tr := NewTracker(det)
 	tr.MotionShare = 0.0005 // at 640×360 a dart in two cameras is a smaller share than at 720p
 	var seen [][]Sighting

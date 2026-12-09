@@ -176,7 +176,7 @@ func TestStationPagesRecords(t *testing.T) {
 		if i%10 == 0 { // a dart now and then, glints in between
 			det = &Detection{Segment: "T20"}
 		}
-		data.Add(time.Unix(int64(i), 0), 0, nil, nil, nil, det, nil)
+		data.Add(time.Unix(int64(i), 0), 0, nil, StandardRings, nil, nil, det, nil)
 	}
 	recs := data.Records()
 	data.Mark(recs[5].ID, LabelMiss) // a labelled miss counts as a dart thrown

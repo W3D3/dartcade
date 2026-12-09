@@ -118,7 +118,8 @@ type benchCase struct {
 	load             func() (before, after []*image.Gray, err error)
 	empty            func() ([]*image.Gray, error) // the board before the visit's first dart; nil: unknown
 	homs             []Homography                  // nil: warped stills, whatever their width
-	tip              *Point                        // the label's position, if it has one
+	rings            Rings
+	tip              *Point // the label's position, if it has one
 	segment          string
 	tier, day, group string
 }
@@ -156,7 +157,7 @@ func Bench(dir string, threshold uint8, minArea int, w io.Writer) error {
 		if homs == nil {
 			homs = slices.Repeat([]Homography{WarpedStill(before[0].Rect.Dx())}, len(before))
 		}
-		det, err := NewDetector(homs)
+		det, err := NewDetector(homs, c.rings)
 		if err != nil {
 			return err
 		}
@@ -168,7 +169,7 @@ func Bench(dir string, threshold uint8, minArea int, w io.Writer) error {
 			}
 		}
 		tip, _, found := det.Locate(before, after, empty)
-		right := found && SegmentAt(tip).Name == normaliseName(c.segment)
+		right := found && c.rings.SegmentAt(tip).Name == normaliseName(c.segment)
 		var errMM float64
 		if c.tip != nil {
 			errMM = math.Hypot(tip.X-c.tip.X, tip.Y-c.tip.Y) * MMPerUnit
@@ -203,8 +204,8 @@ func exportCases(dir string) ([]benchCase, error) {
 			continue
 		}
 		cases = append(cases, benchCase{
-			load: func() ([]*image.Gray, []*image.Gray, error) { return s.stills(dir) },
-			tip:  s.Final.Coords, segment: s.Final.Segment,
+			load:  func() ([]*image.Gray, []*image.Gray, error) { return s.stills(dir) },
+			rings: StandardRings, tip: s.Final.Coords, segment: s.Final.Segment,
 			tier: s.tier(), day: s.CapturedAt[:min(10, len(s.CapturedAt))], group: s.Game,
 		})
 	}
@@ -260,7 +261,7 @@ func datasetCases(dir string) ([]benchCase, error) {
 				return before, after, nil
 			},
 			empty: func() ([]*image.Gray, error) { return frames(records[first].ID, "before", len(r.Homographies)) },
-			homs:  r.Homographies, tip: r.Label.Tip, segment: r.Label.Segment,
+			homs:  r.Homographies, rings: r.Board(), tip: r.Label.Tip, segment: r.Label.Segment,
 			tier: r.Label.Kind, day: r.At.Format("2006-01-02"), group: fmt.Sprint(session),
 		})
 	}

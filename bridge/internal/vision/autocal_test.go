@@ -34,7 +34,7 @@ func TestRefineFitsTheBoardsEdges(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		refined, stats, err := Refine(img, cc.Board)
+		refined, stats, err := Refine(img, cc.Board, StandardRings)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -53,7 +53,7 @@ func posed(s, squash, p, cx, cy, turn, k1 float64) *SynthCamera {
 	c, sn := math.Cos(turn), math.Sin(turn)
 	rot := Homography{c, -sn, 0, sn, c, 0, 0, 0, 1}
 	persp := Homography{s, 0, cx, 0, -squash * s, cy, 0, p, 1}
-	return &SynthCamera{Board: mul(persp, rot), Width: 1280, Height: 720, Lean: Point{0.35, -0.94}, K1: k1}
+	return &SynthCamera{Board: mul(persp, rot), Width: 1280, Height: 720, Lean: Point{0.35, -0.94}, K1: k1, Rings: StandardRings}
 }
 
 // One click on the 20's bed: the board found and fitted to within a pixel or so of the true
@@ -86,7 +86,7 @@ func TestAutoCalibrateFromAClickOnThe20(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			img := tc.cam.Render(nil, tc.gain, tc.noise, rng)
-			h, stats, err := AutoCalibrate(img, tc.cam.Project(tc.click))
+			h, stats, err := AutoCalibrate(img, tc.cam.Project(tc.click), StandardRings)
 			if tc.wantErr {
 				if err == nil {
 					t.Errorf("calibrated (fit %.2f px, worst %.2f px off) where it should have refused", stats.ErrorPx, errorAgainst(h, tc.cam.Project))
@@ -112,7 +112,7 @@ func TestAutoCalibrateNeedsABoard(t *testing.T) {
 	for i := range img.Pix {
 		img.Pix[i] = uint8(100 + rng.IntN(20))
 	}
-	if _, _, err := AutoCalibrate(img, Point{640, 200}); err == nil {
+	if _, _, err := AutoCalibrate(img, Point{640, 200}, StandardRings); err == nil {
 		t.Error("calibrated an image with no board in it")
 	}
 }
@@ -124,7 +124,7 @@ func TestAutoCalibrateNeedsTheClickOnTheBoard(t *testing.T) {
 	for i, cam := range SynthRig(1280, 720) {
 		img := cam.Render(nil, 1, 2, rng)
 		for _, click := range []Point{{0, 0}, {1279, 0}, {0, 719}, {1279, 719}} {
-			if _, stats, err := AutoCalibrate(img, click); err == nil {
+			if _, stats, err := AutoCalibrate(img, click, StandardRings); err == nil {
 				t.Errorf("camera %d: calibrated (fit %.2f px) from a click at %v", i, stats.ErrorPx, click)
 			}
 		}
@@ -138,7 +138,7 @@ func TestRefineNeedsABoard(t *testing.T) {
 	for i := range blank.Pix {
 		blank.Pix[i] = 128
 	}
-	if _, _, err := Refine(blank, cam.Board); err == nil {
+	if _, _, err := Refine(blank, cam.Board, StandardRings); err == nil {
 		t.Error("refined on an image with no board in it")
 	}
 }

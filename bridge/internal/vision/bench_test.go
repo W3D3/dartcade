@@ -18,7 +18,7 @@ func TestBenchReadsAnExport(t *testing.T) {
 	cams := make([]*SynthCamera, 3)
 	for i := range cams {
 		lean := []Point{{0, -1}, {0.87, 0.5}, {-0.87, 0.5}}[i]
-		cams[i] = &SynthCamera{Board: WarpedStill(300), Width: 300, Height: 300, Lean: lean}
+		cams[i] = &SynthCamera{Board: WarpedStill(300), Width: 300, Height: 300, Lean: lean, Rings: StandardRings}
 	}
 	var labels strings.Builder
 	for id, tip := range []Point{{0.02, 0.6}, {-0.3, -0.2}, {0.5, 0.1}} {
@@ -32,7 +32,7 @@ func TestBenchReadsAnExport(t *testing.T) {
 			}
 		}
 		fmt.Fprintf(&labels, `{"id":"%s","capturedAt":"2026-12-09T10:00:00Z","game":"g","label":"corrected_spot","final":{"segment":"%s","coords":{"x":%v,"y":%v}}}`+"\n",
-			sid, SegmentAt(tip).Name, tip.X, tip.Y)
+			sid, StandardRings.SegmentAt(tip).Name, tip.X, tip.Y)
 	}
 	os.WriteFile(filepath.Join(dir, "labels.jsonl"), []byte(labels.String()), 0o644)
 

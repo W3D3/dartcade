@@ -61,7 +61,7 @@ func TestAutoCalibrateOnRecordedFrames(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			got, stats, err := AutoCalibrate(img, h.Apply(Point{0, 0.78}))
+			got, stats, err := AutoCalibrate(img, h.Apply(Point{0, 0.78}), StandardRings)
 			if i == 0 {
 				auto[cam] = got // used for the tips below, refused or not
 			}

@@ -179,7 +179,8 @@ func (s *Station) rebuild() {
 		}
 		hs[i] = cc.Board
 	}
-	det, err := NewDetector(hs)
+	rings := s.cal.Board()
+	det, err := NewDetector(hs, rings)
 	if err != nil {
 		s.fail(err)
 		return
@@ -194,10 +195,10 @@ func (s *Station) rebuild() {
 	s.tracker.OnChange = func(index int, before, after []*image.Gray, tip Point, seen []Sighting, found bool, clip []Shot) {
 		var det *Detection
 		if found {
-			spread, level := Assess(tip, seen)
-			det = &Detection{Tip: tip, Segment: SegmentAt(tip).Name, Sightings: seen, SpreadMM: spread, Confidence: level}
+			spread, level := rings.Assess(tip, seen)
+			det = &Detection{Tip: tip, Segment: rings.SegmentAt(tip).Name, Sightings: seen, SpreadMM: spread, Confidence: level}
 		}
-		rec := s.Data.Add(time.Now(), index, hs, before, after, det, clip)
+		rec := s.Data.Add(time.Now(), index, hs, rings, before, after, det, clip)
 		if on := onsets(s.tracker.det, clip); len(on) > 0 {
 			s.Data.SetOnsets(rec.ID, on)
 			if slices.Max(on)-slices.Min(on) > 100 || slices.Contains(on, -1) {
@@ -208,7 +209,7 @@ func (s *Station) rebuild() {
 			if index == 0 {
 				s.visit = nil
 			}
-			d := DartAt(tip)
+			d := rings.DartAt(tip)
 			s.visit = append(s.visit, VisitDart{Record: rec.ID, Segment: d.Segment.Name, Score: d.Score, Confidence: det.Confidence, SpreadMM: det.SpreadMM})
 		}
 		if !found {
@@ -310,7 +311,10 @@ func (s *Station) Handler() http.Handler {
 			http.Error(w, "no frame yet", http.StatusServiceUnavailable)
 			return
 		}
-		cc, stats, err := AutoCalibration(cam.Device.Input, img, body.Twenty)
+		s.mu.Lock()
+		rings := s.cal.Board()
+		s.mu.Unlock()
+		cc, stats, err := AutoCalibration(cam.Device.Input, img, body.Twenty, rings)
 		if err != nil {
 			s.mu.Lock()
 			s.note(fmt.Sprintf("camera %d: automatic calibration refused: %v", body.Cam, err))
@@ -321,6 +325,46 @@ func (s *Station) Handler() http.Handler {
 			return
 		}
 		s.keep(w, body.Cam, cc)
+	})
+	// The board's rings and every camera's calibration, fitted together on the empty board (FitRings)
+	mux.HandleFunc("POST /api/fit-board", func(w http.ResponseWriter, _ *http.Request) {
+		s.mu.Lock()
+		homs, rings, ready := slices.Clone(s.homs), s.cal.Board(), s.tracker != nil
+		s.mu.Unlock()
+		if !ready {
+			http.Error(w, "calibrate every camera first", http.StatusConflict)
+			return
+		}
+		views, err := s.stills(15)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusServiceUnavailable)
+			return
+		}
+		rings, homs, stats, err := FitRings(views, homs, rings)
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		if err != nil {
+			s.note("fitting the board refused: " + err.Error())
+			http.Error(w, err.Error(), http.StatusUnprocessableEntity)
+			return
+		}
+		cal := s.cal
+		cal.Rings = &rings
+		line := fmt.Sprintf("board fitted: treble %.1f–%.1f mm, double %.1f–170 mm, outer bull %.1f mm;", rings.Single*MMPerUnit, rings.Treble*MMPerUnit, rings.Outer*MMPerUnit, rings.Bull25*MMPerUnit)
+		for i, c := range s.Cams {
+			cc, _ := cal.For(c)
+			cc.Board, cc.ErrorPx, cc.ErrorMM, cc.Edges = homs[i], stats[i].ErrorPx, stats[i].ErrorPx/pxPerMM(homs[i]), stats[i].Points
+			cal = cal.With(cc, c.Size)
+			line += fmt.Sprintf(" camera %d %.2f px", i, cc.ErrorPx)
+		}
+		if err := cal.Save(s.CalPath); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		s.cal = cal
+		s.rebuild()
+		s.note(line)
+		writeJSON(w, rings)
 	})
 	mux.HandleFunc("POST /api/missed", func(w http.ResponseWriter, _ *http.Request) {
 		views := make([]*image.Gray, len(s.Cams))
@@ -343,7 +387,7 @@ func (s *Station) Handler() http.Handler {
 			http.Error(w, "the board isn't in play (waiting for the empty board or a takeout)", http.StatusConflict)
 			return
 		}
-		rec := s.Data.Add(shot.At, index, s.homs, before, views, nil, nil)
+		rec := s.Data.Add(shot.At, index, s.homs, s.cal.Board(), before, views, nil, nil)
 		if index == 0 {
 			s.visit = nil
 		}
@@ -386,6 +430,27 @@ func (s *Station) keep(w http.ResponseWriter, i int, cc CameraCalibration) {
 	}
 	s.note(fmt.Sprintf("camera %d calibrated %s: %.1f px, %.1f mm", i, how, cc.ErrorPx, cc.ErrorMM))
 	writeJSON(w, cc)
+}
+
+// stills is each camera's mean of its next n frames (half a second at 30 a second): sensor noise
+// averages out, so the board must stay still meanwhile.
+func (s *Station) stills(n int) ([]*image.Gray, error) {
+	views := make([]*image.Gray, len(s.Cams))
+	for i, c := range s.Cams {
+		var shots []Shot
+		var last time.Time
+		for deadline := time.Now().Add(3 * time.Second); len(shots) < n; time.Sleep(5 * time.Millisecond) {
+			if time.Now().After(deadline) {
+				return nil, fmt.Errorf("camera %d: only %d frames in 3 s", i, len(shots))
+			}
+			if img, at := c.Latest(); img != nil && at != last {
+				last = at
+				shots = append(shots, Shot{View: []*image.Gray{img}})
+			}
+		}
+		views[i] = average(shots)[0]
+	}
+	return views, nil
 }
 
 func (s *Station) camera(i string) (*Camera, bool) {
@@ -457,7 +522,7 @@ func (s *Station) state(page int, darts bool, selected string) any {
 	}
 	return map[string]any{
 		"cams": cams, "status": status, "phase": phase, "log": s.log, "error": s.lastError(), "visit": s.visitView(), "stepMs": s.stepMs, "gapMs": s.gapMs,
-		"records": pageOf(all, page), "total": len(all), "page": page, "pageSize": pageSize, "latest": latest,
+		"records": pageOf(all, page), "total": len(all), "page": page, "pageSize": pageSize, "latest": latest, "rings": s.cal.Board(),
 		"selected": sel, "selectedPage": selPage,
 		"targets": CalibrationPoints(), "autoWarnPx": autoWarnPx,
 	}

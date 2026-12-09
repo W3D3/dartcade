@@ -1,78 +1,159 @@
 package vision
 
 import (
-	"cmp"
 	"fmt"
 	"image"
 	"math"
 	"slices"
+	"sync"
 )
 
 // Refine fits h (a camera's calibration, already within a few pixels) to the board's own edges in
 // img, the empty board: each edge point is projected, the nearest brightness change across it
 // with the direction its two sides should have (measured from the board's regions through h) is
 // taken as where it really is, and h is refitted to those hundreds of points, dropping outliers.
-func Refine(img *image.Gray, h Homography) (Homography, RefineStats, error) {
-	shade := regionShades(img, h)
+func Refine(img *image.Gray, h Homography, rings Rings) (Homography, RefineStats, error) {
 	var stats RefineStats
 	for iter := range 6 {
 		window := 4.0
 		if iter < 3 {
 			window = 8 // the first fits may start a few pixels off
 		}
-		var found []edgeHit
-		for _, s := range boardEdges() {
-			inner := shade[regionAt(Point{s.at.X - 0.012*s.normal.X, s.at.Y - 0.012*s.normal.Y})]
-			outer := shade[regionAt(Point{s.at.X + 0.012*s.normal.X, s.at.Y + 0.012*s.normal.Y})]
-			want := outer - inner
-			if math.Abs(want) < 15 { // the two sides look alike: no edge to see
-				continue
-			}
-			q, nx, ny, l := imageNormal(h, s)
-			if l == 0 {
-				continue
-			}
-			var profile []float64 // the brightness along the normal, every half pixel
-			for t := -window - edgeReach; t <= window+edgeReach; t += 0.5 {
-				v, ok := sample(img, Point{q.X + t*nx, q.Y + t*ny})
-				if !ok {
-					v = math.NaN()
-				}
-				profile = append(profile, v)
-			}
-			if t, ok := locateEdge(profile, window, 2*wireHalf*l/0.01, want); ok {
-				found = append(found, edgeHit{s.at, Point{q.X + t*nx, q.Y + t*ny}, Point{nx, ny}})
-			}
-		}
-		if len(found) < 60 {
-			return h, stats, fmt.Errorf("vision: only %d of the board's edges found", len(found))
-		}
-		fit, err := fitToEdges(found)
-		if err != nil {
+		var err error
+		if h, stats, _, err = refineOnce(img, h, rings, window); err != nil {
 			return h, stats, err
 		}
-		res := make([]float64, len(found))
-		for i, e := range found {
-			res[i] = e.off(fit)
-		}
-		cut := 2.5 * math.Max(median(res), 0.3)
-		var kept []edgeHit
-		for i, e := range found {
-			if res[i] <= cut {
-				kept = append(kept, e)
-			}
-		}
-		if fit, err = fitToEdges(kept); err != nil {
-			return h, stats, err
-		}
-		h = fit
-		var sum float64
-		for _, e := range kept {
-			sum += e.off(h) * e.off(h)
-		}
-		stats = RefineStats{Points: len(kept), ErrorPx: math.Sqrt(sum / float64(len(kept)))}
 	}
 	return h, stats, nil
+}
+
+// refineOnce is one round of Refine: the edges found within window pixels of where h puts them,
+// and h fitted to them, the farthest left out.
+func refineOnce(img *image.Gray, h Homography, rings Rings, window float64) (Homography, RefineStats, []edgeHit, error) {
+	found := findEdges(img, h, rings, window)
+	if len(found) < 60 {
+		return h, RefineStats{}, found, fmt.Errorf("vision: only %d of the board's edges found", len(found))
+	}
+	fit, err := fitToEdges(found)
+	if err != nil {
+		return h, RefineStats{}, found, err
+	}
+	res := make([]float64, len(found))
+	for i, e := range found {
+		res[i] = e.off(fit)
+	}
+	cut := 2.5 * math.Max(median(res), 0.3)
+	var kept []edgeHit
+	for i, e := range found {
+		if res[i] <= cut {
+			kept = append(kept, e)
+		}
+	}
+	if fit, err = fitToEdges(kept); err != nil {
+		return h, RefineStats{}, found, err
+	}
+	var sum float64
+	for _, e := range kept {
+		sum += e.off(fit) * e.off(fit)
+	}
+	return fit, RefineStats{Points: len(kept), ErrorPx: math.Sqrt(sum / float64(len(kept)))}, found, nil
+}
+
+// FitRings measures the board's ring wires from every camera's view of the empty board and fits each
+// camera to them. It alternates: refit every camera with the rings so far, then take each wire
+// circle's radius as the median of where all the cameras found it, rescaled so the outer double wire
+// stays 1; until the rings move less than 0.05 mm, then Refine each camera to them. The inner bull's
+// wire is too small to find and keeps its size. The cameras must already be calibrated to within a
+// few pixels.
+func FitRings(imgs []*image.Gray, homs []Homography, rings Rings) (Rings, []Homography, []RefineStats, error) {
+	homs, stats := slices.Clone(homs), make([]RefineStats, len(homs))
+	for round := range 20 {
+		window := 4.0
+		if round < 2 {
+			window = 8 // the regulation rings may lie a few pixels off this board's
+		}
+		radii := make([][]float64, len(rings.radii()))
+		hits, errs := make([][]edgeHit, len(imgs)), make([]error, len(imgs))
+		var wg sync.WaitGroup
+		for i, img := range imgs { // the cameras are independent: one core each
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				homs[i], _, hits[i], errs[i] = refineOnce(img, homs[i], rings, window)
+			}()
+		}
+		wg.Wait()
+		for i, found := range hits {
+			if errs[i] != nil {
+				return rings, homs, stats, fmt.Errorf("vision: camera %d: %w", i, errs[i])
+			}
+			for _, e := range found { // shift is from where the camera's previous fit put the edge
+				if e.edge.ring >= 0 {
+					radii[e.edge.ring] = append(radii[e.edge.ring], math.Hypot(e.edge.at.X, e.edge.at.Y)+e.shift)
+				}
+			}
+		}
+		for i, rs := range radii[1:] {
+			if len(rs) < 10 {
+				return rings, homs, stats, fmt.Errorf("vision: only %d points found on ring %d", len(rs), i+1)
+			}
+		}
+		outer := median(radii[5])
+		next := Rings{Bull50: rings.Bull50, Bull25: median(radii[1]) / outer, Single: median(radii[2]) / outer, Treble: median(radii[3]) / outer, Outer: median(radii[4]) / outer}
+		moved := math.Abs(outer - 1)
+		for i, r := range next.radii() {
+			moved = math.Max(moved, math.Abs(r-rings.radii()[i]))
+		}
+		rings = next
+		if moved*MMPerUnit < 0.05 {
+			for i, img := range imgs {
+				wg.Add(1)
+				go func() {
+					defer wg.Done()
+					homs[i], stats[i], errs[i] = Refine(img, homs[i], rings)
+				}()
+			}
+			wg.Wait()
+			for i, err := range errs {
+				if err != nil {
+					return rings, homs, stats, fmt.Errorf("vision: camera %d: %w", i, err)
+				}
+			}
+			return rings, homs, stats, nil
+		}
+	}
+	return rings, homs, stats, fmt.Errorf("vision: the rings didn't settle")
+}
+
+// findEdges is where in img each of the board's edges lies, within window pixels across it of where
+// h puts it.
+func findEdges(img *image.Gray, h Homography, rings Rings, window float64) []edgeHit {
+	shade := regionShades(img, h, rings)
+	var found []edgeHit
+	for _, s := range boardEdges(rings) {
+		inner := shade[rings.regionAt(Point{s.at.X - 0.012*s.normal.X, s.at.Y - 0.012*s.normal.Y})]
+		outer := shade[rings.regionAt(Point{s.at.X + 0.012*s.normal.X, s.at.Y + 0.012*s.normal.Y})]
+		want := outer - inner
+		if math.Abs(want) < 15 { // the two sides look alike: no edge to see
+			continue
+		}
+		q, nx, ny, l := imageNormal(h, s)
+		if l == 0 {
+			continue
+		}
+		var profile []float64 // the brightness along the normal, every half pixel
+		for t := -window - edgeReach; t <= window+edgeReach; t += 0.5 {
+			v, ok := sample(img, Point{q.X + t*nx, q.Y + t*ny})
+			if !ok {
+				v = math.NaN()
+			}
+			profile = append(profile, v)
+		}
+		if t, ok := locateEdge(profile, window, 2*wireHalf*l/0.01, want); ok {
+			found = append(found, edgeHit{s, Point{q.X + t*nx, q.Y + t*ny}, Point{nx, ny}, t * 0.01 / l})
+		}
+	}
+	return found
 }
 
 // imageNormal is where h puts the edge sample s, the direction across its edge in the image
@@ -94,13 +175,18 @@ func imageNormal(h Homography, s edgeSample) (q Point, nx, ny, l float64) {
 	return q, nx, ny, l
 }
 
-// edgeHit is a board edge's point and where in the image its edge was found, with the direction
-// across the edge there: only that direction is measured, along the edge it could be anywhere.
-type edgeHit struct{ board, image, normal Point }
+// edgeHit is a board edge and where in the image its edge was found, with the direction across the
+// edge there (only that direction is measured: along the edge it could be anywhere) and how far
+// outwards that is from where the homography it was looked for with put it, in board units.
+type edgeHit struct {
+	edge          edgeSample
+	image, normal Point
+	shift         float64
+}
 
 // off is how far h puts the edge from where it was found, across the edge, in pixels.
 func (e edgeHit) off(h Homography) float64 {
-	p := h.Apply(e.board)
+	p := h.Apply(e.edge.at)
 	return math.Abs((p.X-e.image.X)*e.normal.X + (p.Y-e.image.Y)*e.normal.Y)
 }
 
@@ -110,7 +196,7 @@ func (e edgeHit) off(h Homography) float64 {
 func fitToEdges(es []edgeHit) (Homography, error) {
 	src, dst := make([]Point, len(es)), make([]Point, len(es))
 	for i, e := range es {
-		src[i], dst[i] = e.board, e.image
+		src[i], dst[i] = e.edge.at, e.image
 	}
 	ns, ts := normalise(src)
 	nd, td := normalise(dst) // a scale and a shift: directions stay as they are
@@ -158,42 +244,71 @@ func locateEdge(profile []float64, window, wide, want float64) (float64, bool) {
 		out = math.Max(0, hi-math.Max(lo, c+wide/2)) / 1.5
 		return in, 1 - in - out, out
 	}
-	type fit struct{ c, score float64 }
-	var fits []fit
+	best, bestScore := 0.0, math.Inf(1)
 	for c := -window; c <= window; c += 0.25 {
-		ls := newLeastSquares(3) // the inner, wire and outer shades
-		var n float64
+		// Least squares for the inner, wire and outer shades: the normal equations A·sh = b, summed
+		// in place (this runs for every edge and every c, so nothing is allocated)
+		var a [3][3]float64
+		var b [3]float64
+		var vv, n float64
 		for i, v := range profile {
 			if !math.IsNaN(v) {
 				in, wire, out := cover(at(i), c)
-				ls.add(in, wire, out, v)
+				row := [3]float64{in, wire, out}
+				for r := range 3 {
+					for k := range 3 {
+						a[r][k] += row[r] * row[k]
+					}
+					b[r] += row[r] * v
+				}
+				vv += v * v
 				n++
 			}
 		}
 		if n < 6 {
 			continue
 		}
-		for r := range ls {
-			ls[r][r] += 1e-3 // a wire too thin to see still solves
+		reg := a
+		for r := range 3 {
+			reg[r][r] += 1e-3 // a wire too thin to see still solves
 		}
-		sh, err := ls.solve()
-		if err != nil || (sh[2]-sh[0])*math.Copysign(1, want) < 12 {
+		sh, ok := solve3(reg, b)
+		if !ok || (sh[2]-sh[0])*math.Copysign(1, want) < 12 {
 			continue
 		}
-		var ssd float64
-		for i, v := range profile {
-			if !math.IsNaN(v) {
-				in, wire, out := cover(at(i), c)
-				d := v - (in*sh[0] + wire*sh[1] + out*sh[2])
-				ssd += d * d
+		// The squared residual, Σ(v − row·sh)², from the same sums
+		ssd := vv
+		for r := range 3 {
+			ssd -= 2 * sh[r] * b[r]
+			for k := range 3 {
+				ssd += sh[r] * a[r][k] * sh[k]
 			}
 		}
-		fits = append(fits, fit{c, ssd / n})
+		if ssd/n < bestScore {
+			best, bestScore = c, ssd/n
+		}
 	}
-	if len(fits) == 0 {
-		return 0, false
+	return best, !math.IsInf(bestScore, 1)
+}
+
+// solve3 is x with m·x = v, by Cramer's rule; false when m is singular.
+func solve3(m [3][3]float64, v [3]float64) ([3]float64, bool) {
+	det3 := func(m [3][3]float64) float64 {
+		return m[0][0]*(m[1][1]*m[2][2]-m[1][2]*m[2][1]) - m[0][1]*(m[1][0]*m[2][2]-m[1][2]*m[2][0]) + m[0][2]*(m[1][0]*m[2][1]-m[1][1]*m[2][0])
 	}
-	return slices.MinFunc(fits, func(a, b fit) int { return cmp.Compare(a.score, b.score) }).c, true
+	d := det3(m)
+	if math.Abs(d) < 1e-12 {
+		return [3]float64{}, false
+	}
+	var x [3]float64
+	for c := range 3 {
+		mc := m
+		for r := range 3 {
+			mc[r][c] = v[r]
+		}
+		x[c] = det3(mc) / d
+	}
+	return x, true
 }
 
 // RefineStats is how a fitted calibration fits the edges it found.
@@ -209,33 +324,33 @@ type region struct {
 	parity int
 }
 
-func regionAt(p Point) region {
+func (rs Rings) regionAt(p Point) region {
 	r := math.Hypot(p.X, p.Y)
 	switch {
-	case r <= rBull50:
+	case r <= rs.Bull50:
 		return region{"bull", 0}
-	case r <= rBull25:
+	case r <= rs.Bull25:
 		return region{"outerbull", 0}
-	case r > rDouble:
+	case r > 1:
 		return region{"outside", 0}
 	}
 	cw := math.Mod(math.Pi/2-math.Atan2(p.Y, p.X)+2*math.Pi+half, 2*math.Pi)
 	parity := int(cw/(2*half)) % 2
-	if r > rSingle && r <= rTreble || r > rOuter {
+	if rs.ring(r) {
 		return region{"ring", parity}
 	}
 	return region{"single", parity}
 }
 
 // regionShades is each region's mean gray in img, through h, sampled away from its edges.
-func regionShades(img *image.Gray, h Homography) map[region]float64 {
+func regionShades(img *image.Gray, h Homography, rings Rings) map[region]float64 {
 	sums, counts := map[region]float64{}, map[region]float64{}
-	for _, r := range []float64{0.02, 0.07, 0.3, 0.45, 0.605, 0.78, 0.976, 1.1} {
+	for _, r := range []float64{rings.Bull50 / 2, (rings.Bull50 + rings.Bull25) / 2, 0.3, 0.45, (rings.Single + rings.Treble) / 2, 0.78, (rings.Outer + 1) / 2, 1.1} {
 		for k := range 80 {
 			a := (float64(k) + 0.25) * 2 * math.Pi / 80 // off the radial wires
 			p := Point{r * math.Cos(a), r * math.Sin(a)}
 			if v, ok := sample(img, h.Apply(p)); ok {
-				reg := regionAt(p)
+				reg := rings.regionAt(p)
 				sums[reg] += v
 				counts[reg]++
 			}
@@ -248,32 +363,40 @@ func regionShades(img *image.Gray, h Homography) map[region]float64 {
 	return out
 }
 
-type edgeSample struct{ at, normal Point }
+// edgeSample is a point on one of the board's edges and the direction across it; ring is the
+// wire circle it is on (an index into Rings.radii), -1 on a radial wire.
+type edgeSample struct {
+	at, normal Point
+	ring       int
+}
 
 // boardEdges is points on the board's edges with the direction across each: the bull's, the
 // treble and double rings' circles, and the radial wires between the beds (away from the rings and
 // the bull, where four colours meet).
-func boardEdges() []edgeSample {
+func boardEdges(rings Rings) []edgeSample {
 	var out []edgeSample
-	for _, r := range []float64{rBull25, rSingle, rTreble, rOuter, rDouble} {
+	for i, r := range rings.radii() {
 		n := 120
-		if r == rBull25 {
+		switch i {
+		case 0:
+			continue // the inner bull's wire is too small to see
+		case 1:
 			n = 24
 		}
 		for k := range n {
 			a := (float64(k) + 0.5) * 2 * math.Pi / float64(n)
 			c, s := math.Cos(a), math.Sin(a)
-			out = append(out, edgeSample{Point{r * c, r * s}, Point{c, s}})
+			out = append(out, edgeSample{Point{r * c, r * s}, Point{c, s}, i})
 		}
 	}
 	for k := range 20 {
 		a := math.Pi/2 - float64(k)*2*half - half // the wire between two segments
 		c, s := math.Cos(a), math.Sin(a)
 		for r := 0.16; r <= 0.55; r += 0.03 {
-			out = append(out, edgeSample{Point{r * c, r * s}, Point{-s, c}})
+			out = append(out, edgeSample{Point{r * c, r * s}, Point{-s, c}, -1})
 		}
 		for r := 0.66; r <= 0.93; r += 0.03 {
-			out = append(out, edgeSample{Point{r * c, r * s}, Point{-s, c}})
+			out = append(out, edgeSample{Point{r * c, r * s}, Point{-s, c}, -1})
 		}
 	}
 	return out

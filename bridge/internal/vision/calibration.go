@@ -32,6 +32,15 @@ type Calibration struct {
 	Width   int                 `json:"width"`
 	Height  int                 `json:"height"`
 	Cameras []CameraCalibration `json:"cameras"`
+	Rings   *Rings              `json:"rings,omitempty"` // the board's, measured by FitRings; nil: the regulation sizes
+}
+
+// Board is the board's rings: measured, else the regulation sizes.
+func (c Calibration) Board() Rings {
+	if c.Rings != nil {
+		return *c.Rings
+	}
+	return StandardRings
 }
 
 func (c Calibration) fits(s Size) bool { return c.Width == s.Width && c.Height == s.Height }
@@ -64,17 +73,21 @@ func Calibrate(device string, clicks []Point) (CameraCalibration, error) {
 
 // AutoCalibration is a camera's calibration found by AutoCalibrate in img (the empty board) from a
 // click on the 20's bed. Its error in millimetres is the edges' at the board's scale round the bull.
-func AutoCalibration(device string, img *image.Gray, twenty Point) (CameraCalibration, RefineStats, error) {
-	h, stats, err := AutoCalibrate(img, twenty)
+func AutoCalibration(device string, img *image.Gray, twenty Point, rings Rings) (CameraCalibration, RefineStats, error) {
+	h, stats, err := AutoCalibrate(img, twenty, rings)
 	if err != nil {
 		return CameraCalibration{}, stats, err
 	}
-	o, x, y := h.Apply(Point{}), h.Apply(Point{0.1, 0}), h.Apply(Point{0, 0.1})
-	pxPerMM := (math.Hypot(x.X-o.X, x.Y-o.Y) + math.Hypot(y.X-o.X, y.Y-o.Y)) / 2 / (0.1 * MMPerUnit)
 	return CameraCalibration{
 		Device: device, Clicks: []Point{twenty}, Board: h,
-		ErrorPx: stats.ErrorPx, ErrorMM: stats.ErrorPx / pxPerMM, Edges: stats.Points,
+		ErrorPx: stats.ErrorPx, ErrorMM: stats.ErrorPx / pxPerMM(h), Edges: stats.Points,
 	}, stats, nil
+}
+
+// pxPerMM is how many pixels a millimetre on the board is round the bull, as h shows it.
+func pxPerMM(h Homography) float64 {
+	o, x, y := h.Apply(Point{}), h.Apply(Point{0.1, 0}), h.Apply(Point{0, 0.1})
+	return (math.Hypot(x.X-o.X, x.Y-o.Y) + math.Hypot(y.X-o.X, y.Y-o.Y)) / 2 / (0.1 * MMPerUnit)
 }
 
 // LoadCalibration reads path; a missing file is an empty calibration.
@@ -130,7 +143,7 @@ func (c Calibration) For(cam *Camera) (CameraCalibration, bool) {
 // With is c with cam's calibration, made at frame size s, replaced or added. Calibrations made at
 // another frame size no longer fit and are dropped.
 func (c Calibration) With(cam CameraCalibration, s Size) Calibration {
-	out := Calibration{Width: s.Width, Height: s.Height}
+	out := Calibration{Width: s.Width, Height: s.Height, Rings: c.Rings} // the board is the same at any frame size
 	if !c.fits(s) {
 		out.Cameras = []CameraCalibration{cam}
 		return out

@@ -44,7 +44,8 @@ type Record struct {
 	// Homographies are each camera's calibration (board → image) when it was recorded, so a
 	// recalibration later in the session doesn't move its labels.
 	Homographies []Homography `json:"homographies"`
-	Detected     *Detection   `json:"detected"` // nil: the detector found no dart
+	Rings        *Rings       `json:"rings,omitempty"` // the board's when it was recorded; nil: the regulation sizes
+	Detected     *Detection   `json:"detected"`        // nil: the detector found no dart
 	Label        *Label       `json:"label,omitempty"`
 	// ClipMs is when each shot of the clip (clip-NN-<cam>.jpg) was taken, in milliseconds after the
 	// first: the shots from just before the change began until it settled.
@@ -152,9 +153,9 @@ func (d *Dataset) Dir() string { return d.dir }
 
 // Add records a change: its frames are written in the background (they are never written to again,
 // so no copy), its record.json last.
-func (d *Dataset) Add(at time.Time, index int, homs []Homography, before, after []*image.Gray, det *Detection, clip []Shot) *Record {
+func (d *Dataset) Add(at time.Time, index int, homs []Homography, rings Rings, before, after []*image.Gray, det *Detection, clip []Shot) *Record {
 	d.mu.Lock()
-	r := &Record{ID: fmt.Sprintf("%s-%04d", at.Format("20060102-150405"), len(d.records)+1), At: at, Index: index, Homographies: homs, Detected: det}
+	r := &Record{ID: fmt.Sprintf("%s-%04d", at.Format("20060102-150405"), len(d.records)+1), At: at, Index: index, Homographies: homs, Rings: &rings, Detected: det}
 	for _, s := range clip {
 		r.ClipMs = append(r.ClipMs, s.At.Sub(clip[0].At).Milliseconds())
 	}
@@ -301,7 +302,7 @@ func (d *Dataset) Click(id string, cam int, px Point) (Record, error) {
 	if err != nil {
 		return Record{}, err
 	}
-	l.Tip, l.Segment = &tip, SegmentAt(tip).Name
+	l.Tip, l.Segment = &tip, r.Board().SegmentAt(tip).Name
 	r.Label = &l
 	d.save(r)
 	return *r, nil
@@ -315,7 +316,7 @@ func (d *Dataset) ClickBoard(id string, p Point) (Record, error) {
 	if err != nil {
 		return Record{}, err
 	}
-	r.Label = &Label{Kind: LabelTip, Board: &p, Tip: &p, Segment: SegmentAt(p).Name}
+	r.Label = &Label{Kind: LabelTip, Board: &p, Tip: &p, Segment: r.Board().SegmentAt(p).Name}
 	d.save(r)
 	return *r, nil
 }
@@ -393,6 +394,14 @@ func tipOfClicks(clicks []Click, homs []Homography) (Point, error) {
 	}
 	n := float64(len(clicks))
 	return Point{sum.X / n, sum.Y / n}, nil
+}
+
+// Board is the board's rings when r was recorded.
+func (r Record) Board() Rings {
+	if r.Rings != nil {
+		return *r.Rings
+	}
+	return StandardRings
 }
 
 // ErrorMM is how far the detector's tip is from the label's, in millimetres; NaN when either has no tip.

@@ -15,6 +15,7 @@ type Detector struct {
 	region    [][]bool     // per camera, the pixels on or near the board; built from the first frame
 	Threshold uint8        // a pixel changed when it differs by more than this
 	MinArea   int          // smaller blobs are noise
+	Rings     Rings        // the board's, for how sure a dart is
 }
 
 // regionR is how far round the board pixels count, in board units: past the number ring, so a
@@ -30,9 +31,9 @@ type Sighting struct {
 	Area  int   // pixels in the blob
 }
 
-// NewDetector takes each camera's calibration (board → image).
-func NewDetector(cams []Homography) (*Detector, error) {
-	d := &Detector{Threshold: 25, MinArea: 40}
+// NewDetector takes each camera's calibration (board → image) and the board's rings.
+func NewDetector(cams []Homography, rings Rings) (*Detector, error) {
+	d := &Detector{Threshold: 25, MinArea: 40, Rings: rings}
 	for _, h := range cams {
 		inv, err := h.Inverse()
 		if err != nil {
@@ -177,7 +178,7 @@ func (d *Detector) Locate(before, after, empty []*image.Gray) (Point, []Sighting
 	if math.Hypot(tip.X, tip.Y) > 1.3 { // off the board: not a dart
 		return Point{}, seen, false
 	}
-	if spread, _ := Assess(tip, seen); spread > refineMM {
+	if spread, _ := d.Rings.Assess(tip, seen); spread > refineMM {
 		tip = d.overlapTip(before, after, tip)
 	}
 	return tip, seen, true
@@ -329,18 +330,18 @@ const (
 // a probability. Sure needs the tip at least max(3 mm, spread) from the nearest ring or radial
 // wire: on the owner's labelled darts that rule left every wrong dart out of "sure" (14 of 14),
 // most of the near misses being single against treble a few millimetres from the ring.
-func Assess(tip Point, seen []Sighting) (spreadMM float64, level string) {
-	seg, agree := SegmentAt(tip).Name, 0
+func (rs Rings) Assess(tip Point, seen []Sighting) (spreadMM float64, level string) {
+	seg, agree := rs.SegmentAt(tip).Name, 0
 	for _, s := range seen {
 		spreadMM = math.Max(spreadMM, dist(s.Tip, tip)*MMPerUnit)
-		if SegmentAt(s.Tip).Name == seg {
+		if rs.SegmentAt(s.Tip).Name == seg {
 			agree++
 		}
 	}
 	switch {
 	case agree < 2 || spreadMM > 20:
 		return spreadMM, Unsure
-	case agree == len(seen) && len(seen) >= 2 && spreadMM <= 6 && edgeMM(tip) >= math.Max(3, spreadMM):
+	case agree == len(seen) && len(seen) >= 2 && spreadMM <= 6 && rs.edgeMM(tip) >= math.Max(3, spreadMM):
 		return spreadMM, Sure
 	default:
 		return spreadMM, Likely
@@ -348,13 +349,13 @@ func Assess(tip Point, seen []Sighting) (spreadMM float64, level string) {
 }
 
 // edgeMM is how far p is from the nearest wire: a ring, or (outside the bull) a radial wire.
-func edgeMM(p Point) float64 {
+func (rs Rings) edgeMM(p Point) float64 {
 	r := math.Hypot(p.X, p.Y)
 	d := math.Inf(1)
-	for _, w := range []float64{rBull50, rBull25, rSingle, rTreble, rOuter, rDouble} {
+	for _, w := range rs.radii() {
 		d = math.Min(d, math.Abs(r-w))
 	}
-	if r > rBull25 {
+	if r > rs.Bull25 {
 		cw := math.Mod(math.Pi/2-math.Atan2(p.Y, p.X)+2*math.Pi, 2*math.Pi)
 		u := math.Mod(cw+half, 2*half) // the wires sit half a segment either side of its centre
 		d = math.Min(d, r*math.Sin(math.Min(u, 2*half-u)))

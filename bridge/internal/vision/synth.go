@@ -15,6 +15,7 @@ type SynthCamera struct {
 	Width, Height int
 	Lean          Point   // the image direction a dart's barrel rises from its tip, unit length
 	K1            float64 // radial lens distortion: see Lens
+	Rings         Rings   // the board's
 	background    *image.Gray
 }
 
@@ -35,7 +36,7 @@ func SynthRig(width, height int) []*SynthCamera {
 		c, sn := math.Cos(phi), math.Sin(phi)
 		rot := Homography{c, -sn, 0, sn, c, 0, 0, 0, 1}
 		persp := Homography{s, 0, float64(width) / 2, 0, -0.75 * s, float64(height) / 2, 0, 0.2, 1}
-		cams[i] = &SynthCamera{Board: mul(persp, rot), Width: width, Height: height, Lean: Point{0.35, -0.94}}
+		cams[i] = &SynthCamera{Board: mul(persp, rot), Width: width, Height: height, Lean: Point{0.35, -0.94}, Rings: StandardRings}
 	}
 	return cams
 }
@@ -89,7 +90,7 @@ func (c *SynthCamera) drawBoard() *image.Gray {
 	for y := 0; y < c.Height; y++ {
 		for x := 0; x < c.Width; x++ {
 			p := c.lens().Undistort(Point{float64(x) + 0.5, float64(y) + 0.5})
-			img.Pix[y*img.Stride+x] = shade(inv.Apply(p))
+			img.Pix[y*img.Stride+x] = c.Rings.shade(inv.Apply(p))
 		}
 	}
 	return img
@@ -97,9 +98,9 @@ func (c *SynthCamera) drawBoard() *image.Gray {
 
 // shade is the gray of the board at p: dark and cream beds, red and green rings as two grays,
 // bright wires, a black number ring and the wall around it.
-func shade(p Point) uint8 {
+func (rs Rings) shade(p Point) uint8 {
 	r := math.Hypot(p.X, p.Y)
-	for _, w := range []float64{rBull50, rBull25, rSingle, rTreble, rOuter, rDouble} {
+	for _, w := range rs.radii() {
 		if math.Abs(r-w) < 0.004 {
 			return 190
 		}
@@ -107,11 +108,11 @@ func shade(p Point) uint8 {
 	switch {
 	case r > 1.35:
 		return 95
-	case r > rDouble:
+	case r > 1:
 		return 25
-	case r <= rBull50:
+	case r <= rs.Bull50:
 		return 110
-	case r <= rBull25:
+	case r <= rs.Bull25:
 		return 140
 	}
 	cw := math.Mod(math.Pi/2-math.Atan2(p.Y, p.X)+2*math.Pi+half, 2*math.Pi)
@@ -119,7 +120,7 @@ func shade(p Point) uint8 {
 	if m := math.Mod(cw, 2*half); m < 0.004/r || 2*half-m < 0.004/r { // the radial wires
 		return 190
 	}
-	ring := r > rSingle && r <= rTreble || r > rOuter
+	ring := rs.ring(r)
 	switch {
 	case ring && even:
 		return 80

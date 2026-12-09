@@ -165,7 +165,7 @@ func (t *Tracker) Step(s Shot) []differ.Event {
 		t.visit = ulid.Make()
 		evs = append(evs, t.event(s, "visit.opened", &schema.VisitOpenedData{VisitId: t.visitID()}))
 	}
-	evs = append(evs, t.event(s, "dart.detected", &schema.DartDetectedData{VisitId: t.visitID(), Index: t.darts, Dart: DartAt(tip)}))
+	evs = append(evs, t.event(s, "dart.detected", &schema.DartDetectedData{VisitId: t.visitID(), Index: t.darts, Dart: t.det.Rings.DartAt(tip)}))
 	t.darts++
 	return evs
 }
