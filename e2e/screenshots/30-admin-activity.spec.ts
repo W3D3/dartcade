@@ -43,8 +43,10 @@ const activity = {
 // the daily online counts the card draws: busier at the weekend, a peak a bit above the average
 const online = (empty = false) => ({
   now: 128,
+  nowInGame: 41,
   generatedAt: '2026-11-15T19:42:10.000Z',
   peak: empty ? null : { online: 231, at: '2026-11-14T20:41:00.000Z' },
+  peakInGame: empty ? null : { inGame: 88, at: '2026-11-14T20:41:00.000Z' },
   buckets: empty
     ? []
     : Array.from({ length: DAYS }, (_, i) => {
@@ -114,9 +116,9 @@ for (const [name, view] of [
     await page.route('**/api/admin/activity/online?*', r => r.fulfill({ json: online() }))
     await page.goto('/#/admin/activity')
     const card = page.getByRole('region', { name: 'Users online' })
-    await expect(card.getByText('online now')).toBeVisible()
+    await expect(card.getByText('playing now')).toBeVisible()
     // a click on a point opens the numbers behind it under the chart
-    await card.getByRole('img', { name: /^Users online per day/ }).click({ position: { x: 200, y: 100 } })
+    await card.getByRole('img', { name: /^Users online and playing per day/ }).click({ position: { x: 200, y: 100 } })
     await expect(card.getByRole('region', { name: /^Drill-down/ })).toBeVisible()
     await shot(page, `admin-activity/online-${name}.png`)
     await ctx.close()

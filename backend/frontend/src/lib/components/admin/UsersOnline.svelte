@@ -9,7 +9,7 @@
   import { X } from '@lucide/svelte'
   import { pollWhileVisible } from '$lib/pollWhileVisible'
   import { bucketName, formatCount, rangeLabel, type Granularity, type Range } from '$lib/admin/activity'
-  import { avgText, loadOnline, peakLine, type AdminActivityOnline, type OnlineBucket } from '$lib/admin/activityOnline'
+  import { avgText, loadOnline, peakInGameLine, peakLine, type AdminActivityOnline, type OnlineBucket } from '$lib/admin/activityOnline'
 
   let { days, granularity }: { days: Range; granularity: Granularity } = $props()
 
@@ -42,15 +42,19 @@
   <div class="flex flex-wrap items-start justify-between gap-3">
     <div class="flex flex-col gap-0.5">
       <h2 id="act-online" class="text-body-lg font-semibold">Users online</h2>
-      <p class="text-small text-text-muted">accounts with the app open, per {granularity} · {rangeLabel(days).toLowerCase()}</p>
+      <p class="text-small text-text-muted">
+        accounts with the app open, and those in a running game, per {granularity} · {rangeLabel(days).toLowerCase()}
+      </p>
     </div>
     {#if data}
       <div class="flex flex-col gap-0.5 sm:items-end sm:text-right">
-        <div class="text-section-title font-bold leading-none" aria-label="Online now">
+        <div class="text-section-title font-bold leading-none" aria-label="Online and playing now">
           <span class="text-live-text">●</span>
-          {formatCount(data.now)} <span class="text-small font-normal text-text-muted">online now</span>
+          {formatCount(data.now)} <span class="text-small font-normal text-text-muted">online,</span>
+          {formatCount(data.nowInGame)} <span class="text-small font-normal text-text-muted">playing now</span>
         </div>
         {#if peakLine(data.peak)}<div class="text-small text-text-muted">{peakLine(data.peak)}</div>{/if}
+        {#if peakInGameLine(data.peakInGame)}<div class="text-small text-text-muted">{peakInGameLine(data.peakInGame)}</div>{/if}
       </div>
     {/if}
   </div>
@@ -81,7 +85,7 @@
             </button>
           </div>
           <dl class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {#each [['Lowest', formatCount(picked.onlineMin)], ['Average', avgText(picked.onlineAvg)], ['Peak', formatCount(picked.onlineMax)], ['In a game · avg / peak', `${avgText(picked.inGameAvg)} / ${formatCount(picked.inGameMax)}`]] as [term, value] (term)}
+            {#each [['Lowest', formatCount(picked.onlineMin)], ['Average', avgText(picked.onlineAvg)], ['Most online', formatCount(picked.onlineMax)], ['Playing · avg / most', `${avgText(picked.inGameAvg)} / ${formatCount(picked.inGameMax)}`]] as [term, value] (term)}
               <div>
                 <dt class="text-small text-text-muted">{term}</dt>
                 <dd class="text-body-lg font-semibold">{value}</dd>

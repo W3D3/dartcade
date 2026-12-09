@@ -4905,6 +4905,14 @@ export interface components {
         AdminActivityOnline: {
             /** @description Accounts online right now (Invisible ones too) */
             now: number;
+            /** @description Accounts seated in a running game right now (human seats; spectators and bots not counted) */
+            nowInGame: number;
+            /** @description The moment of the range with the most accounts in a running game, null without samples */
+            peakInGame: {
+                inGame: number;
+                /** Format: date-time */
+                at: string;
+            } | null;
             /** Format: date-time */
             generatedAt: string;
             /** @description The busiest sampled moment of the range, null without samples */
