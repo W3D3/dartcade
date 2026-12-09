@@ -22,6 +22,10 @@ import (
 // the cameras and watch what it scores. It needs the cameras to itself, so Board Manager must be
 // stopped first. Nothing is sent to the backend.
 func runVision(args []string) {
+	if len(args) > 0 && args[0] == "bench" {
+		runVisionBench(args[1:])
+		return
+	}
 	fs := flag.NewFlagSet("vision", flag.ExitOnError)
 	list := fs.Bool("list", false, "List the cameras and exit")
 	listen := fs.String("listen", "localhost:8077", "Address of the local page (use :8077 to reach it from the network)")
@@ -31,6 +35,7 @@ func runVision(args []string) {
 	configDir := fs.String("config-dir", "", "Directory holding bridge.toml; vision.json is kept next to it")
 	record := fs.String("record", "", "Directory to save each dart's before and after frames in (default: none)")
 	noLock := fs.Bool("no-lock", false, "Leave exposure and white balance on automatic")
+	threshold := fs.Int("threshold", 25, "Gray levels a pixel must change by to count as changed")
 	fs.Parse(args)
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -66,7 +71,7 @@ func runVision(args []string) {
 		}
 		log.Info("camera open", "cam", i, "input", d.Input)
 	}
-	st, err := vision.NewStation(cams, filepath.Join(filepath.Dir(cfgPath), "vision.json"))
+	st, err := vision.NewStation(cams, filepath.Join(filepath.Dir(cfgPath), "vision.json"), uint8(*threshold))
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -118,4 +123,18 @@ func pickDevices(all []vision.Device, list string) ([]vision.Device, error) {
 		}
 	}
 	return out, nil
+}
+
+// runVisionBench is `bridge vision bench DIR`: the detector on an admin sample export.
+func runVisionBench(args []string) {
+	fs := flag.NewFlagSet("vision bench", flag.ExitOnError)
+	threshold := fs.Int("threshold", 25, "Gray levels a pixel must change by")
+	minArea := fs.Int("min-area", 40, "Smallest blob, in pixels")
+	fs.Parse(args)
+	if fs.NArg() != 1 {
+		log.Fatal("usage: bridge vision bench [flags] DIR")
+	}
+	if err := vision.Bench(fs.Arg(0), uint8(*threshold), *minArea, os.Stdout); err != nil {
+		log.Fatal(err)
+	}
 }

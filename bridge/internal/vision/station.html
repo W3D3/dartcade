@@ -152,7 +152,7 @@ function render() {
   state.cams.forEach((_, i) => drawCam(i));
   drawBoard();
   $('darts').innerHTML = state.darts.slice(-15).reverse().map((d) => `<tr><td>${d.id}</td><td><b>${d.segment}</b> <span class="dim">(${d.tip.X.toFixed(3)}, ${d.tip.Y.toFixed(3)})</span></td>
-    <td>${d.sightings.map((s) => s.Cam).join(',')}</td><td>${d.errorMm != null ? d.errorMm.toFixed(1) + ' mm' : ''}</td><td><button data-label="${d.id}">Label</button></td></tr>`).join('');
+    <td title="the farthest a camera put the tip from the answer">${d.sightings.map((s) => s.Cam).join(',')} <span class="dim">±${Math.max(...d.sightings.map((s) => Math.hypot(s.Tip.X - d.tip.X, s.Tip.Y - d.tip.Y))) * 170 | 0} mm</span></td><td>${d.errorMm != null ? d.errorMm.toFixed(1) + ' mm' : ''}</td><td><button data-label="${d.id}">Label</button></td></tr>`).join('');
   document.querySelectorAll('[data-label]').forEach((b) => (b.onclick = () => { mode = { kind: 'label', dart: +b.dataset.label }; render(); }));
   $('log').textContent = state.log.slice().reverse().join('\n');
 }

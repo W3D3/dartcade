@@ -39,7 +39,7 @@ func TestStationScoresAndRecordsADart(t *testing.T) {
 		}()
 	}
 	dir := t.TempDir()
-	st, err := NewStation(cams, filepath.Join(dir, "vision.json"))
+	st, err := NewStation(cams, filepath.Join(dir, "state", "vision.json"), 0) // a state dir not made yet
 	if err != nil {
 		t.Fatal(err)
 	}

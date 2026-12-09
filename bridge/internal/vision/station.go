@@ -28,7 +28,8 @@ type Station struct {
 	Cams      []*Camera
 	Locks     []string // per camera, what LockSettings said
 	CalPath   string
-	RecordDir string                // empty: record nothing
+	RecordDir string // empty: record nothing
+	threshold uint8
 	Out       chan<- []differ.Event // optional: where the events go
 
 	mu      sync.Mutex
@@ -53,13 +54,13 @@ type DartLog struct {
 	dir     string
 }
 
-// NewStation loads the calibration at calPath.
-func NewStation(cams []*Camera, calPath string) (*Station, error) {
+// NewStation loads the calibration at calPath; threshold is the detector's (0: its default).
+func NewStation(cams []*Camera, calPath string, threshold uint8) (*Station, error) {
 	cal, err := LoadCalibration(calPath)
 	if err != nil {
 		return nil, err
 	}
-	s := &Station{Cams: cams, CalPath: calPath, cal: cal, Locks: make([]string, len(cams))}
+	s := &Station{Cams: cams, CalPath: calPath, cal: cal, Locks: make([]string, len(cams)), threshold: threshold}
 	s.rebuild()
 	return s, nil
 }
@@ -108,6 +109,9 @@ func (s *Station) rebuild() {
 	if err != nil {
 		s.lastErr = err.Error()
 		return
+	}
+	if s.threshold > 0 {
+		det.Threshold = s.threshold
 	}
 	s.tracker = NewTracker(det)
 	s.tracker.OnDart = s.onDart
