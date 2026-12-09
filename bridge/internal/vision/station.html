@@ -60,6 +60,7 @@
     <div class="panel"><div id="log"></div></div>
   </aside>
 </main>
+<script src="/loupe.js"></script>
 <script>
 const RINGS = [0.037, 0.094, 0.582, 0.629, 0.953, 1.0];
 const TARGETS = ['the outer double wire between 20 and 1', 'the outer double wire between 6 and 10',
@@ -92,6 +93,7 @@ function buildCams() {
     $('cams').appendChild(el);
     el.querySelector('button').onclick = () => { mode = { kind: 'calibrate', cam: i, clicks: [] }; render(); };
     $('cv' + i).onclick = (e) => click(i, e);
+    attachLoupe($('img' + i), $('cv' + i));
   });
 }
 
@@ -169,6 +171,7 @@ function drawBoard() {
   if (rec.label?.tip) { const [x, y] = toView(S, rec.label.tip.X, rec.label.tip.Y); cross(g, x, y, 10, '#4fc3f7', 2); }
 }
 
+attachLoupe($('bimg'), $('bcv'));
 $('bcv').onclick = async (e) => {
   const rec = boardRecord(), cv = $('bcv'), S = cv.width;
   if (!rec) return;

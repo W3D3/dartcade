@@ -11,6 +11,9 @@ import (
 //go:embed label.html
 var labelPage []byte
 
+//go:embed loupe.js
+var loupeScript []byte
+
 // LabelHandler is `bridge vision label`: a page to label a recorded dataset at a desk, after the
 // throwing. Served locally like the vision page.
 func LabelHandler(ds *Dataset) http.Handler {
@@ -32,6 +35,10 @@ const boardViewSize = 720
 // labelRoutes are the label API both pages share: a click on a camera or the board view, a typed
 // segment, a mark, a recorded frame, the board view.
 func labelRoutes(mux *http.ServeMux, ds *Dataset) {
+	mux.HandleFunc("GET /loupe.js", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+		w.Write(loupeScript)
+	})
 	mux.HandleFunc("GET /rec/{id}/board", func(w http.ResponseWriter, r *http.Request) {
 		id := r.PathValue("id")
 		before, after, err := ds.Frames(id)
