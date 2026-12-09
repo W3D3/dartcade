@@ -51,7 +51,7 @@ func NewStation(cams []*Camera, calPath string, data *Dataset, tuning Tuning) (*
 	if err != nil {
 		return nil, err
 	}
-	s := &Station{Cams: cams, CalPath: calPath, Data: data, cal: cal, Locks: make([]string, len(cams)), tuning: tuning}
+	s := &Station{Cams: cams, CalPath: calPath, Data: data, cal: cal, Locks: make([]string, len(cams)), tuning: tuning, log: []string{}}
 	data.Fail = s.fail
 	s.rebuild()
 	return s, nil
@@ -280,9 +280,10 @@ func (s *Station) lastError() string {
 	return ""
 }
 
+// pageOf is one page of all, never nil (the page reads an empty list, not null).
 func pageOf(all []Record, page int) []Record {
 	from := min(page*pageSize, len(all))
-	return all[from:min(from+pageSize, len(all))]
+	return append([]Record{}, all[from:min(from+pageSize, len(all))]...)
 }
 
 func writeJSON(w http.ResponseWriter, v any) {

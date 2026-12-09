@@ -163,6 +163,11 @@ func TestStationPagesRecords(t *testing.T) {
 		json.Unmarshal(raw, &p)
 		return p
 	}
+	// A fresh station: empty lists, not null, for the page
+	fresh, _ := NewStation(nil, filepath.Join(t.TempDir(), "vision.json"), &Dataset{}, Tuning{})
+	if raw, _ := json.Marshal(fresh.state(0, false)); !bytes.Contains(raw, []byte(`"log":[]`)) || !bytes.Contains(raw, []byte(`"records":[]`)) {
+		t.Errorf("fresh state %s", raw)
+	}
 	if p := get(0, false); p.Total != 40 || len(p.Records) != pageSize || p.Records[0].ID != recs[39].ID || p.Latest.ID != recs[39].ID {
 		t.Errorf("first page: total %d, %d records", p.Total, len(p.Records))
 	}
