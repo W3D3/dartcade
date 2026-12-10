@@ -248,6 +248,12 @@ export interface GameModule<
    * wrapped by `withBullOff` — `phase`/`bullOff`). How fast it throws is the bot's own (`BotConfig`).
    */
   botTarget?(s: S, seatIndex: number, dartsThrown: number): Point | 'takeout' | null
+  /**
+   * How long (ms) the screen still plays what the last input did before a bot may throw the next
+   * visit's first dart: a dart there ends that animation (Minigolf's roll). The bot's own pace
+   * comes on top. Absent: nothing to wait for.
+   */
+  botWait?(s: S): number
   /** The leg the current visit belongs to (0-based); single-leg games leave it out. */
   getLeg?(s: S): number
   /** The result once the game is won: one entry per seat, in seat order. */

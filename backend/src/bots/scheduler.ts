@@ -107,7 +107,9 @@ export function createBotScheduler(engine: SessionEngine, warn: Warn = () => und
     const bullOffDecided = view.phase === 'bulloff' && view.bullOff?.result != null
     const visitOver = bullOffDecided || view.visitLocked || dartsThrown >= DARTS_PER_VISIT || view.winner !== null
     const speed = seat.bot.speed
-    const delay = visitOver ? takeoutDelay(speed, session.rng) : dartDelay(speed, session.rng)
+    // A visit's first dart waits until the screen has played the last stroke (botWait), then the bot's own pace
+    const wait = !visitOver && dartsThrown === 0 ? (session.module.botWait?.(session.currentState) ?? 0) : 0
+    const delay = wait + (visitOver ? takeoutDelay(speed, session.rng) : dartDelay(speed, session.rng))
     schedule(session.id, delay, () => {
       act(session.id).catch((err: unknown) => {
         // A rejection here (e.g. a transient DB error from appendEvent/insertDarts/deleteDarts

@@ -399,6 +399,30 @@ describe('bot scheduler: genericity (a module the scheduler has never heard of)'
     Reflect.deleteProperty(games, 'fake-bot-game')
   })
 
+  it("holds a visit's first dart until the screen has played the last input (botWait), then paces as usual", async () => {
+    games['fake-bot-game'] = { ...fakeModule, botWait: (st: FakeState) => (st.dartsThisVisit === 0 ? 5000 : 0) } as unknown as AnyGameModule
+    // The game's rng seed comes from Math.random (newSeed): pin it so the pace is the same every run
+    vi.spyOn(Math, 'random').mockReturnValue(0.5)
+    const engine = new SessionEngine(makeStore(), vi.fn())
+    const { sessionId } = await engine.createWithSeats({
+      ownerUserId: 'chris',
+      gameId: 'fake-bot-game',
+      config: {},
+      seats: [seat('Bot', 'chris', null, { level: 5 })],
+    })
+    const darts = () => engine.getSession(sessionId)?.totalDarts[0]
+    await vi.advanceTimersByTimeAsync(4900)
+    expect(darts()).toBe(0)
+    // A fast bot throws within 0.8 s after the wait, and the visit's next darts don't wait again;
+    // the next visit's first dart waits once more
+    await vi.advanceTimersByTimeAsync(900)
+    expect(darts()).toBeGreaterThanOrEqual(1)
+    await vi.advanceTimersByTimeAsync(1600)
+    expect(darts()).toBe(3)
+    await vi.advanceTimersByTimeAsync(4000)
+    expect(darts()).toBe(3)
+  })
+
   it('drives a bot seat purely through botTarget, with no game-specific knowledge', async () => {
     const push = vi.fn()
     const engine = new SessionEngine(makeStore(), push)
