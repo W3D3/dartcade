@@ -12,7 +12,7 @@ const twoDarts = [
 
 // Cricket-Duel: Lena throwing, 20 closed by both, Lena on 19 (scorable), 18 on two marks
 const game = (o: Partial<CricketGame> = {}): CricketGame => ({
-  config: { mode: 'standard', firstTo: 3, botSpeed: 'normal' },
+  config: { mode: 'standard', firstTo: 3 },
   phase: 'game',
   targets: [20, 19, 18, 17, 16, 15, 25],
   marks: [

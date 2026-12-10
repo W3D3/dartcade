@@ -23,6 +23,7 @@ import { shuffle } from '../session/rng.js'
 import { withBullOff } from '../session/withBullOff.js'
 import { pointFor } from '../bots/accuracy.js'
 import { hitsOn, type KillerOwnHit, type KillerRing } from '../shared/killer.js'
+import type { BotSpeed } from '../bots/pacing.js'
 import { BOT_SPEED_OPTION, BULL_OFF_OPTION } from './commonOptions.js'
 import { validateOptions } from './configMeta.js'
 import { row, values } from './matchStats.js'
@@ -39,7 +40,7 @@ export type KillerConfig = {
   hitsToKiller: number
   ownHit: KillerOwnHit
   bullOff: 'off' | 'wdc' | 'pdc'
-  botSpeed: 'fast' | 'normal' | 'slow'
+  botSpeed: BotSpeed
 }
 
 /** What one dart did. `hit` names the seat that lost lives: the thrower itself for its own ring. */
@@ -328,7 +329,6 @@ export const killerGame: GameModule<KillerState, KillerConfig, KillerView, 'kill
         ring: s.cfg.ring,
         hitsToKiller: s.cfg.hitsToKiller,
         ownHit: s.cfg.ownHit,
-        botSpeed: s.cfg.botSpeed,
       },
       phase: s.phase,
       round: s.round,

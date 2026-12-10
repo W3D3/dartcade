@@ -583,7 +583,7 @@ function cricket(players: string[], o: CricketFixture = {}): Snapshot & { game: 
   const n = players.length
   const zeros = () => players.map(() => 0)
   const game: Record<string, unknown> = {
-    config: { mode: o.mode ?? 'standard', firstTo: o.firstTo ?? 3, botSpeed: 'normal' },
+    config: { mode: o.mode ?? 'standard', firstTo: o.firstTo ?? 3 },
     phase: 'finished',
     targets: [20, 19, 18, 17, 16, 15, 25],
     marks: o.marks ?? Array.from({ length: n }, () => [0, 0, 0, 0, 0, 0, 0]),

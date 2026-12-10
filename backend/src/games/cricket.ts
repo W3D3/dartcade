@@ -32,6 +32,7 @@ import {
   validateTwoTeams,
   type TeamsConfig,
 } from './teams.js'
+import type { BotSpeed } from '../bots/pacing.js'
 import { BOT_SPEED_OPTION, BULL_OFF_OPTION } from './commonOptions.js'
 import { OPEN, TARGETS, cricketTarget, emptyMarks, marksFor, applyMarks, legWinner, type CricketMode, type Marks } from './cricketRules.js'
 import { DARTS_PER_VISIT, perVisitAverage } from '../shared/darts.js'
@@ -40,7 +41,7 @@ export type CricketConfig = {
   mode: CricketMode
   firstTo: number
   bullOff: 'off' | 'wdc' | 'pdc'
-  botSpeed: 'fast' | 'normal' | 'slow'
+  botSpeed: BotSpeed
 } & TeamsConfig
 
 /** What one dart did: the marks it opened and the points it scored (cut-throat: gave). Both 0 on a
@@ -266,7 +267,7 @@ export const cricketGame: GameModule<CricketState, CricketConfig, CricketView, '
       (_, i) => s.board.marks[myTeam][i] >= OPEN && s.board.marks.some((row, t) => t !== myTeam && row[i] < OPEN),
     )
     const view: CricketView = {
-      config: { mode: s.cfg.mode, firstTo: s.cfg.firstTo, botSpeed: s.cfg.botSpeed },
+      config: { mode: s.cfg.mode, firstTo: s.cfg.firstTo },
       phase: s.phase,
       targets: [...s.board.targets],
       marks: s.teamOf.map(t => s.board.marks[t]),

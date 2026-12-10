@@ -39,7 +39,7 @@ const cricketDetail = (players: ReturnType<typeof seat>[], extra: Partial<GameDe
   game: {
     id: 'g1',
     mode: 'cricket',
-    config: { mode: 'standard', firstTo: 3, botSpeed: 'normal' },
+    config: { mode: 'standard', firstTo: 3 },
     createdAt: '2026-09-26T19:00:00.000Z',
     finishedAt: '2026-09-26T19:14:00.000Z',
     board: { id: 'b', name: 'Living room' },

@@ -3,7 +3,7 @@ import { cricketMeta, cricketMpr, cricketSides, dartMarks, legNumber, markGlyph,
 import type { CricketGame } from '../api/game-ws'
 
 const game = (o: Partial<CricketGame> = {}): CricketGame => ({
-  config: { mode: 'standard', firstTo: 3, botSpeed: 'normal' },
+  config: { mode: 'standard', firstTo: 3 },
   phase: 'game',
   targets: [20, 19, 18, 17, 16, 15, 25],
   marks: [
@@ -36,9 +36,7 @@ describe('cricketMeta', () => {
     expect(cricketMeta(game(), 2)).toBe('2 players · Standard · First to 3 · Round 4')
   })
   it('cut-throat mode reads as Cut-throat', () => {
-    expect(cricketMeta(game({ config: { mode: 'cutthroat', firstTo: 3, botSpeed: 'normal' } }), 2)).toBe(
-      '2 players · Cut-throat · First to 3 · Round 4',
-    )
+    expect(cricketMeta(game({ config: { mode: 'cutthroat', firstTo: 3 } }), 2)).toBe('2 players · Cut-throat · First to 3 · Round 4')
   })
   it('a solo practice session still reads "1 player"', () => {
     expect(cricketMeta(game({ round: 1 }), 1)).toBe('1 player · Standard · First to 3 · Round 1')
