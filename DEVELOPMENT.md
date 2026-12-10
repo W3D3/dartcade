@@ -27,6 +27,7 @@ backend/              Node/TS Fastify server + Svelte SPA
   docker-compose.yaml production compose (backend + postgres)
 bridge/               Go binary that talks to Board Manager
   Dockerfile          bridge image (used by dev compose)
+bridge-rs/            Rust port of the bridge, in progress (not released yet)
 schema/               HTTP (api-v1.yaml) and game WebSocket (game-ws-v1.json) contracts,
                       adbridge/v1 JSON Schema, shared defs + generated TS/Go types
 docker-compose.dev.yaml  dev compose (postgres + backend + frontend + bridge)
@@ -486,6 +487,27 @@ go test ./...
 go run ./cmd/bridge --help
 ```
 
+## Bridge (Rust port)
+
+`bridge-rs/` is a Cargo workspace porting the Go bridge to Rust, feature for feature. It is not
+released yet; the plan, the parity checklist and how a Go bridge would update into it are in
+`docs/superpowers/specs/2026-12-10-bridge-rust-design.md`. rustup installs the toolchain
+`bridge-rs/rust-toolchain.toml` pins on the first `cargo` command.
+
+The port lives on the integration branch `rust-bridge`, not on `main`: PRs for it target
+`rust-bridge`, CI runs there too, and nothing on it is released. Only the port's worker pushes to
+it and rebases it onto `main` regularly. The whole branch lands on `main` in one PR once the port is
+complete and the owner says go (design doc, "How the port lands on main").
+
+```bash
+cd bridge-rs
+cargo test
+cargo clippy --all-targets -- -D warnings
+cargo run -p gen-schema   # regenerate crates/schema/src/generated.rs after changing schema/adbridge-v1.json
+```
+
+The build output is a few GB: point `CARGO_TARGET_DIR` somewhere with room, outside the repo.
+
 ## Big screen on the bridge machine
 
 The bridge service has no desktop session, so `bridge install` also registers a helper for the
@@ -603,6 +625,8 @@ npm ci             # repo root — installs the codegen tools
 npm run gen:api     # regenerates HTTP/WS types and zod schemas (backend + frontend) and the bridge's Go client
 npm run lint:api    # validates schema/api-v1.yaml
 cd backend && npm run gen:types   # regenerates adbridge/v1 TS types (backend/src/schema/types.ts)
+cd bridge && go generate ./internal/schema   # the Go bridge's adbridge/v1 types
+cd bridge-rs && cargo run -p gen-schema      # the Rust bridge's adbridge/v1 types
 ```
 
 `gen:api` also writes the zod schemas (`backend/src/schema/zod.ts` and the frontend copy) used to parse
