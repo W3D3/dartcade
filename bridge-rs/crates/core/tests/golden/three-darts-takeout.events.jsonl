@@ -1,0 +1,18 @@
+{"data":{"up":true},"kind":"bm.link"}
+{"data":{"source":"ws"},"kind":"bm.frame"}
+{"data":{"throws":[]},"kind":"board.resync"}
+{"data":{"source":"ws"},"kind":"bm.frame"}
+{"data":{"connected":true,"event":"Throw detected","running":true,"status":"Throw"},"kind":"board.status"}
+{"data":{"visit_id":"visit-1"},"kind":"visit.opened"}
+{"data":{"dart":{"coords":{"x":0,"y":0.5},"polar":{"r":0.5,"theta_deg":90},"score":20,"segment":{"bed":"SingleInner","multiplier":1,"name":"S20","number":20}},"index":0,"source_seq":0,"visit_id":"visit-1"},"kind":"dart.detected"}
+{"data":{"source":"ws"},"kind":"bm.frame"}
+{"data":{"dart":{"coords":{"x":0.1,"y":0.4},"polar":{"r":0.4123105625617661,"theta_deg":75.96375653207352},"score":5,"segment":{"bed":"SingleInner","multiplier":1,"name":"S5","number":5}},"index":1,"source_seq":0,"visit_id":"visit-1"},"kind":"dart.detected"}
+{"data":{"source":"ws"},"kind":"bm.frame"}
+{"data":{"connected":true,"event":"Throw detected","running":true,"status":"Takeout"},"kind":"board.status"}
+{"data":{"dart":{"coords":{"x":-0.1,"y":0.3},"polar":{"r":0.31622776601683794,"theta_deg":108.43494882292201},"score":3,"segment":{"bed":"Triple","multiplier":3,"name":"T1","number":1}},"index":2,"source_seq":0,"visit_id":"visit-1"},"kind":"dart.detected"}
+{"data":{"source":"ws"},"kind":"bm.frame"}
+{"data":{"connected":true,"event":"Takeout started","running":true,"status":"Takeout in progress"},"kind":"board.status"}
+{"data":{"trigger":"status.Takeout in progress","visit_id":"visit-1"},"kind":"takeout.started"}
+{"data":{"source":"ws"},"kind":"bm.frame"}
+{"data":{"connected":true,"event":"Takeout finished","running":true,"status":"Idle"},"kind":"board.status"}
+{"data":{"duration_ms":1900,"trigger":"numThrows.zero","visit_id":"visit-1"},"kind":"takeout.finished"}

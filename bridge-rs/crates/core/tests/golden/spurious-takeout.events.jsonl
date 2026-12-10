@@ -1,0 +1,7 @@
+{"data":{"up":true},"kind":"bm.link"}
+{"data":{"source":"ws"},"kind":"bm.frame"}
+{"data":{"throws":[]},"kind":"board.resync"}
+{"data":{"source":"ws"},"kind":"bm.frame"}
+{"data":{"connected":true,"event":"Takeout started","running":true,"status":"Takeout in progress"},"kind":"board.status"}
+{"data":{"source":"ws"},"kind":"bm.frame"}
+{"data":{"connected":true,"event":"Idle","running":true,"status":"Idle"},"kind":"board.status"}

@@ -8,6 +8,7 @@ license = "AGPL-3.0-or-later"
 publish = false
 
 [workspace.dependencies]
+dartcade-bridge-core = { path = "crates/core" }
 dartcade-bridge-schema = { path = "crates/schema" }
 chrono = { version = "=0.4.45", default-features = false, features = ["serde", "std"] }
 prettyplease = "=0.3.0"
@@ -19,6 +20,7 @@ syn = "=3.0.10"
 tokio = { version = "=1.54.1", features = ["sync"] }
 typify = "=0.10.2"
 typify-impl = "=0.10.2"
+ulid = "=3.0.0"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

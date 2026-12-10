@@ -1,0 +1,6 @@
+{"data":{"up":true},"kind":"bm.link"}
+{"data":{"source":"ws"},"kind":"bm.frame"}
+{"data":{"throws":[{"coords":{"x":0,"y":0.5},"polar":{"r":0.5,"theta_deg":90},"score":20,"segment":{"bed":"SingleInner","multiplier":1,"name":"S20","number":20}}]},"kind":"board.resync"}
+{"data":{"up":true},"kind":"bm.link"}
+{"data":{"source":"ws"},"kind":"bm.frame"}
+{"data":{"dart":{"coords":{"x":0.1,"y":0.4},"polar":{"r":0.4123105625617661,"theta_deg":75.96375653207352},"score":5,"segment":{"bed":"SingleInner","multiplier":1,"name":"S5","number":5}},"index":1,"source_seq":0,"visit_id":"visit-1"},"kind":"dart.detected"}

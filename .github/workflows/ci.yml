@@ -85,6 +85,8 @@ jobs:
         working-directory: bridge-rs
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      # Go, for the golden events below (the Go differ's output the Rust differ is checked against)
+      - uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: bridge-rs
@@ -95,6 +97,10 @@ jobs:
         run: |
           cargo run --locked -q -p gen-schema
           [ -z "$(git status --porcelain)" ] || { git status --porcelain; echo "::error::Run 'cargo run -p gen-schema' in bridge-rs/ and commit the result"; exit 1; }
+      - name: Golden events are the Go differ's current output
+        run: |
+          scripts/gen-golden.sh
+          [ -z "$(git status --porcelain)" ] || { git status --porcelain; echo "::error::Run scripts/gen-golden.sh in bridge-rs/ and commit the result"; exit 1; }
 
   check-generated:
     runs-on: ubuntu-latest

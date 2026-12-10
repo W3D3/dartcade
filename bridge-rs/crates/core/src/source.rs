@@ -6,6 +6,7 @@ use std::future::Future;
 
 use chrono::{DateTime, Utc};
 use dartcade_bridge_schema as schema;
+use serde::Serialize;
 use tokio::sync::mpsc;
 
 /// One event a source observed, with when it saw the input that caused it.
@@ -17,20 +18,36 @@ pub struct Event {
     pub recv_mono_ns: i64,
 }
 
-/// The adbridge/v1 events a source emits, one variant per `kind`.
-#[derive(Clone, Debug, PartialEq)]
+/// The adbridge/v1 events a source emits, one variant per `kind`. Serialises as the envelope's
+/// `kind` and `data`.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(tag = "kind", content = "data")]
 pub enum EventData {
+    #[serde(rename = "bm.link")]
     BmLink(schema::BmLinkData),
+    #[serde(rename = "bm.frame")]
+    BmFrame(schema::BmFrameData),
+    #[serde(rename = "board.status")]
     BoardStatus(schema::BoardStatusData),
+    #[serde(rename = "board.resync")]
     BoardResync(schema::BoardResyncData),
+    #[serde(rename = "visit.opened")]
     VisitOpened(schema::VisitOpenedData),
+    #[serde(rename = "dart.detected")]
     DartDetected(schema::DartDetectedData),
+    #[serde(rename = "dart.corrected")]
     DartCorrected(schema::DartCorrectedData),
+    #[serde(rename = "dart.moved")]
     DartMoved(schema::DartMovedData),
+    #[serde(rename = "takeout.started")]
     TakeoutStarted(schema::TakeoutStartedData),
+    #[serde(rename = "takeout.finished")]
     TakeoutFinished(schema::TakeoutFinishedData),
+    #[serde(rename = "visit.cleared")]
     VisitCleared(schema::VisitClearedData),
+    #[serde(rename = "motion")]
     Motion(schema::MotionData),
+    #[serde(rename = "motion.state")]
     MotionState(schema::MotionStateData),
 }
 
@@ -39,6 +56,7 @@ impl EventData {
     pub fn kind(&self) -> &'static str {
         match self {
             Self::BmLink(_) => "bm.link",
+            Self::BmFrame(_) => "bm.frame",
             Self::BoardStatus(_) => "board.status",
             Self::BoardResync(_) => "board.resync",
             Self::VisitOpened(_) => "visit.opened",

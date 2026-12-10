@@ -1,0 +1,9 @@
+{"data":{"up":true},"kind":"bm.link"}
+{"data":{"source":"ws"},"kind":"bm.frame"}
+{"data":{"throws":[]},"kind":"board.resync"}
+{"data":{"source":"ws"},"kind":"bm.frame"}
+{"data":{"connected":true,"event":"Throw detected","running":true,"status":"Throw"},"kind":"board.status"}
+{"data":{"visit_id":"visit-1"},"kind":"visit.opened"}
+{"data":{"dart":{"coords":{"x":0.84,"y":0.06},"polar":{"r":0.8421401308570919,"theta_deg":4.085616779974877},"score":40,"segment":{"bed":"Double","multiplier":2,"name":"D20","number":20}},"index":0,"source_seq":0,"visit_id":"visit-1"},"kind":"dart.detected"}
+{"data":{"source":"ws"},"kind":"bm.frame"}
+{"data":{"dart":{"coords":{"x":0.84,"y":0.06},"polar":{"r":0.8421401308570919,"theta_deg":4.085616779974877},"score":5,"segment":{"bed":"SingleOuter","multiplier":1,"name":"S5","number":5}},"index":0,"previous":{"coords":{"x":0.84,"y":0.06},"polar":{"r":0.8421401308570919,"theta_deg":4.085616779974877},"score":40,"segment":{"bed":"Double","multiplier":2,"name":"D20","number":20}},"source_seq":0,"visit_id":"visit-1"},"kind":"dart.corrected"}
