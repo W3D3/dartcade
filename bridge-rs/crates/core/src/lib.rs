@@ -3,5 +3,6 @@
 pub mod backoff;
 pub mod bm;
 pub mod differ;
+pub mod forward;
 pub mod source;
 pub mod transport;

@@ -30,9 +30,8 @@ pub struct State {
     prev_status: String,
     prev_event: String,
     prev_running: bool,
-    /// The last motion state sent and its event, for `replay_motion`. None: nothing sent since
-    /// the start or the last disconnect.
-    motion: Option<(schema::MotionStateData, Event)>,
+    /// The last motion state sent. None: nothing sent since the start or the last disconnect.
+    motion: Option<schema::MotionStateData>,
 }
 
 impl State {
@@ -90,13 +89,6 @@ impl State {
                 }
             }
         }
-    }
-
-    /// The current motion state again, for a backend that just (re)connected: the differ only
-    /// emits on change and the backend keeps it in memory only. The event keeps the time the
-    /// state began. None before the first motion frame.
-    pub fn replay_motion(&self) -> Option<Event> {
-        self.motion.as_ref().map(|(_, ev)| ev.clone())
     }
 
     fn state(
@@ -253,10 +245,9 @@ impl State {
             is_waiting: cur.is_waiting,
         })));
         let state = motion_state(cur);
-        if self.motion.as_ref().is_none_or(|(prev, _)| *prev != state) {
-            let ev = at(EventData::MotionState(state.clone()));
-            self.motion = Some((state, ev.clone()));
-            evs.push(ev);
+        if self.motion.as_ref() != Some(&state) {
+            evs.push(at(EventData::MotionState(state.clone())));
+            self.motion = Some(state);
         }
         evs
     }

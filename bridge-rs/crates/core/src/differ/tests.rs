@@ -382,7 +382,6 @@ fn the_motion_state_is_sent_again_after_a_reconnect() {
         0,
         "unchanged: not sent"
     );
-    assert!(s.replay_motion().is_some());
     process(
         &mut s,
         &[
@@ -390,7 +389,6 @@ fn the_motion_state_is_sent_again_after_a_reconnect() {
             frame(2, FrameKind::Reconnect { gap_ms: 0 }),
         ],
     );
-    assert!(s.replay_motion().is_none());
     assert_eq!(count(process(&mut s, &[stable])), 1);
 }
 
