@@ -1,7 +1,7 @@
 //! The real binary between a stand-in Board Manager and a stand-in backend: a dart thrown on
 //! the board arrives at the backend as the Go bridge would send it.
 
-use std::{process::Stdio, time::Duration};
+use std::{collections::HashMap, process::Stdio, time::Duration};
 
 use axum::{Router, extract::ws::WebSocketUpgrade, routing::get};
 use futures_util::{SinkExt, StreamExt};
@@ -75,6 +75,40 @@ async fn backend() -> (String, mpsc::Receiver<Value>) {
     (url, rx)
 }
 
+/// Checks a message as the Go bridge's schema test does (bridge/internal/schema/validate_test.go):
+/// the envelope against BaseEnvelope (only seq-numbered events have one; bridge.hello goes
+/// bare), the data against the $defs entry its kind has in the schema's root oneOf. The root
+/// itself asks for more than either bridge sends (an enveloped hello, bm.frame's raw).
+fn adbridge_errors(schema: &Value) -> impl Fn(&Value) -> Vec<String> + use<> {
+    let at = |r: &str| {
+        jsonschema::validator_for(&json!({ "$ref": r, "$defs": schema["$defs"] })).unwrap()
+    };
+    let base = at("#/$defs/BaseEnvelope");
+    let data: HashMap<String, jsonschema::Validator> = schema["oneOf"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|branch| {
+            let p = &branch["allOf"][1]["properties"];
+            (
+                p["kind"]["const"].as_str().unwrap().to_owned(),
+                at(p["data"]["$ref"].as_str().unwrap()),
+            )
+        })
+        .collect();
+    move |msg| {
+        let mut errors: Vec<String> = vec![];
+        if msg.get("seq").is_some() {
+            errors.extend(base.iter_errors(msg).map(|e| e.to_string()));
+        }
+        match data.get(msg["kind"].as_str().unwrap_or_default()) {
+            Some(v) => errors.extend(v.iter_errors(&msg["data"]).map(|e| e.to_string())),
+            None => errors.push(format!("unknown kind {}", msg["kind"])),
+        }
+        errors
+    }
+}
+
 #[tokio::test]
 async fn a_dart_on_the_board_reaches_the_backend() {
     let (bm, (backend, mut rx)) = (board_manager().await, backend().await);
@@ -90,18 +124,30 @@ async fn a_dart_on_the_board_reaches_the_backend() {
         ])
         .args(["--config-dir", dir.path().to_str().unwrap()])
         .env_remove("DARTCADE_CONFIG_DIR")
+        // Spent already: a saved token wins, nothing is exchanged or rewritten
+        .env("DARTCADE_INSTALL_TOKEN", "leftover")
         .stdout(Stdio::piped())
         .kill_on_drop(true)
         .spawn()
         .unwrap();
 
+    assert_eq!(rx.recv().await.unwrap()["auth"], "Bearer board-token");
+    let check = adbridge_errors(
+        &serde_json::from_str(include_str!("../../../../schema/adbridge-v1.json")).unwrap(),
+    );
+    // Every message the bridge sends must be a valid adbridge/v1 message
     let mut next = async || {
-        timeout(Duration::from_secs(10), rx.recv())
+        let v = timeout(Duration::from_secs(10), rx.recv())
             .await
             .expect("the bridge sent it in time")
-            .unwrap()
+            .unwrap();
+        let errors = check(&v);
+        assert!(
+            errors.is_empty(),
+            "{v}\nis not valid adbridge/v1: {errors:?}"
+        );
+        v
     };
-    assert_eq!(next().await["auth"], "Bearer board-token");
     let hello = next().await;
     assert_eq!(
         (hello["kind"].as_str(), hello["data"]["bm_version"].as_str()),
@@ -143,4 +189,9 @@ async fn a_dart_on_the_board_reaches_the_backend() {
         "{toml}"
     );
     bridge.kill().await.unwrap();
+    let console = String::from_utf8(bridge.wait_with_output().await.unwrap().stdout).unwrap();
+    assert!(
+        console.contains("Board Manager found") && !console.contains("Paired"),
+        "{console}"
+    );
 }
