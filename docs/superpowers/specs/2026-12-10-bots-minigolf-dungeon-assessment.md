@@ -74,7 +74,57 @@ path, tests through the reducer and the engine), plus a balance check.
 **Recommendation.** Worth it if the owner wants solo players to fill a party; the simulator already
 holds the hard part. Keep it behind `gamemode.dungeon.enabled` like the rest of the mode.
 
-## Decision needed
+## Decisions (2026-12-10)
 
-1. Minigolf: none, direct putt (half a day), or search bot with async aim (two to three days)?
-2. Dungeons & Darts: build bot heroes (about two days plus a balance check), or not yet?
+- Dungeons & Darts: no bots yet.
+- Minigolf: a proper strategy, not the direct putt. The design below.
+
+## Minigolf bot: proposed strategy
+
+**How others do it.** Shot games with continuous aim and noisy execution share one pattern: a
+deterministic physics simulator, candidate shots, and each candidate judged over the shooter's own
+noise rather than by its perfect outcome. Computer pool agents add Gaussian noise to the shot
+parameters and simulate each candidate shot 25 to 100 times, picking the one that holds up best
+(CueCard; Smith, PickPocket); some also plan where the cue ball stops for the next shot. Golf
+strategy work (Broadie) scores a shot by the expected strokes still needed from where it can come to
+rest: a value function over positions, built by dynamic programming. Robotic minigolf (Golfi,
+StuffMadeHere) simulates thousands of shots offline because a live search is too slow.
+
+**Our constraints.** One 3D shot (`simulateShot3d`) costs about 17 to 104 ms on the official holes
+(measured on this machine under load), so a live search gets tens of simulations per stroke, not
+thousands. The bot's noise is not a free parameter: it is its dart's scatter (`throwAt` with the
+level's sigma) passed through `shotFromDart`, which turns the landing point into direction and
+strength. The editor's bot (16 putts, no noise) mostly plays par but takes 5 to 7 strokes now and
+then on Keyhole and Pyramids, because its best noiseless putt is often a fragile one.
+
+**The strategy.**
+
+1. _Value of a position:_ expected strokes to hole out from a point, from the hole's distance field
+   along the felt (`distanceField` in `shared/minigolf/bot.ts`, already walks around rails and walls),
+   turned into strokes by a small per-level table measured once offline (how far a putt of each
+   level reliably gets the ball). A ball out of bounds goes back, so it costs a stroke.
+2. _Candidates:_ the putt along the felt path (aim at the farthest point of the shortest path the
+   ball can see in a straight line, strength to roll just past it), the direct putt at the cup, and a
+   few directions and strengths around each; about 12 shots, each simulated once without noise.
+3. _Robust choice:_ for the best 3, throw K (about 8) of the bot's own darts at the shot's landing
+   point (seeded from the session's generator), simulate each, and score the shot as 1 + the mean
+   value where the balls stop (0 when holed). Take the lowest. A weak bot then prefers safe lag putts
+   by itself, a strong one goes for the bank shot, with no per-level rules.
+4. _Tries:_ with 3 tries a visit, keep a try whose result beats the expected value of trying again,
+   else throw again (the last try is kept anyway).
+5. _Cost:_ about 12 + 3 x 8 = 36 simulations, 0.6 to 4 s a stroke, run in the existing minigolf
+   worker pool (`games/minigolfPool.ts`), started as the bot's turn begins so it overlaps the
+   pacing delay. Physics is deterministic, so results are cached per ball position like `testHole`.
+
+**What has to change.** `botTarget` is synchronous and the scheduler runs on the event loop; the
+scheduler's `act` is already async, so `botTarget` may return a promise and the minigolf module
+answers it from the pool. Ball contact and aim assist are read from the game's config and passed to
+the simulation the same way the real shot gets them.
+
+**Testing.** Through the reducer with the bot game harness (`test/botGames.ts`): every official
+hole finishes; per level, strokes per hole over seeded rounds fall as the level rises; Level 20
+averages within a stroke of par on the official courses. Plus an engine test with fake timers that
+the async aim drives a whole game.
+
+**Effort:** three to four days, most of it the value table, the async aim and tuning K against the
+time budget.
