@@ -504,9 +504,13 @@ cd bridge-rs
 cargo test
 cargo clippy --all-targets -- -D warnings
 cargo run -p gen-schema   # regenerate crates/schema/src/generated.rs after changing schema/adbridge-v1.json
+scripts/gen-golden.sh     # rewrite the Go differ's golden events after changing bridge/internal/differ (needs Go)
+cargo run -p dartcade-bridge -- --board-url http://<board>:3180 --backend-url ws://localhost:3000/bridge
 ```
 
 The build output is a few GB: point `CARGO_TARGET_DIR` somewhere with room, outside the repo.
+`CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_INCREMENTAL=0` cuts it to under 1 GB
+when you don't need a debugger.
 
 ## Big screen on the bridge machine
 

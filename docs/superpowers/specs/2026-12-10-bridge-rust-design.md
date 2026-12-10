@@ -192,33 +192,33 @@ Status is one of: done, planned (PR n). PR numbers refer to the plan below.
 
 ### CLI subcommands
 
-| Go                                                                           | Rust            |
-| ---------------------------------------------------------------------------- | --------------- |
-| `version`                                                                    | done            |
-| (no subcommand) run the bridge                                               | planned (PR 2b) |
-| `replay <file.jsonl>`                                                        | done            |
-| `replay --backend-url <url> <file.jsonl>`                                    | planned (PR 2b) |
-| `install`, `uninstall [--purge]`                                             | planned (PR 5)  |
-| `apply-update`                                                               | planned (PR 5)  |
-| `big-screen-helper`, the helper file command (`bigscreen.HelperFileCommand`) | planned (PR 4)  |
+| Go                                                                           | Rust                                                                   |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `version`                                                                    | done                                                                   |
+| (no subcommand) run the bridge                                               | done (`version` of a dev build prints `dev`, without Go's `+<commit>`) |
+| `replay <file.jsonl>`                                                        | done                                                                   |
+| `replay --backend-url <url> <file.jsonl>`                                    | done (also takes `--token`)                                            |
+| `install`, `uninstall [--purge]`                                             | planned (PR 5)                                                         |
+| `apply-update`                                                               | planned (PR 5)                                                         |
+| `big-screen-helper`, the helper file command (`bigscreen.HelperFileCommand`) | planned (PR 4)                                                         |
 
 ### Flags and config
 
-| Go                                                                                                                                                  | Rust                                                  |
-| --------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| `--board-url`, `--backend-url`, `--bridge-id`, `--config-dir`, `--log-level`, `--token`, `--install-token`, `--helper-addr`, `--verbose`, `--purge` | planned (PR 2b; `--helper-addr` PR 4, `--purge` PR 5) |
-| `bridge.toml` keys `board_url`, `backend_url`, `bridge_id`, `log_level`, `token`, `install_token`, `bridge_telemetry`                               | planned (PR 2b)                                       |
-| Order: defaults, then `bridge.toml`, then `DARTCADE_*`, then flags                                                                                  | planned (PR 2b)                                       |
-| Install token swapped for a token on first start, written back to `bridge.toml`                                                                     | planned (PR 2b)                                       |
-| Pairing with a code shown in the console when there is no token, renewed when it expires                                                            | planned (PR 2b)                                       |
-| Generated `bridge_id` written back to `bridge.toml`                                                                                                 | planned (PR 2b)                                       |
+| Go                                                                                                                                                  | Rust                                                                       |
+| --------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `--board-url`, `--backend-url`, `--bridge-id`, `--config-dir`, `--log-level`, `--token`, `--install-token`, `--helper-addr`, `--verbose`, `--purge` | done, except `--helper-addr` (accepted, used in PR 4) and `--purge` (PR 5) |
+| `bridge.toml` keys `board_url`, `backend_url`, `bridge_id`, `log_level`, `token`, `install_token`, `bridge_telemetry`                               | done (`bridge_telemetry` read; telemetry itself in PR 3)                   |
+| Order: defaults, then `bridge.toml`, then `DARTCADE_*`, then flags                                                                                  | done                                                                       |
+| Install token swapped for a token on first start, written back to `bridge.toml`                                                                     | done                                                                       |
+| Pairing with a code shown in the console when there is no token, renewed when it expires                                                            | done (a failed code request is retried after 2 s; Go retries at once)      |
+| Generated `bridge_id` written back to `bridge.toml`                                                                                                 | done                                                                       |
 
 ### Environment variables
 
 | Go                                                                                           | Rust               |
 | -------------------------------------------------------------------------------------------- | ------------------ |
-| `DARTCADE_<key>` for every `bridge.toml` key (for example `DARTCADE_BOARD_URL`)              | planned (PR 2b)    |
-| `DARTCADE_CONFIG_DIR`                                                                        | planned (PR 2b)    |
+| `DARTCADE_<key>` for every `bridge.toml` key (for example `DARTCADE_BOARD_URL`)              | done               |
+| `DARTCADE_CONFIG_DIR`                                                                        | done               |
 | `DARTCADE_BRIDGE_TELEMETRY=off`                                                              | planned (PR 3)     |
 | `DARTCADE_WLED_ALLOW_LOOPBACK=1`                                                             | planned (PR 4)     |
 | `DARTCADE_HELPER_REEXEC` (big screen helper, internal)                                       | planned (PR 4)     |
@@ -227,18 +227,18 @@ Status is one of: done, planned (PR n). PR numbers refer to the plan below.
 
 ### Messages the bridge sends
 
-| Kind                                                                                                                    | Rust                                                |
-| ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| `bridge.hello` (with `level`, `updatable`, `bm_up`)                                                                     | planned (PR 2b)                                     |
-| `bm.link`, `bm.frame`, `board.status`, `board.resync`                                                                   | emitted by the differ (done); sent: planned (PR 2b) |
-| `visit.opened`, `dart.detected`, `dart.corrected`, `dart.moved`, `takeout.started`, `takeout.finished`, `visit.cleared` | emitted by the differ (done); sent: planned (PR 2b) |
-| `motion`, `motion.state` (resent on each reconnect)                                                                     | emitted by the differ (done); sent: planned (PR 2b) |
-| `camera.still` (with `source_seq`, `previous_seq`; the Combined still)                                                  | planned (PR 3)                                      |
-| `bm.response`                                                                                                           | planned (PR 3)                                      |
-| `bridge.diagnostics`, `bridge.telemetry`                                                                                | planned (PR 3)                                      |
-| `wled.found`, `wled.status`, `wled.effects`                                                                             | planned (PR 4)                                      |
-| `bigscreen.status`                                                                                                      | planned (PR 4)                                      |
-| `bridge.update.status`                                                                                                  | planned (PR 5)                                      |
+| Kind                                                                                                                    | Rust                                                         |
+| ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `bridge.hello` (with `level`, `updatable`, `bm_up`)                                                                     | done (`updatable` is false until PR 5)                       |
+| `bm.link`, `bm.frame`, `board.status`, `board.resync`                                                                   | done                                                         |
+| `visit.opened`, `dart.detected`, `dart.corrected`, `dart.moved`, `takeout.started`, `takeout.finished`, `visit.cleared` | done                                                         |
+| `motion`, `motion.state` (resent on each reconnect)                                                                     | done (resent by `forward` for any source, not by the differ) |
+| `camera.still` (with `source_seq`, `previous_seq`; the Combined still)                                                  | planned (PR 3)                                               |
+| `bm.response`                                                                                                           | planned (PR 3)                                               |
+| `bridge.diagnostics`, `bridge.telemetry`                                                                                | planned (PR 3)                                               |
+| `wled.found`, `wled.status`, `wled.effects`                                                                             | planned (PR 4)                                               |
+| `bigscreen.status`                                                                                                      | planned (PR 4)                                               |
+| `bridge.update.status`                                                                                                  | planned (PR 5)                                               |
 
 ### Messages the bridge handles
 
@@ -251,20 +251,20 @@ Status is one of: done, planned (PR n). PR numbers refer to the plan below.
 
 ### Behaviour
 
-| Go                                                                                                                                     | Rust            |
-| -------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
-| Board Manager events socket and state poll, ping watch, dial timeout, redial with backoff                                              | planned (PR 2b) |
-| Differ, identical events for every recorded session in `bridge/internal/differ/testdata` and `fixtures/`                               | done            |
-| Board Manager 1 and 2 frame formats (camelCase status, event and bed; flat or nested throws)                                           | done            |
-| Transport: seq/ack, outbox with priorities and telemetry coalescing, outbox file, reconnect with backoff, close codes, silence timeout | planned (PR 2b) |
-| Camera stills fetched on darts and calibration, the Combined still (camera 3)                                                          | planned (PR 3)  |
-| Diagnostics: OS, arch, service or foreground, container, Board Manager flavour, path stats, clock                                      | planned (PR 3)  |
-| Telemetry: counters, scrubbed warnings and errors, flushed once a minute, bounded                                                      | planned (PR 3)  |
-| WLED: allowlist (checked against `schema/wled-state-allowlist.json`), queue, flash and restore, mDNS discovery, loopback refusal       | planned (PR 4)  |
-| Big screen: helper socket, browser launch, kiosk adoption, registration per OS                                                         | planned (PR 4)  |
-| Service install: systemd unit (hardened), launchd, Windows service with the state dir's ACL                                            | planned (PR 5)  |
-| Self-update: stage, verify, apply, Windows `.old` cleanup                                                                              | planned (PR 5)  |
-| `bridge/compat.json` (`min_server_level`) shipped as `bridge-compat.json`                                                              | planned (PR 5)  |
+| Go                                                                                                                                     | Rust                                     |
+| -------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| Board Manager events socket and state poll, ping watch, dial timeout, redial with backoff                                              | done                                     |
+| Differ, identical events for every recorded session in `bridge/internal/differ/testdata` and `fixtures/`                               | done                                     |
+| Board Manager 1 and 2 frame formats (camelCase status, event and bed; flat or nested throws)                                           | done                                     |
+| Transport: seq/ack, outbox with priorities and telemetry coalescing, outbox file, reconnect with backoff, close codes, silence timeout | done (reads the Go bridge's outbox file) |
+| Camera stills fetched on darts and calibration, the Combined still (camera 3)                                                          | planned (PR 3)                           |
+| Diagnostics: OS, arch, service or foreground, container, Board Manager flavour, path stats, clock                                      | planned (PR 3)                           |
+| Telemetry: counters, scrubbed warnings and errors, flushed once a minute, bounded                                                      | planned (PR 3)                           |
+| WLED: allowlist (checked against `schema/wled-state-allowlist.json`), queue, flash and restore, mDNS discovery, loopback refusal       | planned (PR 4)                           |
+| Big screen: helper socket, browser launch, kiosk adoption, registration per OS                                                         | planned (PR 4)                           |
+| Service install: systemd unit (hardened), launchd, Windows service with the state dir's ACL                                            | planned (PR 5)                           |
+| Self-update: stage, verify, apply, Windows `.old` cleanup                                                                              | planned (PR 5)                           |
+| `bridge/compat.json` (`min_server_level`) shipped as `bridge-compat.json`                                                              | planned (PR 5)                           |
 
 ## Testing
 
@@ -274,7 +274,13 @@ Status is one of: done, planned (PR n). PR numbers refer to the plan below.
   random, so both sides map them to their order of first appearance before comparing. A CI step
   regenerates the golden files with Go and fails on a diff, so a change to the Go differ can't
   drift silently.
-- Every message the Rust transport encodes is checked against `schema/adbridge-v1.json`.
+- Every message the Rust bridge sends in the end-to-end test (`crates/bridge/tests/e2e.rs`: the
+  binary between a stand-in Board Manager and a stand-in backend) is checked against
+  `schema/adbridge-v1.json` as Go's `internal/schema/validate_test.go` checks: the envelope against
+  `BaseEnvelope`, the data against its kind's `$defs` entry. The schema's root `oneOf` is stricter
+  than what either bridge sends, and the backend accepts: it wraps `bridge.hello` in a seq-numbered
+  envelope (both bridges send it bare, before any seq) and requires `raw` on `bm.frame` (neither
+  sends it). A follow-up should align the schema's root with what is sent.
 - Each Go test that pins a contract gets a Rust twin: the adbridge level, the close codes, the WLED
   allowlist, the update's tag and signature rules.
 - A live end-to-end test in PR 5. An isolated backend stack (its own compose project, never the dev
