@@ -47,7 +47,7 @@ export function legMarksGame(detail: CricketDetail, leg: CricketLeg): CricketGam
   const winnerSeat = leg.winner
   const winner = winnerSeat === null ? null : detail.teams ? detail.teams.findIndex(t => t.seats.includes(winnerSeat)) : winnerSeat
   const game: CricketGame = {
-    config: { mode: 'standard', firstTo: 1, botSpeed: 'normal' },
+    config: { mode: 'standard', firstTo: 1 },
     phase: 'finished',
     targets,
     marks,

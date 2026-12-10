@@ -35,8 +35,7 @@
       "outMode": "double",
       "startScore": 501,
       "inMode": "straight",
-      "bullValue": "25_50",
-      "botSpeed": "normal"
+      "bullValue": "25_50"
     },
     "visitLocked": false,
     "bullOff": null,

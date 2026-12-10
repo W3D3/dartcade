@@ -223,7 +223,7 @@
             },
             "config": {
               "type": "object",
-              "required": ["outMode", "startScore", "inMode", "bullValue", "botSpeed"],
+              "required": ["outMode", "startScore", "inMode", "bullValue"],
               "additionalProperties": false,
               "properties": {
                 "outMode": {
@@ -241,10 +241,6 @@
                 "bullValue": {
                   "type": "string",
                   "enum": ["25_50", "50_50"]
-                },
-                "botSpeed": {
-                  "type": "string",
-                  "enum": ["fast", "normal", "slow"]
                 },
                 "handicaps": {
                   "type": "array",
@@ -1825,7 +1821,7 @@
           "properties": {
             "config": {
               "type": "object",
-              "required": ["lives", "numbers", "ring", "hitsToKiller", "ownHit", "botSpeed"],
+              "required": ["lives", "numbers", "ring", "hitsToKiller", "ownHit"],
               "additionalProperties": false,
               "properties": {
                 "lives": {
@@ -1849,10 +1845,6 @@
                 "ownHit": {
                   "type": "string",
                   "enum": ["lose", "nothing", "heal"]
-                },
-                "botSpeed": {
-                  "type": "string",
-                  "enum": ["fast", "normal", "slow"]
                 }
               }
             },
@@ -2071,7 +2063,7 @@
           "properties": {
             "config": {
               "type": "object",
-              "required": ["mode", "firstTo", "botSpeed"],
+              "required": ["mode", "firstTo"],
               "additionalProperties": false,
               "properties": {
                 "mode": {
@@ -2081,10 +2073,6 @@
                 "firstTo": {
                   "type": "integer",
                   "minimum": 1
-                },
-                "botSpeed": {
-                  "type": "string",
-                  "enum": ["fast", "normal", "slow"]
                 }
               }
             },

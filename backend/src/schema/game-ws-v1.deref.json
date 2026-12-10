@@ -559,8 +559,7 @@
                 "outMode",
                 "startScore",
                 "inMode",
-                "bullValue",
-                "botSpeed"
+                "bullValue"
               ],
               "additionalProperties": false,
               "properties": {
@@ -589,14 +588,6 @@
                   "enum": [
                     "25_50",
                     "50_50"
-                  ]
-                },
-                "botSpeed": {
-                  "type": "string",
-                  "enum": [
-                    "fast",
-                    "normal",
-                    "slow"
                   ]
                 },
                 "handicaps": {
@@ -4212,8 +4203,7 @@
                         "outMode",
                         "startScore",
                         "inMode",
-                        "bullValue",
-                        "botSpeed"
+                        "bullValue"
                       ],
                       "additionalProperties": false,
                       "properties": {
@@ -4242,14 +4232,6 @@
                           "enum": [
                             "25_50",
                             "50_50"
-                          ]
-                        },
-                        "botSpeed": {
-                          "type": "string",
-                          "enum": [
-                            "fast",
-                            "normal",
-                            "slow"
                           ]
                         },
                         "handicaps": {
@@ -11235,8 +11217,7 @@
                 "numbers",
                 "ring",
                 "hitsToKiller",
-                "ownHit",
-                "botSpeed"
+                "ownHit"
               ],
               "additionalProperties": false,
               "properties": {
@@ -11271,14 +11252,6 @@
                     "lose",
                     "nothing",
                     "heal"
-                  ]
-                },
-                "botSpeed": {
-                  "type": "string",
-                  "enum": [
-                    "fast",
-                    "normal",
-                    "slow"
                   ]
                 }
               }
@@ -12593,8 +12566,7 @@
                         "numbers",
                         "ring",
                         "hitsToKiller",
-                        "ownHit",
-                        "botSpeed"
+                        "ownHit"
                       ],
                       "additionalProperties": false,
                       "properties": {
@@ -12629,14 +12601,6 @@
                             "lose",
                             "nothing",
                             "heal"
-                          ]
-                        },
-                        "botSpeed": {
-                          "type": "string",
-                          "enum": [
-                            "fast",
-                            "normal",
-                            "slow"
                           ]
                         }
                       }
@@ -13399,8 +13363,7 @@
               "type": "object",
               "required": [
                 "mode",
-                "firstTo",
-                "botSpeed"
+                "firstTo"
               ],
               "additionalProperties": false,
               "properties": {
@@ -13414,14 +13377,6 @@
                 "firstTo": {
                   "type": "integer",
                   "minimum": 1
-                },
-                "botSpeed": {
-                  "type": "string",
-                  "enum": [
-                    "fast",
-                    "normal",
-                    "slow"
-                  ]
                 }
               }
             },
@@ -14500,8 +14455,7 @@
                       "type": "object",
                       "required": [
                         "mode",
-                        "firstTo",
-                        "botSpeed"
+                        "firstTo"
                       ],
                       "additionalProperties": false,
                       "properties": {
@@ -14515,14 +14469,6 @@
                         "firstTo": {
                           "type": "integer",
                           "minimum": 1
-                        },
-                        "botSpeed": {
-                          "type": "string",
-                          "enum": [
-                            "fast",
-                            "normal",
-                            "slow"
-                          ]
                         }
                       }
                     },
@@ -19189,8 +19135,7 @@
                             "outMode",
                             "startScore",
                             "inMode",
-                            "bullValue",
-                            "botSpeed"
+                            "bullValue"
                           ],
                           "additionalProperties": false,
                           "properties": {
@@ -19219,14 +19164,6 @@
                               "enum": [
                                 "25_50",
                                 "50_50"
-                              ]
-                            },
-                            "botSpeed": {
-                              "type": "string",
-                              "enum": [
-                                "fast",
-                                "normal",
-                                "slow"
                               ]
                             },
                             "handicaps": {
@@ -26212,8 +26149,7 @@
                           "type": "object",
                           "required": [
                             "mode",
-                            "firstTo",
-                            "botSpeed"
+                            "firstTo"
                           ],
                           "additionalProperties": false,
                           "properties": {
@@ -26227,14 +26163,6 @@
                             "firstTo": {
                               "type": "integer",
                               "minimum": 1
-                            },
-                            "botSpeed": {
-                              "type": "string",
-                              "enum": [
-                                "fast",
-                                "normal",
-                                "slow"
-                              ]
                             }
                           }
                         },
@@ -29791,8 +29719,7 @@
                             "numbers",
                             "ring",
                             "hitsToKiller",
-                            "ownHit",
-                            "botSpeed"
+                            "ownHit"
                           ],
                           "additionalProperties": false,
                           "properties": {
@@ -29827,14 +29754,6 @@
                                 "lose",
                                 "nothing",
                                 "heal"
-                              ]
-                            },
-                            "botSpeed": {
-                              "type": "string",
-                              "enum": [
-                                "fast",
-                                "normal",
-                                "slow"
                               ]
                             }
                           }

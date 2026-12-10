@@ -18,6 +18,7 @@ import {
   validateTwoTeams,
   type TeamsConfig,
 } from './teams.js'
+import type { BotSpeed } from '../bots/pacing.js'
 import { BOT_SPEED_OPTION, BULL_OFF_OPTION, OUT_MODE_OPTION } from './commonOptions.js'
 import { x01MatchStats } from './x01Stats.js'
 import { meetsMode, scoreDart } from './outRules.js'
@@ -34,7 +35,7 @@ export type X01Config = {
   maxRounds: number
   firstTo: number
   /** How fast a bot seat throws. Only shown in GameSettings when a bot is in the lobby. */
-  botSpeed: 'fast' | 'normal' | 'slow'
+  botSpeed: BotSpeed
   /** Per seat, a lobby host's handicap (null: none). Singles only, so a team index is its seat. */
   handicaps?: (Handicap | null)[]
 } & TeamsConfig
@@ -135,17 +136,6 @@ function committedVisit(
     count180: s.count180.map((c, i) => (i === cp && !record.bust && record.scored === MAX_VISIT ? c + 1 : c)),
     visitDarts: 0,
   }
-}
-
-// A session started before botSpeed existed has no such key in its stored config at all (its
-// startPlan-merged defaults predate the field, and rebuildOne doesn't re-merge current defaults
-// on restore) — defaulted here, at read time, rather than needing a migration. `X01Config` says
-// it's always present, which is true for everything *written* from now on, but not for what may
-// already be sitting in the database; the cast reflects that gap honestly instead of asserting
-// past it.
-function readBotSpeed(cfg: X01Config): X01Config['botSpeed'] {
-  const maybePartial: Partial<X01Config> = cfg
-  return maybePartial.botSpeed ?? 'normal'
 }
 
 // The open turn's position in `order`. A state that only names `currentPlayer` (in
@@ -424,7 +414,6 @@ export const x01Game: GameModule<X01State, X01Config, X01View, 'x01', X01Detail>
         startScore: s.cfg.startScore,
         inMode: s.cfg.inMode,
         bullValue: s.cfg.bullValue,
-        botSpeed: readBotSpeed(s.cfg),
         ...(s.cfg.handicaps && { handicaps: s.cfg.handicaps }),
       },
       visitLocked: s.bustThisVisit || s.scores[s.teamOf[s.currentPlayer]] === 0,
