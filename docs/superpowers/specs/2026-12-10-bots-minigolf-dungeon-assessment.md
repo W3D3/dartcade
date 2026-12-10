@@ -77,9 +77,15 @@ holds the hard part. Keep it behind `gamemode.dungeon.enabled` like the rest of 
 ## Decisions (2026-12-10)
 
 - Dungeons & Darts: no bots yet.
-- Minigolf: a proper strategy, not the direct putt. The design below.
+- Minigolf: first asked for a proper strategy (the design below), then the simple version was chosen
+  and built in https://github.com/W3D3/dartcade/pull/840: a putt along the shortest way the hole's
+  geometry allows (straight at the cup when the ball can roll straight in, else to the corner of the
+  way around, from `distanceField`), turned back into the dart `shotFromDart` reads, with the level's
+  usual scatter. No candidate search and no worker pool. It reads the hole as flat; with tries left,
+  a try that fell short is thrown again with its strength corrected from how far it rolled. The
+  strategy below stays as the way to a stronger bot if one is wanted later.
 
-## Minigolf bot: proposed strategy
+## Minigolf bot: the stronger strategy (not built)
 
 **How others do it.** Shot games with continuous aim and noisy execution share one pattern: a
 deterministic physics simulator, candidate shots, and each candidate judged over the shooter's own
