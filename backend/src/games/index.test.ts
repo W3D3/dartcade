@@ -10,8 +10,8 @@ describe('supportsBots', () => {
     expect(supportsBots('cricket')).toBe(true)
   })
 
-  it('is false for minigolf: it has no botTarget', () => {
-    expect(supportsBots('minigolf')).toBe(false)
+  it('is false for dungeon: it has no botTarget', () => {
+    expect(supportsBots('dungeon')).toBe(false)
   })
 
   it('is false for an unknown or unpicked game id', () => {

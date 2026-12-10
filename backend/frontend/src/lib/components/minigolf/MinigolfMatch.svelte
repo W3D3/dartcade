@@ -23,22 +23,19 @@
   import type { GameSettings } from '$lib/gameSettings'
   import { createSounds } from '$lib/sounds'
   import {
-    PLAYBACK,
-    ROLL_DELAY_MS,
     aimLines,
     otherBalls,
     ownBall,
     restingAt,
-    ORBIT_MS,
     endsHole,
     rollCup,
     shotPanelOpen,
     rollFor,
-    rollRate,
     rows,
     toHole,
     trySlots,
   } from '$lib/minigolf/match'
+  import { ORBIT_MS, PLAYBACK, ROLL_DELAY_MS, ZOOM_MS, rollRate } from '$shared/minigolf/roll'
   import type { Hole, PathPt, Pt } from '$shared/minigolf/types'
   import { webglAvailable } from '$lib/webgl'
 
@@ -94,7 +91,7 @@
   let frame = $state<number | null>(null)
   // Only a new roll restarts the animation: other snapshot changes must not cancel one in play
   const rollKey = $derived(roll?.key ?? null)
-  const zoom = new Tween(0, { duration: 450, easing: cubicOut })
+  const zoom = new Tween(0, { duration: ZOOM_MS, easing: cubicOut })
   const sounds = createSounds(() => settings.effectsVolume)
   /** The last samples of a dropped ball's path: it sinking into the cup. */
   const SINKING = 8

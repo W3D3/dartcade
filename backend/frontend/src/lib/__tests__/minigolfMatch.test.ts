@@ -3,21 +3,8 @@ import { render } from 'svelte/server'
 import type { MinigolfGame } from '$lib/api'
 import { defaultSettings } from '$lib/gameSettings'
 import MinigolfMatch from '$lib/components/minigolf/MinigolfMatch.svelte'
-import {
-  PLAYBACK,
-  SLOW_MO,
-  aimLines,
-  endsHole,
-  fmtToPar,
-  otherBalls,
-  ownBall,
-  rollCup,
-  rollFor,
-  rollRate,
-  rows,
-  shotPanelOpen,
-  trySlots,
-} from '$lib/minigolf/match'
+import { aimLines, endsHole, fmtToPar, otherBalls, ownBall, rollCup, rollFor, rows, shotPanelOpen, trySlots } from '$lib/minigolf/match'
+import { PLAYBACK, SLOW_MO, rollRate } from '$shared/minigolf/roll'
 
 const webgl = vi.hoisted(() => ({ ok: true }))
 vi.mock('$lib/webgl', () => ({ webglAvailable: () => webgl.ok }))

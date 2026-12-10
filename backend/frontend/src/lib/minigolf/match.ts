@@ -163,12 +163,6 @@ export function endsHole(g: MinigolfGame, roll: Roll): boolean {
   return roll.hole !== g.holeIdx || g.finished
 }
 
-/** How long the camera circles a played-out hole. */
-export const ORBIT_MS = 4500
-
-/** A pause before a stroke rolls, for the suspense (and to look up from the board). */
-export const ROLL_DELAY_MS = 3000
-
 /** The shot preview's aim lines until the stroke is kept, from the putter's ball (`ownBall`): the
  *  latest try's bright, the ones it replaced faint. Not simulated: a straight line in the putt's
  *  direction, as long as it would roll on flat felt. */
@@ -176,20 +170,6 @@ export function aimLines(g: MinigolfGame, ball: Pt): { from: Pt; dir: Pt; roll: 
   const last = g.tries.length - 1
   return g.tries.flatMap((t, i) => (t.aim ? [{ from: ball, dir: pt(t.aim.dir), roll: t.aim.roll, current: i === last }] : []))
 }
-
-/** Playback speed at a frame of a roll: a bit slower than real time to follow it, and slow motion
- *  near the cup, where it gets exciting. */
-export function rollRate(at: PathPt, cup: number[]): number {
-  const d = Math.hypot(at[0] - (cup[0] ?? 0), at[1] - (cup[1] ?? 0))
-  // Eases from PLAYBACK at SLOW_MO_RANGE down to SLOW_MO at half of it, so it never lurches
-  const t = Math.min(1, Math.max(0, (SLOW_MO_RANGE - d) / (SLOW_MO_RANGE / 2)))
-  return PLAYBACK + (SLOW_MO - PLAYBACK) * t * t * (3 - 2 * t)
-}
-/** Real balls roll too fast to follow on a zoomed-in screen. */
-export const PLAYBACK = 0.6
-/** Within this far of the cup (mm) a roll slows down, reaching SLOW_MO at half the distance. */
-const SLOW_MO_RANGE = 300
-export const SLOW_MO = 0.25
 
 /** Whether the shot panel (board, tries, controls) starts open: as last left on this device, else
  *  open for darts entered by hand and shut when a board scores (Shoot stays in reach either way). */
