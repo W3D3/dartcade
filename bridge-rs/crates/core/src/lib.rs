@@ -5,5 +5,6 @@ pub mod bm;
 pub mod config;
 pub mod differ;
 pub mod forward;
+pub mod pairing;
 pub mod source;
 pub mod transport;
