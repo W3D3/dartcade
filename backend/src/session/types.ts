@@ -243,9 +243,9 @@ export interface GameModule<
    * this hook — see backend/src/bots/scheduler.ts.
    *
    * A module that defines this must also produce a `view()` satisfying `BotCapableView` in
-   * backend/src/bots/scheduler.ts (`winner`, `visitLocked`, `config.botSpeed`, and — when
-   * wrapped by `withBullOff` — `phase`/`bullOff`): the scheduler reads those fields to pace
-   * and drive the bot.
+   * backend/src/bots/scheduler.ts (`winner`, `visitLocked` if its visits can lock, and — when
+   * wrapped by `withBullOff` — `phase`/`bullOff`), and take a `botSpeed` config option
+   * (`BOT_SPEED_OPTION`), which the scheduler reads from the session's config to pace the bot.
    */
   botTarget?(s: S, seatIndex: number, dartsThrown: number): Point | 'takeout' | null
   /** The leg the current visit belongs to (0-based); single-leg games leave it out. */
@@ -298,6 +298,8 @@ export interface Session {
   seats: Seat[]
   players: Player[]
   module: AnyGameModule
+  /** The config the game was started with (as stored): the bot scheduler reads its `botSpeed`. */
+  config: GameConfig
   committedState: unknown
   openVisitEvents: BoardEvent[]
   /** One entry per dart.detected in openVisitEvents, same order. */

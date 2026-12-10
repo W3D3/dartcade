@@ -23,43 +23,40 @@ export type BotScheduler = {
 
 /**
  * The minimal view shape the scheduler needs to drive any bot-capable game, regardless of
- * which module produced it: who's won, whether the visit is locked, how fast its bots throw,
- * and — only when the session is withBullOff-wrapped — the bull-off phase and state (see
- * `BullOffViewField` in session/views.ts).
+ * which module produced it: who's won, whether the visit is locked (left out by a game whose
+ * visits never lock, read as false like session/apply.ts does), and — only when the session
+ * is withBullOff-wrapped — the bull-off phase and state (see `BullOffViewField` in
+ * session/views.ts). How fast the bot throws is the session config's `botSpeed` (`speedOf`).
  *
- * This isn't enforced through `AnyGameModule`'s union type at the one call site below
- * (`botCapableView`): `session.module.view(...)` is statically typed as the union of every
- * registered game's own view type (e.g. `X01ModuleView | AtcView`), and ATC's view satisfies
- * none of this (it has no `visitLocked` or `config.botSpeed`) — correctly, since ATC never
- * defines `botTarget`. Narrowing "this module defines botTarget" to "this module's view
- * satisfies BotCapableView" isn't expressible through that union without real contortion, so
- * `botCapableView` below checks the shape with a real (if light) runtime guard instead of an
- * `as` assertion — every module that defines `botTarget` is expected, by convention, to
- * produce a view satisfying this shape (X01's own view does), and the guard's job is only to
- * fail loudly if a future module breaks that convention rather than silently misbehaving.
+ * `session.module.view(...)` is typed as the union of every registered game's view, so a
+ * light runtime guard checks the shape instead of an `as` assertion: its job is only to fail
+ * loudly if a module that defines `botTarget` produces a view without `winner`.
  */
 export type BotCapableView = {
   winner: number | null
-  visitLocked: boolean
-  config: { botSpeed: BotSpeed }
+  visitLocked?: boolean
 } & Partial<BullOffViewField> & { phase?: string }
 
 function isBotCapableView(v: object): v is BotCapableView {
-  if (!('winner' in v) || !('visitLocked' in v) || !('config' in v)) return false
-  const { config }: { config: unknown } = v
-  if (typeof config !== 'object' || config === null || !('botSpeed' in config)) return false
-  const { botSpeed }: { botSpeed: unknown } = config
-  return typeof botSpeed === 'string'
+  return 'winner' in v
 }
 
 function botCapableView(session: Pick<Session, 'module' | 'currentState' | 'players'>): BotCapableView {
   const view = session.module.view(session.currentState, session.players)
   if (!isBotCapableView(view)) {
-    // Should never happen: see this function's and BotCapableView's doc. Fail loudly instead
-    // of letting the scheduler read undefined fields and misbehave silently.
-    throw new Error(`bot-capable module '${session.module.id}' produced a view missing winner/visitLocked/config.botSpeed`)
+    // Should never happen: see BotCapableView's doc. Fail loudly instead of letting the
+    // scheduler read undefined fields and misbehave silently.
+    throw new Error(`bot-capable module '${session.module.id}' produced a view missing winner`)
   }
   return view
+}
+
+const SPEEDS: readonly BotSpeed[] = ['fast', 'normal', 'slow']
+
+/** The game's bot speed; 'normal' for a game started before its mode had the option. */
+export function speedOf(config: Session['config']): BotSpeed {
+  const speed = SPEEDS.find(v => v === config.botSpeed)
+  return speed ?? 'normal'
 }
 
 export function createBotScheduler(engine: SessionEngine, warn: Warn = () => undefined): BotScheduler {
@@ -105,7 +102,7 @@ export function createBotScheduler(engine: SessionEngine, warn: Warn = () => und
       // caught by its own .catch() — a throw here would surface as an error on an already-
       // applied human action, or abort a restart. Warn and no-op instead, same as the "no
       // botTarget defined" case just above.
-      warn('bot-capable module produced a view missing winner/visitLocked/config.botSpeed', {
+      warn('bot-capable module produced a view missing winner', {
         sessionId: session.id,
         moduleId: session.module.id,
       })
@@ -117,7 +114,7 @@ export function createBotScheduler(engine: SessionEngine, warn: Warn = () => und
     // is also "nothing to throw right now", paced like the end of a visit.
     const bullOffDecided = view.phase === 'bulloff' && view.bullOff?.result != null
     const visitOver = bullOffDecided || view.visitLocked || dartsThrown >= DARTS_PER_VISIT || view.winner !== null
-    const speed = view.config.botSpeed
+    const speed = speedOf(session.config)
     const delay = visitOver ? takeoutDelay(speed, session.rng) : dartDelay(speed, session.rng)
     schedule(session.id, delay, () => {
       act(session.id).catch((err: unknown) => {

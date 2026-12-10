@@ -307,7 +307,8 @@ describe('bot scheduler', () => {
 
 describe('bot scheduler: genericity (a module the scheduler has never heard of)', () => {
   type FakeState = { currentPlayer: number; dartsThisVisit: number; visitsWon: number; winner: number | null }
-  type FakeView = { winner: number | null; visitLocked: boolean; config: { botSpeed: 'fast' | 'normal' | 'slow' } }
+  // Only what every view has: no visitLocked (its visits never lock), its pace in the config
+  type FakeView = { winner: number | null }
 
   // A game the scheduler has no built-in knowledge of, with rules that look nothing like
   // X01's (no scores, no checkout, no bull, no treble 20): win after two visits of three
@@ -316,10 +317,10 @@ describe('bot scheduler: genericity (a module the scheduler has never heard of)'
   // correctly by accident of some leftover X01 assumption, this test is the one that catches
   // it (it would fail if scheduler.ts ever re-narrowed to `session.module.id === 'x01'`, or
   // read X01-shaped view fields like `scores`/`opened` that this module's view doesn't have).
-  const fakeModule: GameModule<FakeState, Record<string, never>, FakeView, 'fake-bot-game'> = {
+  const fakeModule: GameModule<FakeState, { botSpeed: 'fast' }, FakeView, 'fake-bot-game'> = {
     id: 'fake-bot-game',
     version: 1,
-    defaultConfig: {},
+    defaultConfig: { botSpeed: 'fast' },
     init: () => ({ currentPlayer: 0, dartsThisVisit: 0, visitsWon: 0, winner: null }),
     getCurrentPlayer: s => s.currentPlayer,
     onBoardEvent: (s, e) => {
@@ -331,7 +332,7 @@ describe('bot scheduler: genericity (a module the scheduler has never heard of)'
       return { state: s }
     },
     onUserAction: s => ({ state: s }),
-    view: s => ({ winner: s.winner, visitLocked: false, config: { botSpeed: 'fast' } }),
+    view: s => ({ winner: s.winner }),
     summarize: () => [{ placement: 1, stats: {} }],
     detail: () => ({}),
     // Trivial and deterministic: always the same fixed point until three darts are in, then
@@ -356,7 +357,7 @@ describe('bot scheduler: genericity (a module the scheduler has never heard of)'
     const { sessionId } = await engine.createWithSeats({
       ownerUserId: 'chris',
       gameId: 'fake-bot-game',
-      config: {},
+      config: { botSpeed: 'fast' },
       seats: [seat('Bot', 'chris', null, { level: 5 })],
     })
     for (let i = 0; i < 200; i++) {
