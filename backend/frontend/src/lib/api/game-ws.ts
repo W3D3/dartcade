@@ -25,7 +25,6 @@ export type X01Game = EngineGameFields & {
     startScore: number
     inMode: 'straight' | 'double' | 'master'
     bullValue: '25_50' | '50_50'
-    botSpeed: 'fast' | 'normal' | 'slow'
     /**
      * Per seat, the lobby host's handicap (null: the game's own rules); absent when nobody has one.
      */
@@ -442,7 +441,6 @@ export type KillerGame = EngineGameFields & {
     ring: 'double' | 'treble' | 'segment'
     hitsToKiller: number
     ownHit: 'lose' | 'nothing' | 'heal'
-    botSpeed: 'fast' | 'normal' | 'slow'
   }
   /**
    * draw: throwing for numbers, until the host starts the game.
@@ -522,7 +520,6 @@ export type CricketGame = EngineGameFields & {
   config: {
     mode: 'standard' | 'cutthroat'
     firstTo: number
-    botSpeed: 'fast' | 'normal' | 'slow'
   }
   phase: 'bulloff' | 'game' | 'finished'
   /**

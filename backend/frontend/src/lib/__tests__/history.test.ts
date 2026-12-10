@@ -70,9 +70,7 @@ describe('rulesLine', () => {
     expect(rulesLine(game({ mode: 'hilo', config: { startHigh: 41, startLow: 21, lives: 3, t1Zero: false, matchExtremes: true } }))).toBe(
       '41 / 21 · 3 lives',
     )
-    expect(rulesLine(game({ mode: 'cricket', config: { mode: 'cutthroat', firstTo: 3, botSpeed: 'normal' } }))).toBe(
-      'Cut-throat · First to 3',
-    )
+    expect(rulesLine(game({ mode: 'cricket', config: { mode: 'cutthroat', firstTo: 3 } }))).toBe('Cut-throat · First to 3')
   })
   it('names the course for Minigolf', () => {
     expect(rulesLine(game({ mode: 'minigolf', config: { course: 'test', tries: 3, ballContact: false } }))).toBe(

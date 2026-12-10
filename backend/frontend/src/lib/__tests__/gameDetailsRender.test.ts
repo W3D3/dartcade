@@ -454,7 +454,7 @@ describe('CricketSection', () => {
   const cricket = (): GameDetail => {
     const d = game(2)
     d.game.mode = 'cricket'
-    d.game.config = { mode: 'standard', firstTo: 3, botSpeed: 'normal' }
+    d.game.config = { mode: 'standard', firstTo: 3 }
     d.detail = {
       mode: 'cricket',
       targets: [20, 19, 18, 17, 16, 15, 25],
@@ -499,7 +499,7 @@ describe('CricketSection', () => {
   it('names the team, not the player, when a team game ends a leg', () => {
     const d = game(4)
     d.game.mode = 'cricket'
-    d.game.config = { mode: 'standard', firstTo: 3, botSpeed: 'normal' }
+    d.game.config = { mode: 'standard', firstTo: 3 }
     d.detail = {
       mode: 'cricket',
       targets: [20, 19, 18, 17, 16, 15, 25],
