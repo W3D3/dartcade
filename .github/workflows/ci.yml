@@ -2,11 +2,12 @@ name: CI
 
 on:
   pull_request:
-    branches: [main]
+    # rust-bridge: the integration branch of the bridge's Rust port (DEVELOPMENT.md, Bridge (Rust port))
+    branches: [main, rust-bridge]
   # Main itself is checked too, so a red main is seen at once. The first run on main happens
   # after this change merges.
   push:
-    branches: [main]
+    branches: [main, rust-bridge]
   # A nightly run of the same checks catches flakiness and dependency drift between merges.
   schedule:
     - cron: '17 3 * * *'
@@ -97,7 +98,8 @@ jobs:
     env:
       # What the migrations are compared with: the PR's base branch, or main before this push
       # (a nightly run has no change to compare: it is its own base).
-      BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before || github.sha }}
+      # rust-bridge is compared with main: its first push and its rebases have no usable `before`
+      BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.ref == 'refs/heads/rust-bridge' && 'origin/main' || github.event.before || github.sha }}
     services:
       postgres:
         image: postgres:16-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab
@@ -223,7 +225,8 @@ jobs:
           fetch-depth: 0
       - id: diff
         env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
+          # rust-bridge is compared with main: its first push and its rebases have no usable `before`
+          BASE: ${{ github.event.pull_request.base.sha || github.ref == 'refs/heads/rust-bridge' && 'origin/main' || github.event.before || github.sha }}
         run: scripts/ui-changed.sh "$BASE" >> "$GITHUB_OUTPUT"
 
   test-visual:
