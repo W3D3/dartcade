@@ -1,7 +1,7 @@
 // Minigolf: your dart is the putter. Everyone plays the same hole, one stroke per visit; with 3
 // tries every dart of the visit replays the stroke from the same spot and takeout keeps the last.
 // Design: docs/superpowers/specs/2026-10-10-minigolf-game-design.md
-import type { BoardEvent, ConfigFieldMeta, GameModule, MinigolfDetail, Player, SeatResult } from '../session/types.js'
+import type { BoardEvent, ConfigFieldMeta, GameModule, MinigolfDetail, Player, Point, SeatResult } from '../session/types.js'
 import type { MinigolfView } from '../session/views.js'
 import type { MinigolfPathPt } from '../schema/game-ws.js'
 import type { Rng } from '../session/rng.js'
@@ -17,6 +17,7 @@ import { row, values } from './matchStats.js'
 import { rankSeats } from './ranking.js'
 import { validateOptions } from './configMeta.js'
 import { nextTurn } from './turns.js'
+import { feltDistance, minigolfAim } from '../bots/minigolfAim.js'
 
 export type MinigolfConfig = {
   /** A course id, or 'mixed' for 9 random holes of all courses. */
@@ -247,7 +248,14 @@ function winnerOf(s: MinigolfState): number | null {
 export const minigolfModule: GameModule<MinigolfState, MinigolfConfig, MinigolfView, 'minigolf', MinigolfDetail> = {
   id: 'minigolf',
   version: 1,
-  defaultConfig: { course: COURSES[0].id, tries: 3, maxStrokes: 6, ballContact: true, aimAssist: true, shotPreview: true },
+  defaultConfig: {
+    course: COURSES[0].id,
+    tries: 3,
+    maxStrokes: 6,
+    ballContact: true,
+    aimAssist: true,
+    shotPreview: true,
+  },
   configMeta,
   positionalDarts: true,
   noFinishHold: true,
@@ -387,6 +395,18 @@ export const minigolfModule: GameModule<MinigolfState, MinigolfConfig, MinigolfV
         paths: s.lastHole.paths.map(seat => seat.map(roundPath)),
       },
     }
+  },
+
+  // The putt along the shortest way to the cup (bots/minigolfAim.ts). With tries left, a try that
+  // didn't bring the ball nearer the cup along the felt is thrown again, its strength corrected
+  botTarget(s: MinigolfState, seat: number): Point | 'takeout' {
+    if (locked(s) || !inPlay(s.balls[seat])) return 'takeout'
+    const hole = s.holes[s.holeIdx]
+    const ball = (s.visitStart ?? s.balls.map(b => b.at))[seat]
+    const last = s.tries.at(-1)
+    const result = last?.result
+    if (result && (result.holed || feltDistance(hole, result.rest) < feltDistance(hole, ball))) return 'takeout'
+    return minigolfAim(hole, s.physics, ball, result && last.power !== null ? { power: last.power, rest: result.rest } : null)
   },
 
   summarize(s: MinigolfState): SeatResult[] {
