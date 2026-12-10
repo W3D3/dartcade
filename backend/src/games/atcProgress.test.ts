@@ -22,7 +22,7 @@ const dartEvent = (s: Segment, index: number): BoardEvent => ({
   kind: 'dart.detected',
   data: { visit_id: 'v', index, source_seq: 0, dart: { segment: s, score: s.number * s.multiplier } },
 })
-const base = { throwAgainOnAllHit: false, finishOn: 'twenty', multiplierAdvances: false, order: 'asc' } as const
+const base = { throwAgainOnAllHit: false, finishOn: 'twenty', multiplierAdvances: false, order: 'asc', botSpeed: 'normal' } as const
 
 function play(cfg: typeof base | Record<string, unknown>, players: number, throws: Segment[][]) {
   let s = atcModule.init(

@@ -62,14 +62,17 @@ describe('chosenGame', () => {
   // Each mode's configMeta, as GET /api/games sends it: only the keys matter here
   const meta = (...keys: string[]) => Object.fromEntries(keys.map(k => [k, { label: k }]))
   const games = [
-    { id: 'atc', configMeta: meta('finishOn', 'order', 'multiplierAdvances', 'throwAgainOnAllHit') },
+    { id: 'atc', configMeta: meta('finishOn', 'order', 'multiplierAdvances', 'throwAgainOnAllHit', 'botSpeed') },
     {
       id: 'x01',
       configMeta: meta('format', 'startScore', 'inMode', 'outMode', 'bullOff', 'botSpeed', 'bullValue', 'maxRounds', 'firstTo'),
     },
     { id: 'minigolf', configMeta: meta('course', 'tries', 'maxStrokes', 'ballContact', 'aimAssist', 'shotPreview') },
-    { id: 'p121', configMeta: meta('startTarget', 'tries', 'dartsPerTry', 'outMode', 'missRule', 'lock', 'bullOff') },
-    { id: 'hilo', configMeta: meta('startHigh', 'startLow', 'lives', 't1Zero', 'matchExtremes', 'keepBarsOnLifeLost', 'bullOff') },
+    { id: 'p121', configMeta: meta('startTarget', 'tries', 'dartsPerTry', 'outMode', 'missRule', 'lock', 'bullOff', 'botSpeed') },
+    {
+      id: 'hilo',
+      configMeta: meta('startHigh', 'startLow', 'lives', 't1Zero', 'matchExtremes', 'keepBarsOnLifeLost', 'bullOff', 'botSpeed'),
+    },
     { id: 'cricket', configMeta: meta('format', 'mode', 'bullOff', 'botSpeed', 'firstTo') },
     { id: 'newmode', configMeta: meta('rounds', 'bullOff') },
   ]
@@ -165,9 +168,9 @@ describe('chosenGame', () => {
     })
   })
 
-  it("doesn't carry botSpeed for atc, which has no bots", () => {
-    const config = { finishOn: 'twenty', order: 'asc', multiplierAdvances: true, throwAgainOnAllHit: false, botSpeed: 'fast' }
-    const picked = chosenGame(games, 'atc', config)
+  it("doesn't carry botSpeed for minigolf, which has no bots", () => {
+    const config = { course: 'test', tries: 1, botSpeed: 'fast' }
+    const picked = chosenGame(games, 'minigolf', config)
     expect(picked?.config).not.toHaveProperty('botSpeed')
   })
 

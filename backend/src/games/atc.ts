@@ -1,4 +1,4 @@
-import type { GameModule, BoardEvent, Player, Dart } from '../session/types.js'
+import type { GameModule, BoardEvent, Player, Dart, Point } from '../session/types.js'
 import type { ConfigFieldMeta, AtcDetail, SeatResult } from '../session/types.js'
 import type { AtcView } from '../session/views.js'
 import { shuffle, type Rng } from '../session/rng.js'
@@ -7,6 +7,9 @@ import { atcMatchStats, atcProgress } from './atcProgress.js'
 import { nextTargetIndex } from '../shared/atc.js'
 import { validateOptions } from './configMeta.js'
 import { DARTS_PER_VISIT } from '../shared/darts.js'
+import type { BotSpeed } from '../bots/pacing.js'
+import { BOT_SPEED_OPTION } from './commonOptions.js'
+import { BULL, pointFor } from '../bots/accuracy.js'
 
 // 2: a multiplier walks on to the bull instead of stopping before it (#343), and a reversed or
 // shuffled game ending on 20 can be won
@@ -17,6 +20,7 @@ export type ATCConfig = {
   finishOn: 'twenty' | 'single_bull' | 'bull'
   multiplierAdvances: boolean
   order: 'asc' | 'desc' | 'random'
+  botSpeed: BotSpeed
 }
 
 export type ATCState = {
@@ -136,6 +140,7 @@ export const configMeta: Record<keyof ATCConfig, ConfigFieldMeta> = {
       { value: true, label: 'On' },
     ],
   },
+  botSpeed: BOT_SPEED_OPTION,
 }
 
 /** Targets each player has completed (the winner: all of them). */
@@ -157,7 +162,7 @@ export function hitCounts(s: ATCState): number[] {
 export const atcModule: GameModule<ATCState, ATCConfig, AtcView, 'atc', AtcDetail> = {
   id: 'atc',
   version: VERSION,
-  defaultConfig: { throwAgainOnAllHit: false, finishOn: 'single_bull', multiplierAdvances: false, order: 'asc' },
+  defaultConfig: { throwAgainOnAllHit: false, finishOn: 'single_bull', multiplierAdvances: false, order: 'asc', botSpeed: 'normal' },
   configMeta,
 
   // Configs come from the client: each field must be one of its options; missing plays its default
@@ -224,10 +229,24 @@ export const atcModule: GameModule<ATCState, ATCConfig, AtcView, 'atc', AtcDetai
       currentPlayer: s.currentPlayer,
       nextPlayer: s.winner === null ? nextSeat(s) : null,
       winner: s.winner,
-      cfg: s.cfg,
+      cfg: {
+        throwAgainOnAllHit: s.cfg.throwAgainOnAllHit,
+        finishOn: s.cfg.finishOn,
+        multiplierAdvances: s.cfg.multiplierAdvances,
+        order: s.cfg.order,
+      },
       currentVisitHits: s.currentVisitHits,
       hitCounts: hitCounts(s),
     }
+  },
+
+  // The number's treble: it lies across the middle of the segment, where the segment is widest,
+  // so it is the likeliest dart to land on the number at all, and a hit there moves on further
+  // when a multiplier advances. Both bull targets aim at the centre (the 25 ring surrounds it).
+  botTarget(s: ATCState, seat: number, dartsThrown: number): Point | 'takeout' {
+    if (dartsThrown >= DARTS_PER_VISIT || s.winner !== null) return 'takeout'
+    const target = s.targets[seat]
+    return target > 20 ? BULL : pointFor(`T${target}`)
   },
 
   summarize(s: ATCState, { totalDarts }): SeatResult[] {

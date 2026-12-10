@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { segmentAt } from '../shared/board.js'
 import { hiloGame, hiloModule, judge, compareSeats, type HiloConfig, type HiloState } from './hilo.js'
 import type { BoardEvent } from '../session/types.js'
 import { refoldVisit } from '../session/refold.js'
@@ -11,6 +12,7 @@ const cfg: HiloConfig = {
   matchExtremes: true,
   keepBarsOnLifeLost: false,
   bullOff: 'off',
+  botSpeed: 'normal',
 }
 const dart = (number: number, multiplier: number, index = 0): BoardEvent =>
   ({
@@ -315,5 +317,26 @@ describe('validate', () => {
     expect(hiloGame.validate!({ ...cfg, lives: '3' as unknown as number }, two)).not.toBeNull()
     // The bull off is the wrapper's to check
     expect(hiloModule.validate!({ ...cfg, bullOff: 'bdo' as HiloConfig['bullOff'] }, two)).toBe('Unknown bull off')
+  })
+})
+
+describe('hilo botTarget', () => {
+  const aimAt = (s: HiloState, darts = 0) => {
+    const aim = hiloGame.botTarget!(s, 0, darts)
+    if (aim === 'takeout' || aim === null) throw new Error('expected an aim')
+    return segmentAt(aim.x, aim.y).name
+  }
+
+  it('aims for single 1s when only three low darts can get under the low bar', () => {
+    expect(aimAt({ ...duo(), high: 170, low: 5 })).toBe('S1')
+  })
+
+  it('aims for treble 20 when only a 180 matches the high bar', () => {
+    expect(aimAt({ ...duo(), high: 180, low: 0 })).toBe('T20')
+  })
+
+  it('takes out once the visit is over the high bar, or a dart has missed', () => {
+    expect(hiloGame.botTarget!({ ...duo(), visitTotal: 42, visitDarts: 1 }, 0, 1)).toBe('takeout')
+    expect(hiloGame.botTarget!({ ...duo(), missed: true, visitDarts: 1 }, 0, 1)).toBe('takeout')
   })
 })

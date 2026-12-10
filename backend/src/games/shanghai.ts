@@ -9,14 +9,18 @@ import type {
   GameModule,
   MatchStats,
   Player,
+  Point,
   SeatResult,
   ShanghaiDetail,
   SummaryContext,
 } from '../session/types.js'
 import type { ShanghaiView } from '../session/views.js'
 import { withBullOff } from '../session/withBullOff.js'
-import { BULL_OFF_OPTION } from './commonOptions.js'
-import { isShanghai, dartResult, roundTargets, targetOf, type Hits } from '../shared/shanghai.js'
+import type { BotSpeed } from '../bots/pacing.js'
+import { BOT_SPEED_OPTION, BULL_OFF_OPTION } from './commonOptions.js'
+import { BULL, isShanghai, dartResult, kindsOf, roundTargets, targetOf, type Hits, type ShanghaiKind } from '../shared/shanghai.js'
+import { BULL as BULLSEYE, pointFor } from '../bots/accuracy.js'
+import { DARTS_PER_VISIT } from '../shared/darts.js'
 import { validateOptions } from './configMeta.js'
 import { row, values } from './matchStats.js'
 import { rankSeats } from './ranking.js'
@@ -32,6 +36,7 @@ export type ShanghaiConfig = {
   shanghaiWins: boolean
   tieBreak: 'bull' | 'shared'
   bullOff: 'off' | 'wdc' | 'pdc'
+  botSpeed: BotSpeed
 }
 
 const NO_HITS: Hits = { single: false, double: false, treble: false }
@@ -135,7 +140,11 @@ export const configMeta: Record<keyof ShanghaiConfig, ConfigFieldMeta> = {
     ],
   },
   bullOff: BULL_OFF_OPTION,
+  botSpeed: BOT_SPEED_OPTION,
 }
+
+const KIND_PREFIX: Record<ShanghaiKind, string> = { single: 'S', double: 'D', treble: 'T' }
+const CHASE_ORDER: readonly ShanghaiKind[] = ['treble', 'single', 'double']
 
 const isInt = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n)
 
@@ -143,7 +152,7 @@ export const shanghaiGame: GameModule<ShanghaiState, ShanghaiConfig, ShanghaiVie
   id: 'shanghai',
   version: 1,
   scoreBased: true,
-  defaultConfig: { start: 1, end: 7, bullRound: false, shanghaiWins: true, tieBreak: 'bull', bullOff: 'off' },
+  defaultConfig: { start: 1, end: 7, bullRound: false, shanghaiWins: true, tieBreak: 'bull', bullOff: 'off', botSpeed: 'normal' },
   configMeta,
 
   validate(cfg: ShanghaiConfig): string | null {
@@ -224,6 +233,19 @@ export const shanghaiGame: GameModule<ShanghaiState, ShanghaiConfig, ShanghaiVie
         visits: visitsOf(s, i).map(v => ({ round: v.round, target: v.target, score: v.score, shanghai: isShanghai(v.hits) })),
       })),
     }
+  },
+
+  // The treble scores most; but when a Shanghai wins and every dart left must land a kind still
+  // missing, it goes for those, the treble first (the double is the last, hardest dart). The bull
+  // round has no treble, so it aims at the centre.
+  botTarget(s: ShanghaiState, _seat: number, dartsThrown: number): Point | 'takeout' {
+    if (dartsThrown >= DARTS_PER_VISIT || s.phase === 'finished') return 'takeout'
+    const target = targetOf(s.cfg, s.round)
+    if (target === BULL) return BULLSEYE
+    const missing = kindsOf(target).filter(k => !s.hits[k])
+    const chase = s.cfg.shanghaiWins && missing.length === DARTS_PER_VISIT - dartsThrown
+    const kind = (chase && CHASE_ORDER.find(k => missing.includes(k))) || 'treble'
+    return pointFor(`${KIND_PREFIX[kind]}${target}`)
   },
 
   throwOrder: s => [...s.order],
