@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest'
+import { pointFor } from '../bots/accuracy.js'
+import { checkoutHint } from '../shared/checkout.js'
 import { catch40Game, catch40Module, totalOf, type Catch40State } from './catch40.js'
 import { pointsFor, TARGETS } from '../shared/catch40.js'
 import type { BoardEvent } from '../session/types.js'
@@ -22,7 +24,7 @@ function play(s: Catch40State, ...visits: [number, number][][]): Catch40State {
 }
 const init = (n = 1) =>
   catch40Game.init(
-    { bullOff: 'off' },
+    { bullOff: 'off', botSpeed: 'normal' },
     Array.from({ length: n }, (_, i) => ({ name: `P${i}` })),
   )
 const MISS: [number, number] = [0, 0]
@@ -228,6 +230,18 @@ describe('view and replay', () => {
 
   it('is registered with a bull off wrapper and default config', () => {
     expect(catch40Module.defaultConfig.bullOff).toBe('off')
-    expect(catch40Module.validate?.({ bullOff: 'off' }, [{ name: 'A' }])).toBeNull()
+    expect(catch40Module.validate?.({ bullOff: 'off', botSpeed: 'normal' }, [{ name: 'A' }])).toBeNull()
+  })
+})
+
+describe('catch40 botTarget', () => {
+  it("aims at the target's double-out checkout", () => {
+    const first = checkoutHint(61, 'double', 3)![0]
+    expect(catch40Game.botTarget!(init(), 0, 0)).toEqual(pointFor(first))
+  })
+
+  it('takes out once the visit is decided or three darts are thrown', () => {
+    expect(catch40Game.botTarget!({ ...init(), bust: true }, 0, 1)).toBe('takeout')
+    expect(catch40Game.botTarget!(init(), 0, 3)).toBe('takeout')
   })
 })

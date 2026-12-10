@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { BULL, pointFor } from '../bots/accuracy.js'
 import { atcModule, buildSequence, configMeta } from './atc.js'
 import type { ATCConfig, ATCState } from './atc.js'
 import type { BoardEvent, Player } from '../session/types.js'
@@ -10,6 +11,7 @@ const defaultCfg: ATCConfig = {
   finishOn: 'single_bull',
   multiplierAdvances: false,
   order: 'asc',
+  botSpeed: 'normal',
 }
 
 function makeState(overrides: Partial<ATCState> = {}): ATCState {
@@ -388,7 +390,13 @@ describe('view', () => {
 })
 
 describe('random order', () => {
-  const cfg = { throwAgainOnAllHit: false, finishOn: 'single_bull', multiplierAdvances: false, order: 'random' } as const
+  const cfg = {
+    throwAgainOnAllHit: false,
+    finishOn: 'single_bull',
+    multiplierAdvances: false,
+    order: 'random',
+    botSpeed: 'normal',
+  } as const
 
   it('shuffles the same way for the same seed', () => {
     const a = atcModule.init(cfg, [{ name: 'A' }], seededRng(42))
@@ -408,5 +416,20 @@ describe('validate', () => {
     const bad = { ...atcModule.defaultConfig, order: 'sideways' as ATCConfig['order'] }
     expect(atcModule.validate!(bad, [{ name: 'A' }])).toBe(`Unknown ${configMeta.order.label.toLowerCase()}`)
     expect(atcModule.validate!({ ...atcModule.defaultConfig, throwAgainOnAllHit: 1 as unknown as boolean }, [{ name: 'A' }])).not.toBeNull()
+  })
+})
+
+describe('atc botTarget', () => {
+  const s = atcModule.init(defaultCfg, [{ name: 'A' }, { name: 'B' }])
+
+  it("aims at the current number's treble, and at the bull for either bull target", () => {
+    expect(atcModule.botTarget!({ ...s, targets: [5, 1] }, 0, 0)).toEqual(pointFor('T5'))
+    expect(atcModule.botTarget!({ ...s, targets: [5, 21] }, 1, 1)).toEqual(BULL)
+    expect(atcModule.botTarget!({ ...s, targets: [22, 1] }, 0, 2)).toEqual(BULL)
+  })
+
+  it('takes out after three darts or once the game is won', () => {
+    expect(atcModule.botTarget!(s, 0, 3)).toBe('takeout')
+    expect(atcModule.botTarget!({ ...s, winner: 0 }, 0, 1)).toBe('takeout')
   })
 })

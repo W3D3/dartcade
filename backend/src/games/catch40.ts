@@ -11,6 +11,7 @@ import type {
   Catch40Detail,
   SeatResult,
   UserAction,
+  Point,
 } from '../session/types.js'
 import type { Catch40View } from '../session/views.js'
 import { withBullOff } from '../session/withBullOff.js'
@@ -21,8 +22,14 @@ import { nextTurn, upNext } from './turns.js'
 import { DARTS_PER_VISIT } from '../shared/darts.js'
 import { dartLabel } from './p121.js'
 import { FIRST_TARGET, TARGETS, DARTS_PER_TARGET, pointsFor } from '../shared/catch40.js'
+import type { BotSpeed } from '../bots/pacing.js'
+import { BOT_SPEED_OPTION } from './commonOptions.js'
+import { validateOptions } from './configMeta.js'
+import { pickTarget } from '../bots/accuracy.js'
 
-export type Catch40Config = { bullOff: 'off' | 'wdc' | 'pdc' }
+export type Catch40Config = { bullOff: 'off' | 'wdc' | 'pdc'; botSpeed: BotSpeed }
+
+const configMeta = { botSpeed: BOT_SPEED_OPTION }
 
 export type Catch40Try = { target: number; darts: number; points: number; finish: string | null }
 
@@ -127,10 +134,10 @@ export const catch40Game: GameModule<Catch40State, Catch40Config, Catch40View, '
   id: 'catch40',
   version: 1,
   scoreBased: true,
-  defaultConfig: { bullOff: 'off' },
-  configMeta: {},
+  defaultConfig: { bullOff: 'off', botSpeed: 'normal' },
+  configMeta,
 
-  validate: () => null,
+  validate: cfg => validateOptions(cfg, configMeta),
 
   init(cfg: Catch40Config, players: Player[]): Catch40State {
     const n = players.length
@@ -214,6 +221,13 @@ export const catch40Game: GameModule<Catch40State, Catch40Config, Catch40View, '
       })),
       lastResult: s.lastResult,
     }
+  },
+
+  // An X01 bot's aim, double out: the quickest checkout for the darts left in this visit scores
+  // the most points, else a setup shot for the target's next visit
+  botTarget(s: Catch40State, seat: number, dartsThrown: number): Point | 'takeout' {
+    if (dartsThrown >= DARTS_PER_VISIT || s.phase === 'finished' || locked(s)) return 'takeout'
+    return pickTarget(s.seats[seat].left, DARTS_PER_VISIT - dartsThrown, 'double')
   },
 
   // Seats in the order they throw (a bull off may have changed it)

@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { pointFor } from '../bots/accuracy.js'
 import {
   p121Game,
   p121Module,
@@ -13,7 +14,16 @@ import {
 import type { BoardEvent } from '../session/types.js'
 import { refoldVisit } from '../session/refold.js'
 
-const cfg: P121Config = { startTarget: 121, tries: 10, dartsPerTry: 9, outMode: 'double', missRule: 'reset', lock: false, bullOff: 'off' }
+const cfg: P121Config = {
+  startTarget: 121,
+  tries: 10,
+  dartsPerTry: 9,
+  outMode: 'double',
+  missRule: 'reset',
+  lock: false,
+  bullOff: 'off',
+  botSpeed: 'normal',
+}
 const dart = (number: number, multiplier: number, index = 0): BoardEvent =>
   ({
     kind: 'dart.detected',
@@ -275,5 +285,17 @@ describe('history', () => {
       dartsPerCheckout: [{ darts: 3, count: 3 }],
     })
     expect(d.seats[0].doubles[0]).toEqual({ label: 'D14', hits: 2, attempts: 2 })
+  })
+})
+
+describe('p121 botTarget', () => {
+  it("aims at the checkout's first dart for the darts left in the visit", () => {
+    expect(p121Game.botTarget!({ ...solo(), seats: [{ ...solo().seats[0], left: 40 }] }, 0, 2)).toEqual(pointFor('D20'))
+    expect(p121Game.botTarget!(solo({ outMode: 'straight' }), 0, 0)).toEqual(pointFor('T20'))
+  })
+
+  it('takes out once the visit is decided or three darts are thrown', () => {
+    expect(p121Game.botTarget!({ ...solo(), bust: true }, 0, 1)).toBe('takeout')
+    expect(p121Game.botTarget!(solo(), 0, 3)).toBe('takeout')
   })
 })

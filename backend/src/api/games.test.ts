@@ -76,11 +76,11 @@ describe('GET /api/gamemodes', () => {
     const res = await makeApp().inject({ method: 'GET', url: '/api/gamemodes' })
     expect(res.statusCode).toBe(200)
     expect(res.json().modes.map((m: any) => ({ id: m.id, teams: m.teams, supportsBots: m.supportsBots }))).toEqual([
-      { id: 'atc', teams: false, supportsBots: false },
+      { id: 'atc', teams: false, supportsBots: true },
       { id: 'x01', teams: true, supportsBots: true },
-      { id: 'p121', teams: false, supportsBots: false },
+      { id: 'p121', teams: false, supportsBots: true },
       { id: 'minigolf', teams: false, supportsBots: false },
-      { id: 'hilo', teams: false, supportsBots: false },
+      { id: 'hilo', teams: false, supportsBots: true },
       { id: 'cricket', teams: true, supportsBots: true },
     ])
   })
