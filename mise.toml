@@ -1,6 +1,8 @@
 [tools]
 node = "22"
 go = "1.23"
+# The same version bridge-rs/rust-toolchain.toml pins
+rust = { version = "1.100.0", components = "rustfmt,clippy" }
 
 [tasks.dev]
 description = "Start the full dev stack"
@@ -18,9 +20,17 @@ run = "cd backend/frontend && npm test"
 description = "Run bridge tests"
 run = "cd bridge && go test ./..."
 
+[tasks."test:bridge-rs"]
+description = "Run the Rust bridge's tests"
+run = "cd bridge-rs && cargo test"
+
+[tasks."gen:bridge-rs"]
+description = "Regenerate the Rust bridge's adbridge/v1 types from schema/"
+run = "cd bridge-rs && cargo run -p gen-schema"
+
 [tasks.test]
 description = "Run all tests"
-depends = ["test:backend", "test:frontend", "test:bridge"]
+depends = ["test:backend", "test:frontend", "test:bridge", "test:bridge-rs"]
 
 [tasks."build:backend"]
 description = "Build backend"

@@ -76,6 +76,26 @@ jobs:
       - run: go test -race ./...
         working-directory: bridge
 
+  # The Rust port of the bridge (bridge-rs/). The runner's rustup installs the toolchain that
+  # bridge-rs/rust-toolchain.toml pins.
+  test-bridge-rs:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: bridge-rs
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: bridge-rs
+      - run: cargo fmt --check || { echo "::error::Run cargo fmt in bridge-rs/ and commit the result"; exit 1; }
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+      - name: Generated schema types are up to date
+        run: |
+          cargo run --locked -q -p gen-schema
+          [ -z "$(git status --porcelain)" ] || { git status --porcelain; echo "::error::Run 'cargo run -p gen-schema' in bridge-rs/ and commit the result"; exit 1; }
+
   check-generated:
     runs-on: ubuntu-latest
     steps:

@@ -1,0 +1,29 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+edition = "2024"
+license = "AGPL-3.0-or-later"
+publish = false
+
+[workspace.dependencies]
+dartcade-bridge-schema = { path = "crates/schema" }
+chrono = { version = "=0.4.45", default-features = false, features = ["serde", "std"] }
+prettyplease = "=0.3.0"
+regress = "=0.12.0"
+schemars = "=0.8.22"
+serde = { version = "=1.0.228", features = ["derive"] }
+serde_json = "=1.0.150"
+syn = "=3.0.10"
+tokio = { version = "=1.54.1", features = ["sync"] }
+typify = "=0.10.2"
+typify-impl = "=0.10.2"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
