@@ -62,7 +62,7 @@ Then:
 5. Bots: give the module a `botTarget(state, seat, dartsThrown)` that returns where a good player
    aims the next dart (a board point; `pointFor`, `pickTarget` and `BULL` in `bots/accuracy.ts`, or
    an aim from the coach's landing tables in `shared/coach/` when the best aim depends on the odds)
-   or `'takeout'` once the visit is done. That alone makes `supportsBots` true, so the lobby offers
+   or `'takeout'` once the visit is done, or a user action the seat takes instead of a dart (a mission bot gives up, so a game can always end). That alone makes `supportsBots` true, so the lobby offers
    Add bot and the bot scheduler (`bots/scheduler.ts`) drives the seat. Also add `botSpeed:
    BOT_SPEED_OPTION` to the config and `configMeta` (`'normal'` by default; the scheduler reads it
    from the session's config), render `{@render botSpeedField()}` in the mode's `GameSettings.svelte`

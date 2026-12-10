@@ -235,7 +235,8 @@ export interface GameModule<
    * Where seat `seatIndex` (which is up, and is a bot) should aim its next dart, given the
    * game's own state and how many darts it's thrown so far this visit (0-2). Returns
    * `'takeout'` when the visit is over and the bot should take its darts out instead of
-   * throwing. A module that doesn't define this can't have a bot seat — see
+   * throwing, or a user action the seat takes instead of a dart (a mission bot gives up). A module
+   * that doesn't define this can't have a bot seat — see
    * LobbyService.addGuest and games/index.ts's `supportsBots`. `dartsThrown` is passed in
    * (rather than derived by the module itself) because it's engine-level truth
    * (session.openVisitEvents), not something every game's own state necessarily tracks the
@@ -247,7 +248,7 @@ export interface GameModule<
    * wrapped by `withBullOff` — `phase`/`bullOff`), and take a `botSpeed` config option
    * (`BOT_SPEED_OPTION`), which the scheduler reads from the session's config to pace the bot.
    */
-  botTarget?(s: S, seatIndex: number, dartsThrown: number): Point | 'takeout' | null
+  botTarget?(s: S, seatIndex: number, dartsThrown: number): Point | UserAction | 'takeout' | null
   /** The leg the current visit belongs to (0-based); single-leg games leave it out. */
   getLeg?(s: S): number
   /** The result once the game is won: one entry per seat, in seat order. */

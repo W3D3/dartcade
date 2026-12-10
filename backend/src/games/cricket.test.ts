@@ -302,7 +302,7 @@ describe('botTarget', () => {
       s = cricketGame.onBoardEvent(s, opened).state
       for (let dartsThrown = 0; dartsThrown < 3; dartsThrown++) {
         const target = cricketGame.botTarget!(s, s.currentPlayer, dartsThrown)
-        if (target === 'takeout' || target === null) break
+        if (target === 'takeout' || target === null || 'type' in target) break
         const { segment } = throwAt(target, sigma, rng)
         s = cricketGame.onBoardEvent(s, dart(segment.number, segment.multiplier)).state
         if (s.legWonBy !== null) break
@@ -328,7 +328,7 @@ describe('botTarget', () => {
           s = cricketGame.onBoardEvent(s, opened).state
           for (let dartsThrown = 0; dartsThrown < 3; dartsThrown++) {
             const target = cricketGame.botTarget!(s, s.currentPlayer, dartsThrown)
-            if (target === 'takeout' || target === null) break
+            if (target === 'takeout' || target === null || 'type' in target) break
             const { segment } = throwAt(target, sigma, rng)
             s = cricketGame.onBoardEvent(s, dart(segment.number, segment.multiplier)).state
             if (s.legWonBy !== null) break

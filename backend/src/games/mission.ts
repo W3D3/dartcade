@@ -4,15 +4,29 @@
 // player's clock is the server's time of each input (onClock) and runs only during their turn.
 // A player who fails, gives up or runs out of time is out; the game ends when nobody is left playing.
 // Design: docs/superpowers/specs/2026-11-24-missions-design.md.
-import type { BoardEvent, CommittedVisit, Dart, GameModule, MissionDetail, Player, SeatResult, UserAction } from '../session/types.js'
+import type {
+  BoardEvent,
+  CommittedVisit,
+  Dart,
+  GameModule,
+  MissionDetail,
+  Player,
+  Point,
+  SeatResult,
+  UserAction,
+} from '../session/types.js'
 import type { MissionView } from '../session/views.js'
 import { isInnerBull } from '../shared/board.js'
-import { progressOf } from '../shared/missions/steps.js'
+import { needOf, progressOf } from '../shared/missions/steps.js'
+import { estimate } from '../shared/missions/estimate.js'
+import { missionAim } from '../bots/missionAim.js'
+import { DARTS_PER_VISIT } from '../shared/darts.js'
 import {
   deadline,
   endTurn,
   endVisit,
   giveUp,
+  isPaused,
   type MissionRun,
   pause,
   resume,
@@ -27,6 +41,10 @@ import { MissionSchema, type Mission, type MissionDart } from '../shared/mission
 import type { RunResult } from '../shared/missions/highscores.js'
 import { rankSeats } from './ranking.js'
 import { nextTurn } from './turns.js'
+
+/** A bot gives up a mission after this many times the darts it usually takes (estimate.ts), so a
+ *  game with no time limit ends even when the bot can't complete it. */
+const BOT_PATIENCE = 5
 
 /** A player's best completed run, as the play screen lists them. */
 export type MissionHighscore = { userId: string | null; name: string; timeMs: number; darts: number }
@@ -205,6 +223,15 @@ export const missionModule: GameModule<MissionState, MissionConfig, MissionView,
       winner: over ? placements.indexOf(1) : null,
       visitLocked: over || up.visit.locked || up.clock.pausedAt !== null || !playing(up),
     }
+  },
+
+  // The active step's need, aimed like a good player; past its patience the bot gives up
+  botTarget(s: MissionState, seat: number, dartsThrown: number): Point | UserAction | 'takeout' {
+    const run = s.runs[seat]
+    if (dartsThrown >= DARTS_PER_VISIT || !playing(run) || run.visit.locked || isPaused(run)) return 'takeout'
+    if (dartsThrown === 0 && run.darts >= BOT_PATIENCE * estimate(s.cfg.mission).darts) return { type: 'mission_give_up' }
+    const { attempt } = run.steps[run.active]
+    return missionAim(needOf(s.cfg.mission.steps[run.active], attempt), dartsThrown)
   },
 
   throwOrder: (s: MissionState) => [...s.order],

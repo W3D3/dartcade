@@ -323,7 +323,7 @@ describe('validate', () => {
 describe('hilo botTarget', () => {
   const aimAt = (s: HiloState, darts = 0) => {
     const aim = hiloGame.botTarget!(s, 0, darts)
-    if (aim === 'takeout' || aim === null) throw new Error('expected an aim')
+    if (aim === 'takeout' || aim === null || 'type' in aim) throw new Error('expected an aim')
     return segmentAt(aim.x, aim.y).name
   }
 

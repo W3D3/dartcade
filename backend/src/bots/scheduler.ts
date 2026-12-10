@@ -195,6 +195,10 @@ export function createBotScheduler(engine: SessionEngine, warn: Warn = () => und
       return
     }
     if (target === null) return // defensive: nothing scheduled this round (shouldn't come up)
+    if ('type' in target) {
+      await engine.onUserAction(sessionId, seat.controllerUserId, target)
+      return
+    }
     const { segment, coords } = throwAt(target, sigmaForLevel(seat.bot.level), current.rng)
     await engine.onUserAction(sessionId, seat.controllerUserId, { type: 'add_dart', segment, coords })
     // onUserAction's own push (if the action changed anything) re-enters onChange and

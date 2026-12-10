@@ -11,9 +11,22 @@ export type Outcome = 'go' | 'done' | 'fail' | 'visit_over'
 /** How far the attempt is: `value` of `of`, plus the score left (checkout, leg) or the average so far. */
 export type Progress = { value: number; of: number; left?: number; average?: number | null }
 
+/**
+ * What the attempt wants from the next dart, for a bot to aim at: a target to hit, a number's marks,
+ * a score to count down to 0, points (as many as it gets), or a visit's score measured against the
+ * step (`scored`: the open visit's points so far).
+ */
+export type Need =
+  | { kind: 'hit'; target: Target }
+  | { kind: 'marks'; number: number }
+  | { kind: 'finish'; left: number; finish: Finish }
+  | { kind: 'points' }
+  | { kind: 'visit'; compare: StepOf<'visits'>['compare']; points: number; scored: number }
+
 type Rule<P extends Step, R> = {
   /** Attempts are counted in whole visits: one starts only at a visit's first dart. */
   perVisit(step: P): boolean
+  need(step: P, run: R): Need
   init(step: P): R
   dart(step: P, run: R, dart: MissionDart): { run: R; outcome: Outcome }
   visitEnd(step: P, run: R): { run: R; outcome: Outcome }
@@ -47,6 +60,11 @@ type HitRun = { counts: number[]; next: number; darts: number }
 
 const hit: Rule<StepOf<'hit'>, HitRun> = {
   perVisit: step => step.within === 'visit',
+  // In order: the next target; any order: the first one still short of its hits
+  need: (step, run) => ({
+    kind: 'hit',
+    target: step.order === 'in_order' ? step.targets[run.next] : step.targets[run.counts.findIndex(c => c < step.hits)],
+  }),
   init: step => ({ counts: step.targets.map(() => 0), next: 0, darts: 0 }),
   dart(step, run, dart) {
     const i =
@@ -77,6 +95,11 @@ const marksDone = (step: StepOf<'marks'>, marks: number[]): boolean =>
 
 const marks: Rule<StepOf<'marks'>, MarksRun> = {
   perVisit: () => false,
+  // Each: the first number still short of its marks; total: any counts, a number over the bull (3 marks a dart, not 2)
+  need: (step, run) => ({
+    kind: 'marks',
+    number: step.per === 'total' ? (step.targets.find(t => t !== 25) ?? 25) : step.targets[run.marks.findIndex(m => m < step.marks)],
+  }),
   init: step => ({ marks: step.targets.map(() => 0), darts: 0 }),
   dart(step, run, dart) {
     const made = marksOf(dart)
@@ -117,6 +140,7 @@ export function visitMeets(step: StepOf<'visits'>, score: number): boolean {
 
 const visits: Rule<StepOf<'visits'>, VisitsRun> = {
   perVisit: () => true,
+  need: (step, run) => ({ kind: 'visit', compare: step.compare, points: step.points, scored: run.visitScore }),
   init: () => ({ count: 0, visitScore: 0 }),
   dart: (_step, run, dart) => go({ ...run, visitScore: run.visitScore + dart.score }),
   visitEnd(step, run) {
@@ -132,6 +156,7 @@ type ScoreRun = { total: number; darts: number }
 
 const score: Rule<StepOf<'score'>, ScoreRun> = {
   perVisit: () => false,
+  need: () => ({ kind: 'points' }),
   init: () => ({ total: 0, darts: 0 }),
   dart(step, run, dart) {
     const after = { total: run.total + dart.score, darts: run.darts + 1 }
@@ -146,6 +171,7 @@ type AverageRun = { visits: number; points: number; darts: number }
 
 const average: Rule<StepOf<'average'>, AverageRun> = {
   perVisit: () => true,
+  need: () => ({ kind: 'points' }),
   init: () => ({ visits: 0, points: 0, darts: 0 }),
   dart: (_step, run, dart) => go({ ...run, points: run.points + dart.score, darts: run.darts + 1 }),
   visitEnd(step, run) {
@@ -173,6 +199,7 @@ export function finishes(dart: MissionDart, finish: Finish): boolean {
 function legRule<P extends StepOf<'checkout'> | StepOf<'leg'>>(of: (step: P) => { maxDarts: number; bustFails: boolean }): Rule<P, LegRun> {
   return {
     perVisit: () => true,
+    need: (step, run) => ({ kind: 'finish', left: run.left, finish: step.finish }),
     init: step => ({ left: step.start, visitStart: step.start, darts: 0 }),
     dart(step, run, dart) {
       const { maxDarts, bustFails } = of(step)
@@ -212,6 +239,7 @@ export type StepAttempt = unknown
 const ruleOf = <P extends Step>(step: P) => RULES[step.type] as unknown as Rule<P, StepAttempt>
 
 export const perVisit = (step: Step): boolean => ruleOf(step).perVisit(step)
+export const needOf = (step: Step, run: StepAttempt): Need => ruleOf(step).need(step, run)
 export const initAttempt = (step: Step): StepAttempt => ruleOf(step).init(step)
 export const dartOn = (step: Step, run: StepAttempt, dart: MissionDart) => ruleOf(step).dart(step, run, dart)
 export const visitEndOn = (step: Step, run: StepAttempt) => ruleOf(step).visitEnd(step, run)

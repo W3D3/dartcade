@@ -4,6 +4,11 @@ import { newSession, replay, type LoggedInput } from '../session/replay.js'
 import type { AnyGameModule, Session, UserAction } from '../session/types.js'
 import { MissionSchema, type Mission } from '../shared/missions/types.js'
 import { missionModule, type MissionConfig, type MissionState } from './mission.js'
+import { GAUNTLET } from '../shared/missions/fixtures.js'
+import { estimate } from '../shared/missions/estimate.js'
+import { playBotGame } from '../test/botGames.js'
+import { seededRng } from '../session/rng.js'
+import { supportsBots } from './index.js'
 
 const mission = (o: Partial<Mission> = {}): Mission =>
   MissionSchema.parse({
@@ -444,5 +449,55 @@ describe('mission game, the inner bull', () => {
     // The checkout counts whole visits: the next visit's first dart
     throwAll(s, BOARD_INNER, 1, true)
     expect(view(s).runs[0].status).toBe('completed')
+  })
+})
+
+describe('mission bots', () => {
+  const play = (m: Mission, levels: number[], seed = 1) =>
+    playBotGame(
+      missionModule,
+      config(m),
+      levels.map(level => ({ level })),
+      seededRng(seed),
+    ).state
+
+  it('can be seated', () => {
+    expect(supportsBots('mission')).toBe(true)
+  })
+
+  it('play every step type through to a completed run', () => {
+    const everyType = mission({
+      steps: [
+        { type: 'checkout', start: 61, maxDarts: 9, finish: 'double' },
+        { type: 'hit', targets: ['20', 'S19', 'D16', 'B'], hits: 1, inARow: false, order: 'in_order' },
+        { type: 'marks', targets: [20, 25], marks: 3, per: 'each' },
+        { type: 'visits', compare: 'exactly', points: 26, visits: 1, inARow: false },
+        { type: 'visits', compare: 'at_most', points: 10, visits: 1, inARow: false },
+        { type: 'score', points: 100, within: 9 },
+        { type: 'average', average: 30, visits: 2 },
+        { type: 'leg', start: 301, within: 60, finish: 'double' },
+      ],
+    })
+    const s = play(everyType, [18, 18])
+    expect(s.runs.map(r => r.status)).toEqual(['completed', 'completed'])
+  })
+
+  it('give up a mission they cannot complete, so a game with no time limit still ends', () => {
+    const bulls = mission({ timeLimit: undefined, steps: [{ type: 'hit', targets: ['DB'], hits: 9, inARow: true, order: 'any' }] })
+    const s = play(bulls, [1])
+    expect(s.runs[0]).toMatchObject({ status: 'failed', failure: 'gave_up' })
+    expect(s.runs[0].darts).toBeGreaterThanOrEqual(5 * estimate(bulls).darts)
+  })
+
+  // A statistical check with a fixed seed: the same runs every time, never flaky. The Gauntlet's 15
+  // minutes (2 s a dart here) are too short for a weak bot
+  it('complete a mission more often, and in fewer darts, the higher their level', () => {
+    const runs = (level: number) =>
+      Array.from({ length: 20 }, (_, i) => play(GAUNTLET, [level], i + 1).runs[0]).filter(r => r.status === 'completed')
+    const [low, mid, high] = [6, 12, 20].map(runs)
+    const darts = (done: MissionState['runs']) => done.reduce((sum, r) => sum + r.darts, 0) / done.length
+    expect(low.length).toBeLessThan(mid.length)
+    expect(mid.length).toBeLessThan(high.length)
+    expect(darts(high)).toBeLessThan(darts(mid))
   })
 })

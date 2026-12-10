@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dartOn, finishes, hits, initAttempt, marksOf, type Outcome, progressOf, visitEndOn } from './steps.js'
+import { dartOn, finishes, hits, initAttempt, marksOf, needOf, type Outcome, progressOf, visitEndOn } from './steps.js'
 import { StepSchema, type Step } from './types.js'
 import { dart } from '../../test/missionDarts.js'
 
@@ -192,5 +192,48 @@ describe('fast leg', () => {
 
   it('refuses a dart count nobody can win in', () => {
     expect(StepSchema.safeParse({ type: 'leg', start: 501, within: 8, finish: 'double' }).success).toBe(false)
+  })
+})
+
+describe('needOf', () => {
+  /** The attempt's need after `labels` (darts only, one visit). */
+  const after = (st: Step, labels: string) =>
+    needOf(
+      st,
+      labels
+        .split(' ')
+        .filter(Boolean)
+        .reduce((run, l) => dartOn(st, run, dart(l)).run, initAttempt(st)),
+    )
+
+  it('names the target a hit step still wants: the next in order, else the first short of its hits', () => {
+    expect(after(step({ type: 'hit', targets: ['D11', 'B'], hits: 1, inARow: false, order: 'in_order' }), 'D11')).toEqual({
+      kind: 'hit',
+      target: 'B',
+    })
+    expect(after(step({ type: 'hit', targets: ['20', 'T19'], hits: 1, inARow: false, order: 'any' }), 'S20')).toEqual({
+      kind: 'hit',
+      target: 'T19',
+    })
+  })
+
+  it('names the number still short of its marks, or any number over the bull for a total', () => {
+    expect(after(step({ type: 'marks', targets: [20, 19], marks: 3, per: 'each' }), 'T20')).toEqual({ kind: 'marks', number: 19 })
+    expect(after(step({ type: 'marks', targets: [25, 18], marks: 9, per: 'total' }), '')).toEqual({ kind: 'marks', number: 18 })
+  })
+
+  it('gives the score left for a checkout or a leg, the visit so far for a visit step, points otherwise', () => {
+    expect(after(step({ type: 'checkout', start: 81, maxDarts: 6, finish: 'double' }), 'T19')).toEqual({
+      kind: 'finish',
+      left: 24,
+      finish: 'double',
+    })
+    expect(after(step({ type: 'visits', compare: 'exactly', points: 26, visits: 1, inARow: false }), 'S20')).toEqual({
+      kind: 'visit',
+      compare: 'exactly',
+      points: 26,
+      scored: 20,
+    })
+    expect(after(step({ type: 'score', points: 300, within: 9 }), '')).toEqual({ kind: 'points' })
   })
 })

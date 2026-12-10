@@ -5,6 +5,7 @@ import type { X01Game } from '../schema/game-ws.js'
 import { x01Module } from '../games/x01.js'
 import { atcModule } from '../games/atc.js'
 import { games } from '../games/index.js'
+import { GAUNTLET } from '../shared/missions/fixtures.js'
 
 const seat = (name: string, controllerUserId: string, boardId: string | null, bot: { level: number } | null = null): Seat => ({
   name,
@@ -321,6 +322,38 @@ describe('bot scheduler: the classic modes', () => {
     })
     for (let i = 0; i < 3000 && engine.getSnapshot(sessionId)?.status === 'active'; i++) await vi.advanceTimersByTimeAsync(5000)
     expect(engine.getSnapshot(sessionId)?.status).toBe('finished')
+  })
+
+  it('two bots play a mission to its end, at normal speed (a mission has no Bot speed)', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.5)
+    const engine = new SessionEngine(makeStore(), vi.fn())
+    const { sessionId } = await engine.createWithSeats({
+      ownerUserId: 'chris',
+      gameId: 'mission',
+      config: { missionId: 'm1', test: false, mission: GAUNTLET, highscores: [], bests: {} },
+      seats: [seat('Bot Lvl 18', 'chris', null, { level: 18 }), seat('Bot Lvl 20', 'chris', null, { level: 20 })],
+    })
+    for (let i = 0; i < 3000 && engine.getSnapshot(sessionId)?.status === 'active'; i++) await vi.advanceTimersByTimeAsync(5000)
+    expect(engine.getSnapshot(sessionId)?.status).toBe('finished')
+  })
+
+  it('sends the action a bot picks instead of a dart: a mission bot gives up, and the game ends', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.5)
+    const engine = new SessionEngine(makeStore(), vi.fn())
+    const bulls = {
+      ...GAUNTLET,
+      timeLimit: undefined,
+      steps: [{ type: 'hit' as const, targets: ['DB'], hits: 9, inARow: true, order: 'any' as const }],
+    }
+    const { sessionId } = await engine.createWithSeats({
+      ownerUserId: 'chris',
+      gameId: 'mission',
+      config: { missionId: 'm1', test: false, mission: bulls, highscores: [], bests: {} },
+      seats: [seat('Bot Lvl 1', 'chris', null, { level: 1 })],
+    })
+    for (let i = 0; i < 3000 && engine.getSnapshot(sessionId)?.status === 'active'; i++) await vi.advanceTimersByTimeAsync(5000)
+    expect(engine.getSnapshot(sessionId)?.status).toBe('finished')
+    expect(engine.getSnapshot(sessionId)?.game).toMatchObject({ runs: [{ status: 'failed', failure: 'gave_up' }] })
   })
 
   it('paces a game whose stored config predates botSpeed at normal speed', async () => {

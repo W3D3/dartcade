@@ -28,11 +28,18 @@ export function playBotGame<S>(module: BotModule<S>, config: object, seats: SimS
   const players: Player[] = seats.map((_, i) => ({ name: `P${i}` }))
   let s = module.init(config, players, rng)
   let visits = 0
+  // A game that keeps time (Missions) reads the time of every input, as the engine gives it
+  let now = 0
+  const input = (apply: (st: S) => S) => {
+    now += 2000
+    s = apply(module.onClock ? module.onClock(s, now, s) : s)
+  }
   while (!over(module.view(s, players))) {
     if (visits++ >= maxVisits) throw new Error(`${module.id}: no result after ${maxVisits} visits`)
-    s = module.onBoardEvent(s, OPENED).state
+    input(st => module.onBoardEvent(st, OPENED).state)
     const up = module.getCurrentPlayer(s)
     const seat = seats[up]
+    let takeout = true
     for (let d = 0; d < DARTS_PER_VISIT; d++) {
       const v = module.view(s, players)
       if (v.visitLocked === true || over(v)) break
@@ -41,11 +48,18 @@ export function playBotGame<S>(module: BotModule<S>, config: object, seats: SimS
       else {
         const target = module.botTarget?.(s, up, d)
         if (!target || target === 'takeout') break
+        // An action in place of a dart (a mission bot gives up) ends the turn itself, like the engine's
+        if ('type' in target) {
+          input(st => module.onUserAction(st, target).state)
+          takeout = false
+          break
+        }
         segment = throwAt(target, sigmaForLevel(seat.level), rng).segment
       }
-      s = module.onBoardEvent(s, dartEvent(segment, d)).state
+      const dart = dartEvent(segment, d)
+      input(st => module.onBoardEvent(st, dart).state)
     }
-    s = module.onBoardEvent(s, TAKEOUT).state
+    if (takeout) input(st => module.onBoardEvent(st, TAKEOUT).state)
   }
   return { state: s, view: module.view(s, players), visits }
 }

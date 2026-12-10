@@ -89,7 +89,8 @@ function aim(session: Session, up: number, thrown: number): Point | UserAction {
     case 'catch40':
     case 'hilo':
     case 'shanghai':
-    case 'killer': {
+    case 'killer':
+    case 'mission': {
       const target = m.botTarget?.(session.currentState, up, thrown)
       return !target || target === 'takeout' ? TAKEOUT : target
     }
@@ -98,10 +99,6 @@ function aim(session: Session, up: number, thrown: number): Point | UserAction {
       const v = m.view(session.currentState, session.players)
       if (v.paused) return { type: 'minigolf_next_hole' }
       return thrown >= 1 ? TAKEOUT : puttAt(v)
-    }
-    case 'mission': {
-      const v = m.view(session.currentState, session.players)
-      return v.visitLocked || thrown >= 3 ? TAKEOUT : pointFor('T20')
     }
     // Classes in seat order, then the start; doubles in a fight, the left room, the first treasure (no shop) and the last decision
     case 'dungeon': {
