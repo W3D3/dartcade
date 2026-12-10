@@ -181,18 +181,21 @@ describe('bot scheduler', () => {
     expect(game().phase).toBe('bulloff')
   })
 
-  it('a bot seat in a non-x01 session never crashes session creation or push: the scheduler no-ops', async () => {
+  it('a bot seat in a game without botTarget never crashes session creation or push: the scheduler no-ops', async () => {
     const push = vi.fn()
     const engine = new SessionEngine(makeStore(), push)
-    // Bots are x01-only per the spec; the lobby guards this at the source (see
-    // lobby/service.test.ts), but the scheduler must defend itself too — a synchronous throw
-    // inside push() (called from createWithSeats itself, here) must never happen regardless.
-    const { sessionId } = await engine.createWithSeats({
-      ownerUserId: 'chris',
-      gameId: 'atc',
-      config: atcModule.defaultConfig,
-      seats: [seat('Bot Lvl 5', 'chris', null, { level: 5 })],
-    })
+    // The lobby only seats bots where supportsBots (see lobby/service.test.ts), but the scheduler
+    // must defend itself too — a synchronous throw inside push() (called from createWithSeats
+    // itself, here) must never happen regardless.
+    games['atc-no-bots'] = { ...atcModule, botTarget: undefined }
+    const { sessionId } = await engine
+      .createWithSeats({
+        ownerUserId: 'chris',
+        gameId: 'atc-no-bots',
+        config: atcModule.defaultConfig,
+        seats: [seat('Bot Lvl 5', 'chris', null, { level: 5 })],
+      })
+      .finally(() => Reflect.deleteProperty(games, 'atc-no-bots'))
     expect(engine.getSnapshot(sessionId)?.status).toBe('active')
     // Plenty of time for the scheduler to have tried (and failed) to drive it, if it were going to
     await vi.advanceTimersByTimeAsync(20_000)
@@ -302,6 +305,38 @@ describe('bot scheduler', () => {
       await vi.advanceTimersByTimeAsync(5000)
     }
     expect(engine.getSnapshot(sessionId)?.status).toBe('finished')
+  })
+})
+
+describe('bot scheduler: the classic modes', () => {
+  it.each(['atc', 'p121', 'catch40', 'hilo', 'shanghai'])('two bots play a game of %s to its end', async gameId => {
+    // The game's rng seed comes from Math.random (newSeed): pin it so the game is the same every run
+    vi.spyOn(Math, 'random').mockReturnValue(0.5)
+    const engine = new SessionEngine(makeStore(), vi.fn())
+    const { sessionId } = await engine.createWithSeats({
+      ownerUserId: 'chris',
+      gameId,
+      config: { ...games[gameId]?.defaultConfig, botSpeed: 'fast' },
+      seats: [seat('Bot Lvl 12', 'chris', null, { level: 12 }), seat('Bot Lvl 6', 'chris', null, { level: 6 })],
+    })
+    for (let i = 0; i < 3000 && engine.getSnapshot(sessionId)?.status === 'active'; i++) await vi.advanceTimersByTimeAsync(5000)
+    expect(engine.getSnapshot(sessionId)?.status).toBe('finished')
+  })
+
+  it('paces a game whose stored config predates botSpeed at normal speed', async () => {
+    const engine = new SessionEngine(makeStore(), vi.fn())
+    const { botSpeed: _, ...config } = atcModule.defaultConfig
+    const { sessionId } = await engine.createWithSeats({
+      ownerUserId: 'chris',
+      gameId: 'atc',
+      config,
+      seats: [seat('Bot', 'chris', null, { level: 10 })],
+    })
+    // Normal waits at least 1.5 s before a dart, fast at most 0.8 s
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(engine.getSnapshot(sessionId)?.game.currentVisitDarts).toHaveLength(0)
+    await vi.advanceTimersByTimeAsync(1600)
+    expect(engine.getSnapshot(sessionId)?.game.currentVisitDarts).toHaveLength(1)
   })
 })
 

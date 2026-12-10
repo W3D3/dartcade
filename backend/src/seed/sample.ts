@@ -7,7 +7,7 @@ import type { Point, Seat, Session, UserAction } from '../session/types.js'
 import type { MinigolfView } from '../session/views.js'
 import { games } from '../games/index.js'
 import { closePool } from '../games/minigolfPool.js'
-import { pickTarget, pointFor, throwAt } from '../bots/accuracy.js'
+import { pointFor, throwAt } from '../bots/accuracy.js'
 import type { GameId } from '../shared/gameNames.js'
 import { DEFAULT_PHYSICS } from '../shared/minigolf/physics.js'
 import { EVENTS, isEventId } from '../shared/dungeon/content/events.js'
@@ -83,38 +83,15 @@ function aim(session: Session, up: number, thrown: number): Point | UserAction {
   const m = session.module
   switch (m.id) {
     case 'x01':
-    case 'cricket': {
-      const target = m.botTarget?.(session.currentState, up, thrown) ?? 'takeout'
-      return target === 'takeout' ? TAKEOUT : target
-    }
-    case 'atc': {
-      const v = m.view(session.currentState, session.players)
-      if (v.winner !== null || thrown >= 3) return TAKEOUT
-      const n = v.targets[up]
-      return pointFor(n === 22 ? 'Bull' : n === 21 ? '25' : `S${n}`)
-    }
-    case 'p121': {
-      const v = m.view(session.currentState, session.players)
-      return v.visitLocked || thrown >= 3 ? TAKEOUT : pickTarget(v.seats[up].left, 3 - thrown, v.cfg.outMode)
-    }
-    case 'catch40': {
-      const v = m.view(session.currentState, session.players)
-      return v.visitLocked || thrown >= 3 ? TAKEOUT : pickTarget(v.seats[up].left, 3 - thrown, 'double')
-    }
-    // Over the high bar while it's low, else under the low one
-    case 'hilo': {
-      const v = m.view(session.currentState, session.players)
-      return v.visitLocked || thrown >= 3 ? TAKEOUT : pointFor(v.high < 100 ? 'T20' : 'S1')
-    }
-    // The round's number, one dart each at single, double and treble would be a Shanghai: keep it plain
-    case 'shanghai': {
-      const v = m.view(session.currentState, session.players)
-      return v.winner !== null || thrown >= 3 ? TAKEOUT : pointFor(v.target === 25 ? 'Bull' : `S${v.target}`)
-    }
-    // The bots' own aim: their double until they are a killer, then the weakest player's
+    case 'cricket':
+    case 'atc':
+    case 'p121':
+    case 'catch40':
+    case 'hilo':
+    case 'shanghai':
     case 'killer': {
-      const p = m.botTarget?.(session.currentState, up, thrown)
-      return p === undefined || p === null || p === 'takeout' ? TAKEOUT : p
+      const target = m.botTarget?.(session.currentState, up, thrown)
+      return !target || target === 'takeout' ? TAKEOUT : target
     }
     // One putt a visit
     case 'minigolf': {

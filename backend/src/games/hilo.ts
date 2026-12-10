@@ -13,6 +13,7 @@ import type {
   SeatResult,
   SummaryContext,
   UserAction,
+  Point,
 } from '../session/types.js'
 import type { HiloView } from '../session/views.js'
 import { withBullOff } from '../session/withBullOff.js'
@@ -23,6 +24,9 @@ import { rankSeats } from './ranking.js'
 import { validateOptions } from './configMeta.js'
 import { nextTurn, upNext } from './turns.js'
 import { DARTS_PER_VISIT, MAX_VISIT } from '../shared/darts.js'
+import { BOT_SPEED_OPTION } from './commonOptions.js'
+import { hiloAim } from '../bots/hiloAim.js'
+import type { BotSpeed } from '../bots/pacing.js'
 
 export type HiloConfig = {
   startHigh: number
@@ -32,6 +36,7 @@ export type HiloConfig = {
   matchExtremes: boolean
   keepBarsOnLifeLost: boolean
   bullOff: 'off' | 'wdc' | 'pdc'
+  botSpeed: BotSpeed
 }
 
 export type HiloOutcome = 'high' | 'low' | 'between' | 'miss'
@@ -178,6 +183,7 @@ export const configMeta: Record<Exclude<keyof HiloConfig, 'bullOff'>, ConfigFiel
       { value: true, label: 'On' },
     ],
   },
+  botSpeed: BOT_SPEED_OPTION,
 }
 
 const isInt = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n)
@@ -186,7 +192,16 @@ export const hiloGame: GameModule<HiloState, HiloConfig, HiloView, 'hilo', HiloD
   id: 'hilo',
   version: 1,
   scoreBased: true,
-  defaultConfig: { startHigh: 41, startLow: 21, lives: 3, t1Zero: false, matchExtremes: true, keepBarsOnLifeLost: false, bullOff: 'off' },
+  defaultConfig: {
+    startHigh: 41,
+    startLow: 21,
+    lives: 3,
+    t1Zero: false,
+    matchExtremes: true,
+    keepBarsOnLifeLost: false,
+    bullOff: 'off',
+    botSpeed: 'normal',
+  },
   configMeta,
 
   validate(cfg: HiloConfig, players: Player[]): string | null {
@@ -290,6 +305,13 @@ export const hiloGame: GameModule<HiloState, HiloConfig, HiloView, 'hilo', HiloD
       seats,
       lastResult: s.lastResult,
     }
+  },
+
+  // Over the high bar already: a takeout keeps it, so the bot stops there
+  botTarget(s: HiloState, _seat: number, dartsThrown: number): Point | 'takeout' {
+    if (dartsThrown >= DARTS_PER_VISIT || s.phase === 'finished' || s.missed) return 'takeout'
+    if (safeHigh(s.visitTotal, s.high, s.cfg.matchExtremes)) return 'takeout'
+    return hiloAim({ ...s.cfg, high: s.high, low: s.low }, s.visitTotal, DARTS_PER_VISIT - dartsThrown)
   },
 
   throwOrder(s: HiloState): number[] {

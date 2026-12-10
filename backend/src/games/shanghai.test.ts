@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest'
+import { BULL, pointFor } from '../bots/accuracy.js'
 import { shanghaiGame, shanghaiModule, MAX_EXTRA_ROUNDS, type ShanghaiConfig, type ShanghaiState } from './shanghai.js'
 import type { BoardEvent } from '../session/types.js'
 import { dartResult, roundTargets } from '../shared/shanghai.js'
 
-const cfg: ShanghaiConfig = { start: 1, end: 7, bullRound: false, shanghaiWins: true, tieBreak: 'bull', bullOff: 'off' }
+const cfg: ShanghaiConfig = { start: 1, end: 7, bullRound: false, shanghaiWins: true, tieBreak: 'bull', bullOff: 'off', botSpeed: 'normal' }
 const dart = (number: number, multiplier: number, index = 0): BoardEvent =>
   ({
     kind: 'dart.detected',
@@ -250,5 +251,28 @@ describe('replay and views', () => {
     const m = shanghaiModule
     expect(m.id).toBe('shanghai')
     expect(m.defaultConfig.bullOff).toBe('off')
+  })
+})
+
+describe('shanghai botTarget', () => {
+  const hits = (single: boolean, double: boolean, treble: boolean) => ({ single, double, treble })
+
+  it("aims at the round's treble", () => {
+    expect(shanghaiGame.botTarget!(duo(), 0, 0)).toEqual(pointFor('T1'))
+    expect(shanghaiGame.botTarget!({ ...duo(), round: 3, hits: hits(false, false, false) }, 0, 1)).toEqual(pointFor('T3'))
+  })
+
+  it('goes for the kinds still missing when every dart left must land one for a Shanghai', () => {
+    expect(shanghaiGame.botTarget!({ ...duo(), hits: hits(false, false, true) }, 0, 1)).toEqual(pointFor('S1'))
+    expect(shanghaiGame.botTarget!({ ...duo(), hits: hits(true, false, true) }, 0, 2)).toEqual(pointFor('D1'))
+  })
+
+  it("plays for points when a Shanghai doesn't win", () => {
+    expect(shanghaiGame.botTarget!({ ...duo({ shanghaiWins: false }), hits: hits(true, false, true) }, 0, 2)).toEqual(pointFor('T1'))
+  })
+
+  it('aims at the bull in a bull round, and takes out after three darts', () => {
+    expect(shanghaiGame.botTarget!({ ...duo({ end: 1, bullRound: true }), round: 2 }, 0, 0)).toEqual(BULL)
+    expect(shanghaiGame.botTarget!(duo(), 0, 3)).toBe('takeout')
   })
 })

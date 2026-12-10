@@ -202,7 +202,7 @@ describe('withBullOff passes the hooks to the game', () => {
 })
 
 describe('ATC summarize and detail', () => {
-  const cfgAtc = { throwAgainOnAllHit: false, finishOn: 'twenty', multiplierAdvances: false, order: 'asc' } as const
+  const cfgAtc = { throwAgainOnAllHit: false, finishOn: 'twenty', multiplierAdvances: false, order: 'asc', botSpeed: 'normal' } as const
   const s0 = atcModule.init(cfgAtc, [{ name: 'A' }, { name: 'B' }, { name: 'C' }])
 
   it('ranks by targets completed, then fewer darts, winner first', () => {

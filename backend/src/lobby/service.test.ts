@@ -951,8 +951,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('LobbyService', () => {
       expect(await person('Bot Lvl 1')).toMatchObject({ boardId: null })
     })
 
-    it('rejects a bot outside X01: the scheduler only knows how to drive X01 games', async () => {
-      await lobbies.update('chris', id, { nextGame: { gameId: 'atc', config: {} } })
+    it('rejects a bot in a game without botTarget (Minigolf)', async () => {
+      await lobbies.update('chris', id, { nextGame: { gameId: 'minigolf', config: { course: 'test' } } })
       await expect(lobbies.addGuest('chris', id, { name: 'Bot Lvl 5', bot: { level: 5 } })).rejects.toMatchObject({ statusCode: 400 })
     })
 
@@ -963,8 +963,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('LobbyService', () => {
     it('kicks the bots when switching to a game without bot support', async () => {
       await lobbies.update('chris', id, { nextGame: { gameId: 'x01', config: {} } })
       await lobbies.addGuest('chris', id, { name: 'Bot Lvl 5', bot: { level: 5 } })
-      await lobbies.update('chris', id, { nextGame: { gameId: 'atc', config: {} } })
-      expect((await lobbies.view(id))?.nextGame).toMatchObject({ gameId: 'atc' })
+      await lobbies.update('chris', id, { nextGame: { gameId: 'minigolf', config: { course: 'test' } } })
+      expect((await lobbies.view(id))?.nextGame).toMatchObject({ gameId: 'minigolf' })
       expect((await lobbies.view(id))?.people.some(p => p.bot !== null)).toBe(false)
     })
 

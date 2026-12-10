@@ -133,6 +133,26 @@
   const KILLER_TOGGLE_ORDER = ['numbers', 'ring', 'ownHit', 'bullOff'] as const
 </script>
 
+{#snippet botSpeedField()}
+  {#if hasBot && meta.botSpeed}
+    <fieldset class="border-0 flex flex-col gap-2">
+      <legend class="flex items-center gap-2 field-label mb-2">
+        {meta.botSpeed.label}
+        {#if meta.botSpeed.tooltip}
+          <Tooltip text={meta.botSpeed.tooltip} />
+        {/if}
+      </legend>
+      <SegmentedControl
+        options={meta.botSpeed.options ?? []}
+        value={config.botSpeed}
+        disabled={readonly}
+        defaultValue={defaults.botSpeed}
+        onchange={v => set('botSpeed', v)}
+      />
+    </fieldset>
+  {/if}
+{/snippet}
+
 {#if gameId === 'x01'}
   <div class={root}>
     {#if teams && meta.format}
@@ -153,23 +173,7 @@
       </fieldset>
     {/if}
 
-    {#if hasBot && meta.botSpeed}
-      <fieldset class="border-0 flex flex-col gap-2">
-        <legend class="flex items-center gap-2 field-label mb-2">
-          {meta.botSpeed.label}
-          {#if meta.botSpeed.tooltip}
-            <Tooltip text={meta.botSpeed.tooltip} />
-          {/if}
-        </legend>
-        <SegmentedControl
-          options={meta.botSpeed.options ?? []}
-          value={config.botSpeed}
-          disabled={readonly}
-          defaultValue={defaults.botSpeed}
-          onchange={v => set('botSpeed', v)}
-        />
-      </fieldset>
-    {/if}
+    {@render botSpeedField()}
 
     <fieldset class="border-0 flex flex-col gap-2">
       <legend class="field-label mb-2">Start score</legend>
@@ -278,6 +282,7 @@
         </fieldset>
       {/if}
     {/each}
+    {@render botSpeedField()}
   </div>
 {:else if gameId === 'hilo'}
   <div class={root}>
@@ -347,6 +352,7 @@
         </fieldset>
       {/if}
     {/each}
+    {@render botSpeedField()}
   </div>
 {:else if gameId === 'shanghai'}
   <div class={root}>
@@ -411,6 +417,7 @@
         </fieldset>
       {/if}
     {/each}
+    {@render botSpeedField()}
   </div>
 {:else if gameId === 'killer'}
   <div class={root}>
@@ -453,23 +460,7 @@
       {/if}
     {/each}
 
-    {#if hasBot && meta.botSpeed}
-      <fieldset class="border-0 flex flex-col gap-2">
-        <legend class="flex items-center gap-2 field-label mb-2">
-          {meta.botSpeed.label}
-          {#if meta.botSpeed.tooltip}
-            <Tooltip text={meta.botSpeed.tooltip} />
-          {/if}
-        </legend>
-        <SegmentedControl
-          options={meta.botSpeed.options ?? []}
-          value={config.botSpeed}
-          disabled={readonly}
-          defaultValue={defaults.botSpeed}
-          onchange={v => set('botSpeed', v)}
-        />
-      </fieldset>
-    {/if}
+    {@render botSpeedField()}
   </div>
 {:else if gameId === 'cricket'}
   <div class={root}>
@@ -539,23 +530,7 @@
       </fieldset>
     {/if}
 
-    {#if hasBot && meta.botSpeed}
-      <fieldset class="border-0 flex flex-col gap-2">
-        <legend class="flex items-center gap-2 field-label mb-2">
-          {meta.botSpeed.label}
-          {#if meta.botSpeed.tooltip}
-            <Tooltip text={meta.botSpeed.tooltip} />
-          {/if}
-        </legend>
-        <SegmentedControl
-          options={meta.botSpeed.options ?? []}
-          value={config.botSpeed}
-          disabled={readonly}
-          defaultValue={defaults.botSpeed}
-          onchange={v => set('botSpeed', v)}
-        />
-      </fieldset>
-    {/if}
+    {@render botSpeedField()}
   </div>
 {:else if gameId === 'minigolf'}
   <div class={root}>
