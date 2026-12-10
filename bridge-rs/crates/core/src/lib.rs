@@ -2,6 +2,7 @@
 
 pub mod backoff;
 pub mod bm;
+pub mod config;
 pub mod differ;
 pub mod forward;
 pub mod source;
