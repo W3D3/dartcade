@@ -1,0 +1,7 @@
+{"data":{"up":true},"kind":"bm.link"}
+{"data":{"source":"ws"},"kind":"bm.frame"}
+{"data":{"throws":[]},"kind":"board.resync"}
+{"data":{"source":"ws"},"kind":"bm.frame"}
+{"data":{"connected":true,"event":"Throw detected","running":true,"status":"Throw"},"kind":"board.status"}
+{"data":{"visit_id":"visit-1"},"kind":"visit.opened"}
+{"data":{"dart":{"coords":{"x":1.052,"y":0.431},"polar":{"r":1.1368663070035985,"theta_deg":22.27870729120627},"score":0,"segment":{"bed":"Outside","multiplier":0,"name":"M17","number":17}},"index":0,"source_seq":0,"visit_id":"visit-1"},"kind":"dart.detected"}

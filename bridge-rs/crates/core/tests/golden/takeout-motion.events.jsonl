@@ -1,0 +1,14 @@
+{"data":{"up":true},"kind":"bm.link"}
+{"data":{"source":"ws"},"kind":"bm.frame"}
+{"data":{"throws":[]},"kind":"board.resync"}
+{"data":{"source":"ws"},"kind":"bm.frame"}
+{"data":{"connected":true,"event":"Throw detected","running":true,"status":"Throw"},"kind":"board.status"}
+{"data":{"visit_id":"visit-1"},"kind":"visit.opened"}
+{"data":{"dart":{"coords":{"x":0,"y":0.5},"polar":{"r":0.5,"theta_deg":90},"score":20,"segment":{"bed":"SingleInner","multiplier":1,"name":"S20","number":20}},"index":0,"source_seq":0,"visit_id":"visit-1"},"kind":"dart.detected"}
+{"data":{"source":"ws"},"kind":"bm.frame"}
+{"data":{"trigger":"motion.isHand","visit_id":"visit-1"},"kind":"takeout.started"}
+{"data":{"isDart":false,"isHand":true,"isStable":false,"isTakeoutFull":false,"isTakeoutPartial":true,"isWaiting":false,"AdditionalProperties":null},"kind":"motion"}
+{"data":{"state":"takeout","takeout":"partial"},"kind":"motion.state"}
+{"data":{"source":"ws"},"kind":"bm.frame"}
+{"data":{"connected":true,"event":"Takeout finished","running":true,"status":"Idle"},"kind":"board.status"}
+{"data":{"duration_ms":1000,"trigger":"numThrows.zero","visit_id":"visit-1"},"kind":"takeout.finished"}
