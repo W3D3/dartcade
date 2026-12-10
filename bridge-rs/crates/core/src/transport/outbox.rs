@@ -57,7 +57,12 @@ pub struct Outbox {
 
 impl Outbox {
     pub fn new(ids: Ids, replay: Vec<Envelope>) -> Self {
-        Outbox { ids, seq: 0, entries: VecDeque::new(), replay }
+        Outbox {
+            ids,
+            seq: 0,
+            entries: VecDeque::new(),
+            replay,
+        }
     }
 
     /// Adds a batch of events. Returns the seq of the batch's `bm.frame` (0 without one), which
@@ -82,13 +87,21 @@ impl Outbox {
                 if telemetry {
                     // Collapse: the newest of this kind replaces the last one queued; with none
                     // queued it is dropped. The entries stay in seq order.
-                    if let Some(i) = self.entries.iter().rposition(|e| e.telemetry && e.env.kind == env.kind) {
+                    if let Some(i) = self
+                        .entries
+                        .iter()
+                        .rposition(|e| e.telemetry && e.env.kind == env.kind)
+                    {
                         self.entries.remove(i);
                         self.entries.push_back(Entry { env, telemetry });
                     }
                     continue;
                 }
-                warn!(kind = env.kind, size = self.entries.len(), "outbox over capacity, game data kept");
+                warn!(
+                    kind = env.kind,
+                    size = self.entries.len(),
+                    "outbox over capacity, game data kept"
+                );
             }
             game |= !telemetry;
             self.entries.push_back(Entry { env, telemetry });
@@ -97,7 +110,12 @@ impl Outbox {
     }
 
     fn envelope(&self, seq: u64, ev: &Event) -> Envelope {
-        let Ids { bridge_id, boot_id, board_id, bm_version } = self.ids.clone();
+        let Ids {
+            bridge_id,
+            boot_id,
+            board_id,
+            bm_version,
+        } = self.ids.clone();
         let (kind, data) = match serde_json::to_value(&ev.data).expect("events serialise") {
             serde_json::Value::Object(mut m) => (m.remove("kind"), m.remove("data")),
             _ => unreachable!("EventData serialises as {{kind, data}}"),
@@ -112,7 +130,9 @@ impl Outbox {
             bm_version,
             recv_wall: ev.recv_wall.to_rfc3339_opts(SecondsFormat::AutoSi, true),
             recv_mono_ns: ev.recv_mono_ns,
-            kind: kind.and_then(|k| k.as_str().map(str::to_owned)).unwrap_or_default(),
+            kind: kind
+                .and_then(|k| k.as_str().map(str::to_owned))
+                .unwrap_or_default(),
             data: data.unwrap_or_default(),
         }
     }
@@ -123,7 +143,10 @@ impl Outbox {
     pub fn ack(&mut self, seq: u64, boot: Option<&str>) -> bool {
         let boot = match boot {
             Some(b) if !b.is_empty() => b.to_owned(),
-            _ => self.replay.first().map_or_else(|| self.ids.boot_id.clone(), |e| e.boot_id.clone()),
+            _ => self
+                .replay
+                .first()
+                .map_or_else(|| self.ids.boot_id.clone(), |e| e.boot_id.clone()),
         };
         let n = self.replay.len();
         self.replay.retain(|e| !(e.boot_id == boot && e.seq <= seq));
@@ -138,12 +161,20 @@ impl Outbox {
 
     /// Everything unacked, earlier boots' first: what a new connection sends before anything else.
     pub fn unacked(&self) -> Vec<Envelope> {
-        self.replay.iter().cloned().chain(self.entries.iter().map(|e| e.env.clone())).collect()
+        self.replay
+            .iter()
+            .cloned()
+            .chain(self.entries.iter().map(|e| e.env.clone()))
+            .collect()
     }
 
     /// This boot's envelopes after `seq`, for a connection that sent up to it.
     pub fn after(&self, seq: u64) -> Vec<Envelope> {
-        self.entries.iter().filter(|e| e.env.seq > seq).map(|e| e.env.clone()).collect()
+        self.entries
+            .iter()
+            .filter(|e| e.env.seq > seq)
+            .map(|e| e.env.clone())
+            .collect()
     }
 
     /// The seq of this boot's newest queued envelope; 0 with none.
@@ -153,14 +184,29 @@ impl Outbox {
 
     /// How many envelopes wait for an ack, and the receive time of the oldest.
     pub fn backlog(&self) -> (usize, Option<&str>) {
-        let oldest = self.replay.first().or_else(|| self.entries.front().map(|e| &e.env));
-        (self.replay.len() + self.entries.len(), oldest.map(|e| e.recv_wall.as_str()))
+        let oldest = self
+            .replay
+            .first()
+            .or_else(|| self.entries.front().map(|e| &e.env));
+        (
+            self.replay.len() + self.entries.len(),
+            oldest.map(|e| e.recv_wall.as_str()),
+        )
     }
 
     /// The unacked game data to keep in the outbox file, earlier boots' first.
     pub fn to_persist(&self) -> Vec<Envelope> {
-        let mut envs: Vec<Envelope> =
-            self.replay.iter().cloned().chain(self.entries.iter().filter(|e| !e.telemetry).map(|e| e.env.clone())).collect();
+        let mut envs: Vec<Envelope> = self
+            .replay
+            .iter()
+            .cloned()
+            .chain(
+                self.entries
+                    .iter()
+                    .filter(|e| !e.telemetry)
+                    .map(|e| e.env.clone()),
+            )
+            .collect();
         // shortcut: past OUTBOX_MAX the oldest are left out of the file (memory keeps them); raise it if longer outages matter
         if envs.len() > OUTBOX_MAX {
             envs.drain(..envs.len() - OUTBOX_MAX);
@@ -179,7 +225,10 @@ pub fn load_outbox(path: &Path) -> Vec<Envelope> {
     match envs {
         Ok(envs) => {
             if !envs.is_empty() {
-                info!(count = envs.len(), "replaying unacked events from before the restart");
+                info!(
+                    count = envs.len(),
+                    "replaying unacked events from before the restart"
+                );
             }
             envs
         }
@@ -195,7 +244,9 @@ pub fn load_outbox(path: &Path) -> Vec<Envelope> {
 pub fn save_outbox(path: &Path, envs: &[Envelope]) -> std::io::Result<()> {
     let dir = path.parent().unwrap_or(Path::new("."));
     fs::create_dir_all(dir)?;
-    let mut tmp = tempfile::Builder::new().prefix(".outbox-").tempfile_in(dir)?;
+    let mut tmp = tempfile::Builder::new()
+        .prefix(".outbox-")
+        .tempfile_in(dir)?;
     tmp.write_all(&serde_json::to_vec(envs)?)?;
     tmp.as_file().sync_all()?;
     tmp.persist(path).map(drop).map_err(|e| e.error)

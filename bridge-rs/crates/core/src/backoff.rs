@@ -12,8 +12,11 @@ pub struct Policy {
 }
 
 /// The schedule for the bridge's long-lived connections (backend, Board Manager).
-pub const RECONNECT: Policy =
-    Policy { initial: Duration::from_millis(500), max: Duration::from_secs(30), stable_after: Duration::from_secs(30) };
+pub const RECONNECT: Policy = Policy {
+    initial: Duration::from_millis(500),
+    max: Duration::from_secs(30),
+    stable_after: Duration::from_secs(30),
+};
 
 impl Policy {
     /// The delay after `d`: doubled up to `max`, plus up to a quarter of jitter so reconnects
@@ -25,7 +28,11 @@ impl Policy {
 
     /// `initial` when the connection made at `connected_at` outlived `stable_after`, else `d`.
     pub fn reset(&self, d: Duration, connected_at: Instant) -> Duration {
-        if connected_at.elapsed() > self.stable_after { self.initial } else { d }
+        if connected_at.elapsed() > self.stable_after {
+            self.initial
+        } else {
+            d
+        }
     }
 }
 
@@ -37,9 +44,15 @@ mod tests {
     fn next_doubles_with_at_most_a_quarter_of_jitter_up_to_max() {
         for _ in 0..100 {
             let d = RECONNECT.next(Duration::from_secs(1));
-            assert!(d >= Duration::from_secs(2) && d <= Duration::from_millis(2500), "{d:?}");
+            assert!(
+                d >= Duration::from_secs(2) && d <= Duration::from_millis(2500),
+                "{d:?}"
+            );
             let capped = RECONNECT.next(Duration::from_secs(25));
-            assert!(capped >= RECONNECT.max && capped <= RECONNECT.max.mul_f64(1.25), "{capped:?}");
+            assert!(
+                capped >= RECONNECT.max && capped <= RECONNECT.max.mul_f64(1.25),
+                "{capped:?}"
+            );
         }
     }
 

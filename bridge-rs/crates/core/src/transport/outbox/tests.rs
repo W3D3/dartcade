@@ -6,15 +6,26 @@ use dartcade_bridge_schema as schema;
 use super::*;
 
 fn ids(boot: &str) -> Ids {
-    Ids { bridge_id: "br_1".into(), boot_id: boot.into(), board_id: "board".into(), bm_version: "1.0.7".into() }
+    Ids {
+        bridge_id: "br_1".into(),
+        boot_id: boot.into(),
+        board_id: "board".into(),
+        bm_version: "1.0.7".into(),
+    }
 }
 
 fn ev(data: EventData) -> Event {
-    Event { data, recv_wall: Utc.with_ymd_and_hms(2026, 1, 1, 10, 0, 0).unwrap(), recv_mono_ns: 7 }
+    Event {
+        data,
+        recv_wall: Utc.with_ymd_and_hms(2026, 1, 1, 10, 0, 0).unwrap(),
+        recv_mono_ns: 7,
+    }
 }
 
 fn frame() -> Event {
-    ev(EventData::BmFrame(schema::BmFrameData { source: schema::BmFrameDataSource::Ws }))
+    ev(EventData::BmFrame(schema::BmFrameData {
+        source: schema::BmFrameDataSource::Ws,
+    }))
 }
 
 fn motion() -> Event {
@@ -29,7 +40,9 @@ fn motion() -> Event {
 }
 
 fn opened() -> Event {
-    ev(EventData::VisitOpened(schema::VisitOpenedData { visit_id: schema::VisitId("v".into()) }))
+    ev(EventData::VisitOpened(schema::VisitOpenedData {
+        visit_id: schema::VisitId("v".into()),
+    }))
 }
 
 fn dart() -> Event {
@@ -64,9 +77,22 @@ fn seqs_count_up_and_envelopes_carry_the_boot() {
     let all = o.unacked();
     assert_eq!(seqs(&all), [1, 2, 3]);
     let e = &all[1];
-    assert_eq!((e.v, e.schema.as_str(), e.kind.as_str(), e.boot_id.as_str()), (1, "adbridge/1.0", "visit.opened", "boot1"));
-    assert_eq!((e.bridge_id.as_str(), e.board_id.as_str(), e.bm_version.as_str()), ("br_1", "board", "1.0.7"));
-    assert_eq!((e.recv_wall.as_str(), e.recv_mono_ns), ("2026-01-01T10:00:00Z", 7));
+    assert_eq!(
+        (e.v, e.schema.as_str(), e.kind.as_str(), e.boot_id.as_str()),
+        (1, "adbridge/1.0", "visit.opened", "boot1")
+    );
+    assert_eq!(
+        (
+            e.bridge_id.as_str(),
+            e.board_id.as_str(),
+            e.bm_version.as_str()
+        ),
+        ("br_1", "board", "1.0.7")
+    );
+    assert_eq!(
+        (e.recv_wall.as_str(), e.recv_mono_ns),
+        ("2026-01-01T10:00:00Z", 7)
+    );
     assert_eq!(e.data, serde_json::json!({ "visit_id": "v" }));
 }
 
@@ -76,8 +102,16 @@ fn dart_events_carry_their_frames_seq_and_send_returns_it() {
     o.enqueue(vec![frame()]);
     assert_eq!(o.enqueue(vec![frame(), opened(), dart()]), (2, true));
     assert_eq!(o.unacked()[3].data["source_seq"], 2);
-    assert_eq!(o.enqueue(vec![opened()]), (0, true), "a batch without bm.frame has no frame seq");
-    assert_eq!(o.enqueue(vec![frame()]), (6, false), "telemetry alone is no game data");
+    assert_eq!(
+        o.enqueue(vec![opened()]),
+        (0, true),
+        "a batch without bm.frame has no frame seq"
+    );
+    assert_eq!(
+        o.enqueue(vec![frame()]),
+        (6, false),
+        "telemetry alone is no game data"
+    );
 }
 
 #[test]
@@ -87,7 +121,10 @@ fn an_ack_clears_up_to_its_seq() {
     assert!(o.ack(2, Some("b")), "game data left");
     assert_eq!(seqs(&o.unacked()), [3, 4]);
     assert!(!o.ack(2, Some("b")), "nothing more to clear");
-    assert!(!o.ack(9, Some("another boot")), "an ack for another boot leaves this one's");
+    assert!(
+        !o.ack(9, Some("another boot")),
+        "an ack for another boot leaves this one's"
+    );
     assert_eq!(seqs(&o.unacked()), [3, 4]);
     assert!(o.ack(4, None), "no boot named: this boot's");
     assert!(o.unacked().is_empty());
@@ -111,10 +148,24 @@ fn collapsing_telemetry_keeps_seq_order() {
     o.enqueue((1..OUTBOX_MAX).map(|_| opened()).collect());
     o.enqueue(vec![motion()]);
     let all = o.unacked();
-    assert_eq!(all.len(), OUTBOX_MAX, "the old motion was replaced, not added to");
-    assert!(all.windows(2).all(|w| w[0].seq < w[1].seq), "still in seq order");
-    assert_eq!((all.last().unwrap().kind.as_str(), all.last().unwrap().seq), ("motion", 1001));
-    assert_eq!(o.enqueue(vec![opened()]), (0, true), "game data is kept past the limit");
+    assert_eq!(
+        all.len(),
+        OUTBOX_MAX,
+        "the old motion was replaced, not added to"
+    );
+    assert!(
+        all.windows(2).all(|w| w[0].seq < w[1].seq),
+        "still in seq order"
+    );
+    assert_eq!(
+        (all.last().unwrap().kind.as_str(), all.last().unwrap().seq),
+        ("motion", 1001)
+    );
+    assert_eq!(
+        o.enqueue(vec![opened()]),
+        (0, true),
+        "game data is kept past the limit"
+    );
     assert_eq!(o.unacked().len(), OUTBOX_MAX + 1);
 }
 
@@ -143,14 +194,26 @@ fn the_outbox_survives_a_restart() {
     save_outbox(&path, &first.to_persist()).unwrap();
 
     let replay = load_outbox(&path);
-    assert_eq!(replay.iter().map(|e| e.kind.as_str()).collect::<Vec<_>>(), ["visit.opened", "dart.detected"], "no telemetry in the file");
+    assert_eq!(
+        replay.iter().map(|e| e.kind.as_str()).collect::<Vec<_>>(),
+        ["visit.opened", "dart.detected"],
+        "no telemetry in the file"
+    );
     let mut second = Outbox::new(ids("boot2"), replay);
     second.enqueue(vec![opened()]);
     let all = second.unacked();
-    assert_eq!(all.iter().map(|e| (e.boot_id.as_str(), e.seq)).collect::<Vec<_>>(), [("boot1", 2), ("boot1", 4), ("boot2", 1)]);
+    assert_eq!(
+        all.iter()
+            .map(|e| (e.boot_id.as_str(), e.seq))
+            .collect::<Vec<_>>(),
+        [("boot1", 2), ("boot1", 4), ("boot2", 1)]
+    );
     assert!(second.ack(4, Some("boot1")));
     assert_eq!(second.unacked().len(), 1);
-    assert!(second.ack(1, None), "no boot named: the earliest still waiting, this boot's now");
+    assert!(
+        second.ack(1, None),
+        "no boot named: the earliest still waiting, this boot's now"
+    );
     assert!(second.unacked().is_empty());
 }
 
@@ -161,7 +224,13 @@ fn an_unnamed_ack_goes_to_the_earliest_boot_first() {
     let mut o = Outbox::new(ids("boot2"), first.to_persist());
     o.enqueue(vec![opened()]);
     assert!(o.ack(1, None));
-    assert_eq!(o.unacked().iter().map(|e| e.boot_id.as_str()).collect::<Vec<_>>(), ["boot2"]);
+    assert_eq!(
+        o.unacked()
+            .iter()
+            .map(|e| e.boot_id.as_str())
+            .collect::<Vec<_>>(),
+        ["boot2"]
+    );
 }
 
 #[test]
@@ -175,8 +244,14 @@ fn reads_the_go_bridges_outbox_file() {
     )
     .unwrap();
     let envs = load_outbox(&path);
-    assert_eq!((envs.len(), envs[0].seq, envs[0].kind.as_str()), (1, 3, "visit.opened"));
+    assert_eq!(
+        (envs.len(), envs[0].seq, envs[0].kind.as_str()),
+        (1, 3, "visit.opened")
+    );
     std::fs::write(&path, "not json").unwrap();
-    assert!(load_outbox(&path).is_empty(), "an unreadable file is left out, not fatal");
+    assert!(
+        load_outbox(&path).is_empty(),
+        "an unreadable file is left out, not fatal"
+    );
     assert!(load_outbox(&dir.path().join("missing.json")).is_empty());
 }
