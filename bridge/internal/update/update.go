@@ -27,6 +27,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -214,31 +215,37 @@ func Cleanup(target string) {
 }
 
 // swap puts each file's new copy (its first path) in place of it (its second): all or none. The
-// current files are moved to .old first, as Windows can't rename onto a running executable, and
-// moved back on any error. A file that isn't there yet (dartcade-vision before it shipped) is
-// just added.
+// current files are kept as .old and put back on any error. On Unix the new copy is renamed over
+// the current one, which stays in place until then (a unit's ConditionFileIsExecutable= skips a
+// bridge that is missing even briefly); Windows can't rename onto a running executable, so there
+// it is moved away first. A file that isn't there yet (dartcade-vision before it shipped) is just
+// added.
 func swap(files [][2]string) (err error) {
-	var moved, placed []string
+	var kept, placed []string
 	defer func() {
 		if err == nil {
-			for _, dst := range moved {
+			for _, dst := range kept {
 				os.Remove(dst + ".old") // Windows can't, while it runs: Cleanup does on the next start
 			}
 			return
 		}
 		for _, dst := range placed {
-			os.Remove(dst)
+			if !slices.Contains(kept, dst) {
+				os.Remove(dst)
+			}
 		}
-		for _, dst := range moved {
+		for _, dst := range kept {
 			if rerr := renameRetrying(dst+".old", dst); rerr != nil {
 				err = fmt.Errorf("%w; and putting the old %s back failed too (%v): run the install command again", err, filepath.Base(dst), rerr)
+			} else {
+				os.Remove(dst + ".old") // a rename onto its own hard link leaves both names
 			}
 		}
 	}()
 	for _, f := range files {
 		os.Remove(f[1] + ".old")
-		if err := rename(f[1], f[1]+".old"); err == nil {
-			moved = append(moved, f[1])
+		if err := keep(f[1]); err == nil {
+			kept = append(kept, f[1])
 		} else if !errors.Is(err, os.ErrNotExist) {
 			return err
 		}
@@ -248,6 +255,22 @@ func swap(files [][2]string) (err error) {
 			return err
 		}
 		placed = append(placed, f[1])
+	}
+	return nil
+}
+
+// keep saves dst as dst.old: moved there on Windows, linked (or, where links fail, copied) on Unix.
+func keep(dst string) error {
+	if runtime.GOOS == "windows" {
+		return rename(dst, dst+".old")
+	}
+	err := os.Link(dst, dst+".old")
+	if err == nil || errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	if err := copyStaged(dst, dst+".old"); err != nil {
+		os.Remove(dst + ".old")
+		return err
 	}
 	return nil
 }
