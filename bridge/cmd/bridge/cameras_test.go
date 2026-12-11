@@ -45,7 +45,7 @@ func TestFromVisionMapsTheTrackersEvents(t *testing.T) {
 	want := []string{
 		`visit.opened {"visit_id":"` + visit + `"}`,
 		`dart.detected {"dart":{"coords":{"x":0,"y":0.6},"polar":{"r":0.6,"theta_deg":90},"score":60,"segment":{"bed":"Triple","multiplier":3,"name":"T20","number":20}},"index":0,"source_seq":0,"visit_id":"` + visit + `"}`,
-		`dart.detected {"dart":{"coords":{"x":0,"y":-1.1},"polar":{"r":1.1,"theta_deg":-90},"score":0,"segment":{"bed":"Outside","multiplier":0,"name":"Miss","number":0}},"index":1,"source_seq":0,"visit_id":"` + visit + `"}`,
+		`dart.detected {"dart":{"coords":{"x":0,"y":-1.1},"polar":{"r":1.1,"theta_deg":-90},"score":0,"segment":{"bed":"Outside","multiplier":0,"name":"M3","number":3}},"index":1,"source_seq":0,"visit_id":"` + visit + `"}`,
 		`takeout.started {"trigger":"motion.isHand","visit_id":"` + visit + `"}`,
 		`takeout.finished {"duration_ms":2300,"trigger":"numThrows.zero","visit_id":"` + visit + `"}`,
 	}
