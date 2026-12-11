@@ -4,7 +4,7 @@
 
 - **Docker** — runs the full dev stack
 - **Node 22 LTS** (`nvm install 22`) — for running backend tests locally
-- **Go 1.23+** — for working on the bridge outside Docker
+- **Go 1.24+** — for working on the bridge outside Docker
 
 [mise](https://mise.jdx.dev) pins the tool versions (Node 22, Go 1.23) and has the common tasks:
 
@@ -664,6 +664,8 @@ There are no corrections, moved darts, cleared visits, bounce-outs, motion state
 stills. The Linux service reaches the cameras through the `video` group, with `vision.json` in
 its state dir (`/var/lib/dartcade-bridge`). A Windows or macOS service account can't open
 cameras: that service logs why once and waits, so run the bridge in the desktop session there.
+The bridge's Docker image has no camera source: it carries neither `dartcade-vision` nor `ffmpeg`,
+and the cameras are the host's devices. Run the bridge binary on the host for cameras.
 
 ## Updating a bridge from the Boards page
 
