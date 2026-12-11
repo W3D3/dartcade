@@ -59,8 +59,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('delete account', () => {
       rng_seed: 0,
       config: {},
       players: [
-        { name: 'Lena', user_id: lena.id, controller_user_id: lena.id, board_db_id: null, bot_level: null },
-        { name: 'Max', user_id: max.id, controller_user_id: max.id, board_db_id: null, bot_level: null },
+        { name: 'Lena', user_id: lena.id, controller_user_id: lena.id, board_db_id: null, bot_level: null, bot_speed: null },
+        { name: 'Max', user_id: max.id, controller_user_id: max.id, board_db_id: null, bot_level: null, bot_speed: null },
       ],
     })
     await finishGameSession(db, 'g-1', new Date(), [

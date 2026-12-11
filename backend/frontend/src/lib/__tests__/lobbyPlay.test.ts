@@ -62,18 +62,18 @@ describe('chosenGame', () => {
   // Each mode's configMeta, as GET /api/games sends it: only the keys matter here
   const meta = (...keys: string[]) => Object.fromEntries(keys.map(k => [k, { label: k }]))
   const games = [
-    { id: 'atc', configMeta: meta('finishOn', 'order', 'multiplierAdvances', 'throwAgainOnAllHit', 'botSpeed') },
+    { id: 'atc', configMeta: meta('finishOn', 'order', 'multiplierAdvances', 'throwAgainOnAllHit') },
     {
       id: 'x01',
-      configMeta: meta('format', 'startScore', 'inMode', 'outMode', 'bullOff', 'botSpeed', 'bullValue', 'maxRounds', 'firstTo'),
+      configMeta: meta('format', 'startScore', 'inMode', 'outMode', 'bullOff', 'bullValue', 'maxRounds', 'firstTo'),
     },
     { id: 'minigolf', configMeta: meta('course', 'tries', 'maxStrokes', 'ballContact', 'aimAssist', 'shotPreview') },
-    { id: 'p121', configMeta: meta('startTarget', 'tries', 'dartsPerTry', 'outMode', 'missRule', 'lock', 'bullOff', 'botSpeed') },
+    { id: 'p121', configMeta: meta('startTarget', 'tries', 'dartsPerTry', 'outMode', 'missRule', 'lock', 'bullOff') },
     {
       id: 'hilo',
-      configMeta: meta('startHigh', 'startLow', 'lives', 't1Zero', 'matchExtremes', 'keepBarsOnLifeLost', 'bullOff', 'botSpeed'),
+      configMeta: meta('startHigh', 'startLow', 'lives', 't1Zero', 'matchExtremes', 'keepBarsOnLifeLost', 'bullOff'),
     },
-    { id: 'cricket', configMeta: meta('format', 'mode', 'bullOff', 'botSpeed', 'firstTo') },
+    { id: 'cricket', configMeta: meta('format', 'mode', 'bullOff', 'firstTo') },
     { id: 'newmode', configMeta: meta('rounds', 'bullOff') },
   ]
 
@@ -93,7 +93,7 @@ describe('chosenGame', () => {
     })
   })
 
-  it("keeps all of x01's fields, botSpeed included", () => {
+  it("keeps all of x01's fields", () => {
     const config = {
       format: 'singles',
       startScore: 301,
@@ -103,7 +103,6 @@ describe('chosenGame', () => {
       bullValue: '25_50',
       maxRounds: 50,
       firstTo: 3,
-      botSpeed: 'fast',
       // Another mode's field: must not leak into the saved config
       finishOn: 'bull',
     }
@@ -157,21 +156,20 @@ describe('chosenGame', () => {
       format: 'singles',
       mode: 'cutthroat',
       bullOff: 'off',
-      botSpeed: 'normal',
       firstTo: 3,
       // Not in the cricket whitelist: must not leak into the saved config
       startScore: 501,
     }
     expect(chosenGame(games, 'cricket', config)).toEqual({
       gameId: 'cricket',
-      config: { format: 'singles', mode: 'cutthroat', bullOff: 'off', botSpeed: 'normal', firstTo: 3 },
+      config: { format: 'singles', mode: 'cutthroat', bullOff: 'off', firstTo: 3 },
     })
   })
 
-  it("doesn't carry botSpeed for minigolf, which has no bots", () => {
-    const config = { course: 'test', tries: 1, botSpeed: 'fast' }
+  it("doesn't carry a field minigolf doesn't take", () => {
+    const config = { course: 'test', tries: 1, startScore: 501 }
     const picked = chosenGame(games, 'minigolf', config)
-    expect(picked?.config).not.toHaveProperty('botSpeed')
+    expect(picked?.config).not.toHaveProperty('startScore')
   })
 
   it("keeps the settings of a mode with no special handling, not X01's", () => {

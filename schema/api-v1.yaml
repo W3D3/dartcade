@@ -9520,6 +9520,13 @@ components:
           }
         botLevel:
           { type: integer, minimum: 1, maximum: 20, nullable: true, description: 'The bot level you added last, preselected the next time' }
+        botSpeed:
+          {
+            type: string,
+            enum: [fast, normal, slow],
+            nullable: true,
+            description: 'The bot speed you picked last, preselected the next time',
+          }
         rumConsent:
           type: object
           additionalProperties: false
@@ -10702,7 +10709,8 @@ components:
           additionalProperties: false
           properties:
             level: { type: integer, minimum: 1, maximum: 20 }
-          description: 'Add a bot instead of a guest: the server throws for this seat, at this difficulty.'
+            speed: { type: string, enum: [fast, normal, slow], description: 'How fast it throws; normal when left out' }
+          description: 'Add a bot instead of a guest: the server throws for this seat, at this difficulty and speed.'
     UpdatePersonRequest:
       type: object
       minProperties: 1
@@ -10710,6 +10718,14 @@ components:
       properties:
         boardId: { type: string, nullable: true, minLength: 1, description: 'One of your own boards, or null for Manual' }
         plays: { type: boolean, description: 'false: sits out the next game' }
+        bot:
+          type: object
+          required: [level, speed]
+          additionalProperties: false
+          properties:
+            level: { type: integer, minimum: 1, maximum: 20 }
+            speed: { type: string, enum: [fast, normal, slow] }
+          description: "A bot's new difficulty and speed (the host or whoever added it)."
         ready: { type: boolean }
         position: { type: integer, minimum: 0, description: 'Host: move to this place in the lobby order' }
         team: { type: string, enum: [A, B], description: 'Host: move them to this team' }

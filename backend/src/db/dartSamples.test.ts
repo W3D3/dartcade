@@ -108,7 +108,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('dart sample queries', () => {
         game_version: 1,
         rng_seed: 0,
         config: {},
-        players: [{ name: 'Ann', user_id: 'u1', controller_user_id: 'u1', board_db_id: 'b1', bot_level: null }],
+        players: [{ name: 'Ann', user_id: 'u1', controller_user_id: 'u1', board_db_id: 'b1', bot_level: null, bot_speed: null }],
       })
     }
   })

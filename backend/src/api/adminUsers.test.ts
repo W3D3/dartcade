@@ -483,7 +483,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('admin users API', { timeout: 20
         game_version: 1,
         rng_seed: 0,
         config: {},
-        players: [{ name: 'Owner', user_id: 'owner', controller_user_id: 'owner', board_db_id: null, bot_level: null }],
+        players: [{ name: 'Owner', user_id: 'owner', controller_user_id: 'owner', board_db_id: null, bot_level: null, bot_speed: null }],
       })
       await finishGameSession(db, 'act1', new Date(), [{ placement: 1, stats: {}, throwPosition: 0, forfeited: false }])
       const old = new Date(Date.now() - 90 * 86_400_000)
@@ -498,7 +498,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('admin users API', { timeout: 20
           game_version: 1,
           rng_seed: 0,
           config: {},
-          players: [{ name: 'Owner', user_id: 'owner', controller_user_id: 'owner', board_db_id: null, bot_level: null }],
+          players: [{ name: 'Owner', user_id: 'owner', controller_user_id: 'owner', board_db_id: null, bot_level: null, bot_speed: null }],
         })
         await db
           .insertInto('ranked_results')

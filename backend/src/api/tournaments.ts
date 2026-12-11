@@ -222,7 +222,7 @@ const columns = (t: Setup) => ({
 const cleanText = (t: Setup): Setup => ({ ...t, name: normalizeName(t.name), description: normalizeName(t.description) })
 
 /** Game options the tournament itself decides (teams, match length, who throws first, bots). */
-const TOURNAMENT_OWNED = ['format', 'teams', 'teamStart', 'firstTo', 'bullOff', 'botSpeed', 'maxRounds']
+const TOURNAMENT_OWNED = ['format', 'teams', 'teamStart', 'firstTo', 'bullOff', 'maxRounds']
 
 /** The game's options: only those it leaves to the game, checked by validateOptions and its module's own validate. */
 function gameConfigProblem(t: Setup): Problem | null {

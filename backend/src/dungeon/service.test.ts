@@ -91,6 +91,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('Dungeon run end: XP', { timeout
           controller_user_id: s.userId ?? 'lena',
           board_db_id: null,
           bot_level: s.bot ? 3 : null,
+          bot_speed: s.bot ? 'normal' : null,
         })),
       )
       .execute()

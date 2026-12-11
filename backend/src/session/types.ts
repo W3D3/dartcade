@@ -10,6 +10,7 @@ import type {
   BoardStatusData,
 } from '../schema/types.js'
 import type { UserAction } from '../schema/game-ws.js'
+import type { BotSpeed } from '../shared/botLevels.js'
 import type {
   AtcView,
   Catch40ModuleView,
@@ -60,8 +61,8 @@ export type RankedGame = {
 /** A point in board units (see backend/src/shared/board.ts) — what botTarget aims a dart at. */
 export type Point = { x: number; y: number }
 
-/** A bot seat's only setting: how accurate it is (see backend/src/bots/levels.ts). */
-export type BotConfig = { level: number }
+/** A bot seat's settings: how accurate it is (see backend/src/bots/levels.ts) and how fast it throws (bots/pacing.ts). */
+export type BotConfig = { level: number; speed: BotSpeed }
 
 /** A seat: the player, who may act for them, and where their darts come from (null = by hand).
  *  `bot`: the server throws for this seat itself (see backend/src/bots/); null for a human or
@@ -244,8 +245,7 @@ export interface GameModule<
    *
    * A module that defines this must also produce a `view()` satisfying `BotCapableView` in
    * backend/src/bots/scheduler.ts (`winner`, `visitLocked` if its visits can lock, and — when
-   * wrapped by `withBullOff` — `phase`/`bullOff`), and take a `botSpeed` config option
-   * (`BOT_SPEED_OPTION`), which the scheduler reads from the session's config to pace the bot.
+   * wrapped by `withBullOff` — `phase`/`bullOff`). How fast it throws is the bot's own (`BotConfig`).
    */
   botTarget?(s: S, seatIndex: number, dartsThrown: number): Point | 'takeout' | null
   /** The leg the current visit belongs to (0-based); single-leg games leave it out. */
@@ -298,8 +298,6 @@ export interface Session {
   seats: Seat[]
   players: Player[]
   module: AnyGameModule
-  /** The config the game was started with (as stored): the bot scheduler reads its `botSpeed`. */
-  config: GameConfig
   committedState: unknown
   openVisitEvents: BoardEvent[]
   /** One entry per dart.detected in openVisitEvents, same order. */

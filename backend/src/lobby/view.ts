@@ -68,7 +68,7 @@ const faceOf = (p: LobbyPerson): Face => ({
   userId: p.userId,
   name: p.name,
   guest: p.userId === null && p.bot === null,
-  bot: p.bot,
+  bot: p.bot && { level: p.bot.level },
   avatar: p.avatar,
 })
 
@@ -109,7 +109,6 @@ export function lobbySummary(lobby: LobbyState, userId: string, session: Session
     leg: session?.module.getLeg?.(session.currentState) ?? null,
     youHost: lobby.hostUserId === userId,
     solo: isSolo(lobby),
-    hasBot: lobby.people.some(p => p.bot !== null),
     faces,
   }
 }

@@ -1,7 +1,7 @@
 <script lang="ts">
   // The right-hand side of a person's row on the lobby page: "In" / "Sits out" and Ready for
   // your own rows (read-only status for others), the host's handicap cog, and the ⋯ menu with
-  // what you may do.
+  // what you may do (Edit bot opens its own dialog).
   import type { Lobby, LobbyPerson } from '$lib/api/lobby-ws'
   import ConfirmModal from '$lib/components/ConfirmModal.svelte'
   import { flag } from '$lib/flags'
@@ -12,7 +12,18 @@
   import PersonStatus from './PersonStatus.svelte'
   import RowMenu from './RowMenu.svelte'
   import ToggleChip from './ToggleChip.svelte'
-  import { canMove, canRemove, canSetHandicap, canSetReady, gameRules, isMine, playsHandicaps, type PersonPatch } from '$lib/lobby/rules'
+  import EditBotModal from './EditBotModal.svelte'
+  import {
+    canEditBot,
+    canMove,
+    canRemove,
+    canSetHandicap,
+    canSetReady,
+    gameRules,
+    isMine,
+    playsHandicaps,
+    type PersonPatch,
+  } from '$lib/lobby/rules'
 
   let {
     lobby,
@@ -43,6 +54,7 @@
   const mover = $derived(canMove(lobby, viewerId))
   const last = $derived(lobby.people.length - 1)
   let removing = $state(false)
+  let editing = $state(false)
   const handicapsOn = flag('lobby.handicap.enabled')
   const x01Defaults = $derived($gameModes.find(g => g.id === 'x01')?.defaultConfig)
 </script>
@@ -88,6 +100,11 @@
 {/if}
 {#if !locked}<RowMenu
     name={person.name}
+    onedit={canEditBot(lobby, person, viewerId)
+      ? () => {
+          editing = true
+        }
+      : undefined}
     onup={mover && index > 0 ? () => void onupdate(person.id, { position: index - 1 }) : undefined}
     ondown={mover && index < last ? () => void onupdate(person.id, { position: index + 1 }) : undefined}
     onremove={canRemove(lobby, person, viewerId)
@@ -96,6 +113,15 @@
         }
       : undefined}
   />{/if}
+
+{#if editing && person.bot}
+  <EditBotModal
+    person={{ ...person, bot: person.bot }}
+    gameId={lobby.nextGame?.gameId}
+    onsave={(bot: NonNullable<PersonPatch['bot']>) => onupdate(person.id, { bot })}
+    onclose={() => (editing = false)}
+  />
+{/if}
 
 {#if removing}
   <ConfirmModal

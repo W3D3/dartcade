@@ -22,14 +22,9 @@ import { nextTurn, upNext } from './turns.js'
 import { DARTS_PER_VISIT } from '../shared/darts.js'
 import { dartLabel } from './p121.js'
 import { FIRST_TARGET, TARGETS, DARTS_PER_TARGET, pointsFor } from '../shared/catch40.js'
-import type { BotSpeed } from '../bots/pacing.js'
-import { BOT_SPEED_OPTION } from './commonOptions.js'
-import { validateOptions } from './configMeta.js'
 import { pickTarget } from '../bots/accuracy.js'
 
-export type Catch40Config = { bullOff: 'off' | 'wdc' | 'pdc'; botSpeed: BotSpeed }
-
-const configMeta = { botSpeed: BOT_SPEED_OPTION }
+export type Catch40Config = { bullOff: 'off' | 'wdc' | 'pdc' }
 
 export type Catch40Try = { target: number; darts: number; points: number; finish: string | null }
 
@@ -134,10 +129,10 @@ export const catch40Game: GameModule<Catch40State, Catch40Config, Catch40View, '
   id: 'catch40',
   version: 1,
   scoreBased: true,
-  defaultConfig: { bullOff: 'off', botSpeed: 'normal' },
-  configMeta,
+  defaultConfig: { bullOff: 'off' },
+  configMeta: {},
 
-  validate: cfg => validateOptions(cfg, configMeta),
+  validate: () => null,
 
   init(cfg: Catch40Config, players: Player[]): Catch40State {
     const n = players.length

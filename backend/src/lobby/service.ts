@@ -1,3 +1,4 @@
+import type { BotSpeed } from '../shared/botLevels.js'
 import { warn, type Warn, type LogFields } from '../log.js'
 import { withSpan } from '../telemetry/trace.js'
 import { ulid } from 'ulid'
@@ -15,6 +16,7 @@ import { pendingClaimsFor } from '../db/guestClaims.js'
 import { teamRequestsFor } from '../db/tournamentRoster.js'
 import type { GameEnded, GameEndedConsumer, GameStarted, SessionEngine } from '../session/engine.js'
 import { ActiveSessionError, BoardBusyError } from '../session/errors.js'
+import type { BotConfig } from '../session/types.js'
 import { engineApiError } from '../api/engineErrors.js'
 import { WsCloseCode } from '../schema/game-ws.js'
 import type { Lobby, LobbyServerMessage, MeMessage, PendingInvite } from '../schema/lobby-ws.js'
@@ -50,6 +52,7 @@ export type PersonPatch = {
   position?: number
   team?: TeamId
   handicap?: Handicap | null
+  bot?: BotConfig
 }
 
 export type LobbyDeps = {
@@ -106,6 +109,9 @@ function assertMayPatch(lobby: LobbyState, userId: string, person: LobbyPerson, 
   if (patch.position !== undefined && !rules.canMove(lobby, userId)) throw LobbyError.forbidden('only the host reorders people')
   if (patch.team !== undefined && !rules.canSetTeam(lobby, userId)) throw LobbyError.forbidden('only the host changes teams')
   if (patch.handicap !== undefined && !rules.canSetHandicap(lobby, userId)) throw LobbyError.forbidden('only the host gives handicaps')
+  if (patch.bot !== undefined && person.bot === null) throw LobbyError.badRequest('only a bot has a level and speed')
+  if (patch.bot !== undefined && !rules.canEditBot(lobby, userId, person))
+    throw LobbyError.forbidden('only the host or whoever added the bot changes it')
   if (isHandicap(patch.handicap)) {
     if (!rules.playsHandicaps(lobby.nextGame)) throw LobbyError.badRequest('handicaps are for X01 singles')
     const problem = handicapProblem(patch.handicap)
@@ -114,8 +120,14 @@ function assertMayPatch(lobby: LobbyState, userId: string, person: LobbyPerson, 
 }
 
 /** The person's own columns a patch sets (a new position reorders everyone, so it's written apart). */
-function personColumns(patch: PersonPatch, board: BoardChange | undefined): q.PersonUpdate {
+function personColumns(lobby: LobbyState, person: LobbyPerson, patch: PersonPatch, board: BoardChange | undefined): q.PersonUpdate {
   const set: q.PersonUpdate = {}
+  if (patch.bot) {
+    set.bot_level = patch.bot.level
+    set.bot_speed = patch.bot.speed
+    const others = lobby.people.filter(p => p.id !== person.id).map(p => p.name)
+    if (patch.bot.level !== person.bot?.level) set.name = rules.botName(person, patch.bot.level, others)
+  }
   if (patch.ready !== undefined) set.ready = patch.ready
   if (patch.plays !== undefined) set.plays = patch.plays
   if (patch.team !== undefined) set.team = patch.team
@@ -738,13 +750,13 @@ export class LobbyService implements GameEndedConsumer {
   async addGuest(
     userId: string,
     lobbyId: string,
-    guest: { name: string; boardId?: string | null; bot?: { level: number } | null },
+    guest: { name: string; boardId?: string | null; bot?: { level: number; speed?: BotSpeed } | null },
   ): Promise<{ id: string }> {
     return this.enqueue(lobbyId, async () => {
       const lobby = await this.openFor(lobbyId, userId)
       const typed = guest.name.trim()
       if (typed === '') throw LobbyError.badRequest('the name is empty')
-      const bot = guest.bot ?? null
+      const bot = guest.bot ? { level: guest.bot.level, speed: guest.bot.speed ?? 'normal' } : null
       // Bots of one level would share a name: number them (Bot Level 5, Bot Level 5 (2), …)
       const name =
         bot === null
@@ -765,7 +777,7 @@ export class LobbyService implements GameEndedConsumer {
       else boardId = (await this.ownFreeBoard(lobbyId, userId, guest.boardId)).id
       const id = ulid()
       await this.db.transaction().execute(async trx => {
-        await q.insertPerson(trx, { id, lobbyId, userId: null, addedByUserId: userId, name, boardId, ready: true, botLevel: bot?.level })
+        await q.insertPerson(trx, { id, lobbyId, userId: null, addedByUserId: userId, name, boardId, ready: true, bot })
         await q.addActivity(trx, lobbyId, 'guest_added', userId, { name })
         await this.fillTeams(trx, lobbyId, lobby.nextGame)
       })
@@ -812,7 +824,7 @@ export class LobbyService implements GameEndedConsumer {
       }
       const board = patch.boardId === undefined ? undefined : await this.boardChange(lobby, userId, person, patch.boardId)
 
-      const set = personColumns(patch, board)
+      const set = personColumns(lobby, person, patch, board)
       await this.db.transaction().execute(async trx => {
         if (Object.keys(set).length > 0) await q.updatePerson(trx, personId, set)
         if (patch.ready === true && !person.ready)

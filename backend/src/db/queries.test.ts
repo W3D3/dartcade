@@ -77,8 +77,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('DB integration', () => {
         rng_seed: 0,
         config: { throwAgainOnAllHit: false },
         players: [
-          { name: 'Alice', user_id: 'u-test-1', controller_user_id: 'u-test-1', board_db_id: null, bot_level: null },
-          { name: 'Bob', user_id: null, controller_user_id: 'u-test-1', board_db_id: null, bot_level: null },
+          { name: 'Alice', user_id: 'u-test-1', controller_user_id: 'u-test-1', board_db_id: null, bot_level: null, bot_speed: null },
+          { name: 'Bob', user_id: null, controller_user_id: 'u-test-1', board_db_id: null, bot_level: null, bot_speed: null },
         ],
       })
       const rows = await getActiveGameSessions(db)
@@ -99,7 +99,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('DB integration', () => {
       expect(rows).toHaveLength(0)
     })
 
-    it('roundtrips a bot seat alongside a human one: bot_level is neither dropped nor leaked', async () => {
+    it('roundtrips a bot seat alongside a human one: its level and speed are neither dropped nor leaked', async () => {
       await insertGameSession(db, {
         id: '01JTEST00000000000000000BT',
         owner_user_id: 'u-test-1',
@@ -109,14 +109,14 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('DB integration', () => {
         rng_seed: 0,
         config: {},
         players: [
-          { name: 'Christoph', user_id: 'u-test-1', controller_user_id: 'u-test-1', board_db_id: null, bot_level: null },
-          { name: 'Bot Lvl 5', user_id: null, controller_user_id: 'u-test-1', board_db_id: null, bot_level: 5 },
+          { name: 'Christoph', user_id: 'u-test-1', controller_user_id: 'u-test-1', board_db_id: null, bot_level: null, bot_speed: null },
+          { name: 'Bot Lvl 5', user_id: null, controller_user_id: 'u-test-1', board_db_id: null, bot_level: 5, bot_speed: 'slow' },
         ],
       })
       const row = (await getActiveGameSessions(db)).find(s => s.id === '01JTEST00000000000000000BT')
-      expect(row?.players.map(p => ({ name: p.name, bot_level: p.bot_level }))).toEqual([
-        { name: 'Christoph', bot_level: null },
-        { name: 'Bot Lvl 5', bot_level: 5 },
+      expect(row?.players.map(p => ({ name: p.name, bot_level: p.bot_level, bot_speed: p.bot_speed }))).toEqual([
+        { name: 'Christoph', bot_level: null, bot_speed: null },
+        { name: 'Bot Lvl 5', bot_level: 5, bot_speed: 'slow' },
       ])
     })
   })
@@ -142,8 +142,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('DB integration', () => {
         config: {},
         ranked,
         players: [
-          { name: 'A', user_id: 'u-test-1', controller_user_id: 'u-test-1', board_db_id: null, bot_level: null },
-          { name: 'B', user_id: 'u-test-2', controller_user_id: 'u-test-2', board_db_id: null, bot_level: null },
+          { name: 'A', user_id: 'u-test-1', controller_user_id: 'u-test-1', board_db_id: null, bot_level: null, bot_speed: null },
+          { name: 'B', user_id: 'u-test-2', controller_user_id: 'u-test-2', board_db_id: null, bot_level: null, bot_speed: null },
         ],
       })
       const row = (await getActiveGameSessions(db)).find(s => s.id === '01JTEST00000000000000000RK')
@@ -182,7 +182,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('DB integration', () => {
         rng_seed: 0,
         config: {},
         tournament_match_id: 'tm-queries',
-        players: [{ name: 'Anna', user_id: null, controller_user_id: 'u-test-1', board_db_id: null, bot_level: null }],
+        players: [{ name: 'Anna', user_id: null, controller_user_id: 'u-test-1', board_db_id: null, bot_level: null, bot_speed: null }],
       })
       const rows = await getActiveGameSessions(db)
       expect(rows.find(s => s.id === '01JTEST00000000000000000TM')?.tournament_match_id).toBe('tm-queries')
@@ -231,8 +231,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('DB integration', () => {
         rng_seed: 7,
         config: { startScore: 301 },
         players: [
-          { name: 'Test', user_id: 'u-test-1', controller_user_id: 'u-test-1', board_db_id: null, bot_level: null },
-          { name: 'Guest', user_id: null, controller_user_id: 'u-test-1', board_db_id: null, bot_level: null },
+          { name: 'Test', user_id: 'u-test-1', controller_user_id: 'u-test-1', board_db_id: null, bot_level: null, bot_speed: null },
+          { name: 'Guest', user_id: null, controller_user_id: 'u-test-1', board_db_id: null, bot_level: null, bot_speed: null },
         ],
       })
 
@@ -385,8 +385,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('DB integration', () => {
         rng_seed: 0,
         config: {},
         players: [
-          { name: 'Gone', user_id: 'u-gone', controller_user_id: 'u-test-1', board_db_id: null, bot_level: null },
-          { name: 'Other', user_id: 'u-test-2', controller_user_id: 'u-test-1', board_db_id: null, bot_level: null },
+          { name: 'Gone', user_id: 'u-gone', controller_user_id: 'u-test-1', board_db_id: null, bot_level: null, bot_speed: null },
+          { name: 'Other', user_id: 'u-test-2', controller_user_id: 'u-test-1', board_db_id: null, bot_level: null, bot_speed: null },
         ],
       })
       await db.deleteFrom('user').where('id', '=', 'u-gone').execute()
@@ -471,8 +471,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('DB integration', () => {
         rng_seed: 1,
         config: {},
         players: [
-          { name: 'Christoph', user_id: 'u-test-1', controller_user_id: 'u-test-1', board_db_id: 'mb-1', bot_level: null },
-          { name: 'Guest', user_id: null, controller_user_id: 'u-test-1', board_db_id: null, bot_level: null },
+          { name: 'Christoph', user_id: 'u-test-1', controller_user_id: 'u-test-1', board_db_id: 'mb-1', bot_level: null, bot_speed: null },
+          { name: 'Guest', user_id: null, controller_user_id: 'u-test-1', board_db_id: null, bot_level: null, bot_speed: null },
         ],
       })
       const row = (await getActiveGameSessions(db)).find(s => s.id === 'mp-1')
@@ -484,8 +484,17 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('DB integration', () => {
           board_db_id: 'mb-1',
           board_name: 'Living room',
           bot_level: null,
+          bot_speed: null,
         },
-        { name: 'Guest', user_id: null, controller_user_id: 'u-test-1', board_db_id: null, board_name: null, bot_level: null },
+        {
+          name: 'Guest',
+          user_id: null,
+          controller_user_id: 'u-test-1',
+          board_db_id: null,
+          board_name: null,
+          bot_level: null,
+          bot_speed: null,
+        },
       ])
       expect(await hasActiveSessionOnBoard(db, 'mb-1')).toBe(true)
     })

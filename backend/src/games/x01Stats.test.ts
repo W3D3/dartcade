@@ -21,7 +21,6 @@ const cfg = (over: Partial<X01Config> = {}): X01Config => ({
   inMode: 'straight',
   outMode: 'double',
   bullOff: 'off',
-  botSpeed: 'normal',
   bullValue: '25_50',
   maxRounds: 50,
   firstTo: 1,

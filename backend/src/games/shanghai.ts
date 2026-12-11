@@ -16,8 +16,7 @@ import type {
 } from '../session/types.js'
 import type { ShanghaiView } from '../session/views.js'
 import { withBullOff } from '../session/withBullOff.js'
-import type { BotSpeed } from '../bots/pacing.js'
-import { BOT_SPEED_OPTION, BULL_OFF_OPTION } from './commonOptions.js'
+import { BULL_OFF_OPTION } from './commonOptions.js'
 import { BULL, isShanghai, dartResult, kindsOf, roundTargets, targetOf, type Hits, type ShanghaiKind } from '../shared/shanghai.js'
 import { BULL as BULLSEYE, pointFor } from '../bots/accuracy.js'
 import { DARTS_PER_VISIT } from '../shared/darts.js'
@@ -36,7 +35,6 @@ export type ShanghaiConfig = {
   shanghaiWins: boolean
   tieBreak: 'bull' | 'shared'
   bullOff: 'off' | 'wdc' | 'pdc'
-  botSpeed: BotSpeed
 }
 
 const NO_HITS: Hits = { single: false, double: false, treble: false }
@@ -140,7 +138,6 @@ export const configMeta: Record<keyof ShanghaiConfig, ConfigFieldMeta> = {
     ],
   },
   bullOff: BULL_OFF_OPTION,
-  botSpeed: BOT_SPEED_OPTION,
 }
 
 const KIND_PREFIX: Record<ShanghaiKind, string> = { single: 'S', double: 'D', treble: 'T' }
@@ -152,7 +149,7 @@ export const shanghaiGame: GameModule<ShanghaiState, ShanghaiConfig, ShanghaiVie
   id: 'shanghai',
   version: 1,
   scoreBased: true,
-  defaultConfig: { start: 1, end: 7, bullRound: false, shanghaiWins: true, tieBreak: 'bull', bullOff: 'off', botSpeed: 'normal' },
+  defaultConfig: { start: 1, end: 7, bullRound: false, shanghaiWins: true, tieBreak: 'bull', bullOff: 'off' },
   configMeta,
 
   validate(cfg: ShanghaiConfig): string | null {

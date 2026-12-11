@@ -46,6 +46,10 @@ export const canSetPlays = (lobby: Lobby, p: LobbyPerson, viewerId: string | nul
 
 export const canMove = (lobby: Lobby, viewerId: string | null): boolean => isHost(lobby, viewerId)
 
+/** A bot's level and speed: the host's, or whoever added it (canEditBot on the server). */
+export const canEditBot = (lobby: Lobby, p: LobbyPerson, viewerId: string | null): boolean =>
+  p.bot !== null && viewerId !== null && (isHost(lobby, viewerId) || p.addedByUserId === viewerId)
+
 /** The host removes anyone else; a member removes their own guests. Leaving is separate. */
 export function canRemove(lobby: Lobby, p: LobbyPerson, viewerId: string | null): boolean {
   if (viewerId === null || p.userId === viewerId) return false

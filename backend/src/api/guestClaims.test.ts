@@ -56,7 +56,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('guest claims API', () => {
       .values([
         { session_id: id, seat: 0, name: 'Pia', user_id: null, placement: 1, stats: '{}' },
         { session_id: id, seat: 1, name: 'Tom', user_id: null, placement: 2, stats: '{}' },
-        { session_id: id, seat: 2, name: 'Bot', user_id: null, placement: 3, stats: '{}', bot_level: 5 },
+        { session_id: id, seat: 2, name: 'Bot', user_id: null, placement: 3, stats: '{}', bot_level: 5, bot_speed: 'normal' },
         { session_id: id, seat: 3, name: 'Host', user_id: 'host', placement: 4, stats: '{}' },
       ])
       .execute()

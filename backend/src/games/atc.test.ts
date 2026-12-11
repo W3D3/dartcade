@@ -11,7 +11,6 @@ const defaultCfg: ATCConfig = {
   finishOn: 'single_bull',
   multiplierAdvances: false,
   order: 'asc',
-  botSpeed: 'normal',
 }
 
 function makeState(overrides: Partial<ATCState> = {}): ATCState {
@@ -395,7 +394,6 @@ describe('random order', () => {
     finishOn: 'single_bull',
     multiplierAdvances: false,
     order: 'random',
-    botSpeed: 'normal',
   } as const
 
   it('shuffles the same way for the same seed', () => {

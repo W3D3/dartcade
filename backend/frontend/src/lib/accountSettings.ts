@@ -30,6 +30,7 @@ export const ACCOUNT_KEYS = [
   'x01BullOff',
   'coachTarget',
   'botLevel',
+  'botSpeed',
 ] as const satisfies readonly (keyof GameSettings)[]
 export type AccountSettings = Pick<GameSettings, (typeof ACCOUNT_KEYS)[number]>
 
@@ -62,6 +63,7 @@ const accountPart = (s: GameSettings): AccountSettings => ({
   x01BullOff: s.x01BullOff,
   coachTarget: s.coachTarget,
   botLevel: s.botLevel,
+  botSpeed: s.botSpeed,
 })
 
 function copy(to: Partial<AccountSettings>, from: AccountSettings, key: keyof AccountSettings): void {

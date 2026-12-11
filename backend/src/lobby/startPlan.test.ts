@@ -257,13 +257,20 @@ describe('planGame', () => {
   })
 
   it('a bot in the lobby becomes a bot seat, controlled by whoever added it', () => {
-    const bot = person({ id: 'b', userId: null, addedByUserId: 'chris', name: 'Bot Lvl 2', position: 1, bot: { level: 2 } })
+    const bot = person({
+      id: 'b',
+      userId: null,
+      addedByUserId: 'chris',
+      name: 'Bot Lvl 2',
+      position: 1,
+      bot: { level: 2, speed: 'normal' },
+    })
     const l = lobby({ people: [chris, bot] })
     const r = planGame(l, { ...all, personIds: ['c', 'b'] }, online)
     expect(r.ok).toBe(true)
     if (r.ok) {
       const seat = r.plan.seats.find(s => s.name === 'Bot Lvl 2')
-      expect(seat?.bot).toEqual({ level: 2 })
+      expect(seat?.bot).toEqual({ level: 2, speed: 'normal' })
       expect(seat?.controllerUserId).toBe('chris')
       expect(seat?.boardId).toBeNull()
     }

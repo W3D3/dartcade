@@ -183,6 +183,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('AchievementsService', () => {
           stats: '{}',
           throw_position: 1,
           bot_level: 5,
+          bot_speed: 'normal',
         },
       ])
       .execute()

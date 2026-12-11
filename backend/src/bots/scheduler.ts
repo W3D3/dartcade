@@ -10,7 +10,7 @@ import type { Session } from '../session/types.js'
 import type { BullOffViewField } from '../session/views.js'
 import { BULL, throwAt } from './accuracy.js'
 import { sigmaForLevel } from './levels.js'
-import { dartDelay, takeoutDelay, type BotSpeed } from './pacing.js'
+import { dartDelay, takeoutDelay } from './pacing.js'
 import { DARTS_PER_VISIT } from '../shared/darts.js'
 
 export type BotScheduler = {
@@ -26,7 +26,7 @@ export type BotScheduler = {
  * which module produced it: who's won, whether the visit is locked (left out by a game whose
  * visits never lock, read as false like session/apply.ts does), and — only when the session
  * is withBullOff-wrapped — the bull-off phase and state (see `BullOffViewField` in
- * session/views.ts). How fast the bot throws is the session config's `botSpeed` (`speedOf`).
+ * session/views.ts). How fast the bot throws is its own (the seat's `bot.speed`).
  *
  * `session.module.view(...)` is typed as the union of every registered game's view, so a
  * light runtime guard checks the shape instead of an `as` assertion: its job is only to fail
@@ -49,14 +49,6 @@ function botCapableView(session: Pick<Session, 'module' | 'currentState' | 'play
     throw new Error(`bot-capable module '${session.module.id}' produced a view missing winner`)
   }
   return view
-}
-
-const SPEEDS: readonly BotSpeed[] = ['fast', 'normal', 'slow']
-
-/** The game's bot speed; 'normal' for a game started before its mode had the option. */
-export function speedOf(config: Session['config']): BotSpeed {
-  const speed = SPEEDS.find(v => v === config.botSpeed)
-  return speed ?? 'normal'
 }
 
 export function createBotScheduler(engine: SessionEngine, warn: Warn = () => undefined): BotScheduler {
@@ -114,7 +106,7 @@ export function createBotScheduler(engine: SessionEngine, warn: Warn = () => und
     // is also "nothing to throw right now", paced like the end of a visit.
     const bullOffDecided = view.phase === 'bulloff' && view.bullOff?.result != null
     const visitOver = bullOffDecided || view.visitLocked || dartsThrown >= DARTS_PER_VISIT || view.winner !== null
-    const speed = speedOf(session.config)
+    const speed = seat.bot.speed
     const delay = visitOver ? takeoutDelay(speed, session.rng) : dartDelay(speed, session.rng)
     schedule(session.id, delay, () => {
       act(session.id).catch((err: unknown) => {

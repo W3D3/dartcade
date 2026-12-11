@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { coachable } from '../shared/coach/coachable.js'
-import { x01Game, x01Module, configMeta } from './x01.js'
+import { x01Game, x01Module } from './x01.js'
 import type { X01Config, X01State } from './x01.js'
 import type { BoardEvent, Player } from '../session/types.js'
 import { refoldVisit } from '../session/refold.js'
@@ -12,7 +12,6 @@ const defaultCfg: X01Config = {
   inMode: 'straight',
   outMode: 'double',
   bullOff: 'off',
-  botSpeed: 'normal',
   bullValue: '25_50',
   maxRounds: 50,
   firstTo: 3,
@@ -147,11 +146,6 @@ describe('init', () => {
   it('master in: opened = false for all players', () => {
     const s = x01Game.init({ ...defaultCfg, inMode: 'master' }, players)
     expect(s.opened).toEqual([false, false])
-  })
-
-  it("defaults botSpeed to 'normal', and configMeta describes it", () => {
-    expect(x01Game.defaultConfig.botSpeed).toBe('normal')
-    expect(configMeta.botSpeed.options?.map(o => o.value)).toEqual(['fast', 'normal', 'slow'])
   })
 })
 

@@ -27,8 +27,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('profile seat rows', () => {
   })
 
   async function game(id: string, gameId: string, cfg: object = {}) {
-    const ann = { name: 'Ann', user_id: 'ann', controller_user_id: 'ann', board_db_id: null, bot_level: null }
-    const bob = { name: 'Bob', user_id: 'bob', controller_user_id: 'bob', board_db_id: null, bot_level: null }
+    const ann = { name: 'Ann', user_id: 'ann', controller_user_id: 'ann', board_db_id: null, bot_level: null, bot_speed: null }
+    const bob = { name: 'Bob', user_id: 'bob', controller_user_id: 'bob', board_db_id: null, bot_level: null, bot_speed: null }
     await insertGameSession(db, {
       id,
       owner_user_id: 'ann',

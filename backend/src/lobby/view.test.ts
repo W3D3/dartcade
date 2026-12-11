@@ -191,7 +191,6 @@ describe('lobbySummary', () => {
       leg: 0,
       youHost: true,
       solo: false,
-      hasBot: false,
       faces: [
         { userId: 'chris', name: 'Christoph', guest: false, bot: null, avatar: { kind: 'none' } },
         { userId: 'max', name: 'Max', guest: false, bot: null, avatar: { kind: 'none' } },
@@ -248,7 +247,7 @@ describe('lobbySummary', () => {
   it("a bot's face carries its level, so the avatar stack draws the robot", () => {
     const withBot: LobbyState = {
       ...lobby,
-      people: [...lobby.people, person({ id: 'r', name: 'Level 7', userId: null, bot: { level: 7 } })],
+      people: [...lobby.people, person({ id: 'r', name: 'Level 7', userId: null, bot: { level: 7, speed: 'normal' } })],
     }
     expect(lobbyGlance(withBot).faces.at(-1)).toMatchObject({ name: 'Level 7', guest: false, bot: { level: 7 } })
   })
@@ -259,10 +258,11 @@ describe('lobbySummary', () => {
     expect(lobbySummary(hostless, 'max', undefined).hostName).toBeNull()
   })
 
-  it('has a bot once one is seated, not before', () => {
-    expect(lobbySummary(lobby, 'chris', undefined).hasBot).toBe(false)
-    const withBot: LobbyState = { ...lobby, people: [...lobby.people, person({ id: 'b', name: 'Bot Lvl 5', bot: { level: 5 } })] }
-    expect(lobbySummary(withBot, 'chris', undefined).hasBot).toBe(true)
+  it("shows a bot's face with its level", () => {
+    const withBot: LobbyState = {
+      ...lobby,
+      people: [...lobby.people, person({ id: 'b', name: 'Bot Lvl 5', bot: { level: 5, speed: 'normal' } })],
+    }
     expect(lobbySummary(withBot, 'chris', undefined).faces[3]).toEqual({
       userId: null,
       name: 'Bot Lvl 5',
@@ -281,7 +281,7 @@ describe('lobbySummary', () => {
       lobbyId: 'l1',
       lobbyName: lobby.name,
       seats: [
-        { name: 'Bot Lvl 5', userId: null, controllerUserId: 'chris', boardId: null, boardName: null, bot: { level: 5 } },
+        { name: 'Bot Lvl 5', userId: null, controllerUserId: 'chris', boardId: null, boardName: null, bot: { level: 5, speed: 'normal' } },
         { name: 'Max', userId: 'max', controllerUserId: 'max', boardId: null, boardName: null, bot: null },
       ],
     })

@@ -12,7 +12,6 @@ const cfg: HiloConfig = {
   matchExtremes: true,
   keepBarsOnLifeLost: false,
   bullOff: 'off',
-  botSpeed: 'normal',
 }
 const dart = (number: number, multiplier: number, index = 0): BoardEvent =>
   ({

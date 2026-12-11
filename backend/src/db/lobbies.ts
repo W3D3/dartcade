@@ -15,7 +15,8 @@ import {
   type TeamId,
   type ThrowOrder,
 } from '../lobby/types.js'
-import type { Seat } from '../session/types.js'
+import type { BotConfig, Seat } from '../session/types.js'
+import type { BotSpeed } from '../shared/botLevels.js'
 
 /** How many activity lines a lobby shows (newest first). */
 export const ACTIVITY_LIMIT = 50
@@ -30,8 +31,8 @@ export type NewPerson = {
   boardId: string | null
   ready: boolean
   joinedAt?: Date
-  /** A bot's difficulty 1-20; omit or null for a member/guest. */
-  botLevel?: number | null
+  /** A bot's difficulty 1-20 and speed; omit or null for a member/guest. */
+  bot?: BotConfig | null
 }
 export type LobbyUpdate = {
   name?: string
@@ -48,6 +49,9 @@ export type PersonUpdate = {
   ready?: boolean
   team?: TeamId | null
   handicap?: Handicap | null
+  name?: string
+  bot_level?: number
+  bot_speed?: BotSpeed
 }
 
 // JSON columns are read defensively: a value that doesn't parse reads as absent
@@ -104,7 +108,8 @@ export async function insertPerson(db: Kysely<Database>, p: NewPerson): Promise<
       ready: p.ready,
       board_moved_by: null,
       joined_at: p.joinedAt ?? new Date(),
-      bot_level: p.botLevel ?? null,
+      bot_level: p.bot?.level ?? null,
+      bot_speed: p.bot?.speed ?? null,
       position: sql<number>`(SELECT COALESCE(MAX(position) + 1, 0) FROM lobby_people WHERE lobby_id = ${p.lobbyId})`,
     })
     .execute()
@@ -256,6 +261,7 @@ export async function loadLobby(db: Kysely<Database>, id: string): Promise<Lobby
       'p.joined_at',
       'p.team',
       'p.bot_level',
+      'p.bot_speed',
       'p.handicap',
       'u.avatar_kind',
       'u.avatar_preset',
@@ -321,7 +327,7 @@ export async function loadLobby(db: Kysely<Database>, id: string): Promise<Lobby
       joinedAt: p.joined_at,
       usualBoardName: p.user_id === null ? null : (usual.get(p.user_id)?.name ?? null),
       team: p.team,
-      bot: p.bot_level === null ? null : { level: p.bot_level },
+      bot: p.bot_level === null || p.bot_speed === null ? null : { level: p.bot_level, speed: p.bot_speed },
       handicap: parsed(HandicapSchema, p.handicap),
       // Guests and bots have no account row to join, so no avatar to show either.
       avatar: toAvatar(p),

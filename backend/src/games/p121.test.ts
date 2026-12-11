@@ -22,7 +22,6 @@ const cfg: P121Config = {
   missRule: 'reset',
   lock: false,
   bullOff: 'off',
-  botSpeed: 'normal',
 }
 const dart = (number: number, multiplier: number, index = 0): BoardEvent =>
   ({

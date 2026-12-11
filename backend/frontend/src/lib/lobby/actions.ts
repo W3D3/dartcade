@@ -1,6 +1,7 @@
 // The changes the lobby screens make to a lobby (the lobby page, the Play page's next game).
 // Each resolves with the server's refusal, if any; the change itself comes back on the socket.
 import { api } from '$lib/api'
+import type { BotSpeed } from '$shared/botLevels'
 import type { TeamId } from '../api/lobby-ws'
 import type { Refusal } from './input'
 import type { LobbyPatch, PersonPatch } from './rules'
@@ -15,8 +16,8 @@ export function lobbyActions(id: string) {
     removePerson: (personId: string): Promise<ActionResult> =>
       api.DELETE('/api/lobbies/{id}/people/{personId}', { params: { path: { id, personId } } }),
     addGuest: (name: string): Promise<ActionResult> => api.POST('/api/lobbies/{id}/people', { params: { path: { id } }, body: { name } }),
-    addBot: (level: number): Promise<ActionResult> =>
-      api.POST('/api/lobbies/{id}/people', { params: { path: { id } }, body: { name: `Bot Level ${level}`, bot: { level } } }),
+    addBot: (level: number, speed: BotSpeed): Promise<ActionResult> =>
+      api.POST('/api/lobbies/{id}/people', { params: { path: { id } }, body: { name: `Bot Level ${level}`, bot: { level, speed } } }),
     invite: (userId: string): Promise<ActionResult> =>
       api.POST('/api/lobbies/{id}/invites', { params: { path: { id } }, body: { userId } }),
     /** Host: move someone to this team. */

@@ -200,7 +200,7 @@ function seatViews(session: Session, view: SnapshotView) {
       // Only a controller without the game open has a time; it says how long the game waits
       disconnectedAt: connected ? null : (view.disconnectedAt(s.controllerUserId)?.toISOString() ?? null),
       forfeited: session.forfeited.includes(i),
-      bot: s.bot,
+      bot: s.bot && { level: s.bot.level },
     }
   })
 }
@@ -340,6 +340,7 @@ export class SessionEngine {
           controller_user_id: s.controllerUserId,
           board_db_id: s.boardId,
           bot_level: s.bot?.level ?? null,
+          bot_speed: s.bot?.speed ?? null,
         })),
       })
     } catch (err) {
@@ -670,7 +671,7 @@ export class SessionEngine {
       controllerUserId: p.controller_user_id ?? owner,
       boardId: p.board_db_id,
       boardName: p.board_name,
-      bot: p.bot_level === null ? null : { level: p.bot_level },
+      bot: p.bot_level === null || p.bot_speed === null ? null : { level: p.bot_level, speed: p.bot_speed },
     }))
     const avatars = await this.store.getAvatars(distinct(seats.map(s => s.userId)))
     const session = newSession({

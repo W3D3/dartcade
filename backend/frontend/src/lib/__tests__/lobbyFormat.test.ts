@@ -248,7 +248,6 @@ describe('indicatorView', () => {
     leg: null,
     youHost: false,
     solo: false,
-    hasBot: false,
     faces: [],
   }
 

@@ -48,7 +48,6 @@ describe('module detail() matches schema/api-v1.yaml', () => {
         inMode: 'straight',
         outMode: 'double',
         bullOff: 'off',
-        botSpeed: 'normal',
         bullValue: '25_50',
         maxRounds: 50,
         firstTo: 1,
@@ -70,7 +69,6 @@ describe('module detail() matches schema/api-v1.yaml', () => {
         inMode: 'straight',
         outMode: 'double',
         bullOff: 'off',
-        botSpeed: 'normal',
         bullValue: '25_50',
         maxRounds: 50,
         firstTo: 1,
@@ -86,9 +84,7 @@ describe('module detail() matches schema/api-v1.yaml', () => {
     expect(validate(m), JSON.stringify(validate.errors)).toBe(true)
   })
   it('AtcDetail', () => {
-    const s = atcModule.init({ throwAgainOnAllHit: false, finishOn: 'bull', multiplierAdvances: false, order: 'asc', botSpeed: 'normal' }, [
-      { name: 'A' },
-    ])
+    const s = atcModule.init({ throwAgainOnAllHit: false, finishOn: 'bull', multiplierAdvances: false, order: 'asc' }, [{ name: 'A' }])
     const d = atcModule.detail(
       [{ visit: 0, seat: 0, leg: 0, phase: 'game', committedAt: '2026-10-01T10:00:00.000Z', darts: [dart], start: s, end: s, after: s }],
       s,
@@ -97,9 +93,7 @@ describe('module detail() matches schema/api-v1.yaml', () => {
     expect(validate(d), JSON.stringify(validate.errors)).toBe(true)
   })
   it('ATC MatchStats', () => {
-    const s = atcModule.init({ throwAgainOnAllHit: false, finishOn: 'bull', multiplierAdvances: false, order: 'asc', botSpeed: 'normal' }, [
-      { name: 'A' },
-    ])
+    const s = atcModule.init({ throwAgainOnAllHit: false, finishOn: 'bull', multiplierAdvances: false, order: 'asc' }, [{ name: 'A' }])
     const m = atcModule.matchStats!(
       [{ visit: 0, seat: 0, leg: 0, phase: 'game', committedAt: '2026-10-01T10:00:00.000Z', darts: [dart], start: s, end: s, after: s }],
       s,
@@ -141,7 +135,6 @@ describe('module detail() matches schema/api-v1.yaml', () => {
       missRule: 'reset',
       lock: false,
       bullOff: 'off',
-      botSpeed: 'normal',
     }
     const open: BoardEvent = { kind: 'visit.opened', data: {} }
     const takeout: BoardEvent = { kind: 'takeout.finished', data: {} }
@@ -177,7 +170,6 @@ describe('module detail() matches schema/api-v1.yaml', () => {
       matchExtremes: true,
       keepBarsOnLifeLost: false,
       bullOff: 'off',
-      botSpeed: 'normal',
     }
     const open: BoardEvent = { kind: 'visit.opened', data: {} }
     const takeoutEvent: BoardEvent = { kind: 'takeout.finished', data: {} }
@@ -205,7 +197,7 @@ describe('module detail() matches schema/api-v1.yaml', () => {
     expect(validateStats(m), JSON.stringify(validateStats.errors)).toBe(true)
   })
   it('CricketDetail and MatchStats', () => {
-    const cricketCfg: CricketConfig = { mode: 'standard', firstTo: 1, bullOff: 'off', botSpeed: 'normal', format: 'singles' }
+    const cricketCfg: CricketConfig = { mode: 'standard', firstTo: 1, bullOff: 'off', format: 'singles' }
     const open: BoardEvent = { kind: 'visit.opened', data: {} }
     const takeoutEvent: BoardEvent = { kind: 'takeout.finished', data: {} }
     const cricketDart = (number: number, multiplier: number, index: number): BoardEvent =>

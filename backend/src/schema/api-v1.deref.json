@@ -42087,6 +42087,16 @@
                       "nullable": true,
                       "description": "The bot level you added last, preselected the next time"
                     },
+                    "botSpeed": {
+                      "type": "string",
+                      "enum": [
+                        "fast",
+                        "normal",
+                        "slow"
+                      ],
+                      "nullable": true,
+                      "description": "The bot speed you picked last, preselected the next time"
+                    },
                     "rumConsent": {
                       "type": "object",
                       "additionalProperties": false,
@@ -42363,6 +42373,16 @@
                     "nullable": true,
                     "description": "The bot level you added last, preselected the next time"
                   },
+                  "botSpeed": {
+                    "type": "string",
+                    "enum": [
+                      "fast",
+                      "normal",
+                      "slow"
+                    ],
+                    "nullable": true,
+                    "description": "The bot speed you picked last, preselected the next time"
+                  },
                   "rumConsent": {
                     "type": "object",
                     "additionalProperties": false,
@@ -42553,6 +42573,16 @@
                       "maximum": 20,
                       "nullable": true,
                       "description": "The bot level you added last, preselected the next time"
+                    },
+                    "botSpeed": {
+                      "type": "string",
+                      "enum": [
+                        "fast",
+                        "normal",
+                        "slow"
+                      ],
+                      "nullable": true,
+                      "description": "The bot speed you picked last, preselected the next time"
                     },
                     "rumConsent": {
                       "type": "object",
@@ -45473,9 +45503,18 @@
                         "type": "integer",
                         "minimum": 1,
                         "maximum": 20
+                      },
+                      "speed": {
+                        "type": "string",
+                        "enum": [
+                          "fast",
+                          "normal",
+                          "slow"
+                        ],
+                        "description": "How fast it throws; normal when left out"
                       }
                     },
-                    "description": "Add a bot instead of a guest: the server throws for this seat, at this difficulty."
+                    "description": "Add a bot instead of a guest: the server throws for this seat, at this difficulty and speed."
                   }
                 }
               }
@@ -45813,6 +45852,30 @@
                   "plays": {
                     "type": "boolean",
                     "description": "false: sits out the next game"
+                  },
+                  "bot": {
+                    "type": "object",
+                    "required": [
+                      "level",
+                      "speed"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "level": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 20
+                      },
+                      "speed": {
+                        "type": "string",
+                        "enum": [
+                          "fast",
+                          "normal",
+                          "slow"
+                        ]
+                      }
+                    },
+                    "description": "A bot's new difficulty and speed (the host or whoever added it)."
                   },
                   "ready": {
                     "type": "boolean"
@@ -131906,6 +131969,16 @@
             "nullable": true,
             "description": "The bot level you added last, preselected the next time"
           },
+          "botSpeed": {
+            "type": "string",
+            "enum": [
+              "fast",
+              "normal",
+              "slow"
+            ],
+            "nullable": true,
+            "description": "The bot speed you picked last, preselected the next time"
+          },
           "rumConsent": {
             "type": "object",
             "additionalProperties": false,
@@ -139188,9 +139261,18 @@
                 "type": "integer",
                 "minimum": 1,
                 "maximum": 20
+              },
+              "speed": {
+                "type": "string",
+                "enum": [
+                  "fast",
+                  "normal",
+                  "slow"
+                ],
+                "description": "How fast it throws; normal when left out"
               }
             },
-            "description": "Add a bot instead of a guest: the server throws for this seat, at this difficulty."
+            "description": "Add a bot instead of a guest: the server throws for this seat, at this difficulty and speed."
           }
         }
       },
@@ -139208,6 +139290,30 @@
           "plays": {
             "type": "boolean",
             "description": "false: sits out the next game"
+          },
+          "bot": {
+            "type": "object",
+            "required": [
+              "level",
+              "speed"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "level": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 20
+              },
+              "speed": {
+                "type": "string",
+                "enum": [
+                  "fast",
+                  "normal",
+                  "slow"
+                ]
+              }
+            },
+            "description": "A bot's new difficulty and speed (the host or whoever added it)."
           },
           "ready": {
             "type": "boolean"

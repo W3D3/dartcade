@@ -21,6 +21,8 @@ import {
   reorder,
   shuffleTeams,
   uniqueName,
+  botName,
+  canEditBot,
 } from './rules.js'
 
 const person = (over: Partial<LobbyPerson>): LobbyPerson => ({
@@ -140,7 +142,7 @@ describe('canSetBoard', () => {
   })
 
   it('a bot never gets a board, not from its own adder, the board owner, or anyone else', () => {
-    const bot = person({ id: 'b', userId: null, addedByUserId: 'chris', name: 'Bot Lvl 5', bot: { level: 5 } })
+    const bot = person({ id: 'b', userId: null, addedByUserId: 'chris', name: 'Bot Lvl 5', bot: { level: 5, speed: 'normal' } })
     expect(set('chris', bot, living)).toBe(false) // its own adder, the host, giving one of their own boards
     expect(set('lena', bot, lenas)).toBe(false) // another board owner
     expect(set('chris', bot, null)).toBe(false) // even "to Manual" (a no-op, but still refused as a patch)
@@ -180,7 +182,14 @@ describe('ready, plays, order, removal', () => {
   })
 
   it('a bot is always ready, regardless of its stored ready flag or its adder', () => {
-    const bot = person({ id: 'b', userId: null, addedByUserId: 'chris', name: 'Bot Lvl 5', ready: false, bot: { level: 5 } })
+    const bot = person({
+      id: 'b',
+      userId: null,
+      addedByUserId: 'chris',
+      name: 'Bot Lvl 5',
+      ready: false,
+      bot: { level: 5, speed: 'normal' },
+    })
     const l = lobbyOf([chris, bot])
     expect(effectiveReady(l, bot)).toBe(true)
   })
@@ -327,4 +336,22 @@ describe('uniqueName', () => {
   it('numbers from 2', () => expect(uniqueName('Bot Lvl 5', ['Bot Lvl 5'])).toBe('Bot Lvl 5 (2)'))
   it('takes the first free number, ignoring case', () =>
     expect(uniqueName('Bot Lvl 5', ['bot lvl 5', 'Bot Lvl 5 (2)', 'Bot Lvl 5 (4)'])).toBe('Bot Lvl 5 (3)'))
+})
+
+describe('editing a bot', () => {
+  const bot = (name: string, addedByUserId = 'lena') =>
+    person({ id: 'b', userId: null, addedByUserId, name, bot: { level: 5, speed: 'normal' } })
+
+  it('is for the host or whoever added the bot, and only a bot', () => {
+    expect(canEditBot(lobby, 'lena', bot('Bot Level 5'))).toBe(true)
+    expect(canEditBot(lobby, 'chris', bot('Bot Level 5'))).toBe(true)
+    expect(canEditBot(lobby, 'max', bot('Bot Level 5'))).toBe(false)
+    expect(canEditBot(lobby, 'chris', person({ id: 'g', userId: null, addedByUserId: 'chris', name: 'Guest' }))).toBe(false)
+  })
+
+  it('renames a bot still named by its level, numbered against the others, and keeps a chosen name', () => {
+    expect(botName(bot('Bot Level 5'), 12, ['Ann'])).toBe('Bot Level 12')
+    expect(botName(bot('Bot Level 5 (2)'), 12, ['Bot Level 12'])).toBe('Bot Level 12 (2)')
+    expect(botName(bot('Robo'), 12, [])).toBe('Robo')
+  })
 })

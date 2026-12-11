@@ -87,7 +87,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('home lobbies', () => {
       game_version: 1,
       rng_seed: 0,
       config: {},
-      players: [{ name: 'gus', user_id: 'gus', controller_user_id: 'gus', board_db_id: null, bot_level: null }],
+      players: [{ name: 'gus', user_id: 'gus', controller_user_id: 'gus', board_db_id: null, bot_level: null, bot_speed: null }],
     })
     await db.updateTable('game_sessions').set({ lobby_id: 'lg' }).where('id', '=', 'running').execute()
     const lg = (await homeLobbies(db, 'ann')).find(l => l.id === 'lg')

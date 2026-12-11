@@ -39,7 +39,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('storedDetail', () => {
       game_version: 1,
       rng_seed: 0,
       config,
-      players: [{ name: 'Ann', user_id: 'ann', controller_user_id: 'ann', board_db_id: null, bot_level: null }],
+      players: [{ name: 'Ann', user_id: 'ann', controller_user_id: 'ann', board_db_id: null, bot_level: null, bot_speed: null }],
     })
     await finishGameSession(db, 'g1', new Date(), [{ placement: 1, stats: {}, throwPosition: 0, forfeited: false }])
   })

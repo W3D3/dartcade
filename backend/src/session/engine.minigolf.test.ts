@@ -64,7 +64,15 @@ it('rebuilds a logged game inline, without the pool', async () => {
     config,
     created_at: new Date(),
     players: [
-      { name: 'Alice', user_id: 'user-1', controller_user_id: 'user-1', board_db_id: 'board-1', board_name: null, bot_level: null },
+      {
+        name: 'Alice',
+        user_id: 'user-1',
+        controller_user_id: 'user-1',
+        board_db_id: 'board-1',
+        board_name: null,
+        bot_level: null,
+        bot_speed: null,
+      },
     ],
     lobby_id: null,
     lobby_name: null,

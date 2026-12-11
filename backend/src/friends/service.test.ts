@@ -168,7 +168,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('FriendsService', () => {
         game_version: 1,
         rng_seed: 0,
         config: {},
-        players: [{ name: userId, user_id: userId, controller_user_id: userId, board_db_id: null, bot_level: null }],
+        players: [{ name: userId, user_id: userId, controller_user_id: userId, board_db_id: null, bot_level: null, bot_speed: null }],
       })
       await finishGameSession(db, id, new Date(), [
         { placement: 1, stats: { dartsThrown: 30, average }, throwPosition: 0, forfeited: false },
