@@ -13,6 +13,7 @@ import (
 
 	"dartcade/bridge/internal/differ"
 	"dartcade/bridge/internal/schema"
+	"dartcade/bridge/internal/transport"
 	"github.com/W3D3/dartcade-vision/go/vision"
 )
 
@@ -71,6 +72,7 @@ func TestCameraSourceResendsTheMotionStateOnConnect(t *testing.T) {
 	}
 	feed := make(shotFeed)
 	src := &cameraSource{cams: vision.CameraSource{Shots: feed, Tracker: vision.NewTracker(det)}, det: det, resendMotion: make(chan struct{}, 1)}
+	src.attach(context.Background(), transport.New(transport.Config{}))
 	events := make(chan []differ.Event, 16)
 	done := make(chan error, 1)
 	go func() { done <- src.Run(context.Background(), events) }()
