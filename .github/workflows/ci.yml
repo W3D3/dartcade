@@ -72,6 +72,20 @@ jobs:
       - name: Go code is gofmt-formatted
         run: '[ -z "$(gofmt -l .)" ] || { gofmt -l .; echo "::error::Run gofmt -w . in bridge/ and commit the result"; exit 1; }'
         working-directory: bridge
+      - name: Fetch dartcade-vision
+        # For the camera source's end-to-end test, which skips until the pinned release exists
+        working-directory: bridge
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(cat dartcade-vision.version)
+          if ! gh release view "$v" --repo W3D3/dartcade-vision > /dev/null 2>&1; then
+            echo "::warning::dartcade-vision $v is not released yet: the camera source's end-to-end test skips"
+            exit 0
+          fi
+          gh release download "$v" --repo W3D3/dartcade-vision --pattern dartcade-vision-linux-amd64 --dir "$RUNNER_TEMP"
+          chmod +x "$RUNNER_TEMP/dartcade-vision-linux-amd64"
+          echo "DARTCADE_VISION_BIN=$RUNNER_TEMP/dartcade-vision-linux-amd64" >> "$GITHUB_ENV"
       - run: go test -race ./...
         working-directory: bridge
 

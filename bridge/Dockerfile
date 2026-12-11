@@ -8,11 +8,18 @@ COPY . .
 ARG VERSION=dev
 ARG COMMIT=
 RUN CGO_ENABLED=0 go build -ldflags "-X main.version=${VERSION} -X main.commit=${COMMIT}" -o bridge ./cmd/bridge
+# The camera source's detector (source = "cameras"), from the release dartcade-vision.version pins
+ARG TARGETARCH
+RUN wget -qO dartcade-vision "https://github.com/W3D3/dartcade-vision/releases/download/$(cat dartcade-vision.version)/dartcade-vision-linux-${TARGETARCH}" \
+  && chmod +x dartcade-vision
 
-FROM alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc
-RUN apk add --no-cache ca-certificates
+# glibc, not Alpine's musl: dartcade-vision is built against glibc. ffmpeg reads the cameras.
+FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends ca-certificates ffmpeg \
+  && rm -rf /var/lib/apt/lists/*
 # Persist the paired token + bridge_id across container restarts: mount a
 # volume at /data. (Without this, a paired bridge re-pairs on every restart.)
 ENV DARTCADE_CONFIG_DIR=/data
-COPY --from=build /app/bridge /usr/local/bin/bridge
+COPY --from=build /app/bridge /app/dartcade-vision /usr/local/bin/
 ENTRYPOINT ["bridge"]

@@ -1,9 +1,10 @@
 // Package update lets an installed bridge update itself to an official release (bridge.update).
 //
-// Stage downloads the release's SHA256SUMS, its signature and the binary for this OS and arch
-// into <state dir>/update, checks the signature against the keys built into the bridge and the
-// binary against its checksum, and runs it once to see that it reports the requested version.
-// Apply installs a staged binary over the running one: in the bridge itself where it may write
+// Stage downloads the release's SHA256SUMS, its signature, and the bridge and dartcade-vision
+// binaries for this OS and arch into <state dir>/update, checks the signature against the keys
+// built into the bridge and the binaries against their checksums, and runs the bridge once to see
+// that it reports the requested version. Apply installs the staged binaries over the running
+// ones, dartcade-vision next to the bridge: in the bridge itself where it may write
 // its executable (macOS runs it as root; on Windows it runs from its state dir), and on Linux in
 // the unit's ExecStopPost, as root, after the hardened bridge exited (service.go).
 package update
@@ -50,8 +51,11 @@ const (
 	maxSmall  = 64 << 10
 )
 
-// The staged binary; Windows runs only what ends in .exe
-var binName = "dartcade-bridge.new" + exeSuffix()
+// The staged binaries; Windows runs only what ends in .exe
+var (
+	binName    = "dartcade-bridge.new" + exeSuffix()
+	visionName = "dartcade-vision.new" + exeSuffix()
+)
 
 func exeSuffix() string {
 	if runtime.GOOS == "windows" {
@@ -108,6 +112,16 @@ func AssetName() string {
 	return "dartcade-bridge_" + runtime.GOOS + "_" + runtime.GOARCH + exeSuffix()
 }
 
+// VisionAssetName is the dartcade-vision binary for this OS and arch that the release carries.
+func VisionAssetName() string {
+	return "dartcade-vision_" + runtime.GOOS + "_" + runtime.GOARCH + exeSuffix()
+}
+
+// VisionPath is where the dartcade-vision binary sits beside the bridge at target.
+func VisionPath(target string) string {
+	return filepath.Join(filepath.Dir(target), "dartcade-vision"+exeSuffix())
+}
+
 // Dir is where a bridge with this state dir stages its updates.
 func Dir(stateDir string) string { return filepath.Join(stateDir, "update") }
 
@@ -139,13 +153,13 @@ func Stage(ctx context.Context, dir, release string, current, tag Tag, report fu
 	for _, f := range []struct {
 		name, asset string
 		max         int64
-	}{{sumsName, sumsName, maxSmall}, {sigName, sigName, maxSmall}, {binName, AssetName(), maxBinary}} {
+	}{{sumsName, sumsName, maxSmall}, {sigName, sigName, maxSmall}, {binName, AssetName(), maxBinary}, {visionName, VisionAssetName(), maxBinary}} {
 		if err := download(ctx, releaseBase+release+"/"+f.asset, filepath.Join(dir, f.name), f.max); err != nil {
 			return fmt.Errorf("download %s: %w", f.asset, err)
 		}
 	}
 	report(Verifying)
-	if err := verify(dir, filepath.Join(dir, binName), tag); err != nil {
+	if err := verify(dir, filepath.Join(dir, binName), filepath.Join(dir, visionName), tag); err != nil {
 		return err
 	}
 	return os.WriteFile(filepath.Join(dir, readyName), []byte(tag.String()), 0o600)
@@ -175,25 +189,32 @@ func Apply(dir, target string, current Tag) error {
 	if !tag.Newer(current) {
 		return fmt.Errorf("%s is not newer than this bridge (%s)", tag, current)
 	}
+	vision := VisionPath(target)
 	tmp := strings.TrimSuffix(target, exeSuffix()) + ".new" + exeSuffix()
+	visionTmp := strings.TrimSuffix(vision, exeSuffix()) + ".new" + exeSuffix()
+	defer os.Remove(tmp)
+	defer os.Remove(visionTmp)
 	if err := copyStaged(filepath.Join(dir, binName), tmp); err != nil {
-		os.Remove(tmp)
 		return err
 	}
-	if err := verify(dir, tmp, tag); err != nil {
-		os.Remove(tmp)
+	if err := copyStaged(filepath.Join(dir, visionName), visionTmp); err != nil {
 		return err
 	}
-	if err := replace(tmp, target); err != nil {
-		os.Remove(tmp)
+	if err := verify(dir, tmp, visionTmp, tag); err != nil {
 		return err
 	}
-	return nil
+	if err := replace(visionTmp, vision); err != nil {
+		return err
+	}
+	return replace(tmp, target)
 }
 
 // Cleanup removes what an earlier update left beside target (Windows can't delete a running
 // executable, so the old one is renamed away and removed on the next start).
-func Cleanup(target string) { os.Remove(target + ".old") }
+func Cleanup(target string) {
+	os.Remove(target + ".old")
+	os.Remove(VisionPath(target) + ".old")
+}
 
 // replace swaps src in for dst. A running executable can be renamed on every OS, but only
 // Unix lets a rename land on top of it.
@@ -203,7 +224,9 @@ func replace(src, dst string) error {
 	}
 	old := dst + ".old"
 	os.Remove(old)
-	if err := os.Rename(dst, old); err != nil {
+	if err := os.Rename(dst, old); errors.Is(err, os.ErrNotExist) {
+		return renameRetrying(src, dst)
+	} else if err != nil {
 		return err
 	}
 	if err := renameRetrying(src, dst); err != nil {
@@ -228,9 +251,9 @@ func renameRetrying(src, dst string) error {
 	return err
 }
 
-// verify checks dir's SHA256SUMS against a release key, bin against its line for this
-// platform, and that bin runs and reports tag (so an older signed release can't pass as tag).
-func verify(dir, bin string, tag Tag) error {
+// verify checks dir's SHA256SUMS against a release key, bin and vision against their lines for
+// this platform, and that bin runs and reports tag (so an older signed release can't pass as tag).
+func verify(dir, bin, vision string, tag Tag) error {
 	sums, err := readRegular(filepath.Join(dir, sumsName), maxSmall)
 	if err != nil {
 		return err
@@ -242,18 +265,29 @@ func verify(dir, bin string, tag Tag) error {
 	if err := checkSignature(sums, sig); err != nil {
 		return err
 	}
-	want, ok := sumFor(sums, AssetName())
-	if !ok {
-		return fmt.Errorf("%s has no checksum for %s", sumsName, AssetName())
+	if err := checkSum(sums, AssetName(), bin); err != nil {
+		return err
 	}
-	got, err := fileSHA256(bin)
+	if err := checkSum(sums, VisionAssetName(), vision); err != nil {
+		return err
+	}
+	return checkVersion(bin, tag)
+}
+
+// checkSum checks path against asset's line in sums.
+func checkSum(sums []byte, asset, path string) error {
+	want, ok := sumFor(sums, asset)
+	if !ok {
+		return fmt.Errorf("%s has no checksum for %s", sumsName, asset)
+	}
+	got, err := fileSHA256(path)
 	if err != nil {
 		return err
 	}
 	if got != want {
-		return fmt.Errorf("checksum mismatch for %s", AssetName())
+		return fmt.Errorf("checksum mismatch for %s", asset)
 	}
-	return checkVersion(bin, tag)
+	return nil
 }
 
 func checkSignature(msg, sig []byte) error {

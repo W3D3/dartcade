@@ -188,8 +188,19 @@ func runServiceCommand(action string, argv []string) error {
 		_ = service.Control(svc, "stop")
 		_ = service.Control(svc, "uninstall")
 		if runtime.GOOS == "windows" {
-			if err := copySelf(cfg.Executable); err != nil {
+			self, err := os.Executable()
+			if err != nil {
+				return err
+			}
+			if err := copyExe(self, cfg.Executable); err != nil {
 				return fmt.Errorf("copy the bridge to %s: %w", cfg.Executable, err)
+			}
+			// The camera source finds dartcade-vision next to the bridge the service runs
+			vision := update.VisionPath(self)
+			if _, err := os.Stat(vision); err == nil {
+				if err := copyExe(vision, update.VisionPath(cfg.Executable)); err != nil {
+					return fmt.Errorf("copy dartcade-vision to %s: %w", *stateDir, err)
+				}
 			}
 		}
 		if err := service.Control(svc, "install"); err != nil {
@@ -276,14 +287,10 @@ func windowsServiceExe(stateDir string) string {
 	return filepath.Join(stateDir, serviceName+".exe")
 }
 
-// copySelf copies the running binary to dst (a temp file renamed over it). A dst that still runs
-// is renamed away first, which Windows allows (the bridge removes it when it next starts).
-func copySelf(dst string) error {
-	self, err := os.Executable()
-	if err != nil {
-		return err
-	}
-	in, err := os.Open(self)
+// copyExe copies the binary src to dst (a temp file renamed over it). A dst that still runs is
+// renamed away first, which Windows allows (the bridge removes it when it next starts).
+func copyExe(src, dst string) error {
+	in, err := os.Open(src)
 	if err != nil {
 		return err
 	}

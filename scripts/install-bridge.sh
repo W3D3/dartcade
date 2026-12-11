@@ -1,5 +1,6 @@
 #!/usr/bin/env sh
-# Installs the dartcade-bridge binary for this machine's OS/architecture, and with --service also
+# Installs the dartcade-bridge binary for this machine's OS/architecture (and dartcade-vision next to
+# it, for scoring from the bridge's own cameras), and with --service also
 # sets it up as a service that starts at boot and comes back after a crash or a restart (systemd on
 # Linux, launchd on macOS). On Windows use install-bridge.ps1.
 #
@@ -101,31 +102,43 @@ case "$arch" in
   *) die "unsupported architecture '$arch' — download a build from https://github.com/${repo}/releases" ;;
 esac
 
-asset="${bin_name}_${os_name}_${arch_name}"
 if [ "$version" = "latest" ]; then
-  url="https://github.com/${repo}/releases/latest/download/${asset}"
+  base="https://github.com/${repo}/releases/latest/download"
 else
-  url="https://github.com/${repo}/releases/download/${version}/${asset}"
+  base="https://github.com/${repo}/releases/download/${version}"
 fi
 
 tmp_file="$(mktemp)"
 trap 'rm -f "$tmp_file"' EXIT
 
-echo "Downloading ${asset} (${version})..."
-curl -fsSL "$url" -o "$tmp_file"
-
 # World-executable: the service runs as its own user, not as whoever ran this script.
+install_bin() {
+  if [ -w "$install_dir" ]; then
+    install -m 0755 "$tmp_file" "${install_dir}/$1"
+  else
+    echo "Using sudo to install into ${install_dir}..."
+    sudo install -m 0755 "$tmp_file" "${install_dir}/$1"
+  fi
+  echo "Installed $1 to ${install_dir}/$1"
+}
+
+asset="${bin_name}_${os_name}_${arch_name}"
+echo "Downloading ${asset} (${version})..."
+curl -fsSL "${base}/${asset}" -o "$tmp_file"
 mkdir -p "$install_dir" 2>/dev/null || true
-if [ -w "$install_dir" ]; then
-  install -m 0755 "$tmp_file" "${install_dir}/${bin_name}"
+install_bin "$bin_name"
+
+# Releases before the camera source don't carry it; the bridge then scores from Board Manager only.
+vision_asset="dartcade-vision_${os_name}_${arch_name}"
+echo "Downloading ${vision_asset} (${version})..."
+if curl -fsSL "${base}/${vision_asset}" -o "$tmp_file"; then
+  install_bin dartcade-vision
 else
-  echo "Using sudo to install into ${install_dir}..."
-  sudo install -m 0755 "$tmp_file" "${install_dir}/${bin_name}"
+  echo "This release has no dartcade-vision: the bridge can't score from its own cameras."
 fi
 
 trap - EXIT
 rm -f "$tmp_file"
-echo "Installed ${bin_name} to ${install_dir}/${bin_name}"
 
 if [ "$service" != 1 ]; then
   echo "Run '${bin_name} --help' to see all options."

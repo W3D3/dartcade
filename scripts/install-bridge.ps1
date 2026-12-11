@@ -1,4 +1,5 @@
-# Installs the dartcade-bridge binary on Windows and sets it up as a Windows service that starts
+# Installs the dartcade-bridge binary on Windows (and dartcade-vision next to it, for scoring from
+# the bridge's own cameras) and sets it up as a Windows service that starts
 # at boot and comes back after a crash. Run it from an Administrator PowerShell:
 #
 #   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/W3D3/dartcade/main/scripts/install-bridge.ps1))) -InstallToken <token> -BackendUrl wss://play.dartca.de/bridge
@@ -45,12 +46,19 @@ if ($Uninstall) {
 if (Test-Path $exe) { Invoke-Bridge uninstall }
 
 $asset = 'dartcade-bridge_windows_amd64.exe'
-if ($Version -eq 'latest') { $url = "https://github.com/W3D3/dartcade/releases/latest/download/$asset" }
-else { $url = "https://github.com/W3D3/dartcade/releases/download/$Version/$asset" }
+if ($Version -eq 'latest') { $base = 'https://github.com/W3D3/dartcade/releases/latest/download' }
+else { $base = "https://github.com/W3D3/dartcade/releases/download/$Version" }
 
 New-Item -ItemType Directory -Force -Path $dir | Out-Null
 Write-Host "Downloading $asset ($Version)..."
-Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $exe
+Invoke-WebRequest -UseBasicParsing -Uri "$base/$asset" -OutFile $exe
+
+# Releases before the camera source don't carry it; the bridge then scores from Board Manager only.
+# The install below copies it next to the service's copy of the bridge.
+$visionAsset = 'dartcade-vision_windows_amd64.exe'
+Write-Host "Downloading $visionAsset ($Version)..."
+try { Invoke-WebRequest -UseBasicParsing -Uri "$base/$visionAsset" -OutFile (Join-Path $dir 'dartcade-vision.exe') }
+catch { Write-Host "This release has no dartcade-vision: the bridge can't score from its own cameras." }
 
 $bridgeArgs = @('install', '--board-url', $BoardUrl)
 if ($BackendUrl) { $bridgeArgs += @('--backend-url', $BackendUrl) }

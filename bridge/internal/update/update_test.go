@@ -17,7 +17,8 @@ import (
 	"testing"
 )
 
-// release serves a signed release of tag whose binary is a script printing reports.
+// release serves a signed release of tag whose bridge is a script printing reports, with a
+// dartcade-vision binary beside it.
 type release struct {
 	files map[string][]byte
 	key   ed25519.PrivateKey
@@ -38,11 +39,13 @@ func newRelease(t *testing.T, tag, reports string) *release {
 	t.Cleanup(func() { releasePub = oldPub })
 
 	bin := []byte("#!/bin/sh\necho " + reports + "\n")
-	h := sha256.Sum256(bin)
-	sums := []byte(hex.EncodeToString(h[:]) + "  " + AssetName() + "\n" + strings.Repeat("0", 64) + "  dartcade-bridge_plan9_mips\n")
+	vision := []byte("dartcade-vision " + tag)
+	h, hv := sha256.Sum256(bin), sha256.Sum256(vision)
+	sums := []byte(hex.EncodeToString(h[:]) + "  " + AssetName() + "\n" + hex.EncodeToString(hv[:]) + "  " + VisionAssetName() + "\n" + strings.Repeat("0", 64) + "  dartcade-bridge_plan9_mips\n")
 	r := &release{key: key, files: map[string][]byte{
-		AssetName():  bin,
-		"SHA256SUMS": sums,
+		AssetName():       bin,
+		VisionAssetName(): vision,
+		"SHA256SUMS":      sums,
 	}}
 	r.sign()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
@@ -98,6 +101,10 @@ func TestStageAndApplyInstallTheRelease(t *testing.T) {
 	if b, _ := os.ReadFile(target); !strings.Contains(string(b), "echo v0.9.2") {
 		t.Fatalf("target is %q", b)
 	}
+	// A bridge installed before dartcade-vision shipped gets it beside it
+	if b, _ := os.ReadFile(VisionPath(target)); string(b) != "dartcade-vision v0.9.2" {
+		t.Fatalf("dartcade-vision is %q", b)
+	}
 	if _, err := os.Stat(dir); !os.IsNotExist(err) {
 		t.Fatal("Apply must consume the staged update")
 	}
@@ -126,8 +133,10 @@ func TestStageRejectsAForgedRelease(t *testing.T) {
 			_, other, _ := ed25519.GenerateKey(rand.Reader)
 			r.files["SHA256SUMS.sig"] = ed25519.Sign(other, r.files["SHA256SUMS"])
 		},
-		"no signature":     func(r *release) { delete(r.files, "SHA256SUMS.sig") },
-		"no binary for us": func(r *release) { delete(r.files, AssetName()) },
+		"no signature":            func(r *release) { delete(r.files, "SHA256SUMS.sig") },
+		"no binary for us":        func(r *release) { delete(r.files, AssetName()) },
+		"dartcade-vision swapped": func(r *release) { r.files[VisionAssetName()] = []byte("evil") },
+		"no dartcade-vision":      func(r *release) { delete(r.files, VisionAssetName()) },
 		"no checksum for us": func(r *release) {
 			r.files["SHA256SUMS"] = []byte(strings.Repeat("0", 64) + "  dartcade-bridge_plan9_mips\n")
 			r.sign()
@@ -156,24 +165,32 @@ func TestStageRejectsAnOlderReleaseUnderANewTag(t *testing.T) {
 	}
 }
 
-func TestApplyReverifiesTheStagedBinary(t *testing.T) {
+func TestApplyReverifiesTheStagedBinaries(t *testing.T) {
 	newRelease(t, "v0.9.2", "v0.9.2")
-	dir, err := stage(t, "v0.9.0", "v0.9.2")
-	if err != nil {
-		t.Fatal(err)
-	}
-	// The unprivileged bridge (or whoever took it over) swaps the binary after staging
-	os.WriteFile(filepath.Join(dir, binName), []byte("#!/bin/sh\necho v0.9.2\n# evil"), 0o755)
-	target := filepath.Join(t.TempDir(), "dartcade-bridge")
-	os.WriteFile(target, []byte("old"), 0o755)
-	if err := Apply(dir, target, tag("v0.9.0")); err == nil {
-		t.Fatal("applied a binary that doesn't match the signed checksum")
-	}
-	if b, _ := os.ReadFile(target); string(b) != "old" {
-		t.Fatal("a failed apply must leave the old binary")
-	}
-	if _, err := os.Stat(target + ".new"); !os.IsNotExist(err) {
-		t.Fatal("a failed apply must clean up its copy")
+	for _, swapped := range []string{binName, visionName} {
+		t.Run(swapped, func(t *testing.T) {
+			dir, err := stage(t, "v0.9.0", "v0.9.2")
+			if err != nil {
+				t.Fatal(err)
+			}
+			// The unprivileged bridge (or whoever took it over) swaps a binary after staging
+			os.WriteFile(filepath.Join(dir, swapped), []byte("#!/bin/sh\necho v0.9.2\n# evil"), 0o755)
+			target := filepath.Join(t.TempDir(), "dartcade-bridge")
+			os.WriteFile(target, []byte("old"), 0o755)
+			os.WriteFile(VisionPath(target), []byte("old vision"), 0o755)
+			if err := Apply(dir, target, tag("v0.9.0")); err == nil {
+				t.Fatal("applied a binary that doesn't match the signed checksum")
+			}
+			if b, _ := os.ReadFile(target); string(b) != "old" {
+				t.Fatal("a failed apply must leave the old bridge")
+			}
+			if b, _ := os.ReadFile(VisionPath(target)); string(b) != "old vision" {
+				t.Fatal("a failed apply must leave the old dartcade-vision")
+			}
+			if left, _ := filepath.Glob(filepath.Join(filepath.Dir(target), "*.new")); len(left) > 0 {
+				t.Fatalf("a failed apply must clean up its copies: %v", left)
+			}
+		})
 	}
 }
 
