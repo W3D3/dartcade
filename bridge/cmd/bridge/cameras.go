@@ -172,12 +172,10 @@ func fromVision(evs []vision.Event, started time.Time) []differ.Event {
 	return out
 }
 
-// cameraDart is a dart the cameras saw, a miss named as Board Manager names it.
+// cameraDart is a dart the cameras saw. One off the board is a near miss (M<n>), never a bounce-out
+// (Miss): the cameras only score a dart they see stuck.
 func cameraDart(d vision.Dart) schema.Dart {
 	seg := d.Segment
-	if seg.Multiplier == 0 {
-		seg.Name, seg.Number = "Miss", 0
-	}
 	return schema.Dart{
 		Segment: schema.Segment{Name: seg.Name, Number: seg.Number, Bed: schema.SegmentBed(seg.Bed), Multiplier: schema.SegmentMultiplier(seg.Multiplier)},
 		Score:   d.Score,
