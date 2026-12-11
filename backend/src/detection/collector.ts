@@ -29,9 +29,12 @@ export class SampleCollector {
     )
   }
 
-  /** A stored bridge event; only dart.detected matters. */
+  /**
+   * A stored bridge event; only dart.detected matters. A bridge scoring from its own cameras reports
+   * no Board Manager version: its darts' labels are its own detector's, so they teach a model nothing.
+   */
   event(boardId: string, kind: string, data: unknown, bridgeEventId: string, bmVersion: string | null): void {
-    if (kind !== 'dart.detected') return
+    if (kind !== 'dart.detected' || !bmVersion) return
     const dart = DartDetected.safeParse(data)
     if (!dart.success) return
     this.take(this.pairing.addDart(boardId, { sourceSeq: dart.data.source_seq, bridgeEventId, bmVersion }))
