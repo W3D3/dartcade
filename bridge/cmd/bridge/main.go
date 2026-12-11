@@ -359,11 +359,11 @@ type source interface {
 	describe(trCfg *transport.Config, setup *diag.Setup)
 	// attach readies the source's work on tr, before it connects.
 	attach(ctx context.Context, tr *transport.Transport)
-	// onConnect runs on every (re)connect to the backend.
+	// onConnect runs on every (re)connect to the backend, on the transport's connect callback.
 	onConnect(ctx context.Context)
-	// afterBatch runs once tr took a batch of events, as seq.
+	// afterBatch runs once tr took a batch of events, as seq, on the event goroutine.
 	afterBatch(ctx context.Context, seq uint64, evs []differ.Event)
-	// relay answers a backend bm.request with send.
+	// relay answers a backend bm.request with send, on the transport's reader: it must not block.
 	relay(ctx context.Context, req schema.BmRequestData, send func(any) bool)
 }
 
