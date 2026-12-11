@@ -1,2 +1,5 @@
-# PLACEHOLDER, NOT CHECKSUMS: dartcade-vision v0.1.0 has no SHA256SUMS yet, so every check against
-# this file fails. Once it is released, run scripts/pin-dartcade-vision.sh v0.1.0.
+6c32c48824901b7d3101effffa9f6af89354f55c32d8d6f860f180fd328309b7  dartcade-vision-linux-amd64
+279472e2cfcc9f2df85bc38a675f2714da8a624390dba8b1eb0156541ccfa615  dartcade-vision-linux-arm64
+15962240469b27bc5e359f3dfda291373448d7504d16c6383e3c220185dcef0b  dartcade-vision-darwin-amd64
+ccb4089fd166fc8c8bb5de107083c661509059b570806b3e1bd1ca1e965acbb6  dartcade-vision-darwin-arm64
+aeb1a7e24673a568b8b0689cce9a2a4bcd1b575032462a233c1e58322b36508c  dartcade-vision-windows-amd64.exe
