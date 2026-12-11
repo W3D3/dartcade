@@ -15,7 +15,8 @@ import (
 )
 
 // The tracker's events reach the backend as Board Manager's would: a visit's darts with their
-// segment and where they landed, a miss as Board Manager names it, a takeout with how long it took.
+// segment and where they landed, a miss as Board Manager names it, a bounce-out without coords, a
+// takeout with how long it took.
 func TestFromVisionMapsTheTrackersEvents(t *testing.T) {
 	started := time.Date(2026, 12, 11, 20, 0, 0, 0, time.UTC)
 	at := started.Add(1500 * time.Millisecond)
@@ -26,6 +27,7 @@ func TestFromVisionMapsTheTrackersEvents(t *testing.T) {
 		{Kind: vision.VisitOpened, At: at, Visit: visit},
 		{Kind: vision.DartDetected, At: at, Visit: visit, Index: 0, Dart: t20},
 		{Kind: vision.DartDetected, At: at, Visit: visit, Index: 1, Dart: miss},
+		{Kind: vision.DartDetected, At: at, Visit: visit, Index: 2, Dart: vision.BounceOut},
 		{Kind: vision.DartDetected, At: at, Visit: visit, Index: 3, Dart: t20},
 		{Kind: vision.TakeoutStarted, At: at, Visit: visit},
 		{Kind: vision.TakeoutFinished, At: at, Visit: visit, Took: 2300 * time.Millisecond},
@@ -46,6 +48,7 @@ func TestFromVisionMapsTheTrackersEvents(t *testing.T) {
 		`visit.opened {"visit_id":"` + visit + `"}`,
 		`dart.detected {"dart":{"coords":{"x":0,"y":0.6},"polar":{"r":0.6,"theta_deg":90},"score":60,"segment":{"bed":"Triple","multiplier":3,"name":"T20","number":20}},"index":0,"source_seq":0,"visit_id":"` + visit + `"}`,
 		`dart.detected {"dart":{"coords":{"x":0,"y":-1.1},"polar":{"r":1.1,"theta_deg":-90},"score":0,"segment":{"bed":"Outside","multiplier":0,"name":"M3","number":3}},"index":1,"source_seq":0,"visit_id":"` + visit + `"}`,
+		`dart.detected {"dart":{"bouncer":true,"score":0,"segment":{"bed":"Outside","multiplier":0,"name":"Miss","number":0}},"index":2,"source_seq":0,"visit_id":"` + visit + `"}`,
 		`takeout.started {"trigger":"motion.isHand","visit_id":"` + visit + `"}`,
 		`takeout.finished {"duration_ms":2300,"trigger":"numThrows.zero","visit_id":"` + visit + `"}`,
 	}
