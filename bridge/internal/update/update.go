@@ -268,11 +268,17 @@ func keep(dst string) error {
 	if err == nil || errors.Is(err, os.ErrNotExist) {
 		return err
 	}
-	if err := copyStaged(dst, dst+".old"); err != nil {
-		os.Remove(dst + ".old")
-		return err
+	fi, err := os.Stat(dst)
+	if err == nil {
+		err = copyStaged(dst, dst+".old")
 	}
-	return nil
+	if err == nil {
+		err = os.Chmod(dst+".old", fi.Mode().Perm())
+	}
+	if err != nil {
+		os.Remove(dst + ".old")
+	}
+	return err
 }
 
 // rename is os.Rename, replaced in tests to fail.
@@ -457,6 +463,9 @@ func copyStaged(src, dst string) error {
 		return err
 	}
 	_, err = io.Copy(out, io.LimitReader(in, maxBinary))
+	if err == nil {
+		err = out.Sync() // on disk before it is renamed over the running binary
+	}
 	if cerr := out.Close(); err == nil {
 		err = cerr
 	}
