@@ -661,7 +661,9 @@ cameras that throw S20, S6 and S3 over and over, to try it without a board. With
 
 The cameras send `visit.opened`, `dart.detected`, `takeout.started` and `takeout.finished` only.
 There are no corrections, moved darts, cleared visits, bounce-outs, motion states or camera
-stills. Run it in the foreground for now: the installed services are not set up to reach cameras.
+stills. The Linux service reaches the cameras through the `video` group, with `vision.json` in
+its state dir (`/var/lib/dartcade-bridge`). A Windows or macOS service account can't open
+cameras: that service logs why once and waits, so run the bridge in the desktop session there.
 
 ## Updating a bridge from the Boards page
 

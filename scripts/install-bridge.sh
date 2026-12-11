@@ -133,6 +133,7 @@ vision_asset="dartcade-vision_${os_name}_${arch_name}"
 echo "Downloading ${vision_asset} (${version})..."
 if curl -fsSL "${base}/${vision_asset}" -o "$tmp_file"; then
   install_bin dartcade-vision
+  command -v ffmpeg > /dev/null || echo "To score from the bridge's own cameras, install ffmpeg (Board Manager doesn't need it)."
 else
   echo "This release has no dartcade-vision: the bridge can't score from its own cameras."
 fi
