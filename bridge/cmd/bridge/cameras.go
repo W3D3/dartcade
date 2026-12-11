@@ -26,9 +26,10 @@ const cameraFPS = 30
 // cameraSource scores the board from the bridge's own cameras: the tracker's events, as Board
 // Manager's would reach the backend.
 type cameraSource struct {
-	cams    vision.CameraSource
-	det     *vision.Detector
-	started time.Time // for recv_mono_ns
+	cams         vision.CameraSource
+	det          *vision.Detector
+	started      time.Time // for recv_mono_ns
+	resendMotion chan struct{}
 }
 
 // openCameras is the camera source: the cameras cfg names (all by default) at the frame size
@@ -96,9 +97,10 @@ func trackCameras(ctx context.Context, cams []*vision.Camera, cal vision.Calibra
 		return nil, err
 	}
 	return &cameraSource{
-		cams:    vision.CameraSource{Shots: vision.NewLive(ctx, cams, time.Second/cameraFPS), Tracker: vision.NewTracker(det)},
-		det:     det,
-		started: time.Now(),
+		cams:         vision.CameraSource{Shots: vision.NewLive(ctx, cams, time.Second/cameraFPS), Tracker: vision.NewTracker(det)},
+		det:          det,
+		started:      time.Now(),
+		resendMotion: make(chan struct{}, 1),
 	}, nil
 }
 
@@ -144,23 +146,42 @@ func pickDevices(all []vision.Device, list string) ([]vision.Device, error) {
 }
 
 // Run sends the camera source's events as event batches on eventCh until ctx ends or a camera
-// stops, then stops dartcade-vision. It is eventCh's only sender, so it closes it when it returns.
+// stops, then stops dartcade-vision. A signal on resendMotion sends the current motion state
+// again (the backend just connected). It is eventCh's only sender, so it closes it when it returns.
 func (c *cameraSource) Run(ctx context.Context, eventCh chan<- []differ.Event) error {
 	defer close(eventCh)
 	defer c.det.Close()
 	out := make(chan []vision.Event, 16)
 	done := make(chan error, 1)
 	go func() { done <- c.cams.Run(ctx, out) }()
-	for evs := range out {
-		sendBatch(eventCh, fromVision(evs, c.started))
+	var motion []differ.Event // the last motion.state, as differ.ReplayMotion keeps it
+	for {
+		select {
+		case evs, ok := <-out:
+			if !ok {
+				return <-done
+			}
+			batch := fromVision(evs, c.started)
+			if n := len(batch); n > 0 && batch[n-1].Kind == "motion.state" {
+				motion = batch[n-1:]
+			}
+			sendBatch(eventCh, batch)
+		case <-c.resendMotion:
+			sendBatch(eventCh, motion)
+		}
 	}
-	return <-done
 }
 
 func (c *cameraSource) describe(*transport.Config, *diag.Setup)            {}
 func (c *cameraSource) attach(context.Context, *transport.Transport)       {}
-func (c *cameraSource) onConnect(context.Context)                          {}
 func (c *cameraSource) afterBatch(context.Context, uint64, []differ.Event) {}
+
+func (c *cameraSource) onConnect(context.Context) {
+	select {
+	case c.resendMotion <- struct{}{}:
+	default:
+	}
+}
 
 // relay says there is no Board Manager to call.
 func (c *cameraSource) relay(_ context.Context, req schema.BmRequestData, send func(any) bool) {
@@ -173,6 +194,7 @@ func fromVision(evs []vision.Event, started time.Time) []differ.Event {
 	out := make([]differ.Event, 0, len(evs))
 	for _, e := range evs {
 		visit := schema.VisitId(e.Visit)
+		kind := e.Kind
 		var data any
 		switch e.Kind {
 		case vision.VisitOpened:
@@ -189,12 +211,29 @@ func fromVision(evs []vision.Event, started time.Time) []differ.Event {
 			data = &schema.TakeoutStartedData{VisitId: visit, Trigger: schema.TakeoutStartedDataTriggerMotionIsHand}
 		case vision.TakeoutFinished:
 			data = &schema.TakeoutFinishedData{VisitId: visit, Trigger: schema.TakeoutFinishedDataTriggerNumThrowsZero, DurationMs: int(e.Took.Milliseconds())}
+		case vision.MotionChanged:
+			// Board Manager's motion flags have no counterpart here, so no motion event: only the state
+			st, ok := motionStates[e.Motion]
+			if !ok {
+				continue
+			}
+			kind, data = "motion.state", &schema.MotionStateData{State: st}
 		default:
 			continue
 		}
-		out = append(out, differ.Event{Kind: e.Kind, Data: data, RecvWall: e.At, RecvMonoNs: e.At.Sub(started).Nanoseconds()})
+		out = append(out, differ.Event{Kind: kind, Data: data, RecvWall: e.At, RecvMonoNs: e.At.Sub(started).Nanoseconds()})
 	}
 	return out
+}
+
+// motionStates is the tracker's motion as motion.state has it. A takeout's partial or full is left
+// out: the tracker can't tell them apart.
+var motionStates = map[vision.Motion]schema.MotionStateDataState{
+	vision.MotionStable:  schema.MotionStateDataStateStable,
+	vision.MotionWaiting: schema.MotionStateDataStateWaiting,
+	vision.MotionDart:    schema.MotionStateDataStateDart,
+	vision.MotionHand:    schema.MotionStateDataStateHand,
+	vision.MotionTakeout: schema.MotionStateDataStateTakeout,
 }
 
 // cameraDart is a dart the cameras saw. One off the board is a near miss (M<n>); a bounce-out is a
