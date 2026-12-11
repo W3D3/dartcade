@@ -1,4 +1,5 @@
-// Package camera fetches straightened stills from Board Manager's cameras.
+// Package camera fetches straightened stills from Board Manager's cameras, or grabs them from the
+// bridge's own (NewGrabbing).
 //
 // Board Manager's GET /api/img/cams/{i}?warp=true returns a square top-down JPEG in
 // dartcade's board coordinates: the bull at the centre, the outer double wire (r = 1) at a
@@ -57,10 +58,9 @@ type Fetcher struct {
 	// Timeout bounds each fetch (DefaultTimeout).
 	Timeout time.Duration
 
-	baseURL string
-	count   func() int
-	sink    func(Still)
-	client  *http.Client
+	grab  Grab
+	count func() int
+	sink  func(Still)
 
 	mu    sync.Mutex
 	cams  [MaxCameras]state
@@ -71,16 +71,21 @@ type Fetcher struct {
 
 type state struct{ running, pending bool }
 
+// Grab is camera cam's straightened still as a JPEG.
+type Grab func(ctx context.Context, cam int) ([]byte, error)
+
 // New makes a Fetcher for the Board Manager at baseURL. count returns how many cameras it
 // reports (cameras beyond are skipped); sink receives every still fetched.
 func New(baseURL string, count func() int, sink func(Still)) *Fetcher {
-	return &Fetcher{
-		Timeout: DefaultTimeout,
-		baseURL: strings.TrimRight(baseURL, "/"),
-		count:   count,
-		sink:    sink,
-		client:  &http.Client{},
-	}
+	baseURL, client := strings.TrimRight(baseURL, "/"), &http.Client{}
+	return NewGrabbing(count, func(ctx context.Context, cam int) ([]byte, error) {
+		return fetch(ctx, client, baseURL, cam)
+	}, sink)
+}
+
+// NewGrabbing makes a Fetcher whose stills come from grab instead of Board Manager.
+func NewGrabbing(count func() int, grab Grab, sink func(Still)) *Fetcher {
+	return &Fetcher{Timeout: DefaultTimeout, grab: grab, count: count, sink: sink}
 }
 
 // Trigger fetches a new still from every camera, in the background. seq is the bm.frame seq
@@ -113,11 +118,10 @@ func (f *Fetcher) run(ctx context.Context, cam int) {
 		f.mu.Lock()
 		round, seq, prevSeq := f.round, f.seq, f.prevSeq
 		f.mu.Unlock()
-		if st, err := f.fetch(ctx, cam, round); err != nil {
+		if jpeg, err := f.fetch(ctx, cam); err != nil {
 			log.Debug("camera still not fetched", "cam", cam, "err", err)
 		} else {
-			st.SourceSeq, st.PreviousSeq = seq, prevSeq
-			f.sink(st)
+			f.sink(Still{Cam: cam, Round: round, SourceSeq: seq, PreviousSeq: prevSeq, CapturedAt: time.Now().UTC(), JPEG: jpeg})
 		}
 		f.mu.Lock()
 		if !f.cams[cam].pending || ctx.Err() != nil {
@@ -130,31 +134,33 @@ func (f *Fetcher) run(ctx context.Context, cam int) {
 	}
 }
 
-func (f *Fetcher) fetch(ctx context.Context, cam int, round uint64) (Still, error) {
+func (f *Fetcher) fetch(ctx context.Context, cam int) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(ctx, f.Timeout)
 	defer cancel()
-	url := fmt.Sprintf("%s/api/img/cams/%d?warp=true&width=%d&height=%d", f.baseURL, cam, Size, Size)
+	jpeg, err := f.grab(ctx, cam)
+	if err == nil && len(jpeg) > MaxBytes {
+		return nil, fmt.Errorf("still over %d bytes", MaxBytes)
+	}
+	return jpeg, err
+}
+
+// fetch GETs camera cam's straightened still from the Board Manager at baseURL.
+func fetch(ctx context.Context, client *http.Client, baseURL string, cam int) ([]byte, error) {
+	url := fmt.Sprintf("%s/api/img/cams/%d?warp=true&width=%d&height=%d", baseURL, cam, Size, Size)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
-		return Still{}, err
+		return nil, err
 	}
-	resp, err := f.client.Do(req)
+	resp, err := client.Do(req)
 	if err != nil {
-		return Still{}, err
+		return nil, err
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return Still{}, fmt.Errorf("Board Manager answered %d", resp.StatusCode)
+		return nil, fmt.Errorf("Board Manager answered %d", resp.StatusCode)
 	}
 	if ct := resp.Header.Get("Content-Type"); !strings.HasPrefix(ct, "image/jpeg") {
-		return Still{}, fmt.Errorf("not a JPEG: %q", ct)
+		return nil, fmt.Errorf("not a JPEG: %q", ct)
 	}
-	body, err := io.ReadAll(io.LimitReader(resp.Body, MaxBytes+1))
-	if err != nil {
-		return Still{}, err
-	}
-	if len(body) > MaxBytes {
-		return Still{}, fmt.Errorf("still over %d bytes", MaxBytes)
-	}
-	return Still{Cam: cam, Round: round, CapturedAt: time.Now().UTC(), JPEG: body}, nil
+	return io.ReadAll(io.LimitReader(resp.Body, MaxBytes+1))
 }
