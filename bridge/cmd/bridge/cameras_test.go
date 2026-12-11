@@ -129,7 +129,7 @@ func TestCameraSourceScoresSyntheticDarts(t *testing.T) {
 	}
 	events := make(chan []differ.Event, 16)
 	done := make(chan error, 1)
-	go func() { done <- runCameras(ctx, src, time.Now(), events) }()
+	go func() { done <- src.Run(ctx, events) }()
 
 	var got []differ.Event
 	timeout := time.After(20 * time.Second)
@@ -156,6 +156,13 @@ func TestCameraSourceScoresSyntheticDarts(t *testing.T) {
 	case <-time.After(5 * time.Second):
 		t.Fatal("camera source did not stop")
 	}
-	for range events { // closed by runCameras, or this hangs
+	for range events { // closed by Run, or this hangs
+	}
+	// dartcade-vision stopped with the source (synthetic cameras run no ffmpeg)
+	tasks, _ := filepath.Glob("/proc/self/task/*/children")
+	for _, f := range tasks {
+		if b, _ := os.ReadFile(f); len(strings.TrimSpace(string(b))) > 0 {
+			t.Errorf("child processes %s outlived the camera source", b)
+		}
 	}
 }

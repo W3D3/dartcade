@@ -27,7 +27,6 @@ import (
 	"dartcade/bridge/internal/transport"
 	"dartcade/bridge/internal/update"
 	"dartcade/bridge/internal/wled"
-	"github.com/W3D3/dartcade-vision/go/vision"
 	"github.com/charmbracelet/log"
 	"github.com/kardianos/service"
 	"github.com/oklog/ulid/v2"
@@ -187,12 +186,11 @@ func run(ctx context.Context, cfg Config, cfgPath string, con *console, helperAd
 	// Ended early by an update: program.Start then exits for the service manager to start the new binary
 	ctx, restart := context.WithCancel(ctx)
 	defer restart()
-	started := time.Now()
 	bootID := ulid.Make().String()
 	// On the camera source the Board Manager client is never started: no board id, version or cameras
 	client := bm.NewClient(cfg.BoardURL)
 	var bmUp func() bool
-	var cameras vision.CameraSource
+	var cameras *cameraSource
 	if cfg.Source == sourceCameras {
 		var err error
 		if cameras, err = openCameras(ctx, cfg, cfgPath); err != nil {
@@ -370,7 +368,7 @@ func run(ctx context.Context, cfg Config, cfgPath string, con *console, helperAd
 	}()
 
 	if cfg.Source == sourceCameras {
-		if err := runCameras(ctx, cameras, started, eventCh); err != nil && ctx.Err() == nil {
+		if err := cameras.Run(ctx, eventCh); err != nil && ctx.Err() == nil {
 			log.Error("camera source stopped", "err", err)
 		}
 		log.Info("shutting down")

@@ -21,71 +21,83 @@ import (
 // cameraFPS is how many shots a second the camera source takes, dartcade-vision-station's default.
 const cameraFPS = 30
 
+// cameraSource scores the board from the bridge's own cameras: the tracker's events, as Board
+// Manager's would reach the backend.
+type cameraSource struct {
+	cams    vision.CameraSource
+	det     *vision.Detector
+	started time.Time // for recv_mono_ns
+}
+
 // openCameras is the camera source: the cameras cfg names (all by default) at the frame size
 // vision.json in the config dir was calibrated for, and a tracker over them. It fails when the
 // dartcade-vision binary, the calibration or a camera is missing.
-func openCameras(ctx context.Context, cfg Config, cfgPath string) (vision.CameraSource, error) {
+func openCameras(ctx context.Context, cfg Config, cfgPath string) (*cameraSource, error) {
 	bin, err := findVisionBin(cfg.VisionBin)
 	if err != nil {
-		return vision.CameraSource{}, err
+		return nil, err
 	}
 	if cfg.Cameras == "synthetic" {
 		cams, cal := synthCameras(ctx)
-		src, err := cameraSource(ctx, cams, cal, bin)
+		src, err := trackCameras(ctx, cams, cal, bin)
 		if err == nil {
-			src.Tracker.MotionShare = 0.0005 // a synthetic dart is thinner than a real one
+			src.cams.Tracker.MotionShare = 0.0005 // a synthetic dart is thinner than a real one
 		}
 		return src, err
 	}
 	calPath := filepath.Join(filepath.Dir(cfgPath), "vision.json")
 	cal, err := vision.LoadCalibration(calPath)
 	if err != nil {
-		return vision.CameraSource{}, fmt.Errorf("reading the calibration %s: %w", calPath, err)
+		return nil, fmt.Errorf("reading the calibration %s: %w", calPath, err)
 	}
 	if len(cal.Cameras) == 0 {
-		return vision.CameraSource{}, fmt.Errorf("no calibration at %s: calibrate the cameras with dartcade-vision-station first", calPath)
+		return nil, fmt.Errorf("no calibration at %s: calibrate the cameras with dartcade-vision-station first", calPath)
 	}
 	devs, err := vision.ListDevices(ctx)
 	if err != nil {
-		return vision.CameraSource{}, fmt.Errorf("listing the cameras: %w", err)
+		return nil, fmt.Errorf("listing the cameras: %w", err)
 	}
 	if devs, err = pickDevices(devs, cfg.Cameras); err != nil {
-		return vision.CameraSource{}, err
+		return nil, err
 	}
 	cams := make([]*vision.Camera, len(devs))
 	for i, d := range devs {
 		if cams[i], err = vision.OpenCamera(ctx, d, vision.Size{Width: cal.Width, Height: cal.Height, FPS: cameraFPS}); err != nil {
-			return vision.CameraSource{}, fmt.Errorf("opening camera %s: %w", d.Input, err)
+			return nil, fmt.Errorf("opening camera %s: %w", d.Input, err)
 		}
 		log.Info("camera open", "input", d.Input)
 	}
-	return cameraSource(ctx, cams, cal, bin)
+	return trackCameras(ctx, cams, cal, bin)
 }
 
-// cameraSource tracks darts on cams with their calibration in cal, located by the dartcade-vision
+// trackCameras tracks darts on cams with their calibration in cal, located by the dartcade-vision
 // binary bin. It starts bin once first, so a binary that can't run here fails now, not at the
 // first dart.
-func cameraSource(ctx context.Context, cams []*vision.Camera, cal vision.Calibration, bin string) (vision.CameraSource, error) {
+func trackCameras(ctx context.Context, cams []*vision.Camera, cal vision.Calibration, bin string) (*cameraSource, error) {
 	hs := make([]vision.Homography, len(cams))
 	probe := make([]detect.Camera, len(cams))
 	for i, c := range cams {
 		cc, ok := cal.For(c)
 		if !ok {
-			return vision.CameraSource{}, fmt.Errorf("camera %s has no calibration for %dx%d: calibrate it with dartcade-vision-station", c.Device.Input, c.Size.Width, c.Size.Height)
+			return nil, fmt.Errorf("camera %s has no calibration for %dx%d: calibrate it with dartcade-vision-station", c.Device.Input, c.Size.Width, c.Size.Height)
 		}
 		hs[i] = cc.Board
 		probe[i] = detect.Camera{Homography: [9]float64(cc.Board), Width: c.Size.Width, Height: c.Size.Height}
 	}
 	d, err := detect.Start(bin, probe, detect.Rings(cal.Board()))
 	if err != nil {
-		return vision.CameraSource{}, fmt.Errorf("starting %s: %w", bin, err)
+		return nil, fmt.Errorf("starting %s: %w", bin, err)
 	}
 	d.Close()
 	det, err := vision.NewDetector(hs, cal.Board(), bin)
 	if err != nil {
-		return vision.CameraSource{}, err
+		return nil, err
 	}
-	return vision.CameraSource{Shots: vision.NewLive(ctx, cams, time.Second/cameraFPS), Tracker: vision.NewTracker(det)}, nil
+	return &cameraSource{
+		cams:    vision.CameraSource{Shots: vision.NewLive(ctx, cams, time.Second/cameraFPS), Tracker: vision.NewTracker(det)},
+		det:     det,
+		started: time.Now(),
+	}, nil
 }
 
 // findVisionBin is the dartcade-vision binary: path if given, else the one next to the bridge,
@@ -129,16 +141,16 @@ func pickDevices(all []vision.Device, list string) ([]vision.Device, error) {
 	return out, nil
 }
 
-// runCameras sends the camera source's events as event batches on eventCh until ctx ends or a
-// camera stops. started is when the bridge started, for recv_mono_ns. It is eventCh's only sender,
-// so it closes it when it returns.
-func runCameras(ctx context.Context, src vision.Source, started time.Time, eventCh chan<- []differ.Event) error {
+// Run sends the camera source's events as event batches on eventCh until ctx ends or a camera
+// stops, then stops dartcade-vision. It is eventCh's only sender, so it closes it when it returns.
+func (c *cameraSource) Run(ctx context.Context, eventCh chan<- []differ.Event) error {
 	defer close(eventCh)
+	defer c.det.Close()
 	out := make(chan []vision.Event, 16)
 	done := make(chan error, 1)
-	go func() { done <- src.Run(ctx, out) }()
+	go func() { done <- c.cams.Run(ctx, out) }()
 	for evs := range out {
-		sendBatch(eventCh, fromVision(evs, started))
+		sendBatch(eventCh, fromVision(evs, c.started))
 	}
 	return <-done
 }
