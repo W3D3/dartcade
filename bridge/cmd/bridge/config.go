@@ -36,7 +36,20 @@ type Config struct {
 	// BridgeTelemetry "off" (DARTCADE_BRIDGE_TELEMETRY=off) stops bridge.telemetry: the bridge's warnings
 	// and counters forwarded to the backend for troubleshooting
 	BridgeTelemetry string `koanf:"bridge_telemetry"`
+	// Source is where the board's events come from: Board Manager (sourceBoardManager), or the
+	// bridge's own cameras scored by dartcade-vision (sourceCameras)
+	Source string `koanf:"source"`
+	// Cameras is the cameras the camera source opens, comma-separated as dartcade-vision-station
+	// --list shows them; empty: all. "synthetic" makes up three, for trying it without a board.
+	Cameras string `koanf:"cameras"`
+	// VisionBin is the dartcade-vision binary; empty: the one next to the bridge, else on the PATH
+	VisionBin string `koanf:"vision_bin"`
 }
+
+const (
+	sourceBoardManager = "board-manager"
+	sourceCameras      = "cameras"
+)
 
 // loadConfig builds Config from: defaults → TOML file → env vars → overrides.
 // overrides is a map of koanf key → value for CLI flag values; nil is fine.
@@ -47,6 +60,7 @@ func loadConfig(overrides map[string]string, cfgPath string) (Config, error) {
 
 	k.Set("log_level", "info")
 	k.Set("backend_url", defaultBackendURL)
+	k.Set("source", sourceBoardManager)
 
 	if cfgPath != "" {
 		if _, err := os.Stat(cfgPath); err == nil {
@@ -74,8 +88,14 @@ func loadConfig(overrides map[string]string, cfgPath string) (Config, error) {
 		return cfg, fmt.Errorf("unmarshal config: %w", err)
 	}
 
-	if cfg.BoardURL == "" {
-		return cfg, fmt.Errorf("board_url is required (--board-url or DARTCADE_BOARD_URL)")
+	switch cfg.Source {
+	case sourceBoardManager:
+		if cfg.BoardURL == "" {
+			return cfg, fmt.Errorf("board_url is required (--board-url or DARTCADE_BOARD_URL)")
+		}
+	case sourceCameras:
+	default:
+		return cfg, fmt.Errorf("source %q is not %s or %s", cfg.Source, sourceBoardManager, sourceCameras)
 	}
 	u, err := url.Parse(cfg.BackendURL)
 	if err != nil || u.Host == "" {
