@@ -73,14 +73,14 @@ jobs:
         run: '[ -z "$(gofmt -l .)" ] || { gofmt -l .; echo "::error::Run gofmt -w . in bridge/ and commit the result"; exit 1; }'
         working-directory: bridge
       - name: Fetch dartcade-vision
-        # For the camera source's end-to-end test, which skips until the pinned release exists
+        # For the camera source's end-to-end test, which skips only while no checksums are pinned
         working-directory: bridge
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           v=$(cat dartcade-vision.version)
-          if ! gh release view "$v" --repo W3D3/dartcade-vision > /dev/null 2>&1; then
-            echo "::warning::dartcade-vision $v is not released yet: the camera source's end-to-end test skips"
+          if ! grep -Eq '^[0-9a-f]{64}  ' dartcade-vision.sha256; then
+            echo "::warning::bridge/dartcade-vision.sha256 pins no checksums for dartcade-vision $v yet: the camera source's end-to-end test skips"
             exit 0
           fi
           gh release download "$v" --repo W3D3/dartcade-vision --pattern dartcade-vision-linux-amd64 --dir "$RUNNER_TEMP"
