@@ -661,9 +661,11 @@ the binary, `vision.json` or a calibrated camera is missing. `--cameras syntheti
 cameras that throw S20, S6 and S3 over and over, to try it without a board. With
 `DARTCADE_VISION_BIN` set, `go test ./cmd/bridge` runs the same end to end.
 
-The cameras send `visit.opened`, `dart.detected`, `takeout.started` and `takeout.finished` only.
-There are no corrections, moved darts, cleared visits, bounce-outs, motion states or camera
-stills. The Linux service reaches the cameras through the `video` group, with `vision.json` in
+The cameras send `visit.opened`, `dart.detected` (bounce-outs too), `takeout.started`,
+`takeout.finished` and `motion.state`, and camera stills of each camera's newest frame after a
+dart, a takeout and a connect, with the combined still. The stills are gray, as the cameras'
+frames are. There are no corrections, moved darts or cleared visits, no `motion` events, and
+`motion.state` never says whether a takeout is partial or full. The Linux service reaches the cameras through the `video` group, with `vision.json` in
 its state dir (`/var/lib/dartcade-bridge`). A Windows or macOS service account can't open
 cameras: that service logs why once and waits, so run the bridge in the desktop session there.
 On an install that predates the camera source, run the install script or `dartcade-bridge install`
