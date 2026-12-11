@@ -8,6 +8,7 @@ import (
 	"crypto/x509"
 	"encoding/hex"
 	"encoding/pem"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -191,6 +192,37 @@ func TestApplyReverifiesTheStagedBinaries(t *testing.T) {
 				t.Fatalf("a failed apply must clean up its copies: %v", left)
 			}
 		})
+	}
+}
+
+func TestApplyRollsBothBinariesBackWhenOneFails(t *testing.T) {
+	newRelease(t, "v0.9.2", "v0.9.2")
+	dir, err := stage(t, "v0.9.0", "v0.9.2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	target := filepath.Join(t.TempDir(), "dartcade-bridge")
+	os.WriteFile(target, []byte("old"), 0o755)
+	os.WriteFile(VisionPath(target), []byte("old vision"), 0o755)
+	// dartcade-vision is in place by now; the bridge, second, can't be
+	rename = func(src, dst string) error {
+		if dst == target && strings.HasSuffix(src, ".new") {
+			return errors.New("held by a virus scanner")
+		}
+		return os.Rename(src, dst)
+	}
+	t.Cleanup(func() { rename = os.Rename })
+	if err := Apply(dir, target, tag("v0.9.0")); err == nil {
+		t.Fatal("Apply succeeded with the bridge not replaced")
+	}
+	if b, _ := os.ReadFile(target); string(b) != "old" {
+		t.Fatalf("bridge is %q, want the old one", b)
+	}
+	if b, _ := os.ReadFile(VisionPath(target)); string(b) != "old vision" {
+		t.Fatalf("dartcade-vision is %q, want the old one", b)
+	}
+	if left, _ := filepath.Glob(filepath.Join(filepath.Dir(target), "*.*")); len(left) > 0 {
+		t.Fatalf("a failed apply left %v", left)
 	}
 }
 

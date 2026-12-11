@@ -178,7 +178,7 @@ func Staged(dir string) (Tag, bool) {
 // release current. It does nothing without a ready update. It re-verifies the copy it installs
 // and refuses one that isn't newer, because on Linux it runs as root and dir belongs to the
 // bridge's unprivileged user (which could stage an older, correctly signed release). On an
-// error target is unchanged.
+// error target and the dartcade-vision beside it are unchanged.
 func Apply(dir, target string, current Tag) error {
 	tag, ok := Staged(dir)
 	if !ok {
@@ -203,10 +203,7 @@ func Apply(dir, target string, current Tag) error {
 	if err := verify(dir, tmp, visionTmp, tag); err != nil {
 		return err
 	}
-	if err := replace(visionTmp, vision); err != nil {
-		return err
-	}
-	return replace(tmp, target)
+	return swap([][2]string{{visionTmp, vision}, {tmp, target}})
 }
 
 // Cleanup removes what an earlier update left beside target (Windows can't delete a running
@@ -216,34 +213,54 @@ func Cleanup(target string) {
 	os.Remove(VisionPath(target) + ".old")
 }
 
-// replace swaps src in for dst. A running executable can be renamed on every OS, but only
-// Unix lets a rename land on top of it.
-func replace(src, dst string) error {
-	if runtime.GOOS != "windows" {
-		return os.Rename(src, dst)
-	}
-	old := dst + ".old"
-	os.Remove(old)
-	if err := os.Rename(dst, old); errors.Is(err, os.ErrNotExist) {
-		return renameRetrying(src, dst)
-	} else if err != nil {
-		return err
-	}
-	if err := renameRetrying(src, dst); err != nil {
-		if rerr := renameRetrying(old, dst); rerr != nil {
-			return fmt.Errorf("%w; and putting the old bridge back failed too (%v): run the install command again", err, rerr)
+// swap puts each file's new copy (its first path) in place of it (its second): all or none. The
+// current files are moved to .old first, as Windows can't rename onto a running executable, and
+// moved back on any error. A file that isn't there yet (dartcade-vision before it shipped) is
+// just added.
+func swap(files [][2]string) (err error) {
+	var moved, placed []string
+	defer func() {
+		if err == nil {
+			for _, dst := range moved {
+				os.Remove(dst + ".old") // Windows can't, while it runs: Cleanup does on the next start
+			}
+			return
 		}
-		return err
+		for _, dst := range placed {
+			os.Remove(dst)
+		}
+		for _, dst := range moved {
+			if rerr := renameRetrying(dst+".old", dst); rerr != nil {
+				err = fmt.Errorf("%w; and putting the old %s back failed too (%v): run the install command again", err, filepath.Base(dst), rerr)
+			}
+		}
+	}()
+	for _, f := range files {
+		os.Remove(f[1] + ".old")
+		if err := rename(f[1], f[1]+".old"); err == nil {
+			moved = append(moved, f[1])
+		} else if !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+	}
+	for _, f := range files {
+		if err := renameRetrying(f[0], f[1]); err != nil {
+			return err
+		}
+		placed = append(placed, f[1])
 	}
 	return nil
 }
+
+// rename is os.Rename, replaced in tests to fail.
+var rename = os.Rename
 
 // renameRetrying renames, retrying for about two seconds: on Windows a virus scanner or the
 // indexer often holds a file it just saw written.
 func renameRetrying(src, dst string) error {
 	var err error
 	for range 5 {
-		if err = os.Rename(src, dst); err == nil {
+		if err = rename(src, dst); err == nil {
 			return nil
 		}
 		time.Sleep(400 * time.Millisecond)
