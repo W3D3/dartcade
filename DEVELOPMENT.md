@@ -632,6 +632,37 @@ itself) and connects out to your dartcade backend.
 The bridge saves its token and pairs automatically from then on. Run `dartcade-bridge --help` for
 all options.
 
+## Scoring from the bridge's own cameras
+
+By default the bridge scores darts from Board Manager. It can instead score from cameras plugged
+into its own machine, with [dartcade-vision](https://github.com/W3D3/dartcade-vision). The release
+ships the `dartcade-vision` binary next to the bridge. `ffmpeg` must be installed to read the
+cameras.
+
+1. Calibrate the cameras with `dartcade-vision-station` from the
+   [dartcade-vision releases](https://github.com/W3D3/dartcade-vision/releases). Run it as the
+   user that runs the bridge, so it writes `vision.json` to the bridge's config dir
+   (`$DARTCADE_CONFIG_DIR`, else `dartcade/` in the user's config dir, beside `bridge.toml`):
+   ```bash
+   dartcade-vision-station   # then calibrate each camera on http://localhost:8077
+   ```
+2. Stop the station, which holds the cameras, and start the bridge on them:
+   ```bash
+   dartcade-bridge --source cameras --backend-url wss://<your-dartcade-host>
+   ```
+   Or set `source = "cameras"` in `bridge.toml` (`DARTCADE_SOURCE=cameras`).
+
+The bridge opens every camera by default. `--cameras` (`cameras`) takes a comma-separated list as
+`dartcade-vision-station --list` prints them. The bridge finds `dartcade-vision` next to itself,
+else on the `PATH`. `--vision-bin` (`vision_bin`) names another. The bridge refuses to start when
+the binary, `vision.json` or a calibrated camera is missing. `--cameras synthetic` makes up three
+cameras that throw S20, S6 and S3 over and over, to try it without a board. With
+`DARTCADE_VISION_BIN` set, `go test ./cmd/bridge` runs the same end to end.
+
+The cameras send `visit.opened`, `dart.detected`, `takeout.started` and `takeout.finished` only.
+There are no corrections, moved darts, cleared visits, bounce-outs, motion states or camera
+stills. Run it in the foreground for now: the installed services are not set up to reach cameras.
+
 ## Updating a bridge from the Boards page
 
 A bridge installed as a service (`install-bridge.sh --service`, `install-bridge.ps1`, or
