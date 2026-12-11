@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"math/rand/v2"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -19,12 +20,12 @@ var synthDarts = []vision.SynthDart{
 }
 
 // synthCameras is three made-up cameras on one board and their calibration (cameras = "synthetic"),
-// for trying the camera source without a board. A visit of synthDarts lands, a hand pulls them
-// out, and again, until ctx ends.
-func synthCameras(ctx context.Context) ([]*vision.Camera, vision.Calibration) {
+// for trying the camera source without a board. Once ready is called (the tracker knows the empty
+// board), a visit of synthDarts lands, a hand pulls them out, and again, until ctx ends.
+func synthCameras(ctx context.Context) (cams []*vision.Camera, cal vision.Calibration, ready func()) {
 	s := vision.Size{Width: 1280, Height: 720, FPS: cameraFPS}
 	rig := vision.SynthRig(s.Width, s.Height)
-	cal := vision.Calibration{Width: s.Width, Height: s.Height}
+	cal = vision.Calibration{Width: s.Width, Height: s.Height}
 	frames := make([]atomic.Pointer[[]byte], len(rig))
 	show := func(darts []vision.SynthDart, hand bool) {
 		for i, rc := range rig {
@@ -37,7 +38,7 @@ func synthCameras(ctx context.Context) ([]*vision.Camera, vision.Calibration) {
 		}
 	}
 	show(nil, false)
-	cams := make([]*vision.Camera, len(rig))
+	cams = make([]*vision.Camera, len(rig))
 	for i, rc := range rig {
 		dev := vision.Device{Name: fmt.Sprint("synthetic camera ", i), Input: fmt.Sprint("synthetic", i)}
 		cal.Cameras = append(cal.Cameras, vision.CameraCalibration{Device: dev.Input, Board: rc.Board})
@@ -51,7 +52,13 @@ func synthCameras(ctx context.Context) ([]*vision.Camera, vision.Calibration) {
 			w.Close()
 		}()
 	}
+	start := make(chan struct{})
 	go func() {
+		select {
+		case <-ctx.Done():
+			return
+		case <-start:
+		}
 		tick := time.NewTicker(3 * time.Second)
 		defer tick.Stop()
 		for n := 0; ; n = (n + 1) % (len(synthDarts) + 1) {
@@ -69,5 +76,5 @@ func synthCameras(ctx context.Context) ([]*vision.Camera, vision.Calibration) {
 			show(synthDarts[:n+1], false)
 		}
 	}()
-	return cams, cal
+	return cams, cal, sync.OnceFunc(func() { close(start) })
 }

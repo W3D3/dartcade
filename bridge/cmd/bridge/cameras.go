@@ -36,6 +36,7 @@ type cameraSource struct {
 	devices      []*vision.Camera
 	homs         []vision.Homography
 	calibration  camera.Calibration // for the combined still's weights
+	stable       func()             // called on each stable motion state (the synthetic board starts on the first)
 
 	tr     *transport.Transport
 	stills *camera.Fetcher
@@ -50,10 +51,11 @@ func openCameras(ctx context.Context, cfg Config, cfgPath string) (*cameraSource
 		return nil, err
 	}
 	if cfg.Cameras == "synthetic" {
-		cams, cal := synthCameras(ctx)
+		cams, cal, ready := synthCameras(ctx)
 		src, err := trackCameras(ctx, cams, cal, bin)
 		if err == nil {
 			src.cams.Tracker.MotionShare = 0.0005 // a synthetic dart is thinner than a real one
+			src.stable = ready
 		}
 		return src, err
 	}
@@ -180,6 +182,9 @@ func (c *cameraSource) Run(ctx context.Context, eventCh chan<- []differ.Event) e
 			batch := fromVision(evs, c.started)
 			if n := len(batch); n > 0 && batch[n-1].Kind == "motion.state" {
 				motion = batch[n-1:]
+				if c.stable != nil && motion[0].Data.(*schema.MotionStateData).State == schema.MotionStateDataStateStable {
+					c.stable()
+				}
 			}
 			sendBatch(eventCh, batch)
 		case <-c.resendMotion:
