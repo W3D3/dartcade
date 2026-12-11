@@ -666,6 +666,9 @@ There are no corrections, moved darts, cleared visits, bounce-outs, motion state
 stills. The Linux service reaches the cameras through the `video` group, with `vision.json` in
 its state dir (`/var/lib/dartcade-bridge`). A Windows or macOS service account can't open
 cameras: that service logs why once and waits, so run the bridge in the desktop session there.
+On an install that predates the camera source, run the install script or `dartcade-bridge install`
+again once before you set `source = "cameras"`. Its first update runs the old updater, which leaves
+`dartcade-vision` out, and the Linux unit gets the `video` group only at install.
 The bridge's Docker image has no camera source: it carries neither `dartcade-vision` nor `ffmpeg`,
 and the cameras are the host's devices. Run the bridge binary on the host for cameras.
 
