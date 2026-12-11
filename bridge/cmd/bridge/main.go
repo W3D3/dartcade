@@ -193,6 +193,12 @@ func run(ctx context.Context, cfg Config, cfgPath string, con *console, helperAd
 	var client *bm.Client
 	var src source
 	if cfg.Source == sourceCameras {
+		// Once, then idle until stopped: an exit would have the service manager restart it every 10 s
+		if err := camerasAsService(runtime.GOOS, service.Interactive()); err != nil {
+			log.Error("cannot score from the cameras", "err", err)
+			<-ctx.Done()
+			return
+		}
 		cameras, err := openCameras(ctx, cfg, cfgPath)
 		if err != nil {
 			log.Fatal("cannot score from the cameras", "err", err)

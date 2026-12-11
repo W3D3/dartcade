@@ -23,3 +23,16 @@ func TestApplyUpdateTakesTheServiceFlags(t *testing.T) {
 		t.Fatalf("got %q, %v", got, err)
 	}
 }
+
+// Only a Windows or macOS service is refused the cameras; a terminal or the Linux unit opens them.
+func TestCamerasAsService(t *testing.T) {
+	for _, c := range []struct {
+		goos        string
+		interactive bool
+		refused     bool
+	}{{"windows", false, true}, {"darwin", false, true}, {"linux", false, false}, {"windows", true, false}, {"darwin", true, false}} {
+		if err := camerasAsService(c.goos, c.interactive); (err != nil) != c.refused {
+			t.Errorf("%s interactive=%v: %v", c.goos, c.interactive, err)
+		}
+	}
+}

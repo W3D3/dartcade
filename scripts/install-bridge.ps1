@@ -59,6 +59,7 @@ $visionAsset = 'dartcade-vision_windows_amd64.exe'
 Write-Host "Downloading $visionAsset ($Version)..."
 try { Invoke-WebRequest -UseBasicParsing -Uri "$base/$visionAsset" -OutFile (Join-Path $dir 'dartcade-vision.exe') }
 catch { Write-Host "This release has no dartcade-vision: the bridge can't score from its own cameras." }
+if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { Write-Host "To score from the bridge's own cameras, install ffmpeg (Board Manager doesn't need it)." }
 
 $bridgeArgs = @('install', '--board-url', $BoardUrl)
 if ($BackendUrl) { $bridgeArgs += @('--backend-url', $BackendUrl) }

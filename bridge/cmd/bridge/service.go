@@ -61,7 +61,7 @@ func (p *program) Stop(service.Service) error {
 }
 
 // systemdUnit replaces the library's default unit: a dynamic user that owns its state dir and
-// little else, and a short restart delay (the default waits 2 minutes). The bridge can't write
+// little else but the cameras (the video group, for source = "cameras"), and a short restart delay (the default waits 2 minutes). The bridge can't write
 // its own binary, so an update it staged in its state dir is installed by ExecStopPost, which
 // runs as root ("+") once the bridge exited and re-verifies the update (update.Apply).
 const systemdUnit = `[Unit]
@@ -78,6 +78,7 @@ ExecStopPost=+{{Path | cmdEscape}} apply-update{{range Arguments}} {{. | cmd}}{{
 {{end}}Restart=always
 RestartSec=10
 DynamicUser=yes
+SupplementaryGroups=video
 StateDirectory=` + serviceName + `
 StateDirectoryMode=0700
 NoNewPrivileges=yes
@@ -351,4 +352,13 @@ func openServiceLog(cfgPath string) (*os.File, error) {
 		_ = os.Rename(path, path+".old")
 	}
 	return os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+}
+
+// camerasAsService is why the camera source can't run here, or nil. A Windows or macOS service
+// account can't open the cameras; the Linux unit is in the video group.
+func camerasAsService(goos string, interactive bool) error {
+	if interactive || goos == "linux" {
+		return nil
+	}
+	return fmt.Errorf("the %s service can't open the cameras: uninstall it (dartcade-bridge uninstall) and run dartcade-bridge --source cameras in the desktop session", goos)
 }
