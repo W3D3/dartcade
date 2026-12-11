@@ -352,7 +352,7 @@ func run(ctx context.Context, cfg Config, cfgPath string, con *console, helperAd
 // source is where the board's events come from: Board Manager or the bridge's own cameras. Run
 // sends event batches on eventCh until ctx ends or the source stops. It is eventCh's only sender,
 // so it closes it when it returns.
-// The other methods are what else the source adds to the bridge, no-ops on the cameras.
+// The other methods are what else the source adds to the bridge.
 type source interface {
 	Run(ctx context.Context, eventCh chan<- []differ.Event) error
 	// describe adds what the source knows about the board to the backend's hello and diagnostics.

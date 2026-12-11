@@ -1,9 +1,11 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
+	"image/jpeg"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -11,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"dartcade/bridge/internal/camera"
 	"dartcade/bridge/internal/diag"
 	"dartcade/bridge/internal/differ"
 	"dartcade/bridge/internal/schema"
@@ -30,6 +33,12 @@ type cameraSource struct {
 	det          *vision.Detector
 	started      time.Time // for recv_mono_ns
 	resendMotion chan struct{}
+	devices      []*vision.Camera
+	homs         []vision.Homography
+	calibration  camera.Calibration // for the combined still's weights
+
+	tr     *transport.Transport
+	stills *camera.Fetcher
 }
 
 // openCameras is the camera source: the cameras cfg names (all by default) at the frame size
@@ -96,11 +105,18 @@ func trackCameras(ctx context.Context, cams []*vision.Camera, cal vision.Calibra
 	if err != nil {
 		return nil, err
 	}
+	raw := make([][9]float64, len(hs))
+	for i, h := range hs {
+		raw[i] = h
+	}
 	return &cameraSource{
 		cams:         vision.CameraSource{Shots: vision.NewLive(ctx, cams, time.Second/cameraFPS), Tracker: vision.NewTracker(det)},
 		det:          det,
 		started:      time.Now(),
 		resendMotion: make(chan struct{}, 1),
+		devices:      cams,
+		homs:         hs,
+		calibration:  camera.CalibrationOf(raw, float64(cal.Width), float64(cal.Height)),
 	}, nil
 }
 
@@ -172,15 +188,43 @@ func (c *cameraSource) Run(ctx context.Context, eventCh chan<- []differ.Event) e
 	}
 }
 
-func (c *cameraSource) describe(*transport.Config, *diag.Setup)            {}
-func (c *cameraSource) attach(context.Context, *transport.Transport)       {}
-func (c *cameraSource) afterBatch(context.Context, uint64, []differ.Event) {}
+func (c *cameraSource) describe(*transport.Config, *diag.Setup) {}
 
-func (c *cameraSource) onConnect(context.Context) {
+// After a dart, a takeout or a connect: a still from each camera's newest frame, as Board Manager's
+// path fetches them, and the combined still from each round (only while the backend is up)
+func (c *cameraSource) attach(ctx context.Context, tr *transport.Transport) {
+	c.tr = tr
+	combined := camera.NewCompositorWith(func(context.Context) (camera.Calibration, error) { return c.calibration, nil }, tr.SendStill)
+	c.stills = camera.NewGrabbing(func() int { return len(c.devices) }, c.grab, func(st camera.Still) {
+		tr.SendStill(st)
+		combined.Add(ctx, st)
+	})
+}
+
+func (c *cameraSource) onConnect(ctx context.Context) {
 	select {
 	case c.resendMotion <- struct{}{}:
 	default:
 	}
+	c.stills.Trigger(ctx, 0)
+}
+
+func (c *cameraSource) afterBatch(ctx context.Context, seq uint64, evs []differ.Event) {
+	if c.tr.Connected() && triggersStills(evs) {
+		c.stills.Trigger(ctx, seq)
+	}
+}
+
+// grab is camera cam's newest frame straightened onto the board, as a JPEG (gray: the cameras
+// deliver gray frames).
+func (c *cameraSource) grab(_ context.Context, cam int) ([]byte, error) {
+	frame, _ := c.devices[cam].Latest()
+	if frame == nil {
+		return nil, errors.New("no frame yet")
+	}
+	var buf bytes.Buffer
+	err := jpeg.Encode(&buf, vision.Straighten(frame, c.homs[cam], camera.Size), &jpeg.Options{Quality: 85})
+	return buf.Bytes(), err
 }
 
 // relay says there is no Board Manager to call.
