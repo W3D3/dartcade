@@ -170,7 +170,7 @@ func TestCameraSourceScoresSyntheticDarts(t *testing.T) {
 // The camera source has no Board Manager: a bm.request gets an answer that says so, not a call.
 func TestRelayBMWithoutBoardManagerSaysSo(t *testing.T) {
 	var sent []any
-	relayBM(context.Background(), nil, func(v any) bool { sent = append(sent, v); return true }, json.RawMessage(`{"id":"r1","op":"state"}`))
+	relayBM(context.Background(), &cameraSource{}, func(v any) bool { sent = append(sent, v); return true }, json.RawMessage(`{"id":"r1","op":"state"}`))
 	raw, _ := json.Marshal(sent)
 	if want := `[{"data":{"error":"no Board Manager on the camera source","id":"r1"},"kind":"bm.response"}]`; string(raw) != want {
 		t.Errorf("sent %s, want %s", raw, want)

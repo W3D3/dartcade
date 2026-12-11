@@ -11,8 +11,10 @@ import (
 	"strings"
 	"time"
 
+	"dartcade/bridge/internal/diag"
 	"dartcade/bridge/internal/differ"
 	"dartcade/bridge/internal/schema"
+	"dartcade/bridge/internal/transport"
 	"github.com/W3D3/dartcade-vision/go/detect"
 	"github.com/W3D3/dartcade-vision/go/vision"
 	"github.com/charmbracelet/log"
@@ -153,6 +155,17 @@ func (c *cameraSource) Run(ctx context.Context, eventCh chan<- []differ.Event) e
 		sendBatch(eventCh, fromVision(evs, c.started))
 	}
 	return <-done
+}
+
+func (c *cameraSource) describe(*transport.Config, *diag.Setup)            {}
+func (c *cameraSource) attach(context.Context, *transport.Transport)       {}
+func (c *cameraSource) onConnect(context.Context)                          {}
+func (c *cameraSource) afterBatch(context.Context, uint64, []differ.Event) {}
+
+// relay says there is no Board Manager to call.
+func (c *cameraSource) relay(_ context.Context, req schema.BmRequestData, send func(any) bool) {
+	msg := "no Board Manager on the camera source"
+	send(map[string]any{"kind": "bm.response", "data": schema.BmResponseData{Id: req.Id, Error: &msg}})
 }
 
 // fromVision is the tracker's events as Board Manager's would reach the backend.
