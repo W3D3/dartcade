@@ -189,8 +189,6 @@ func run(ctx context.Context, cfg Config, cfgPath string, con *console, helperAd
 	bootID := ulid.Make().String()
 	resendMotion := make(chan struct{}, 1)
 	paths := &diag.Paths{}
-	// nil on the camera source, which has no Board Manager: no board id, stills or bm.request
-	var client *bm.Client
 	var src source
 	if cfg.Source == sourceCameras {
 		// Once, then idle until stopped: an exit would have the service manager restart it every 10 s
@@ -205,19 +203,7 @@ func run(ctx context.Context, cfg Config, cfgPath string, con *console, helperAd
 		}
 		src = cameras
 	} else {
-		client = bm.NewClient(cfg.BoardURL)
-		// Reach the board first: fetch BM version, board_id, and camera count so we
-		// can confirm the board is present before asking the user to pair, and so
-		// those values are available in every envelope from the first connection.
-		initCtx, initCancel := context.WithTimeout(ctx, 30*time.Second)
-		if err := client.Init(initCtx); err != nil {
-			initCancel()
-			con.boardUnreachable(cfg.BoardURL)
-			log.Fatal("BM init failed", "err", err)
-		}
-		initCancel()
-		con.boardFound(hostOf(cfg.BoardURL), client.CameraCount())
-		src = &boardManager{client: client, resendMotion: resendMotion, paths: paths}
+		src = openBoardManager(ctx, cfg.BoardURL, con, resendMotion, paths)
 	}
 
 	// A saved token wins: the install token is single-use, so once spent it is just left in the config
@@ -260,6 +246,12 @@ func run(ctx context.Context, cfg Config, cfgPath string, con *console, helperAd
 	}
 
 	updater := newUpdater(cfgPath)
+	setup := diag.Setup{
+		BridgeVersion: buildVersion(),
+		BoardURL:      cfg.BoardURL,
+		Service:       !service.Interactive(),
+		Started:       time.Now(),
+	}
 	trCfg := transport.Config{
 		BackendURL:    cfg.BackendURL,
 		Token:         cfg.Token,
@@ -269,24 +261,9 @@ func run(ctx context.Context, cfg Config, cfgPath string, con *console, helperAd
 		OutboxPath:    outboxPath(cfgPath),
 		Updatable:     updater.Unavailable == "",
 	}
-	if client != nil {
-		trCfg.BoardID, trCfg.BMVersion, trCfg.BMUp = client.BoardID(), client.BMVersion(), client.Linked
-		trCfg.BMUrl = bm.Reachable(cfg.BoardURL, cfg.BackendURL)
-	}
+	src.describe(&trCfg, &setup)
 	tr := transport.New(trCfg)
-
-	// After a dart, a correction, a takeout or a resync: a new still from each camera,
-	// sent on the backend connection (only while it is up)
-	// Each round of stills also makes the combined still (camera 3), off the event path
-	var combined *camera.Compositor
-	var stills *camera.Fetcher
-	if client != nil {
-		combined = camera.NewCompositor(cfg.BoardURL, tr.SendStill)
-		stills = camera.New(cfg.BoardURL, client.CameraCount, func(st camera.Still) {
-			tr.SendStill(st)
-			combined.Add(ctx, st)
-		})
-	}
+	src.attach(ctx, tr)
 	send := func(v any) { tr.SendMessage(v) }
 	lights := wled.New(send)
 	defer lights.Close()
@@ -310,7 +287,7 @@ func run(ctx context.Context, cfg Config, cfgPath string, con *console, helperAd
 		}
 		switch kind {
 		case "bm.request":
-			relayBM(ctx, client, tr.SendMessage, data)
+			relayBM(ctx, src, tr.SendMessage, data)
 			return
 		case "bridge.update":
 			updater.Handle(ctx, data)
@@ -321,15 +298,6 @@ func run(ctx context.Context, cfg Config, cfgPath string, con *console, helperAd
 
 	// And on every (re)connect, so viewers see the board after a restart without waiting for a dart.
 	// WLEDs are only scanned when a user asks (wled.scan), never on a timer or a connect.
-	setup := diag.Setup{
-		BridgeVersion: buildVersion(),
-		BoardURL:      cfg.BoardURL,
-		Service:       !service.Interactive(),
-		Started:       time.Now(),
-	}
-	if client != nil {
-		setup.BMVersion, setup.Cameras = client.BMVersion(), client.Cameras()
-	}
 	reportDiagnostics := func() {
 		tr.SendMessage(map[string]any{"kind": "bridge.diagnostics", "data": paths.Data(setup)})
 	}
@@ -339,9 +307,7 @@ func run(ctx context.Context, cfg Config, cfgPath string, con *console, helperAd
 		default:
 		}
 		bigScreen.Announce()
-		if stills != nil {
-			stills.Trigger(ctx, 0)
-		}
+		src.onConnect(ctx)
 		go reportDiagnostics()
 	})
 	if tel != nil {
@@ -373,12 +339,7 @@ func run(ctx context.Context, cfg Config, cfgPath string, con *console, helperAd
 			if tel != nil {
 				tel.Events(evs)
 			}
-			if combined != nil && calibrationChanged(evs) {
-				combined.CalibrationChanged()
-			}
-			if stills != nil && tr.Connected() && triggersStills(evs) {
-				stills.Trigger(ctx, seq)
-			}
+			src.afterBatch(ctx, seq, evs)
 		}
 	}()
 
@@ -391,15 +352,87 @@ func run(ctx context.Context, cfg Config, cfgPath string, con *console, helperAd
 // source is where the board's events come from: Board Manager or the bridge's own cameras. Run
 // sends event batches on eventCh until ctx ends or the source stops. It is eventCh's only sender,
 // so it closes it when it returns.
+// The other methods are what else the source adds to the bridge, no-ops on the cameras.
 type source interface {
 	Run(ctx context.Context, eventCh chan<- []differ.Event) error
+	// describe adds what the source knows about the board to the backend's hello and diagnostics.
+	describe(trCfg *transport.Config, setup *diag.Setup)
+	// attach readies the source's work on tr, before it connects.
+	attach(ctx context.Context, tr *transport.Transport)
+	// onConnect runs on every (re)connect to the backend.
+	onConnect(ctx context.Context)
+	// afterBatch runs once tr took a batch of events, as seq.
+	afterBatch(ctx context.Context, seq uint64, evs []differ.Event)
+	// relay answers a backend bm.request with send.
+	relay(ctx context.Context, req schema.BmRequestData, send func(any) bool)
 }
 
-// boardManager is the Board Manager source: its frames through the differ.
+// boardManager is the Board Manager source: its frames through the differ, and its camera stills.
 type boardManager struct {
 	client       *bm.Client
+	boardURL     string
 	resendMotion <-chan struct{}
 	paths        *diag.Paths
+
+	tr       *transport.Transport
+	stills   *camera.Fetcher
+	combined *camera.Compositor
+}
+
+// openBoardManager reaches the board first: fetch BM version, board_id, and camera count so we
+// can confirm the board is present before asking the user to pair, and so those values are
+// available in every envelope from the first connection.
+func openBoardManager(ctx context.Context, boardURL string, con *console, resendMotion <-chan struct{}, paths *diag.Paths) *boardManager {
+	client := bm.NewClient(boardURL)
+	initCtx, initCancel := context.WithTimeout(ctx, 30*time.Second)
+	if err := client.Init(initCtx); err != nil {
+		initCancel()
+		con.boardUnreachable(boardURL)
+		log.Fatal("BM init failed", "err", err)
+	}
+	initCancel()
+	con.boardFound(hostOf(boardURL), client.CameraCount())
+	return &boardManager{client: client, boardURL: boardURL, resendMotion: resendMotion, paths: paths}
+}
+
+func (b *boardManager) describe(trCfg *transport.Config, setup *diag.Setup) {
+	trCfg.BoardID, trCfg.BMVersion, trCfg.BMUp = b.client.BoardID(), b.client.BMVersion(), b.client.Linked
+	trCfg.BMUrl = bm.Reachable(b.boardURL, trCfg.BackendURL)
+	setup.BMVersion, setup.Cameras = b.client.BMVersion(), b.client.Cameras()
+}
+
+// After a dart, a correction, a takeout or a resync: a new still from each camera,
+// sent on the backend connection (only while it is up)
+// Each round of stills also makes the combined still (camera 3), off the event path
+func (b *boardManager) attach(ctx context.Context, tr *transport.Transport) {
+	b.tr = tr
+	b.combined = camera.NewCompositor(b.boardURL, tr.SendStill)
+	b.stills = camera.New(b.boardURL, b.client.CameraCount, func(st camera.Still) {
+		tr.SendStill(st)
+		b.combined.Add(ctx, st)
+	})
+}
+
+func (b *boardManager) onConnect(ctx context.Context) { b.stills.Trigger(ctx, 0) }
+
+func (b *boardManager) afterBatch(ctx context.Context, seq uint64, evs []differ.Event) {
+	if calibrationChanged(evs) {
+		b.combined.CalibrationChanged()
+	}
+	if b.tr.Connected() && triggersStills(evs) {
+		b.stills.Trigger(ctx, seq)
+	}
+}
+
+// relay makes the Board Manager call off the reader goroutine.
+func (b *boardManager) relay(ctx context.Context, req schema.BmRequestData, send func(any) bool) {
+	go func() {
+		res := b.client.Relay(ctx, req)
+		if res.Error != nil {
+			log.Warn("Board Manager call failed", "op", req.Op, "err", *res.Error)
+		}
+		send(map[string]any{"kind": "bm.response", "data": res})
+	}()
 }
 
 func (b *boardManager) Run(ctx context.Context, eventCh chan<- []differ.Event) error {
@@ -482,26 +515,14 @@ func sendBatch(eventCh chan<- []differ.Event, evs []differ.Event) {
 }
 
 // relayBM answers a backend bm.request: the backend never reaches the board's network, so the
-// bridge makes the Board Manager call, on client (nil on the camera source). It runs off the
-// reader goroutine.
-func relayBM(ctx context.Context, client *bm.Client, send func(any) bool, data json.RawMessage) {
+// bridge makes the Board Manager call, through src.
+func relayBM(ctx context.Context, src source, send func(any) bool, data json.RawMessage) {
 	var req schema.BmRequestData
 	if err := json.Unmarshal(data, &req); err != nil {
 		log.Debug("bm.request: malformed, dropped", "err", err)
 		return
 	}
-	if client == nil {
-		msg := "no Board Manager on the camera source"
-		send(map[string]any{"kind": "bm.response", "data": schema.BmResponseData{Id: req.Id, Error: &msg}})
-		return
-	}
-	go func() {
-		res := client.Relay(ctx, req)
-		if res.Error != nil {
-			log.Warn("Board Manager call failed", "op", req.Op, "err", *res.Error)
-		}
-		send(map[string]any{"kind": "bm.response", "data": res})
-	}()
+	src.relay(ctx, req, send)
 }
 
 // triggersStills reports whether a batch of events changes what the cameras see.
