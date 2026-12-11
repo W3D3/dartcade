@@ -226,6 +226,48 @@ func TestApplyRollsBothBinariesBackWhenOneFails(t *testing.T) {
 	}
 }
 
+// A unit's ConditionFileIsExecutable= skips a bridge that is missing, so on Unix neither binary
+// may be gone at any point of an update, a failed one included
+func TestApplyNeverLeavesABinaryMissing(t *testing.T) {
+	for name, fail := range map[string]bool{"applied": false, "rolled back": true} {
+		t.Run(name, func(t *testing.T) {
+			newRelease(t, "v0.9.2", "v0.9.2")
+			dir, err := stage(t, "v0.9.0", "v0.9.2")
+			if err != nil {
+				t.Fatal(err)
+			}
+			target := filepath.Join(t.TempDir(), "dartcade-bridge")
+			os.WriteFile(target, []byte("old"), 0o755)
+			os.WriteFile(VisionPath(target), []byte("old vision"), 0o755)
+			renames := 0
+			rename = func(src, dst string) error {
+				renames++
+				for _, p := range []string{target, VisionPath(target)} {
+					if _, err := os.Stat(p); err != nil {
+						t.Errorf("before renaming %s to %s: %v", src, dst, err)
+					}
+				}
+				if fail && dst == target && strings.HasSuffix(src, ".new") {
+					return errors.New("held by a virus scanner")
+				}
+				return os.Rename(src, dst)
+			}
+			t.Cleanup(func() { rename = os.Rename })
+			if err := Apply(dir, target, tag("v0.9.0")); (err != nil) != fail {
+				t.Fatalf("err = %v", err)
+			}
+			if renames == 0 {
+				t.Fatal("Apply renamed nothing")
+			}
+			for _, p := range []string{target, VisionPath(target)} {
+				if _, err := os.Stat(p); err != nil {
+					t.Error(err)
+				}
+			}
+		})
+	}
+}
+
 func TestApplyRefusesASymlinkedStage(t *testing.T) {
 	newRelease(t, "v0.9.2", "v0.9.2")
 	dir, err := stage(t, "v0.9.0", "v0.9.2")
