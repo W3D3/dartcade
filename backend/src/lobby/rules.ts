@@ -80,6 +80,18 @@ export const canSetPlays = (lobby: LobbyState, actorUserId: string, person: Lobb
 
 export const canMove = (lobby: LobbyState, actorUserId: string): boolean => isHost(lobby, actorUserId)
 
+/** A bot's level and speed: the host's, or whoever added it. */
+export function canEditBot(lobby: LobbyState, actorUserId: string, person: LobbyPerson): boolean {
+  return person.bot !== null && (isHost(lobby, actorUserId) || person.addedByUserId === actorUserId)
+}
+
+/** A bot's name after its level changes: a bot still called by its level ("Bot Level 5", "Bot Level 5 (2)")
+ *  takes the new one, numbered like a new bot; a name someone chose stays. */
+export function botName(person: LobbyPerson, level: number, taken: readonly string[]): string {
+  if (!/^Bot Level \d+( \(\d+\))?$/.test(person.name)) return person.name
+  return uniqueName(`Bot Level ${level}`, taken)
+}
+
 /** The host removes anyone else; a member removes their own guests. Leaving is separate. */
 export function canRemove(lobby: LobbyState, actorUserId: string, person: LobbyPerson): boolean {
   if (person.userId === actorUserId) return false

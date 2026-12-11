@@ -59,7 +59,7 @@ describe('PersonRow presence', () => {
 
   it('draws no ring for a guest or a bot, who have no presence', () => {
     expect(ring(row(person({ userId: null, presence: null, avatar: { kind: 'none' } })))).toBeNull()
-    expect(ring(row(person({ userId: null, presence: null, bot: { level: 3 } })))).toBeNull()
+    expect(ring(row(person({ userId: null, presence: null, bot: { level: 3, speed: 'normal' } })))).toBeNull()
   })
 
   it('has no corner dot on the avatar', () => {

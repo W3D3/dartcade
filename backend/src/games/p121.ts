@@ -23,8 +23,7 @@ import { isInnerBull } from '../shared/board.js'
 import { rankSeats } from './ranking.js'
 import { row, values } from './matchStats.js'
 import { validateOptions } from './configMeta.js'
-import type { BotSpeed } from '../bots/pacing.js'
-import { BOT_SPEED_OPTION, OUT_MODE_OPTION } from './commonOptions.js'
+import { OUT_MODE_OPTION } from './commonOptions.js'
 import { pickTarget } from '../bots/accuracy.js'
 import { nextTurn, upNext } from './turns.js'
 import { DARTS_PER_VISIT } from '../shared/darts.js'
@@ -37,7 +36,6 @@ export type P121Config = {
   missRule: 'reset' | 'down' | 'stay'
   lock: boolean
   bullOff: 'off' | 'wdc' | 'pdc'
-  botSpeed: BotSpeed
 }
 
 export type P121Try = { target: number; made: boolean; darts: number; finish: string | null }
@@ -277,7 +275,6 @@ export const configMeta: Record<Exclude<keyof P121Config, 'bullOff'>, ConfigFiel
       { value: true, label: 'On' },
     ],
   },
-  botSpeed: BOT_SPEED_OPTION,
 }
 
 /** 121 without a bull off; the wrapper that adds one (and `bullOff` to the config) is added
@@ -295,7 +292,6 @@ export const p121Game: GameModule<P121State, P121Config, P121View, 'p121', P121D
     missRule: 'reset',
     lock: false,
     bullOff: 'off',
-    botSpeed: 'normal',
   },
   configMeta,
 

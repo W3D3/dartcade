@@ -1,24 +1,25 @@
 <script lang="ts">
-  // "+ Bot": a small popover to pick a difficulty (1-20) with a slider and add a bot seat. Sits
-  // next to AddSomeone; unlike it, there's no text to type — just a level.
+  // "+ Bot": a small popover to pick a bot's level and speed and add a bot seat. Sits next to
+  // AddSomeone; unlike it, there's no text to type. The picker opens on what was picked last.
   import { Bot } from '@lucide/svelte'
   import { Button } from '$lib/components/ui/button/index.js'
-  import { Slider } from '$lib/components/ui/slider/index.js'
-  import { LEVEL_AVERAGE, botLevelLabel } from '$shared/botLevels.js'
-  import Avatar from '$lib/components/Avatar.svelte'
+  import { LEVEL_AVERAGE, type BotSpeed } from '$shared/botLevels.js'
   import PopoverPanel from './PopoverPanel.svelte'
+  import BotPicker from './BotPicker.svelte'
   import { Popover } from 'bits-ui'
   import { get } from 'svelte/store'
-  import { rememberBotLevel, rememberedBotLevel } from '$lib/lobby/botLevel'
+  import { rememberBot, rememberedBot } from '$lib/lobby/lastBot'
 
-  let { gameId, onbot }: { gameId?: string; onbot: (level: number) => Promise<boolean> } = $props()
+  let { gameId, onbot }: { gameId?: string; onbot: (level: number, speed: BotSpeed) => Promise<boolean> } = $props()
 
   let open = $state(false)
-  let level = $state(get(rememberedBotLevel) ?? Math.ceil(LEVEL_AVERAGE.length / 2))
+  const last = get(rememberedBot)
+  let level = $state(last.level ?? Math.ceil(LEVEL_AVERAGE.length / 2))
+  let speed = $state<BotSpeed>(last.speed ?? 'normal')
 
   async function add() {
-    if (await onbot(level)) {
-      rememberBotLevel(level)
+    if (await onbot(level, speed)) {
+      rememberBot(level, speed)
       open = false
     }
   }
@@ -32,18 +33,9 @@
       </Button>
     {/snippet}
   </Popover.Trigger>
-  <PopoverPanel label="Bot difficulty" role="dialog" width={240}>
+  <PopoverPanel label="Bot difficulty" role="dialog" width={260}>
     <div class="flex flex-col gap-3 p-2">
-      <div class="flex items-center gap-3">
-        <Avatar name="Level {level}" face={{ avatar: { kind: 'none' }, userId: null, bot: { level } }} size={36} />
-        <div class="flex flex-col leading-tight">
-          <span id="bot-level-name" class="text-[14px] font-semibold text-text">Level {level}</span>
-          {#if gameId === 'x01'}
-            <span class="text-[12px] text-text-dim">{botLevelLabel(level, gameId)}</span>
-          {/if}
-        </div>
-      </div>
-      <Slider bind:value={level} min={1} max={LEVEL_AVERAGE.length} labelledby="bot-level-name" />
+      <BotPicker {gameId} bind:level bind:speed />
       <Button variant="outline" size="md" type="button" class="bg-surface-key border-0 font-semibold" onclick={() => void add()}
         >Add Level {level}</Button
       >

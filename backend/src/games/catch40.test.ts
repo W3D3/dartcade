@@ -24,7 +24,7 @@ function play(s: Catch40State, ...visits: [number, number][][]): Catch40State {
 }
 const init = (n = 1) =>
   catch40Game.init(
-    { bullOff: 'off', botSpeed: 'normal' },
+    { bullOff: 'off' },
     Array.from({ length: n }, (_, i) => ({ name: `P${i}` })),
   )
 const MISS: [number, number] = [0, 0]
@@ -230,7 +230,7 @@ describe('view and replay', () => {
 
   it('is registered with a bull off wrapper and default config', () => {
     expect(catch40Module.defaultConfig.bullOff).toBe('off')
-    expect(catch40Module.validate?.({ bullOff: 'off', botSpeed: 'normal' }, [{ name: 'A' }])).toBeNull()
+    expect(catch40Module.validate?.({ bullOff: 'off' }, [{ name: 'A' }])).toBeNull()
   })
 })
 

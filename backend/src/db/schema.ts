@@ -1,4 +1,5 @@
 import type { ColumnType, Generated, RawBuilder } from 'kysely'
+import type { BotSpeed } from '../shared/botLevels.js'
 import type { Handicap } from '../shared/handicap.js'
 import type { components } from '../schema/api.js'
 import type { Rule, SegmentMode } from '../shared/lights/types.js'
@@ -150,6 +151,7 @@ export interface GamePlayersTable {
   forfeited: ColumnType<boolean, boolean | undefined, boolean>
   /** The seat is a bot thrown by the server, at this difficulty 1-20; null for a human or guest (migration 017). */
   bot_level: number | null
+  bot_speed: BotSpeed | null
   /** The tournament spot this seat played for (migration 066): claiming the spot moves the seat to the account. */
   tournament_player_id: ColumnType<string | null, string | null | undefined, string | null>
 }
@@ -273,6 +275,7 @@ export interface LobbyPeopleTable {
   team: ColumnType<'A' | 'B' | null, 'A' | 'B' | null | undefined, 'A' | 'B' | null>
   /** The person is a bot the server throws itself, at this difficulty 1-20; null for a member or guest (migration 017). */
   bot_level: number | null
+  bot_speed: BotSpeed | null
   /** The host's X01 handicap for them (migration 077); null: the game's own rules. */
   handicap: ColumnType<unknown, Handicap | null | undefined, Handicap | null>
 }

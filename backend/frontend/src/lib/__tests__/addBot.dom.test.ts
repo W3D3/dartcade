@@ -23,6 +23,8 @@ async function open(onbot = vi.fn(() => Promise.resolve(true))) {
   return onbot
 }
 const addButton = () => [...document.querySelectorAll('button')].find(b => /^Add Level/.test(b.textContent))!
+const speedOption = (name: string) =>
+  [...document.querySelectorAll<HTMLElement>('[role="radio"]')].find(b => b.textContent.trim() === name)!
 
 describe('AddBot', () => {
   it('starts at the middle level when none was remembered', async () => {
@@ -42,12 +44,27 @@ describe('AddBot', () => {
     expect(addButton().textContent).toContain('Add Level 10')
   })
 
-  it('remembers the level once the bot was added', async () => {
+  it('adds at normal speed unless another was remembered or picked', async () => {
     const onbot = await open()
     addButton().click()
+    await vi.waitFor(() => expect(onbot).toHaveBeenCalledWith(10, 'normal'))
+  })
 
-    await vi.waitFor(() => expect(loadSettings(localStorage).botLevel).toBe(10))
-    expect(onbot).toHaveBeenCalledWith(10)
+  it('adds at the speed picked, and remembers the level and speed once the bot was added', async () => {
+    const onbot = await open()
+    speedOption('Slow').click()
+    flushSync()
+    addButton().click()
+
+    await vi.waitFor(() => expect(loadSettings(localStorage)).toMatchObject({ botLevel: 10, botSpeed: 'slow' }))
+    expect(onbot).toHaveBeenCalledWith(10, 'slow')
+  })
+
+  it('preselects the remembered speed', async () => {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ botLevel: 4, botSpeed: 'fast' }))
+    const onbot = await open()
+    addButton().click()
+    await vi.waitFor(() => expect(onbot).toHaveBeenCalledWith(4, 'fast'))
   })
 
   it('remembers nothing when adding failed', async () => {

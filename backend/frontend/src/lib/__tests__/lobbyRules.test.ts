@@ -6,6 +6,7 @@ import {
   hasBullOff,
   canMove,
   canRemove,
+  canEditBot,
   canSetPlays,
   canSetReady,
   counts,
@@ -126,6 +127,14 @@ describe('lobby rules for the screens', () => {
     expect(canRemove(lobby, max, 'lena')).toBe(false)
   })
 
+  it("a bot's level and speed: the host or whoever added it, and only a bot", () => {
+    const bot = { ...pia, id: 'b', name: 'Bot Level 5', bot: { level: 5, speed: 'normal' as const } }
+    expect(canEditBot(lobby, bot, 'lena')).toBe(true)
+    expect(canEditBot(lobby, bot, 'chris')).toBe(true)
+    expect(canEditBot(lobby, bot, 'max')).toBe(false)
+    expect(canEditBot(lobby, pia, 'lena')).toBe(false)
+  })
+
   it('board menu: your own boards for someone on Manual', () => {
     const c = boardChoices(lobby, max, 'lena', [{ id: 'lenas', name: "Lena's place", online: true }])
     expect(c.map(b => [b.boardId, b.label, b.current])).toEqual([['lenas', "Lena's place", false]])
@@ -188,7 +197,7 @@ describe('lobby rules for the screens', () => {
   })
 
   it('board menu: nothing to offer for a bot — it never has a board', () => {
-    const bot = person({ id: 'b', userId: null, addedByUserId: 'chris', name: 'Bot Lvl 5', bot: { level: 5 } })
+    const bot = person({ id: 'b', userId: null, addedByUserId: 'chris', name: 'Bot Lvl 5', bot: { level: 5, speed: 'normal' } })
     expect(boardChoices(lobby, bot, 'chris', own)).toEqual([])
   })
 

@@ -18,8 +18,7 @@ import {
   validateTwoTeams,
   type TeamsConfig,
 } from './teams.js'
-import type { BotSpeed } from '../bots/pacing.js'
-import { BOT_SPEED_OPTION, BULL_OFF_OPTION, OUT_MODE_OPTION } from './commonOptions.js'
+import { BULL_OFF_OPTION, OUT_MODE_OPTION } from './commonOptions.js'
 import { x01MatchStats } from './x01Stats.js'
 import { meetsMode, scoreDart } from './outRules.js'
 import { DARTS_PER_VISIT, MAX_VISIT, perVisitAverage } from '../shared/darts.js'
@@ -35,7 +34,6 @@ export type X01Config = {
   maxRounds: number
   firstTo: number
   /** How fast a bot seat throws. Only shown in GameSettings when a bot is in the lobby. */
-  botSpeed: BotSpeed
   /** Per seat, a lobby host's handicap (null: none). Singles only, so a team index is its seat. */
   handicaps?: (Handicap | null)[]
 } & TeamsConfig
@@ -213,7 +211,6 @@ export const configMeta: Record<Exclude<keyof X01Config, 'teams' | 'teamStart' |
   },
   outMode: OUT_MODE_OPTION,
   bullOff: BULL_OFF_OPTION,
-  botSpeed: BOT_SPEED_OPTION,
   bullValue: {
     label: 'Bull value',
     tooltip: 'Score of the outer bull (25). 50/50: both bulls score 50 points.',
@@ -241,7 +238,6 @@ export const x01Game: GameModule<X01State, X01Config, X01View, 'x01', X01Detail>
     inMode: 'straight',
     outMode: 'double',
     bullOff: 'off',
-    botSpeed: 'normal',
     bullValue: '25_50',
     maxRounds: 50,
     firstTo: 3,

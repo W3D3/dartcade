@@ -20,7 +20,6 @@
     defaults,
     meta,
     teams = false,
-    hasBot = false,
     readonly = false,
     wide = false,
     onchange,
@@ -34,8 +33,6 @@
     meta: Partial<Record<string, ConfigFieldMeta>>
     /** The game can be played in teams: shows the Format field (Singles / Teams). */
     teams?: boolean
-    /** At least one seat in the lobby/game is a bot: shows the Bot speed field. */
-    hasBot?: boolean
     /** A member sees exactly what's set, but can't change it: every control is disabled, and
      * nothing here calls onchange. */
     readonly?: boolean
@@ -129,29 +126,9 @@
   const setStart = (n: number) => set('start', clamp(n, 1, num(config.end, 7)))
   const setEnd = (n: number) => set('end', clamp(n, num(config.start, 1), 20))
 
-  // Killer's choices in display order (bullOff comes from withBullOff, botSpeed only with a bot); lives and the hits to become a killer are Steppers
+  // Killer's choices in display order (bullOff comes from withBullOff); lives and the hits to become a killer are Steppers
   const KILLER_TOGGLE_ORDER = ['numbers', 'ring', 'ownHit', 'bullOff'] as const
 </script>
-
-{#snippet botSpeedField()}
-  {#if hasBot && meta.botSpeed}
-    <fieldset class="border-0 flex flex-col gap-2">
-      <legend class="flex items-center gap-2 field-label mb-2">
-        {meta.botSpeed.label}
-        {#if meta.botSpeed.tooltip}
-          <Tooltip text={meta.botSpeed.tooltip} />
-        {/if}
-      </legend>
-      <SegmentedControl
-        options={meta.botSpeed.options ?? []}
-        value={config.botSpeed}
-        disabled={readonly}
-        defaultValue={defaults.botSpeed}
-        onchange={v => set('botSpeed', v)}
-      />
-    </fieldset>
-  {/if}
-{/snippet}
 
 {#if gameId === 'x01'}
   <div class={root}>
@@ -172,8 +149,6 @@
         />
       </fieldset>
     {/if}
-
-    {@render botSpeedField()}
 
     <fieldset class="border-0 flex flex-col gap-2">
       <legend class="field-label mb-2">Start score</legend>
@@ -282,7 +257,6 @@
         </fieldset>
       {/if}
     {/each}
-    {@render botSpeedField()}
   </div>
 {:else if gameId === 'hilo'}
   <div class={root}>
@@ -352,7 +326,6 @@
         </fieldset>
       {/if}
     {/each}
-    {@render botSpeedField()}
   </div>
 {:else if gameId === 'shanghai'}
   <div class={root}>
@@ -417,7 +390,6 @@
         </fieldset>
       {/if}
     {/each}
-    {@render botSpeedField()}
   </div>
 {:else if gameId === 'killer'}
   <div class={root}>
@@ -459,8 +431,6 @@
         </fieldset>
       {/if}
     {/each}
-
-    {@render botSpeedField()}
   </div>
 {:else if gameId === 'cricket'}
   <div class={root}>
@@ -529,8 +499,6 @@
         />
       </fieldset>
     {/if}
-
-    {@render botSpeedField()}
   </div>
 {:else if gameId === 'minigolf'}
   <div class={root}>

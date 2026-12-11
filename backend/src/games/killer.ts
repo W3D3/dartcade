@@ -23,8 +23,7 @@ import { shuffle } from '../session/rng.js'
 import { withBullOff } from '../session/withBullOff.js'
 import { pointFor } from '../bots/accuracy.js'
 import { hitsOn, type KillerOwnHit, type KillerRing } from '../shared/killer.js'
-import type { BotSpeed } from '../bots/pacing.js'
-import { BOT_SPEED_OPTION, BULL_OFF_OPTION } from './commonOptions.js'
+import { BULL_OFF_OPTION } from './commonOptions.js'
 import { validateOptions } from './configMeta.js'
 import { row, values } from './matchStats.js'
 import { rankSeats } from './ranking.js'
@@ -40,7 +39,6 @@ export type KillerConfig = {
   hitsToKiller: number
   ownHit: KillerOwnHit
   bullOff: 'off' | 'wdc' | 'pdc'
-  botSpeed: BotSpeed
 }
 
 /** What one dart did. `hit` names the seat that lost lives: the thrower itself for its own ring. */
@@ -253,7 +251,6 @@ export const configMeta: Record<keyof KillerConfig, ConfigFieldMeta> = {
     ],
   },
   bullOff: BULL_OFF_OPTION,
-  botSpeed: BOT_SPEED_OPTION,
 }
 
 const isInt = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n)
@@ -261,7 +258,7 @@ const isInt = (n: unknown): n is number => typeof n === 'number' && Number.isInt
 export const killerGame: GameModule<KillerState, KillerConfig, KillerView, 'killer', KillerDetail> = {
   id: 'killer',
   version: 1,
-  defaultConfig: { lives: 3, numbers: 'random', ring: 'double', hitsToKiller: 1, ownHit: 'lose', bullOff: 'off', botSpeed: 'normal' },
+  defaultConfig: { lives: 3, numbers: 'random', ring: 'double', hitsToKiller: 1, ownHit: 'lose', bullOff: 'off' },
   configMeta,
 
   validate(cfg: KillerConfig, players: Player[]): string | null {

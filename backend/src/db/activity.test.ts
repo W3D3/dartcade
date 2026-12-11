@@ -24,7 +24,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('friend activity queries', () =>
       game_version: 1,
       rng_seed: 0,
       config: {},
-      players: [{ name: 'Ann', user_id: 'ann', controller_user_id: 'ann', board_db_id: null, bot_level: null }],
+      players: [{ name: 'Ann', user_id: 'ann', controller_user_id: 'ann', board_db_id: null, bot_level: null, bot_speed: null }],
     })
   }
   const oneEighty = (gameId: string, userId: string, at: Date, count = 1): ActivityInsert => ({
@@ -130,6 +130,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('activity written when a game fi
         controller_user_id: 'ann',
         board_db_id: null,
         bot_level: null,
+        bot_speed: null,
       })),
     })
   }

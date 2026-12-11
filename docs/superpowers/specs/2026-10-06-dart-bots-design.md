@@ -47,6 +47,9 @@ downstream (history, undo, replay, remote spectators) needs to know a bot was in
     slot, it draws the _next_ value and throws something new — it is not guaranteed, or expected,
     to repeat the same dart. This matches how undoing a human's or a real board's dart already
     works: a retry is a new event, not a replay of the old one.
+- **Superseded (2026-12-11): speed is the bot's own**, picked with its level when it is added and
+  editable from its row (`lobby_people.bot_speed`, `game_players.bot_speed`, migration `087`), so
+  a fast and a slow bot can play one game; the per-game field below is gone.
 - **Bot speed is a per-game config field, shown only when relevant.** Added to `X01Config`
   alongside `inMode`/`outMode`/`bullOff`, using the same `configMeta`/`SegmentedControl` pattern
   as the rest of X01's settings (three presets: Fast / Normal / Slow). It is never part of what a

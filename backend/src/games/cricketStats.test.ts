@@ -40,7 +40,6 @@ const cfg = (over: Partial<CricketConfig> = {}): CricketConfig => ({
   mode: 'standard',
   firstTo: 1,
   bullOff: 'off',
-  botSpeed: 'normal',
   format: 'singles',
   ...over,
 })

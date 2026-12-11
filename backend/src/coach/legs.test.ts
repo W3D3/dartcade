@@ -56,8 +56,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('coach legs reads', () => {
       rng_seed: 0,
       config: {},
       players: [
-        { name: 'Ann', user_id: 'ann', controller_user_id: 'ann', board_db_id: null, bot_level: null },
-        { name: opponentName, user_id: null, controller_user_id: 'ann', board_db_id: null, bot_level: null },
+        { name: 'Ann', user_id: 'ann', controller_user_id: 'ann', board_db_id: null, bot_level: null, bot_speed: null },
+        { name: opponentName, user_id: null, controller_user_id: 'ann', board_db_id: null, bot_level: null, bot_speed: null },
       ],
     })
     await finishGameSession(db, id, finishedAt, [

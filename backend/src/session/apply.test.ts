@@ -20,7 +20,6 @@ function session(module: AnyGameModule, config: Record<string, unknown>, n = 1):
     tournamentMatchId: null,
     players,
     module,
-    config,
     seats: players.map(p => ({ name: p.name, userId: null, controllerUserId: 'u1', boardId: 'b1', boardName: null, bot: null })),
     committedState: s,
     currentState: s,

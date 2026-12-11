@@ -108,7 +108,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('myTournaments', () => {
       game_version: 1,
       rng_seed: 0,
       config: {},
-      players: [{ name: 'Me', user_id: 'me', controller_user_id: 'me', board_db_id: null, bot_level: null }],
+      players: [{ name: 'Me', user_id: 'me', controller_user_id: 'me', board_db_id: null, bot_level: null, bot_speed: null }],
     })
     await db.updateTable('game_sessions').set({ tournament_match_id: 'm-live' }).where('id', '=', 'g-live').execute()
     // Withdrawn and cancelled ones are not shown
@@ -222,7 +222,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('myTournaments', () => {
         game_version: 1,
         rng_seed: 0,
         config: {},
-        players: [{ name: 'Me', user_id: 'me', controller_user_id: 'me', board_db_id: null, bot_level: null }],
+        players: [{ name: 'Me', user_id: 'me', controller_user_id: 'me', board_db_id: null, bot_level: null, bot_speed: null }],
       })
       await db.updateTable('game_sessions').set({ status: 'finished', finished_at: NOW }).where('id', '=', id).execute()
       await db

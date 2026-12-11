@@ -8,7 +8,7 @@ import { pointFor, throwAt } from '../bots/accuracy.js'
 import { sigmaForLevel } from '../bots/levels.js'
 import { seededRng } from '../session/rng.js'
 
-const cfg: CricketConfig = { mode: 'standard', firstTo: 1, bullOff: 'off', botSpeed: 'normal', format: 'singles' }
+const cfg: CricketConfig = { mode: 'standard', firstTo: 1, bullOff: 'off', format: 'singles' }
 const dart = (number: number, multiplier: number, index = 0): BoardEvent =>
   ({
     kind: 'dart.detected',

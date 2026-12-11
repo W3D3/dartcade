@@ -144,8 +144,6 @@
   const lobbyGameInfo = $derived(lobbyGame ? games.find(g => g.id === lobbyGame.gameId) : undefined)
   // The server's defaults, as the lobby's own cards use them
   const lobbyGameDefaults = $derived(lobbyGameInfo?.defaultConfig ?? {})
-  // At least one seat in the current lobby is a bot: shows Bot speed in the settings form
-  const lobbyHasBot = $derived($me?.lobby?.hasBot ?? false)
 
   // The host's form starts from the lobby's saved next game: applied once, the first time it's
   // known (after the defaults above), so the host's later edits here aren't overwritten by it.
@@ -348,7 +346,6 @@
                   defaults={lobbyGameDefaults}
                   meta={lobbyGameInfo?.configMeta ?? {}}
                   teams={lobbyGameInfo?.teams ?? false}
-                  hasBot={lobbyHasBot}
                   readonly
                   wide
                 />
@@ -364,7 +361,6 @@
                 defaults={gameDefaults[selectedMode] ?? {}}
                 meta={selectedInfo?.configMeta ?? {}}
                 teams={selectedInfo?.teams ?? false}
-                hasBot={lobbyHasBot}
                 wide
                 onchange={(key: string, value: unknown) => (config = { ...config, [key]: value })}
               />

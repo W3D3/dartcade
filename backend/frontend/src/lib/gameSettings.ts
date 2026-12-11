@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { LEVEL_AVERAGE } from '$shared/botLevels'
+import { BOT_SPEEDS, LEVEL_AVERAGE, type BotSpeed } from '$shared/botLevels'
 import { COACH_TIER_IDS, type CoachTarget } from '$shared/coach/tiers'
 import type { ScoreUpdates } from './heldScore.js'
 import { QUALITIES, type QualityChoice } from './minigolf/quality.js'
@@ -73,6 +73,8 @@ export interface GameSettings {
   dungeonAudioFocusOnly: boolean
   /** The bot level (1-20, one scale for every mode) the player added last; null: never chose one. */
   botLevel: number | null
+  /** The bot speed the player picked last; null: never chose one. */
+  botSpeed: BotSpeed | null
 }
 
 export const BOARD_VIEWS = ['svg', 'cam1', 'cam2', 'cam3', 'combined'] as const
@@ -129,6 +131,7 @@ export const defaultSettings: GameSettings = {
   dungeonMuted: false,
   dungeonAudioFocusOnly: true,
   botLevel: null,
+  botSpeed: null,
 }
 
 export const SETTINGS_KEY = 'dartcade_game_settings'
@@ -207,6 +210,7 @@ const SettingsSchema = z
     dungeonAudioFocusOnly: flag(d.dungeonAudioFocusOnly),
     // A level outside today's scale (it changed) falls back to null: the picker's default
     botLevel: z.number().int().min(1).max(LEVEL_AVERAGE.length).nullable().catch(null).default(null),
+    botSpeed: z.enum(BOT_SPEEDS).nullable().catch(null).default(null),
   })
   .catch({ ...d })
 

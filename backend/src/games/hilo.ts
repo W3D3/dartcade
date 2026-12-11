@@ -24,9 +24,7 @@ import { rankSeats } from './ranking.js'
 import { validateOptions } from './configMeta.js'
 import { nextTurn, upNext } from './turns.js'
 import { DARTS_PER_VISIT, MAX_VISIT } from '../shared/darts.js'
-import { BOT_SPEED_OPTION } from './commonOptions.js'
 import { hiloAim } from '../bots/hiloAim.js'
-import type { BotSpeed } from '../bots/pacing.js'
 
 export type HiloConfig = {
   startHigh: number
@@ -36,7 +34,6 @@ export type HiloConfig = {
   matchExtremes: boolean
   keepBarsOnLifeLost: boolean
   bullOff: 'off' | 'wdc' | 'pdc'
-  botSpeed: BotSpeed
 }
 
 export type HiloOutcome = 'high' | 'low' | 'between' | 'miss'
@@ -183,7 +180,6 @@ export const configMeta: Record<Exclude<keyof HiloConfig, 'bullOff'>, ConfigFiel
       { value: true, label: 'On' },
     ],
   },
-  botSpeed: BOT_SPEED_OPTION,
 }
 
 const isInt = (n: unknown): n is number => typeof n === 'number' && Number.isInteger(n)
@@ -200,7 +196,6 @@ export const hiloGame: GameModule<HiloState, HiloConfig, HiloView, 'hilo', HiloD
     matchExtremes: true,
     keepBarsOnLifeLost: false,
     bullOff: 'off',
-    botSpeed: 'normal',
   },
   configMeta,
 

@@ -63,11 +63,9 @@ Then:
    aims the next dart (a board point; `pointFor`, `pickTarget` and `BULL` in `bots/accuracy.ts`, or
    an aim from the coach's landing tables in `shared/coach/` when the best aim depends on the odds)
    or `'takeout'` once the visit is done. That alone makes `supportsBots` true, so the lobby offers
-   Add bot and the bot scheduler (`bots/scheduler.ts`) drives the seat. Also add `botSpeed:
-   BOT_SPEED_OPTION` to the config and `configMeta` (`'normal'` by default; the scheduler reads it
-   from the session's config), render `{@render botSpeedField()}` in the mode's `GameSettings.svelte`
-   branch, and keep `winner` (and `visitLocked`, if a visit can end early) in the view. The bull off
-   is the scheduler's own. Add the mode to the table in `backend/src/games/botGames.test.ts`, which
+   Add bot and the bot scheduler (`bots/scheduler.ts`) drives the seat at that bot's own speed (the
+   game has no speed setting). Keep `winner` (and `visitLocked`, if a visit can end early) in the
+   view. The bull off is the scheduler's own. Add the mode to the table in `backend/src/games/botGames.test.ts`, which
    plays whole games with bots and checks that a higher level wins more often. Leave a mode without
    bots only when its darts are not aims (Minigolf's putts).
 
@@ -184,7 +182,7 @@ your mode shows on both. Give the component a `viewOnly` prop that hides Undo, N
 | Profile stats tiles                   | `backend/src/stats/profileModes.ts` (`MODE_TILES`: the seat stats your `summarize` stores; a mode with only wins says `winTiles`)                                                                                  | compiler                |
 | Play page card                        | `lib/gameModes.ts`, `lib/assets/games/`                                                                                                                                                                            | test                    |
 | Setup form                            | `lib/components/GameSettings.svelte`                                                                                                                                                                               | no (placeholder)        |
-| Bots                                  | `botTarget` and `botSpeed` in the module, `botSpeedField` in `GameSettings.svelte`, a row in `backend/src/games/botGames.test.ts`                                                                                  | no                      |
+| Bots                                  | `botTarget` in the module, a row in `backend/src/games/botGames.test.ts`                                                                                                                                           | no                      |
 | Match screen                          | `lib/components/<id>/<Id>Match.svelte`, `lib/components/match/screens/<Id>Screen.svelte`, `lib/gameViews/match.ts`                                                                                                 | compiler                |
 | Details sections                      | `routes/GameDetails.svelte`                                                                                                                                                                                        | no                      |
 | Tests, e2e, screenshot                | see above                                                                                                                                                                                                          | —                       |

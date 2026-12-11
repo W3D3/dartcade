@@ -177,6 +177,10 @@ export interface LobbyPerson {
    */
   bot: {
     level: number
+    /**
+     * How fast the bot throws.
+     */
+    speed: 'fast' | 'normal' | 'slow'
   } | null
   /**
    * Their own X01 rules for the next game, set by the host; null: the game's own. Played only in X01 singles.
@@ -403,10 +407,6 @@ export interface LobbySummary {
    * Only one account is in the lobby (guests and pending invites don't count). The screens give the invite panel more room and hide ready states.
    */
   solo: boolean
-  /**
-   * At least one seat in the lobby's people is a bot: the Play page's settings form shows Bot speed.
-   */
-  hasBot: boolean
   /**
    * The first four people in lobby order, for the indicator's avatar stack.
    */

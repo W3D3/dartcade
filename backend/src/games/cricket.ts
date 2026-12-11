@@ -32,8 +32,7 @@ import {
   validateTwoTeams,
   type TeamsConfig,
 } from './teams.js'
-import type { BotSpeed } from '../bots/pacing.js'
-import { BOT_SPEED_OPTION, BULL_OFF_OPTION } from './commonOptions.js'
+import { BULL_OFF_OPTION } from './commonOptions.js'
 import { OPEN, TARGETS, cricketTarget, emptyMarks, marksFor, applyMarks, legWinner, type CricketMode, type Marks } from './cricketRules.js'
 import { DARTS_PER_VISIT, perVisitAverage } from '../shared/darts.js'
 
@@ -41,7 +40,6 @@ export type CricketConfig = {
   mode: CricketMode
   firstTo: number
   bullOff: 'off' | 'wdc' | 'pdc'
-  botSpeed: BotSpeed
 } & TeamsConfig
 
 /** What one dart did: the marks it opened and the points it scored (cut-throat: gave). Both 0 on a
@@ -149,7 +147,6 @@ export const configMeta: Record<Exclude<keyof CricketConfig, 'teams' | 'teamStar
     ],
   },
   bullOff: BULL_OFF_OPTION,
-  botSpeed: BOT_SPEED_OPTION,
   firstTo: {
     label: 'First to',
     tooltip: 'Number of legs needed to win the match.',
@@ -164,7 +161,6 @@ export const cricketGame: GameModule<CricketState, CricketConfig, CricketView, '
     mode: 'standard',
     firstTo: 1,
     bullOff: 'off',
-    botSpeed: 'normal',
     format: 'singles',
   },
   configMeta,

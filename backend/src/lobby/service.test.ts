@@ -929,10 +929,46 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('LobbyService', () => {
       await expect(lobbies.addGuest('chris', id, { name: ' ' })).rejects.toMatchObject({ statusCode: 400 })
     })
 
-    it('adds a bot: no board, always ready, a given level', async () => {
+    it('adds a bot: no board, always ready, a given level, normal speed unless given', async () => {
       await lobbies.update('chris', id, { nextGame: { gameId: 'x01', config: {} } })
       const { id: botId } = await lobbies.addGuest('chris', id, { name: 'Bot Lvl 4', bot: { level: 4 } })
-      expect(await person('Bot Lvl 4')).toMatchObject({ id: botId, userId: null, boardId: null, ready: true, bot: { level: 4 } })
+      expect(await person('Bot Lvl 4')).toMatchObject({
+        id: botId,
+        userId: null,
+        boardId: null,
+        ready: true,
+        bot: { level: 4, speed: 'normal' },
+      })
+      await lobbies.addGuest('chris', id, { name: 'Quick', bot: { level: 9, speed: 'fast' } })
+      expect(await person('Quick')).toMatchObject({ bot: { level: 9, speed: 'fast' } })
+    })
+
+    it("edits a bot's level and speed: the host or whoever added it, renaming a bot still named by its level", async () => {
+      await lobbies.update('chris', id, { nextGame: { gameId: 'x01', config: {} } })
+      await lobbies.addGuest('lena', id, { name: 'Bot Level 5', bot: { level: 5 } })
+      await lobbies.addGuest('chris', id, { name: 'Bot Level 12', bot: { level: 12 } })
+      const lenasBot = (await person('Bot Level 5')).id
+      await lobbies.updatePerson('lena', id, lenasBot, { bot: { level: 12, speed: 'slow' } })
+      expect(await person('Bot Level 12 (2)')).toMatchObject({ id: lenasBot, bot: { level: 12, speed: 'slow' } })
+      // The host may too; a speed alone keeps the name
+      await lobbies.updatePerson('chris', id, lenasBot, { bot: { level: 12, speed: 'fast' } })
+      expect(await person('Bot Level 12 (2)')).toMatchObject({ bot: { level: 12, speed: 'fast' } })
+      // Max neither hosts nor added it; a person who isn't a bot has no level
+      await expect(lobbies.updatePerson('max', id, lenasBot, { bot: { level: 3, speed: 'fast' } })).rejects.toMatchObject({
+        statusCode: 403,
+      })
+      await expect(lobbies.updatePerson('chris', id, (await person('Max')).id, { bot: { level: 3, speed: 'fast' } })).rejects.toMatchObject(
+        {
+          statusCode: 400,
+        },
+      )
+    })
+
+    it('keeps the name someone gave a bot when its level changes', async () => {
+      await lobbies.update('chris', id, { nextGame: { gameId: 'x01', config: {} } })
+      await lobbies.addGuest('chris', id, { name: 'Robo', bot: { level: 5 } })
+      await lobbies.updatePerson('chris', id, (await person('Robo')).id, { bot: { level: 18, speed: 'normal' } })
+      expect(await person('Robo')).toMatchObject({ bot: { level: 18, speed: 'normal' } })
     })
 
     it('numbers bots that share a level', async () => {

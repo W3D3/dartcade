@@ -3,6 +3,7 @@
   // (a name adds a guest, @username sends an invite). Solo or not, players are added here.
   // The host drags people (or uses the ⋯ menu) to change the order.
   import type { Lobby, LobbyPerson } from '$lib/api/lobby-ws'
+  import type { BotSpeed } from '$shared/botLevels'
   import AddBot from './AddBot.svelte'
   import AddSomeone from './AddSomeone.svelte'
   import BoardChip from './BoardChip.svelte'
@@ -30,7 +31,7 @@
     onupdate: (personId: string, patch: PersonPatch) => Promise<boolean>
     onremove: (personId: string) => Promise<boolean>
     onguest: (name: string) => Promise<boolean>
-    onbot: (level: number) => Promise<boolean>
+    onbot: (level: number, speed: BotSpeed) => Promise<boolean>
     oninvite: (userId: string) => Promise<boolean>
     /** A board menu opened: reload your boards' status. */
     onboardsopen?: () => void

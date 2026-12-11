@@ -415,7 +415,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('coach_legs', () => {
       game_version: 1,
       rng_seed: 0,
       config: games.x01!.defaultConfig,
-      players: [{ name: 'Ann', user_id: 'ann', controller_user_id: 'ann', board_db_id: null, bot_level: null }],
+      players: [{ name: 'Ann', user_id: 'ann', controller_user_id: 'ann', board_db_id: null, bot_level: null, bot_speed: null }],
     })
     await finishGameSession(db, 'later', new Date(), [
       { placement: 1, stats: { average: 5, dartsThrown: 300 }, throwPosition: 0, forfeited: false },

@@ -1,7 +1,7 @@
 import type { components } from '../schema/api.js'
 import type { Handicap } from '../shared/handicap.js'
 import type { Face } from '../schema/lobby-ws.js'
-import type { GameConfig } from '../session/types.js'
+import type { BotConfig, GameConfig } from '../session/types.js'
 
 /** lobby: as the lobby lists people. random: shuffled per game. bulloff: a bull off decides. */
 export type ThrowOrder = 'lobby' | 'random' | 'bulloff'
@@ -38,8 +38,8 @@ export type LobbyPerson = {
   usualBoardName: string | null
   /** Their team, kept from game to game (and while the next game is singles); null: none yet. */
   team: TeamId | null
-  /** A bot's difficulty 1-20; null for a member or guest. */
-  bot: { level: number } | null
+  /** A bot's difficulty 1-20 and speed; null for a member or guest. */
+  bot: BotConfig | null
   /** {kind: 'none'} for a guest or bot (no account to carry one). */
   avatar: components['schemas']['Avatar']
   /** The host's X01 handicap for them; null: the game's own rules. */

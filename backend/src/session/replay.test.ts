@@ -329,7 +329,7 @@ describe('engine persistence', () => {
       game_version: 1,
       rng_seed: 0,
       config: {},
-      players: [{ name: 'A', user_id: 'user-1', controller_user_id: 'user-1', board_db_id: null, bot_level: null }],
+      players: [{ name: 'A', user_id: 'user-1', controller_user_id: 'user-1', board_db_id: null, bot_level: null, bot_speed: null }],
       status: 'active',
       created_at: new Date(),
     })

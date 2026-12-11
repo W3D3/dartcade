@@ -31,12 +31,12 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('X01 stat games', () => {
 
   /** A finished X01 game of Ann's: alone, against Bob, or against a bot; `cfg` changes its rules. */
   async function game(id: string, finished: string, opts: { with?: 'bob' | 'bot'; cfg?: object; game?: string } = {}) {
-    const ann = { name: 'Ann', user_id: 'ann', controller_user_id: 'ann', board_db_id: null, bot_level: null }
+    const ann = { name: 'Ann', user_id: 'ann', controller_user_id: 'ann', board_db_id: null, bot_level: null, bot_speed: null }
     const other =
       opts.with === 'bob'
-        ? [{ name: 'Bob', user_id: 'bob', controller_user_id: 'bob', board_db_id: null, bot_level: null }]
+        ? [{ name: 'Bob', user_id: 'bob', controller_user_id: 'bob', board_db_id: null, bot_level: null, bot_speed: null }]
         : opts.with === 'bot'
-          ? [{ name: 'Bot', user_id: null, controller_user_id: 'ann', board_db_id: null, bot_level: 5 }]
+          ? [{ name: 'Bot', user_id: null, controller_user_id: 'ann', board_db_id: null, bot_level: 5, bot_speed: 'normal' as const }]
           : []
     await insertGameSession(db, {
       id,

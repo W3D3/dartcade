@@ -4,7 +4,7 @@ import { shanghaiGame, shanghaiModule, MAX_EXTRA_ROUNDS, type ShanghaiConfig, ty
 import type { BoardEvent } from '../session/types.js'
 import { dartResult, roundTargets } from '../shared/shanghai.js'
 
-const cfg: ShanghaiConfig = { start: 1, end: 7, bullRound: false, shanghaiWins: true, tieBreak: 'bull', bullOff: 'off', botSpeed: 'normal' }
+const cfg: ShanghaiConfig = { start: 1, end: 7, bullRound: false, shanghaiWins: true, tieBreak: 'bull', bullOff: 'off' }
 const dart = (number: number, multiplier: number, index = 0): BoardEvent =>
   ({
     kind: 'dart.detected',

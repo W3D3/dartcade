@@ -2,6 +2,10 @@
 // backend/src/bots/calibrate.ts's binary search and anywhere the frontend shows a level's
 // expected skill (e.g. "Bot Level 13 (80 avg)"). Not itself a live statistic: see
 // LEVEL_SIGMA below for the sigma this was calibrated to reproduce.
+/** How fast a bot throws (bots/pacing.ts): each bot has its own, chosen when it is added. */
+export const BOT_SPEEDS = ['fast', 'normal', 'slow'] as const
+export type BotSpeed = (typeof BOT_SPEEDS)[number]
+
 // Level n averages 15 + 5n (20 … 115); the best a perfect-aim bot reaches is far above that.
 export const LEVEL_AVERAGE: readonly number[] = Array.from({ length: 20 }, (_, i) => 20 + 5 * i)
 

@@ -35,11 +35,4 @@ describe("GameSettings' Cricket fields", () => {
     const out = render(GameSettings, { props: { ...baseProps, teams: true } }).body
     expect(out).toContain('Format')
   })
-
-  it('shows Bot speed only when a bot is in', () => {
-    const without = render(GameSettings, { props: { ...baseProps, hasBot: false } }).body
-    const with_ = render(GameSettings, { props: { ...baseProps, hasBot: true } }).body
-    expect(without).not.toContain('Bot speed')
-    expect(with_).toContain('Bot speed')
-  })
 })

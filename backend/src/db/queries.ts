@@ -6,6 +6,7 @@ import { log } from '../log.js'
 import { ulid } from 'ulid'
 import type { Kysely } from 'kysely'
 import type { Database } from './schema.js'
+import type { BotSpeed } from '../shared/botLevels.js'
 import type { components } from '../schema/api.js'
 import type { RankedGame } from '../session/types.js'
 import { normalizeName } from '../shared/names.js'
@@ -89,6 +90,7 @@ export type SeatRow = {
   controller_user_id: string
   board_db_id: string | null
   bot_level: number | null
+  bot_speed: BotSpeed | null
 }
 export type NewGameSession = {
   id: string
@@ -114,6 +116,7 @@ export type StoredSeatRow = {
   board_db_id: string | null
   board_name: string | null
   bot_level: number | null
+  bot_speed: BotSpeed | null
 }
 export type StoredGameSession = {
   id: string
@@ -186,6 +189,7 @@ export async function insertGameSession(db: Kysely<Database>, s: NewGameSession)
           controller_user_id: p.controller_user_id,
           board_db_id: p.board_db_id,
           bot_level: p.bot_level,
+          bot_speed: p.bot_speed,
         })),
       )
       .execute()
@@ -231,7 +235,16 @@ export async function getActiveGameSessions(db: Kysely<Database>): Promise<Store
   const seats = await db
     .selectFrom('game_players as gp')
     .leftJoin('boards as b', 'b.id', 'gp.board_db_id')
-    .select(['gp.session_id', 'gp.name', 'gp.user_id', 'gp.controller_user_id', 'gp.board_db_id', 'b.name as board_name', 'gp.bot_level'])
+    .select([
+      'gp.session_id',
+      'gp.name',
+      'gp.user_id',
+      'gp.controller_user_id',
+      'gp.board_db_id',
+      'b.name as board_name',
+      'gp.bot_level',
+      'gp.bot_speed',
+    ])
     .where(
       'gp.session_id',
       'in',
@@ -254,6 +267,7 @@ export async function getActiveGameSessions(db: Kysely<Database>): Promise<Store
       board_db_id: s.board_db_id,
       board_name: s.board_name,
       bot_level: s.bot_level,
+      bot_speed: s.bot_speed,
     })),
   }))
 }

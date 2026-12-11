@@ -85,9 +85,12 @@
           "anyOf": [
             {
               "type": "object",
-              "required": ["level"],
+              "required": ["level", "speed"],
               "additionalProperties": false,
-              "properties": { "level": { "type": "integer", "minimum": 1, "maximum": 20 } }
+              "properties": {
+                "level": { "type": "integer", "minimum": 1, "maximum": 20 },
+                "speed": { "type": "string", "enum": ["fast", "normal", "slow"], "description": "How fast the bot throws." }
+              }
             },
             { "type": "null" }
           ],
@@ -309,7 +312,6 @@
         "leg",
         "youHost",
         "solo",
-        "hasBot",
         "faces"
       ],
       "additionalProperties": false,
@@ -334,10 +336,6 @@
         "solo": {
           "type": "boolean",
           "description": "Only one account is in the lobby (guests and pending invites don't count). The screens give the invite panel more room and hide ready states."
-        },
-        "hasBot": {
-          "type": "boolean",
-          "description": "At least one seat in the lobby's people is a bot: the Play page's settings form shows Bot speed."
         },
         "faces": {
           "type": "array",

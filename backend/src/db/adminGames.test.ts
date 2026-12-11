@@ -32,7 +32,14 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('admin game queries', () => {
       game_version: 1,
       rng_seed: 0,
       config: {},
-      players: names.map(([name, user_id]) => ({ name, user_id, controller_user_id: 'u1', board_db_id: null, bot_level: null })),
+      players: names.map(([name, user_id]) => ({
+        name,
+        user_id,
+        controller_user_id: 'u1',
+        board_db_id: null,
+        bot_level: null,
+        bot_speed: null,
+      })),
     })
     await sql`UPDATE game_sessions SET created_at = ${t(startMin)} WHERE id = ${id}`.execute(db)
     if (state === 'aborted') await abortGameSession(db, id, t(startMin + 1))

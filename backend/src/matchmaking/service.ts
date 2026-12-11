@@ -102,7 +102,6 @@ export function rankedConfig(mode: RankedMode, firstTo: FirstTo): X01Config {
     bullValue: '25_50',
     maxRounds: 50,
     firstTo,
-    botSpeed: 'normal',
     ...(mode === '2v2' ? { format: 'teams', teams: [0, 0, 1, 1] } : { format: 'singles' }),
   }
 }

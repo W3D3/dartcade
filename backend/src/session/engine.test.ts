@@ -906,7 +906,17 @@ describe('rebuild', () => {
       rng_seed: 1,
       config: atcModule.defaultConfig,
       created_at: new Date(),
-      players: [{ name: 'Alice', user_id: 'user-1', controller_user_id: 'user-1', board_db_id: null, board_name: null, bot_level: null }],
+      players: [
+        {
+          name: 'Alice',
+          user_id: 'user-1',
+          controller_user_id: 'user-1',
+          board_db_id: null,
+          board_name: null,
+          bot_level: null,
+          bot_speed: null,
+        },
+      ],
       lobby_id: null,
       lobby_name: null,
       tournament_match_id: null,
@@ -921,7 +931,17 @@ describe('rebuild', () => {
       rng_seed: 1,
       config: atcModule.defaultConfig,
       created_at: new Date(),
-      players: [{ name: 'Bob', user_id: 'user-2', controller_user_id: 'user-2', board_db_id: null, board_name: null, bot_level: null }],
+      players: [
+        {
+          name: 'Bob',
+          user_id: 'user-2',
+          controller_user_id: 'user-2',
+          board_db_id: null,
+          board_name: null,
+          bot_level: null,
+          bot_speed: null,
+        },
+      ],
       lobby_id: null,
       lobby_name: null,
       tournament_match_id: null,
@@ -988,7 +1008,9 @@ describe('Around the Clock with multipliers on to the bull (#343)', () => {
       rng_seed: 1,
       config: cfg,
       created_at: new Date(),
-      players: [{ name: 'Alice', user_id: id, controller_user_id: id, board_db_id: null, board_name: null, bot_level: null }],
+      players: [
+        { name: 'Alice', user_id: id, controller_user_id: id, board_db_id: null, board_name: null, bot_level: null, bot_speed: null },
+      ],
       lobby_id: null,
       lobby_name: null,
       tournament_match_id: null,
@@ -1027,7 +1049,7 @@ describe('getSnapshot', () => {
       ownerUserId: 'chris',
       gameId: 'x01',
       config: x01Module.defaultConfig,
-      seats: [seat('Christoph', 'chris', 'living'), { ...seat('Bot Lvl 3', 'chris', null, null), bot: { level: 3 } }],
+      seats: [seat('Christoph', 'chris', 'living'), { ...seat('Bot Lvl 3', 'chris', null, null), bot: { level: 3, speed: 'normal' } }],
     })
     const snap = engine.getSnapshot(sessionId)
     expect(snap?.seats[0].bot).toBeNull()
@@ -1064,8 +1086,8 @@ describe('createWithSeats', () => {
         owner_user_id: 'host',
         board_db_id: null,
         players: [
-          { name: 'Host', user_id: 'host', controller_user_id: 'host', board_db_id: 'board-a', bot_level: null },
-          { name: 'Guest', user_id: null, controller_user_id: 'host', board_db_id: null, bot_level: null },
+          { name: 'Host', user_id: 'host', controller_user_id: 'host', board_db_id: 'board-a', bot_level: null, bot_speed: null },
+          { name: 'Guest', user_id: null, controller_user_id: 'host', board_db_id: null, bot_level: null, bot_speed: null },
         ],
       }),
     )
@@ -1230,8 +1252,24 @@ describe('rebuild with seats', () => {
         config: {},
         created_at: new Date(),
         players: [
-          { name: 'Host', user_id: 'host', controller_user_id: 'host', board_db_id: 'board-a', board_name: 'Living room', bot_level: null },
-          { name: 'Lena', user_id: 'lena', controller_user_id: null, board_db_id: 'board-b', board_name: "Lena's place", bot_level: null },
+          {
+            name: 'Host',
+            user_id: 'host',
+            controller_user_id: 'host',
+            board_db_id: 'board-a',
+            board_name: 'Living room',
+            bot_level: null,
+            bot_speed: null,
+          },
+          {
+            name: 'Lena',
+            user_id: 'lena',
+            controller_user_id: null,
+            board_db_id: 'board-b',
+            board_name: "Lena's place",
+            bot_level: null,
+            bot_speed: null,
+          },
         ],
         lobby_id: null,
         lobby_name: null,
@@ -1269,9 +1307,19 @@ describe('rebuild resumes a bot', () => {
         game_id: 'x01',
         game_version: 1,
         rng_seed: 1,
-        config: { ...x01Module.defaultConfig, startScore: 121, botSpeed: 'fast' },
+        config: { ...x01Module.defaultConfig, startScore: 121 },
         created_at: new Date(),
-        players: [{ name: 'Bot Lvl 10', user_id: null, controller_user_id: 'chris', board_db_id: null, board_name: null, bot_level: 10 }],
+        players: [
+          {
+            name: 'Bot Lvl 10',
+            user_id: null,
+            controller_user_id: 'chris',
+            board_db_id: null,
+            board_name: null,
+            bot_level: 10,
+            bot_speed: 'normal',
+          },
+        ],
         lobby_id: null,
         lobby_name: null,
         tournament_match_id: null,
@@ -1426,8 +1474,24 @@ describe('forfeit', () => {
         config: {},
         created_at: new Date(),
         players: [
-          { name: 'Host', user_id: 'host', controller_user_id: 'host', board_db_id: 'a', board_name: null, bot_level: null },
-          { name: 'Lena', user_id: 'lena', controller_user_id: 'lena', board_db_id: 'b', board_name: null, bot_level: null },
+          {
+            name: 'Host',
+            user_id: 'host',
+            controller_user_id: 'host',
+            board_db_id: 'a',
+            board_name: null,
+            bot_level: null,
+            bot_speed: null,
+          },
+          {
+            name: 'Lena',
+            user_id: 'lena',
+            controller_user_id: 'lena',
+            board_db_id: 'b',
+            board_name: null,
+            bot_level: null,
+            bot_speed: null,
+          },
         ],
       },
     ])
@@ -1616,7 +1680,7 @@ describe('remote states in the snapshot', () => {
       ownerUserId: 'host',
       gameId: 'x01',
       config: x01Module.defaultConfig,
-      seats: [{ ...seat('Bot Lvl 3', 'host', null, null), bot: { level: 3 } }, seat('Lena', 'lena', 'board-b')],
+      seats: [{ ...seat('Bot Lvl 3', 'host', null, null), bot: { level: 3, speed: 'normal' } }, seat('Lena', 'lena', 'board-b')],
     })
     // The host (who controls the bot seat) has no open connection at all, and has been gone
     // a while — the bot keeps throwing server-side regardless, so it must still read connected.
@@ -1760,8 +1824,24 @@ describe('lobby games', () => {
       tournament_match_id: null,
       ranked: null,
       players: [
-        { name: 'Christoph', user_id: 'chris', controller_user_id: 'chris', board_db_id: null, board_name: null, bot_level: null },
-        { name: 'Lena', user_id: 'lena', controller_user_id: 'lena', board_db_id: null, board_name: null, bot_level: null },
+        {
+          name: 'Christoph',
+          user_id: 'chris',
+          controller_user_id: 'chris',
+          board_db_id: null,
+          board_name: null,
+          bot_level: null,
+          bot_speed: null,
+        },
+        {
+          name: 'Lena',
+          user_id: 'lena',
+          controller_user_id: 'lena',
+          board_db_id: null,
+          board_name: null,
+          bot_level: null,
+          bot_speed: null,
+        },
       ],
     })
     // No owner: it can't be played on, so it's aborted
@@ -1802,7 +1882,17 @@ describe('lobby games', () => {
       lobby_name: 'Friday darts',
       tournament_match_id: null,
       ranked: null,
-      players: [{ name: 'Lena', user_id: 'lena', controller_user_id: 'lena', board_db_id: null, board_name: null, bot_level: null }],
+      players: [
+        {
+          name: 'Lena',
+          user_id: 'lena',
+          controller_user_id: 'lena',
+          board_db_id: null,
+          board_name: null,
+          bot_level: null,
+          bot_speed: null,
+        },
+      ],
     }
     store.getActiveSessions.mockResolvedValue([row])
     const engine = new SessionEngine(store, push, warn, undefined, ended)
@@ -1958,7 +2048,15 @@ describe('a config prepared at start (Minigolf: the published course)', () => {
         config: stored,
         created_at: new Date(),
         players: [
-          { name: 'Alice', user_id: 'user-1', controller_user_id: 'user-1', board_db_id: 'board-1', board_name: null, bot_level: null },
+          {
+            name: 'Alice',
+            user_id: 'user-1',
+            controller_user_id: 'user-1',
+            board_db_id: 'board-1',
+            board_name: null,
+            bot_level: null,
+            bot_speed: null,
+          },
         ],
         lobby_id: null,
         lobby_name: null,

@@ -7,8 +7,6 @@ import { atcMatchStats, atcProgress } from './atcProgress.js'
 import { nextTargetIndex } from '../shared/atc.js'
 import { validateOptions } from './configMeta.js'
 import { DARTS_PER_VISIT } from '../shared/darts.js'
-import type { BotSpeed } from '../bots/pacing.js'
-import { BOT_SPEED_OPTION } from './commonOptions.js'
 import { BULL, pointFor } from '../bots/accuracy.js'
 
 // 2: a multiplier walks on to the bull instead of stopping before it (#343), and a reversed or
@@ -20,7 +18,6 @@ export type ATCConfig = {
   finishOn: 'twenty' | 'single_bull' | 'bull'
   multiplierAdvances: boolean
   order: 'asc' | 'desc' | 'random'
-  botSpeed: BotSpeed
 }
 
 export type ATCState = {
@@ -140,7 +137,6 @@ export const configMeta: Record<keyof ATCConfig, ConfigFieldMeta> = {
       { value: true, label: 'On' },
     ],
   },
-  botSpeed: BOT_SPEED_OPTION,
 }
 
 /** Targets each player has completed (the winner: all of them). */
@@ -162,7 +158,7 @@ export function hitCounts(s: ATCState): number[] {
 export const atcModule: GameModule<ATCState, ATCConfig, AtcView, 'atc', AtcDetail> = {
   id: 'atc',
   version: VERSION,
-  defaultConfig: { throwAgainOnAllHit: false, finishOn: 'single_bull', multiplierAdvances: false, order: 'asc', botSpeed: 'normal' },
+  defaultConfig: { throwAgainOnAllHit: false, finishOn: 'single_bull', multiplierAdvances: false, order: 'asc' },
   configMeta,
 
   // Configs come from the client: each field must be one of its options; missing plays its default

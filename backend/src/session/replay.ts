@@ -67,7 +67,6 @@ export function newSession(a: {
     avatars: a.avatars ?? new Map<string, Avatar>(),
     players,
     module: a.module,
-    config: a.config,
     committedState: initial,
     currentState: initial,
     openVisitEvents: [],

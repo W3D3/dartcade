@@ -7134,6 +7134,11 @@ export interface components {
             coachTarget?: "auto" | "beginner" | "pub" | "intermediate" | "semipro" | "pro" | "worldclass";
             /** @description The bot level you added last, preselected the next time */
             botLevel?: number | null;
+            /**
+             * @description The bot speed you picked last, preselected the next time
+             * @enum {string|null}
+             */
+            botSpeed?: "fast" | "normal" | "slow" | null;
             /** @description Your answer to the performance-monitoring banner, so it applies on your other devices; the newest one wins */
             rumConsent?: {
                 /** @enum {string} */
@@ -8051,9 +8056,14 @@ export interface components {
             name: string;
             /** @description Absent: the adder's board. null: Manual. Otherwise one of the adder's own boards. Ignored if bot is set. */
             boardId?: string | null;
-            /** @description Add a bot instead of a guest: the server throws for this seat, at this difficulty. */
+            /** @description Add a bot instead of a guest: the server throws for this seat, at this difficulty and speed. */
             bot?: {
                 level: number;
+                /**
+                 * @description How fast it throws; normal when left out
+                 * @enum {string}
+                 */
+                speed?: "fast" | "normal" | "slow";
             } | null;
         };
         UpdatePersonRequest: {
@@ -8061,6 +8071,12 @@ export interface components {
             boardId?: string | null;
             /** @description false: sits out the next game */
             plays?: boolean;
+            /** @description A bot's new difficulty and speed (the host or whoever added it). */
+            bot?: {
+                level: number;
+                /** @enum {string} */
+                speed: "fast" | "normal" | "slow";
+            };
             ready?: boolean;
             /** @description Host: move to this place in the lobby order */
             position?: number;

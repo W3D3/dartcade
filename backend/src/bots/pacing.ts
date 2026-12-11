@@ -1,6 +1,6 @@
-// How long a bot waits between darts, and before takeout, per botSpeed setting. A random
-// delay within the band (not a fixed one) so a visit doesn't look robotic.
-export type BotSpeed = 'fast' | 'normal' | 'slow'
+// How long a bot waits between darts, and before takeout, per the bot's speed. A random delay
+// within the band (not a fixed one) so a visit doesn't look robotic.
+import type { BotSpeed } from '../shared/botLevels.js'
 
 const BANDS: Record<BotSpeed, { betweenDarts: [number, number]; beforeTakeout: [number, number] }> = {
   fast: { betweenDarts: [400, 800], beforeTakeout: [300, 600] },

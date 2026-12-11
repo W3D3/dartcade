@@ -1,5 +1,6 @@
 <script lang="ts">
   import LoadingBlock from '$lib/components/LoadingBlock.svelte'
+  import type { BotSpeed } from '$shared/botLevels'
   // The lobby: who's in, on which boards, the next game, the history. It all comes from the
   // lobby socket; changes go through the REST API and come back on the socket.
   import { hrefs } from '$lib/routes'
@@ -118,7 +119,7 @@
   const updatePerson = (personId: string, patch: PersonPatch) => withLobby(a => a.updatePerson(personId, patch))
   const removePerson = (personId: string) => withLobby(a => a.removePerson(personId))
   const addGuest = (name: string) => withLobby(a => a.addGuest(name))
-  const addBot = (level: number) => withLobby(a => a.addBot(level))
+  const addBot = (level: number, speed: BotSpeed) => withLobby(a => a.addBot(level, speed))
   const invite = (userId: string) => withLobby(a => a.invite(userId))
   const setTeam = (personId: string, team: TeamId) => withLobby(a => a.setTeam(personId, team))
   const shuffleTeams = () => withLobby(a => a.shuffleTeams())
