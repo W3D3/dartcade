@@ -63,7 +63,7 @@ func TestTelemetryCollapseKeepsSeqOrder(t *testing.T) {
 }
 
 // Send returns the batch's bm.frame seq, which its stills carry so the backend can tell which
-// dart they show.
+// dart they show; a batch without a frame (the camera source's) is told by its first event.
 func TestSendReturnsTheBatchFrameSeq(t *testing.T) {
 	tr := New(Config{BridgeID: "br", BootID: "bt"})
 	tr.Send([]differ.Event{{Kind: "visit.opened", Data: &schema.VisitOpenedData{VisitId: "v"}}})
@@ -80,8 +80,15 @@ func TestSendReturnsTheBatchFrameSeq(t *testing.T) {
 	if seq != 2 || d.SourceSeq != seq {
 		t.Errorf("Send returned %d, dart source_seq %d; want 2 for both", seq, d.SourceSeq)
 	}
-	if seq := tr.Send([]differ.Event{{Kind: "visit.opened", Data: &schema.VisitOpenedData{VisitId: "v"}}}); seq != 0 {
-		t.Errorf("a batch without a frame returned %d, want 0", seq)
+	seq = tr.Send([]differ.Event{
+		{Kind: "visit.opened", Data: &schema.VisitOpenedData{VisitId: "w"}},
+		{Kind: "dart.detected", Data: &schema.DartDetectedData{VisitId: "w"}},
+	})
+	if err := json.Unmarshal(tr.outbox[len(tr.outbox)-1].env.Data, &d); err != nil {
+		t.Fatal(err)
+	}
+	if seq != 4 || d.SourceSeq != seq {
+		t.Errorf("a batch without a frame: Send returned %d, dart source_seq %d; want 4 for both", seq, d.SourceSeq)
 	}
 }
 

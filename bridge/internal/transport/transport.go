@@ -180,7 +180,8 @@ func (t *Transport) Backlog() (int, time.Time) {
 
 // Send adds a batch of events to the outbox for delivery to the backend. It works whether
 // or not the backend is connected: the outbox is replayed on the next connection. It returns
-// the seq of the batch's bm.frame (its events' source_seq), 0 when it has none.
+// the seq of the batch's bm.frame (its events' source_seq), or of its first event when it has
+// none (the camera source, which has no frames to point at).
 func (t *Transport) Send(evs []differ.Event) uint64 {
 	seq := t.enqueue(evs)
 	select {
@@ -402,17 +403,17 @@ func (t *Transport) enqueue(evs []differ.Event) uint64 {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
-	var bmFrameSeq uint64
-	for _, ev := range evs {
+	var batchSeq uint64
+	for i, ev := range evs {
 		// A seq is never reused, even for an event that is dropped below: source_seq
-		// must keep pointing at its bm.frame (gaps are fine, the backend only dedupes)
+		// must keep pointing at its batch (gaps are fine, the backend only dedupes)
 		t.seq++
 		seq := t.seq
-		if ev.Kind == "bm.frame" {
-			bmFrameSeq = seq
+		if ev.Kind == "bm.frame" || i == 0 {
+			batchSeq = seq
 		}
 
-		data, err := marshalData(ev, bmFrameSeq)
+		data, err := marshalData(ev, batchSeq)
 		if err != nil {
 			log.Error("marshal event data", "kind", ev.Kind, "err", err)
 			continue
@@ -465,18 +466,18 @@ func (t *Transport) enqueue(evs []differ.Event) uint64 {
 		}
 	next:
 	}
-	return bmFrameSeq
+	return batchSeq
 }
 
-func marshalData(ev differ.Event, bmFrameSeq uint64) (json.RawMessage, error) {
-	if bmFrameSeq > 0 {
+func marshalData(ev differ.Event, batchSeq uint64) (json.RawMessage, error) {
+	if batchSeq > 0 {
 		switch d := ev.Data.(type) {
 		case *schema.DartDetectedData:
-			d.SourceSeq = int(bmFrameSeq)
+			d.SourceSeq = int(batchSeq)
 		case *schema.DartCorrectedData:
-			d.SourceSeq = int(bmFrameSeq)
+			d.SourceSeq = int(batchSeq)
 		case *schema.DartMovedData:
-			d.SourceSeq = int(bmFrameSeq)
+			d.SourceSeq = int(batchSeq)
 		}
 	}
 	return json.Marshal(ev.Data)
