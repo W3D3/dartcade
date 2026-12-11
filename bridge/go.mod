@@ -1,8 +1,9 @@
 module dartcade/bridge
 
-go 1.23.0
+go 1.24
 
 require (
+	github.com/W3D3/dartcade-vision/go v0.0.0-20261211195951-7ac726c2a5be
 	github.com/charmbracelet/log v1.0.0
 	github.com/coder/websocket v1.8.15
 	github.com/go-viper/mapstructure/v2 v2.5.0

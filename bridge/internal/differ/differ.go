@@ -57,17 +57,21 @@ func toDart(t bm.BMThrow) schema.Dart {
 	}
 	if t.Coords != nil {
 		d.Coords = &schema.Coords{X: t.Coords.X, Y: t.Coords.Y}
-		r := math.Sqrt(t.Coords.X*t.Coords.X + t.Coords.Y*t.Coords.Y)
-		theta := math.Atan2(t.Coords.Y, t.Coords.X) * 180.0 / math.Pi
-		// atan2 returns (-180, 180]; the schema's theta_deg is [-180, 180), so
-		// fold the single value that can hit the closed boundary (a dart on
-		// the negative x axis, y == +0) back onto it.
-		if theta >= 180 {
-			theta -= 360
-		}
-		d.Polar = &schema.Polar{R: r, ThetaDeg: theta}
+		d.Polar = Polar(t.Coords.X, t.Coords.Y)
 	}
 	return d
+}
+
+// Polar is a board position's polar form as the schema carries it.
+func Polar(x, y float64) *schema.Polar {
+	theta := math.Atan2(y, x) * 180.0 / math.Pi
+	// atan2 returns (-180, 180]; the schema's theta_deg is [-180, 180), so
+	// fold the single value that can hit the closed boundary (a dart on
+	// the negative x axis, y == +0) back onto it.
+	if theta >= 180 {
+		theta -= 360
+	}
+	return &schema.Polar{R: math.Sqrt(x*x + y*y), ThetaDeg: theta}
 }
 
 // Process applies one BMFrame to the current state and returns the new state

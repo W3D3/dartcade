@@ -7,6 +7,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"log/slog"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -26,6 +27,7 @@ import (
 	"dartcade/bridge/internal/transport"
 	"dartcade/bridge/internal/update"
 	"dartcade/bridge/internal/wled"
+	"github.com/W3D3/dartcade-vision/go/vision"
 	"github.com/charmbracelet/log"
 	"github.com/kardianos/service"
 	"github.com/oklog/ulid/v2"
@@ -119,6 +121,9 @@ func main() {
 	installToken := fs.String("install-token", "", "One-time token from the dashboard's install command (also DARTCADE_INSTALL_TOKEN); the bridge pairs itself with it")
 	configDir := fs.String("config-dir", "", "Directory holding bridge.toml (also DARTCADE_CONFIG_DIR; default: OS user config dir)")
 	helperAddr := fs.String("helper-addr", bigscreen.DefaultAddr, "Address the big-screen helper connects to")
+	source := fs.String("source", "", "Where the board's events come from: board-manager (default) or cameras, the bridge's own scored by dartcade-vision")
+	cameras := fs.String("cameras", "", "With --source cameras: comma-separated cameras as dartcade-vision-station --list shows them (default: all)")
+	visionBin := fs.String("vision-bin", "", "With --source cameras: the dartcade-vision binary (default: next to the bridge, else on the PATH)")
 	fs.Parse(os.Args[1:])
 
 	// Resolve the config path once; it's where bridge.toml is read and where
@@ -133,6 +138,9 @@ func main() {
 		"log_level":     *logLevel,
 		"token":         *token,
 		"install_token": *installToken,
+		"source":        *source,
+		"cameras":       *cameras,
+		"vision_bin":    *visionBin,
 	}, cfgPath)
 	if err != nil {
 		log.Fatal("config error", "err", err)
@@ -159,6 +167,7 @@ func main() {
 		logOut = io.MultiWriter(logOut, tel)
 	}
 	log.SetOutput(logOut)
+	slog.SetDefault(slog.New(log.Default())) // dartcade-vision logs with slog
 	con := newConsole(out)
 	con.banner(buildVersion())
 	log.Debug("autodarts-bridge starting", "bridge_id", cfg.BridgeID)
@@ -178,20 +187,31 @@ func run(ctx context.Context, cfg Config, cfgPath string, con *console, helperAd
 	// Ended early by an update: program.Start then exits for the service manager to start the new binary
 	ctx, restart := context.WithCancel(ctx)
 	defer restart()
+	started := time.Now()
 	bootID := ulid.Make().String()
+	// On the camera source the Board Manager client is never started: no board id, version or cameras
 	client := bm.NewClient(cfg.BoardURL)
-
-	// Reach the board first: fetch BM version, board_id, and camera count so we
-	// can confirm the board is present before asking the user to pair, and so
-	// those values are available in every envelope from the first connection.
-	initCtx, initCancel := context.WithTimeout(ctx, 30*time.Second)
-	if err := client.Init(initCtx); err != nil {
+	var bmUp func() bool
+	var cameras vision.CameraSource
+	if cfg.Source == sourceCameras {
+		var err error
+		if cameras, err = openCameras(ctx, cfg, cfgPath); err != nil {
+			log.Fatal("cannot score from the cameras", "err", err)
+		}
+	} else {
+		// Reach the board first: fetch BM version, board_id, and camera count so we
+		// can confirm the board is present before asking the user to pair, and so
+		// those values are available in every envelope from the first connection.
+		initCtx, initCancel := context.WithTimeout(ctx, 30*time.Second)
+		if err := client.Init(initCtx); err != nil {
+			initCancel()
+			con.boardUnreachable(cfg.BoardURL)
+			log.Fatal("BM init failed", "err", err)
+		}
 		initCancel()
-		con.boardUnreachable(cfg.BoardURL)
-		log.Fatal("BM init failed", "err", err)
+		con.boardFound(hostOf(cfg.BoardURL), client.CameraCount())
+		bmUp = client.Linked
 	}
-	initCancel()
-	con.boardFound(hostOf(cfg.BoardURL), client.CameraCount())
 
 	// A saved token wins: the install token is single-use, so once spent it is just left in the config
 	if cfg.Token == "" && cfg.InstallToken != "" {
@@ -241,7 +261,7 @@ func run(ctx context.Context, cfg Config, cfgPath string, con *console, helperAd
 		BoardID:       client.BoardID(),
 		BMVersion:     client.BMVersion(),
 		BMUrl:         bm.Reachable(cfg.BoardURL, cfg.BackendURL),
-		BMUp:          client.Linked,
+		BMUp:          bmUp,
 		BridgeVersion: buildVersion(),
 		OutboxPath:    outboxPath(cfgPath),
 		Updatable:     updater.Unavailable == "",
@@ -349,6 +369,13 @@ func run(ctx context.Context, cfg Config, cfgPath string, con *console, helperAd
 		}
 	}()
 
+	if cfg.Source == sourceCameras {
+		if err := runCameras(ctx, cameras, started, eventCh); err != nil && ctx.Err() == nil {
+			log.Error("camera source stopped", "err", err)
+		}
+		log.Info("shutting down")
+		return
+	}
 	go func() {
 		if err := client.Start(ctx); err != nil && ctx.Err() == nil {
 			log.Error("BM client stopped", "err", err)
