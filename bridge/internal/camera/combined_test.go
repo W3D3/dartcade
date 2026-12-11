@@ -221,3 +221,23 @@ const realConfig = `{
   "2": [[0.31855918707882386, 0.7137162715672337], [0.3597120556678253, 0.32194602619989754], [0.6382643291068371, 0.296418974510434], [0.7471338782139296, 0.6508657842537231]]
  }
 }`
+
+// Cameras calibrated by their homography weigh the combined still as they would with Board
+// Manager's four points: the homography the points give back is the camera's own.
+func TestCalibrationOfAHomographyGivesItBack(t *testing.T) {
+	cam := [9]float64{300, 40, 640, -20, -280, 360, 0.05, -0.1, 1}
+	cal := CalibrationOf([][9]float64{cam, cam, cam, cam}, 1280, 720)
+	if !cal.Have[0] || !cal.Have[2] || cal.Width != 1280 || cal.Height != 720 {
+		t.Fatalf("calibration %+v", cal)
+	}
+	h, ok := cal.homography(1)
+	if !ok {
+		t.Fatal("singular")
+	}
+	for i := range h {
+		if !near(h[i], cam[i], 1e-6) {
+			t.Errorf("homography %v, want %v", h, cam)
+			break
+		}
+	}
+}

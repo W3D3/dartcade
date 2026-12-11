@@ -65,6 +65,20 @@ func ParseCalibration(body []byte) (Calibration, error) {
 	return cal, nil
 }
 
+// CalibrationOf is the calibration of cameras whose homographies map board units (y up) into
+// their width×height images, as Board Manager's four points would give it.
+func CalibrationOf(homs [][9]float64, width, height float64) Calibration {
+	cal := Calibration{Width: width, Height: height}
+	for i, h := range homs[:min(len(homs), MaxCameras)] {
+		for k, p := range boardPoints() {
+			x, y := apply(h, p[0], p[1])
+			cal.Points[i][k] = [2]float64{x / width, y / height}
+		}
+		cal.Have[i] = true
+	}
+	return cal
+}
+
 func (c Calibration) cameras() int {
 	n := 0
 	for _, h := range c.Have {

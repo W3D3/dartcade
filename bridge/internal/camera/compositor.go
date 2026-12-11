@@ -34,10 +34,9 @@ type Compositor struct {
 	// Debounce waits for the rest of a round after its first still.
 	Debounce time.Duration
 
-	baseURL string
-	client  *http.Client
-	send    func(Still)
-	now     func() time.Time
+	read func(context.Context) (Calibration, error)
+	send func(Still)
+	now  func() time.Time
 
 	mu        sync.Mutex
 	rounds    map[uint64]*[MaxCameras]*Still
@@ -54,13 +53,15 @@ type Compositor struct {
 // NewCompositor makes a Compositor reading the calibration from the Board Manager at baseURL
 // and handing each combined still (camera CombinedCam) to send.
 func NewCompositor(baseURL string, send func(Still)) *Compositor {
-	return &Compositor{
-		Debounce: 300 * time.Millisecond,
-		baseURL:  strings.TrimRight(baseURL, "/"),
-		client:   &http.Client{},
-		send:     send,
-		now:      time.Now,
-	}
+	baseURL, client := strings.TrimRight(baseURL, "/"), &http.Client{}
+	return NewCompositorWith(func(ctx context.Context) (Calibration, error) {
+		return readCalibration(ctx, client, baseURL)
+	}, send)
+}
+
+// NewCompositorWith makes a Compositor whose calibration comes from read instead of Board Manager.
+func NewCompositorWith(read func(context.Context) (Calibration, error), send func(Still)) *Compositor {
+	return &Compositor{Debounce: 300 * time.Millisecond, read: read, send: send, now: time.Now}
 }
 
 // CalibrationChanged makes the next compose re-read the calibration.
@@ -207,7 +208,7 @@ func (c *Compositor) weights(ctx context.Context, size int) (*Maps, error) {
 
 	changed := false
 	if refresh {
-		fresh, err := c.readCalibration(ctx)
+		fresh, err := c.read(ctx)
 		switch {
 		case err == nil:
 			changed = cal == nil || *cal != fresh
@@ -236,14 +237,14 @@ func (c *Compositor) weights(ctx context.Context, size int) (*Maps, error) {
 
 // readCalibration GETs /api/config and keeps only the calibration (ParseCalibration); the rest
 // of the body (auth, …) is never kept, logged or sent.
-func (c *Compositor) readCalibration(ctx context.Context) (Calibration, error) {
+func readCalibration(ctx context.Context, client *http.Client, baseURL string) (Calibration, error) {
 	ctx, cancel := context.WithTimeout(ctx, DefaultTimeout)
 	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+"/api/config", nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, baseURL+"/api/config", nil)
 	if err != nil {
 		return Calibration{}, err
 	}
-	resp, err := c.client.Do(req)
+	resp, err := client.Do(req)
 	if err != nil {
 		return Calibration{}, err
 	}
