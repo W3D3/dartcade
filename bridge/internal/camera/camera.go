@@ -36,7 +36,8 @@ type Still struct {
 	Cam int
 	// Round is the Trigger the still was fetched for: stills of one round show the same darts
 	Round uint64
-	// SourceSeq is the bm.frame seq of the event batch that round followed (0: none, a reconnect);
+	// SourceSeq is the seq of the event batch that round followed (its bm.frame's, else its first
+	// event's; 0: none, a reconnect);
 	// PreviousSeq the one of the round before, whose still of this camera shows the board just before
 	SourceSeq, PreviousSeq uint64
 	CapturedAt             time.Time
@@ -88,8 +89,8 @@ func NewGrabbing(count func() int, grab Grab, sink func(Still)) *Fetcher {
 	return &Fetcher{Timeout: DefaultTimeout, grab: grab, count: count, sink: sink}
 }
 
-// Trigger fetches a new still from every camera, in the background. seq is the bm.frame seq
-// of the event batch that triggered it, 0 when no event did.
+// Trigger fetches a new still from every camera, in the background. seq is the seq
+// of the event batch that triggered it (its bm.frame's, else its first event's), 0 when no event did.
 func (f *Fetcher) Trigger(ctx context.Context, seq uint64) {
 	f.mu.Lock()
 	f.round++
