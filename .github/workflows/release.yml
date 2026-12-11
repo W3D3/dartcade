@@ -77,15 +77,21 @@ jobs:
         run: go build -ldflags "-X main.version=${{ github.ref_name }}" -o ${{ matrix.name }} ./cmd/bridge
       - name: Fetch dartcade-vision
         # The camera source's detector, shipped next to the bridge: the dartcade-vision release
-        # bridge/dartcade-vision.version pins, renamed like the bridge's assets
+        # bridge/dartcade-vision.version pins, checked against bridge/dartcade-vision.sha256 and
+        # renamed like the bridge's assets
         working-directory: bridge
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PLATFORM: ${{ matrix.goos }}-${{ matrix.goarch }}
         run: |
           ext=""; [ "${{ matrix.goos }}" = windows ] && ext=.exe
-          gh release download "$(cat dartcade-vision.version)" --repo W3D3/dartcade-vision \
-            --pattern "dartcade-vision-$PLATFORM$ext" --output "dartcade-vision_${PLATFORM/-/_}$ext"
+          asset="dartcade-vision-$PLATFORM$ext"
+          gh release download "$(cat dartcade-vision.version)" --repo W3D3/dartcade-vision --pattern "$asset"
+          awk -v a="$asset" '$2 == a' dartcade-vision.sha256 | sha256sum -c --strict - || {
+            echo "::error::$asset doesn't match bridge/dartcade-vision.sha256 (scripts/pin-dartcade-vision.sh writes it)"
+            exit 1
+          }
+          mv "$asset" "dartcade-vision_${PLATFORM/-/_}$ext"
       - name: Upload to release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
@@ -106,6 +112,10 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          sparse-checkout: bridge/dartcade-vision.sha256
+          sparse-checkout-cone-mode: false
       - name: Write and sign the checksums
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -117,6 +127,11 @@ jobs:
             exit 1
           fi
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'dartcade-bridge_*' --pattern 'dartcade-vision_*'
+          # Only the pinned dartcade-vision binaries get signed, under the bridge's asset names
+          sed -E 's/  dartcade-vision-([a-z]+)-/  dartcade-vision_\1_/' bridge/dartcade-vision.sha256 | sha256sum -c --strict - || {
+            echo "::error::The release's dartcade-vision binaries don't match bridge/dartcade-vision.sha256"
+            exit 1
+          }
           sha256sum dartcade-bridge_* dartcade-vision_* > SHA256SUMS
           printf '%s\n' "$SIGNING_KEY" > key.pem
           openssl pkeyutl -sign -rawin -inkey key.pem -in SHA256SUMS -out SHA256SUMS.sig
