@@ -84,6 +84,10 @@ jobs:
             exit 0
           fi
           gh release download "$v" --repo W3D3/dartcade-vision --pattern dartcade-vision-linux-amd64 --dir "$RUNNER_TEMP"
+          (cd "$RUNNER_TEMP" && awk '$2 == "dartcade-vision-linux-amd64"' "$GITHUB_WORKSPACE/bridge/dartcade-vision.sha256" | sha256sum -c --strict -) || {
+            echo "::error::dartcade-vision-linux-amd64 doesn't match bridge/dartcade-vision.sha256 (scripts/pin-dartcade-vision.sh $v writes it)"
+            exit 1
+          }
           chmod +x "$RUNNER_TEMP/dartcade-vision-linux-amd64"
           echo "DARTCADE_VISION_BIN=$RUNNER_TEMP/dartcade-vision-linux-amd64" >> "$GITHUB_ENV"
       - run: go test -race ./...

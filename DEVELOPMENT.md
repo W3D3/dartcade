@@ -637,7 +637,9 @@ all options.
 By default the bridge scores darts from Board Manager. It can instead score from cameras plugged
 into its own machine, with [dartcade-vision](https://github.com/W3D3/dartcade-vision). The release
 ships the `dartcade-vision` binary next to the bridge. `ffmpeg` must be installed to read the
-cameras.
+cameras. The shipped release is pinned in `bridge/dartcade-vision.version`, and its binaries'
+checksums in `bridge/dartcade-vision.sha256`, which CI and the release check every download
+against. `scripts/pin-dartcade-vision.sh vX.Y.Z` writes both from that release's `SHA256SUMS`.
 
 1. Calibrate the cameras with `dartcade-vision-station` from the
    [dartcade-vision releases](https://github.com/W3D3/dartcade-vision/releases). Run it as the
