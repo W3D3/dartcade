@@ -8,7 +8,12 @@
   import { Switch } from '$lib/components/ui/switch/index.js'
   import SectionCard from './SectionCard.svelte'
 
-  let { board, blocked = false, onchanged }: { board: Board; blocked?: boolean; onchanged: () => Promise<void> | void } = $props()
+  let {
+    board,
+    blocked = false,
+    onchanged,
+    class: className = '',
+  }: { board: Board; blocked?: boolean; onchanged: () => Promise<void> | void; class?: string } = $props()
 
   const MODES = [
     { value: 'manual', label: 'Manual', sub: 'Opens only when you press Start. Good for a TV you only sometimes use.' },
@@ -29,7 +34,7 @@
   }
 </script>
 
-<SectionCard title="Big screen" icon={Monitor}>
+<SectionCard title="Big screen" icon={Monitor} class={className}>
   {#snippet aside()}
     <Switch checked={mode !== 'off'} onCheckedChange={on => void setMode(on ? 'manual' : 'off')} aria-label="Big screen" />
   {/snippet}

@@ -7,7 +7,7 @@
   import BridgeDiagnostics from './BridgeDiagnostics.svelte'
   import { motionLabel, motionSince, type Motion } from '$lib/motion'
 
-  let { board }: { board: Board } = $props()
+  let { board, class: className = '' }: { board: Board; class?: string } = $props()
 
   let open = $state(false)
   let motion = $state<Motion>(null)
@@ -38,7 +38,7 @@
   })
 </script>
 
-<SectionCard title="Diagnostics" icon={Stethoscope}>
+<SectionCard title="Diagnostics" icon={Stethoscope} class={className}>
   {#snippet aside()}
     <button
       type="button"

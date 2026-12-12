@@ -7,7 +7,7 @@
   import SectionCard from './SectionCard.svelte'
   import SettingSwitch from '$lib/components/SettingSwitch.svelte'
 
-  let { board, onchanged }: { board: Board; onchanged: () => Promise<void> | void } = $props()
+  let { board, onchanged, class: className = '' }: { board: Board; onchanged: () => Promise<void> | void; class?: string } = $props()
 
   async function set(shareTrainingImages: boolean) {
     await api
@@ -17,7 +17,7 @@
   }
 </script>
 
-<SectionCard title="Dart detection" icon={ScanEye}>
+<SectionCard title="Dart detection" icon={ScanEye} class={className}>
   <SettingSwitch
     id="board-share-training-images"
     label="Help improve dart detection"

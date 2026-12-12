@@ -27,6 +27,8 @@
   import { DOT_TEXT, bmDotColor, shownStatus } from '$lib/boardStatus'
   import { createToast } from '$lib/toast'
   import BoardStatusDot from '../BoardStatusDot.svelte'
+  import VisionMark from './VisionMark.svelte'
+  import { Badge } from '$lib/components/ui/badge/index.js'
   import ConfirmModal from '$lib/components/ConfirmModal.svelte'
   import { api, fetchBoardStatus, runBoardAction, type Board, type BoardStatus, type BoardEvent, type BoardAction } from '$lib/api'
 
@@ -358,24 +360,29 @@
   </div>
 {/snippet}
 
-{#snippet bmCell()}
-  {#if selected?.ip}
-    <a
-      href={selected.bmUrl ?? `http://${selected.ip}`}
-      target="_blank"
-      rel="noopener noreferrer"
-      class="inline-flex items-center gap-[6px] font-mono text-[15px] text-text! underline decoration-line-3 underline-offset-4
-             transition-colors hover:text-accent! hover:decoration-accent"
-    >
-      {bmHost(selected)}<ExternalLink size={12} />
-    </a>
-    {#if selected.bmVersion}<span class="ml-2 text-[13px] font-medium text-text-muted">{fmtVersion(selected.bmVersion)}</span>{/if}
-  {:else}–{/if}
+{#snippet detectionCell()}
+  {#if selected?.detection === 'vision'}
+    <span class="inline-flex items-center gap-2"><VisionMark size={18} />Dartcade Vision</span>
+  {:else}
+    Autodarts
+    {#if selected?.ip}
+      <a
+        href={selected.bmUrl ?? `http://${selected.ip}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="flex w-fit items-center gap-[6px] font-mono text-[13px] font-normal text-text-muted! underline decoration-line-3
+               underline-offset-4 transition-colors hover:text-accent! hover:decoration-accent"
+      >
+        {bmHost(selected)}{selected.bmVersion ? ` · ${fmtVersion(selected.bmVersion)}` : ''}<ExternalLink size={12} />
+      </a>
+    {/if}
+  {/if}
 {/snippet}
 {#snippet bridgeCell()}
   {#if selected}{selected.bridgeVersion ? `${fmtVersion(selected.bridgeVersion)} · ` : ''}{selected.online ? 'connected' : 'offline'}{/if}
 {/snippet}
-{#snippet gamesCell()}—{/snippet}
+{#snippet latencyCell()}<Badge variant="soon">Soon</Badge>{/snippet}
+{#snippet gamesCell()}{selected?.games ?? '—'}{/snippet}
 
 <div class="flex grow flex-col gap-5 min-w-0">
   {#if !loaded}
@@ -466,9 +473,10 @@
           </p>
         {/if}
 
-        <dl class="grid grid-cols-1 sm:grid-cols-3 gap-px bg-line border border-line rounded-lg overflow-hidden">
-          {@render cell('Board Manager', bmCell)}
+        <dl class="grid grid-cols-2 lg:grid-cols-4 gap-px bg-line border border-line rounded-lg overflow-hidden">
+          {@render cell('Detection', detectionCell)}
           {@render cell('Bridge', bridgeCell)}
+          {@render cell('Latency', latencyCell)}
           {@render cell('Games here', gamesCell)}
         </dl>
 
@@ -520,11 +528,12 @@
         {/if}
       </section>
 
+      <!-- Phones (Mobile-Boards) put Big screen and Game first: the columns dissolve and each card takes its order -->
       <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-5 items-start">
-        <div class="flex flex-col gap-5 min-w-0">
-          <SectionCard title="Cameras" icon={Camera}>
+        <div class="flex flex-col gap-5 min-w-0 max-md:contents">
+          <SectionCard title="Cameras" icon={Camera} class="max-md:order-3">
             {#snippet aside()}
-              {#if selected.online}<span class="text-[14px] text-text-muted">{camsSending} / 3 sending</span>{/if}
+              <span class="text-[14px] text-text-muted">{selected.online ? `${camsSending} / 3 sending` : 'No images'}</span>
             {/snippet}
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {#each [0, 1, 2] as camIndex (camIndex)}
@@ -547,6 +556,10 @@
                         camOk[camIndex] = false
                       }}
                     />
+                  {:else}
+                    <span class="absolute inset-0 flex items-center justify-center font-mono text-[11px] tracking-widest text-text-dim"
+                      >NO SIGNAL</span
+                    >
                   {/if}
                   <figcaption
                     class="absolute left-[10px] bottom-[10px] flex items-center gap-[7px] px-[9px] py-1 rounded-chip
@@ -558,11 +571,10 @@
                 </figure>
               {/each}
             </div>
-            {#if !selected.online}<p class="text-[14px] text-text-muted">No images while the board is offline.</p>{/if}
             {#if $visionOn && selected.cameraHealth}<CameraHealthLine health={selected.cameraHealth} />{/if}
           </SectionCard>
 
-          <SectionCard title="Live events" icon={Activity}>
+          <SectionCard title="Live events" icon={Activity} class="max-md:order-4">
             {#snippet aside()}
               {#if listening}
                 <span class="flex items-center gap-2 text-[14px] text-accent"
@@ -602,7 +614,7 @@
 
           {#if $lightsOn}
             {@const n = lightsCounts[selected.id]}
-            <SectionCard title="Lights" icon={Lightbulb}>
+            <SectionCard title="Lights" icon={Lightbulb} class="max-md:order-5">
               {#snippet aside()}
                 {#if n}
                   <a
@@ -629,19 +641,19 @@
           {/if}
         </div>
 
-        <div class="flex flex-col gap-5 min-w-0">
+        <div class="flex flex-col gap-5 min-w-0 max-md:contents">
           {#if $visionOn && selected.online && selected.canSwitchSource}
             <SourceCard board={selected} onchanged={refetchBoards} />
           {/if}
-          <GameCard board={selected} onchanged={refetchBoards} />
+          <GameCard board={selected} onchanged={refetchBoards} class="max-md:order-2" />
           {#if $bigScreenOn}
-            <BigScreenSetup board={selected} blocked={busy !== null} onchanged={refetchBoards} />
+            <BigScreenSetup board={selected} blocked={busy !== null} onchanged={refetchBoards} class="max-md:order-1" />
           {/if}
           {#if $detectionOn}
-            <DetectionCard board={selected} onchanged={refetchBoards} />
+            <DetectionCard board={selected} onchanged={refetchBoards} class="max-md:order-6" />
           {/if}
-          <DiagnosticsCard board={selected} />
-          <SectionCard title="Pairing" icon={Link2}>
+          <DiagnosticsCard board={selected} class="max-md:order-7" />
+          <SectionCard title="Pairing" icon={Link2} class="max-md:order-8">
             <div class="flex flex-wrap items-center gap-4">
               <div class="flex flex-col gap-1 flex-1 min-w-[200px]">
                 <span class="text-[15px]">Paired {fmtDate(selected.createdAt)}</span>
