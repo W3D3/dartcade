@@ -115,6 +115,35 @@ func TestStageAndApplyInstallTheRelease(t *testing.T) {
 	}
 }
 
+func TestAReleaseWithoutDartcadeVisionForUsUpdatesTheBridgeAlone(t *testing.T) {
+	r := newRelease(t, "v0.9.2", "v0.9.2")
+	delete(r.files, VisionAssetName())
+	var kept []string
+	for _, line := range strings.Split(string(r.files["SHA256SUMS"]), "\n") {
+		if !strings.HasSuffix(line, "  "+VisionAssetName()) {
+			kept = append(kept, line)
+		}
+	}
+	r.files["SHA256SUMS"] = []byte(strings.Join(kept, "\n"))
+	r.sign()
+	dir, err := stage(t, "v0.9.0", "v0.9.2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	target := filepath.Join(t.TempDir(), "dartcade-bridge")
+	os.WriteFile(target, []byte("old"), 0o755)
+	os.WriteFile(VisionPath(target), []byte("old vision"), 0o755)
+	if err := Apply(dir, target, tag("v0.9.0")); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(target); !strings.Contains(string(b), "echo v0.9.2") {
+		t.Fatalf("target is %q", b)
+	}
+	if b, _ := os.ReadFile(VisionPath(target)); string(b) != "old vision" {
+		t.Fatalf("dartcade-vision is %q, want it left alone", b)
+	}
+}
+
 func TestStageRefusesWhatIsNotNewer(t *testing.T) {
 	newRelease(t, "v0.9.2", "v0.9.2")
 	for _, current := range []string{"v0.9.2", "v0.10.0", "v1.0.0"} {

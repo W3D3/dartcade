@@ -3,7 +3,10 @@
 // Stage downloads the release's SHA256SUMS, its signature, and the bridge and dartcade-vision
 // binaries for this OS and arch into <state dir>/update, checks the signature against the keys
 // built into the bridge and the binaries against their checksums, and runs the bridge once to see
-// that it reports the requested version. Apply installs the staged binaries over the running
+// that it reports the requested version. dartcade-vision is optional per platform: the signed
+// SHA256SUMS decides. With a line for this platform it is downloaded, checked and installed with
+// the bridge; without one only the bridge updates and a dartcade-vision already beside it is left
+// as it is. Apply installs the staged binaries over the running
 // ones, dartcade-vision next to the bridge: in the bridge itself where it may write
 // its executable (macOS runs it as root; on Windows it runs from its state dir), and on Linux in
 // the unit's ExecStopPost, as root, after the hardened bridge exited (service.go).
@@ -154,13 +157,22 @@ func Stage(ctx context.Context, dir, release string, current, tag Tag, report fu
 	for _, f := range []struct {
 		name, asset string
 		max         int64
-	}{{sumsName, sumsName, maxSmall}, {sigName, sigName, maxSmall}, {binName, AssetName(), maxBinary}, {visionName, VisionAssetName(), maxBinary}} {
+	}{{sumsName, sumsName, maxSmall}, {sigName, sigName, maxSmall}, {binName, AssetName(), maxBinary}} {
 		if err := download(ctx, releaseBase+release+"/"+f.asset, filepath.Join(dir, f.name), f.max); err != nil {
 			return fmt.Errorf("download %s: %w", f.asset, err)
 		}
 	}
+	sums, err := signedSums(dir)
+	if err != nil {
+		return err
+	}
+	if hasVision(sums) {
+		if err := download(ctx, releaseBase+release+"/"+VisionAssetName(), filepath.Join(dir, visionName), maxBinary); err != nil {
+			return fmt.Errorf("download %s: %w", VisionAssetName(), err)
+		}
+	}
 	report(Verifying)
-	if err := verify(dir, filepath.Join(dir, binName), filepath.Join(dir, visionName), tag); err != nil {
+	if err := verify(sums, filepath.Join(dir, binName), filepath.Join(dir, visionName), tag); err != nil {
 		return err
 	}
 	return os.WriteFile(filepath.Join(dir, readyName), []byte(tag.String()), 0o600)
@@ -195,16 +207,24 @@ func Apply(dir, target string, current Tag) error {
 	visionTmp := strings.TrimSuffix(vision, exeSuffix()) + ".new" + exeSuffix()
 	defer os.Remove(tmp)
 	defer os.Remove(visionTmp)
+	sums, err := signedSums(dir)
+	if err != nil {
+		return err
+	}
 	if err := copyStaged(filepath.Join(dir, binName), tmp); err != nil {
 		return err
 	}
-	if err := copyStaged(filepath.Join(dir, visionName), visionTmp); err != nil {
+	files := [][2]string{{tmp, target}}
+	if hasVision(sums) {
+		if err := copyStaged(filepath.Join(dir, visionName), visionTmp); err != nil {
+			return err
+		}
+		files = [][2]string{{visionTmp, vision}, {tmp, target}}
+	}
+	if err := verify(sums, tmp, visionTmp, tag); err != nil {
 		return err
 	}
-	if err := verify(dir, tmp, visionTmp, tag); err != nil {
-		return err
-	}
-	return swap([][2]string{{visionTmp, vision}, {tmp, target}})
+	return swap(files)
 }
 
 // Cleanup removes what an earlier update left beside target (Windows can't delete a running
@@ -297,25 +317,35 @@ func renameRetrying(src, dst string) error {
 	return err
 }
 
-// verify checks dir's SHA256SUMS against a release key, bin and vision against their lines for
-// this platform, and that bin runs and reports tag (so an older signed release can't pass as tag).
-func verify(dir, bin, vision string, tag Tag) error {
+// signedSums is dir's SHA256SUMS, once its signature checked out against a release key.
+func signedSums(dir string) ([]byte, error) {
 	sums, err := readRegular(filepath.Join(dir, sumsName), maxSmall)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	sig, err := readRegular(filepath.Join(dir, sigName), maxSmall)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	if err := checkSignature(sums, sig); err != nil {
-		return err
-	}
+	return sums, checkSignature(sums, sig)
+}
+
+// hasVision says whether the release ships dartcade-vision for this platform.
+func hasVision(sums []byte) bool {
+	_, ok := sumFor(sums, VisionAssetName())
+	return ok
+}
+
+// verify checks bin against its line in the signed sums, vision against its line when the
+// platform has one, and that bin runs and reports tag (so an older signed release can't pass as tag).
+func verify(sums []byte, bin, vision string, tag Tag) error {
 	if err := checkSum(sums, AssetName(), bin); err != nil {
 		return err
 	}
-	if err := checkSum(sums, VisionAssetName(), vision); err != nil {
-		return err
+	if hasVision(sums) {
+		if err := checkSum(sums, VisionAssetName(), vision); err != nil {
+			return err
+		}
 	}
 	return checkVersion(bin, tag)
 }
