@@ -1577,6 +1577,62 @@ func (j *BridgeUpdateStatusMessage) UnmarshalJSON(value []byte) error {
 	return nil
 }
 
+type CameraDevice struct {
+	// The bridge's calibration has this camera at the frame size it runs at. The
+	// source scores once every camera it runs is calibrated.
+	Calibrated bool `json:"calibrated" yaml:"calibrated" mapstructure:"calibrated"`
+
+	// How the bridge opens the camera, the id cameras.configure names it by.
+	Input string `json:"input" yaml:"input" mapstructure:"input"`
+
+	// What a person sees.
+	Name string `json:"name" yaml:"name" mapstructure:"name"`
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *CameraDevice) UnmarshalJSON(value []byte) error {
+	var raw map[string]interface{}
+	if err := json.Unmarshal(value, &raw); err != nil {
+		return err
+	}
+	if _, ok := raw["calibrated"]; raw != nil && !ok {
+		return fmt.Errorf("field calibrated in CameraDevice: required")
+	}
+	if _, ok := raw["input"]; raw != nil && !ok {
+		return fmt.Errorf("field input in CameraDevice: required")
+	}
+	if _, ok := raw["name"]; raw != nil && !ok {
+		return fmt.Errorf("field name in CameraDevice: required")
+	}
+	type Plain CameraDevice
+	var plain Plain
+	if err := json.Unmarshal(value, &plain); err != nil {
+		return err
+	}
+	*j = CameraDevice(plain)
+	return nil
+}
+
+// Shots a camera takes per second on the camera source (the bridge's camera_fps).
+type CameraFps int
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *CameraFps) UnmarshalJSON(value []byte) error {
+	type Plain CameraFps
+	var plain Plain
+	if err := json.Unmarshal(value, &plain); err != nil {
+		return err
+	}
+	if 60 < plain {
+		return fmt.Errorf("field %s: must be <= %v", "", 60)
+	}
+	if 5 > plain {
+		return fmt.Errorf("field %s: must be >= %v", "", 5)
+	}
+	*j = CameraFps(plain)
+	return nil
+}
+
 // One camera of the camera source, as the bridge measured it. Measurements only:
 // the backend decides what counts as behind or moved.
 type CameraHealthCamera struct {
@@ -1838,6 +1894,69 @@ func (j *CameraHealthMessage) UnmarshalJSON(value []byte) error {
 	return nil
 }
 
+type CameraLock struct {
+	// Input corresponds to the JSON schema field "input".
+	Input string `json:"input" yaml:"input" mapstructure:"input"`
+
+	// What the lock set and what this camera doesn't support, in words.
+	Summary string `json:"summary" yaml:"summary" mapstructure:"summary"`
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *CameraLock) UnmarshalJSON(value []byte) error {
+	var raw map[string]interface{}
+	if err := json.Unmarshal(value, &raw); err != nil {
+		return err
+	}
+	if _, ok := raw["input"]; raw != nil && !ok {
+		return fmt.Errorf("field input in CameraLock: required")
+	}
+	if _, ok := raw["summary"]; raw != nil && !ok {
+		return fmt.Errorf("field summary in CameraLock: required")
+	}
+	type Plain CameraLock
+	var plain Plain
+	if err := json.Unmarshal(value, &plain); err != nil {
+		return err
+	}
+	*j = CameraLock(plain)
+	return nil
+}
+
+type CameraSize string
+
+const CameraSizeA1280X720 CameraSize = "1280x720"
+const CameraSizeA1920X1080 CameraSize = "1920x1080"
+const CameraSizeA640X360 CameraSize = "640x360"
+const CameraSizeA960X540 CameraSize = "960x540"
+
+var enumValues_CameraSize = []interface{}{
+	"640x360",
+	"960x540",
+	"1280x720",
+	"1920x1080",
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *CameraSize) UnmarshalJSON(value []byte) error {
+	var v string
+	if err := json.Unmarshal(value, &v); err != nil {
+		return err
+	}
+	var ok bool
+	for _, expected := range enumValues_CameraSize {
+		if reflect.DeepEqual(v, expected) {
+			ok = true
+			break
+		}
+	}
+	if !ok {
+		return fmt.Errorf("invalid value (expected one of %#v): %#v", enumValues_CameraSize, v)
+	}
+	*j = CameraSize(v)
+	return nil
+}
+
 // A still from one of the board's cameras, straightened by the Board Manager (GET
 // /api/img/cams/{cam}?warp=true): a square top-down JPEG with the bull at the
 // centre, the outer double wire (r = 1) at a third of the width, the image edge at
@@ -1942,6 +2061,150 @@ func (j *CameraStillMessage) UnmarshalJSON(value []byte) error {
 		return fmt.Errorf("field %s: must be equal to %s", "kind", "camera.still")
 	}
 	*j = CameraStillMessage(plain)
+	return nil
+}
+
+// Backend to bridge (kind cameras.configure): the camera source keeps these
+// settings in bridge.toml and starts its run again on them, or refuses them with
+// cameras.status and changes nothing. A bridge on Board Manager ignores it.
+type CamerasConfigureData struct {
+	// Camera inputs in scoring order, from cameras.status's devices. Empty: every
+	// camera.
+	Cameras []string `json:"cameras" yaml:"cameras" mapstructure:"cameras"`
+
+	// Fps corresponds to the JSON schema field "fps".
+	Fps CameraFps `json:"fps" yaml:"fps" mapstructure:"fps"`
+
+	// Lock exposure and white balance once the cameras settled, so the picture stays
+	// still.
+	Lock bool `json:"lock" yaml:"lock" mapstructure:"lock"`
+
+	// The frame size. The calibration is made at one size: a camera not calibrated at
+	// this size can't score until it is calibrated again.
+	Size CameraSize `json:"size" yaml:"size" mapstructure:"size"`
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *CamerasConfigureData) UnmarshalJSON(value []byte) error {
+	var raw map[string]interface{}
+	if err := json.Unmarshal(value, &raw); err != nil {
+		return err
+	}
+	if _, ok := raw["cameras"]; raw != nil && !ok {
+		return fmt.Errorf("field cameras in CamerasConfigureData: required")
+	}
+	if _, ok := raw["fps"]; raw != nil && !ok {
+		return fmt.Errorf("field fps in CamerasConfigureData: required")
+	}
+	if _, ok := raw["lock"]; raw != nil && !ok {
+		return fmt.Errorf("field lock in CamerasConfigureData: required")
+	}
+	if _, ok := raw["size"]; raw != nil && !ok {
+		return fmt.Errorf("field size in CamerasConfigureData: required")
+	}
+	type Plain CamerasConfigureData
+	var plain Plain
+	if err := json.Unmarshal(value, &plain); err != nil {
+		return err
+	}
+	*j = CamerasConfigureData(plain)
+	return nil
+}
+
+type CamerasStatusData struct {
+	// The inputs the source scores with now, in order.
+	Cameras []string `json:"cameras" yaml:"cameras" mapstructure:"cameras"`
+
+	// Every camera the bridge machine has.
+	Devices []CameraDevice `json:"devices" yaml:"devices" mapstructure:"devices"`
+
+	// Why the last cameras.configure was refused; nothing changed then. Settings it
+	// took arrive with the next connect.
+	Error *string `json:"error,omitempty,omitzero" yaml:"error,omitempty" mapstructure:"error,omitempty"`
+
+	// Fps corresponds to the JSON schema field "fps".
+	Fps CameraFps `json:"fps" yaml:"fps" mapstructure:"fps"`
+
+	// Lock corresponds to the JSON schema field "lock".
+	Lock bool `json:"lock" yaml:"lock" mapstructure:"lock"`
+
+	// Per open camera, what the lock did. Empty while the lock is off or the cameras
+	// are still settling.
+	Locks []CameraLock `json:"locks" yaml:"locks" mapstructure:"locks"`
+
+	// The frame size the cameras run at, width x height.
+	Size string `json:"size" yaml:"size" mapstructure:"size"`
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *CamerasStatusData) UnmarshalJSON(value []byte) error {
+	var raw map[string]interface{}
+	if err := json.Unmarshal(value, &raw); err != nil {
+		return err
+	}
+	if _, ok := raw["cameras"]; raw != nil && !ok {
+		return fmt.Errorf("field cameras in CamerasStatusData: required")
+	}
+	if _, ok := raw["devices"]; raw != nil && !ok {
+		return fmt.Errorf("field devices in CamerasStatusData: required")
+	}
+	if _, ok := raw["fps"]; raw != nil && !ok {
+		return fmt.Errorf("field fps in CamerasStatusData: required")
+	}
+	if _, ok := raw["lock"]; raw != nil && !ok {
+		return fmt.Errorf("field lock in CamerasStatusData: required")
+	}
+	if _, ok := raw["locks"]; raw != nil && !ok {
+		return fmt.Errorf("field locks in CamerasStatusData: required")
+	}
+	if _, ok := raw["size"]; raw != nil && !ok {
+		return fmt.Errorf("field size in CamerasStatusData: required")
+	}
+	type Plain CamerasStatusData
+	var plain Plain
+	if err := json.Unmarshal(value, &plain); err != nil {
+		return err
+	}
+	if matched, _ := regexp.MatchString(`^[0-9]+x[0-9]+$`, string(plain.Size)); !matched {
+		return fmt.Errorf("field %s pattern match: must match %s", "Size", `^[0-9]+x[0-9]+$`)
+	}
+	*j = CamerasStatusData(plain)
+	return nil
+}
+
+// Bridge to backend, from the camera source only: on every connect (a
+// cameras.configure that took starts the bridge's run again, so it reconnects),
+// when it refuses one, and once the lock is set. Not an event: no envelope, never
+// acked or stored.
+type CamerasStatusMessage struct {
+	// Data corresponds to the JSON schema field "data".
+	Data CamerasStatusData `json:"data" yaml:"data" mapstructure:"data"`
+
+	// Kind corresponds to the JSON schema field "kind".
+	Kind string `json:"kind" yaml:"kind" mapstructure:"kind"`
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *CamerasStatusMessage) UnmarshalJSON(value []byte) error {
+	var raw map[string]interface{}
+	if err := json.Unmarshal(value, &raw); err != nil {
+		return err
+	}
+	if _, ok := raw["data"]; raw != nil && !ok {
+		return fmt.Errorf("field data in CamerasStatusMessage: required")
+	}
+	if _, ok := raw["kind"]; raw != nil && !ok {
+		return fmt.Errorf("field kind in CamerasStatusMessage: required")
+	}
+	type Plain CamerasStatusMessage
+	var plain Plain
+	if err := json.Unmarshal(value, &plain); err != nil {
+		return err
+	}
+	if plain.Kind != "cameras.status" {
+		return fmt.Errorf("field %s: must be equal to %s", "kind", "cameras.status")
+	}
+	*j = CamerasStatusMessage(plain)
 	return nil
 }
 
