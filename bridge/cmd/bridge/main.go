@@ -15,6 +15,7 @@ import (
 	"runtime"
 	"runtime/debug"
 	"slices"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -132,7 +133,7 @@ func main() {
 	// paired bridge paired across container restarts.
 	cfgPath, _ := configFilePath(*configDir)
 
-	cfg, err := loadConfig(map[string]string{
+	overrides := map[string]string{
 		"board_url":     *boardURL,
 		"backend_url":   *backendURL,
 		"bridge_id":     *bridgeID,
@@ -143,7 +144,8 @@ func main() {
 		"cameras":       *cameras,
 		"vision_bin":    *visionBin,
 		"camera_fps":    *cameraFPS,
-	}, cfgPath)
+	}
+	cfg, err := loadConfig(overrides, cfgPath)
 	if err != nil {
 		log.Fatal("config error", "err", err)
 	}
@@ -174,7 +176,17 @@ func main() {
 	con.banner(buildVersion())
 	log.Debug("autodarts-bridge starting", "bridge_id", cfg.BridgeID)
 
-	svc, err := service.New(&program{run: func(ctx context.Context) { run(ctx, cfg, cfgPath, con, *helperAddr, tel) }}, serviceConfig(nil))
+	// The source the app can't change: a flag or the environment wins over bridge.toml
+	pinned := *source != "" || os.Getenv("DARTCADE_SOURCE") != ""
+	svc, err := service.New(&program{run: func(ctx context.Context) {
+		for run(ctx, cfg, cfgPath, pinned, con, *helperAddr, tel) {
+			// the app switched the source in bridge.toml: start again on it
+			if cfg, err = loadConfig(overrides, cfgPath); err != nil {
+				log.Error("config error", "err", err)
+				return
+			}
+		}
+	}}, serviceConfig(nil))
 	if err != nil {
 		log.Fatal("service error", "err", err)
 	}
@@ -183,9 +195,9 @@ func main() {
 	}
 }
 
-// run is the bridge itself: it blocks until ctx is cancelled.
-// tel is nil when telemetry is off.
-func run(ctx context.Context, cfg Config, cfgPath string, con *console, helperAddr string, tel *telemetry.Recorder) {
+// run is the bridge itself: it blocks until ctx is cancelled, or until the app switched the source
+// (true: run again on the new one). tel is nil when telemetry is off.
+func run(ctx context.Context, cfg Config, cfgPath string, pinned bool, con *console, helperAddr string, tel *telemetry.Recorder) bool {
 	// Ended early by an update: program.Start then exits for the service manager to start the new binary
 	ctx, restart := context.WithCancel(ctx)
 	defer restart()
@@ -197,7 +209,7 @@ func run(ctx context.Context, cfg Config, cfgPath string, con *console, helperAd
 		if err := camerasAsService(runtime.GOOS, service.Interactive()); err != nil {
 			log.Error("cannot score from the cameras", "err", err)
 			<-ctx.Done()
-			return
+			return false
 		}
 		cameras, err := openCameras(ctx, cfg, cfgPath)
 		if err != nil {
@@ -215,7 +227,7 @@ func run(ctx context.Context, cfg Config, cfgPath string, con *console, helperAd
 		case errors.Is(err, errInstallTokenRefused):
 			log.Warn("the install token was already used or has expired, falling back to a pairing code; get a new command from the dashboard to skip it")
 		case ctx.Err() != nil:
-			return
+			return false
 		case err != nil:
 			log.Fatal("install token exchange failed", "err", err)
 		default:
@@ -232,7 +244,7 @@ func run(ctx context.Context, cfg Config, cfgPath string, con *console, helperAd
 	if cfg.Token == "" {
 		pairedToken, err := runPairing(ctx, cfg, con)
 		if ctx.Err() != nil {
-			return
+			return false
 		}
 		if err != nil {
 			log.Fatal("pairing failed", "err", err)
@@ -278,11 +290,17 @@ func run(ctx context.Context, cfg Config, cfgPath string, con *console, helperAd
 	bigScreen := &bigscreen.Service{Addr: helperAddr, Version: buildVersion(), Send: func(kind string, data any) bool {
 		return tr.SendMessage(map[string]any{"kind": kind, "data": data})
 	}}
+	// Waited for before run returns, so a run on a switched source can listen and connect again
+	var wg sync.WaitGroup
+	defer wg.Wait()
+	wg.Add(2)
 	go func() {
+		defer wg.Done()
 		if err := bigScreen.Run(ctx); err != nil {
 			log.Warn("big-screen helper socket unavailable", "err", err)
 		}
 	}()
+	var switched atomic.Bool
 	tr.OnMessage(func(kind string, data json.RawMessage) {
 		if bigScreen.Handle(kind, data) {
 			return
@@ -301,6 +319,12 @@ func run(ctx context.Context, cfg Config, cfgPath string, con *console, helperAd
 			return
 		case "bridge.update":
 			updater.Handle(ctx, data)
+			return
+		case "bridge.source":
+			go answerSourceSwitch(ctx, cfg, cfgPath, pinned, data, tr.SendMessage, func() {
+				switched.Store(true)
+				restart()
+			})
 			return
 		}
 		lights.Handle(ctx, browser, kind, data)
@@ -333,6 +357,7 @@ func run(ctx context.Context, cfg Config, cfgPath string, con *console, helperAd
 	}()
 
 	go func() {
+		defer wg.Done()
 		if err := tr.Start(ctx); err != nil && ctx.Err() == nil {
 			log.Error("transport stopped", "err", err)
 		}
@@ -352,7 +377,13 @@ func run(ctx context.Context, cfg Config, cfgPath string, con *console, helperAd
 	if err := src.Run(ctx, eventCh); err != nil && ctx.Err() == nil {
 		log.Error("source stopped", "source", cfg.Source, "err", err)
 	}
+	restart() // a source that stopped on its own takes the rest down too
+	if switched.Load() {
+		log.Info("restarting on the new source")
+		return true
+	}
 	log.Info("shutting down")
+	return false
 }
 
 // source is where the board's events come from: Board Manager or the bridge's own cameras. Run

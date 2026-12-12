@@ -250,6 +250,11 @@ func pickDevices(all []vision.Device, list string) ([]vision.Device, error) {
 // only sender, so it closes it when it returns.
 func (c *cameraSource) Run(ctx context.Context, eventCh chan<- []differ.Event) error {
 	defer close(eventCh)
+	defer func() {
+		if ctx.Err() != nil {
+			c.release()
+		}
+	}()
 	var motion []differ.Event // the last motion.state, as differ.ReplayMotion keeps it
 	for {
 		tracker, det := c.track()
@@ -311,6 +316,23 @@ func (c *cameraSource) score(ctx context.Context, tracker *vision.Tracker, event
 			return true, stop()
 		case <-ctx.Done():
 			return false, stop()
+		}
+	}
+}
+
+// releaseTimeout bounds the wait for a camera to close once its context ended.
+const releaseTimeout = 5 * time.Second
+
+// release waits for the cameras to close (they end with the context they were opened with), so a
+// source started next can open them again.
+func (c *cameraSource) release() {
+	deadline := time.After(releaseTimeout)
+	for _, d := range c.devices {
+		select {
+		case <-d.Done():
+		case <-deadline:
+			log.Warn("camera source: a camera is still open", "camera", d.Device.Input)
+			return
 		}
 	}
 }
