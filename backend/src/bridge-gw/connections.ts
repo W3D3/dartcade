@@ -4,7 +4,14 @@ import type { components } from '../schema/api.js'
 import type { BridgeHelloData } from '../schema/types.js'
 import { randomUUID } from 'node:crypto'
 import type { z } from 'zod'
-import { FeedEventDataSchema, type BmRequestDataSchema, type BmResponseMessageSchema } from '../schema/zod.js'
+import {
+  FeedEventDataSchema,
+  type BmRequestDataSchema,
+  type BmResponseMessageSchema,
+  type BridgeSourceResultMessageSchema,
+  type VisionRequestDataSchema,
+  type VisionResponseMessageSchema,
+} from '../schema/zod.js'
 import { bmRequestDuration } from '../telemetry/metrics.js'
 
 export type BridgeConn = {
@@ -39,7 +46,19 @@ export type BmRequest = Omit<z.infer<typeof BmRequestDataSchema>, 'id'>
 /** The bridge's answer to it. */
 export type BmResponse = z.infer<typeof BmResponseMessageSchema>['data']
 
-type PendingRequest = { conn: BridgeConn; settle: (res: BmResponse | null) => void }
+/** A calibration request to a bridge on its cameras (vision.request without its id). */
+export type VisionRequest = Omit<z.infer<typeof VisionRequestDataSchema>, 'id'>
+/** The bridge's answer to it. */
+export type VisionResponse = z.infer<typeof VisionResponseMessageSchema>['data']
+/** The bridge's answer to a bridge.source. */
+export type SourceResult = z.infer<typeof BridgeSourceResultMessageSchema>['data']
+/** An answer a bridge sends to a request of the backend's, as its message: its data carries the request's id. */
+export type Answer =
+  | z.infer<typeof BmResponseMessageSchema>
+  | z.infer<typeof VisionResponseMessageSchema>
+  | z.infer<typeof BridgeSourceResultMessageSchema>
+
+type PendingRequest = { conn: BridgeConn; settle: (res: Answer | null) => void }
 
 /** An event of the Boards page live feed (BoardEvent in schema/api-v1.yaml). */
 export type FeedEvent = components['schemas']['BoardEvent']
@@ -128,20 +147,52 @@ export class BridgeConnections {
    *  itself): its answer, or null when the bridge isn't connected, drops or doesn't answer in time
    *  (bridges before bm.request ignore it). */
   request(boardDbId: string, req: BmRequest, timeoutMs: number): Promise<BmResponse | null> {
-    const conn = this.byBoard.get(boardDbId)
-    const id = randomUUID()
     const started = performance.now()
     const took = (outcome: 'ok' | 'error' | 'timeout' | 'offline') =>
       bmRequestDuration.record((performance.now() - started) / 1000, { 'bm.op': req.op, outcome })
-    if (!conn || !this.send(boardDbId, { kind: 'bm.request', data: { id, ...req } })) {
-      took('offline')
+    return this.ask(
+      boardDbId,
+      'bm.request',
+      req,
+      timeoutMs,
+      a => (a.kind === 'bm.response' ? a.data : null),
+      res => took(res === 'offline' ? 'offline' : res === null ? 'timeout' : res.error ? 'error' : 'ok'),
+    )
+  }
+
+  /** Has the board's bridge calibrate its cameras: its answer, or null as for request (bridges
+   *  below level 3 ignore it: ask only those at 3 or above). */
+  vision(boardDbId: string, req: VisionRequest, timeoutMs: number): Promise<VisionResponse | null> {
+    return this.ask(boardDbId, 'vision.request', req, timeoutMs, a => (a.kind === 'vision.response' ? a.data : null))
+  }
+
+  /** Has the board's bridge switch its source: its answer, or null as for request (level 3 and above). */
+  switchSource(boardDbId: string, source: 'board-manager' | 'cameras', timeoutMs: number): Promise<SourceResult | null> {
+    return this.ask(boardDbId, 'bridge.source', { source }, timeoutMs, a => (a.kind === 'bridge.source.result' ? a.data : null))
+  }
+
+  /** Sends `kind` with a new id and waits for the answer carrying it; `pick` takes its data from
+   *  the answer of the right kind (another kind settles it as null). `done` hears how it went. */
+  private ask<T>(
+    boardDbId: string,
+    kind: string,
+    data: object,
+    timeoutMs: number,
+    pick: (answer: Answer) => T | null,
+    done: (res: T | null | 'offline') => void = () => {},
+  ): Promise<T | null> {
+    const conn = this.byBoard.get(boardDbId)
+    const id = randomUUID()
+    if (!conn || !this.send(boardDbId, { kind, data: { id, ...data } })) {
+      done('offline')
       return Promise.resolve(null)
     }
     return new Promise(resolve => {
-      const settle = (res: BmResponse | null) => {
+      const settle = (answer: Answer | null) => {
         clearTimeout(timer)
         this.pending.delete(id)
-        took(res === null ? 'timeout' : res.error ? 'error' : 'ok')
+        const res = answer && pick(answer)
+        done(res)
         resolve(res)
       }
       const timer = setTimeout(() => settle(null), timeoutMs)
@@ -149,10 +200,11 @@ export class BridgeConnections {
     })
   }
 
-  /** A bridge's bm.response: settles the request it answers, if that bridge was asked. */
-  respond(conn: BridgeConn, res: BmResponse): void {
-    const p = this.pending.get(res.id)
-    if (p?.conn === conn) p.settle(res)
+  /** A bridge's answer (bm.response, vision.response, bridge.source.result): settles the request
+   *  it answers, if that bridge was asked. */
+  respond(conn: BridgeConn, answer: Answer): void {
+    const p = this.pending.get(answer.data.id)
+    if (p?.conn === conn) p.settle(answer)
   }
 
   recordEvent(boardDbId: string, ev: BoardEvent): void {

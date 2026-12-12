@@ -595,6 +595,136 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/boards/{id}/source": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["BoardId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Switch where the board's darts come from (owner only, behind boards.vision.enabled)
+         * @description The board's bridge checks the source can run on its machine, keeps it and starts again on it; the board reconnects with the new detectionSource a few seconds later. Needs a bridge that can switch (Board.canSwitchSource).
+         */
+        put: operations["setBoardSource"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/boards/{id}/vision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["BoardId"];
+            };
+            cookie?: never;
+        };
+        /** The cameras of a board on its bridge's cameras, and their calibration (owner only, behind boards.vision.enabled) */
+        get: operations["getBoardVision"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/boards/{id}/vision/cameras/{index}/frame": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["BoardId"];
+                /** @description Camera number, 0-based */
+                index: number;
+            };
+            cookie?: never;
+        };
+        /**
+         * A camera's newest raw frame, to click the 20 on (owner only, behind boards.vision.enabled)
+         * @description Clients may append a cache-busting query (e.g. `?t=<timestamp>`); it is ignored.
+         */
+        get: operations["getBoardVisionFrame"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/boards/{id}/vision/cameras/{index}/calibrate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["BoardId"];
+                /** @description Camera number, 0-based */
+                index: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Calibrate one camera from a click on the single 20 in its frame (owner only, behind boards.vision.enabled)
+         * @description The fit is kept on the bridge at once. Scoring pauses from the first calibration until vision/done (or 10 minutes without one).
+         */
+        post: operations["calibrateBoardCamera"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/boards/{id}/vision/fit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["BoardId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fit board: measure the board's rings on every camera and refit each to them (owner only, behind boards.vision.enabled)
+         * @description Needs every camera calibrated (409 before). The board must be empty and still for half a second.
+         */
+        post: operations["fitBoardVision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/boards/{id}/vision/done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["BoardId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** The calibration is done; the board scores again on it (owner only, behind boards.vision.enabled) */
+        post: operations["finishBoardVision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/boards/{id}/start": {
         parameters: {
             query?: never;
@@ -6231,6 +6361,8 @@ export interface components {
              * @enum {string|null}
              */
             detectionSource: "board-manager" | "cameras" | null;
+            /** @description The online bridge can switch its source and calibrate its cameras from the app (adbridge level 3) */
+            canSwitchSource: boolean;
             /**
              * Format: date-time
              * @description When the board was paired
@@ -6257,6 +6389,46 @@ export interface components {
         };
         BoardTelemetryRequest: {
             telemetry: boolean;
+        };
+        BoardSourceRequest: {
+            /** @enum {string} */
+            source: "board-manager" | "cameras";
+        };
+        /** @description A point in a camera's frame, in pixels from its top left corner */
+        VisionPoint: {
+            x: number;
+            y: number;
+        };
+        CalibrateCameraRequest: {
+            twenty: components["schemas"]["VisionPoint"];
+        };
+        VisionCamera: {
+            /** @description The camera as its machine names it */
+            input: string;
+            width: number;
+            height: number;
+            calibrated: boolean;
+            /** @description How far the fit misses the wires, in pixels; null: not calibrated */
+            errorPx: number | null;
+            /** @description The same on the board, in millimetres */
+            errorMm: number | null;
+            /** @description The wire edges the fit was made on */
+            edges: number | null;
+            /** @description The board's wires in this camera's frame once calibrated (six circles, then the twenty radial wires), each a polyline in frame pixels; empty while not calibrated */
+            wires: components["schemas"]["VisionPoint"][][];
+        };
+        VisionState: {
+            /** @description Scoring is paused for a calibration until vision/done */
+            calibrating: boolean;
+            /** @description The board's rings as Fit board measured them, as fractions of the double wire's radius (170 mm); null: the regulation sizes */
+            rings: {
+                bull50: number;
+                bull25: number;
+                single: number;
+                treble: number;
+                outer: number;
+            } | null;
+            cameras: components["schemas"]["VisionCamera"][];
         };
         BoardShareTrainingImagesRequest: {
             shareTrainingImages: boolean;
@@ -8821,6 +8993,24 @@ export interface components {
                 "application/json": components["schemas"]["ErrorResponse"];
             };
         };
+        /** @description The board's bridge can't do it now, and says why: too old to be asked, not on that source, or a camera not calibrated yet */
+        BridgeRefused: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description dartcade-vision couldn't fit the board in the picture, and says why */
+        CalibrationRefused: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
         /** @description Rate limit exceeded */
         TooManyRequests: {
             headers: {
@@ -9922,6 +10112,181 @@ export interface operations {
             404: components["responses"]["NotFound"];
             429: components["responses"]["TooManyRequests"];
             502: components["responses"]["BoardError"];
+            503: components["responses"]["BoardUnavailable"];
+        };
+    };
+    setBoardSource: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["BoardId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BoardSourceRequest"];
+            };
+        };
+        responses: {
+            /** @description The bridge switches */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["BridgeRefused"];
+            503: components["responses"]["BoardUnavailable"];
+        };
+    };
+    getBoardVision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["BoardId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The cameras */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisionState"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["BridgeRefused"];
+            503: components["responses"]["BoardUnavailable"];
+        };
+    };
+    getBoardVisionFrame: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["BoardId"];
+                /** @description Camera number, 0-based */
+                index: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description JPEG frame */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": string;
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["BridgeRefused"];
+            503: components["responses"]["BoardUnavailable"];
+        };
+    };
+    calibrateBoardCamera: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["BoardId"];
+                /** @description Camera number, 0-based */
+                index: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalibrateCameraRequest"];
+            };
+        };
+        responses: {
+            /** @description The cameras after the calibration */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisionState"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["BridgeRefused"];
+            422: components["responses"]["CalibrationRefused"];
+            503: components["responses"]["BoardUnavailable"];
+        };
+    };
+    fitBoardVision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["BoardId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The cameras after the fit */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisionState"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["BridgeRefused"];
+            422: components["responses"]["CalibrationRefused"];
+            503: components["responses"]["BoardUnavailable"];
+        };
+    };
+    finishBoardVision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["BoardId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Scoring again */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["BridgeRefused"];
             503: components["responses"]["BoardUnavailable"];
         };
     };

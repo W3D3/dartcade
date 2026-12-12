@@ -9483,6 +9483,7 @@
                           "bridgeVersion",
                           "bmVersion",
                           "detectionSource",
+                          "canSwitchSource",
                           "createdAt",
                           "ip",
                           "bmUrl",
@@ -9531,6 +9532,10 @@
                             ],
                             "nullable": true,
                             "description": "Where the online bridge's darts come from (bridge.hello's source): its Board Manager, or its own cameras scored by dartcade-vision; null when offline"
+                          },
+                          "canSwitchSource": {
+                            "type": "boolean",
+                            "description": "The online bridge can switch its source and calibrate its cameras from the app (adbridge level 3)"
                           },
                           "createdAt": {
                             "type": "string",
@@ -13001,6 +13006,1969 @@
           },
           "502": {
             "description": "Board Manager rejected the request or failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The board is offline or unreachable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/boards/{id}/source": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ],
+      "put": {
+        "operationId": "setBoardSource",
+        "summary": "Switch where the board's darts come from (owner only, behind boards.vision.enabled)",
+        "description": "The board's bridge checks the source can run on its machine, keeps it and starts again on it; the board reconnects with the new detectionSource a few seconds later. Needs a bridge that can switch (Board.canSwitchSource).",
+        "tags": [
+          "boards"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "source"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "source": {
+                    "type": "string",
+                    "enum": [
+                      "board-manager",
+                      "cameras"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "The bridge switches"
+          },
+          "400": {
+            "description": "The request doesn't match the spec",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The resource belongs to another user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The board's bridge can't do it now, and says why: too old to be asked, not on that source, or a camera not calibrated yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The board is offline or unreachable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/boards/{id}/vision": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getBoardVision",
+        "summary": "The cameras of a board on its bridge's cameras, and their calibration (owner only, behind boards.vision.enabled)",
+        "tags": [
+          "boards"
+        ],
+        "responses": {
+          "200": {
+            "description": "The cameras",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "calibrating",
+                    "rings",
+                    "cameras"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "calibrating": {
+                      "type": "boolean",
+                      "description": "Scoring is paused for a calibration until vision/done"
+                    },
+                    "rings": {
+                      "type": "object",
+                      "nullable": true,
+                      "description": "The board's rings as Fit board measured them, as fractions of the double wire's radius (170 mm); null: the regulation sizes",
+                      "required": [
+                        "bull50",
+                        "bull25",
+                        "single",
+                        "treble",
+                        "outer"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "bull50": {
+                          "type": "number"
+                        },
+                        "bull25": {
+                          "type": "number"
+                        },
+                        "single": {
+                          "type": "number"
+                        },
+                        "treble": {
+                          "type": "number"
+                        },
+                        "outer": {
+                          "type": "number"
+                        }
+                      }
+                    },
+                    "cameras": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "input",
+                          "width",
+                          "height",
+                          "calibrated",
+                          "errorPx",
+                          "errorMm",
+                          "edges",
+                          "wires"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "input": {
+                            "type": "string",
+                            "description": "The camera as its machine names it"
+                          },
+                          "width": {
+                            "type": "integer"
+                          },
+                          "height": {
+                            "type": "integer"
+                          },
+                          "calibrated": {
+                            "type": "boolean"
+                          },
+                          "errorPx": {
+                            "type": "number",
+                            "nullable": true,
+                            "description": "How far the fit misses the wires, in pixels; null: not calibrated"
+                          },
+                          "errorMm": {
+                            "type": "number",
+                            "nullable": true,
+                            "description": "The same on the board, in millimetres"
+                          },
+                          "edges": {
+                            "type": "integer",
+                            "nullable": true,
+                            "description": "The wire edges the fit was made on"
+                          },
+                          "wires": {
+                            "type": "array",
+                            "description": "The board's wires in this camera's frame once calibrated (six circles, then the twenty radial wires), each a polyline in frame pixels; empty while not calibrated",
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "description": "A point in a camera's frame, in pixels from its top left corner",
+                                "type": "object",
+                                "required": [
+                                  "x",
+                                  "y"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                  "x": {
+                                    "type": "number"
+                                  },
+                                  "y": {
+                                    "type": "number"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The resource belongs to another user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The board's bridge can't do it now, and says why: too old to be asked, not on that source, or a camera not calibrated yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The board is offline or unreachable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/boards/{id}/vision/cameras/{index}/frame": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        {
+          "name": "index",
+          "in": "path",
+          "required": true,
+          "description": "Camera number, 0-based",
+          "schema": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getBoardVisionFrame",
+        "summary": "A camera's newest raw frame, to click the 20 on (owner only, behind boards.vision.enabled)",
+        "description": "Clients may append a cache-busting query (e.g. `?t=<timestamp>`); it is ignored.",
+        "tags": [
+          "boards"
+        ],
+        "responses": {
+          "200": {
+            "description": "JPEG frame",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request doesn't match the spec",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The resource belongs to another user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The board's bridge can't do it now, and says why: too old to be asked, not on that source, or a camera not calibrated yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The board is offline or unreachable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/boards/{id}/vision/cameras/{index}/calibrate": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        {
+          "name": "index",
+          "in": "path",
+          "required": true,
+          "description": "Camera number, 0-based",
+          "schema": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      ],
+      "post": {
+        "operationId": "calibrateBoardCamera",
+        "summary": "Calibrate one camera from a click on the single 20 in its frame (owner only, behind boards.vision.enabled)",
+        "description": "The fit is kept on the bridge at once. Scoring pauses from the first calibration until vision/done (or 10 minutes without one).",
+        "tags": [
+          "boards"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "twenty"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "twenty": {
+                    "description": "A point in a camera's frame, in pixels from its top left corner",
+                    "type": "object",
+                    "required": [
+                      "x",
+                      "y"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "x": {
+                        "type": "number"
+                      },
+                      "y": {
+                        "type": "number"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The cameras after the calibration",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "calibrating",
+                    "rings",
+                    "cameras"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "calibrating": {
+                      "type": "boolean",
+                      "description": "Scoring is paused for a calibration until vision/done"
+                    },
+                    "rings": {
+                      "type": "object",
+                      "nullable": true,
+                      "description": "The board's rings as Fit board measured them, as fractions of the double wire's radius (170 mm); null: the regulation sizes",
+                      "required": [
+                        "bull50",
+                        "bull25",
+                        "single",
+                        "treble",
+                        "outer"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "bull50": {
+                          "type": "number"
+                        },
+                        "bull25": {
+                          "type": "number"
+                        },
+                        "single": {
+                          "type": "number"
+                        },
+                        "treble": {
+                          "type": "number"
+                        },
+                        "outer": {
+                          "type": "number"
+                        }
+                      }
+                    },
+                    "cameras": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "input",
+                          "width",
+                          "height",
+                          "calibrated",
+                          "errorPx",
+                          "errorMm",
+                          "edges",
+                          "wires"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "input": {
+                            "type": "string",
+                            "description": "The camera as its machine names it"
+                          },
+                          "width": {
+                            "type": "integer"
+                          },
+                          "height": {
+                            "type": "integer"
+                          },
+                          "calibrated": {
+                            "type": "boolean"
+                          },
+                          "errorPx": {
+                            "type": "number",
+                            "nullable": true,
+                            "description": "How far the fit misses the wires, in pixels; null: not calibrated"
+                          },
+                          "errorMm": {
+                            "type": "number",
+                            "nullable": true,
+                            "description": "The same on the board, in millimetres"
+                          },
+                          "edges": {
+                            "type": "integer",
+                            "nullable": true,
+                            "description": "The wire edges the fit was made on"
+                          },
+                          "wires": {
+                            "type": "array",
+                            "description": "The board's wires in this camera's frame once calibrated (six circles, then the twenty radial wires), each a polyline in frame pixels; empty while not calibrated",
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "description": "A point in a camera's frame, in pixels from its top left corner",
+                                "type": "object",
+                                "required": [
+                                  "x",
+                                  "y"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                  "x": {
+                                    "type": "number"
+                                  },
+                                  "y": {
+                                    "type": "number"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request doesn't match the spec",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The resource belongs to another user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The board's bridge can't do it now, and says why: too old to be asked, not on that source, or a camera not calibrated yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "dartcade-vision couldn't fit the board in the picture, and says why",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The board is offline or unreachable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/boards/{id}/vision/fit": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ],
+      "post": {
+        "operationId": "fitBoardVision",
+        "summary": "Fit board: measure the board's rings on every camera and refit each to them (owner only, behind boards.vision.enabled)",
+        "description": "Needs every camera calibrated (409 before). The board must be empty and still for half a second.",
+        "tags": [
+          "boards"
+        ],
+        "responses": {
+          "200": {
+            "description": "The cameras after the fit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "calibrating",
+                    "rings",
+                    "cameras"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "calibrating": {
+                      "type": "boolean",
+                      "description": "Scoring is paused for a calibration until vision/done"
+                    },
+                    "rings": {
+                      "type": "object",
+                      "nullable": true,
+                      "description": "The board's rings as Fit board measured them, as fractions of the double wire's radius (170 mm); null: the regulation sizes",
+                      "required": [
+                        "bull50",
+                        "bull25",
+                        "single",
+                        "treble",
+                        "outer"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "bull50": {
+                          "type": "number"
+                        },
+                        "bull25": {
+                          "type": "number"
+                        },
+                        "single": {
+                          "type": "number"
+                        },
+                        "treble": {
+                          "type": "number"
+                        },
+                        "outer": {
+                          "type": "number"
+                        }
+                      }
+                    },
+                    "cameras": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "input",
+                          "width",
+                          "height",
+                          "calibrated",
+                          "errorPx",
+                          "errorMm",
+                          "edges",
+                          "wires"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "input": {
+                            "type": "string",
+                            "description": "The camera as its machine names it"
+                          },
+                          "width": {
+                            "type": "integer"
+                          },
+                          "height": {
+                            "type": "integer"
+                          },
+                          "calibrated": {
+                            "type": "boolean"
+                          },
+                          "errorPx": {
+                            "type": "number",
+                            "nullable": true,
+                            "description": "How far the fit misses the wires, in pixels; null: not calibrated"
+                          },
+                          "errorMm": {
+                            "type": "number",
+                            "nullable": true,
+                            "description": "The same on the board, in millimetres"
+                          },
+                          "edges": {
+                            "type": "integer",
+                            "nullable": true,
+                            "description": "The wire edges the fit was made on"
+                          },
+                          "wires": {
+                            "type": "array",
+                            "description": "The board's wires in this camera's frame once calibrated (six circles, then the twenty radial wires), each a polyline in frame pixels; empty while not calibrated",
+                            "items": {
+                              "type": "array",
+                              "items": {
+                                "description": "A point in a camera's frame, in pixels from its top left corner",
+                                "type": "object",
+                                "required": [
+                                  "x",
+                                  "y"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                  "x": {
+                                    "type": "number"
+                                  },
+                                  "y": {
+                                    "type": "number"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The resource belongs to another user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The board's bridge can't do it now, and says why: too old to be asked, not on that source, or a camera not calibrated yet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "dartcade-vision couldn't fit the board in the picture, and says why",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The board is offline or unreachable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/boards/{id}/vision/done": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ],
+      "post": {
+        "operationId": "finishBoardVision",
+        "summary": "The calibration is done; the board scores again on it (owner only, behind boards.vision.enabled)",
+        "tags": [
+          "boards"
+        ],
+        "responses": {
+          "204": {
+            "description": "Scoring again"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The resource belongs to another user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The board's bridge can't do it now, and says why: too old to be asked, not on that source, or a camera not calibrated yet",
             "content": {
               "application/json": {
                 "schema": {
@@ -98566,6 +100534,84 @@
           }
         }
       },
+      "BridgeRefused": {
+        "description": "The board's bridge can't do it now, and says why: too old to be asked, not on that source, or a camera not calibrated yet",
+        "content": {
+          "application/json": {
+            "schema": {
+              "title": "ErrorResponse",
+              "type": "object",
+              "required": [
+                "error"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "error": {
+                  "type": "string"
+                },
+                "details": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "path",
+                      "message"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      },
+                      "message": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "CalibrationRefused": {
+        "description": "dartcade-vision couldn't fit the board in the picture, and says why",
+        "content": {
+          "application/json": {
+            "schema": {
+              "title": "ErrorResponse",
+              "type": "object",
+              "required": [
+                "error"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "error": {
+                  "type": "string"
+                },
+                "details": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "path",
+                      "message"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "path": {
+                        "type": "string"
+                      },
+                      "message": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
       "TooManyRequests": {
         "description": "Rate limit exceeded",
         "content": {
@@ -121969,6 +124015,7 @@
           "bridgeVersion",
           "bmVersion",
           "detectionSource",
+          "canSwitchSource",
           "createdAt",
           "ip",
           "bmUrl",
@@ -122017,6 +124064,10 @@
             ],
             "nullable": true,
             "description": "Where the online bridge's darts come from (bridge.hello's source): its Board Manager, or its own cameras scored by dartcade-vision; null when offline"
+          },
+          "canSwitchSource": {
+            "type": "boolean",
+            "description": "The online bridge can switch its source and calibrate its cameras from the app (adbridge level 3)"
           },
           "createdAt": {
             "type": "string",
@@ -122159,6 +124210,249 @@
         "properties": {
           "telemetry": {
             "type": "boolean"
+          }
+        }
+      },
+      "BoardSourceRequest": {
+        "type": "object",
+        "required": [
+          "source"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "board-manager",
+              "cameras"
+            ]
+          }
+        }
+      },
+      "VisionPoint": {
+        "description": "A point in a camera's frame, in pixels from its top left corner",
+        "type": "object",
+        "required": [
+          "x",
+          "y"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "x": {
+            "type": "number"
+          },
+          "y": {
+            "type": "number"
+          }
+        }
+      },
+      "CalibrateCameraRequest": {
+        "type": "object",
+        "required": [
+          "twenty"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "twenty": {
+            "description": "A point in a camera's frame, in pixels from its top left corner",
+            "type": "object",
+            "required": [
+              "x",
+              "y"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "x": {
+                "type": "number"
+              },
+              "y": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      },
+      "VisionCamera": {
+        "type": "object",
+        "required": [
+          "input",
+          "width",
+          "height",
+          "calibrated",
+          "errorPx",
+          "errorMm",
+          "edges",
+          "wires"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "input": {
+            "type": "string",
+            "description": "The camera as its machine names it"
+          },
+          "width": {
+            "type": "integer"
+          },
+          "height": {
+            "type": "integer"
+          },
+          "calibrated": {
+            "type": "boolean"
+          },
+          "errorPx": {
+            "type": "number",
+            "nullable": true,
+            "description": "How far the fit misses the wires, in pixels; null: not calibrated"
+          },
+          "errorMm": {
+            "type": "number",
+            "nullable": true,
+            "description": "The same on the board, in millimetres"
+          },
+          "edges": {
+            "type": "integer",
+            "nullable": true,
+            "description": "The wire edges the fit was made on"
+          },
+          "wires": {
+            "type": "array",
+            "description": "The board's wires in this camera's frame once calibrated (six circles, then the twenty radial wires), each a polyline in frame pixels; empty while not calibrated",
+            "items": {
+              "type": "array",
+              "items": {
+                "description": "A point in a camera's frame, in pixels from its top left corner",
+                "type": "object",
+                "required": [
+                  "x",
+                  "y"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "VisionState": {
+        "type": "object",
+        "required": [
+          "calibrating",
+          "rings",
+          "cameras"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "calibrating": {
+            "type": "boolean",
+            "description": "Scoring is paused for a calibration until vision/done"
+          },
+          "rings": {
+            "type": "object",
+            "nullable": true,
+            "description": "The board's rings as Fit board measured them, as fractions of the double wire's radius (170 mm); null: the regulation sizes",
+            "required": [
+              "bull50",
+              "bull25",
+              "single",
+              "treble",
+              "outer"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "bull50": {
+                "type": "number"
+              },
+              "bull25": {
+                "type": "number"
+              },
+              "single": {
+                "type": "number"
+              },
+              "treble": {
+                "type": "number"
+              },
+              "outer": {
+                "type": "number"
+              }
+            }
+          },
+          "cameras": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "input",
+                "width",
+                "height",
+                "calibrated",
+                "errorPx",
+                "errorMm",
+                "edges",
+                "wires"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "input": {
+                  "type": "string",
+                  "description": "The camera as its machine names it"
+                },
+                "width": {
+                  "type": "integer"
+                },
+                "height": {
+                  "type": "integer"
+                },
+                "calibrated": {
+                  "type": "boolean"
+                },
+                "errorPx": {
+                  "type": "number",
+                  "nullable": true,
+                  "description": "How far the fit misses the wires, in pixels; null: not calibrated"
+                },
+                "errorMm": {
+                  "type": "number",
+                  "nullable": true,
+                  "description": "The same on the board, in millimetres"
+                },
+                "edges": {
+                  "type": "integer",
+                  "nullable": true,
+                  "description": "The wire edges the fit was made on"
+                },
+                "wires": {
+                  "type": "array",
+                  "description": "The board's wires in this camera's frame once calibrated (six circles, then the twenty radial wires), each a polyline in frame pixels; empty while not calibrated",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "description": "A point in a camera's frame, in pixels from its top left corner",
+                      "type": "object",
+                      "required": [
+                        "x",
+                        "y"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "x": {
+                          "type": "number"
+                        },
+                        "y": {
+                          "type": "number"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       },
@@ -122756,6 +125050,7 @@
                 "bridgeVersion",
                 "bmVersion",
                 "detectionSource",
+                "canSwitchSource",
                 "createdAt",
                 "ip",
                 "bmUrl",
@@ -122804,6 +125099,10 @@
                   ],
                   "nullable": true,
                   "description": "Where the online bridge's darts come from (bridge.hello's source): its Board Manager, or its own cameras scored by dartcade-vision; null when offline"
+                },
+                "canSwitchSource": {
+                  "type": "boolean",
+                  "description": "The online bridge can switch its source and calibrate its cameras from the app (adbridge level 3)"
                 },
                 "createdAt": {
                   "type": "string",

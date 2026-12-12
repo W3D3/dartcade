@@ -247,6 +247,10 @@ describe('GET /api/boards - bridgeVersion', () => {
     expect(board.bridgeVersion).toBe('v0.4.2')
     expect(board.bmVersion).toBe('1.0.7')
     expect(board.detectionSource).toBe('board-manager')
+    expect(board.canSwitchSource).toBe(false)
+    vi.mocked(connections.bridgeConnections).get.mockReturnValue({ bridgeLevel: 3, detectionSource: 'cameras' } as any)
+    const level3 = JSON.parse((await app.inject({ method: 'GET', url: '/api/boards' })).body).boards[0]
+    expect(level3.canSwitchSource).toBe(true)
   })
 
   it('keeps the Board Manager port in bmUrl', async () => {

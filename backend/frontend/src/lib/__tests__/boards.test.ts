@@ -11,6 +11,7 @@ const board = (over: Partial<Board> = {}): Board => ({
   bridgeVersion: '0.4.2',
   bmVersion: null,
   detectionSource: 'board-manager',
+  canSwitchSource: false,
   createdAt: '2026-08-12T10:00:00.000Z',
   ip: '192.168.1.42',
   bmUrl: 'http://192.168.1.42:3180',
