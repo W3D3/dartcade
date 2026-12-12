@@ -187,7 +187,6 @@ func run(ctx context.Context, cfg Config, cfgPath string, con *console, helperAd
 	ctx, restart := context.WithCancel(ctx)
 	defer restart()
 	bootID := ulid.Make().String()
-	resendMotion := make(chan struct{}, 1)
 	paths := &diag.Paths{}
 	var src source
 	if cfg.Source == sourceCameras {
@@ -203,7 +202,7 @@ func run(ctx context.Context, cfg Config, cfgPath string, con *console, helperAd
 		}
 		src = cameras
 	} else {
-		src = openBoardManager(ctx, cfg.BoardURL, con, resendMotion, paths)
+		src = openBoardManager(ctx, cfg.BoardURL, con, paths)
 	}
 
 	// A saved token wins: the install token is single-use, so once spent it is just left in the config
@@ -302,10 +301,6 @@ func run(ctx context.Context, cfg Config, cfgPath string, con *console, helperAd
 		tr.SendMessage(map[string]any{"kind": "bridge.diagnostics", "data": paths.Data(setup)})
 	}
 	tr.OnConnect(func() {
-		select {
-		case resendMotion <- struct{}{}:
-		default:
-		}
 		bigScreen.Announce()
 		src.onConnect(ctx)
 		go reportDiagnostics()
@@ -371,7 +366,7 @@ type source interface {
 type boardManager struct {
 	client       *bm.Client
 	boardURL     string
-	resendMotion <-chan struct{}
+	resendMotion chan struct{} // the backend just connected: send the motion state again
 	paths        *diag.Paths
 
 	tr       *transport.Transport
@@ -382,7 +377,7 @@ type boardManager struct {
 // openBoardManager reaches the board first: fetch BM version, board_id, and camera count so we
 // can confirm the board is present before asking the user to pair, and so those values are
 // available in every envelope from the first connection.
-func openBoardManager(ctx context.Context, boardURL string, con *console, resendMotion <-chan struct{}, paths *diag.Paths) *boardManager {
+func openBoardManager(ctx context.Context, boardURL string, con *console, paths *diag.Paths) *boardManager {
 	client := bm.NewClient(boardURL)
 	initCtx, initCancel := context.WithTimeout(ctx, 30*time.Second)
 	if err := client.Init(initCtx); err != nil {
@@ -392,7 +387,7 @@ func openBoardManager(ctx context.Context, boardURL string, con *console, resend
 	}
 	initCancel()
 	con.boardFound(hostOf(boardURL), client.CameraCount())
-	return &boardManager{client: client, boardURL: boardURL, resendMotion: resendMotion, paths: paths}
+	return &boardManager{client: client, boardURL: boardURL, resendMotion: make(chan struct{}, 1), paths: paths}
 }
 
 func (b *boardManager) describe(trCfg *transport.Config, setup *diag.Setup) {
@@ -413,7 +408,13 @@ func (b *boardManager) attach(ctx context.Context, tr *transport.Transport) {
 	})
 }
 
-func (b *boardManager) onConnect(ctx context.Context) { b.stills.Trigger(ctx, 0) }
+func (b *boardManager) onConnect(ctx context.Context) {
+	select {
+	case b.resendMotion <- struct{}{}:
+	default:
+	}
+	b.stills.Trigger(ctx, 0)
+}
 
 func (b *boardManager) afterBatch(ctx context.Context, seq uint64, evs []differ.Event) {
 	if calibrationChanged(evs) {
