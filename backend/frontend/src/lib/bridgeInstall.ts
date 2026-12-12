@@ -20,12 +20,20 @@ export function bridgeUrl(origin: string): string {
   return origin.replace(/^http/, 'ws')
 }
 
-export function installCommand(os: Os, token: string, origin: string): string {
+/** The detection a board will use: Board Manager (Autodarts) or the bridge's own cameras (Dartcade Vision). */
+export type Detection = 'vision' | 'autodarts'
+
+/** Where Dartcade Vision installs today: a service on macOS or Windows can't reach the cameras (#849). */
+export const visionRunsOn = (os: Os): boolean => os === 'linux'
+
+export function installCommand(os: Os, token: string, origin: string, detection: Detection = 'autodarts'): string {
   const backend = bridgeUrl(origin)
+  // Scoring from the cameras needs ffmpeg, which --cameras installs
+  const cameras = detection === 'vision' && visionRunsOn(os) ? ' --cameras' : ''
   switch (os) {
     case 'linux':
     case 'macos':
-      return `curl -fsSL ${INSTALL_SH} | DARTCADE_INSTALL_TOKEN=${token} sh -s -- --service --backend-url ${backend}`
+      return `curl -fsSL ${INSTALL_SH} | DARTCADE_INSTALL_TOKEN=${token} sh -s -- --service${cameras} --backend-url ${backend}`
     case 'windows':
       return `& ([scriptblock]::Create((irm ${INSTALL_PS1}))) -InstallToken ${token} -BackendUrl ${backend}`
   }

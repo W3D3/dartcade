@@ -7,8 +7,11 @@
   import { ChevronRight, Target, X } from '@lucide/svelte'
   import { currentUser } from '$lib/auth'
   import { hasBoards } from '$lib/hasBoards'
+  import { flag } from '$lib/flags'
 
   let { compact = false }: { compact?: boolean } = $props()
+  // Dartcade Vision first, Autodarts second (Onboarding-NoBoard)
+  const vision = flag('boards.vision.enabled')
 
   const userId = $derived($currentUser?.id ?? null)
   const key = $derived(userId ? `dartcade.connectBoard.hidden.${userId}` : null)
@@ -60,17 +63,25 @@
     <span class="flex flex-col gap-[10px] {compact ? 'flex-1 min-w-[200px] gap-1' : ''}">
       <span class="font-display font-bold text-[21px] leading-none uppercase tracking-title">Connect your board</span>
       <span class="text-[13px] leading-[1.45] text-ink-2"
-        >Every dart scores itself. Play friends on their own boards and unlock ranked.</span
+        >{$vision
+          ? 'Install Dartcade Vision, our own dart detection. Every dart scores itself and ranked unlocks.'
+          : 'Every dart scores itself. Play friends on their own boards and unlock ranked.'}</span
       >
     </span>
     <a
-      href={hrefs.settings('boards', 'pair')}
+      href={hrefs.settings('boards', $vision ? 'install' : 'pair')}
       class="{compact
         ? 'px-4 max-sm:w-full'
         : ''} h-10 flex items-center justify-center gap-[6px] rounded-md bg-accent text-accent-fg text-[14px] font-bold no-underline hover:bg-accent-hover"
     >
-      Connect a board<ChevronRight size={15} strokeWidth={2.4} />
+      {$vision ? 'Install Dartcade Vision' : 'Connect a board'}<ChevronRight size={15} strokeWidth={2.4} />
     </a>
-    {#if !compact}<span class="text-[11px] text-text-dim text-center">Autodarts board · about 2 minutes</span>{/if}
+    {#if $vision}
+      <a href={hrefs.settings('boards', 'install=autodarts')} class="text-small font-semibold no-underline {compact ? '' : 'text-center'}"
+        >Using Autodarts? Connect it instead</a
+      >
+    {:else if !compact}
+      <span class="text-[11px] text-text-dim text-center">Autodarts board · about 2 minutes</span>
+    {/if}
   </aside>
 {/if}
