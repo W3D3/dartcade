@@ -637,7 +637,7 @@ all options.
 By default the bridge scores darts from Board Manager. It can instead score from cameras plugged
 into its own machine, with [dartcade-vision](https://github.com/W3D3/dartcade-vision). The release
 ships the `dartcade-vision` binary next to the bridge. `ffmpeg` must be installed to read the
-cameras. The shipped release is pinned in `bridge/dartcade-vision.version`, and its binaries'
+cameras: the install script's `--cameras` installs it with the system's package manager. The shipped release is pinned in `bridge/dartcade-vision.version`, and its binaries'
 checksums in `bridge/dartcade-vision.sha256`, which CI and the release check every download
 against. `scripts/pin-dartcade-vision.sh vX.Y.Z` writes both from that release's `SHA256SUMS`.
 
@@ -662,7 +662,8 @@ The app talks to the bridge through `bridge.source` and `vision.request` (adbrid
 design in `docs/superpowers/specs/2026-12-12-board-source-and-calibration-design.md`.
 
 The bridge opens every camera by default. `--cameras` (`cameras`) takes a comma-separated list as
-`dartcade-vision-station --list` prints them. The bridge finds `dartcade-vision` next to itself,
+`dartcade-vision-station --list` prints them, in scoring order, to leave a webcam on the same
+machine out. The bridge finds `dartcade-vision` next to itself,
 else on the `PATH`. `--vision-bin` (`vision_bin`) names another. The bridge refuses to start when
 the binary or a camera is missing. `--cameras synthetic` makes up three cameras that throw S20, S6
 and S3 over and over, to try it without a board; with a config dir they keep their calibration in
@@ -691,6 +692,24 @@ Each camera takes 30 shots a second. On a small machine such as a Raspberry Pi, 
 tracker's timings are in seconds, not shots, so a lower rate scores the same darts a little later.
 The load on a Pi is not measured yet (#850): watch `top` for `ffmpeg` and `dartcade-vision` while
 you throw.
+
+The cameras open at the calibration's frame size unless `camera_size` names one of `640x360`,
+`960x540`, `1280x720` or `1920x1080`; a camera scores only at the size it was calibrated at, so a
+new size means calibrating again. Three
+seconds after they open, the bridge locks each camera's exposure and white balance at what its
+automatics chose, so a change in the picture is a dart and not the camera adjusting, and gives the
+automatics back when it closes them (`camera_lock = false` leaves them on; Linux only, other systems
+keep the automatics).
+
+With `boards.vision.enabled`, the board's owner sets all of this on the Boards page's Camera
+settings card (`GET`/`PUT /api/boards/{id}/cameras`). The backend sends `cameras.configure`; the
+bridge checks the cameras are there, writes the settings to `bridge.toml` (`cameras`, `camera_fps`,
+`camera_size`, `camera_lock`) and runs again on them, as after a source switch, then reports them
+with `cameras.status`, which it sends on every connect. A camera it doesn't have or one named twice is
+refused, and so is everything while a flag or `DARTCADE_CAMERA*` variable sets a camera key, since
+those win over `bridge.toml`; the report says why and nothing changes. When the cameras then don't
+open (each must send a picture within 15 s, so a frame size a camera lacks fails here), the bridge
+writes the settings from before back and runs again on them, and the report says why.
 
 A release ships `dartcade-vision` only for the platforms `bridge/dartcade-vision.sha256` pins. The
 signed `SHA256SUMS` decides what a bridge update installs: with a `dartcade-vision` line for the

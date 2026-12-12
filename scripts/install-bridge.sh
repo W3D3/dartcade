@@ -7,6 +7,7 @@
 #   curl -fsSL https://raw.githubusercontent.com/W3D3/dartcade/main/scripts/install-bridge.sh | sh
 #   curl -fsSL .../install-bridge.sh | sh -s -- --service --board-url http://localhost:3180
 #   curl -fsSL .../install-bridge.sh | sh -s -- --uninstall [--purge]
+#   curl -fsSL .../install-bridge.sh | sh -s -- --cameras   (also installs ffmpeg, for scoring from cameras)
 #
 # Options (--service only; run again with new values to change them, anything left out resets):
 #   --service             install and start the service (systemd on Linux, launchd on macOS)
@@ -16,6 +17,8 @@
 #   --install-token TOKEN one-time token from the dashboard's install command (also pairs the bridge)
 #   --uninstall           stop and remove the service (keeps its config and pairing)
 #   --purge               with --uninstall: also delete the config and the pairing
+#   --cameras             also install ffmpeg (apt, dnf, apk, pacman or Homebrew), which scoring from the
+#                         bridge's own cameras needs; Board Manager doesn't
 #
 # Env vars:
 #   DARTCADE_INSTALL_DIR     where to install the binary (default: /usr/local/bin)
@@ -34,6 +37,7 @@ install_token="${DARTCADE_INSTALL_TOKEN:-}"
 service=0
 uninstall=0
 purge=0
+cameras=0
 
 
 die() {
@@ -54,6 +58,7 @@ while [ $# -gt 0 ]; do
     --service) service=1 ;;
     --uninstall) uninstall=1 ;;
     --purge) purge=1 ;;
+    --cameras) cameras=1 ;;
     --board-url) need_value "$@"; board_url="$2"; shift ;;
     --backend-url) need_value "$@"; backend_url="$2"; shift ;;
     --token) need_value "$@"; token="$2"; shift ;;
@@ -122,6 +127,29 @@ install_bin() {
   echo "Installed $1 to ${install_dir}/$1"
 }
 
+# The camera source reads the cameras through ffmpeg: the system's own package, kept up to date with it.
+install_ffmpeg() {
+  if command -v ffmpeg > /dev/null; then
+    echo "ffmpeg is installed."
+    return
+  fi
+  echo "Installing ffmpeg..."
+  if command -v apt-get > /dev/null; then
+    $sudo_cmd apt-get update -q && $sudo_cmd apt-get install -y -q ffmpeg
+  elif command -v dnf > /dev/null; then
+    $sudo_cmd dnf install -y ffmpeg
+  elif command -v apk > /dev/null; then
+    $sudo_cmd apk add ffmpeg
+  elif command -v pacman > /dev/null; then
+    $sudo_cmd pacman -S --noconfirm --needed ffmpeg
+  elif command -v brew > /dev/null; then
+    brew install ffmpeg
+  else
+    echo "No package manager found to install ffmpeg: install it yourself to score from the bridge's own cameras."
+    return
+  fi || echo "Installing ffmpeg failed: install it yourself to score from the bridge's own cameras."
+}
+
 asset="${bin_name}_${os_name}_${arch_name}"
 echo "Downloading ${asset} (${version})..."
 curl -fsSL "${base}/${asset}" -o "$tmp_file"
@@ -133,7 +161,11 @@ vision_asset="dartcade-vision_${os_name}_${arch_name}"
 echo "Downloading ${vision_asset} (${version})..."
 if curl -fsSL "${base}/${vision_asset}" -o "$tmp_file"; then
   install_bin dartcade-vision
-  command -v ffmpeg > /dev/null || echo "To score from the bridge's own cameras, install ffmpeg (Board Manager doesn't need it)."
+  if [ "$cameras" = 1 ]; then
+    install_ffmpeg
+  elif ! command -v ffmpeg > /dev/null; then
+    echo "To score from the bridge's own cameras, run this again with --cameras to install ffmpeg (Board Manager doesn't need it)."
+  fi
 else
   echo "This release has no dartcade-vision: the bridge can't score from its own cameras."
 fi
