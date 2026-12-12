@@ -181,7 +181,7 @@ export const FLAG_META = {
   'boards.vision.enabled': {
     kind: 'boolean',
     description:
-      "Boards scored by the bridge's own cameras: the board's source (Board Manager or cameras) and calibrating the cameras in the board's settings. Checked on every source and calibration route.",
+      "Boards scored by the bridge's own cameras: the board's source (Board Manager or cameras), calibrating the cameras in the board's settings, and the cameras' health under the camera tiles. Checked on every source and calibration route.",
     defaultRule: 'admins',
   },
   'watch.enabled': {
