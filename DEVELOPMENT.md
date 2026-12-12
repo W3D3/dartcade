@@ -697,6 +697,15 @@ signed `SHA256SUMS` decides what a bridge update installs: with a `dartcade-visi
 bridge's platform it downloads, checks and swaps both binaries together; without one only the
 bridge updates, and a `dartcade-vision` already next to it stays as it is.
 
+The camera source also reports its cameras' health as `camera.health` (on each connect, every 30 s,
+and after each calibration check): the frame rate, each camera's frame age and delay, how many of
+the last 20 darts it missed, the detector's failures, and when `vision.json` was saved. When the
+board comes to rest with no visit open, at most every 10 minutes, it fits each camera's calibration
+to the board's edges in its newest frame and reports how far the board moved, in millimetres. It
+never changes the calibration in use. The backend keeps the latest report in memory and judges each
+camera (`backend/src/shared/cameraHealth.ts`: stopped, moved over 1.5 mm, behind, ok); the Boards
+page shows it under the camera tiles behind `boards.vision.enabled`.
+
 ## Updating a bridge from the Boards page
 
 A bridge installed as a service (`install-bridge.sh --service`, `install-bridge.ps1`, or

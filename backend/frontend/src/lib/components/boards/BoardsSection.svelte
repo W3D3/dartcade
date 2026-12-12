@@ -14,6 +14,7 @@
   import { Toast } from '$lib/components/ui/toast/index.js'
   import PairBoardModal from '$lib/components/PairBoardModal.svelte'
   import GameCard from './GameCard.svelte'
+  import CameraHealthLine from './CameraHealthLine.svelte'
   import DetectionCard from './DetectionCard.svelte'
   import SourceCard from './SourceCard.svelte'
   import DiagnosticsCard from './DiagnosticsCard.svelte'
@@ -558,6 +559,7 @@
               {/each}
             </div>
             {#if !selected.online}<p class="text-[14px] text-text-muted">No images while the board is offline.</p>{/if}
+            {#if $visionOn && selected.cameraHealth}<CameraHealthLine health={selected.cameraHealth} />{/if}
           </SectionCard>
 
           <SectionCard title="Live events" icon={Activity}>

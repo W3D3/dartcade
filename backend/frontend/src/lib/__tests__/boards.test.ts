@@ -20,6 +20,7 @@ const board = (over: Partial<Board> = {}): Board => ({
   autoStart: true,
   resetOnNext: true,
   shareTrainingImages: true,
+  cameraHealth: null,
   ...over,
 })
 
