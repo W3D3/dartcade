@@ -71,11 +71,15 @@ func TestCameraSourceResendsTheMotionStateOnConnect(t *testing.T) {
 		t.Fatal(err)
 	}
 	feed := make(shotFeed)
-	src := &cameraSource{cams: vision.CameraSource{Shots: feed, Tracker: vision.NewTracker(det)}, det: det, resendMotion: make(chan struct{}, 1)}
+	src := &cameraSource{shots: feed, resendMotion: make(chan struct{}, 1), reload: make(chan struct{}, 1)}
 	src.attach(context.Background(), transport.New(transport.Config{}))
 	events := make(chan []differ.Event, 16)
 	done := make(chan error, 1)
-	go func() { done <- src.Run(context.Background(), events) }()
+	var motion []differ.Event
+	go func() {
+		_, err := src.score(context.Background(), vision.NewTracker(det), events, &motion)
+		done <- err
+	}()
 
 	at := time.Date(2026, 12, 11, 20, 0, 0, 0, time.UTC)
 	feed <- vision.Shot{At: at, View: []*image.Gray{image.NewGray(image.Rect(0, 0, 64, 36))}}
@@ -103,7 +107,8 @@ func (f shotFeed) Next() (vision.Shot, error) {
 	return s, nil
 }
 
-// What the camera source needs is checked when the bridge starts, each failure saying what is missing.
+// What the camera source needs is checked when the bridge starts, each failure saying what is
+// missing. A calibration isn't: the source waits for one from the app.
 func TestOpenCamerasSaysWhatIsMissing(t *testing.T) {
 	dir := t.TempDir()
 	cfgPath := filepath.Join(dir, "bridge.toml")
@@ -120,10 +125,6 @@ func TestOpenCamerasSaysWhatIsMissing(t *testing.T) {
 	_, err = openCameras(context.Background(), Config{VisionBin: filepath.Join(dir, "missing")}, cfgPath)
 	if err == nil || !strings.Contains(err.Error(), "vision_bin") {
 		t.Errorf("vision_bin missing: %v", err)
-	}
-	_, err = openCameras(context.Background(), Config{VisionBin: bin}, cfgPath)
-	if err == nil || !strings.Contains(err.Error(), "no calibration at "+filepath.Join(dir, "vision.json")) {
-		t.Errorf("no calibration: %v", err)
 	}
 	cal := vision.Calibration{Width: 1280, Height: 720, Cameras: []vision.CameraCalibration{{Device: "/dev/v4l/by-path/cam0", Board: vision.SynthRig(1280, 720)[0].Board}}}
 	if err := cal.Save(filepath.Join(dir, "vision.json")); err != nil {
