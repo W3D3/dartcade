@@ -674,6 +674,21 @@ again once before you set `source = "cameras"`. Its first update runs the old up
 The bridge's Docker image has no camera source: it carries neither `dartcade-vision` nor `ffmpeg`,
 and the cameras are the host's devices. Run the bridge binary on the host for cameras.
 
+The bridge says which source it runs in `bridge.hello`'s `source` (`board-manager` or `cameras`),
+which `GET /api/boards` shows as each online board's `detectionSource`. A cameras bridge sends no
+`bm_version` or `bm_url`, and the backend keeps no training samples from it.
+
+Each camera takes 30 shots a second. On a small machine such as a Raspberry Pi, start with
+`--camera-fps 15` (`camera_fps = 15`, between 5 and 60) and fewer cameras (`--cameras`). The
+tracker's timings are in seconds, not shots, so a lower rate scores the same darts a little later.
+The load on a Pi is not measured yet (#850): watch `top` for `ffmpeg` and `dartcade-vision` while
+you throw.
+
+A release ships `dartcade-vision` only for the platforms `bridge/dartcade-vision.sha256` pins. The
+signed `SHA256SUMS` decides what a bridge update installs: with a `dartcade-vision` line for the
+bridge's platform it downloads, checks and swaps both binaries together; without one only the
+bridge updates, and a `dartcade-vision` already next to it stays as it is.
+
 ## Updating a bridge from the Boards page
 
 A bridge installed as a service (`install-bridge.sh --service`, `install-bridge.ps1`, or
