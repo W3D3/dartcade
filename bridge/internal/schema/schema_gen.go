@@ -1577,6 +1577,267 @@ func (j *BridgeUpdateStatusMessage) UnmarshalJSON(value []byte) error {
 	return nil
 }
 
+// One camera of the camera source, as the bridge measured it. Measurements only:
+// the backend decides what counts as behind or moved.
+type CameraHealthCamera struct {
+	// The scored darts counted: the last 20 at most.
+	Darts int `json:"darts" yaml:"darts" mapstructure:"darts"`
+
+	// How late its frames arrive after the camera took them, smoothed. Absent where
+	// the bridge can't tell (not Linux).
+	DelayMs *int `json:"delay_ms,omitempty,omitzero" yaml:"delay_ms,omitempty" mapstructure:"delay_ms,omitempty"`
+
+	// The last check of the calibration against the board's edges in a frame of the
+	// empty board. Absent until the first.
+	Drift *CameraHealthCameraDrift `json:"drift,omitempty,omitzero" yaml:"drift,omitempty" mapstructure:"drift,omitempty"`
+
+	// Why its stream ended.
+	Error *string `json:"error,omitempty,omitzero" yaml:"error,omitempty" mapstructure:"error,omitempty"`
+
+	// How well its calibration fitted, root mean square on the board. Absent: not
+	// calibrated by the bridge's tools.
+	FitMm *float64 `json:"fit_mm,omitempty,omitzero" yaml:"fit_mm,omitempty" mapstructure:"fit_mm,omitempty"`
+
+	// How long ago its newest frame arrived.
+	FrameAgeMs int `json:"frame_age_ms" yaml:"frame_age_ms" mapstructure:"frame_age_ms"`
+
+	// The camera's place in the source, as camera.still's index.
+	Index int `json:"index" yaml:"index" mapstructure:"index"`
+
+	// The camera's device input, as cameras.status and vision.json name it.
+	Input string `json:"input" yaml:"input" mapstructure:"input"`
+
+	// Its stream ended.
+	Stopped bool `json:"stopped" yaml:"stopped" mapstructure:"stopped"`
+
+	// Of those, the darts this camera did not see (it ran behind, or was blind).
+	Unseen int `json:"unseen" yaml:"unseen" mapstructure:"unseen"`
+}
+
+// The last check of the calibration against the board's edges in a frame of the
+// empty board. Absent until the first.
+type CameraHealthCameraDrift struct {
+	// CheckedAt corresponds to the JSON schema field "checked_at".
+	CheckedAt time.Time `json:"checked_at" yaml:"checked_at" mapstructure:"checked_at"`
+
+	// Why the board's edges could not be fitted, for a person to read.
+	Error *string `json:"error,omitempty,omitzero" yaml:"error,omitempty" mapstructure:"error,omitempty"`
+
+	// How far the board fitted now lies from the calibration, at most, on the board.
+	Mm *float64 `json:"mm,omitempty,omitzero" yaml:"mm,omitempty" mapstructure:"mm,omitempty"`
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *CameraHealthCameraDrift) UnmarshalJSON(value []byte) error {
+	var raw map[string]interface{}
+	if err := json.Unmarshal(value, &raw); err != nil {
+		return err
+	}
+	if _, ok := raw["checked_at"]; raw != nil && !ok {
+		return fmt.Errorf("field checked_at in CameraHealthCameraDrift: required")
+	}
+	type Plain CameraHealthCameraDrift
+	var plain Plain
+	if err := json.Unmarshal(value, &plain); err != nil {
+		return err
+	}
+	if plain.Error != nil && utf8.RuneCountInString(string(*plain.Error)) > 200 {
+		return fmt.Errorf("field %s length: must be <= %d", "error", 200)
+	}
+	if plain.Mm != nil && 0 > *plain.Mm {
+		return fmt.Errorf("field %s: must be >= %v", "mm", 0)
+	}
+	*j = CameraHealthCameraDrift(plain)
+	return nil
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *CameraHealthCamera) UnmarshalJSON(value []byte) error {
+	var raw map[string]interface{}
+	if err := json.Unmarshal(value, &raw); err != nil {
+		return err
+	}
+	if _, ok := raw["darts"]; raw != nil && !ok {
+		return fmt.Errorf("field darts in CameraHealthCamera: required")
+	}
+	if _, ok := raw["frame_age_ms"]; raw != nil && !ok {
+		return fmt.Errorf("field frame_age_ms in CameraHealthCamera: required")
+	}
+	if _, ok := raw["index"]; raw != nil && !ok {
+		return fmt.Errorf("field index in CameraHealthCamera: required")
+	}
+	if _, ok := raw["input"]; raw != nil && !ok {
+		return fmt.Errorf("field input in CameraHealthCamera: required")
+	}
+	if _, ok := raw["stopped"]; raw != nil && !ok {
+		return fmt.Errorf("field stopped in CameraHealthCamera: required")
+	}
+	if _, ok := raw["unseen"]; raw != nil && !ok {
+		return fmt.Errorf("field unseen in CameraHealthCamera: required")
+	}
+	type Plain CameraHealthCamera
+	var plain Plain
+	if err := json.Unmarshal(value, &plain); err != nil {
+		return err
+	}
+	if 20 < plain.Darts {
+		return fmt.Errorf("field %s: must be <= %v", "darts", 20)
+	}
+	if 0 > plain.Darts {
+		return fmt.Errorf("field %s: must be >= %v", "darts", 0)
+	}
+	if plain.DelayMs != nil && 0 > *plain.DelayMs {
+		return fmt.Errorf("field %s: must be >= %v", "delay_ms", 0)
+	}
+	if plain.Error != nil && utf8.RuneCountInString(string(*plain.Error)) > 200 {
+		return fmt.Errorf("field %s length: must be <= %d", "error", 200)
+	}
+	if plain.FitMm != nil && 0 > *plain.FitMm {
+		return fmt.Errorf("field %s: must be >= %v", "fit_mm", 0)
+	}
+	if 0 > plain.FrameAgeMs {
+		return fmt.Errorf("field %s: must be >= %v", "frame_age_ms", 0)
+	}
+	if 0 > plain.Index {
+		return fmt.Errorf("field %s: must be >= %v", "index", 0)
+	}
+	if utf8.RuneCountInString(string(plain.Input)) > 200 {
+		return fmt.Errorf("field %s length: must be <= %d", "input", 200)
+	}
+	if 20 < plain.Unseen {
+		return fmt.Errorf("field %s: must be <= %v", "unseen", 20)
+	}
+	if 0 > plain.Unseen {
+		return fmt.Errorf("field %s: must be >= %v", "unseen", 0)
+	}
+	*j = CameraHealthCamera(plain)
+	return nil
+}
+
+// How the camera source's cameras and detector are doing.
+type CameraHealthData struct {
+	// When the calibration in use was saved. Absent: no saved calibration (synthetic
+	// cameras).
+	CalibratedAt *time.Time `json:"calibrated_at,omitempty,omitzero" yaml:"calibrated_at,omitempty" mapstructure:"calibrated_at,omitempty"`
+
+	// Cameras corresponds to the JSON schema field "cameras".
+	Cameras []CameraHealthCamera `json:"cameras" yaml:"cameras" mapstructure:"cameras"`
+
+	// Detector corresponds to the JSON schema field "detector".
+	Detector CameraHealthDataDetector `json:"detector" yaml:"detector" mapstructure:"detector"`
+
+	// Shots the tracker got per second since the last report: the slowest camera's
+	// frame rate.
+	Fps float64 `json:"fps" yaml:"fps" mapstructure:"fps"`
+
+	// SentAt corresponds to the JSON schema field "sent_at".
+	SentAt time.Time `json:"sent_at" yaml:"sent_at" mapstructure:"sent_at"`
+}
+
+type CameraHealthDataDetector struct {
+	// Times the detector failed to locate a dart since the bridge started.
+	Failures int `json:"failures" yaml:"failures" mapstructure:"failures"`
+
+	// LastError corresponds to the JSON schema field "last_error".
+	LastError *string `json:"last_error,omitempty,omitzero" yaml:"last_error,omitempty" mapstructure:"last_error,omitempty"`
+
+	// LastErrorAt corresponds to the JSON schema field "last_error_at".
+	LastErrorAt *time.Time `json:"last_error_at,omitempty,omitzero" yaml:"last_error_at,omitempty" mapstructure:"last_error_at,omitempty"`
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *CameraHealthDataDetector) UnmarshalJSON(value []byte) error {
+	var raw map[string]interface{}
+	if err := json.Unmarshal(value, &raw); err != nil {
+		return err
+	}
+	if _, ok := raw["failures"]; raw != nil && !ok {
+		return fmt.Errorf("field failures in CameraHealthDataDetector: required")
+	}
+	type Plain CameraHealthDataDetector
+	var plain Plain
+	if err := json.Unmarshal(value, &plain); err != nil {
+		return err
+	}
+	if 0 > plain.Failures {
+		return fmt.Errorf("field %s: must be >= %v", "failures", 0)
+	}
+	if plain.LastError != nil && utf8.RuneCountInString(string(*plain.LastError)) > 200 {
+		return fmt.Errorf("field %s length: must be <= %d", "last_error", 200)
+	}
+	*j = CameraHealthDataDetector(plain)
+	return nil
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *CameraHealthData) UnmarshalJSON(value []byte) error {
+	var raw map[string]interface{}
+	if err := json.Unmarshal(value, &raw); err != nil {
+		return err
+	}
+	if _, ok := raw["cameras"]; raw != nil && !ok {
+		return fmt.Errorf("field cameras in CameraHealthData: required")
+	}
+	if _, ok := raw["detector"]; raw != nil && !ok {
+		return fmt.Errorf("field detector in CameraHealthData: required")
+	}
+	if _, ok := raw["fps"]; raw != nil && !ok {
+		return fmt.Errorf("field fps in CameraHealthData: required")
+	}
+	if _, ok := raw["sent_at"]; raw != nil && !ok {
+		return fmt.Errorf("field sent_at in CameraHealthData: required")
+	}
+	type Plain CameraHealthData
+	var plain Plain
+	if err := json.Unmarshal(value, &plain); err != nil {
+		return err
+	}
+	if len(plain.Cameras) > 16 {
+		return fmt.Errorf("field %s length: must be <= %d", "cameras", 16)
+	}
+	if 0 > plain.Fps {
+		return fmt.Errorf("field %s: must be >= %v", "fps", 0)
+	}
+	*j = CameraHealthData(plain)
+	return nil
+}
+
+// Bridge to backend, from the camera source only: on each connect, every 30 s, and
+// at once when a calibration check ends or a camera stops. Not an event: no
+// envelope, never acked or stored; the backend keeps the latest per board in
+// memory.
+type CameraHealthMessage struct {
+	// Data corresponds to the JSON schema field "data".
+	Data CameraHealthData `json:"data" yaml:"data" mapstructure:"data"`
+
+	// Kind corresponds to the JSON schema field "kind".
+	Kind string `json:"kind" yaml:"kind" mapstructure:"kind"`
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *CameraHealthMessage) UnmarshalJSON(value []byte) error {
+	var raw map[string]interface{}
+	if err := json.Unmarshal(value, &raw); err != nil {
+		return err
+	}
+	if _, ok := raw["data"]; raw != nil && !ok {
+		return fmt.Errorf("field data in CameraHealthMessage: required")
+	}
+	if _, ok := raw["kind"]; raw != nil && !ok {
+		return fmt.Errorf("field kind in CameraHealthMessage: required")
+	}
+	type Plain CameraHealthMessage
+	var plain Plain
+	if err := json.Unmarshal(value, &plain); err != nil {
+		return err
+	}
+	if plain.Kind != "camera.health" {
+		return fmt.Errorf("field %s: must be equal to %s", "kind", "camera.health")
+	}
+	*j = CameraHealthMessage(plain)
+	return nil
+}
+
 // A still from one of the board's cameras, straightened by the Board Manager (GET
 // /api/img/cams/{cam}?warp=true): a square top-down JPEG with the bull at the
 // centre, the outer double wire (r = 1) at a third of the width, the image edge at

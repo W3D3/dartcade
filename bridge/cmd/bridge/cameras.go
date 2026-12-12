@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"image"
 	"image/jpeg"
 	"net/http"
 	"os"
@@ -13,6 +14,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"dartcade/bridge/internal/camera"
@@ -51,11 +53,17 @@ type cameraSource struct {
 	reload       chan struct{} // the calibration or the pause changed: start a new tracker
 	motionShare  float64       // the tracker's MotionShare; 0: its default
 	stable       func()        // called on each stable motion state (the synthetic board starts on the first)
+	health       *health
+	checking     atomic.Bool // a drift check is running
+	lastCheck    time.Time   // the last drift check (Run's goroutine only)
 
-	mu          sync.Mutex
-	homs        []vision.Homography // the cameras' calibration, for the stills; nil while one has none
-	calibration camera.Calibration  // for the combined still's weights
-	calibrating time.Time           // the last calibrate or fit while they pause scoring; zero: not paused
+	mu           sync.Mutex
+	homs         []vision.Homography // the cameras' calibration, for the stills; nil while one has none
+	calibration  camera.Calibration  // for the combined still's weights
+	calibrating  time.Time           // the last calibrate or fit while they pause scoring; zero: not paused
+	rings        detect.Rings        // the board's, for the drift check
+	fits         []float64           // each camera's calibration fit in mm, 0: unknown
+	calibratedAt time.Time           // when calPath was saved
 
 	tr     *transport.Transport
 	stills *camera.Fetcher
@@ -116,10 +124,12 @@ func newCameraSource(ctx context.Context, cams []*vision.Camera, calPath, bin st
 	if err != nil {
 		return nil, fmt.Errorf("reading the calibration %s: %w", calPath, err)
 	}
+	hl := newHealth(time.Now())
 	src := &cameraSource{
 		bin:          bin,
 		calPath:      calPath,
-		shots:        vision.NewLive(ctx, cams, time.Second/time.Duration(fps)),
+		shots:        countedShots{vision.NewLive(ctx, cams, time.Second/time.Duration(fps)), hl},
+		health:       hl,
 		devices:      cams,
 		station:      st.Handler(),
 		started:      time.Now(),
@@ -173,7 +183,13 @@ func (c *cameraSource) track() (*vision.Tracker, *vision.Detector) {
 		log.Error("camera source: the calibration doesn't fit", "err", err)
 		return nil, nil
 	}
+	det.Fail = func(err error) { c.health.fail(err, time.Now()) }
 	tracker := vision.NewTracker(det)
+	tracker.OnChange = func(_ int, _, after []*image.Gray, _ vision.Point, seen []vision.Sighting, found bool, _ []vision.Shot) {
+		if found {
+			c.health.dart(len(after), seen)
+		}
+	}
 	if c.motionShare > 0 {
 		tracker.MotionShare = c.motionShare
 	}
@@ -181,22 +197,30 @@ func (c *cameraSource) track() (*vision.Tracker, *vision.Detector) {
 	return tracker, det
 }
 
-// useCalibration keeps cal's fit of every camera for the stills and returns it, or nil (and no
-// stills) when a camera has none.
+// useCalibration keeps cal's fit of every camera for the stills and the health report and returns
+// it, or nil (and no stills) when a camera has none.
 func (c *cameraSource) useCalibration(cal vision.Calibration) []vision.Homography {
 	hs := make([]vision.Homography, len(c.devices))
 	raw := make([][9]float64, len(c.devices))
+	fits := make([]float64, len(c.devices))
 	for i, cam := range c.devices {
 		cc, ok := cal.For(cam)
 		if !ok {
 			hs = nil
 			break
 		}
-		hs[i], raw[i] = cc.Board, cc.Board
+		hs[i], raw[i], fits[i] = cc.Board, cc.Board, cc.ErrorMM
+	}
+	var saved time.Time
+	if info, err := os.Stat(c.calPath); err == nil {
+		saved = info.ModTime()
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.homs = hs
+	if !saved.Equal(c.calibratedAt) {
+		c.health.clearDrift() // measured against the calibration before
+	}
+	c.homs, c.fits, c.calibratedAt, c.rings = hs, fits, saved, detect.Rings(cal.Board())
 	if hs != nil {
 		c.calibration = camera.CalibrationOf(raw, float64(cal.Width), float64(cal.Height))
 	}
@@ -255,6 +279,7 @@ func (c *cameraSource) Run(ctx context.Context, eventCh chan<- []differ.Event) e
 			c.release()
 		}
 	}()
+	defer c.sendHealth()      // a camera that stopped is in it
 	var motion []differ.Event // the last motion.state, as differ.ReplayMotion keeps it
 	for {
 		tracker, det := c.track()
@@ -288,6 +313,7 @@ func (c *cameraSource) score(ctx context.Context, tracker *vision.Tracker, event
 		}
 		return <-done
 	}
+	var inVisit bool
 	var resume <-chan time.Time // the pause runs out
 	c.mu.Lock()
 	if !c.calibrating.IsZero() {
@@ -301,11 +327,21 @@ func (c *cameraSource) score(ctx context.Context, tracker *vision.Tracker, event
 				return false, <-done
 			}
 			batch := fromVision(evs, c.started)
+			stable := false
 			if n := len(batch); n > 0 && batch[n-1].Kind == "motion.state" {
 				*motion = batch[n-1:]
-				if c.stable != nil && (*motion)[0].Data.(*schema.MotionStateData).State == schema.MotionStateDataStateStable {
+				stable = (*motion)[0].Data.(*schema.MotionStateData).State == schema.MotionStateDataStateStable
+				if c.stable != nil && stable {
 					c.stable()
 				}
+			}
+			for _, e := range evs {
+				inVisit = inVisit && e.Kind != vision.TakeoutFinished || e.Kind == vision.VisitOpened
+			}
+			// The board is idle and empty: check the calibration against the board's edges
+			if stable && !inVisit && time.Since(c.lastCheck) >= driftEvery && c.checking.CompareAndSwap(false, true) {
+				c.lastCheck = time.Now()
+				go c.checkDrift()
 			}
 			sendBatch(eventCh, batch)
 		case <-c.resendMotion:
@@ -365,9 +401,99 @@ func (c *cameraSource) attach(ctx context.Context, tr *transport.Transport) {
 		tr.SendStill(st)
 		combined.Add(ctx, st)
 	})
+	go func() {
+		tick := time.NewTicker(healthEvery)
+		defer tick.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-tick.C:
+				c.sendHealth()
+			}
+		}
+	}()
+}
+
+// sendHealth sends camera.health now (only while the backend is up).
+func (c *cameraSource) sendHealth() {
+	if c.tr == nil || !c.tr.Connected() {
+		return
+	}
+	c.mu.Lock()
+	fits, calibratedAt := c.fits, c.calibratedAt
+	c.mu.Unlock()
+	now := time.Now()
+	cams := make([]camStatus, len(c.devices))
+	for i, d := range c.devices {
+		_, at := d.Latest()
+		cams[i] = camStatus{input: d.Device.Input, age: now.Sub(at), delay: d.Delay()}
+		if at.IsZero() {
+			cams[i].age = now.Sub(c.started)
+		}
+		if i < len(fits) {
+			cams[i].fitMM = fits[i]
+		}
+		select {
+		case <-d.Done():
+			cams[i].stopped, cams[i].err = true, d.Err()
+		default:
+		}
+	}
+	c.tr.SendMessage(map[string]any{"kind": "camera.health", "data": c.health.report(now, cams, calibratedAt)})
+}
+
+// checkDrift fits each camera's calibration to the board's edges in its newest frame and keeps
+// how far it moved, then reports. The calibration in use stays: recalibrating is the player's call.
+func (c *cameraSource) checkDrift() {
+	defer c.checking.Store(false)
+	defer c.sendHealth()
+	c.mu.Lock()
+	homs, rings := c.homs, c.rings
+	c.mu.Unlock()
+	if homs == nil {
+		return
+	}
+	at := time.Now()
+	req := make([]detect.CalibrateCamera, 0, len(c.devices))
+	idx := make([]int, 0, len(c.devices))
+	for i, d := range c.devices {
+		frame, _ := d.Latest()
+		if frame == nil {
+			continue
+		}
+		h := [9]float64(homs[i])
+		req = append(req, detect.CalibrateCamera{Frame: frame, Homography: &h})
+		idx = append(idx, i)
+	}
+	if len(req) == 0 {
+		return
+	}
+	fits, _, err := detect.Calibrate(c.bin, req, rings, false)
+	for k, i := range idx {
+		d := schema.CameraHealthCameraDrift{CheckedAt: at}
+		switch {
+		case err != nil:
+			d.Error = ptr(clip(err.Error()))
+		case k >= len(fits):
+			d.Error = ptr("no fit for this camera")
+		case fits[k].Error != "":
+			d.Error = ptr(clip(fits[k].Error))
+		default:
+			mm, derr := driftMM(homs[i], vision.Homography(fits[k].Homography))
+			if derr != nil {
+				d.Error = ptr(clip(derr.Error()))
+			} else {
+				d.Mm = &mm
+				log.Info("camera calibration checked", "camera", i, "drift_mm", mm)
+			}
+		}
+		c.health.setDrift(i, d)
+	}
 }
 
 func (c *cameraSource) onConnect(ctx context.Context) {
+	c.sendHealth()
 	select {
 	case c.resendMotion <- struct{}{}:
 	default:
