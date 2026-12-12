@@ -9,6 +9,7 @@ import type { BridgeOffers } from '../boards/bridgeRelease.js'
 import { hashBoardToken } from '../boards/token.js'
 import { BigScreenState } from '../boards/bigScreenState.js'
 import { MotionState } from '../boards/motionState.js'
+import { CameraHealthStore } from '../boards/cameraHealth.js'
 
 const request = vi.hoisted(() => vi.fn())
 const { send } = vi.hoisted(() => ({ send: vi.fn().mockReturnValue(true) }))
@@ -60,6 +61,7 @@ function makeApp(
     bigScreen?: { revoke: (boardId: string, code?: number) => void }
     bigScreenState?: BigScreenState
     motionState?: MotionState
+    cameraHealth?: CameraHealthStore
   } = {},
 ) {
   const app = createFastify()
@@ -68,6 +70,27 @@ function makeApp(
 }
 
 describe('GET /api/boards', () => {
+  const ownedBoard = {
+    id: 'board-1',
+    name: 'Living Room',
+    hardware_id: null,
+    created_at: new Date(),
+    owner_user_id: 'user-1',
+    token_hash: 'hash',
+    lights_enabled: true,
+    light_seat_colors: null,
+    light_profile_id: null,
+    light_effect_overrides: null,
+    auto_start: true,
+    reset_on_next: true,
+    share_training_images: true,
+    big_screen_mode: 'off' as const,
+    big_screen_token_hash: null,
+    diagnostics: null,
+    diagnostics_at: null,
+    telemetry_enabled: true,
+  }
+
   it('returns empty array when user has no boards', async () => {
     const app = makeApp()
     const res = await app.inject({ method: 'GET', url: '/api/boards' })
@@ -76,32 +99,36 @@ describe('GET /api/boards', () => {
   })
 
   it('returns boards owned by user', async () => {
-    vi.mocked(queries.getBoardsByOwner).mockResolvedValue([
-      {
-        id: 'board-1',
-        name: 'Living Room',
-        hardware_id: null,
-        created_at: new Date(),
-        owner_user_id: 'user-1',
-        token_hash: 'hash',
-        lights_enabled: true,
-        light_seat_colors: null,
-        light_profile_id: null,
-        light_effect_overrides: null,
-        auto_start: true,
-        reset_on_next: true,
-        share_training_images: true,
-        big_screen_mode: 'off' as const,
-        big_screen_token_hash: null,
-        diagnostics: null,
-        diagnostics_at: null,
-        telemetry_enabled: true,
-      },
-    ])
+    vi.mocked(queries.getBoardsByOwner).mockResolvedValue([ownedBoard])
     const app = makeApp()
     const res = await app.inject({ method: 'GET', url: '/api/boards' })
     expect(res.statusCode).toBe(200)
     expect(JSON.parse(res.body).boards[0].id).toBe('board-1')
+    expect(JSON.parse(res.body).boards[0].cameraHealth).toBeNull()
+  })
+
+  it("carries the cameras' health a camera-source bridge reported, with each camera's verdict", async () => {
+    vi.mocked(queries.getBoardsByOwner).mockResolvedValue([ownedBoard])
+    const cameraHealth = new CameraHealthStore()
+    cameraHealth.set(
+      'board-1',
+      {
+        sent_at: '2026-01-01T10:00:00Z',
+        fps: 30,
+        cameras: [
+          { index: 0, input: '/dev/video0', frame_age_ms: 30, darts: 4, unseen: 0, stopped: false },
+          { index: 1, input: '/dev/video2', frame_age_ms: 9000, darts: 4, unseen: 4, stopped: true, error: 'device gone' },
+        ],
+        detector: { failures: 0 },
+      },
+      new Date('2026-01-01T10:00:01Z'),
+    )
+    const res = await makeApp({ cameraHealth }).inject({ method: 'GET', url: '/api/boards' })
+    expect(res.statusCode).toBe(200)
+    const health = JSON.parse(res.body).boards[0].cameraHealth
+    expect(health).toMatchObject({ receivedAt: '2026-01-01T10:00:01.000Z', fps: 30, calibratedAt: null, detectorFailures: 0 })
+    expect(health.cameras.map((c: { verdict: string }) => c.verdict)).toEqual(['ok', 'stopped'])
+    expect(health.cameras[1].error).toBe('device gone')
   })
 })
 

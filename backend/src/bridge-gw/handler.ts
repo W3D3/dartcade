@@ -19,6 +19,7 @@ import {
   BridgeSourceResultMessageSchema,
   VisionResponseMessageSchema,
   BridgeUpdateStatusMessageSchema,
+  CameraHealthMessageSchema,
   CameraStillMessageSchema,
   WledEffectsMessageSchema,
   WledFoundMessageSchema,
@@ -30,6 +31,7 @@ import { onceGone } from '../util/socket.js'
 import { hashBoardToken } from '../boards/token.js'
 import { bigScreenState as defaultBigScreenState, type BigScreenState } from '../boards/bigScreenState.js'
 import { motionState as defaultMotionState, type MotionState } from '../boards/motionState.js'
+import { cameraHealth as defaultCameraHealth, type CameraHealthStore } from '../boards/cameraHealth.js'
 import { bridgeUpdates as defaultBridgeUpdates, type BridgeUpdates } from '../boards/bridgeUpdate.js'
 import type { SampleCollector } from '../detection/collector.js'
 
@@ -240,6 +242,8 @@ export function handleBridgeConnection(
     bigScreenState?: BigScreenState
     /** Where each board's motion state is kept (tests pass their own). */
     motionState?: MotionState
+    /** Where each board's camera health is kept (tests pass their own). */
+    cameraHealth?: CameraHealthStore
     /** The board's big-screen helper just started: auto mode opens the screen. */
     onBigScreenStartup?: (boardId: string) => void | Promise<void>
   },
@@ -252,6 +256,7 @@ export function handleBridgeConnection(
     bridgeUpdates = defaultBridgeUpdates,
     bigScreenState = defaultBigScreenState,
     motionState = defaultMotionState,
+    cameraHealth = defaultCameraHealth,
   } = opts
   // A board came online or dropped: its game and the lobbies using it show it
   const presence = (boardId: string) => {
@@ -419,6 +424,13 @@ export function handleBridgeConnection(
           reports.diagnostics(boardDbId, parsed)
           return
         }
+        if (earlyKind === 'camera.health') {
+          const m = CameraHealthMessageSchema.safeParse(parsed)
+          if (!m.success) return
+          // The owner's Boards page refetches the board on this push: only when a camera's verdict changed
+          if (cameraHealth.set(boardDbId, m.data.data, new Date()) && ownerUserId) opts.onBoardStatus?.(ownerUserId, boardDbId, true)
+          return
+        }
 
         if (earlyKind === 'bigscreen.status') {
           const m = BigScreenStatusMessageSchema.safeParse(parsed)
@@ -532,6 +544,7 @@ export function handleBridgeConnection(
       lights.clear(boardDbId)
       bigScreenState.clear(boardDbId)
       motionState.clear(boardDbId)
+      cameraHealth.clear(boardDbId)
     }
     presence(boardDbId)
     // Not at auth: the board's versions and Board Manager URL only arrive with the hello
