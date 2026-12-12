@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"image"
@@ -12,6 +13,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -35,6 +37,32 @@ const defaultCameraFPS = 30
 // defaultSize is the frame size the cameras open at before they are calibrated, dartcade-vision-station's default.
 var defaultSize = vision.Size{Width: 1280, Height: 720}
 
+// cameraSizeChoices are the frame sizes camera_size and cameras.configure accept (schema CameraSize).
+var cameraSizeChoices = []string{"640x360", "960x540", "1280x720", "1920x1080"}
+
+// lockSettle is how long the cameras' automatics get to settle on the lighting before the lock
+// keeps what they chose, as dartcade-vision-station waits.
+var lockSettle = 3 * time.Second
+
+// cameraSettings is what the board's owner picks for the camera source (cameras.configure), kept in
+// bridge.toml as cameraKeys.
+type cameraSettings struct {
+	Cameras []string // inputs in scoring order; empty: every camera
+	FPS     int
+	Size    string // "1280x720"; empty: the calibration's
+	Lock    bool   // lock exposure and white balance once the cameras settled
+}
+
+func settingsOf(cfg Config) cameraSettings {
+	var cams []string
+	for _, in := range strings.Split(cfg.Cameras, ",") {
+		if in = strings.TrimSpace(in); in != "" {
+			cams = append(cams, in)
+		}
+	}
+	return cameraSettings{Cameras: cams, FPS: cfg.CameraFPS, Size: cfg.CameraSize, Lock: cfg.CameraLock}
+}
+
 // calibrationIdle is how long scoring stays paused after the last calibration request when the
 // owner leaves the page without saying done.
 const calibrationIdle = 10 * time.Minute
@@ -57,6 +85,12 @@ type cameraSource struct {
 	checking     atomic.Bool // a drift check is running
 	lastCheck    time.Time   // the last drift check (Run's goroutine only)
 
+	settings    cameraSettings                                 // what the cameras run with
+	cfgPath     string                                         // bridge.toml, where cameras.configure keeps the settings
+	pinned      bool                                           // a flag or the environment sets them: cameras.configure is refused
+	listDevices func(context.Context) ([]vision.Device, error) // the machine's cameras
+	locked      chan struct{}                                  // closed once the lock is set, skipped or given up
+
 	mu           sync.Mutex
 	homs         []vision.Homography // the cameras' calibration, for the stills; nil while one has none
 	calibration  camera.Calibration  // for the combined still's weights
@@ -64,6 +98,9 @@ type cameraSource struct {
 	rings        detect.Rings        // the board's, for the drift check
 	fits         []float64           // each camera's calibration fit in mm, 0: unknown
 	calibratedAt time.Time           // when calPath was saved
+	locks        []schema.CameraLock // what the lock did on each camera
+	restore      []func()            // gives each locked camera its automatics back
+	refused      string              // why the last cameras.configure was refused
 
 	tr     *transport.Transport
 	stills *camera.Fetcher
@@ -87,6 +124,12 @@ func openCameras(ctx context.Context, cfg Config, cfgPath string) (*cameraSource
 		if err == nil {
 			src.motionShare = 0.0005 // a synthetic dart is thinner than a real one
 			src.stable = ready
+			src.settings = settingsOf(cfg) // cameras = "synthetic", which keep writes back
+			src.settings.FPS = defaultCameraFPS
+			src.cfgPath, src.pinned = cfgPath, cfg.CamerasPinned
+			src.listDevices = func(context.Context) ([]vision.Device, error) { return devicesOf(cams), nil }
+			src.takeRetry()
+			close(src.locked)
 		}
 		return src, err
 	}
@@ -97,7 +140,9 @@ func openCameras(ctx context.Context, cfg Config, cfgPath string) (*cameraSource
 	}
 	size := defaultSize
 	size.FPS = cfg.CameraFPS
-	if cal.Width > 0 {
+	if cfg.CameraSize != "" {
+		fmt.Sscanf(cfg.CameraSize, "%dx%d", &size.Width, &size.Height) // checked by loadConfig
+	} else if cal.Width > 0 {
 		size.Width, size.Height = cal.Width, cal.Height
 	}
 	devs, err := vision.ListDevices(ctx)
@@ -107,14 +152,110 @@ func openCameras(ctx context.Context, cfg Config, cfgPath string) (*cameraSource
 	if devs, err = pickDevices(devs, cfg.Cameras); err != nil {
 		return nil, err
 	}
-	cams := make([]*vision.Camera, len(devs))
-	for i, d := range devs {
-		if cams[i], err = vision.OpenCamera(ctx, d, size); err != nil {
-			return nil, fmt.Errorf("opening camera %s: %w", d.Input, err)
+	camCtx, closeCams := context.WithCancel(ctx)
+	cams := make([]*vision.Camera, 0, len(devs))
+	for _, d := range devs {
+		cam, err := vision.OpenCamera(camCtx, d, size)
+		if err == nil {
+			cams = append(cams, cam)
+			err = awaitFrames(cams[len(cams)-1:], firstFrameWait)
 		}
-		log.Info("camera open", "input", d.Input)
+		if err != nil {
+			closeCams()
+			waitClosed(cams)
+			return nil, fmt.Errorf("opening camera %s at %dx%d: %w", d.Input, size.Width, size.Height, err)
+		}
+		log.Info("camera open", "input", d.Input, "size", size)
 	}
-	return newCameraSource(ctx, cams, calPath, bin, cfg.CameraFPS)
+	go func() { <-ctx.Done(); closeCams() }()
+	src, err := newCameraSource(ctx, cams, calPath, bin, cfg.CameraFPS)
+	if err != nil {
+		return nil, err
+	}
+	src.settings, src.cfgPath, src.pinned, src.listDevices = settingsOf(cfg), cfgPath, cfg.CamerasPinned, vision.ListDevices
+	src.takeRetry()
+	if cfg.CameraLock {
+		go src.lock(ctx)
+	} else {
+		close(src.locked)
+	}
+	return src, nil
+}
+
+// firstFrameWait bounds the wait for a camera's first picture when it opens.
+const firstFrameWait = 15 * time.Second
+
+// awaitFrames waits until every camera sent a picture, so settings a camera can't run (a frame size
+// it doesn't have) fail when the cameras open, where the bridge can go back to the previous ones.
+func awaitFrames(cams []*vision.Camera, wait time.Duration) error {
+	deadline := time.After(wait)
+	for _, c := range cams {
+		for f, _ := c.Latest(); f == nil; f, _ = c.Latest() {
+			select {
+			case <-c.Done():
+				return fmt.Errorf("the camera stopped: %w", c.Err())
+			case <-deadline:
+				return fmt.Errorf("no picture in %s", wait)
+			case <-time.After(50 * time.Millisecond):
+			}
+		}
+	}
+	return nil
+}
+
+// waitClosed waits (up to releaseTimeout) for cams to close once their context ended.
+func waitClosed(cams []*vision.Camera) {
+	deadline := time.After(releaseTimeout)
+	for _, c := range cams {
+		select {
+		case <-c.Done():
+		case <-deadline:
+			log.Warn("camera source: a camera is still open", "camera", c.Device.Input)
+			return
+		}
+	}
+}
+
+// cameraRetry carries a cameras.configure across the bridge's restart: the settings to go back to
+// when the ones it kept don't open, then why they didn't, for the next run's cameras.status.
+type cameraRetry struct {
+	prev *cameraSettings
+	err  string
+}
+
+var retry atomic.Pointer[cameraRetry]
+
+// fallBack answers cameras that didn't open: when a cameras.configure just changed the settings it
+// writes the previous ones back and says to run again on them; otherwise false (nothing to go back to).
+func fallBack(cfgPath string, err error) bool {
+	r := retry.Swap(nil)
+	if r == nil || r.prev == nil {
+		return false
+	}
+	if werr := saveSettings(cfgPath, *r.prev); werr != nil {
+		log.Error("cannot go back to the previous camera settings", "err", werr)
+		return false
+	}
+	log.Error("the new camera settings don't open, back to the previous ones", "err", err)
+	retry.Store(&cameraRetry{err: "the new camera settings didn't open, so the bridge went back to the previous ones: " + err.Error()})
+	return true
+}
+
+// takeRetry ends a cameras.configure's restart once the cameras opened: a fall back's reason goes
+// into the next cameras.status.
+func (c *cameraSource) takeRetry() {
+	if r := retry.Swap(nil); r != nil {
+		c.refused = r.err
+	}
+}
+
+// devicesOf is the devices cams were opened on.
+func devicesOf(cams []*vision.Camera) []vision.Device {
+	out := make([]vision.Device, len(cams))
+	for i, c := range cams {
+		out[i] = c.Device
+	}
+	return out
 }
 
 // newCameraSource scores cams, fps shots a second, once calPath calibrates them all.
@@ -135,6 +276,7 @@ func newCameraSource(ctx context.Context, cams []*vision.Camera, calPath, bin st
 		started:      time.Now(),
 		resendMotion: make(chan struct{}, 1),
 		reload:       make(chan struct{}, 1),
+		locked:       make(chan struct{}),
 	}
 	cal, err := vision.LoadCalibration(calPath)
 	if err != nil {
@@ -356,12 +498,149 @@ func (c *cameraSource) score(ctx context.Context, tracker *vision.Tracker, event
 	}
 }
 
+// lock keeps each camera's exposure and white balance at what its automatics chose after
+// lockSettle, so a change in the picture is the board, not the camera adjusting; release gives
+// the automatics back. Given up when ctx ends first.
+func (c *cameraSource) lock(ctx context.Context) {
+	defer close(c.locked)
+	select {
+	case <-ctx.Done():
+		return
+	case <-time.After(lockSettle):
+	}
+	for _, cam := range c.devices {
+		restore, summary, err := vision.LockSettings(cam.Device)
+		if err != nil {
+			summary = "not locked: " + err.Error()
+		}
+		log.Info("camera settings", "input", cam.Device.Input, "settings", summary)
+		c.mu.Lock()
+		c.restore = append(c.restore, restore)
+		c.locks = append(c.locks, schema.CameraLock{Input: cam.Device.Input, Summary: summary})
+		c.mu.Unlock()
+	}
+	c.sendStatus(ctx)
+}
+
+// configureCameras answers the backend's cameras.configure: it keeps the settings in bridge.toml and
+// calls restart, so the bridge runs again on them (as a source switch does), or reports why not
+// with cameras.status, changing nothing.
+func (c *cameraSource) configureCameras(ctx context.Context, data json.RawMessage, restart func()) {
+	var d schema.CamerasConfigureData
+	if err := json.Unmarshal(data, &d); err != nil {
+		log.Debug("cameras.configure: malformed, dropped", "err", err)
+		return
+	}
+	s := cameraSettings{Cameras: d.Cameras, FPS: int(d.Fps), Size: string(d.Size), Lock: d.Lock}
+	if err := c.keep(ctx, s); err != nil {
+		log.Warn("camera settings refused", "err", err)
+		c.mu.Lock()
+		c.refused = err.Error()
+		c.mu.Unlock()
+		c.sendStatus(ctx)
+		return
+	}
+	log.Info("starting again with the new camera settings", "cameras", s.Cameras, "fps", s.FPS, "size", s.Size, "lock", s.Lock)
+	restart()
+}
+
+// keep writes s to bridge.toml once every camera it names is on the machine.
+func (c *cameraSource) keep(ctx context.Context, s cameraSettings) error {
+	switch {
+	case c.pinned:
+		return errors.New("the camera settings are set on the bridge's machine (a --camera flag or DARTCADE_CAMERA*): change them there")
+	case c.cfgPath == "":
+		return errors.New("the bridge has no bridge.toml to keep the settings in")
+	}
+	all, err := c.listDevices(ctx)
+	if err != nil {
+		return fmt.Errorf("listing the cameras: %w", err)
+	}
+	for i, in := range s.Cameras {
+		if slices.Contains(s.Cameras[:i], in) {
+			return fmt.Errorf("camera %q is listed twice", in) // it would be opened twice, and the second open fails
+		}
+	}
+	if _, err := pickDevices(all, strings.Join(s.Cameras, ",")); err != nil {
+		return err
+	}
+	if slices.Equal(c.settings.Cameras, []string{"synthetic"}) {
+		s.Cameras = c.settings.Cameras // the made-up cameras exist only under that name
+	}
+	prev := c.settings
+	retry.Store(&cameraRetry{prev: &prev})
+	return saveSettings(c.cfgPath, s)
+}
+
+// saveSettings writes s to bridge.toml at cfgPath as cameraKeys.
+func saveSettings(cfgPath string, s cameraSettings) error {
+	for _, kv := range [][2]string{{"cameras", strings.Join(s.Cameras, ",")}, {"camera_fps", strconv.Itoa(s.FPS)}, {"camera_size", s.Size}, {"camera_lock", strconv.FormatBool(s.Lock)}} {
+		if err := setConfigKey(cfgPath, kv[0], kv[1]); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// sendStatus sends cameras.status: the machine's cameras and what the source runs with.
+func (c *cameraSource) sendStatus(ctx context.Context) {
+	if c.tr == nil {
+		return
+	}
+	all, err := c.listDevices(ctx)
+	if err != nil {
+		log.Warn("listing the cameras", "err", err)
+	}
+	cal, _ := vision.LoadCalibration(c.calPath)
+	var size vision.Size
+	if len(c.devices) > 0 {
+		size = c.devices[0].Size
+	}
+	devices := make([]schema.CameraDevice, len(all))
+	for i, d := range all {
+		devices[i] = schema.CameraDevice{Input: d.Input, Name: d.Name, Calibrated: calibrated(cal, d.Input, size)}
+	}
+	c.mu.Lock()
+	st := schema.CamerasStatusData{
+		Devices: devices,
+		Cameras: make([]string, len(c.devices)),
+		Fps:     schema.CameraFps(c.settings.FPS),
+		Lock:    c.settings.Lock,
+		Size:    fmt.Sprintf("%dx%d", size.Width, size.Height),
+		Locks:   append([]schema.CameraLock{}, c.locks...),
+	}
+	if c.refused != "" { // said once: a later status is about what runs then
+		st.Error = &c.refused
+		c.refused = ""
+	}
+	c.mu.Unlock()
+	for i, cam := range c.devices {
+		st.Cameras[i] = cam.Device.Input
+	}
+	c.tr.SendMessage(map[string]any{"kind": "cameras.status", "data": st})
+}
+
+// calibrated says whether cal has the camera input at frame size s.
+func calibrated(cal vision.Calibration, input string, s vision.Size) bool {
+	return cal.Width == s.Width && cal.Height == s.Height &&
+		slices.ContainsFunc(cal.Cameras, func(cc vision.CameraCalibration) bool { return cc.Device == input })
+}
+
 // releaseTimeout bounds the wait for a camera to close once its context ended.
 const releaseTimeout = 5 * time.Second
 
 // release waits for the cameras to close (they end with the context they were opened with), so a
 // source started next can open them again.
 func (c *cameraSource) release() {
+	if c.locked != nil {
+		<-c.locked
+	}
+	c.mu.Lock()
+	for _, f := range c.restore {
+		f()
+	}
+	c.restore = nil
+	c.mu.Unlock()
 	deadline := time.After(releaseTimeout)
 	for _, d := range c.devices {
 		select {
@@ -499,6 +778,7 @@ func (c *cameraSource) onConnect(ctx context.Context) {
 	default:
 	}
 	c.stills.Trigger(ctx, 0)
+	go c.sendStatus(ctx)
 }
 
 func (c *cameraSource) afterBatch(ctx context.Context, seq uint64, evs []differ.Event) {

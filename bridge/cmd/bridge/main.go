@@ -123,7 +123,7 @@ func main() {
 	configDir := fs.String("config-dir", "", "Directory holding bridge.toml (also DARTCADE_CONFIG_DIR; default: OS user config dir)")
 	helperAddr := fs.String("helper-addr", bigscreen.DefaultAddr, "Address the big-screen helper connects to")
 	source := fs.String("source", "", "Where the board's events come from: board-manager (default) or cameras, the bridge's own scored by dartcade-vision")
-	cameras := fs.String("cameras", "", "With --source cameras: comma-separated cameras as dartcade-vision-station --list shows them (default: all)")
+	cameras := fs.String("cameras", "", "With --source cameras: comma-separated cameras as dartcade-vision-station --list shows them, in scoring order (default: all)")
 	cameraFPS := fs.String("camera-fps", "", "With --source cameras: shots a second per camera (default 30; 15 for a Raspberry Pi)")
 	visionBin := fs.String("vision-bin", "", "With --source cameras: the dartcade-vision binary (default: next to the bridge, else on the PATH)")
 	fs.Parse(os.Args[1:])
@@ -213,6 +213,9 @@ func run(ctx context.Context, cfg Config, cfgPath string, pinned bool, con *cons
 		}
 		cameras, err := openCameras(ctx, cfg, cfgPath)
 		if err != nil {
+			if fallBack(cfgPath, err) {
+				return true // on the settings from before the app's change
+			}
 			log.Fatal("cannot score from the cameras", "err", err)
 		}
 		src = cameras
@@ -320,6 +323,12 @@ func run(ctx context.Context, cfg Config, cfgPath string, pinned bool, con *cons
 		case "bridge.update":
 			updater.Handle(ctx, data)
 			return
+		case "cameras.configure":
+			go src.configureCameras(ctx, data, func() {
+				switched.Store(true)
+				restart()
+			})
+			return
 		case "bridge.source":
 			go answerSourceSwitch(ctx, cfg, cfgPath, pinned, data, tr.SendMessage, func() {
 				switched.Store(true)
@@ -379,7 +388,7 @@ func run(ctx context.Context, cfg Config, cfgPath string, pinned bool, con *cons
 	}
 	restart() // a source that stopped on its own takes the rest down too
 	if switched.Load() {
-		log.Info("restarting on the new source")
+		log.Info("starting again on the new settings")
 		return true
 	}
 	log.Info("shutting down")
@@ -405,6 +414,9 @@ type source interface {
 	// vision answers a backend vision.request (calibrating the cameras) with send, on the
 	// transport's reader: it must not block.
 	vision(ctx context.Context, req schema.VisionRequestData, send func(any) bool)
+	// configureCameras answers a backend cameras.configure; restart runs the bridge again on the
+	// settings it kept. Not on the transport's reader: it may list the cameras.
+	configureCameras(ctx context.Context, data json.RawMessage, restart func())
 }
 
 // boardManager is the Board Manager source: its frames through the differ, and its camera stills.
@@ -470,6 +482,9 @@ func (b *boardManager) afterBatch(ctx context.Context, seq uint64, evs []differ.
 		b.stills.Trigger(ctx, seq)
 	}
 }
+
+// configureCameras ignores cameras.configure: Board Manager has its own cameras.
+func (b *boardManager) configureCameras(context.Context, json.RawMessage, func()) {}
 
 // relay makes the Board Manager call off the reader goroutine.
 func (b *boardManager) relay(ctx context.Context, req schema.BmRequestData, send func(any) bool) {

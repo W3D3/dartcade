@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -48,7 +49,17 @@ type Config struct {
 	// small machine such as a Raspberry Pi (15 halves the work; the tracker's timings are in
 	// seconds, not shots, so it scores the same, a little later)
 	CameraFPS int `koanf:"camera_fps"`
+	// CameraSize is the cameras' frame size, as "1280x720"; empty: the calibration's, else 1280x720
+	CameraSize string `koanf:"camera_size"`
+	// CameraLock locks the cameras' exposure and white balance once they settled (Linux)
+	CameraLock bool `koanf:"camera_lock"`
+	// CamerasPinned: a flag or DARTCADE_* variable sets a camera key, which wins over bridge.toml,
+	// so the app's camera settings can't take
+	CamerasPinned bool `koanf:"-"`
 }
+
+// cameraKeys are the camera source's settings the app may change (cameras.configure).
+var cameraKeys = []string{"cameras", "camera_fps", "camera_size", "camera_lock"}
 
 const (
 	sourceBoardManager = "board-manager"
@@ -66,6 +77,7 @@ func loadConfig(overrides map[string]string, cfgPath string) (Config, error) {
 	k.Set("backend_url", defaultBackendURL)
 	k.Set("source", sourceBoardManager)
 	k.Set("camera_fps", defaultCameraFPS)
+	k.Set("camera_lock", true)
 
 	if cfgPath != "" {
 		if _, err := os.Stat(cfgPath); err == nil {
@@ -92,6 +104,11 @@ func loadConfig(overrides map[string]string, cfgPath string) (Config, error) {
 	if err := k.UnmarshalWithConf("", &cfg, koanf.UnmarshalConf{Tag: "koanf"}); err != nil {
 		return cfg, fmt.Errorf("unmarshal config: %w", err)
 	}
+	for _, key := range cameraKeys {
+		if overrides[key] != "" || os.Getenv("DARTCADE_"+strings.ToUpper(key)) != "" {
+			cfg.CamerasPinned = true
+		}
+	}
 
 	switch cfg.Source {
 	case sourceBoardManager:
@@ -101,6 +118,9 @@ func loadConfig(overrides map[string]string, cfgPath string) (Config, error) {
 	case sourceCameras:
 		if cfg.CameraFPS < 5 || cfg.CameraFPS > 60 {
 			return cfg, fmt.Errorf("camera_fps %d is not between 5 and 60", cfg.CameraFPS)
+		}
+		if cfg.CameraSize != "" && !slices.Contains(cameraSizeChoices, cfg.CameraSize) {
+			return cfg, fmt.Errorf("camera_size %q is not one of %v", cfg.CameraSize, cameraSizeChoices)
 		}
 	default:
 		return cfg, fmt.Errorf("source %q is not %s or %s", cfg.Source, sourceBoardManager, sourceCameras)
