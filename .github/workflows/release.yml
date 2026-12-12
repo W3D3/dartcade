@@ -86,6 +86,12 @@ jobs:
         run: |
           ext=""; [ "${{ matrix.goos }}" = windows ] && ext=.exe
           asset="dartcade-vision-$PLATFORM$ext"
+          # A platform dartcade-vision doesn't build for ships the bridge alone (SHA256SUMS has no
+          # line for it, so its update skips dartcade-vision)
+          if ! awk -v a="$asset" '$2 == a { found = 1 } END { exit !found }' dartcade-vision.sha256; then
+            echo "No dartcade-vision for $PLATFORM: the bridge ships alone"
+            exit 0
+          fi
           gh release download "$(cat dartcade-vision.version)" --repo W3D3/dartcade-vision --pattern "$asset"
           awk -v a="$asset" '$2 == a' dartcade-vision.sha256 | sha256sum -c --strict - || {
             echo "::error::$asset doesn't match bridge/dartcade-vision.sha256 (scripts/pin-dartcade-vision.sh writes it)"
