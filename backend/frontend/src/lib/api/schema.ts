@@ -6380,6 +6380,58 @@ export interface components {
             resetOnNext: boolean;
             /** @description The board's camera darts are kept as training data for the dart detection model */
             shareTrainingImages: boolean;
+            /** @description The cameras' health as the bridge last reported it; null for a Board Manager bridge, or offline */
+            cameraHealth: {
+                /** Format: date-time */
+                receivedAt: string;
+                /** @description Shots the tracker gets per second: the slowest camera's frame rate */
+                fps: number;
+                /**
+                 * Format: date-time
+                 * @description When the calibration in use was saved
+                 */
+                calibratedAt: string | null;
+                /** @description Times the detector failed to locate a dart since the bridge started */
+                detectorFailures: number;
+                /** @description The last failure */
+                detectorError: string | null;
+                /** Format: date-time */
+                detectorErrorAt: string | null;
+                cameras: components["schemas"]["CameraHealthCamera"][];
+            } | null;
+        };
+        CameraHealthCamera: {
+            /** @description The camera's index, as in /api/boards/{id}/camera/{index} */
+            index: number;
+            /** @description The camera's device input, as GET /api/boards/{id}/cameras names it */
+            input: string;
+            /**
+             * @description stopped: no frames. moved: the calibration no longer fits the board (recalibrate). behind: its frames arrive late or it misses darts. Decided by cameraVerdict in shared/cameraHealth.ts
+             * @enum {string}
+             */
+            verdict: "ok" | "behind" | "moved" | "stopped";
+            /** @description How long before the report its newest frame arrived */
+            frameAgeMs: number;
+            /** @description How late its frames arrive; null where the bridge can't tell */
+            delayMs: number | null;
+            /** @description Scored darts counted, the last 20 at most */
+            darts: number;
+            /** @description Of those, the darts this camera did not see */
+            unseen: number;
+            /** @description How well its calibration fitted */
+            fitMm: number | null;
+            /** @description The last check of the calibration against the board's edges; null before the first */
+            drift: {
+                /** Format: date-time */
+                checkedAt: string;
+                /** @description How far the board lies from the calibration, at most */
+                mm: number | null;
+                /** @description Why the board's edges could not be fitted */
+                error: string | null;
+            } | null;
+            stopped: boolean;
+            /** @description Why its stream ended */
+            error: string | null;
         };
         BoardAutoStartRequest: {
             autoStart: boolean;

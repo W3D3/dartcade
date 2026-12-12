@@ -23,6 +23,7 @@ import {
 } from '../db/queries.js'
 import { bigScreenState as defaultBigScreenState, type BigScreenState } from '../boards/bigScreenState.js'
 import { motionState as defaultMotionState, type MotionState } from '../boards/motionState.js'
+import { cameraHealth as defaultCameraHealth, type CameraHealthStore } from '../boards/cameraHealth.js'
 import { openBigScreen, stopBigScreen } from '../boards/bigScreenOpen.js'
 import { findOwnBoard } from '../boards/own.js'
 import { newBoardToken } from '../boards/token.js'
@@ -56,6 +57,7 @@ type Opts = FastifyPluginOptions & {
   /** What the boards' helpers reported (tests pass their own). */
   bigScreenState?: BigScreenState
   motionState?: MotionState
+  cameraHealth?: CameraHealthStore
 }
 
 // A still asked for by its current version never changes
@@ -82,6 +84,7 @@ export function boardsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: E
     bigScreen,
     bigScreenState = defaultBigScreenState,
     motionState = defaultMotionState,
+    cameraHealth = defaultCameraHealth,
   } = opts
 
   /** The board if it exists and belongs to the user; otherwise sends 404/403 and returns null. */
@@ -141,6 +144,7 @@ export function boardsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: E
           autoStart: b.auto_start,
           resetOnNext: b.reset_on_next,
           shareTrainingImages: b.share_training_images,
+          cameraHealth: cameraHealth.get(b.id),
           bigScreen: { mode: b.big_screen_mode, running: screen.running, helper: screen.helper },
           bridgeUpdate: {
             available: bridgeUpdateFor(conn, offers)?.version ?? null,

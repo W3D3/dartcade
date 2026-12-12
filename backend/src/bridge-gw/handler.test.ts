@@ -12,6 +12,7 @@ import { CameraStills, MAX_STILL_BYTES } from '../camera/store.js'
 import { LightsStore } from '../lights/store.js'
 import { BigScreenState } from '../boards/bigScreenState.js'
 import { MotionState } from '../boards/motionState.js'
+import { CameraHealthStore } from '../boards/cameraHealth.js'
 import { LobbyHub } from '../lobby/hub.js'
 
 vi.mock('../db/queries.js', () => ({
@@ -553,6 +554,96 @@ describe('motion state', () => {
     expect(motionState.get('board-motion')?.state).toBe('dart')
     socket.emit('close')
     expect(motionState.get('board-motion')).toBeNull()
+  })
+})
+
+describe('camera health', () => {
+  const report = (driftMm: number) =>
+    Buffer.from(
+      JSON.stringify({
+        kind: 'camera.health',
+        data: {
+          sent_at: '2026-01-01T10:00:00Z',
+          fps: 29.5,
+          calibrated_at: '2025-12-03T18:00:00Z',
+          cameras: [
+            {
+              index: 0,
+              input: '/dev/video0',
+              frame_age_ms: 30,
+              darts: 20,
+              unseen: 0,
+              stopped: false,
+              drift: { checked_at: '2026-01-01T09:58:00Z', mm: driftMm },
+            },
+            { index: 1, input: '/dev/video2', frame_age_ms: 31, delay_ms: 90, darts: 20, unseen: 1, fit_mm: 0.6, stopped: false },
+          ],
+          detector: { failures: 2, last_error: 'no blob', last_error_at: '2026-01-01T09:00:00Z' },
+        },
+      }),
+    )
+
+  it('keeps the latest report, tells the owner only when a verdict changes, and forgets it when the bridge goes', async () => {
+    vi.mocked(queries.getBoardByTokenHash).mockResolvedValue({ id: 'board-cams', hardware_id: null, owner_user_id: 'u-cams' } as any)
+    vi.mocked(queries.insertBridgeEvent).mockClear()
+    const cameraHealth = new CameraHealthStore()
+    const onBoardStatus = vi.fn()
+    const socket = new FakeSocket()
+    handleBridgeConnection(
+      socket as any,
+      { token: 'tok' },
+      { db: {} as any, engine: { onBridgeEvent: vi.fn(), onBoardPresence: vi.fn() } as any, cameraHealth, onBoardStatus },
+    )
+    socket.emit('message', Buffer.from(JSON.stringify({ kind: 'bridge.hello', data: {} })))
+    await flush()
+    onBoardStatus.mockClear()
+
+    socket.emit('message', report(0.4))
+    await flush()
+    const h = cameraHealth.get('board-cams')
+    expect(h).toMatchObject({ fps: 29.5, calibratedAt: '2025-12-03T18:00:00Z', detectorFailures: 2, detectorError: 'no blob' })
+    expect(h?.cameras).toEqual([
+      {
+        index: 0,
+        input: '/dev/video0',
+        verdict: 'ok',
+        frameAgeMs: 30,
+        delayMs: null,
+        darts: 20,
+        unseen: 0,
+        fitMm: null,
+        drift: { checkedAt: '2026-01-01T09:58:00Z', mm: 0.4, error: null },
+        stopped: false,
+        error: null,
+      },
+      {
+        index: 1,
+        input: '/dev/video2',
+        verdict: 'ok',
+        frameAgeMs: 31,
+        delayMs: 90,
+        darts: 20,
+        unseen: 1,
+        fitMm: 0.6,
+        drift: null,
+        stopped: false,
+        error: null,
+      },
+    ])
+    expect(onBoardStatus).toHaveBeenCalledTimes(1)
+    expect(queries.insertBridgeEvent).not.toHaveBeenCalled()
+
+    socket.emit('message', report(0.5))
+    await flush()
+    expect(onBoardStatus).toHaveBeenCalledTimes(1)
+
+    socket.emit('message', report(2.4))
+    await flush()
+    expect(cameraHealth.get('board-cams')?.cameras[0].verdict).toBe('moved')
+    expect(onBoardStatus).toHaveBeenCalledTimes(2)
+
+    socket.emit('close')
+    expect(cameraHealth.get('board-cams')).toBeNull()
   })
 })
 

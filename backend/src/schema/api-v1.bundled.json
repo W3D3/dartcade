@@ -19473,7 +19473,8 @@
           "bigScreen",
           "autoStart",
           "resetOnNext",
-          "shareTrainingImages"
+          "shareTrainingImages",
+          "cameraHealth"
         ],
         "additionalProperties": false,
         "properties": {
@@ -19551,6 +19552,151 @@
           "shareTrainingImages": {
             "type": "boolean",
             "description": "The board's camera darts are kept as training data for the dart detection model"
+          },
+          "cameraHealth": {
+            "type": "object",
+            "nullable": true,
+            "description": "The cameras' health as the bridge last reported it; null for a Board Manager bridge, or offline",
+            "required": [
+              "receivedAt",
+              "fps",
+              "calibratedAt",
+              "detectorFailures",
+              "detectorError",
+              "detectorErrorAt",
+              "cameras"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "receivedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "fps": {
+                "type": "number",
+                "description": "Shots the tracker gets per second: the slowest camera's frame rate"
+              },
+              "calibratedAt": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true,
+                "description": "When the calibration in use was saved"
+              },
+              "detectorFailures": {
+                "type": "integer",
+                "description": "Times the detector failed to locate a dart since the bridge started"
+              },
+              "detectorError": {
+                "type": "string",
+                "nullable": true,
+                "description": "The last failure"
+              },
+              "detectorErrorAt": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true
+              },
+              "cameras": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/CameraHealthCamera"
+                }
+              }
+            }
+          }
+        }
+      },
+      "CameraHealthCamera": {
+        "type": "object",
+        "required": [
+          "index",
+          "input",
+          "verdict",
+          "frameAgeMs",
+          "delayMs",
+          "darts",
+          "unseen",
+          "fitMm",
+          "drift",
+          "stopped",
+          "error"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "index": {
+            "type": "integer",
+            "description": "The camera's index, as in /api/boards/{id}/camera/{index}"
+          },
+          "input": {
+            "type": "string",
+            "description": "The camera's device input, as GET /api/boards/{id}/cameras names it"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "behind",
+              "moved",
+              "stopped"
+            ],
+            "description": "stopped: no frames. moved: the calibration no longer fits the board (recalibrate). behind: its frames arrive late or it misses darts. Decided by cameraVerdict in shared/cameraHealth.ts"
+          },
+          "frameAgeMs": {
+            "type": "integer",
+            "description": "How long before the report its newest frame arrived"
+          },
+          "delayMs": {
+            "type": "integer",
+            "nullable": true,
+            "description": "How late its frames arrive; null where the bridge can't tell"
+          },
+          "darts": {
+            "type": "integer",
+            "description": "Scored darts counted, the last 20 at most"
+          },
+          "unseen": {
+            "type": "integer",
+            "description": "Of those, the darts this camera did not see"
+          },
+          "fitMm": {
+            "type": "number",
+            "nullable": true,
+            "description": "How well its calibration fitted"
+          },
+          "drift": {
+            "type": "object",
+            "nullable": true,
+            "description": "The last check of the calibration against the board's edges; null before the first",
+            "required": [
+              "checkedAt",
+              "mm",
+              "error"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "checkedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "mm": {
+                "type": "number",
+                "nullable": true,
+                "description": "How far the board lies from the calibration, at most"
+              },
+              "error": {
+                "type": "string",
+                "nullable": true,
+                "description": "Why the board's edges could not be fitted"
+              }
+            }
+          },
+          "stopped": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": "string",
+            "nullable": true,
+            "description": "Why its stream ended"
           }
         }
       },
