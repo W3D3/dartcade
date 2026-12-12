@@ -22,6 +22,7 @@ const board = (id: string, online = true): Board => ({
   resetOnNext: true,
   shareTrainingImages: true,
   cameraHealth: null,
+  games: 0,
 })
 
 describe('LightsBoardPicker device counts', () => {

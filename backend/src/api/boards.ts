@@ -11,6 +11,7 @@ import { clockSkewS } from '../shared/boardDiagnostics.js'
 import { bridgeConnections, type BmRequest } from '../bridge-gw/connections.js'
 import { askBoard, BM_TIMEOUT_MS, stateOf } from '../boards/bmState.js'
 import {
+  gamesOnBoards,
   getBoardsByOwner,
   insertBoard,
   getBoardById,
@@ -113,6 +114,10 @@ export function boardsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: E
 
   app.get<Route<'listBoards'>>('/api/boards', { preValidation: requireAuth, schema: fromSpec('listBoards') }, async req => {
     const rows = await getBoardsByOwner(db, req.userId)
+    const games = await gamesOnBoards(
+      db,
+      rows.map(b => b.id),
+    )
     const offers = bridgeReleases.offers()
     return {
       boards: rows.map(b => {
@@ -138,6 +143,7 @@ export function boardsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: E
           detectionSource: conn?.detectionSource ?? null,
           canSwitchSource: (conn?.bridgeLevel ?? 1) >= VISION_LEVEL,
           createdAt: new Date(b.created_at).toISOString(),
+          games: games.get(b.id) ?? 0,
           ip: bm?.hostname ?? null,
           // Full Board Manager origin (incl. port) for linking
           bmUrl: bm?.origin ?? null,

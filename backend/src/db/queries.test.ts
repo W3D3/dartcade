@@ -24,6 +24,7 @@ import {
   claimBigScreenToken,
   clearBigScreenToken,
   setBigScreenMode,
+  gamesOnBoards,
 } from './queries.js'
 import { PairingCodeClaimedError } from './errors.js'
 import type { Kysely } from 'kysely'
@@ -372,6 +373,27 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('DB integration', () => {
       await deleteBoard(db, 'board-hist')
       const row = await db.selectFrom('game_sessions').select('board_db_id').where('id', '=', 'g-on-board').executeTakeFirstOrThrow()
       expect(row.board_db_id).toBeNull()
+    })
+
+    it('counts the finished games played on each board, by the game or a seat', async () => {
+      await insertBoard(db, { id: 'board-count', owner_user_id: 'u-test-1', name: 'C', token_hash: 'th-count' })
+      await insertBoard(db, { id: 'board-idle', owner_user_id: 'u-test-1', name: 'I', token_hash: 'th-idle' })
+      const done = [
+        { placement: 1, stats: {}, throwPosition: 0, forfeited: false },
+        { placement: 2, stats: {}, throwPosition: 1, forfeited: false },
+      ]
+      await newGame('g-count-game', 'board-count')
+      await finishGameSession(db, 'g-count-game', new Date(), done)
+      await newGame('g-count-seat')
+      await db.updateTable('game_players').set({ board_db_id: 'board-count' }).where('session_id', '=', 'g-count-seat').execute()
+      await finishGameSession(db, 'g-count-seat', new Date(), done)
+      await newGame('g-count-running', 'board-count')
+      await newGame('g-count-invalid', 'board-count')
+      await finishGameSession(db, 'g-count-invalid', new Date(), done)
+      await db.updateTable('game_sessions').set({ invalidated_at: new Date() }).where('id', '=', 'g-count-invalid').execute()
+      await abortGameSession(db, 'g-count-running', new Date())
+      const counts = await gamesOnBoards(db, ['board-count', 'board-idle'])
+      expect(Object.fromEntries(counts)).toEqual({ 'board-count': 2 })
     })
 
     it('deleting the creator keeps the game and nulls their seat', async () => {

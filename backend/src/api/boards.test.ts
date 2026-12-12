@@ -27,6 +27,7 @@ vi.mock('../bridge-gw/connections.js', () => ({
 }))
 vi.mock('../db/queries.js', () => ({
   getBoardsByOwner: vi.fn().mockResolvedValue([]),
+  gamesOnBoards: vi.fn().mockResolvedValue(new Map()),
   insertBoard: vi.fn().mockResolvedValue(undefined),
   getBoardById: vi.fn().mockResolvedValue(undefined),
   deleteBoard: vi.fn().mockResolvedValue(undefined),
@@ -99,11 +100,12 @@ describe('GET /api/boards', () => {
   })
 
   it('returns boards owned by user', async () => {
+    vi.mocked(queries.gamesOnBoards).mockResolvedValue(new Map([['board-1', 214]]))
     vi.mocked(queries.getBoardsByOwner).mockResolvedValue([ownedBoard])
     const app = makeApp()
     const res = await app.inject({ method: 'GET', url: '/api/boards' })
     expect(res.statusCode).toBe(200)
-    expect(JSON.parse(res.body).boards[0].id).toBe('board-1')
+    expect(JSON.parse(res.body).boards[0]).toMatchObject({ id: 'board-1', games: 214 })
     expect(JSON.parse(res.body).boards[0].cameraHealth).toBeNull()
   })
 
