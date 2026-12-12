@@ -545,6 +545,90 @@
       "additionalProperties": false,
       "properties": { "kind": { "type": "string", "const": "bigscreen.status" }, "data": { "$ref": "#/$defs/BigScreenStatusData" } }
     },
+    "CameraFps": {
+      "description": "Shots a camera takes per second on the camera source (the bridge's camera_fps).",
+      "type": "integer",
+      "minimum": 5,
+      "maximum": 60
+    },
+    "CameraSize": {
+      "description": "A frame size the camera source can open its cameras at, width x height.",
+      "type": "string",
+      "enum": ["640x360", "960x540", "1280x720", "1920x1080"]
+    },
+    "CamerasConfigureData": {
+      "description": "Backend to bridge (kind cameras.configure): the camera source keeps these settings in bridge.toml and starts its run again on them, or refuses them with cameras.status and changes nothing. A bridge on Board Manager ignores it.",
+      "type": "object",
+      "required": ["cameras", "fps", "lock", "size"],
+      "additionalProperties": false,
+      "properties": {
+        "cameras": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string" },
+          "description": "Camera inputs in scoring order, from cameras.status's devices. Empty: every camera."
+        },
+        "fps": { "$ref": "#/$defs/CameraFps" },
+        "lock": {
+          "type": "boolean",
+          "description": "Lock exposure and white balance once the cameras settled, so the picture stays still."
+        },
+        "size": {
+          "$ref": "#/$defs/CameraSize",
+          "description": "The frame size. The calibration is made at one size: a camera not calibrated at this size can't score until it is calibrated again."
+        }
+      }
+    },
+    "CameraDevice": {
+      "type": "object",
+      "required": ["input", "name", "calibrated"],
+      "additionalProperties": false,
+      "properties": {
+        "input": { "type": "string", "description": "How the bridge opens the camera, the id cameras.configure names it by." },
+        "name": { "type": "string", "description": "What a person sees." },
+        "calibrated": {
+          "type": "boolean",
+          "description": "The bridge's calibration has this camera at the frame size it runs at. The source scores once every camera it runs is calibrated."
+        }
+      }
+    },
+    "CameraLock": {
+      "type": "object",
+      "required": ["input", "summary"],
+      "additionalProperties": false,
+      "properties": {
+        "input": { "type": "string" },
+        "summary": { "type": "string", "description": "What the lock set and what this camera doesn't support, in words." }
+      }
+    },
+    "CamerasStatusData": {
+      "type": "object",
+      "required": ["devices", "cameras", "fps", "lock", "size", "locks"],
+      "additionalProperties": false,
+      "properties": {
+        "devices": { "type": "array", "items": { "$ref": "#/$defs/CameraDevice" }, "description": "Every camera the bridge machine has." },
+        "cameras": { "type": "array", "items": { "type": "string" }, "description": "The inputs the source scores with now, in order." },
+        "fps": { "$ref": "#/$defs/CameraFps" },
+        "lock": { "type": "boolean" },
+        "size": { "type": "string", "pattern": "^[0-9]+x[0-9]+$", "description": "The frame size the cameras run at, width x height." },
+        "locks": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/CameraLock" },
+          "description": "Per open camera, what the lock did. Empty while the lock is off or the cameras are still settling."
+        },
+        "error": {
+          "type": "string",
+          "description": "Why the last cameras.configure was refused; nothing changed then. Settings it took arrive with the next connect."
+        }
+      }
+    },
+    "CamerasStatusMessage": {
+      "description": "Bridge to backend, from the camera source only: on every connect (a cameras.configure that took starts the bridge's run again, so it reconnects), when it refuses one, and once the lock is set. Not an event: no envelope, never acked or stored.",
+      "type": "object",
+      "required": ["kind", "data"],
+      "additionalProperties": false,
+      "properties": { "kind": { "type": "string", "const": "cameras.status" }, "data": { "$ref": "#/$defs/CamerasStatusData" } }
+    },
     "BmPathStats": {
       "description": "What the bridge read on one Board Manager path since it started: counters only, never a dart's position.",
       "type": "object",

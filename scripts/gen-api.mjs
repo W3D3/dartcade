@@ -130,6 +130,7 @@ async function genZod() {
     VisionRequestDataSchema: ab.$defs.VisionRequestData,
     VisionResponseMessageSchema: ab.$defs.VisionResponseMessage,
     BridgeUpdateStatusMessageSchema: ab.$defs.BridgeUpdateStatusMessage,
+    CamerasStatusMessageSchema: ab.$defs.CamerasStatusMessage,
     FeedEventDataSchema: api.components.schemas.BoardEvent.properties.data,
   }
   const body =
