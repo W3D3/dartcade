@@ -490,6 +490,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/boards/{id}/cameras": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["BoardId"];
+            };
+            cookie?: never;
+        };
+        /** The camera source's cameras and settings, as its bridge last reported them (owner only) */
+        get: operations["getBoardCameras"];
+        /**
+         * Choose the camera source's cameras, frame rate, frame size and exposure lock (owner only)
+         * @description The bridge applies them in a few seconds and keeps them; its next report says whether they took.
+         */
+        put: operations["setBoardCameras"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/boards/{id}/diagnostics": {
         parameters: {
             query?: never;
@@ -6620,6 +6643,42 @@ export interface components {
             receivedAt: string | null;
             diagnostics?: components["schemas"]["BridgeDiagnosticsData"];
         };
+        CameraSettings: {
+            /** @description Camera inputs in scoring order, from the report's devices; empty means every camera */
+            cameras: string[];
+            /** @description Shots each camera takes per second */
+            fps: number;
+            /** @description Lock exposure and white balance once the cameras settled */
+            lock: boolean;
+            /** @enum {string} */
+            size: "640x360" | "960x540" | "1280x720" | "1920x1080";
+        };
+        BoardCameras: {
+            cameras: {
+                /** @description Every camera on the bridge's machine */
+                devices: {
+                    input: string;
+                    name: string;
+                    /** @description Calibrated at the size the cameras run at; the board scores once every camera it runs is */
+                    calibrated: boolean;
+                }[];
+                /** @description The inputs the source scores with now, in order */
+                cameras: string[];
+                fps: number;
+                lock: boolean;
+                /** @description The frame size the cameras run at, width x height */
+                size: string;
+                /** @description Per camera, what the exposure lock did; empty while it is off or the cameras are settling */
+                locks: {
+                    input: string;
+                    summary: string;
+                }[];
+                /** @description Why the last change was refused; nothing changed then */
+                error: string | null;
+                /** @description A change was sent and the bridge hasn't reported back yet */
+                pending: boolean;
+            } | null;
+        };
         BoardMotion: {
             motion: {
                 /** @enum {string} */
@@ -10019,6 +10078,63 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    getBoardCameras: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["BoardId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The report, or null when the bridge is offline, on Board Manager or too old to report it */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardCameras"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setBoardCameras: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["BoardId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CameraSettings"];
+            };
+        };
+        responses: {
+            /** @description Sent to the bridge; pending until it reports back */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardCameras"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["BoardUnavailable"];
         };
     };
     getBoardDiagnostics: {

@@ -603,6 +603,45 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
 
+  /api/boards/{id}/cameras:
+    parameters:
+      - $ref: '#/components/parameters/BoardId'
+    get:
+      operationId: getBoardCameras
+      summary: The camera source's cameras and settings, as its bridge last reported them (owner only)
+      tags: [boards]
+      responses:
+        '200':
+          description: The report, or null when the bridge is offline, on Board Manager or too old to report it
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BoardCameras' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      operationId: setBoardCameras
+      summary: Choose the camera source's cameras, frame rate, frame size and exposure lock (owner only)
+      description: The bridge applies them in a few seconds and keeps them; its next report says whether they took.
+      tags: [boards]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CameraSettings' }
+      responses:
+        '202':
+          description: Sent to the bridge; pending until it reports back
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BoardCameras' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '503': { $ref: '#/components/responses/BoardUnavailable' }
+
   /api/boards/{id}/diagnostics:
     parameters:
       - $ref: '#/components/parameters/BoardId'
@@ -8424,6 +8463,59 @@ components:
         receivedAt:
           { type: string, format: date-time, nullable: true, description: When the bridge sent the report; null when it never did }
         diagnostics: { $ref: '#/components/schemas/BridgeDiagnostics' }
+    CameraSettings:
+      type: object
+      required: [cameras, fps, lock, size]
+      additionalProperties: false
+      properties:
+        cameras:
+          type: array
+          maxItems: 8
+          uniqueItems: true
+          items: { type: string, minLength: 1, maxLength: 512 }
+          description: Camera inputs in scoring order, from the report's devices; empty means every camera
+        fps: { type: integer, minimum: 5, maximum: 60, description: Shots each camera takes per second }
+        lock: { type: boolean, description: Lock exposure and white balance once the cameras settled }
+        size: { type: string, enum: ['640x360', '960x540', '1280x720', '1920x1080'] }
+    BoardCameras:
+      type: object
+      required: [cameras]
+      additionalProperties: false
+      properties:
+        cameras:
+          type: object
+          nullable: true
+          required: [devices, cameras, fps, lock, size, locks, error, pending]
+          additionalProperties: false
+          properties:
+            devices:
+              type: array
+              description: Every camera on the bridge's machine
+              items:
+                type: object
+                required: [input, name, calibrated]
+                additionalProperties: false
+                properties:
+                  input: { type: string }
+                  name: { type: string }
+                  calibrated:
+                    { type: boolean, description: Calibrated at the size the cameras run at; the board scores once every camera it runs is }
+            cameras: { type: array, items: { type: string }, description: 'The inputs the source scores with now, in order' }
+            fps: { type: integer }
+            lock: { type: boolean }
+            size: { type: string, description: 'The frame size the cameras run at, width x height' }
+            locks:
+              type: array
+              description: Per camera, what the exposure lock did; empty while it is off or the cameras are settling
+              items:
+                type: object
+                required: [input, summary]
+                additionalProperties: false
+                properties:
+                  input: { type: string }
+                  summary: { type: string }
+            error: { type: string, nullable: true, description: Why the last change was refused; nothing changed then }
+            pending: { type: boolean, description: A change was sent and the bridge hasn't reported back yet }
     BoardMotion:
       type: object
       required: [motion]
