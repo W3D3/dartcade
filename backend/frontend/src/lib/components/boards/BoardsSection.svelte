@@ -102,7 +102,7 @@
   }
 
   $effect(() => {
-    if (selected?.online && selected.id) startStatusPoll(selected.id)
+    if (selected?.online && selected.detectionSource !== 'cameras') startStatusPoll(selected.id)
     else stopStatusPoll()
   })
 
@@ -317,7 +317,12 @@
     }),
   )
 
-  const bmStatus = $derived(shownStatus(polled, selected?.bmReachable ?? null))
+  // A camera board has no Board Manager to ask: online, it is listening
+  const bmStatus = $derived<BoardStatus | null>(
+    selected?.detectionSource === 'cameras'
+      ? { status: 'Running', running: true, event: null }
+      : shownStatus(polled, selected?.bmReachable ?? null),
+  )
   const isRunning = $derived(bmStatus?.running === true)
 
   const dotColor = $derived(bmDotColor(bmStatus?.status ?? null, selected?.online ?? false))
