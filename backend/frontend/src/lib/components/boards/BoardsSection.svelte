@@ -17,6 +17,7 @@
   import CameraHealthLine from './CameraHealthLine.svelte'
   import DetectionCard from './DetectionCard.svelte'
   import SourceCard from './SourceCard.svelte'
+  import CameraSettingsCard from './CameraSettingsCard.svelte'
   import DiagnosticsCard from './DiagnosticsCard.svelte'
   import BigScreenSetup from './BigScreenSetup.svelte'
   import BoardsEmpty from '$lib/components/boards/BoardsEmpty.svelte'
@@ -561,6 +562,9 @@
             {#if !selected.online}<p class="text-[14px] text-text-muted">No images while the board is offline.</p>{/if}
             {#if $visionOn && selected.cameraHealth}<CameraHealthLine health={selected.cameraHealth} />{/if}
           </SectionCard>
+          {#if $visionOn}
+            <CameraSettingsCard board={selected} />
+          {/if}
 
           <SectionCard title="Live events" icon={Activity}>
             {#snippet aside()}
