@@ -1040,6 +1040,133 @@ func (j *BridgeHelloData) UnmarshalJSON(value []byte) error {
 	return nil
 }
 
+// Backend → bridge (kind bridge.source, level 3): score from this source from now
+// on. The bridge checks the source can run on its machine, keeps it in
+// bridge.toml, answers with a bridge.source.result carrying the same id, and then
+// restarts its run on the new source (it reconnects with the new hello.source). A
+// refused switch changes nothing.
+type BridgeSourceData struct {
+	// Id corresponds to the JSON schema field "id".
+	Id string `json:"id" yaml:"id" mapstructure:"id"`
+
+	// Source corresponds to the JSON schema field "source".
+	Source BridgeSourceDataSource `json:"source" yaml:"source" mapstructure:"source"`
+}
+
+type BridgeSourceDataSource string
+
+const BridgeSourceDataSourceBoardManager BridgeSourceDataSource = "board-manager"
+const BridgeSourceDataSourceCameras BridgeSourceDataSource = "cameras"
+
+var enumValues_BridgeSourceDataSource = []interface{}{
+	"board-manager",
+	"cameras",
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *BridgeSourceDataSource) UnmarshalJSON(value []byte) error {
+	var v string
+	if err := json.Unmarshal(value, &v); err != nil {
+		return err
+	}
+	var ok bool
+	for _, expected := range enumValues_BridgeSourceDataSource {
+		if reflect.DeepEqual(v, expected) {
+			ok = true
+			break
+		}
+	}
+	if !ok {
+		return fmt.Errorf("invalid value (expected one of %#v): %#v", enumValues_BridgeSourceDataSource, v)
+	}
+	*j = BridgeSourceDataSource(v)
+	return nil
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *BridgeSourceData) UnmarshalJSON(value []byte) error {
+	var raw map[string]interface{}
+	if err := json.Unmarshal(value, &raw); err != nil {
+		return err
+	}
+	if _, ok := raw["id"]; raw != nil && !ok {
+		return fmt.Errorf("field id in BridgeSourceData: required")
+	}
+	if _, ok := raw["source"]; raw != nil && !ok {
+		return fmt.Errorf("field source in BridgeSourceData: required")
+	}
+	type Plain BridgeSourceData
+	var plain Plain
+	if err := json.Unmarshal(value, &plain); err != nil {
+		return err
+	}
+	if utf8.RuneCountInString(string(plain.Id)) < 1 {
+		return fmt.Errorf("field %s length: must be >= %d", "id", 1)
+	}
+	*j = BridgeSourceData(plain)
+	return nil
+}
+
+type BridgeSourceResultData struct {
+	// Why the bridge refused the switch, for the owner. Absent: it switches.
+	Error *string `json:"error,omitempty,omitzero" yaml:"error,omitempty" mapstructure:"error,omitempty"`
+
+	// The bridge.source's id.
+	Id string `json:"id" yaml:"id" mapstructure:"id"`
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *BridgeSourceResultData) UnmarshalJSON(value []byte) error {
+	var raw map[string]interface{}
+	if err := json.Unmarshal(value, &raw); err != nil {
+		return err
+	}
+	if _, ok := raw["id"]; raw != nil && !ok {
+		return fmt.Errorf("field id in BridgeSourceResultData: required")
+	}
+	type Plain BridgeSourceResultData
+	var plain Plain
+	if err := json.Unmarshal(value, &plain); err != nil {
+		return err
+	}
+	*j = BridgeSourceResultData(plain)
+	return nil
+}
+
+// Bridge → backend: the answer to a bridge.source. Not an event: no envelope, no
+// seq, never acked or stored.
+type BridgeSourceResultMessage struct {
+	// Data corresponds to the JSON schema field "data".
+	Data BridgeSourceResultData `json:"data" yaml:"data" mapstructure:"data"`
+
+	// Kind corresponds to the JSON schema field "kind".
+	Kind string `json:"kind" yaml:"kind" mapstructure:"kind"`
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *BridgeSourceResultMessage) UnmarshalJSON(value []byte) error {
+	var raw map[string]interface{}
+	if err := json.Unmarshal(value, &raw); err != nil {
+		return err
+	}
+	if _, ok := raw["data"]; raw != nil && !ok {
+		return fmt.Errorf("field data in BridgeSourceResultMessage: required")
+	}
+	if _, ok := raw["kind"]; raw != nil && !ok {
+		return fmt.Errorf("field kind in BridgeSourceResultMessage: required")
+	}
+	type Plain BridgeSourceResultMessage
+	var plain Plain
+	if err := json.Unmarshal(value, &plain); err != nil {
+		return err
+	}
+	if plain.Kind != "bridge.source.result" {
+		return fmt.Errorf("field %s: must be equal to %s", "kind", "bridge.source.result")
+	}
+	*j = BridgeSourceResultMessage(plain)
+	return nil
+}
+
 // What the bridge counted since its last batch was delivered, sent every minute
 // while connected (off with DARTCADE_BRIDGE_TELEMETRY=off or the board's setting).
 // Counters and durations only: no names, addresses, images or dart positions.
@@ -2249,6 +2376,330 @@ func (j *TakeoutStartedData) UnmarshalJSON(value []byte) error {
 		return err
 	}
 	*j = TakeoutStartedData(plain)
+	return nil
+}
+
+type VisionCamera struct {
+	// Calibrated corresponds to the JSON schema field "calibrated".
+	Calibrated bool `json:"calibrated" yaml:"calibrated" mapstructure:"calibrated"`
+
+	// The wire edges the fit was made on.
+	Edges *int `json:"edges,omitempty,omitzero" yaml:"edges,omitempty" mapstructure:"edges,omitempty"`
+
+	// The same on the board, in millimetres.
+	ErrorMm *float64 `json:"error_mm,omitempty,omitzero" yaml:"error_mm,omitempty" mapstructure:"error_mm,omitempty"`
+
+	// How far the fit misses the board's wires, in pixels.
+	ErrorPx *float64 `json:"error_px,omitempty,omitzero" yaml:"error_px,omitempty" mapstructure:"error_px,omitempty"`
+
+	// Height corresponds to the JSON schema field "height".
+	Height int `json:"height" yaml:"height" mapstructure:"height"`
+
+	// The camera as its machine names it.
+	Input string `json:"input" yaml:"input" mapstructure:"input"`
+
+	// Width corresponds to the JSON schema field "width".
+	Width int `json:"width" yaml:"width" mapstructure:"width"`
+
+	// The board's wires as this camera sees them once calibrated: the six circles and
+	// the twenty radial wires, each a polyline in frame pixels.
+	Wires [][]VisionPoint `json:"wires,omitempty,omitzero" yaml:"wires,omitempty" mapstructure:"wires,omitempty"`
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *VisionCamera) UnmarshalJSON(value []byte) error {
+	var raw map[string]interface{}
+	if err := json.Unmarshal(value, &raw); err != nil {
+		return err
+	}
+	if _, ok := raw["calibrated"]; raw != nil && !ok {
+		return fmt.Errorf("field calibrated in VisionCamera: required")
+	}
+	if _, ok := raw["height"]; raw != nil && !ok {
+		return fmt.Errorf("field height in VisionCamera: required")
+	}
+	if _, ok := raw["input"]; raw != nil && !ok {
+		return fmt.Errorf("field input in VisionCamera: required")
+	}
+	if _, ok := raw["width"]; raw != nil && !ok {
+		return fmt.Errorf("field width in VisionCamera: required")
+	}
+	type Plain VisionCamera
+	var plain Plain
+	if err := json.Unmarshal(value, &plain); err != nil {
+		return err
+	}
+	*j = VisionCamera(plain)
+	return nil
+}
+
+// A point in a camera's frame, in pixels from its top left corner.
+type VisionPoint struct {
+	// X corresponds to the JSON schema field "x".
+	X float64 `json:"x" yaml:"x" mapstructure:"x"`
+
+	// Y corresponds to the JSON schema field "y".
+	Y float64 `json:"y" yaml:"y" mapstructure:"y"`
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *VisionPoint) UnmarshalJSON(value []byte) error {
+	var raw map[string]interface{}
+	if err := json.Unmarshal(value, &raw); err != nil {
+		return err
+	}
+	if _, ok := raw["x"]; raw != nil && !ok {
+		return fmt.Errorf("field x in VisionPoint: required")
+	}
+	if _, ok := raw["y"]; raw != nil && !ok {
+		return fmt.Errorf("field y in VisionPoint: required")
+	}
+	type Plain VisionPoint
+	var plain Plain
+	if err := json.Unmarshal(value, &plain); err != nil {
+		return err
+	}
+	*j = VisionPoint(plain)
+	return nil
+}
+
+// Backend → bridge (kind vision.request, level 3): calibrate the cameras of a
+// bridge on its camera source. Answered by a vision.response carrying the same id.
+// The first calibrate or fit pauses scoring; done (or 10 minutes without a
+// request) resumes it on the new calibration.
+type VisionRequestData struct {
+	// The camera, for frame and calibrate.
+	Cam *int `json:"cam,omitempty,omitzero" yaml:"cam,omitempty" mapstructure:"cam,omitempty"`
+
+	// Id corresponds to the JSON schema field "id".
+	Id string `json:"id" yaml:"id" mapstructure:"id"`
+
+	// state: the cameras and their calibration. frame: camera `cam`'s newest frame.
+	// calibrate: fit camera `cam` from a click on the single 20 (`twenty`) and keep
+	// it. fit: measure the board's rings on every camera and refit each to them, and
+	// keep it. done: resume scoring.
+	Op VisionRequestDataOp `json:"op" yaml:"op" mapstructure:"op"`
+
+	// For calibrate: where the single 20 is in the camera's frame.
+	Twenty *VisionPoint `json:"twenty,omitempty,omitzero" yaml:"twenty,omitempty" mapstructure:"twenty,omitempty"`
+}
+
+type VisionRequestDataOp string
+
+const VisionRequestDataOpCalibrate VisionRequestDataOp = "calibrate"
+const VisionRequestDataOpDone VisionRequestDataOp = "done"
+const VisionRequestDataOpFit VisionRequestDataOp = "fit"
+const VisionRequestDataOpFrame VisionRequestDataOp = "frame"
+const VisionRequestDataOpState VisionRequestDataOp = "state"
+
+var enumValues_VisionRequestDataOp = []interface{}{
+	"state",
+	"frame",
+	"calibrate",
+	"fit",
+	"done",
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *VisionRequestDataOp) UnmarshalJSON(value []byte) error {
+	var v string
+	if err := json.Unmarshal(value, &v); err != nil {
+		return err
+	}
+	var ok bool
+	for _, expected := range enumValues_VisionRequestDataOp {
+		if reflect.DeepEqual(v, expected) {
+			ok = true
+			break
+		}
+	}
+	if !ok {
+		return fmt.Errorf("invalid value (expected one of %#v): %#v", enumValues_VisionRequestDataOp, v)
+	}
+	*j = VisionRequestDataOp(v)
+	return nil
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *VisionRequestData) UnmarshalJSON(value []byte) error {
+	var raw map[string]interface{}
+	if err := json.Unmarshal(value, &raw); err != nil {
+		return err
+	}
+	if _, ok := raw["id"]; raw != nil && !ok {
+		return fmt.Errorf("field id in VisionRequestData: required")
+	}
+	if _, ok := raw["op"]; raw != nil && !ok {
+		return fmt.Errorf("field op in VisionRequestData: required")
+	}
+	type Plain VisionRequestData
+	var plain Plain
+	if err := json.Unmarshal(value, &plain); err != nil {
+		return err
+	}
+	if plain.Cam != nil && 0 > *plain.Cam {
+		return fmt.Errorf("field %s: must be >= %v", "cam", 0)
+	}
+	if utf8.RuneCountInString(string(plain.Id)) < 1 {
+		return fmt.Errorf("field %s length: must be >= %d", "id", 1)
+	}
+	*j = VisionRequestData(plain)
+	return nil
+}
+
+type VisionResponseData struct {
+	// Why it failed, for the owner.
+	Error *string `json:"error,omitempty,omitzero" yaml:"error,omitempty" mapstructure:"error,omitempty"`
+
+	// The vision.request's id.
+	Id string `json:"id" yaml:"id" mapstructure:"id"`
+
+	// For frame: the JPEG frame, base64-encoded.
+	Image *string `json:"image,omitempty,omitzero" yaml:"image,omitempty" mapstructure:"image,omitempty"`
+
+	// For state, calibrate and fit: the cameras after the request.
+	State *VisionState `json:"state,omitempty,omitzero" yaml:"state,omitempty" mapstructure:"state,omitempty"`
+
+	// As HTTP: 200 done, 400 a bad request, 409 not now (not on the camera source, or
+	// a camera not calibrated yet), 422 the calibration was refused, 503 no frame
+	// yet.
+	Status int `json:"status" yaml:"status" mapstructure:"status"`
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *VisionResponseData) UnmarshalJSON(value []byte) error {
+	var raw map[string]interface{}
+	if err := json.Unmarshal(value, &raw); err != nil {
+		return err
+	}
+	if _, ok := raw["id"]; raw != nil && !ok {
+		return fmt.Errorf("field id in VisionResponseData: required")
+	}
+	if _, ok := raw["status"]; raw != nil && !ok {
+		return fmt.Errorf("field status in VisionResponseData: required")
+	}
+	type Plain VisionResponseData
+	var plain Plain
+	if err := json.Unmarshal(value, &plain); err != nil {
+		return err
+	}
+	*j = VisionResponseData(plain)
+	return nil
+}
+
+// Bridge → backend: the answer to a vision.request. Not an event: no envelope, no
+// seq, never acked or stored.
+type VisionResponseMessage struct {
+	// Data corresponds to the JSON schema field "data".
+	Data VisionResponseData `json:"data" yaml:"data" mapstructure:"data"`
+
+	// Kind corresponds to the JSON schema field "kind".
+	Kind string `json:"kind" yaml:"kind" mapstructure:"kind"`
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *VisionResponseMessage) UnmarshalJSON(value []byte) error {
+	var raw map[string]interface{}
+	if err := json.Unmarshal(value, &raw); err != nil {
+		return err
+	}
+	if _, ok := raw["data"]; raw != nil && !ok {
+		return fmt.Errorf("field data in VisionResponseMessage: required")
+	}
+	if _, ok := raw["kind"]; raw != nil && !ok {
+		return fmt.Errorf("field kind in VisionResponseMessage: required")
+	}
+	type Plain VisionResponseMessage
+	var plain Plain
+	if err := json.Unmarshal(value, &plain); err != nil {
+		return err
+	}
+	if plain.Kind != "vision.response" {
+		return fmt.Errorf("field %s: must be equal to %s", "kind", "vision.response")
+	}
+	*j = VisionResponseMessage(plain)
+	return nil
+}
+
+type VisionState struct {
+	// Scoring is paused for a calibration.
+	Calibrating bool `json:"calibrating" yaml:"calibrating" mapstructure:"calibrating"`
+
+	// Cameras corresponds to the JSON schema field "cameras".
+	Cameras []VisionCamera `json:"cameras" yaml:"cameras" mapstructure:"cameras"`
+
+	// The board's rings as Fit board measured them, as fractions of the double wire's
+	// radius (170 mm). Absent: the regulation sizes.
+	Rings *VisionStateRings `json:"rings,omitempty,omitzero" yaml:"rings,omitempty" mapstructure:"rings,omitempty"`
+}
+
+// The board's rings as Fit board measured them, as fractions of the double wire's
+// radius (170 mm). Absent: the regulation sizes.
+type VisionStateRings struct {
+	// Bull25 corresponds to the JSON schema field "bull25".
+	Bull25 float64 `json:"bull25" yaml:"bull25" mapstructure:"bull25"`
+
+	// Bull50 corresponds to the JSON schema field "bull50".
+	Bull50 float64 `json:"bull50" yaml:"bull50" mapstructure:"bull50"`
+
+	// Outer corresponds to the JSON schema field "outer".
+	Outer float64 `json:"outer" yaml:"outer" mapstructure:"outer"`
+
+	// Single corresponds to the JSON schema field "single".
+	Single float64 `json:"single" yaml:"single" mapstructure:"single"`
+
+	// Treble corresponds to the JSON schema field "treble".
+	Treble float64 `json:"treble" yaml:"treble" mapstructure:"treble"`
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *VisionStateRings) UnmarshalJSON(value []byte) error {
+	var raw map[string]interface{}
+	if err := json.Unmarshal(value, &raw); err != nil {
+		return err
+	}
+	if _, ok := raw["bull25"]; raw != nil && !ok {
+		return fmt.Errorf("field bull25 in VisionStateRings: required")
+	}
+	if _, ok := raw["bull50"]; raw != nil && !ok {
+		return fmt.Errorf("field bull50 in VisionStateRings: required")
+	}
+	if _, ok := raw["outer"]; raw != nil && !ok {
+		return fmt.Errorf("field outer in VisionStateRings: required")
+	}
+	if _, ok := raw["single"]; raw != nil && !ok {
+		return fmt.Errorf("field single in VisionStateRings: required")
+	}
+	if _, ok := raw["treble"]; raw != nil && !ok {
+		return fmt.Errorf("field treble in VisionStateRings: required")
+	}
+	type Plain VisionStateRings
+	var plain Plain
+	if err := json.Unmarshal(value, &plain); err != nil {
+		return err
+	}
+	*j = VisionStateRings(plain)
+	return nil
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *VisionState) UnmarshalJSON(value []byte) error {
+	var raw map[string]interface{}
+	if err := json.Unmarshal(value, &raw); err != nil {
+		return err
+	}
+	if _, ok := raw["calibrating"]; raw != nil && !ok {
+		return fmt.Errorf("field calibrating in VisionState: required")
+	}
+	if _, ok := raw["cameras"]; raw != nil && !ok {
+		return fmt.Errorf("field cameras in VisionState: required")
+	}
+	type Plain VisionState
+	var plain Plain
+	if err := json.Unmarshal(value, &plain); err != nil {
+		return err
+	}
+	*j = VisionState(plain)
 	return nil
 }
 

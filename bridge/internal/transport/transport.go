@@ -28,7 +28,7 @@ const (
 	outboxMax     = 1000
 	schemaVersion = "adbridge/1.0"
 	// The adbridge level this bridge implements: x-adbridge-level in schema/adbridge-v1.json (pinned by a test)
-	level = 2
+	level = 3
 	// How long one write to the backend may take before the connection is dropped
 	writeTimeout = 10 * time.Second
 	// BridgeCloseCode.Unauthorized in schema/adbridge-v1.json: the backend does not know the bridge's token (pinned by a test)

@@ -5,7 +5,7 @@ import semver from 'semver'
 import { z } from 'zod'
 
 /** The adbridge level this server implements: x-adbridge-level in schema/adbridge-v1.json (pinned by a test). */
-export const ADBRIDGE_LEVEL = 2
+export const ADBRIDGE_LEVEL = 3
 
 /** The repo the bridge downloads its releases from (bridge/internal/update builds the same URLs). */
 const RELEASES_URL = 'https://api.github.com/repos/W3D3/dartcade/releases?per_page=100'

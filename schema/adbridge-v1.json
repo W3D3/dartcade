@@ -3,8 +3,8 @@
   "$id": "adbridge/v1",
   "title": "adbridge/v1 — bridge → backend envelope",
   "description": "Every message the autodarts-bridge sends to the backend over WSS. The `kind` field is the discriminator; `data` shape depends on it. Raw BM frames are forwarded separately as bm.frame. See diff-rules.md for how the bridge derives dart/takeout/visit events from consecutive BM state snapshots.",
-  "x-adbridge-level": 2,
-  "$comment": "x-adbridge-level: the features of adbridge/v1 this schema describes. Raise it when the server gains something a bridge may rely on; that bridge then raises min_server_level in bridge/compat.json. The server keeps serving every lower level. 1: before bridge releases were split. 2: bridge.hello.level, bridge.update.tag. See docs/superpowers/specs/2026-12-04-bridge-releases-design.md.",
+  "x-adbridge-level": 3,
+  "$comment": "x-adbridge-level: the features of adbridge/v1 this schema describes. Raise it when the server gains something a bridge may rely on; that bridge then raises min_server_level in bridge/compat.json. The server keeps serving every lower level. 1: before bridge releases were split. 2: bridge.hello.level, bridge.update.tag. 3: bridge.source, vision.request. See docs/superpowers/specs/2026-12-04-bridge-releases-design.md.",
 
   "$defs": {
     "BridgeCloseCode": {
@@ -731,6 +731,118 @@
       "required": ["kind", "data"],
       "additionalProperties": false,
       "properties": { "kind": { "type": "string", "const": "bm.response" }, "data": { "$ref": "#/$defs/BmResponseData" } }
+    },
+    "BridgeSourceData": {
+      "description": "Backend → bridge (kind bridge.source, level 3): score from this source from now on. The bridge checks the source can run on its machine, keeps it in bridge.toml, answers with a bridge.source.result carrying the same id, and then restarts its run on the new source (it reconnects with the new hello.source). A refused switch changes nothing.",
+      "type": "object",
+      "required": ["id", "source"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "source": { "type": "string", "enum": ["board-manager", "cameras"] }
+      }
+    },
+    "BridgeSourceResultData": {
+      "type": "object",
+      "required": ["id"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "description": "The bridge.source's id." },
+        "error": { "type": "string", "description": "Why the bridge refused the switch, for the owner. Absent: it switches." }
+      }
+    },
+    "BridgeSourceResultMessage": {
+      "description": "Bridge → backend: the answer to a bridge.source. Not an event: no envelope, no seq, never acked or stored.",
+      "type": "object",
+      "required": ["kind", "data"],
+      "additionalProperties": false,
+      "properties": { "kind": { "type": "string", "const": "bridge.source.result" }, "data": { "$ref": "#/$defs/BridgeSourceResultData" } }
+    },
+    "VisionPoint": {
+      "description": "A point in a camera's frame, in pixels from its top left corner.",
+      "type": "object",
+      "required": ["x", "y"],
+      "additionalProperties": false,
+      "properties": { "x": { "type": "number" }, "y": { "type": "number" } }
+    },
+    "VisionRequestData": {
+      "description": "Backend → bridge (kind vision.request, level 3): calibrate the cameras of a bridge on its camera source. Answered by a vision.response carrying the same id. The first calibrate or fit pauses scoring; done (or 10 minutes without a request) resumes it on the new calibration.",
+      "type": "object",
+      "required": ["id", "op"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "op": {
+          "type": "string",
+          "enum": ["state", "frame", "calibrate", "fit", "done"],
+          "description": "state: the cameras and their calibration. frame: camera `cam`'s newest frame. calibrate: fit camera `cam` from a click on the single 20 (`twenty`) and keep it. fit: measure the board's rings on every camera and refit each to them, and keep it. done: resume scoring."
+        },
+        "cam": { "type": "integer", "minimum": 0, "description": "The camera, for frame and calibrate." },
+        "twenty": { "$ref": "#/$defs/VisionPoint", "description": "For calibrate: where the single 20 is in the camera's frame." }
+      }
+    },
+    "VisionCamera": {
+      "type": "object",
+      "required": ["input", "width", "height", "calibrated"],
+      "additionalProperties": false,
+      "properties": {
+        "input": { "type": "string", "description": "The camera as its machine names it." },
+        "width": { "type": "integer" },
+        "height": { "type": "integer" },
+        "calibrated": { "type": "boolean" },
+        "error_px": { "type": "number", "description": "How far the fit misses the board's wires, in pixels." },
+        "error_mm": { "type": "number", "description": "The same on the board, in millimetres." },
+        "edges": { "type": "integer", "description": "The wire edges the fit was made on." },
+        "wires": {
+          "type": "array",
+          "description": "The board's wires as this camera sees them once calibrated: the six circles and the twenty radial wires, each a polyline in frame pixels.",
+          "items": { "type": "array", "items": { "$ref": "#/$defs/VisionPoint" } }
+        }
+      }
+    },
+    "VisionState": {
+      "type": "object",
+      "required": ["calibrating", "cameras"],
+      "additionalProperties": false,
+      "properties": {
+        "calibrating": { "type": "boolean", "description": "Scoring is paused for a calibration." },
+        "rings": {
+          "type": "object",
+          "description": "The board's rings as Fit board measured them, as fractions of the double wire's radius (170 mm). Absent: the regulation sizes.",
+          "required": ["bull50", "bull25", "single", "treble", "outer"],
+          "additionalProperties": false,
+          "properties": {
+            "bull50": { "type": "number" },
+            "bull25": { "type": "number" },
+            "single": { "type": "number" },
+            "treble": { "type": "number" },
+            "outer": { "type": "number" }
+          }
+        },
+        "cameras": { "type": "array", "items": { "$ref": "#/$defs/VisionCamera" } }
+      }
+    },
+    "VisionResponseData": {
+      "type": "object",
+      "required": ["id", "status"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "description": "The vision.request's id." },
+        "status": {
+          "type": "integer",
+          "description": "As HTTP: 200 done, 400 a bad request, 409 not now (not on the camera source, or a camera not calibrated yet), 422 the calibration was refused, 503 no frame yet."
+        },
+        "error": { "type": "string", "description": "Why it failed, for the owner." },
+        "image": { "type": "string", "contentEncoding": "base64", "description": "For frame: the JPEG frame, base64-encoded." },
+        "state": { "$ref": "#/$defs/VisionState", "description": "For state, calibrate and fit: the cameras after the request." }
+      }
+    },
+    "VisionResponseMessage": {
+      "description": "Bridge → backend: the answer to a vision.request. Not an event: no envelope, no seq, never acked or stored.",
+      "type": "object",
+      "required": ["kind", "data"],
+      "additionalProperties": false,
+      "properties": { "kind": { "type": "string", "const": "vision.response" }, "data": { "$ref": "#/$defs/VisionResponseData" } }
     }
   },
 

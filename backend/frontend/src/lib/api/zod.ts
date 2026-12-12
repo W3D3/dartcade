@@ -50,6 +50,14 @@ export const BmRequestDataSchema = z.object({ "id": z.string().min(1), "op": z.e
 
 export const BmResponseMessageSchema = z.object({ "kind": z.literal("bm.response"), "data": z.object({ "id": z.string(), "status": z.number().int().optional(), "error": z.string().optional(), "state": z.record(z.string(), z.unknown()).optional(), "image": z.string().base64().optional() }) })
 
+export const BridgeSourceDataSchema = z.object({ "id": z.string().min(1), "source": z.enum(["board-manager","cameras"]) })
+
+export const BridgeSourceResultMessageSchema = z.object({ "kind": z.literal("bridge.source.result"), "data": z.object({ "id": z.string(), "error": z.string().optional() }) })
+
+export const VisionRequestDataSchema = z.object({ "id": z.string().min(1), "op": z.enum(["state","frame","calibrate","fit","done"]), "cam": z.number().int().gte(0).optional(), "twenty": z.object({ "x": z.number(), "y": z.number() }).optional() })
+
+export const VisionResponseMessageSchema = z.object({ "kind": z.literal("vision.response"), "data": z.object({ "id": z.string(), "status": z.number().int(), "error": z.string().optional(), "image": z.string().base64().optional(), "state": z.object({ "calibrating": z.boolean(), "rings": z.object({ "bull50": z.number(), "bull25": z.number(), "single": z.number(), "treble": z.number(), "outer": z.number() }).optional(), "cameras": z.array(z.object({ "input": z.string(), "width": z.number().int(), "height": z.number().int(), "calibrated": z.boolean(), "error_px": z.number().optional(), "error_mm": z.number().optional(), "edges": z.number().int().optional(), "wires": z.array(z.array(z.object({ "x": z.number(), "y": z.number() }))).optional() })) }).optional() }) })
+
 export const BridgeUpdateStatusMessageSchema = z.object({ "kind": z.literal("bridge.update.status"), "data": z.object({ "version": z.string(), "phase": z.enum(["downloading","verifying","installing","restarting","failed"]), "error": z.string().optional() }) })
 
 export const FeedEventDataSchema = z.object({ "dart": z.object({ "segment": z.object({ "name": z.string(), "number": z.number().int().gte(0).lte(50), "bed": z.enum(["SingleInner","SingleOuter","Single","Double","Triple","Outside"]), "multiplier": z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]) }), "score": z.number().int().gte(0), "coords": z.object({ "x": z.number(), "y": z.number() }).optional(), "polar": z.object({ "r": z.number().gte(0), "theta_deg": z.number() }).optional(), "bouncer": z.boolean().optional() }).optional() }).catchall(z.unknown())
