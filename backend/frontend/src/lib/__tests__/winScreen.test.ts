@@ -9,7 +9,7 @@ const seat = (o: { userId?: string | null; boardName?: string | null; forfeited?
   boardId: 'b1',
   boardName: o.boardName === undefined ? 'Living room' : o.boardName,
   boardOnline: true,
-  controllerConnected: true,
+  present: true,
   disconnectedAt: null,
   forfeited: o.forfeited ?? false,
   bot: null,

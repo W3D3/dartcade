@@ -27,7 +27,7 @@ const base = {
       boardId: 'b1',
       boardName: 'Board',
       boardOnline: true,
-      controllerConnected: true,
+      present: true,
       disconnectedAt: null,
       forfeited: false,
       bot: null,

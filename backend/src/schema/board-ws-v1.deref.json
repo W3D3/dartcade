@@ -204,7 +204,7 @@
                               "boardId",
                               "boardName",
                               "boardOnline",
-                              "controllerConnected",
+                              "present",
                               "disconnectedAt",
                               "forfeited",
                               "bot"
@@ -304,9 +304,9 @@
                                 "type": "boolean",
                                 "description": "The board's bridge is connected."
                               },
-                              "controllerConnected": {
+                              "present": {
                                 "type": "boolean",
-                                "description": "The controller has this game open."
+                                "description": "Something can throw for the seat right now: a bot, its online board, or its controller with the game open (seatPresent in backend/src/shared/seatPresence.ts). False: the game waits for the seat's controller."
                               },
                               "disconnectedAt": {
                                 "anyOf": [
@@ -318,7 +318,7 @@
                                     "type": "null"
                                   }
                                 ],
-                                "description": "Server time the controller's last socket of this game closed; null while they have it open, or if they haven't opened it since the server started."
+                                "description": "Server time the controller's last socket of this game closed, while the game waits for the seat (present false); null otherwise, or if they haven't opened it since the server started."
                               },
                               "forfeited": {
                                 "type": "boolean"
@@ -1395,7 +1395,7 @@
                               "boardId",
                               "boardName",
                               "boardOnline",
-                              "controllerConnected",
+                              "present",
                               "disconnectedAt",
                               "forfeited",
                               "bot"
@@ -1495,9 +1495,9 @@
                                 "type": "boolean",
                                 "description": "The board's bridge is connected."
                               },
-                              "controllerConnected": {
+                              "present": {
                                 "type": "boolean",
-                                "description": "The controller has this game open."
+                                "description": "Something can throw for the seat right now: a bot, its online board, or its controller with the game open (seatPresent in backend/src/shared/seatPresence.ts). False: the game waits for the seat's controller."
                               },
                               "disconnectedAt": {
                                 "anyOf": [
@@ -1509,7 +1509,7 @@
                                     "type": "null"
                                   }
                                 ],
-                                "description": "Server time the controller's last socket of this game closed; null while they have it open, or if they haven't opened it since the server started."
+                                "description": "Server time the controller's last socket of this game closed, while the game waits for the seat (present false); null otherwise, or if they haven't opened it since the server started."
                               },
                               "forfeited": {
                                 "type": "boolean"
@@ -2216,7 +2216,7 @@
                               "boardId",
                               "boardName",
                               "boardOnline",
-                              "controllerConnected",
+                              "present",
                               "disconnectedAt",
                               "forfeited",
                               "bot"
@@ -2316,9 +2316,9 @@
                                 "type": "boolean",
                                 "description": "The board's bridge is connected."
                               },
-                              "controllerConnected": {
+                              "present": {
                                 "type": "boolean",
-                                "description": "The controller has this game open."
+                                "description": "Something can throw for the seat right now: a bot, its online board, or its controller with the game open (seatPresent in backend/src/shared/seatPresence.ts). False: the game waits for the seat's controller."
                               },
                               "disconnectedAt": {
                                 "anyOf": [
@@ -2330,7 +2330,7 @@
                                     "type": "null"
                                   }
                                 ],
-                                "description": "Server time the controller's last socket of this game closed; null while they have it open, or if they haven't opened it since the server started."
+                                "description": "Server time the controller's last socket of this game closed, while the game waits for the seat (present false); null otherwise, or if they haven't opened it since the server started."
                               },
                               "forfeited": {
                                 "type": "boolean"
@@ -3299,7 +3299,7 @@
                               "boardId",
                               "boardName",
                               "boardOnline",
-                              "controllerConnected",
+                              "present",
                               "disconnectedAt",
                               "forfeited",
                               "bot"
@@ -3399,9 +3399,9 @@
                                 "type": "boolean",
                                 "description": "The board's bridge is connected."
                               },
-                              "controllerConnected": {
+                              "present": {
                                 "type": "boolean",
-                                "description": "The controller has this game open."
+                                "description": "Something can throw for the seat right now: a bot, its online board, or its controller with the game open (seatPresent in backend/src/shared/seatPresence.ts). False: the game waits for the seat's controller."
                               },
                               "disconnectedAt": {
                                 "anyOf": [
@@ -3413,7 +3413,7 @@
                                     "type": "null"
                                   }
                                 ],
-                                "description": "Server time the controller's last socket of this game closed; null while they have it open, or if they haven't opened it since the server started."
+                                "description": "Server time the controller's last socket of this game closed, while the game waits for the seat (present false); null otherwise, or if they haven't opened it since the server started."
                               },
                               "forfeited": {
                                 "type": "boolean"
@@ -4312,7 +4312,7 @@
                               "boardId",
                               "boardName",
                               "boardOnline",
-                              "controllerConnected",
+                              "present",
                               "disconnectedAt",
                               "forfeited",
                               "bot"
@@ -4412,9 +4412,9 @@
                                 "type": "boolean",
                                 "description": "The board's bridge is connected."
                               },
-                              "controllerConnected": {
+                              "present": {
                                 "type": "boolean",
-                                "description": "The controller has this game open."
+                                "description": "Something can throw for the seat right now: a bot, its online board, or its controller with the game open (seatPresent in backend/src/shared/seatPresence.ts). False: the game waits for the seat's controller."
                               },
                               "disconnectedAt": {
                                 "anyOf": [
@@ -4426,7 +4426,7 @@
                                     "type": "null"
                                   }
                                 ],
-                                "description": "Server time the controller's last socket of this game closed; null while they have it open, or if they haven't opened it since the server started."
+                                "description": "Server time the controller's last socket of this game closed, while the game waits for the seat (present false); null otherwise, or if they haven't opened it since the server started."
                               },
                               "forfeited": {
                                 "type": "boolean"
@@ -6209,7 +6209,7 @@
                               "boardId",
                               "boardName",
                               "boardOnline",
-                              "controllerConnected",
+                              "present",
                               "disconnectedAt",
                               "forfeited",
                               "bot"
@@ -6309,9 +6309,9 @@
                                 "type": "boolean",
                                 "description": "The board's bridge is connected."
                               },
-                              "controllerConnected": {
+                              "present": {
                                 "type": "boolean",
-                                "description": "The controller has this game open."
+                                "description": "Something can throw for the seat right now: a bot, its online board, or its controller with the game open (seatPresent in backend/src/shared/seatPresence.ts). False: the game waits for the seat's controller."
                               },
                               "disconnectedAt": {
                                 "anyOf": [
@@ -6323,7 +6323,7 @@
                                     "type": "null"
                                   }
                                 ],
-                                "description": "Server time the controller's last socket of this game closed; null while they have it open, or if they haven't opened it since the server started."
+                                "description": "Server time the controller's last socket of this game closed, while the game waits for the seat (present false); null otherwise, or if they haven't opened it since the server started."
                               },
                               "forfeited": {
                                 "type": "boolean"
@@ -7278,7 +7278,7 @@
                               "boardId",
                               "boardName",
                               "boardOnline",
-                              "controllerConnected",
+                              "present",
                               "disconnectedAt",
                               "forfeited",
                               "bot"
@@ -7378,9 +7378,9 @@
                                 "type": "boolean",
                                 "description": "The board's bridge is connected."
                               },
-                              "controllerConnected": {
+                              "present": {
                                 "type": "boolean",
-                                "description": "The controller has this game open."
+                                "description": "Something can throw for the seat right now: a bot, its online board, or its controller with the game open (seatPresent in backend/src/shared/seatPresence.ts). False: the game waits for the seat's controller."
                               },
                               "disconnectedAt": {
                                 "anyOf": [
@@ -7392,7 +7392,7 @@
                                     "type": "null"
                                   }
                                 ],
-                                "description": "Server time the controller's last socket of this game closed; null while they have it open, or if they haven't opened it since the server started."
+                                "description": "Server time the controller's last socket of this game closed, while the game waits for the seat (present false); null otherwise, or if they haven't opened it since the server started."
                               },
                               "forfeited": {
                                 "type": "boolean"
@@ -8375,7 +8375,7 @@
                               "boardId",
                               "boardName",
                               "boardOnline",
-                              "controllerConnected",
+                              "present",
                               "disconnectedAt",
                               "forfeited",
                               "bot"
@@ -8475,9 +8475,9 @@
                                 "type": "boolean",
                                 "description": "The board's bridge is connected."
                               },
-                              "controllerConnected": {
+                              "present": {
                                 "type": "boolean",
-                                "description": "The controller has this game open."
+                                "description": "Something can throw for the seat right now: a bot, its online board, or its controller with the game open (seatPresent in backend/src/shared/seatPresence.ts). False: the game waits for the seat's controller."
                               },
                               "disconnectedAt": {
                                 "anyOf": [
@@ -8489,7 +8489,7 @@
                                     "type": "null"
                                   }
                                 ],
-                                "description": "Server time the controller's last socket of this game closed; null while they have it open, or if they haven't opened it since the server started."
+                                "description": "Server time the controller's last socket of this game closed, while the game waits for the seat (present false); null otherwise, or if they haven't opened it since the server started."
                               },
                               "forfeited": {
                                 "type": "boolean"
@@ -9808,7 +9808,7 @@
                               "boardId",
                               "boardName",
                               "boardOnline",
-                              "controllerConnected",
+                              "present",
                               "disconnectedAt",
                               "forfeited",
                               "bot"
@@ -9908,9 +9908,9 @@
                                 "type": "boolean",
                                 "description": "The board's bridge is connected."
                               },
-                              "controllerConnected": {
+                              "present": {
                                 "type": "boolean",
-                                "description": "The controller has this game open."
+                                "description": "Something can throw for the seat right now: a bot, its online board, or its controller with the game open (seatPresent in backend/src/shared/seatPresence.ts). False: the game waits for the seat's controller."
                               },
                               "disconnectedAt": {
                                 "anyOf": [
@@ -9922,7 +9922,7 @@
                                     "type": "null"
                                   }
                                 ],
-                                "description": "Server time the controller's last socket of this game closed; null while they have it open, or if they haven't opened it since the server started."
+                                "description": "Server time the controller's last socket of this game closed, while the game waits for the seat (present false); null otherwise, or if they haven't opened it since the server started."
                               },
                               "forfeited": {
                                 "type": "boolean"
@@ -10852,7 +10852,7 @@
                               "boardId",
                               "boardName",
                               "boardOnline",
-                              "controllerConnected",
+                              "present",
                               "disconnectedAt",
                               "forfeited",
                               "bot"
@@ -10952,9 +10952,9 @@
                                 "type": "boolean",
                                 "description": "The board's bridge is connected."
                               },
-                              "controllerConnected": {
+                              "present": {
                                 "type": "boolean",
-                                "description": "The controller has this game open."
+                                "description": "Something can throw for the seat right now: a bot, its online board, or its controller with the game open (seatPresent in backend/src/shared/seatPresence.ts). False: the game waits for the seat's controller."
                               },
                               "disconnectedAt": {
                                 "anyOf": [
@@ -10966,7 +10966,7 @@
                                     "type": "null"
                                   }
                                 ],
-                                "description": "Server time the controller's last socket of this game closed; null while they have it open, or if they haven't opened it since the server started."
+                                "description": "Server time the controller's last socket of this game closed, while the game waits for the seat (present false); null otherwise, or if they haven't opened it since the server started."
                               },
                               "forfeited": {
                                 "type": "boolean"
@@ -12206,7 +12206,7 @@
                               "boardId",
                               "boardName",
                               "boardOnline",
-                              "controllerConnected",
+                              "present",
                               "disconnectedAt",
                               "forfeited",
                               "bot"
@@ -12306,9 +12306,9 @@
                                 "type": "boolean",
                                 "description": "The board's bridge is connected."
                               },
-                              "controllerConnected": {
+                              "present": {
                                 "type": "boolean",
-                                "description": "The controller has this game open."
+                                "description": "Something can throw for the seat right now: a bot, its online board, or its controller with the game open (seatPresent in backend/src/shared/seatPresence.ts). False: the game waits for the seat's controller."
                               },
                               "disconnectedAt": {
                                 "anyOf": [
@@ -12320,7 +12320,7 @@
                                     "type": "null"
                                   }
                                 ],
-                                "description": "Server time the controller's last socket of this game closed; null while they have it open, or if they haven't opened it since the server started."
+                                "description": "Server time the controller's last socket of this game closed, while the game waits for the seat (present false); null otherwise, or if they haven't opened it since the server started."
                               },
                               "forfeited": {
                                 "type": "boolean"
@@ -14752,7 +14752,7 @@
                               "boardId",
                               "boardName",
                               "boardOnline",
-                              "controllerConnected",
+                              "present",
                               "disconnectedAt",
                               "forfeited",
                               "bot"
@@ -14852,9 +14852,9 @@
                                 "type": "boolean",
                                 "description": "The board's bridge is connected."
                               },
-                              "controllerConnected": {
+                              "present": {
                                 "type": "boolean",
-                                "description": "The controller has this game open."
+                                "description": "Something can throw for the seat right now: a bot, its online board, or its controller with the game open (seatPresent in backend/src/shared/seatPresence.ts). False: the game waits for the seat's controller."
                               },
                               "disconnectedAt": {
                                 "anyOf": [
@@ -14866,7 +14866,7 @@
                                     "type": "null"
                                   }
                                 ],
-                                "description": "Server time the controller's last socket of this game closed; null while they have it open, or if they haven't opened it since the server started."
+                                "description": "Server time the controller's last socket of this game closed, while the game waits for the seat (present false); null otherwise, or if they haven't opened it since the server started."
                               },
                               "forfeited": {
                                 "type": "boolean"
@@ -15943,7 +15943,7 @@
                               "boardId",
                               "boardName",
                               "boardOnline",
-                              "controllerConnected",
+                              "present",
                               "disconnectedAt",
                               "forfeited",
                               "bot"
@@ -16043,9 +16043,9 @@
                                 "type": "boolean",
                                 "description": "The board's bridge is connected."
                               },
-                              "controllerConnected": {
+                              "present": {
                                 "type": "boolean",
-                                "description": "The controller has this game open."
+                                "description": "Something can throw for the seat right now: a bot, its online board, or its controller with the game open (seatPresent in backend/src/shared/seatPresence.ts). False: the game waits for the seat's controller."
                               },
                               "disconnectedAt": {
                                 "anyOf": [
@@ -16057,7 +16057,7 @@
                                     "type": "null"
                                   }
                                 ],
-                                "description": "Server time the controller's last socket of this game closed; null while they have it open, or if they haven't opened it since the server started."
+                                "description": "Server time the controller's last socket of this game closed, while the game waits for the seat (present false); null otherwise, or if they haven't opened it since the server started."
                               },
                               "forfeited": {
                                 "type": "boolean"
@@ -16764,7 +16764,7 @@
                               "boardId",
                               "boardName",
                               "boardOnline",
-                              "controllerConnected",
+                              "present",
                               "disconnectedAt",
                               "forfeited",
                               "bot"
@@ -16864,9 +16864,9 @@
                                 "type": "boolean",
                                 "description": "The board's bridge is connected."
                               },
-                              "controllerConnected": {
+                              "present": {
                                 "type": "boolean",
-                                "description": "The controller has this game open."
+                                "description": "Something can throw for the seat right now: a bot, its online board, or its controller with the game open (seatPresent in backend/src/shared/seatPresence.ts). False: the game waits for the seat's controller."
                               },
                               "disconnectedAt": {
                                 "anyOf": [
@@ -16878,7 +16878,7 @@
                                     "type": "null"
                                   }
                                 ],
-                                "description": "Server time the controller's last socket of this game closed; null while they have it open, or if they haven't opened it since the server started."
+                                "description": "Server time the controller's last socket of this game closed, while the game waits for the seat (present false); null otherwise, or if they haven't opened it since the server started."
                               },
                               "forfeited": {
                                 "type": "boolean"
@@ -17847,7 +17847,7 @@
                               "boardId",
                               "boardName",
                               "boardOnline",
-                              "controllerConnected",
+                              "present",
                               "disconnectedAt",
                               "forfeited",
                               "bot"
@@ -17947,9 +17947,9 @@
                                 "type": "boolean",
                                 "description": "The board's bridge is connected."
                               },
-                              "controllerConnected": {
+                              "present": {
                                 "type": "boolean",
-                                "description": "The controller has this game open."
+                                "description": "Something can throw for the seat right now: a bot, its online board, or its controller with the game open (seatPresent in backend/src/shared/seatPresence.ts). False: the game waits for the seat's controller."
                               },
                               "disconnectedAt": {
                                 "anyOf": [
@@ -17961,7 +17961,7 @@
                                     "type": "null"
                                   }
                                 ],
-                                "description": "Server time the controller's last socket of this game closed; null while they have it open, or if they haven't opened it since the server started."
+                                "description": "Server time the controller's last socket of this game closed, while the game waits for the seat (present false); null otherwise, or if they haven't opened it since the server started."
                               },
                               "forfeited": {
                                 "type": "boolean"
@@ -18860,7 +18860,7 @@
                               "boardId",
                               "boardName",
                               "boardOnline",
-                              "controllerConnected",
+                              "present",
                               "disconnectedAt",
                               "forfeited",
                               "bot"
@@ -18960,9 +18960,9 @@
                                 "type": "boolean",
                                 "description": "The board's bridge is connected."
                               },
-                              "controllerConnected": {
+                              "present": {
                                 "type": "boolean",
-                                "description": "The controller has this game open."
+                                "description": "Something can throw for the seat right now: a bot, its online board, or its controller with the game open (seatPresent in backend/src/shared/seatPresence.ts). False: the game waits for the seat's controller."
                               },
                               "disconnectedAt": {
                                 "anyOf": [
@@ -18974,7 +18974,7 @@
                                     "type": "null"
                                   }
                                 ],
-                                "description": "Server time the controller's last socket of this game closed; null while they have it open, or if they haven't opened it since the server started."
+                                "description": "Server time the controller's last socket of this game closed, while the game waits for the seat (present false); null otherwise, or if they haven't opened it since the server started."
                               },
                               "forfeited": {
                                 "type": "boolean"
@@ -20757,7 +20757,7 @@
                               "boardId",
                               "boardName",
                               "boardOnline",
-                              "controllerConnected",
+                              "present",
                               "disconnectedAt",
                               "forfeited",
                               "bot"
@@ -20857,9 +20857,9 @@
                                 "type": "boolean",
                                 "description": "The board's bridge is connected."
                               },
-                              "controllerConnected": {
+                              "present": {
                                 "type": "boolean",
-                                "description": "The controller has this game open."
+                                "description": "Something can throw for the seat right now: a bot, its online board, or its controller with the game open (seatPresent in backend/src/shared/seatPresence.ts). False: the game waits for the seat's controller."
                               },
                               "disconnectedAt": {
                                 "anyOf": [
@@ -20871,7 +20871,7 @@
                                     "type": "null"
                                   }
                                 ],
-                                "description": "Server time the controller's last socket of this game closed; null while they have it open, or if they haven't opened it since the server started."
+                                "description": "Server time the controller's last socket of this game closed, while the game waits for the seat (present false); null otherwise, or if they haven't opened it since the server started."
                               },
                               "forfeited": {
                                 "type": "boolean"
@@ -21826,7 +21826,7 @@
                               "boardId",
                               "boardName",
                               "boardOnline",
-                              "controllerConnected",
+                              "present",
                               "disconnectedAt",
                               "forfeited",
                               "bot"
@@ -21926,9 +21926,9 @@
                                 "type": "boolean",
                                 "description": "The board's bridge is connected."
                               },
-                              "controllerConnected": {
+                              "present": {
                                 "type": "boolean",
-                                "description": "The controller has this game open."
+                                "description": "Something can throw for the seat right now: a bot, its online board, or its controller with the game open (seatPresent in backend/src/shared/seatPresence.ts). False: the game waits for the seat's controller."
                               },
                               "disconnectedAt": {
                                 "anyOf": [
@@ -21940,7 +21940,7 @@
                                     "type": "null"
                                   }
                                 ],
-                                "description": "Server time the controller's last socket of this game closed; null while they have it open, or if they haven't opened it since the server started."
+                                "description": "Server time the controller's last socket of this game closed, while the game waits for the seat (present false); null otherwise, or if they haven't opened it since the server started."
                               },
                               "forfeited": {
                                 "type": "boolean"
@@ -22923,7 +22923,7 @@
                               "boardId",
                               "boardName",
                               "boardOnline",
-                              "controllerConnected",
+                              "present",
                               "disconnectedAt",
                               "forfeited",
                               "bot"
@@ -23023,9 +23023,9 @@
                                 "type": "boolean",
                                 "description": "The board's bridge is connected."
                               },
-                              "controllerConnected": {
+                              "present": {
                                 "type": "boolean",
-                                "description": "The controller has this game open."
+                                "description": "Something can throw for the seat right now: a bot, its online board, or its controller with the game open (seatPresent in backend/src/shared/seatPresence.ts). False: the game waits for the seat's controller."
                               },
                               "disconnectedAt": {
                                 "anyOf": [
@@ -23037,7 +23037,7 @@
                                     "type": "null"
                                   }
                                 ],
-                                "description": "Server time the controller's last socket of this game closed; null while they have it open, or if they haven't opened it since the server started."
+                                "description": "Server time the controller's last socket of this game closed, while the game waits for the seat (present false); null otherwise, or if they haven't opened it since the server started."
                               },
                               "forfeited": {
                                 "type": "boolean"
@@ -24356,7 +24356,7 @@
                               "boardId",
                               "boardName",
                               "boardOnline",
-                              "controllerConnected",
+                              "present",
                               "disconnectedAt",
                               "forfeited",
                               "bot"
@@ -24456,9 +24456,9 @@
                                 "type": "boolean",
                                 "description": "The board's bridge is connected."
                               },
-                              "controllerConnected": {
+                              "present": {
                                 "type": "boolean",
-                                "description": "The controller has this game open."
+                                "description": "Something can throw for the seat right now: a bot, its online board, or its controller with the game open (seatPresent in backend/src/shared/seatPresence.ts). False: the game waits for the seat's controller."
                               },
                               "disconnectedAt": {
                                 "anyOf": [
@@ -24470,7 +24470,7 @@
                                     "type": "null"
                                   }
                                 ],
-                                "description": "Server time the controller's last socket of this game closed; null while they have it open, or if they haven't opened it since the server started."
+                                "description": "Server time the controller's last socket of this game closed, while the game waits for the seat (present false); null otherwise, or if they haven't opened it since the server started."
                               },
                               "forfeited": {
                                 "type": "boolean"
@@ -25400,7 +25400,7 @@
                               "boardId",
                               "boardName",
                               "boardOnline",
-                              "controllerConnected",
+                              "present",
                               "disconnectedAt",
                               "forfeited",
                               "bot"
@@ -25500,9 +25500,9 @@
                                 "type": "boolean",
                                 "description": "The board's bridge is connected."
                               },
-                              "controllerConnected": {
+                              "present": {
                                 "type": "boolean",
-                                "description": "The controller has this game open."
+                                "description": "Something can throw for the seat right now: a bot, its online board, or its controller with the game open (seatPresent in backend/src/shared/seatPresence.ts). False: the game waits for the seat's controller."
                               },
                               "disconnectedAt": {
                                 "anyOf": [
@@ -25514,7 +25514,7 @@
                                     "type": "null"
                                   }
                                 ],
-                                "description": "Server time the controller's last socket of this game closed; null while they have it open, or if they haven't opened it since the server started."
+                                "description": "Server time the controller's last socket of this game closed, while the game waits for the seat (present false); null otherwise, or if they haven't opened it since the server started."
                               },
                               "forfeited": {
                                 "type": "boolean"
@@ -26754,7 +26754,7 @@
                               "boardId",
                               "boardName",
                               "boardOnline",
-                              "controllerConnected",
+                              "present",
                               "disconnectedAt",
                               "forfeited",
                               "bot"
@@ -26854,9 +26854,9 @@
                                 "type": "boolean",
                                 "description": "The board's bridge is connected."
                               },
-                              "controllerConnected": {
+                              "present": {
                                 "type": "boolean",
-                                "description": "The controller has this game open."
+                                "description": "Something can throw for the seat right now: a bot, its online board, or its controller with the game open (seatPresent in backend/src/shared/seatPresence.ts). False: the game waits for the seat's controller."
                               },
                               "disconnectedAt": {
                                 "anyOf": [
@@ -26868,7 +26868,7 @@
                                     "type": "null"
                                   }
                                 ],
-                                "description": "Server time the controller's last socket of this game closed; null while they have it open, or if they haven't opened it since the server started."
+                                "description": "Server time the controller's last socket of this game closed, while the game waits for the seat (present false); null otherwise, or if they haven't opened it since the server started."
                               },
                               "forfeited": {
                                 "type": "boolean"
@@ -29371,7 +29371,7 @@
                                   "boardId",
                                   "boardName",
                                   "boardOnline",
-                                  "controllerConnected",
+                                  "present",
                                   "disconnectedAt",
                                   "forfeited",
                                   "bot"
@@ -29471,9 +29471,9 @@
                                     "type": "boolean",
                                     "description": "The board's bridge is connected."
                                   },
-                                  "controllerConnected": {
+                                  "present": {
                                     "type": "boolean",
-                                    "description": "The controller has this game open."
+                                    "description": "Something can throw for the seat right now: a bot, its online board, or its controller with the game open (seatPresent in backend/src/shared/seatPresence.ts). False: the game waits for the seat's controller."
                                   },
                                   "disconnectedAt": {
                                     "anyOf": [
@@ -29485,7 +29485,7 @@
                                         "type": "null"
                                       }
                                     ],
-                                    "description": "Server time the controller's last socket of this game closed; null while they have it open, or if they haven't opened it since the server started."
+                                    "description": "Server time the controller's last socket of this game closed, while the game waits for the seat (present false); null otherwise, or if they haven't opened it since the server started."
                                   },
                                   "forfeited": {
                                     "type": "boolean"
@@ -30562,7 +30562,7 @@
                                   "boardId",
                                   "boardName",
                                   "boardOnline",
-                                  "controllerConnected",
+                                  "present",
                                   "disconnectedAt",
                                   "forfeited",
                                   "bot"
@@ -30662,9 +30662,9 @@
                                     "type": "boolean",
                                     "description": "The board's bridge is connected."
                                   },
-                                  "controllerConnected": {
+                                  "present": {
                                     "type": "boolean",
-                                    "description": "The controller has this game open."
+                                    "description": "Something can throw for the seat right now: a bot, its online board, or its controller with the game open (seatPresent in backend/src/shared/seatPresence.ts). False: the game waits for the seat's controller."
                                   },
                                   "disconnectedAt": {
                                     "anyOf": [
@@ -30676,7 +30676,7 @@
                                         "type": "null"
                                       }
                                     ],
-                                    "description": "Server time the controller's last socket of this game closed; null while they have it open, or if they haven't opened it since the server started."
+                                    "description": "Server time the controller's last socket of this game closed, while the game waits for the seat (present false); null otherwise, or if they haven't opened it since the server started."
                                   },
                                   "forfeited": {
                                     "type": "boolean"
@@ -31383,7 +31383,7 @@
                                   "boardId",
                                   "boardName",
                                   "boardOnline",
-                                  "controllerConnected",
+                                  "present",
                                   "disconnectedAt",
                                   "forfeited",
                                   "bot"
@@ -31483,9 +31483,9 @@
                                     "type": "boolean",
                                     "description": "The board's bridge is connected."
                                   },
-                                  "controllerConnected": {
+                                  "present": {
                                     "type": "boolean",
-                                    "description": "The controller has this game open."
+                                    "description": "Something can throw for the seat right now: a bot, its online board, or its controller with the game open (seatPresent in backend/src/shared/seatPresence.ts). False: the game waits for the seat's controller."
                                   },
                                   "disconnectedAt": {
                                     "anyOf": [
@@ -31497,7 +31497,7 @@
                                         "type": "null"
                                       }
                                     ],
-                                    "description": "Server time the controller's last socket of this game closed; null while they have it open, or if they haven't opened it since the server started."
+                                    "description": "Server time the controller's last socket of this game closed, while the game waits for the seat (present false); null otherwise, or if they haven't opened it since the server started."
                                   },
                                   "forfeited": {
                                     "type": "boolean"
@@ -32466,7 +32466,7 @@
                                   "boardId",
                                   "boardName",
                                   "boardOnline",
-                                  "controllerConnected",
+                                  "present",
                                   "disconnectedAt",
                                   "forfeited",
                                   "bot"
@@ -32566,9 +32566,9 @@
                                     "type": "boolean",
                                     "description": "The board's bridge is connected."
                                   },
-                                  "controllerConnected": {
+                                  "present": {
                                     "type": "boolean",
-                                    "description": "The controller has this game open."
+                                    "description": "Something can throw for the seat right now: a bot, its online board, or its controller with the game open (seatPresent in backend/src/shared/seatPresence.ts). False: the game waits for the seat's controller."
                                   },
                                   "disconnectedAt": {
                                     "anyOf": [
@@ -32580,7 +32580,7 @@
                                         "type": "null"
                                       }
                                     ],
-                                    "description": "Server time the controller's last socket of this game closed; null while they have it open, or if they haven't opened it since the server started."
+                                    "description": "Server time the controller's last socket of this game closed, while the game waits for the seat (present false); null otherwise, or if they haven't opened it since the server started."
                                   },
                                   "forfeited": {
                                     "type": "boolean"
@@ -33479,7 +33479,7 @@
                                   "boardId",
                                   "boardName",
                                   "boardOnline",
-                                  "controllerConnected",
+                                  "present",
                                   "disconnectedAt",
                                   "forfeited",
                                   "bot"
@@ -33579,9 +33579,9 @@
                                     "type": "boolean",
                                     "description": "The board's bridge is connected."
                                   },
-                                  "controllerConnected": {
+                                  "present": {
                                     "type": "boolean",
-                                    "description": "The controller has this game open."
+                                    "description": "Something can throw for the seat right now: a bot, its online board, or its controller with the game open (seatPresent in backend/src/shared/seatPresence.ts). False: the game waits for the seat's controller."
                                   },
                                   "disconnectedAt": {
                                     "anyOf": [
@@ -33593,7 +33593,7 @@
                                         "type": "null"
                                       }
                                     ],
-                                    "description": "Server time the controller's last socket of this game closed; null while they have it open, or if they haven't opened it since the server started."
+                                    "description": "Server time the controller's last socket of this game closed, while the game waits for the seat (present false); null otherwise, or if they haven't opened it since the server started."
                                   },
                                   "forfeited": {
                                     "type": "boolean"
@@ -35376,7 +35376,7 @@
                                   "boardId",
                                   "boardName",
                                   "boardOnline",
-                                  "controllerConnected",
+                                  "present",
                                   "disconnectedAt",
                                   "forfeited",
                                   "bot"
@@ -35476,9 +35476,9 @@
                                     "type": "boolean",
                                     "description": "The board's bridge is connected."
                                   },
-                                  "controllerConnected": {
+                                  "present": {
                                     "type": "boolean",
-                                    "description": "The controller has this game open."
+                                    "description": "Something can throw for the seat right now: a bot, its online board, or its controller with the game open (seatPresent in backend/src/shared/seatPresence.ts). False: the game waits for the seat's controller."
                                   },
                                   "disconnectedAt": {
                                     "anyOf": [
@@ -35490,7 +35490,7 @@
                                         "type": "null"
                                       }
                                     ],
-                                    "description": "Server time the controller's last socket of this game closed; null while they have it open, or if they haven't opened it since the server started."
+                                    "description": "Server time the controller's last socket of this game closed, while the game waits for the seat (present false); null otherwise, or if they haven't opened it since the server started."
                                   },
                                   "forfeited": {
                                     "type": "boolean"
@@ -36445,7 +36445,7 @@
                                   "boardId",
                                   "boardName",
                                   "boardOnline",
-                                  "controllerConnected",
+                                  "present",
                                   "disconnectedAt",
                                   "forfeited",
                                   "bot"
@@ -36545,9 +36545,9 @@
                                     "type": "boolean",
                                     "description": "The board's bridge is connected."
                                   },
-                                  "controllerConnected": {
+                                  "present": {
                                     "type": "boolean",
-                                    "description": "The controller has this game open."
+                                    "description": "Something can throw for the seat right now: a bot, its online board, or its controller with the game open (seatPresent in backend/src/shared/seatPresence.ts). False: the game waits for the seat's controller."
                                   },
                                   "disconnectedAt": {
                                     "anyOf": [
@@ -36559,7 +36559,7 @@
                                         "type": "null"
                                       }
                                     ],
-                                    "description": "Server time the controller's last socket of this game closed; null while they have it open, or if they haven't opened it since the server started."
+                                    "description": "Server time the controller's last socket of this game closed, while the game waits for the seat (present false); null otherwise, or if they haven't opened it since the server started."
                                   },
                                   "forfeited": {
                                     "type": "boolean"
@@ -37542,7 +37542,7 @@
                                   "boardId",
                                   "boardName",
                                   "boardOnline",
-                                  "controllerConnected",
+                                  "present",
                                   "disconnectedAt",
                                   "forfeited",
                                   "bot"
@@ -37642,9 +37642,9 @@
                                     "type": "boolean",
                                     "description": "The board's bridge is connected."
                                   },
-                                  "controllerConnected": {
+                                  "present": {
                                     "type": "boolean",
-                                    "description": "The controller has this game open."
+                                    "description": "Something can throw for the seat right now: a bot, its online board, or its controller with the game open (seatPresent in backend/src/shared/seatPresence.ts). False: the game waits for the seat's controller."
                                   },
                                   "disconnectedAt": {
                                     "anyOf": [
@@ -37656,7 +37656,7 @@
                                         "type": "null"
                                       }
                                     ],
-                                    "description": "Server time the controller's last socket of this game closed; null while they have it open, or if they haven't opened it since the server started."
+                                    "description": "Server time the controller's last socket of this game closed, while the game waits for the seat (present false); null otherwise, or if they haven't opened it since the server started."
                                   },
                                   "forfeited": {
                                     "type": "boolean"
@@ -38975,7 +38975,7 @@
                                   "boardId",
                                   "boardName",
                                   "boardOnline",
-                                  "controllerConnected",
+                                  "present",
                                   "disconnectedAt",
                                   "forfeited",
                                   "bot"
@@ -39075,9 +39075,9 @@
                                     "type": "boolean",
                                     "description": "The board's bridge is connected."
                                   },
-                                  "controllerConnected": {
+                                  "present": {
                                     "type": "boolean",
-                                    "description": "The controller has this game open."
+                                    "description": "Something can throw for the seat right now: a bot, its online board, or its controller with the game open (seatPresent in backend/src/shared/seatPresence.ts). False: the game waits for the seat's controller."
                                   },
                                   "disconnectedAt": {
                                     "anyOf": [
@@ -39089,7 +39089,7 @@
                                         "type": "null"
                                       }
                                     ],
-                                    "description": "Server time the controller's last socket of this game closed; null while they have it open, or if they haven't opened it since the server started."
+                                    "description": "Server time the controller's last socket of this game closed, while the game waits for the seat (present false); null otherwise, or if they haven't opened it since the server started."
                                   },
                                   "forfeited": {
                                     "type": "boolean"
@@ -40019,7 +40019,7 @@
                                   "boardId",
                                   "boardName",
                                   "boardOnline",
-                                  "controllerConnected",
+                                  "present",
                                   "disconnectedAt",
                                   "forfeited",
                                   "bot"
@@ -40119,9 +40119,9 @@
                                     "type": "boolean",
                                     "description": "The board's bridge is connected."
                                   },
-                                  "controllerConnected": {
+                                  "present": {
                                     "type": "boolean",
-                                    "description": "The controller has this game open."
+                                    "description": "Something can throw for the seat right now: a bot, its online board, or its controller with the game open (seatPresent in backend/src/shared/seatPresence.ts). False: the game waits for the seat's controller."
                                   },
                                   "disconnectedAt": {
                                     "anyOf": [
@@ -40133,7 +40133,7 @@
                                         "type": "null"
                                       }
                                     ],
-                                    "description": "Server time the controller's last socket of this game closed; null while they have it open, or if they haven't opened it since the server started."
+                                    "description": "Server time the controller's last socket of this game closed, while the game waits for the seat (present false); null otherwise, or if they haven't opened it since the server started."
                                   },
                                   "forfeited": {
                                     "type": "boolean"
@@ -41373,7 +41373,7 @@
                                   "boardId",
                                   "boardName",
                                   "boardOnline",
-                                  "controllerConnected",
+                                  "present",
                                   "disconnectedAt",
                                   "forfeited",
                                   "bot"
@@ -41473,9 +41473,9 @@
                                     "type": "boolean",
                                     "description": "The board's bridge is connected."
                                   },
-                                  "controllerConnected": {
+                                  "present": {
                                     "type": "boolean",
-                                    "description": "The controller has this game open."
+                                    "description": "Something can throw for the seat right now: a bot, its online board, or its controller with the game open (seatPresent in backend/src/shared/seatPresence.ts). False: the game waits for the seat's controller."
                                   },
                                   "disconnectedAt": {
                                     "anyOf": [
@@ -41487,7 +41487,7 @@
                                         "type": "null"
                                       }
                                     ],
-                                    "description": "Server time the controller's last socket of this game closed; null while they have it open, or if they haven't opened it since the server started."
+                                    "description": "Server time the controller's last socket of this game closed, while the game waits for the seat (present false); null otherwise, or if they haven't opened it since the server started."
                                   },
                                   "forfeited": {
                                     "type": "boolean"
@@ -43919,7 +43919,7 @@
                                   "boardId",
                                   "boardName",
                                   "boardOnline",
-                                  "controllerConnected",
+                                  "present",
                                   "disconnectedAt",
                                   "forfeited",
                                   "bot"
@@ -44019,9 +44019,9 @@
                                     "type": "boolean",
                                     "description": "The board's bridge is connected."
                                   },
-                                  "controllerConnected": {
+                                  "present": {
                                     "type": "boolean",
-                                    "description": "The controller has this game open."
+                                    "description": "Something can throw for the seat right now: a bot, its online board, or its controller with the game open (seatPresent in backend/src/shared/seatPresence.ts). False: the game waits for the seat's controller."
                                   },
                                   "disconnectedAt": {
                                     "anyOf": [
@@ -44033,7 +44033,7 @@
                                         "type": "null"
                                       }
                                     ],
-                                    "description": "Server time the controller's last socket of this game closed; null while they have it open, or if they haven't opened it since the server started."
+                                    "description": "Server time the controller's last socket of this game closed, while the game waits for the seat (present false); null otherwise, or if they haven't opened it since the server started."
                                   },
                                   "forfeited": {
                                     "type": "boolean"
@@ -45110,7 +45110,7 @@
                                   "boardId",
                                   "boardName",
                                   "boardOnline",
-                                  "controllerConnected",
+                                  "present",
                                   "disconnectedAt",
                                   "forfeited",
                                   "bot"
@@ -45210,9 +45210,9 @@
                                     "type": "boolean",
                                     "description": "The board's bridge is connected."
                                   },
-                                  "controllerConnected": {
+                                  "present": {
                                     "type": "boolean",
-                                    "description": "The controller has this game open."
+                                    "description": "Something can throw for the seat right now: a bot, its online board, or its controller with the game open (seatPresent in backend/src/shared/seatPresence.ts). False: the game waits for the seat's controller."
                                   },
                                   "disconnectedAt": {
                                     "anyOf": [
@@ -45224,7 +45224,7 @@
                                         "type": "null"
                                       }
                                     ],
-                                    "description": "Server time the controller's last socket of this game closed; null while they have it open, or if they haven't opened it since the server started."
+                                    "description": "Server time the controller's last socket of this game closed, while the game waits for the seat (present false); null otherwise, or if they haven't opened it since the server started."
                                   },
                                   "forfeited": {
                                     "type": "boolean"
@@ -45931,7 +45931,7 @@
                                   "boardId",
                                   "boardName",
                                   "boardOnline",
-                                  "controllerConnected",
+                                  "present",
                                   "disconnectedAt",
                                   "forfeited",
                                   "bot"
@@ -46031,9 +46031,9 @@
                                     "type": "boolean",
                                     "description": "The board's bridge is connected."
                                   },
-                                  "controllerConnected": {
+                                  "present": {
                                     "type": "boolean",
-                                    "description": "The controller has this game open."
+                                    "description": "Something can throw for the seat right now: a bot, its online board, or its controller with the game open (seatPresent in backend/src/shared/seatPresence.ts). False: the game waits for the seat's controller."
                                   },
                                   "disconnectedAt": {
                                     "anyOf": [
@@ -46045,7 +46045,7 @@
                                         "type": "null"
                                       }
                                     ],
-                                    "description": "Server time the controller's last socket of this game closed; null while they have it open, or if they haven't opened it since the server started."
+                                    "description": "Server time the controller's last socket of this game closed, while the game waits for the seat (present false); null otherwise, or if they haven't opened it since the server started."
                                   },
                                   "forfeited": {
                                     "type": "boolean"
@@ -47014,7 +47014,7 @@
                                   "boardId",
                                   "boardName",
                                   "boardOnline",
-                                  "controllerConnected",
+                                  "present",
                                   "disconnectedAt",
                                   "forfeited",
                                   "bot"
@@ -47114,9 +47114,9 @@
                                     "type": "boolean",
                                     "description": "The board's bridge is connected."
                                   },
-                                  "controllerConnected": {
+                                  "present": {
                                     "type": "boolean",
-                                    "description": "The controller has this game open."
+                                    "description": "Something can throw for the seat right now: a bot, its online board, or its controller with the game open (seatPresent in backend/src/shared/seatPresence.ts). False: the game waits for the seat's controller."
                                   },
                                   "disconnectedAt": {
                                     "anyOf": [
@@ -47128,7 +47128,7 @@
                                         "type": "null"
                                       }
                                     ],
-                                    "description": "Server time the controller's last socket of this game closed; null while they have it open, or if they haven't opened it since the server started."
+                                    "description": "Server time the controller's last socket of this game closed, while the game waits for the seat (present false); null otherwise, or if they haven't opened it since the server started."
                                   },
                                   "forfeited": {
                                     "type": "boolean"
@@ -48027,7 +48027,7 @@
                                   "boardId",
                                   "boardName",
                                   "boardOnline",
-                                  "controllerConnected",
+                                  "present",
                                   "disconnectedAt",
                                   "forfeited",
                                   "bot"
@@ -48127,9 +48127,9 @@
                                     "type": "boolean",
                                     "description": "The board's bridge is connected."
                                   },
-                                  "controllerConnected": {
+                                  "present": {
                                     "type": "boolean",
-                                    "description": "The controller has this game open."
+                                    "description": "Something can throw for the seat right now: a bot, its online board, or its controller with the game open (seatPresent in backend/src/shared/seatPresence.ts). False: the game waits for the seat's controller."
                                   },
                                   "disconnectedAt": {
                                     "anyOf": [
@@ -48141,7 +48141,7 @@
                                         "type": "null"
                                       }
                                     ],
-                                    "description": "Server time the controller's last socket of this game closed; null while they have it open, or if they haven't opened it since the server started."
+                                    "description": "Server time the controller's last socket of this game closed, while the game waits for the seat (present false); null otherwise, or if they haven't opened it since the server started."
                                   },
                                   "forfeited": {
                                     "type": "boolean"
@@ -49924,7 +49924,7 @@
                                   "boardId",
                                   "boardName",
                                   "boardOnline",
-                                  "controllerConnected",
+                                  "present",
                                   "disconnectedAt",
                                   "forfeited",
                                   "bot"
@@ -50024,9 +50024,9 @@
                                     "type": "boolean",
                                     "description": "The board's bridge is connected."
                                   },
-                                  "controllerConnected": {
+                                  "present": {
                                     "type": "boolean",
-                                    "description": "The controller has this game open."
+                                    "description": "Something can throw for the seat right now: a bot, its online board, or its controller with the game open (seatPresent in backend/src/shared/seatPresence.ts). False: the game waits for the seat's controller."
                                   },
                                   "disconnectedAt": {
                                     "anyOf": [
@@ -50038,7 +50038,7 @@
                                         "type": "null"
                                       }
                                     ],
-                                    "description": "Server time the controller's last socket of this game closed; null while they have it open, or if they haven't opened it since the server started."
+                                    "description": "Server time the controller's last socket of this game closed, while the game waits for the seat (present false); null otherwise, or if they haven't opened it since the server started."
                                   },
                                   "forfeited": {
                                     "type": "boolean"
@@ -50993,7 +50993,7 @@
                                   "boardId",
                                   "boardName",
                                   "boardOnline",
-                                  "controllerConnected",
+                                  "present",
                                   "disconnectedAt",
                                   "forfeited",
                                   "bot"
@@ -51093,9 +51093,9 @@
                                     "type": "boolean",
                                     "description": "The board's bridge is connected."
                                   },
-                                  "controllerConnected": {
+                                  "present": {
                                     "type": "boolean",
-                                    "description": "The controller has this game open."
+                                    "description": "Something can throw for the seat right now: a bot, its online board, or its controller with the game open (seatPresent in backend/src/shared/seatPresence.ts). False: the game waits for the seat's controller."
                                   },
                                   "disconnectedAt": {
                                     "anyOf": [
@@ -51107,7 +51107,7 @@
                                         "type": "null"
                                       }
                                     ],
-                                    "description": "Server time the controller's last socket of this game closed; null while they have it open, or if they haven't opened it since the server started."
+                                    "description": "Server time the controller's last socket of this game closed, while the game waits for the seat (present false); null otherwise, or if they haven't opened it since the server started."
                                   },
                                   "forfeited": {
                                     "type": "boolean"
@@ -52090,7 +52090,7 @@
                                   "boardId",
                                   "boardName",
                                   "boardOnline",
-                                  "controllerConnected",
+                                  "present",
                                   "disconnectedAt",
                                   "forfeited",
                                   "bot"
@@ -52190,9 +52190,9 @@
                                     "type": "boolean",
                                     "description": "The board's bridge is connected."
                                   },
-                                  "controllerConnected": {
+                                  "present": {
                                     "type": "boolean",
-                                    "description": "The controller has this game open."
+                                    "description": "Something can throw for the seat right now: a bot, its online board, or its controller with the game open (seatPresent in backend/src/shared/seatPresence.ts). False: the game waits for the seat's controller."
                                   },
                                   "disconnectedAt": {
                                     "anyOf": [
@@ -52204,7 +52204,7 @@
                                         "type": "null"
                                       }
                                     ],
-                                    "description": "Server time the controller's last socket of this game closed; null while they have it open, or if they haven't opened it since the server started."
+                                    "description": "Server time the controller's last socket of this game closed, while the game waits for the seat (present false); null otherwise, or if they haven't opened it since the server started."
                                   },
                                   "forfeited": {
                                     "type": "boolean"
@@ -53523,7 +53523,7 @@
                                   "boardId",
                                   "boardName",
                                   "boardOnline",
-                                  "controllerConnected",
+                                  "present",
                                   "disconnectedAt",
                                   "forfeited",
                                   "bot"
@@ -53623,9 +53623,9 @@
                                     "type": "boolean",
                                     "description": "The board's bridge is connected."
                                   },
-                                  "controllerConnected": {
+                                  "present": {
                                     "type": "boolean",
-                                    "description": "The controller has this game open."
+                                    "description": "Something can throw for the seat right now: a bot, its online board, or its controller with the game open (seatPresent in backend/src/shared/seatPresence.ts). False: the game waits for the seat's controller."
                                   },
                                   "disconnectedAt": {
                                     "anyOf": [
@@ -53637,7 +53637,7 @@
                                         "type": "null"
                                       }
                                     ],
-                                    "description": "Server time the controller's last socket of this game closed; null while they have it open, or if they haven't opened it since the server started."
+                                    "description": "Server time the controller's last socket of this game closed, while the game waits for the seat (present false); null otherwise, or if they haven't opened it since the server started."
                                   },
                                   "forfeited": {
                                     "type": "boolean"
@@ -54567,7 +54567,7 @@
                                   "boardId",
                                   "boardName",
                                   "boardOnline",
-                                  "controllerConnected",
+                                  "present",
                                   "disconnectedAt",
                                   "forfeited",
                                   "bot"
@@ -54667,9 +54667,9 @@
                                     "type": "boolean",
                                     "description": "The board's bridge is connected."
                                   },
-                                  "controllerConnected": {
+                                  "present": {
                                     "type": "boolean",
-                                    "description": "The controller has this game open."
+                                    "description": "Something can throw for the seat right now: a bot, its online board, or its controller with the game open (seatPresent in backend/src/shared/seatPresence.ts). False: the game waits for the seat's controller."
                                   },
                                   "disconnectedAt": {
                                     "anyOf": [
@@ -54681,7 +54681,7 @@
                                         "type": "null"
                                       }
                                     ],
-                                    "description": "Server time the controller's last socket of this game closed; null while they have it open, or if they haven't opened it since the server started."
+                                    "description": "Server time the controller's last socket of this game closed, while the game waits for the seat (present false); null otherwise, or if they haven't opened it since the server started."
                                   },
                                   "forfeited": {
                                     "type": "boolean"
@@ -55921,7 +55921,7 @@
                                   "boardId",
                                   "boardName",
                                   "boardOnline",
-                                  "controllerConnected",
+                                  "present",
                                   "disconnectedAt",
                                   "forfeited",
                                   "bot"
@@ -56021,9 +56021,9 @@
                                     "type": "boolean",
                                     "description": "The board's bridge is connected."
                                   },
-                                  "controllerConnected": {
+                                  "present": {
                                     "type": "boolean",
-                                    "description": "The controller has this game open."
+                                    "description": "Something can throw for the seat right now: a bot, its online board, or its controller with the game open (seatPresent in backend/src/shared/seatPresence.ts). False: the game waits for the seat's controller."
                                   },
                                   "disconnectedAt": {
                                     "anyOf": [
@@ -56035,7 +56035,7 @@
                                         "type": "null"
                                       }
                                     ],
-                                    "description": "Server time the controller's last socket of this game closed; null while they have it open, or if they haven't opened it since the server started."
+                                    "description": "Server time the controller's last socket of this game closed, while the game waits for the seat (present false); null otherwise, or if they haven't opened it since the server started."
                                   },
                                   "forfeited": {
                                     "type": "boolean"

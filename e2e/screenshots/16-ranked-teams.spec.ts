@@ -72,7 +72,7 @@ async function rankedSnapshots(page: Page, scene: () => Scene | null, mine: numb
             seat.boardName = p.board
             seat.boardId = mine.includes(i) ? 'b-mine' : `b-${i}`
             seat.controllerUserId = mine.includes(i) ? 'me' : `u-${i}`
-            seat.controllerConnected = true
+            seat.present = true
           })
         }
         ws.send(JSON.stringify(msg))

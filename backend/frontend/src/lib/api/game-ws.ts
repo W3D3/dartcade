@@ -1309,11 +1309,11 @@ export interface SeatInfo {
    */
   boardOnline: boolean
   /**
-   * The controller has this game open.
+   * Something can throw for the seat right now: a bot, its online board, or its controller with the game open (seatPresent in backend/src/shared/seatPresence.ts). False: the game waits for the seat's controller.
    */
-  controllerConnected: boolean
+  present: boolean
   /**
-   * Server time the controller's last socket of this game closed; null while they have it open, or if they haven't opened it since the server started.
+   * Server time the controller's last socket of this game closed, while the game waits for the seat (present false); null otherwise, or if they haven't opened it since the server started.
    */
   disconnectedAt: string | null
   forfeited: boolean
