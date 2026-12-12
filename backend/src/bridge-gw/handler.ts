@@ -16,6 +16,8 @@ import {
   BaseEnvelopeSchema,
   BigScreenStatusMessageSchema,
   BmResponseMessageSchema,
+  BridgeSourceResultMessageSchema,
+  VisionResponseMessageSchema,
   BridgeUpdateStatusMessageSchema,
   CameraStillMessageSchema,
   WledEffectsMessageSchema,
@@ -146,6 +148,10 @@ export function parseHello(data: unknown): {
     level: h.level,
   }
 }
+
+// The bridge's answers to the backend's requests: each settles its request at once
+const AnswerSchema = z.discriminatedUnion('kind', [BmResponseMessageSchema, VisionResponseMessageSchema, BridgeSourceResultMessageSchema])
+const ANSWER_KINDS = new Set<string>(AnswerSchema.options.map(o => o.shape.kind.value))
 
 // The bridge's keepalive (bridge/internal/transport): not an event, never acked. Only our
 // pongs and acks keep the bridge connected, and the pong is queued behind the events like them:
@@ -310,11 +316,11 @@ export function handleBridgeConnection(
     } catch {
       return
     }
-    // An answer to a Board Manager call settles at once: a command must not wait behind the game
+    // An answer to a request of the backend's settles at once: a command must not wait behind the game
     // events queued before it (only requests sent to this connection can match it)
-    if (MessageKindSchema.safeParse(parsed).data?.kind === 'bm.response') {
-      const m = BmResponseMessageSchema.safeParse(parsed)
-      if (m.success) bridgeConnections.respond(conn, m.data.data)
+    if (ANSWER_KINDS.has(MessageKindSchema.safeParse(parsed).data?.kind ?? '')) {
+      const m = AnswerSchema.safeParse(parsed)
+      if (m.success) bridgeConnections.respond(conn, m.data)
       return
     }
     eventQueue = eventQueue

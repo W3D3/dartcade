@@ -178,6 +178,12 @@ export const FLAG_META = {
     description: "Big screen: a view-only game display that follows a board, optionally on the bridge machine's screen",
     defaultRule: 'admins',
   },
+  'boards.vision.enabled': {
+    kind: 'boolean',
+    description:
+      "Boards scored by the bridge's own cameras: the board's source (Board Manager or cameras) and calibrating the cameras in the board's settings. Checked on every source and calibration route.",
+    defaultRule: 'admins',
+  },
   'watch.enabled': {
     kind: 'boolean',
     description: "Watch: friends can watch each other's running games, view only, from the Friends page or Home.",

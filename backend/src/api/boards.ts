@@ -27,6 +27,7 @@ import { openBigScreen, stopBigScreen } from '../boards/bigScreenOpen.js'
 import { findOwnBoard } from '../boards/own.js'
 import { newBoardToken } from '../boards/token.js'
 import { fromSpec } from './spec.js'
+import { VISION_LEVEL } from './boardVision.js'
 import { cameraStills, type CameraStills } from '../camera/store.js'
 import { canWatchSession, noLobbies, type IsLobbyMember } from '../session/access.js'
 import type { Session } from '../session/types.js'
@@ -132,6 +133,7 @@ export function boardsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: E
           bridgeVersion: conn?.bridgeVersion ?? null,
           bmVersion: conn?.bmVersion ?? null,
           detectionSource: conn?.detectionSource ?? null,
+          canSwitchSource: (conn?.bridgeLevel ?? 1) >= VISION_LEVEL,
           createdAt: new Date(b.created_at).toISOString(),
           ip: bm?.hostname ?? null,
           // Full Board Manager origin (incl. port) for linking

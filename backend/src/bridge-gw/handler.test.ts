@@ -1009,6 +1009,25 @@ describe('Board Manager calls through the bridge (bm.request / bm.response)', ()
     await expect(pending).resolves.toEqual({ id, status: 200 })
   })
 
+  it('settles calibration and source switch requests with their own answers', async () => {
+    const socket = await connect('board-bm6')
+    const reply = async (kind: string, data: object) => {
+      socket.emit('message', Buffer.from(JSON.stringify({ kind, data })))
+      await flush()
+    }
+    const calibrating = bridgeConnections.vision('board-bm6', { op: 'calibrate', cam: 1, twenty: { x: 640, y: 120 } }, 1000)
+    const asked = sentRequest(socket)
+    expect(asked).toMatchObject({ kind: 'vision.request', data: { op: 'calibrate', cam: 1, twenty: { x: 640, y: 120 } } })
+    await reply('vision.response', { id: asked.data.id, status: 422, error: 'no board' })
+    await expect(calibrating).resolves.toEqual({ id: asked.data.id, status: 422, error: 'no board' })
+
+    const switching = bridgeConnections.switchSource('board-bm6', 'cameras', 1000)
+    const told = sentRequest(socket)
+    expect(told).toMatchObject({ kind: 'bridge.source', data: { source: 'cameras' } })
+    await reply('bridge.source.result', { id: told.data.id })
+    await expect(switching).resolves.toEqual({ id: told.data.id })
+  })
+
   it('resolves null when the bridge drops before answering, or is not connected', async () => {
     const socket = await connect('board-bm4')
     const pending = bridgeConnections.request('board-bm4', { op: 'camera', cam: 0 }, 10_000)
