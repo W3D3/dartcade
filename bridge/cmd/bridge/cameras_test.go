@@ -71,7 +71,7 @@ func TestCameraSourceResendsTheMotionStateOnConnect(t *testing.T) {
 		t.Fatal(err)
 	}
 	feed := make(shotFeed)
-	src := &cameraSource{shots: feed, resendMotion: make(chan struct{}, 1), reload: make(chan struct{}, 1)}
+	src := &cameraSource{shots: feed, resendMotion: make(chan struct{}, 1), reload: make(chan struct{}, 1), listDevices: func(context.Context) ([]vision.Device, error) { return nil, nil }}
 	src.attach(context.Background(), transport.New(transport.Config{}))
 	events := make(chan []differ.Event, 16)
 	done := make(chan error, 1)
