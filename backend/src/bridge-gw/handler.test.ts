@@ -29,6 +29,7 @@ import { saveDiagnostics, telemetryEnabled } from '../db/boardDiagnostics.js'
 vi.mock('./telemetry.js', () => ({ emitTelemetry: vi.fn() }))
 import { emitTelemetry } from './telemetry.js'
 import { sampleDiagnostics } from '../test/diagnostics.js'
+import { CameraStatus } from '../boards/cameraStatus.js'
 import { BridgeUpdates } from '../boards/bridgeUpdate.js'
 import { handleBridgeConnection, bridgeConnections, parseEnvelope, parseHello, bridgeToken } from './handler.js'
 import { MAX_TELEMETRY_BYTES } from './reports.js'
@@ -1302,6 +1303,45 @@ describe('bridge updates from the bridge', () => {
     await flush()
     await flush()
     expect(updates.get('board-u3')).toBeNull()
+  })
+})
+
+describe('cameras.status from the camera source', () => {
+  it('keeps the report, pushes it to the owner without acking it, drops a malformed one and forgets it when the bridge goes', async () => {
+    vi.mocked(queries.getBoardByTokenHash).mockResolvedValue({ id: 'board-cam', hardware_id: null, owner_user_id: 'owner' } as any)
+    const cameraStatus = new CameraStatus()
+    const onBoardStatus = vi.fn()
+    const socket = new FakeSocket()
+    handleBridgeConnection(
+      socket as any,
+      { token: 'tok' },
+      { db: {} as any, engine: { onBridgeEvent: vi.fn(), onBoardPresence: vi.fn() } as any, cameraStatus, onBoardStatus },
+    )
+    socket.emit('message', Buffer.from(JSON.stringify({ kind: 'bridge.hello', data: { bridge_version: 'v0.21.0' } })))
+    await flush()
+    onBoardStatus.mockClear()
+    const data = {
+      devices: [{ input: 'cam0', name: 'cam0', calibrated: true }],
+      cameras: ['cam0'],
+      fps: 15,
+      lock: true,
+      size: '1280x720',
+      locks: [],
+    }
+    socket.emit('message', Buffer.from(JSON.stringify({ kind: 'cameras.status', data: { ...data, fps: 'fast' } })))
+    await flush()
+    expect(cameraStatus.get('board-cam')).toBeNull()
+
+    socket.emit('message', Buffer.from(JSON.stringify({ kind: 'cameras.status', data })))
+    await flush()
+    await flush()
+    expect(cameraStatus.get('board-cam')).toEqual({ ...data, error: null, pending: false })
+    expect(onBoardStatus).toHaveBeenCalledWith('owner', 'board-cam', true)
+    expect(socket.send).not.toHaveBeenCalled()
+
+    socket.emit('close')
+    await flush()
+    expect(cameraStatus.get('board-cam')).toBeNull()
   })
 })
 

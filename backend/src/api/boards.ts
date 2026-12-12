@@ -24,6 +24,8 @@ import {
 import { bigScreenState as defaultBigScreenState, type BigScreenState } from '../boards/bigScreenState.js'
 import { motionState as defaultMotionState, type MotionState } from '../boards/motionState.js'
 import { cameraHealth as defaultCameraHealth, type CameraHealthStore } from '../boards/cameraHealth.js'
+import { cameraStatus as defaultCameraStatus, type CameraStatus } from '../boards/cameraStatus.js'
+import { requireFlag } from './flagGate.js'
 import { openBigScreen, stopBigScreen } from '../boards/bigScreenOpen.js'
 import { findOwnBoard } from '../boards/own.js'
 import { newBoardToken } from '../boards/token.js'
@@ -58,6 +60,8 @@ type Opts = FastifyPluginOptions & {
   bigScreenState?: BigScreenState
   motionState?: MotionState
   cameraHealth?: CameraHealthStore
+  /** The camera sources' reports (tests pass their own). */
+  cameraStatus?: CameraStatus
 }
 
 // A still asked for by its current version never changes
@@ -85,6 +89,7 @@ export function boardsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: E
     bigScreenState = defaultBigScreenState,
     motionState = defaultMotionState,
     cameraHealth = defaultCameraHealth,
+    cameraStatus = defaultCameraStatus,
   } = opts
 
   /** The board if it exists and belongs to the user; otherwise sends 404/403 and returns null. */
@@ -330,6 +335,36 @@ export function boardsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: E
       const { id } = req.params
       if (!(await ownBoard(id, req.userId, reply))) return reply
       return reply.send({ motion: bridgeConnections.isOnline(id) ? motionState.get(id) : null })
+    },
+  )
+
+  // The camera source's cameras and settings: the bridge keeps them, reports them on connect and
+  // after each change; null when it is offline, on Board Manager or too old
+  app.get<Route<'getBoardCameras'>>(
+    '/api/boards/:id/cameras',
+    { preValidation: requireAuth, schema: fromSpec('getBoardCameras') },
+    async (req, reply) => {
+      await requireFlag(db, 'boards.vision.enabled', req.userId)
+      const { id } = req.params
+      if (!(await ownBoard(id, req.userId, reply))) return reply
+      return reply.send({ cameras: bridgeConnections.isOnline(id) ? cameraStatus.get(id) : null })
+    },
+  )
+
+  // The bridge checks the cameras against its own list and calibration and reports back whether
+  // they took (cameras.status), so the owner's page refetches on that push
+  app.put<Route<'setBoardCameras'>>(
+    '/api/boards/:id/cameras',
+    { preValidation: requireAuth, schema: fromSpec('setBoardCameras') },
+    async (req, reply) => {
+      await requireFlag(db, 'boards.vision.enabled', req.userId)
+      const { id } = req.params
+      if (!(await ownBoard(id, req.userId, reply))) return reply
+      if (!bridgeConnections.isOnline(id)) return reply.code(503).send({ error: 'board offline' })
+      if (!cameraStatus.get(id)) return reply.code(409).send({ error: 'the bridge is not scoring from its own cameras' })
+      if (!bridgeConnections.send(id, { kind: 'cameras.configure', data: req.body }))
+        return reply.code(503).send({ error: 'board offline' })
+      return reply.code(202).send({ cameras: cameraStatus.sent(id) })
     },
   )
 
