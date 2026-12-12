@@ -213,6 +213,7 @@ describe('RuleEditor', () => {
             segments: 1,
             segmentMode: 'whole',
             maxBri: 178,
+            role: 'board',
             reachable: true,
             effects: ['Solid', 'Blink', 'Breathe'],
             palettes: ['Default'],

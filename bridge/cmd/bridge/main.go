@@ -332,6 +332,9 @@ func run(ctx context.Context, cfg Config, cfgPath string, con *console, helperAd
 	eventCh := make(chan []differ.Event, 256)
 	go func() {
 		for evs := range eventCh {
+			for _, e := range evs {
+				lights.Observe(e.Kind)
+			}
 			seq := tr.Send(evs)
 			if tel != nil {
 				tel.Events(evs)

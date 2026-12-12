@@ -1226,6 +1226,7 @@ paths:
                 name: { type: string, minLength: 1, maxLength: 40 }
                 segmentMode: { type: string, enum: [whole, perSeat, wled] }
                 maxBri: { type: integer, minimum: 1, maximum: 255 }
+                role: { $ref: '#/components/schemas/WledDeviceRole' }
       responses:
         '201':
           description: Paired
@@ -1248,7 +1249,7 @@ paths:
         schema: { type: string, minLength: 1 }
     patch:
       operationId: updateWledDevice
-      summary: Rename a device or change its segments or brightness cap
+      summary: Rename a device or change its segments, brightness cap or role
       tags: [lights]
       requestBody:
         required: true
@@ -1261,6 +1262,7 @@ paths:
                 name: { type: string, minLength: 1, maxLength: 40 }
                 segmentMode: { type: string, enum: [whole, perSeat, wled] }
                 maxBri: { type: integer, minimum: 1, maximum: 255 }
+                role: { $ref: '#/components/schemas/WledDeviceRole' }
       responses:
         '200':
           description: Saved
@@ -8213,7 +8215,7 @@ components:
 
     WledDevice:
       type: object
-      required: [id, mac, name, host, leds, version, segments, segmentMode, maxBri, reachable]
+      required: [id, mac, name, host, leds, version, segments, segmentMode, maxBri, role, reachable]
       additionalProperties: false
       properties:
         id: { type: string }
@@ -8225,6 +8227,7 @@ components:
         segments: { type: integer }
         segmentMode: { type: string, enum: [whole, perSeat, wled] }
         maxBri: { type: integer }
+        role: { $ref: '#/components/schemas/WledDeviceRole' }
         reachable: { type: boolean, nullable: true, description: 'null until the bridge has sent to it' }
         error: { type: string }
         since: { type: string, format: date-time }
@@ -8236,6 +8239,12 @@ components:
           type: array
           items: { type: string }
           description: The palette names the device reported, by WLED id
+    WledDeviceRole:
+      type: string
+      enum: [board, ambient]
+      description: >-
+        board (the default): it lights the board the cameras read, so Dartcade keeps it steady while darts are
+        thrown and plays only the end of a game on it. ambient: the cameras don't see it, every effect plays.
     FoundWledDevice:
       type: object
       required: [mac, host, name, leds, version, segments]

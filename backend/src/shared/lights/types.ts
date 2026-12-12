@@ -65,6 +65,8 @@ export type Rule = {
 export type Profile = { id: string; name: string; seatColors: readonly string[]; rules: Rule[] }
 
 export type SegmentMode = 'whole' | 'perSeat' | 'wled'
+/** What a device lights: the board the cameras read (kept steady while darts are thrown), or the room around it. */
+export type DeviceRole = 'board' | 'ambient'
 
 export type LightDevice = { leds: number; segmentMode: SegmentMode; segments: number }
 

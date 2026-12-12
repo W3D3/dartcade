@@ -13,7 +13,7 @@
   import SegmentedControl from '$lib/components/SegmentedControl.svelte'
   import ErrorText from '$lib/components/ErrorText.svelte'
   import { api, type Board, type FoundWledDevice, type WledDevice } from '$lib/api'
-  import { segmentHint } from '$lib/lights/view'
+  import { ROLE_HINT, ROLE_LABEL, segmentHint } from '$lib/lights/view'
   import { brightnessPercent, confirmBlink, maxBriFromPercent, nextCandidate, startEdit, startPair, type PairState } from '$lib/lights/pair'
 
   let {
@@ -57,6 +57,7 @@
     { value: 'perSeat' as const, label: 'One per seat' },
     { value: 'wled' as const, label: 'Use WLED segments', disabled: segments < 2 },
   ])
+  const roleOptions = (['board', 'ambient'] as const).map(value => ({ value, label: ROLE_LABEL[value] }))
 
   let blinkOk = $state(false)
   let blinkError = $state<string | null>(null)
@@ -98,7 +99,7 @@
     if (!device && !candidate) return
     saveError = null
     saving = true
-    const body = { name: pairing.name.trim(), segmentMode: pairing.segmentMode, maxBri: pairing.maxBri }
+    const body = { name: pairing.name.trim(), segmentMode: pairing.segmentMode, maxBri: pairing.maxBri, role: pairing.role }
     const res = device
       ? await api
           .PATCH('/api/boards/{id}/lights/devices/{deviceId}', { params: { path: { id: pairing.boardId, deviceId: device.id } }, body })
@@ -188,6 +189,12 @@
             {/if}
           </div>
         </div>
+      </div>
+
+      <div class="flex flex-col gap-3">
+        <span id="pair-role" class="text-body font-semibold">What it lights</span>
+        <SegmentedControl labelledby="pair-role" options={roleOptions} bind:value={pairing.role} />
+        <span class="text-caption text-text-muted">{ROLE_HINT[pairing.role]}</span>
       </div>
 
       <div class="flex flex-col gap-3">

@@ -1,11 +1,40 @@
 // Pure helpers for Settings' Lights section: formatting a light profile's rules, a device's
 // segment layout and "since" timestamps, and whether a flagged settings section shows.
-import { FX, GROUP_ORDER, kinded, TAKEOUT_YELLOW, TRIGGER_GAME, unknownLook, type GameId, type TriggerKind } from '$shared/lights/index.js'
+import {
+  FX,
+  GROUP_ORDER,
+  kinded,
+  TAKEOUT_YELLOW,
+  TRIGGER_GAME,
+  unknownLook,
+  type DeviceRole,
+  type GameId,
+  type TriggerKind,
+} from '$shared/lights/index.js'
 import { SEAT_PALETTE } from './seatColors.js'
 import { COMMON_EFFECTS } from './wledNames'
 import { gameTitle } from '$shared/gameNames.js'
 
 export type SegmentMode = 'whole' | 'perSeat' | 'wled'
+export type { DeviceRole }
+
+export const ROLE_LABEL: Record<DeviceRole, string> = { board: 'Board light', ambient: 'Ambient' }
+
+/** What each role does and why, shown under the choice in the pair/edit dialog. */
+export const ROLE_HINT: Record<DeviceRole, string> = {
+  board:
+    'Lights the board the cameras read. Cameras need steady light to see your darts, so it stays steady white while you play and only celebrates the win.',
+  ambient:
+    "Somewhere the cameras can't see it, like behind the board or around the room. Every effect plays on it. If the cameras do see it, darts can go undetected.",
+}
+
+/** The note over the effects while a board light is paired, or null when every light is ambient. */
+export function boardLightNote(devices: readonly { role: DeviceRole }[]): string | null {
+  if (!devices.some(d => d.role === 'board')) return null
+  return devices.some(d => d.role === 'ambient')
+    ? 'Board lights stay steady white while you play, so the cameras see every dart. These effects play on your ambient lights; the win plays on all of them.'
+    : "Board lights stay steady white while you play, so the cameras see every dart: of these effects only the win plays. Mark a light the cameras can't see as Ambient to see the rest."
+}
 
 /** A rule's shape as seen here: loose enough for both the generated `LightRule` (from `$lib/api`)
  *  and the shared `Rule` (from `$shared/lights`, used directly in tests). */

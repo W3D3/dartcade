@@ -2641,6 +2641,9 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 255
+                  },
+                  "role": {
+                    "$ref": "#/components/schemas/WledDeviceRole"
                   }
                 }
               }
@@ -2696,7 +2699,7 @@
       ],
       "patch": {
         "operationId": "updateWledDevice",
-        "summary": "Rename a device or change its segments or brightness cap",
+        "summary": "Rename a device or change its segments, brightness cap or role",
         "tags": [
           "lights"
         ],
@@ -2725,6 +2728,9 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 255
+                  },
+                  "role": {
+                    "$ref": "#/components/schemas/WledDeviceRole"
                   }
                 }
               }
@@ -19869,6 +19875,7 @@
           "segments",
           "segmentMode",
           "maxBri",
+          "role",
           "reachable"
         ],
         "additionalProperties": false,
@@ -19905,6 +19912,9 @@
           "maxBri": {
             "type": "integer"
           },
+          "role": {
+            "$ref": "#/components/schemas/WledDeviceRole"
+          },
           "reachable": {
             "type": "boolean",
             "nullable": true,
@@ -19932,6 +19942,14 @@
             "description": "The palette names the device reported, by WLED id"
           }
         }
+      },
+      "WledDeviceRole": {
+        "type": "string",
+        "enum": [
+          "board",
+          "ambient"
+        ],
+        "description": "board (the default): it lights the board the cameras read, so Dartcade keeps it steady while darts are thrown and plays only the end of a game on it. ambient: the cameras don't see it, every effect plays."
       },
       "FoundWledDevice": {
         "type": "object",
