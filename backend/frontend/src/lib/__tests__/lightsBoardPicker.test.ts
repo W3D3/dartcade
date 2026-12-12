@@ -11,6 +11,7 @@ const board = (id: string, online = true): Board => ({
   bmReachable: null,
   bridgeVersion: null,
   bmVersion: null,
+  detectionSource: null,
   createdAt: '2026-01-01T00:00:00Z',
   ip: null,
   bmUrl: null,

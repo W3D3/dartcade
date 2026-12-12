@@ -64,7 +64,7 @@ func TestBridgeHelloOnConnect(t *testing.T) {
 		received <- e
 	})
 
-	tr := transport.New(transport.Config{BackendURL: wsURL(s), BridgeID: "br", BootID: "bt", BMUp: func() bool { return false }})
+	tr := transport.New(transport.Config{BackendURL: wsURL(s), BridgeID: "br", BootID: "bt", Source: schema.BridgeHelloDataSourceCameras, BMUp: func() bool { return false }})
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 	go tr.Start(ctx) //nolint
@@ -81,6 +81,12 @@ func TestBridgeHelloOnConnect(t *testing.T) {
 		}
 		if d.Schema == "" {
 			t.Error("bridge.hello data.schema is empty")
+		}
+		if d.Source == nil || *d.Source != schema.BridgeHelloDataSourceCameras {
+			t.Errorf("bridge.hello source = %v, want cameras", d.Source)
+		}
+		if d.BmVersion != nil || d.BmUrl != nil {
+			t.Errorf("bridge.hello bm_version = %v, bm_url = %v, want both absent without a Board Manager", d.BmVersion, d.BmUrl)
 		}
 		if d.BmUp == nil || *d.BmUp {
 			t.Errorf("bridge.hello bm_up = %v, want false (the Board Manager is not linked)", d.BmUp)

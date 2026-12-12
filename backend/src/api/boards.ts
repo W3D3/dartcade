@@ -131,6 +131,7 @@ export function boardsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: E
           bmReachable: conn?.bmUp ?? null,
           bridgeVersion: conn?.bridgeVersion ?? null,
           bmVersion: conn?.bmVersion ?? null,
+          detectionSource: conn?.detectionSource ?? null,
           createdAt: new Date(b.created_at).toISOString(),
           ip: bm?.hostname ?? null,
           // Full Board Manager origin (incl. port) for linking

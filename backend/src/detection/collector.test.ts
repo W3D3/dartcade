@@ -1,12 +1,13 @@
 import { describe, it, expect, vi } from 'vitest'
 import { SampleCollector, maxSampleBytes } from './collector.js'
+import type { DetectionSource } from '../bridge-gw/connections.js'
 
 const jpeg = Buffer.from('x')
 
 /** Feeds the takeout's round (seq 10) and a dart's (seq 14) to board b1. */
-async function throwOne(c: SampleCollector, data: unknown = { source_seq: 14 }, bmVersion: string | null = '2.1.0') {
+async function throwOne(c: SampleCollector, data: unknown = { source_seq: 14 }, source: DetectionSource = 'board-manager') {
   for (const cam of [0, 1, 2]) c.still('b1', { cam, source_seq: 10 }, jpeg)
-  c.event('b1', 'dart.detected', data, 'ev14', bmVersion)
+  c.event('b1', 'dart.detected', data, 'ev14', { source, bmVersion: source === 'board-manager' ? '2.1.0' : null })
   for (const cam of [0, 1, 2]) c.still('b1', { cam, source_seq: 14, previous_seq: 10 }, jpeg)
   await new Promise(r => setTimeout(r, 0))
 }
@@ -34,9 +35,9 @@ describe('SampleCollector', () => {
     expect(save).not.toHaveBeenCalled()
   })
 
-  it('keeps nothing from a bridge scoring from its own cameras (no Board Manager version)', async () => {
+  it('keeps nothing from a bridge scoring from its own cameras', async () => {
     const save = vi.fn(() => Promise.resolve())
-    await throwOne(new SampleCollector({ shares: () => Promise.resolve(true), save, warn: vi.fn() }), undefined, null)
+    await throwOne(new SampleCollector({ shares: () => Promise.resolve(true), save, warn: vi.fn() }), undefined, 'cameras')
     expect(save).not.toHaveBeenCalled()
   })
 

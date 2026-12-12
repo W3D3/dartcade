@@ -128,8 +128,18 @@ export interface BridgeHelloData {
   schema: "adbridge/1.0";
   os: string;
   arch: string;
-  bm_version: string;
-  bm_url: string;
+  /**
+   * Where the bridge's darts come from: its Board Manager, or its own cameras scored by dartcade-vision. Absent (older bridges): board-manager.
+   */
+  source?: "board-manager" | "cameras";
+  /**
+   * The Board Manager's version; absent on the cameras source.
+   */
+  bm_version?: string;
+  /**
+   * The Board Manager's URL as the backend can reach it; absent on the cameras source.
+   */
+  bm_url?: string;
   /**
    * The bridge can update itself on a bridge.update: it runs as an installed service from the copy its install keeps. Absent (older bridges): false.
    */

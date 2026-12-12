@@ -55,12 +55,15 @@ type Config struct {
 	// Backend WebSocket URL, without the token
 	BackendURL string
 	// Bridge token, sent as a bearer token (never in the URL, which proxies log); never logged
-	Token     string
-	BridgeID  string
-	BootID    string
-	BoardID   string
+	Token    string
+	BridgeID string
+	BootID   string
+	BoardID  string
+	// Where the darts come from, reported in bridge.hello
+	Source schema.BridgeHelloDataSource
+	// Board Manager version and base URL, reported in bridge.hello; empty on the cameras source
 	BMVersion string
-	BMUrl     string // Board Manager base URL, reported in bridge.hello
+	BMUrl     string
 	// Bridge build version (main.version), reported in bridge.hello
 	BridgeVersion string
 	// File that keeps unacked game data across restarts (see persist.go); empty: memory only
@@ -258,10 +261,15 @@ func (t *Transport) runConn(ctx context.Context, conn *websocket.Conn) {
 		Schema:        schemaVersion,
 		Os:            runtime.GOOS,
 		Arch:          runtime.GOARCH,
-		BmVersion:     t.cfg.BMVersion,
-		BmUrl:         t.cfg.BMUrl,
+		Source:        &t.cfg.Source,
 		Updatable:     &t.cfg.Updatable,
 		Level:         &lvl,
+	}
+	if t.cfg.BMVersion != "" {
+		data.BmVersion = &t.cfg.BMVersion
+	}
+	if t.cfg.BMUrl != "" {
+		data.BmUrl = &t.cfg.BMUrl
 	}
 	if t.cfg.BMUp != nil {
 		up := t.cfg.BMUp()

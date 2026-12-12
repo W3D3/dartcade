@@ -1,6 +1,7 @@
 import type { WebSocket } from 'ws'
 import { BridgeCloseCode } from '../schema/bridge-close.js'
 import type { components } from '../schema/api.js'
+import type { BridgeHelloData } from '../schema/types.js'
 import { randomUUID } from 'node:crypto'
 import type { z } from 'zod'
 import { FeedEventDataSchema, type BmRequestDataSchema, type BmResponseMessageSchema } from '../schema/zod.js'
@@ -13,6 +14,8 @@ export type BridgeConn = {
   bridgeId: string | null
   bootId: string | null
   bmVersion: string | null
+  /** From bridge.hello: where its darts come from (null until the hello). */
+  detectionSource?: DetectionSource | null
   bridgeVersion?: string | null // from bridge.hello
   bmUrl: string | null
   /** From bridge.hello: it can update itself (bridge.update). */
@@ -24,6 +27,9 @@ export type BridgeConn = {
   helloReceived: boolean
   connectedAt: Date
 }
+
+/** Where a bridge's darts come from. */
+export type DetectionSource = NonNullable<BridgeHelloData['source']>
 
 /** A bridge event as received. */
 export type BoardEvent = { at: string; kind: string; data: unknown }

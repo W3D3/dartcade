@@ -948,11 +948,12 @@ type BridgeHelloData struct {
 	// their next bm.link.
 	BmUp *bool `json:"bm_up,omitempty,omitzero" yaml:"bm_up,omitempty" mapstructure:"bm_up,omitempty"`
 
-	// BmUrl corresponds to the JSON schema field "bm_url".
-	BmUrl string `json:"bm_url" yaml:"bm_url" mapstructure:"bm_url"`
+	// The Board Manager's URL as the backend can reach it; absent on the cameras
+	// source.
+	BmUrl *string `json:"bm_url,omitempty,omitzero" yaml:"bm_url,omitempty" mapstructure:"bm_url,omitempty"`
 
-	// BmVersion corresponds to the JSON schema field "bm_version".
-	BmVersion string `json:"bm_version" yaml:"bm_version" mapstructure:"bm_version"`
+	// The Board Manager's version; absent on the cameras source.
+	BmVersion *string `json:"bm_version,omitempty,omitzero" yaml:"bm_version,omitempty" mapstructure:"bm_version,omitempty"`
 
 	// BridgeVersion corresponds to the JSON schema field "bridge_version".
 	BridgeVersion string `json:"bridge_version" yaml:"bridge_version" mapstructure:"bridge_version"`
@@ -967,9 +968,43 @@ type BridgeHelloData struct {
 	// Schema corresponds to the JSON schema field "schema".
 	Schema string `json:"schema" yaml:"schema" mapstructure:"schema"`
 
+	// Where the bridge's darts come from: its Board Manager, or its own cameras
+	// scored by dartcade-vision. Absent (older bridges): board-manager.
+	Source *BridgeHelloDataSource `json:"source,omitempty,omitzero" yaml:"source,omitempty" mapstructure:"source,omitempty"`
+
 	// The bridge can update itself on a bridge.update: it runs as an installed
 	// service from the copy its install keeps. Absent (older bridges): false.
 	Updatable *bool `json:"updatable,omitempty,omitzero" yaml:"updatable,omitempty" mapstructure:"updatable,omitempty"`
+}
+
+type BridgeHelloDataSource string
+
+const BridgeHelloDataSourceBoardManager BridgeHelloDataSource = "board-manager"
+const BridgeHelloDataSourceCameras BridgeHelloDataSource = "cameras"
+
+var enumValues_BridgeHelloDataSource = []interface{}{
+	"board-manager",
+	"cameras",
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *BridgeHelloDataSource) UnmarshalJSON(value []byte) error {
+	var v string
+	if err := json.Unmarshal(value, &v); err != nil {
+		return err
+	}
+	var ok bool
+	for _, expected := range enumValues_BridgeHelloDataSource {
+		if reflect.DeepEqual(v, expected) {
+			ok = true
+			break
+		}
+	}
+	if !ok {
+		return fmt.Errorf("invalid value (expected one of %#v): %#v", enumValues_BridgeHelloDataSource, v)
+	}
+	*j = BridgeHelloDataSource(v)
+	return nil
 }
 
 // UnmarshalJSON implements json.Unmarshaler.
@@ -980,12 +1015,6 @@ func (j *BridgeHelloData) UnmarshalJSON(value []byte) error {
 	}
 	if _, ok := raw["arch"]; raw != nil && !ok {
 		return fmt.Errorf("field arch in BridgeHelloData: required")
-	}
-	if _, ok := raw["bm_url"]; raw != nil && !ok {
-		return fmt.Errorf("field bm_url in BridgeHelloData: required")
-	}
-	if _, ok := raw["bm_version"]; raw != nil && !ok {
-		return fmt.Errorf("field bm_version in BridgeHelloData: required")
 	}
 	if _, ok := raw["bridge_version"]; raw != nil && !ok {
 		return fmt.Errorf("field bridge_version in BridgeHelloData: required")

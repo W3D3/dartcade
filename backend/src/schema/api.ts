@@ -6227,6 +6227,11 @@ export interface components {
             /** @description Board Manager version */
             bmVersion: string | null;
             /**
+             * @description Where the online bridge's darts come from (bridge.hello's source): its Board Manager, or its own cameras scored by dartcade-vision; null when offline
+             * @enum {string|null}
+             */
+            detectionSource: "board-manager" | "cameras" | null;
+            /**
              * Format: date-time
              * @description When the board was paired
              */

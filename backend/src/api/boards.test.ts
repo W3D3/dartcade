@@ -237,6 +237,7 @@ describe('GET /api/boards - bridgeVersion', () => {
     vi.mocked(connections.bridgeConnections).get.mockReturnValue({
       bridgeVersion: 'v0.4.2',
       bmVersion: '1.0.7',
+      detectionSource: 'board-manager',
       bmUrl: 'http://192.168.0.109:3180',
     } as any)
     const app = makeApp()
@@ -245,6 +246,7 @@ describe('GET /api/boards - bridgeVersion', () => {
     const board = JSON.parse(res.body).boards[0]
     expect(board.bridgeVersion).toBe('v0.4.2')
     expect(board.bmVersion).toBe('1.0.7')
+    expect(board.detectionSource).toBe('board-manager')
   })
 
   it('keeps the Board Manager port in bmUrl', async () => {
