@@ -4,6 +4,8 @@
   import { Calculator, ChartColumn, Swords, Target, Users } from '@lucide/svelte'
   import { Input } from '$lib/components/ui/input/index.js'
   import { flag } from '$lib/flags'
+  import { hrefs } from '$lib/routes'
+  import VisionMark from './VisionMark.svelte'
   import { extractPairingCode, formatPairingCode, normalizePairingCode } from '$lib/pairing'
 
   let { onpair }: { onpair: (code: string) => void } = $props()
@@ -12,11 +14,16 @@
   const BRIDGE_DOWNLOAD_URL = 'https://github.com/W3D3/dartcade/blob/main/GETTING_STARTED.md#2-install-the-bridge'
 
   const matchmaking = flag('matchmaking.enabled')
+  // Dartcade Vision first, Autodarts second (the canvas's sb-vision note)
+  const vision = flag('boards.vision.enabled')
+  const installHref = hrefs.settings('boards', 'install')
   const benefits = $derived([
     {
       icon: Target,
       title: 'Every dart scores itself',
-      text: 'Autodarts cameras detect each dart. No typing, no maths, corrections in one tap.',
+      text: $vision
+        ? 'Cameras detect each dart. Corrections in one tap.'
+        : 'Autodarts cameras detect each dart. No typing, no maths, corrections in one tap.',
     },
     { icon: Users, title: 'Play friends on their own boards', text: 'Lobbies span boards: one match, each of you at home.' },
     ...($matchmaking
@@ -24,11 +31,13 @@
       : []),
     { icon: ChartColumn, title: 'Stats from every dart', text: 'Averages, checkout rate and heatmaps build up on their own.' },
   ])
-  const steps = [
-    { title: 'Pick your system', text: 'Linux, macOS or Windows, on the computer that runs your Autodarts Board Manager.' },
+  const steps = $derived([
+    $vision
+      ? { title: 'Install the Dartcade bridge', text: 'On the computer next to your board, with Dartcade Vision or Autodarts.' }
+      : { title: 'Pick your system', text: 'Linux, macOS or Windows, on the computer that runs your Autodarts Board Manager.' },
     { title: 'Run one command', text: 'It installs the Dartcade bridge and signs it in to your account. No code to type.' },
     { title: 'Name your board', text: 'It shows up here as soon as the bridge connects.' },
-  ]
+  ])
 
   let code = $state('')
 </script>
@@ -42,9 +51,43 @@
       <span class="text-[12px] font-bold label-caps tracking-[0.12em] text-accent">No board yet</span>
       <h2 class="font-display font-bold text-[34px] md:text-[44px] leading-[0.95] uppercase">Connect your first board</h2>
       <p class="text-body/normal text-ink-2">
-        Dartcade works with Autodarts. Pair your board once and it's ready on every device you sign in on.
+        {#if $vision}
+          Install the Dartcade bridge with Dartcade Vision, or connect the Autodarts setup you already have. Pair once and it works on every
+          device you sign in on.
+        {:else}
+          Dartcade works with Autodarts. Pair your board once and it's ready on every device you sign in on.
+        {/if}
       </p>
     </div>
+    {#if $vision}
+      <div class="flex flex-col gap-3 p-4 rounded-lg border border-accent-line bg-surface-panel">
+        <span class="flex flex-wrap items-center gap-2">
+          <VisionMark size={22} />
+          <strong class="text-body-lg font-semibold">Dartcade Vision</strong>
+          <span
+            class="h-5 px-2 inline-flex items-center rounded-full bg-accent-tint text-accent text-micro font-bold uppercase tracking-wide"
+            >New · Recommended</span
+          >
+        </span>
+        <p class="text-small leading-[1.45] text-text-muted">
+          Our own dart detection. It runs inside the Dartcade bridge on the computer next to your board.
+        </p>
+        <div class="flex flex-wrap items-center gap-3">
+          <a
+            href={installHref}
+            class="h-11 px-4 inline-flex items-center rounded-md bg-accent text-accent-fg text-label font-bold no-underline hover:bg-accent-hover"
+            >Install Dartcade Vision</a
+          >
+          <a href={installHref} class="text-label font-semibold no-underline">What you need</a>
+        </div>
+        <p class="text-small text-text-muted">
+          <strong class="text-text font-semibold">Already using Autodarts?</strong> Keep your Board Manager.
+          <a href={hrefs.settings('boards', 'install=autodarts')} class="font-semibold no-underline"
+            >Pick Autodarts when you install the bridge.</a
+          >
+        </p>
+      </div>
+    {/if}
     <ul class="flex flex-col gap-[18px]">
       {#each benefits as b (b.title)}
         <li class="flex gap-[14px]">
@@ -81,9 +124,13 @@
       class="h-[52px] px-[22px] self-start rounded-md border-0 bg-accent text-accent-fg font-display font-bold text-[20px]
              tracking-wordmark uppercase cursor-pointer transition-colors hover:bg-accent-hover">Set up a board</button
     >
-    <a href={BRIDGE_DOWNLOAD_URL} target="_blank" rel="noopener noreferrer" class="self-start text-[14px] font-semibold no-underline"
-      >More install options ›</a
-    >
+    {#if $vision}
+      <a href={installHref} class="self-start text-label font-semibold no-underline">Install the bridge ›</a>
+    {:else}
+      <a href={BRIDGE_DOWNLOAD_URL} target="_blank" rel="noopener noreferrer" class="self-start text-[14px] font-semibold no-underline"
+        >More install options ›</a
+      >
+    {/if}
     <form
       class="flex flex-col gap-2"
       onsubmit={e => {
@@ -121,7 +168,8 @@
     <p class="flex gap-[10px] px-[14px] py-3 rounded-lg bg-surface-1 border border-line text-kicker/normal text-text-muted">
       <Calculator size={16} class="shrink-0 mt-[2px]" />
       <span
-        ><strong class="text-text font-semibold">No Autodarts board?</strong> You can still play every game by typing your scores on the keypad.</span
+        ><strong class="text-text font-semibold">{$vision ? 'No cameras yet?' : 'No Autodarts board?'}</strong> You can still play every game
+        by typing your scores on the keypad.</span
       >
     </p>
   </section>

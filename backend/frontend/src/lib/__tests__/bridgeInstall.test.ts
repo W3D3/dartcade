@@ -27,6 +27,13 @@ describe('bridge install commands', () => {
     expect(win).toContain('-InstallToken K')
   })
 
+  it('installs ffmpeg for Dartcade Vision on Linux only, where a service reaches the cameras', () => {
+    expect(installCommand('linux', 'K', 'https://x', 'vision')).toContain('--service --cameras --backend-url')
+    expect(installCommand('linux', 'K', 'https://x')).not.toContain('--cameras')
+    expect(installCommand('macos', 'K', 'https://x', 'vision')).not.toContain('--cameras')
+    expect(installCommand('windows', 'K', 'https://x', 'vision')).not.toContain('cameras')
+  })
+
   it('says every install also sets up Big screen for the desktop user', () => {
     for (const note of Object.values(OS_NOTES)) {
       expect(note).toContain('also sets up Big screen for the logged-in desktop user')

@@ -21,6 +21,7 @@
   import DiagnosticsCard from './DiagnosticsCard.svelte'
   import BigScreenSetup from './BigScreenSetup.svelte'
   import BoardsEmpty from '$lib/components/boards/BoardsEmpty.svelte'
+  import BridgeInstall from './BridgeInstall.svelte'
   import BoardChips from './BoardChips.svelte'
   import SectionCard from './SectionCard.svelte'
   import { applyBoardStatus, bmHost, bridgeUpdateView, fmtDate, fmtVersion } from '$lib/boards'
@@ -47,6 +48,12 @@
   const bigScreenOn = flag('bigscreen.enabled')
   const detectionOn = flag('detection.collect.enabled')
   const visionOn = flag('boards.vision.enabled')
+  // The Install the bridge page (Bridge-Install board): `?install`, or `?install=autodarts` to pick Autodarts
+  const installFor = $derived.by(() => {
+    const q = new URLSearchParams($querystring)
+    if (!$visionOn || !q.has('install')) return null
+    return q.get('install') === 'autodarts' ? 'autodarts' : 'vision'
+  })
   let lightsCounts = $state<Partial<Record<string, number>>>({})
   // Guards against a slower, superseded fetch overwriting a fresher one (same idea as
   // LightsSection's lightsReq)
@@ -379,7 +386,16 @@
 {#snippet gamesCell()}—{/snippet}
 
 <div class="flex grow flex-col gap-5 min-w-0">
-  {#if !loaded}
+  {#if installFor}
+    <BridgeInstall
+      detection={installFor}
+      onpaired={(info: { boardId: string; name: string }) => {
+        void onPaired(info)
+        void push('/settings/boards')
+      }}
+      onpaircode={() => (pairOpen = true)}
+    />
+  {:else if !loaded}
     <LoadingBlock rows={3} label="Loading your boards" />
   {:else if boards.length === 0}
     <BoardsEmpty
