@@ -6391,6 +6391,8 @@ export interface components {
              * @description When the board was paired
              */
             createdAt: string;
+            /** @description Finished games with a seat thrown on this board */
+            games: number;
             /** @description Board Manager host name */
             ip: string | null;
             /** @description Board Manager origin incl. port, e.g. http://192.168.0.109:3180 */

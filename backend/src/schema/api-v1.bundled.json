@@ -19557,7 +19557,8 @@
           "autoStart",
           "resetOnNext",
           "shareTrainingImages",
-          "cameraHealth"
+          "cameraHealth",
+          "games"
         ],
         "additionalProperties": false,
         "properties": {
@@ -19607,6 +19608,10 @@
             "type": "string",
             "format": "date-time",
             "description": "When the board was paired"
+          },
+          "games": {
+            "type": "integer",
+            "description": "Finished games with a seat thrown on this board"
           },
           "ip": {
             "type": "string",

@@ -411,6 +411,27 @@ export async function getBoardsByOwner(db: Kysely<Database>, userId: string) {
   return db.selectFrom('boards').selectAll().where('owner_user_id', '=', userId).execute()
 }
 
+/** Finished games played on each board (the game's board or a seat's), by board id; boards without one are left out. */
+export async function gamesOnBoards(db: Kysely<Database>, boardIds: string[]): Promise<Map<string, number>> {
+  if (!boardIds.length) return new Map()
+  const onBoard = db
+    .selectFrom('game_players')
+    .select(['session_id as id', 'board_db_id as board'])
+    .where('board_db_id', 'in', boardIds)
+    .union(db.selectFrom('game_sessions').select(['id', 'board_db_id as board']).where('board_db_id', 'in', boardIds))
+  const rows = await db
+    .selectFrom(onBoard.as('g'))
+    .innerJoin('game_sessions as gs', 'gs.id', 'g.id')
+    .select(['g.board', eb => eb.fn.countAll<string>().as('games')])
+    .where('gs.status', '=', 'finished')
+    .where('gs.invalidated_at', 'is', null)
+    .groupBy('g.board')
+    .execute()
+  const games = new Map<string, number>()
+  for (const r of rows) if (r.board) games.set(r.board, Number(r.games))
+  return games
+}
+
 export async function insertBoard(
   db: Kysely<Database>,
   b: { id: string; owner_user_id: string; name: string; token_hash: string },

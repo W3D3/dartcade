@@ -21,6 +21,7 @@ const board = (over: Partial<Board> = {}): Board => ({
   resetOnNext: true,
   shareTrainingImages: true,
   cameraHealth: null,
+  games: 0,
   ...over,
 })
 
