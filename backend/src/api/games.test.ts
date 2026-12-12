@@ -79,7 +79,7 @@ describe('GET /api/gamemodes', () => {
       { id: 'atc', teams: false, supportsBots: true },
       { id: 'x01', teams: true, supportsBots: true },
       { id: 'p121', teams: false, supportsBots: true },
-      { id: 'minigolf', teams: false, supportsBots: false },
+      { id: 'minigolf', teams: false, supportsBots: true },
       { id: 'hilo', teams: false, supportsBots: true },
       { id: 'cricket', teams: true, supportsBots: true },
     ])
