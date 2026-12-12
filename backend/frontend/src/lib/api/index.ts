@@ -2,6 +2,8 @@ import type { components } from './schema'
 
 type Schemas = components['schemas']
 export type Board = Schemas['Board']
+export type VisionState = Schemas['VisionState']
+export type VisionCamera = Schemas['VisionCamera']
 export type BoardStatus = Schemas['BoardStatus']
 export type BoardEvent = Schemas['BoardEvent']
 export type BoardMotion = Schemas['BoardMotion']

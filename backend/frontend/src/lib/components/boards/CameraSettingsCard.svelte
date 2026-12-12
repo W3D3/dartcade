@@ -13,7 +13,7 @@
   import { SIZES, changed, draftOf, fpsChoices, isSize, move, rows, toggle, type CameraReport } from '$lib/cameraSettings'
   import type { CameraSettings } from '$lib/api'
 
-  let { board }: { board: Board } = $props()
+  let { board, class: className = '' }: { board: Board; class?: string } = $props()
 
   let report = $state<CameraReport | null>(null)
   let draft = $state<CameraSettings | null>(null)
@@ -55,7 +55,7 @@
 
 {#if report && draft}
   {@const d = draft}
-  <SectionCard title="Camera settings" icon={SlidersHorizontal}>
+  <SectionCard title="Camera settings" icon={SlidersHorizontal} class={className}>
     {#snippet aside()}
       {#if report?.pending}<span class="text-sm text-text-muted" role="status">Applying…</span>{/if}
     {/snippet}

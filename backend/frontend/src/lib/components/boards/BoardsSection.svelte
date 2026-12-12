@@ -6,7 +6,20 @@
   // Settings-Boards-Empty onboarding.
   import { hrefs } from '$lib/routes'
   import ErrorText from '$lib/components/ErrorText.svelte'
-  import { Activity, Camera, Download, ExternalLink, Lightbulb, Link2, Pencil, Play, RotateCcw, Square, Sun } from '@lucide/svelte'
+  import {
+    Activity,
+    Camera,
+    Download,
+    ExternalLink,
+    Lightbulb,
+    Link2,
+    Pencil,
+    Play,
+    RotateCcw,
+    Square,
+    Sun,
+    TriangleAlert,
+  } from '@lucide/svelte'
   import { onMount, onDestroy } from 'svelte'
   import { push, querystring } from 'svelte-spa-router'
   import { hasBoards } from '$lib/hasBoards'
@@ -30,6 +43,9 @@
   import { createToast } from '$lib/toast'
   import BoardStatusDot from '../BoardStatusDot.svelte'
   import VisionMark from './VisionMark.svelte'
+  import VisionPanel from './vision/VisionPanel.svelte'
+  import * as Tabs from '$lib/components/ui/tabs/index.js'
+  import { movedCameras } from '$lib/vision/calibration'
   import { Badge } from '$lib/components/ui/badge/index.js'
   import ConfirmModal from '$lib/components/ConfirmModal.svelte'
   import { api, fetchBoardStatus, runBoardAction, type Board, type BoardStatus, type BoardEvent, type BoardAction } from '$lib/api'
@@ -50,6 +66,16 @@
   const bigScreenOn = flag('bigscreen.enabled')
   const detectionOn = flag('detection.collect.enabled')
   const visionOn = flag('boards.vision.enabled')
+  // A camera board's Overview · Calibration tabs (Boards-Calibration board); SourceCard's Calibrate opens
+  // the Calibrate page for every camera
+  let tab = $state<'overview' | 'calibration'>('overview')
+  let calibrateAll = $state(false)
+  const visionTabs = $derived($visionOn && selected?.detectionSource === 'cameras')
+  const moved = $derived(movedCameras(selected?.cameraHealth ?? null))
+  function openCalibration(all: boolean) {
+    calibrateAll = all
+    tab = 'calibration'
+  }
   // The Install the bridge page (Bridge-Install board): `?install`, or `?install=autodarts` to pick Autodarts
   const installFor = $derived.by(() => {
     const q = new URLSearchParams($querystring)
@@ -234,6 +260,7 @@
   $effect(() => {
     if (selectedId === lastSelected) return
     lastSelected = selectedId
+    tab = 'overview'
     camOk = {}
     editing = false
     unpairError = null
@@ -551,157 +578,198 @@
         {/if}
       </section>
 
-      <!-- Phones (Mobile-Boards) put Big screen and Game first: the columns dissolve and each card takes its order -->
-      <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-5 items-start">
-        <div class="flex flex-col gap-5 min-w-0 max-md:contents">
-          <SectionCard title="Cameras" icon={Camera} class="max-md:order-3">
-            {#snippet aside()}
-              <span class="text-[14px] text-text-muted">{selected.online ? `${camsSending} / 3 sending` : 'No images'}</span>
-            {/snippet}
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {#each [0, 1, 2] as camIndex (camIndex)}
-                <figure
-                  class="relative aspect-4/3 sm:aspect-auto sm:h-[150px] rounded-lg overflow-hidden border border-line bg-surface-inset"
+      {#if visionTabs}
+        <Tabs.Root bind:value={tab} onValueChange={() => (calibrateAll = false)}>
+          <Tabs.List aria-label="Board sections" class="flex items-center gap-6 border-b border-line-2">
+            <Tabs.Trigger value="overview" variant="line" class="px-1">Overview</Tabs.Trigger>
+            <Tabs.Trigger value="calibration" variant="line" class="px-1 inline-flex items-center gap-2">
+              Calibration
+              {#if moved.length}
+                <span
+                  class="h-[22px] px-2 inline-flex items-center gap-[5px] rounded-full bg-warn-soft border border-warn-line text-warn text-micro font-bold"
                 >
-                  {#if selected.online}
-                    {#if camOk[camIndex] === undefined}
-                      <!-- Skeleton until the first frame loads (or fails) -->
-                      <div class="absolute inset-0 animate-skeleton motion-reduce:animate-skeleton-soft bg-line-2" aria-hidden="true"></div>
-                    {/if}
-                    <img
-                      src="/api/boards/{selected.id}/camera/{camIndex}/live?t={cameraTs}"
-                      alt="Camera {camIndex + 1}"
-                      class="absolute inset-0 size-full object-cover {camOk[camIndex] ? '' : 'invisible'}"
-                      onload={() => {
-                        camOk[camIndex] = true
-                      }}
-                      onerror={() => {
-                        camOk[camIndex] = false
-                      }}
-                    />
-                  {:else}
-                    <span class="absolute inset-0 flex items-center justify-center font-mono text-[11px] tracking-widest text-text-dim"
-                      >NO SIGNAL</span
-                    >
-                  {/if}
-                  <figcaption
-                    class="absolute left-[10px] bottom-[10px] flex items-center gap-[7px] px-[9px] py-1 rounded-chip
-                           font-mono text-[11px] text-ink-2 {camOk[camIndex] ? 'bg-bg/75' : ''}"
-                  >
-                    CAM {camIndex + 1}
-                    <span class="size-[7px] rounded-full {camOk[camIndex] ? 'bg-accent' : 'bg-line-strong'}"></span>
-                  </figcaption>
-                </figure>
-              {/each}
-            </div>
-            {#if $visionOn && selected.cameraHealth}<CameraHealthLine health={selected.cameraHealth} />{/if}
-          </SectionCard>
-          {#if $visionOn}
-            <CameraSettingsCard board={selected} />
-          {/if}
-
-          <SectionCard title="Live events" icon={Activity} class="max-md:order-4">
-            {#snippet aside()}
-              {#if listening}
-                <span class="flex items-center gap-2 text-[14px] text-accent"
-                  ><span class="size-2 rounded-full bg-accent"></span>Listening</span
-                >
-              {:else}
-                <span class="flex items-center gap-2 text-[14px] {dotText}">
-                  {@render statusDot()}
-                  {bmLabel}
+                  <TriangleAlert size={12} />{moved.length} camera{moved.length === 1 ? '' : 's'}
                 </span>
               {/if}
-            {/snippet}
-            <div
-              bind:this={eventsEl}
-              role="log"
-              aria-live="polite"
-              class="h-[236px] overflow-y-auto scrollbar-themed box-border px-4 py-[14px] rounded-lg
-                     border border-line bg-bg-deep font-mono text-[13px] leading-[1.8]"
+            </Tabs.Trigger>
+            <span class="ml-auto hidden sm:flex items-center gap-2 text-small text-text-muted"
+              ><VisionMark size={16} />Dartcade Vision board</span
             >
-              {#each events as ev, i (i)}
-                {@const seg = ev.data.dart?.segment}
-                <div class="flex gap-4 whitespace-nowrap">
-                  <span class="text-line-strong">{fmtTime(ev.at)}</span>
-                  <span class="flex-1">
-                    {EVENT_VERB[ev.kind] ?? ev.kind}
-                    {#if seg}<span class={seg.multiplier > 1 ? 'text-accent' : ''}>{seg.name}</span>{/if}
-                  </span>
-                  <span class="text-text-muted">{seg ? (ev.data.dart?.score ?? '') : ''}</span>
-                </div>
-              {:else}
-                <span class="text-text-dim">
-                  {selected.online ? 'Waiting for throws…' : 'Board offline. Throws show up here as soon as the bridge connects.'}
-                </span>
-              {/each}
-            </div>
-          </SectionCard>
+          </Tabs.List>
+        </Tabs.Root>
+      {/if}
 
-          {#if $lightsOn}
-            {@const n = lightsCounts[selected.id]}
-            <SectionCard title="Lights" icon={Lightbulb} class="max-md:order-5">
+      {#if visionTabs && tab === 'calibration'}
+        <VisionPanel
+          boardId={selected.id}
+          boardName={selected.name}
+          health={selected.cameraHealth}
+          {calibrateAll}
+          onclosecalibrate={() => (calibrateAll = false)}
+        />
+      {:else}
+        <!-- Phones (Mobile-Boards) put Big screen and Game first: the columns dissolve and each card takes its order -->
+        <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-5 items-start">
+          <div class="flex flex-col gap-5 min-w-0 max-md:contents">
+            <SectionCard title="Cameras" icon={Camera} class="max-md:order-3">
               {#snippet aside()}
-                {#if n}
-                  <a
-                    href={hrefs.settings('lights', `board=${selected.id}`)}
-                    class="inline-flex items-center gap-1 text-[14px] font-semibold no-underline">Manage</a
+                <span class="text-label text-text-muted">{selected.online ? `${camsSending} / 3 sending` : 'No images'}</span>
+                {#if visionTabs}
+                  <button
+                    type="button"
+                    onclick={() => openCalibration(false)}
+                    class="border-0 bg-transparent p-0 text-label font-semibold text-accent cursor-pointer">Calibration ›</button
                   >
                 {/if}
               {/snippet}
-              {#if n === undefined}
-                <p class="text-[14px] text-text-muted">—</p>
-              {:else if n === 0}
-                <p class="text-[14px] leading-[1.45] text-text-muted">
-                  Light up the board with WLED: colours per player, a flash on 180s, a glow on checkouts.
-                </p>
-                <a
-                  href={hrefs.settings('lights', `board=${selected.id}`)}
-                  class="self-start h-11 px-4 inline-flex items-center rounded-md border border-line-3 text-text text-[14px]
-                         font-semibold no-underline transition-colors hover:bg-surface-active">Add WLED lights</a
-                >
-              {:else}
-                <p class="text-[15px]">{n} WLED device{n === 1 ? '' : 's'}</p>
-              {/if}
-            </SectionCard>
-          {/if}
-        </div>
-
-        <div class="flex flex-col gap-5 min-w-0 max-md:contents">
-          {#if $visionOn && selected.online && selected.canSwitchSource}
-            <SourceCard board={selected} onchanged={refetchBoards} />
-          {/if}
-          <GameCard board={selected} onchanged={refetchBoards} class="max-md:order-2" />
-          {#if $bigScreenOn}
-            <BigScreenSetup board={selected} blocked={busy !== null} onchanged={refetchBoards} class="max-md:order-1" />
-          {/if}
-          {#if $detectionOn}
-            <DetectionCard board={selected} onchanged={refetchBoards} class="max-md:order-6" />
-          {/if}
-          <DiagnosticsCard board={selected} class="max-md:order-7" />
-          <SectionCard title="Pairing" icon={Link2} class="max-md:order-8">
-            <div class="flex flex-wrap items-center gap-4">
-              <div class="flex flex-col gap-1 flex-1 min-w-[200px]">
-                <span class="text-[15px]">Paired {fmtDate(selected.createdAt)}</span>
-                <span class="text-[13.5px] leading-[1.45] text-text-muted">
-                  Unpairing stops this bridge from sending throws to your account. Pair again any time with a new code.
-                </span>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {#each [0, 1, 2] as camIndex (camIndex)}
+                  <figure
+                    class="relative aspect-4/3 sm:aspect-auto sm:h-[150px] rounded-lg overflow-hidden border border-line bg-surface-inset"
+                  >
+                    {#if selected.online}
+                      {#if camOk[camIndex] === undefined}
+                        <!-- Skeleton until the first frame loads (or fails) -->
+                        <div
+                          class="absolute inset-0 animate-skeleton motion-reduce:animate-skeleton-soft bg-line-2"
+                          aria-hidden="true"
+                        ></div>
+                      {/if}
+                      <img
+                        src="/api/boards/{selected.id}/camera/{camIndex}/live?t={cameraTs}"
+                        alt="Camera {camIndex + 1}"
+                        class="absolute inset-0 size-full object-cover {camOk[camIndex] ? '' : 'invisible'}"
+                        onload={() => {
+                          camOk[camIndex] = true
+                        }}
+                        onerror={() => {
+                          camOk[camIndex] = false
+                        }}
+                      />
+                    {:else}
+                      <span class="absolute inset-0 flex items-center justify-center font-mono text-[11px] tracking-widest text-text-dim"
+                        >NO SIGNAL</span
+                      >
+                    {/if}
+                    <figcaption
+                      class="absolute left-[10px] bottom-[10px] flex items-center gap-[7px] px-[9px] py-1 rounded-chip
+                           font-mono text-[11px] text-ink-2 {camOk[camIndex] ? 'bg-bg/75' : ''}"
+                    >
+                      CAM {camIndex + 1}
+                      <span class="size-[7px] rounded-full {camOk[camIndex] ? 'bg-accent' : 'bg-line-strong'}"></span>
+                    </figcaption>
+                  </figure>
+                {/each}
               </div>
-              <button
-                type="button"
-                onclick={() => {
-                  confirmUnpair = true
-                }}
-                class="h-11 px-5 rounded-md border border-danger-line text-danger-text text-[15px]
- font-semibold cursor-pointer transition-colors hover:bg-surface-active"
+              {#if $visionOn && selected.cameraHealth}<CameraHealthLine health={selected.cameraHealth} />{/if}
+            </SectionCard>
+            {#if $visionOn}
+              <CameraSettingsCard board={selected} class="max-md:order-3" />
+            {/if}
+
+            <SectionCard title="Live events" icon={Activity} class="max-md:order-4">
+              {#snippet aside()}
+                {#if listening}
+                  <span class="flex items-center gap-2 text-[14px] text-accent"
+                    ><span class="size-2 rounded-full bg-accent"></span>Listening</span
+                  >
+                {:else}
+                  <span class="flex items-center gap-2 text-[14px] {dotText}">
+                    {@render statusDot()}
+                    {bmLabel}
+                  </span>
+                {/if}
+              {/snippet}
+              <div
+                bind:this={eventsEl}
+                role="log"
+                aria-live="polite"
+                class="h-[236px] overflow-y-auto scrollbar-themed box-border px-4 py-[14px] rounded-lg
+                     border border-line bg-bg-deep font-mono text-[13px] leading-[1.8]"
               >
-                Unpair
-              </button>
-            </div>
-            {#if unpairError}<ErrorText class="text-[13px]">{unpairError}</ErrorText>{/if}
-          </SectionCard>
+                {#each events as ev, i (i)}
+                  {@const seg = ev.data.dart?.segment}
+                  <div class="flex gap-4 whitespace-nowrap">
+                    <span class="text-line-strong">{fmtTime(ev.at)}</span>
+                    <span class="flex-1">
+                      {EVENT_VERB[ev.kind] ?? ev.kind}
+                      {#if seg}<span class={seg.multiplier > 1 ? 'text-accent' : ''}>{seg.name}</span>{/if}
+                    </span>
+                    <span class="text-text-muted">{seg ? (ev.data.dart?.score ?? '') : ''}</span>
+                  </div>
+                {:else}
+                  <span class="text-text-dim">
+                    {selected.online ? 'Waiting for throws…' : 'Board offline. Throws show up here as soon as the bridge connects.'}
+                  </span>
+                {/each}
+              </div>
+            </SectionCard>
+
+            {#if $lightsOn}
+              {@const n = lightsCounts[selected.id]}
+              <SectionCard title="Lights" icon={Lightbulb} class="max-md:order-5">
+                {#snippet aside()}
+                  {#if n}
+                    <a
+                      href={hrefs.settings('lights', `board=${selected.id}`)}
+                      class="inline-flex items-center gap-1 text-[14px] font-semibold no-underline">Manage</a
+                    >
+                  {/if}
+                {/snippet}
+                {#if n === undefined}
+                  <p class="text-[14px] text-text-muted">—</p>
+                {:else if n === 0}
+                  <p class="text-[14px] leading-[1.45] text-text-muted">
+                    Light up the board with WLED: colours per player, a flash on 180s, a glow on checkouts.
+                  </p>
+                  <a
+                    href={hrefs.settings('lights', `board=${selected.id}`)}
+                    class="self-start h-11 px-4 inline-flex items-center rounded-md border border-line-3 text-text text-[14px]
+                         font-semibold no-underline transition-colors hover:bg-surface-active">Add WLED lights</a
+                  >
+                {:else}
+                  <p class="text-[15px]">{n} WLED device{n === 1 ? '' : 's'}</p>
+                {/if}
+              </SectionCard>
+            {/if}
+          </div>
+
+          <div class="flex flex-col gap-5 min-w-0 max-md:contents">
+            {#if $visionOn && selected.online && selected.canSwitchSource}
+              <SourceCard board={selected} onchanged={refetchBoards} oncalibrate={() => openCalibration(true)} />
+            {/if}
+            <GameCard board={selected} onchanged={refetchBoards} class="max-md:order-2" />
+            {#if $bigScreenOn}
+              <BigScreenSetup board={selected} blocked={busy !== null} onchanged={refetchBoards} class="max-md:order-1" />
+            {/if}
+            {#if $detectionOn}
+              <DetectionCard board={selected} onchanged={refetchBoards} class="max-md:order-6" />
+            {/if}
+            <DiagnosticsCard board={selected} class="max-md:order-7" />
+            <SectionCard title="Pairing" icon={Link2} class="max-md:order-8">
+              <div class="flex flex-wrap items-center gap-4">
+                <div class="flex flex-col gap-1 flex-1 min-w-[200px]">
+                  <span class="text-[15px]">Paired {fmtDate(selected.createdAt)}</span>
+                  <span class="text-[13.5px] leading-[1.45] text-text-muted">
+                    Unpairing stops this bridge from sending throws to your account. Pair again any time with a new code.
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onclick={() => {
+                    confirmUnpair = true
+                  }}
+                  class="h-11 px-5 rounded-md border border-danger-line text-danger-text text-[15px]
+ font-semibold cursor-pointer transition-colors hover:bg-surface-active"
+                >
+                  Unpair
+                </button>
+              </div>
+              {#if unpairError}<ErrorText class="text-[13px]">{unpairError}</ErrorText>{/if}
+            </SectionCard>
+          </div>
         </div>
-      </div>
+      {/if}
     {/if}
   {/if}
 
