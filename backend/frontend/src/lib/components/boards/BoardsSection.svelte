@@ -15,6 +15,7 @@
   import PairBoardModal from '$lib/components/PairBoardModal.svelte'
   import GameCard from './GameCard.svelte'
   import DetectionCard from './DetectionCard.svelte'
+  import SourceCard from './SourceCard.svelte'
   import DiagnosticsCard from './DiagnosticsCard.svelte'
   import BigScreenSetup from './BigScreenSetup.svelte'
   import BoardsEmpty from '$lib/components/boards/BoardsEmpty.svelte'
@@ -43,6 +44,7 @@
   const lightsOn = flag('lights.enabled')
   const bigScreenOn = flag('bigscreen.enabled')
   const detectionOn = flag('detection.collect.enabled')
+  const visionOn = flag('boards.vision.enabled')
   let lightsCounts = $state<Partial<Record<string, number>>>({})
   // Guards against a slower, superseded fetch overwriting a fresher one (same idea as
   // LightsSection's lightsReq)
@@ -626,6 +628,9 @@
         </div>
 
         <div class="flex flex-col gap-5 min-w-0">
+          {#if $visionOn && selected.online && selected.canSwitchSource}
+            <SourceCard board={selected} onchanged={refetchBoards} />
+          {/if}
           <GameCard board={selected} onchanged={refetchBoards} />
           {#if $bigScreenOn}
             <BigScreenSetup board={selected} blocked={busy !== null} onchanged={refetchBoards} />
