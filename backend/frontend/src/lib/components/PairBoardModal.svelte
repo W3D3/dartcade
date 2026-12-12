@@ -11,6 +11,7 @@
   import { CODE_LENGTH, normalizePairingCode } from '$lib/pairing'
   import { api } from '$lib/api'
   import { OSES, OS_LABELS, OS_NOTES, detectOs, installCommand, type Os } from '$lib/bridgeInstall'
+  import { InstallWatch } from '$lib/bridgeInstallWatch.svelte'
 
   let {
     initialCode = '',
@@ -38,49 +39,22 @@
   // svelte-ignore state_referenced_locally
   let mode = $state<'install' | 'code'>(initialCode === '' ? 'install' : 'code')
   let os = $state<Os>(detectOs(navigator.userAgent))
-  let token = $state<string | null>(null)
-  let tokenFailed = $state(false)
-  let found = $state<{ id: string } | null>(null)
-  let started = false
-  let poll: ReturnType<typeof setInterval> | undefined
-  const command = $derived(token ? installCommand(os, token, location.origin) : '')
-
-  async function checkForBoard(known: Set<string>) {
-    const boards = (await api.GET('/api/boards').catch(() => null))?.data?.boards ?? []
-    const board = boards.find(b => !known.has(b.id))
-    if (board) {
-      found = board
-      clearInterval(poll)
-    }
-  }
-
-  async function startInstall() {
-    if (started) return
-    started = true
-    try {
-      const known = new Set(((await api.GET('/api/boards')).data?.boards ?? []).map(b => b.id))
-      const { data } = await api.POST('/api/bridge-install-tokens')
-      if (!data) throw new Error('no token')
-      token = data.token
-      poll = setInterval(() => void checkForBoard(known), 2500)
-    } catch {
-      tokenFailed = true
-    }
-  }
+  const install = new InstallWatch()
+  const command = $derived(install.token ? installCommand(os, install.token, location.origin) : '')
 
   function switchMode(next: 'install' | 'code') {
     mode = next
-    if (next === 'install') void startInstall()
+    if (next === 'install') void install.start()
   }
 
   onMount(() => {
-    if (mode === 'install') void startInstall()
+    if (mode === 'install') void install.start()
   })
-  onDestroy(() => clearInterval(poll))
+  onDestroy(() => install.stop())
 
   const complete = $derived(code.length === CODE_LENGTH)
   const canSubmit = $derived(
-    mode === 'install' ? found !== null && name.trim().length > 0 && !loading : complete && name.trim().length > 0 && !loading,
+    mode === 'install' ? install.found !== null && name.trim().length > 0 && !loading : complete && name.trim().length > 0 && !loading,
   )
   const cellsInvalid = $derived(errorKind === 'expired' || errorKind === 'notfound' || errorKind === 'used')
   const fieldError = $derived(
@@ -110,6 +84,7 @@
     loading = true
     errorKind = null
     try {
+      const found = install.found
       if (found) {
         const { error } = await api.PATCH('/api/boards/{id}', { params: { path: { id: found.id } }, body: { name: name.trim() } })
         if (error) errorKind = 'network'
@@ -145,28 +120,28 @@
           <Chip selected={os === id} onclick={() => (os = id)}>{OS_LABELS[id]}</Chip>
         {/each}
       </div>
-      {#if tokenFailed}
+      {#if install.failed}
         <p class="text-[13px] text-live-text">Couldn't make an install command. Check your connection, or use a pairing code instead.</p>
       {:else}
         <div class="rounded-md bg-surface-2 border border-line-2 overflow-hidden">
           <div class="flex items-center justify-between px-3 py-2 border-b border-line-2">
             <span class="text-[12px] text-text-dim">{OS_LABELS[os]}</span>
-            <button type="button" onclick={copyCommand} disabled={!token} class="text-[12px] text-accent hover:underline">
+            <button type="button" onclick={copyCommand} disabled={!install.token} class="text-[12px] text-accent hover:underline">
               {clip.state === 'copied' ? 'Copied' : 'Copy command'}
             </button>
           </div>
-          <pre class="px-3 py-2 font-mono text-caption/relaxed text-text break-all whitespace-pre-wrap">{token
+          <pre class="px-3 py-2 font-mono text-caption/relaxed text-text break-all whitespace-pre-wrap">{install.token
               ? command
               : 'Making your command…'}</pre>
         </div>
         <p class="text-[13px] text-text-dim">
           {OS_NOTES[os]} The command works once and expires in 15 minutes.
         </p>
-        {#if found}
+        {#if install.found}
           <p class="flex items-center gap-2 text-[14px] text-text">
             <CircleCheck size={16} class="text-accent" /> Bridge connected. Name your board.
           </p>
-        {:else if token}
+        {:else if install.token}
           <p class="flex items-center gap-2 text-[14px] text-text-muted">
             <Spinner /> Waiting for the bridge to connect…
           </p>
@@ -259,7 +234,7 @@
   {/if}
 
   <!-- Board name -->
-  {#if mode === 'code' || found}
+  {#if mode === 'code' || install.found}
     <div class="flex flex-col gap-2">
       <span class="text-[13px] text-text-dim">Board name</span>
       <Input type="text" placeholder="e.g. Living room" bind:value={name} />
