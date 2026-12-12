@@ -5,7 +5,7 @@
   import SectionCard from './SectionCard.svelte'
   import SettingSwitch from '$lib/components/SettingSwitch.svelte'
 
-  let { board, onchanged }: { board: Board; onchanged: () => Promise<void> | void } = $props()
+  let { board, onchanged, class: className = '' }: { board: Board; onchanged: () => Promise<void> | void; class?: string } = $props()
 
   async function set(autoStart: boolean) {
     await api.PATCH('/api/boards/{id}/auto-start', { params: { path: { id: board.id } }, body: { autoStart } }).catch(() => null)
@@ -18,7 +18,7 @@
   }
 </script>
 
-<SectionCard title="Game" icon={Gamepad2}>
+<SectionCard title="Game" icon={Gamepad2} class={className}>
   <SettingSwitch
     id="board-auto-start"
     label="Start with the game"

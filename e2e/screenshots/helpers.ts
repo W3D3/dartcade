@@ -39,6 +39,8 @@ export const VIEW = {
   dialog: { width: 800, height: 1000, scale: 2 },
   /** 780×1688 */
   phone: { width: 390, height: 844, scale: 2 },
+  /** 780×5200: a phone page shot whole, as the page scrolls inside its own container */
+  phoneTall: { width: 390, height: 2600, scale: 2 },
   /** 640×1280 */
   narrowPhone: { width: 320, height: 640, scale: 2 },
   /** 720×1280 */
