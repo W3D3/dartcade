@@ -3,6 +3,7 @@ import { bullOffDeadline, deadlines } from './rankedClock.js'
 import { bullOffDecided, inBullOff, teamOf } from './apply.js'
 import { currentSeat } from './access.js'
 import { DISCONNECT_SECONDS } from '../shared/ranked.js'
+import { seatPresent } from '../shared/seatPresence.js'
 import type { SystemAction } from './systemInput.js'
 import type { Session } from './types.js'
 
@@ -26,7 +27,7 @@ const RETRY_MS = 5_000
  * The wall clock of a ranked game: the only code that turns time passing into logged inputs (the
  * log, not these timers, is what a replay reads). Per active ranked game it keeps
  *  - one timer for the clock: when the seat that is up has used its visit and its reserve it forfeits;
- *  - one grace timer per player who is away (no game screen open, and none of their boards online):
+ *  - one grace timer per player none of whose seats is present (seatPresent: no game screen open, no board of theirs online):
  *    after DISCONNECT_SECONDS their seats forfeit; coming back cancels it.
  * `sync` re-reads the session and arms what it needs, so it's called after anything that changes
  * the deadline or who is present. Timers are unref'd: they never keep the process alive.
@@ -112,8 +113,11 @@ export class RankedTimers {
     const users = new Set(session.seats.filter(s => s.bot === null).map(s => s.controllerUserId))
     for (const user of users) {
       const key = `${session.id}|${user}`
-      const here =
-        present.has(user) || session.seats.some(s => s.controllerUserId === user && s.boardId !== null && this.deps.boardOnline(s.boardId))
+      const here = session.seats.some(
+        s =>
+          s.controllerUserId === user &&
+          seatPresent({ bot: false, boardOnline: s.boardId !== null && this.deps.boardOnline(s.boardId), screenOpen: present.has(user) }),
+      )
       if (here) {
         clearTimeout(this.away.get(key))
         this.away.delete(key)

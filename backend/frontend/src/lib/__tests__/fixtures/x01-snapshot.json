@@ -87,7 +87,7 @@
       "boardId": "board-1",
       "boardName": "Board",
       "boardOnline": true,
-      "controllerConnected": true,
+      "present": true,
       "disconnectedAt": null,
       "forfeited": false,
       "bot": null
@@ -99,7 +99,7 @@
       "boardId": "board-1",
       "boardName": "Board",
       "boardOnline": true,
-      "controllerConnected": true,
+      "present": true,
       "disconnectedAt": null,
       "forfeited": false,
       "bot": null

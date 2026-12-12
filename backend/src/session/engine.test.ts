@@ -1602,7 +1602,7 @@ describe('getSnapshot per viewer', () => {
           boardId: 'board-a',
           boardName: 'board-a',
           boardOnline: true,
-          controllerConnected: true,
+          present: true,
           forfeited: false,
         },
         {
@@ -1611,7 +1611,7 @@ describe('getSnapshot per viewer', () => {
           boardId: 'board-b',
           boardName: 'board-b',
           boardOnline: false,
-          controllerConnected: false,
+          present: false,
           forfeited: false,
         },
       ],
@@ -1727,10 +1727,10 @@ describe('remote states in the snapshot', () => {
   })
   const left = new Date('2026-10-02T18:00:00.000Z')
 
-  it("says since when a seat's controller has the game closed", async () => {
+  it("says since when a seat's controller has the game closed while its board is offline", async () => {
     const { engine, sessionId } = await twoBoardGame()
-    const snap = engine.getSnapshot(sessionId, view({ disconnectedAt: u => (u === 'lena' ? left : null) }))
-    expect(snap?.seats.map(s => [s.controllerConnected, s.disconnectedAt])).toEqual([
+    const snap = engine.getSnapshot(sessionId, view({ isBoardOnline: () => false, disconnectedAt: u => (u === 'lena' ? left : null) }))
+    expect(snap?.seats.map(s => [s.present, s.disconnectedAt])).toEqual([
       [true, null],
       [false, '2026-10-02T18:00:00.000Z'],
     ])
@@ -1738,15 +1738,56 @@ describe('remote states in the snapshot', () => {
 
   it('has no time for a connected controller, even if an old one is around', async () => {
     const { engine, sessionId } = await twoBoardGame()
-    const snap = engine.getSnapshot(sessionId, view({ disconnectedAt: () => left }))
+    const snap = engine.getSnapshot(sessionId, view({ isBoardOnline: () => false, disconnectedAt: () => left }))
     expect(snap?.seats[0]?.disconnectedAt).toBeNull()
     expect(snap?.seats[1]?.disconnectedAt).toBe('2026-10-02T18:00:00.000Z')
   })
 
   it('has no time for a controller who never opened the game', async () => {
     const { engine, sessionId } = await twoBoardGame()
-    const snap = engine.getSnapshot(sessionId, view())
-    expect(snap?.seats[1]).toMatchObject({ controllerConnected: false, disconnectedAt: null })
+    const snap = engine.getSnapshot(sessionId, view({ isBoardOnline: () => false }))
+    expect(snap?.seats[1]).toMatchObject({ present: false, disconnectedAt: null })
+  })
+
+  // Lena throws at the host's board: its bridge scores her, so her own account needn't be online
+  const atHostsBoard = async () => {
+    const engine = makeEngine()
+    const { sessionId } = await engine.createWithSeats({
+      ownerUserId: 'host',
+      gameId: 'x01',
+      config: x01Module.defaultConfig,
+      seats: [seat('Host', 'host', 'board-a'), seat('Lena', 'lena', 'board-a')],
+    })
+    return { engine, sessionId }
+  }
+  const lenaGone = { connectedUserIds: new Set(['host']), disconnectedAt: (u: string) => (u === 'lena' ? left : null) }
+
+  it("keeps a player at someone else's online board present with their own screen closed", async () => {
+    const { engine, sessionId } = await atHostsBoard()
+    const snap = engine.getSnapshot(sessionId, view(lenaGone))
+    expect(snap?.seats[1]).toMatchObject({ boardId: 'board-a', present: true, disconnectedAt: null })
+  })
+
+  it("waits for that player once the board goes offline, and not once they're back", async () => {
+    const { engine, sessionId } = await atHostsBoard()
+    const offline = engine.getSnapshot(sessionId, view({ ...lenaGone, isBoardOnline: () => false }))
+    expect(offline?.seats[1]).toMatchObject({ present: false, disconnectedAt: '2026-10-02T18:00:00.000Z' })
+    const back = engine.getSnapshot(sessionId, view({ isBoardOnline: () => false, connectedUserIds: new Set(['host', 'lena']) }))
+    expect(back?.seats[1]).toMatchObject({ present: true, disconnectedAt: null })
+  })
+
+  it('waits for a manual-entry player whose screen is closed', async () => {
+    const engine = makeEngine()
+    const { sessionId } = await engine.createWithSeats({
+      ownerUserId: 'host',
+      gameId: 'x01',
+      config: x01Module.defaultConfig,
+      seats: [seat('Host', 'host', 'board-a'), seat('Lena', 'lena', null)],
+    })
+    expect(engine.getSnapshot(sessionId, view(lenaGone))?.seats[1]).toMatchObject({
+      present: false,
+      disconnectedAt: '2026-10-02T18:00:00.000Z',
+    })
   })
 
   it("shows a bot seat as connected even when its host's own browser is gone", async () => {
@@ -1763,7 +1804,7 @@ describe('remote states in the snapshot', () => {
       sessionId,
       view({ connectedUserIds: new Set(['lena']), disconnectedAt: u => (u === 'host' ? left : null) }),
     )
-    expect(snap?.seats[0]).toMatchObject({ controllerConnected: true, disconnectedAt: null })
+    expect(snap?.seats[0]).toMatchObject({ present: true, disconnectedAt: null })
   })
 
   it('carries the lobby name: null outside a lobby', async () => {

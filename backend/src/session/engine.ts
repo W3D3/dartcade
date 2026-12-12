@@ -21,6 +21,7 @@ import { RankedTimers } from './rankedTimers.js'
 import { rankedState } from './rankedState.js'
 import type { RankedOutcome } from '../db/ranked.js'
 import type { SystemAction } from './systemInput.js'
+import { seatPresent } from '../shared/seatPresence.js'
 
 type PushFn = (sessionId: string) => void
 
@@ -180,25 +181,21 @@ const storedAborted = (row: StoredGameSession): GameEnded => ({
   tournamentMatchId: row.tournament_match_id,
 })
 
-/** The seats as one viewer sees them: boards online, controllers connected or since when not. */
+/** The seats as one viewer sees them: boards online, which seats the game waits for and since when. */
 function seatViews(session: Session, view: SnapshotView) {
   return session.seats.map((s, i) => {
-    // A bot seat has no controller connection of its own: the host's browser controls it, but
-    // the scheduler drives its turns server-side and never needs that browser open. So a bot
-    // seat always reports connected, regardless of whether its host's screen is actually open —
-    // otherwise closing the host's screen would make a bot seat look disconnected to everyone
-    // else, even though the bot keeps throwing normally.
-    const connected = s.bot !== null || view.connectedUserIds.has(s.controllerUserId)
+    const boardOnline = s.boardId !== null && view.isBoardOnline(s.boardId)
+    const present = seatPresent({ bot: s.bot !== null, boardOnline, screenOpen: view.connectedUserIds.has(s.controllerUserId) })
     return {
       controllerUserId: s.controllerUserId,
       userId: s.userId,
       avatar: (s.userId === null ? undefined : session.avatars.get(s.userId)) ?? NO_AVATAR,
       boardId: s.boardId,
       boardName: s.boardName,
-      boardOnline: s.boardId !== null && view.isBoardOnline(s.boardId),
-      controllerConnected: connected,
-      // Only a controller without the game open has a time; it says how long the game waits
-      disconnectedAt: connected ? null : (view.disconnectedAt(s.controllerUserId)?.toISOString() ?? null),
+      boardOnline,
+      present,
+      // Only a seat the game waits for has a time: since its controller closed the game
+      disconnectedAt: present ? null : (view.disconnectedAt(s.controllerUserId)?.toISOString() ?? null),
       forfeited: session.forfeited.includes(i),
       bot: s.bot && { level: s.bot.level },
     }

@@ -30,7 +30,7 @@ export function seatLines(snap: Snapshot | null): (SeatLine | null)[] {
       board: boardLabel(s),
       byHand: s.boardId === null || offline,
       offline,
-      disconnected: snap.status === 'active' && !s.controllerConnected,
+      disconnected: snap.status === 'active' && !s.present,
       // The host controls a bot's seat but doesn't throw for it: its row isn't "you"
       you: snap.mySeats.includes(i) && s.bot == null,
     }
@@ -88,7 +88,7 @@ export function centerState(snap: Snapshot | null, viewerUserId: string | null):
   const offlineBoard = seat.boardOnline ? null : board
   if (snap.mySeats.includes(i)) return offlineBoard === null ? PLAY : { kind: 'play-offline', board: offlineBoard }
   // Waiting beats board offline: nobody is there to enter the darts either way
-  if (!seat.controllerConnected) {
+  if (!seat.present) {
     return {
       kind: 'waiting',
       seat: i,

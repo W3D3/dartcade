@@ -49,7 +49,7 @@ describe('two players, two boards', () => {
       source_seq: 0,
       dart: { segment: { name: 'T20', number: 20, bed: 'Triple', multiplier: 3 }, score: 60 },
     })
-    expect(last(lenaWs)).toMatchObject({ mySeats: [1], seats: [{ controllerConnected: true }, { controllerConnected: true }] })
+    expect(last(lenaWs)).toMatchObject({ mySeats: [1], seats: [{ present: true }, { present: true }] })
     expect(last(lenaWs).game.currentVisitDarts).toHaveLength(1)
     expect(last(hostWs).mySeats).toEqual([0])
 
@@ -96,8 +96,8 @@ describe('two players, two boards', () => {
     expect(last(hostWs)).toMatchObject({
       lobbyName: null,
       seats: [
-        { controllerConnected: true, disconnectedAt: null },
-        { controllerConnected: false, disconnectedAt: '2026-10-02T18:00:00.000Z' },
+        { present: true, disconnectedAt: null },
+        { present: false, disconnectedAt: '2026-10-02T18:00:00.000Z' },
       ],
     })
   })

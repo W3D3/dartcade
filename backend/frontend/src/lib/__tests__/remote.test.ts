@@ -54,7 +54,7 @@ const remote = (
         boardId: 'board-a',
         boardName: 'Living room',
         boardOnline: true,
-        controllerConnected: true,
+        present: true,
         ...o.seats?.[0],
       }),
       seat(base.seats[1], {
@@ -63,7 +63,7 @@ const remote = (
         boardId: 'board-b',
         boardName: "Lena's place",
         boardOnline: true,
-        controllerConnected: true,
+        present: true,
         ...o.seats?.[1],
       }),
     ],
@@ -100,7 +100,7 @@ describe('seatLines', () => {
     expect(lines[1]).toMatchObject({ board: null, byHand: true, offline: false })
   })
   it('a controller without the game open; a board without a name', () => {
-    const lines = seatLines(remote({ seats: [{ boardName: null }, { controllerConnected: false }] }))
+    const lines = seatLines(remote({ seats: [{ boardName: null }, { present: false }] }))
     expect(lines[0]?.board).toBe('Board')
     expect(lines[1]?.disconnected).toBe(true)
   })
@@ -190,7 +190,7 @@ describe('centerState', () => {
     })
   })
   it('the thrower has the game closed: everyone waits, only the host may abort', () => {
-    const gone = remote({ currentPlayer: 1, seats: [{}, { controllerConnected: false, disconnectedAt: '2026-10-02T18:00:00.000Z' }] })
+    const gone = remote({ currentPlayer: 1, seats: [{}, { present: false, disconnectedAt: '2026-10-02T18:00:00.000Z' }] })
     expect(centerState(gone, 'host')).toEqual({
       kind: 'waiting',
       seat: 1,
@@ -203,7 +203,7 @@ describe('centerState', () => {
     expect(centerState(gone, null)).toMatchObject({ kind: 'waiting', canAbort: false })
   })
   it('waiting beats board offline', () => {
-    const both = remote({ currentPlayer: 1, seats: [{}, { controllerConnected: false, boardOnline: false }] })
+    const both = remote({ currentPlayer: 1, seats: [{}, { present: false, boardOnline: false }] })
     expect(centerState(both, 'host')).toMatchObject({ kind: 'waiting', disconnectedAt: null })
   })
   it('a game that is over shows nothing remote', () => {

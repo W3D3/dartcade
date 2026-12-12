@@ -208,7 +208,7 @@ describe('snapshots match schema/game-ws-v1.json', () => {
       viewerUserId: 'lena',
       connectedUserIds: new Set(['lena']),
       disconnectedAt: u => (u === 'host' ? new Date('2026-10-02T18:00:00.000Z') : null),
-      isBoardOnline: () => true,
+      isBoardOnline: b => b === 'board-b',
       spectators: 0,
     })
     expect(snap?.seats[0]?.disconnectedAt).toBe('2026-10-02T18:00:00.000Z')
