@@ -163,6 +163,21 @@ func TestLoadConfigPicksTheSource(t *testing.T) {
 	}
 }
 
+// The camera source takes 30 shots a second unless camera_fps lowers it (a Raspberry Pi's 15).
+func TestLoadConfigCameraFPS(t *testing.T) {
+	cfg, err := loadConfig(map[string]string{"source": "cameras", "bridge_id": "br_test"}, "")
+	if err != nil || cfg.CameraFPS != 30 {
+		t.Errorf("default: camera_fps %d, err %v", cfg.CameraFPS, err)
+	}
+	cfg, err = loadConfig(map[string]string{"source": "cameras", "camera_fps": "15", "bridge_id": "br_test"}, "")
+	if err != nil || cfg.CameraFPS != 15 {
+		t.Errorf("15: camera_fps %d, err %v", cfg.CameraFPS, err)
+	}
+	if _, err := loadConfig(map[string]string{"source": "cameras", "camera_fps": "2", "bridge_id": "br_test"}, ""); err == nil || !strings.Contains(err.Error(), "camera_fps 2") {
+		t.Errorf("2: %v", err)
+	}
+}
+
 // The synthetic cameras through the camera source, scored by the dartcade-vision binary: the first
 // dart opens a visit and lands in the S20.
 func TestCameraSourceScoresSyntheticDarts(t *testing.T) {

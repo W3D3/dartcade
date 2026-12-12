@@ -122,6 +122,7 @@ func main() {
 	helperAddr := fs.String("helper-addr", bigscreen.DefaultAddr, "Address the big-screen helper connects to")
 	source := fs.String("source", "", "Where the board's events come from: board-manager (default) or cameras, the bridge's own scored by dartcade-vision")
 	cameras := fs.String("cameras", "", "With --source cameras: comma-separated cameras as dartcade-vision-station --list shows them (default: all)")
+	cameraFPS := fs.String("camera-fps", "", "With --source cameras: shots a second per camera (default 30; 15 for a Raspberry Pi)")
 	visionBin := fs.String("vision-bin", "", "With --source cameras: the dartcade-vision binary (default: next to the bridge, else on the PATH)")
 	fs.Parse(os.Args[1:])
 
@@ -140,6 +141,7 @@ func main() {
 		"source":        *source,
 		"cameras":       *cameras,
 		"vision_bin":    *visionBin,
+		"camera_fps":    *cameraFPS,
 	}, cfgPath)
 	if err != nil {
 		log.Fatal("config error", "err", err)
@@ -391,9 +393,9 @@ func openBoardManager(ctx context.Context, boardURL string, con *console, paths 
 }
 
 func (b *boardManager) describe(trCfg *transport.Config, setup *diag.Setup) {
+	trCfg.Source = schema.BridgeHelloDataSourceBoardManager
 	trCfg.BoardID, trCfg.BMVersion, trCfg.BMUp = b.client.BoardID(), b.client.BMVersion(), b.client.Linked
 	trCfg.BMUrl = bm.Reachable(b.boardURL, trCfg.BackendURL)
-	trCfg.Source = schema.BridgeHelloDataSourceBoardManager
 	setup.BMVersion, setup.Cameras = b.client.BMVersion(), b.client.Cameras()
 }
 

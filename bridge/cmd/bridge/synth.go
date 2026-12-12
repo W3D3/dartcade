@@ -23,7 +23,7 @@ var synthDarts = []vision.SynthDart{
 // for trying the camera source without a board. Once ready is called (the tracker knows the empty
 // board), a visit of synthDarts lands, a hand pulls them out, and again, until ctx ends.
 func synthCameras(ctx context.Context) (cams []*vision.Camera, cal vision.Calibration, ready func()) {
-	s := vision.Size{Width: 1280, Height: 720, FPS: cameraFPS}
+	s := vision.Size{Width: 1280, Height: 720, FPS: defaultCameraFPS}
 	rig := vision.SynthRig(s.Width, s.Height)
 	cal = vision.Calibration{Width: s.Width, Height: s.Height}
 	frames := make([]atomic.Pointer[[]byte], len(rig))
@@ -47,7 +47,7 @@ func synthCameras(ctx context.Context) (cams []*vision.Camera, cal vision.Calibr
 		go func() {
 			for ctx.Err() == nil {
 				w.Write(*frames[i].Load())
-				time.Sleep(time.Second / cameraFPS)
+				time.Sleep(time.Second / defaultCameraFPS)
 			}
 			w.Close()
 		}()
