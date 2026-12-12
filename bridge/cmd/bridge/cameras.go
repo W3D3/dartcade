@@ -23,8 +23,9 @@ import (
 	"github.com/charmbracelet/log"
 )
 
-// cameraFPS is how many shots a second the camera source takes, dartcade-vision-station's default.
-const cameraFPS = 30
+// defaultCameraFPS is how many shots a second the camera source takes unless camera_fps says
+// otherwise, dartcade-vision-station's default.
+const defaultCameraFPS = 30
 
 // cameraSource scores the board from the bridge's own cameras: the tracker's events, as Board
 // Manager's would reach the backend.
@@ -52,7 +53,7 @@ func openCameras(ctx context.Context, cfg Config, cfgPath string) (*cameraSource
 	}
 	if cfg.Cameras == "synthetic" {
 		cams, cal, ready := synthCameras(ctx)
-		src, err := trackCameras(ctx, cams, cal, bin)
+		src, err := trackCameras(ctx, cams, cal, bin, defaultCameraFPS)
 		if err == nil {
 			src.cams.Tracker.MotionShare = 0.0005 // a synthetic dart is thinner than a real one
 			src.stable = ready
@@ -76,18 +77,18 @@ func openCameras(ctx context.Context, cfg Config, cfgPath string) (*cameraSource
 	}
 	cams := make([]*vision.Camera, len(devs))
 	for i, d := range devs {
-		if cams[i], err = vision.OpenCamera(ctx, d, vision.Size{Width: cal.Width, Height: cal.Height, FPS: cameraFPS}); err != nil {
+		if cams[i], err = vision.OpenCamera(ctx, d, vision.Size{Width: cal.Width, Height: cal.Height, FPS: cfg.CameraFPS}); err != nil {
 			return nil, fmt.Errorf("opening camera %s: %w", d.Input, err)
 		}
 		log.Info("camera open", "input", d.Input)
 	}
-	return trackCameras(ctx, cams, cal, bin)
+	return trackCameras(ctx, cams, cal, bin, cfg.CameraFPS)
 }
 
 // trackCameras tracks darts on cams with their calibration in cal, located by the dartcade-vision
-// binary bin. It starts bin once first, so a binary that can't run here fails now, not at the
-// first dart.
-func trackCameras(ctx context.Context, cams []*vision.Camera, cal vision.Calibration, bin string) (*cameraSource, error) {
+// binary bin, fps shots a second. It starts bin once first, so a binary that can't run here fails
+// now, not at the first dart.
+func trackCameras(ctx context.Context, cams []*vision.Camera, cal vision.Calibration, bin string, fps int) (*cameraSource, error) {
 	hs := make([]vision.Homography, len(cams))
 	probe := make([]detect.Camera, len(cams))
 	for i, c := range cams {
@@ -112,7 +113,7 @@ func trackCameras(ctx context.Context, cams []*vision.Camera, cal vision.Calibra
 		raw[i] = h
 	}
 	return &cameraSource{
-		cams:         vision.CameraSource{Shots: vision.NewLive(ctx, cams, time.Second/cameraFPS), Tracker: vision.NewTracker(det)},
+		cams:         vision.CameraSource{Shots: vision.NewLive(ctx, cams, time.Second/time.Duration(fps)), Tracker: vision.NewTracker(det)},
 		det:          det,
 		started:      time.Now(),
 		resendMotion: make(chan struct{}, 1),

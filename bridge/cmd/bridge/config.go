@@ -44,6 +44,10 @@ type Config struct {
 	Cameras string `koanf:"cameras"`
 	// VisionBin is the dartcade-vision binary; empty: the one next to the bridge, else on the PATH
 	VisionBin string `koanf:"vision_bin"`
+	// CameraFPS is how many shots a second each camera takes on the camera source. Lower it on a
+	// small machine such as a Raspberry Pi (15 halves the work; the tracker's timings are in
+	// seconds, not shots, so it scores the same, a little later)
+	CameraFPS int `koanf:"camera_fps"`
 }
 
 const (
@@ -61,6 +65,7 @@ func loadConfig(overrides map[string]string, cfgPath string) (Config, error) {
 	k.Set("log_level", "info")
 	k.Set("backend_url", defaultBackendURL)
 	k.Set("source", sourceBoardManager)
+	k.Set("camera_fps", defaultCameraFPS)
 
 	if cfgPath != "" {
 		if _, err := os.Stat(cfgPath); err == nil {
@@ -94,6 +99,9 @@ func loadConfig(overrides map[string]string, cfgPath string) (Config, error) {
 			return cfg, fmt.Errorf("board_url is required (--board-url or DARTCADE_BOARD_URL)")
 		}
 	case sourceCameras:
+		if cfg.CameraFPS < 5 || cfg.CameraFPS > 60 {
+			return cfg, fmt.Errorf("camera_fps %d is not between 5 and 60", cfg.CameraFPS)
+		}
 	default:
 		return cfg, fmt.Errorf("source %q is not %s or %s", cfg.Source, sourceBoardManager, sourceCameras)
 	}
