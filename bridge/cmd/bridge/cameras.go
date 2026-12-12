@@ -6,11 +6,13 @@ import (
 	"errors"
 	"fmt"
 	"image/jpeg"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"dartcade/bridge/internal/camera"
@@ -19,6 +21,7 @@ import (
 	"dartcade/bridge/internal/schema"
 	"dartcade/bridge/internal/transport"
 	"github.com/W3D3/dartcade-vision/go/detect"
+	"github.com/W3D3/dartcade-vision/go/station"
 	"github.com/W3D3/dartcade-vision/go/vision"
 	"github.com/charmbracelet/log"
 )
@@ -27,35 +30,54 @@ import (
 // otherwise, dartcade-vision-station's default.
 const defaultCameraFPS = 30
 
+// defaultSize is the frame size the cameras open at before they are calibrated, dartcade-vision-station's default.
+var defaultSize = vision.Size{Width: 1280, Height: 720}
+
+// calibrationIdle is how long scoring stays paused after the last calibration request when the
+// owner leaves the page without saying done.
+const calibrationIdle = 10 * time.Minute
+
 // cameraSource scores the board from the bridge's own cameras: the tracker's events, as Board
-// Manager's would reach the backend.
+// Manager's would reach the backend. It scores once every camera is calibrated in calPath, and
+// calibrates them on the backend's vision.request with dartcade-vision-station's own handlers.
 type cameraSource struct {
-	cams         vision.CameraSource
-	det          *vision.Detector
-	started      time.Time // for recv_mono_ns
-	resendMotion chan struct{}
+	bin          string // the dartcade-vision binary
+	calPath      string // vision.json
+	shots        vision.Shots
 	devices      []*vision.Camera
-	homs         []vision.Homography
-	calibration  camera.Calibration // for the combined still's weights
-	stable       func()             // called on each stable motion state (the synthetic board starts on the first)
+	station      http.Handler // dartcade-vision-station's routes on these cameras (never run: only its calibration is used)
+	started      time.Time    // for recv_mono_ns
+	resendMotion chan struct{}
+	reload       chan struct{} // the calibration or the pause changed: start a new tracker
+	motionShare  float64       // the tracker's MotionShare; 0: its default
+	stable       func()        // called on each stable motion state (the synthetic board starts on the first)
+
+	mu          sync.Mutex
+	homs        []vision.Homography // the cameras' calibration, for the stills; nil while one has none
+	calibration camera.Calibration  // for the combined still's weights
+	calibrating time.Time           // the last calibrate or fit while they pause scoring; zero: not paused
 
 	tr     *transport.Transport
 	stills *camera.Fetcher
 }
 
-// openCameras is the camera source: the cameras cfg names (all by default) at the frame size
-// vision.json in the config dir was calibrated for, and a tracker over them. It fails when the
-// dartcade-vision binary, the calibration or a camera is missing.
+// openCameras is the camera source: the cameras cfg names (all by default), at the frame size
+// vision.json in the config dir was calibrated for, else at defaultSize. It fails when the
+// dartcade-vision binary or a camera is missing; without a calibration it waits for one.
 func openCameras(ctx context.Context, cfg Config, cfgPath string) (*cameraSource, error) {
 	bin, err := findVisionBin(cfg.VisionBin)
 	if err != nil {
 		return nil, err
 	}
 	if cfg.Cameras == "synthetic" {
-		cams, cal, ready := synthCameras(ctx)
-		src, err := trackCameras(ctx, cams, cal, bin, defaultCameraFPS)
+		cams, rig, ready := synthCameras(ctx)
+		calPath, err := synthCalibration(ctx, rig, cfgPath)
+		if err != nil {
+			return nil, err
+		}
+		src, err := newCameraSource(ctx, cams, calPath, bin, defaultCameraFPS)
 		if err == nil {
-			src.cams.Tracker.MotionShare = 0.0005 // a synthetic dart is thinner than a real one
+			src.motionShare = 0.0005 // a synthetic dart is thinner than a real one
 			src.stable = ready
 		}
 		return src, err
@@ -65,8 +87,10 @@ func openCameras(ctx context.Context, cfg Config, cfgPath string) (*cameraSource
 	if err != nil {
 		return nil, fmt.Errorf("reading the calibration %s: %w", calPath, err)
 	}
-	if len(cal.Cameras) == 0 {
-		return nil, fmt.Errorf("no calibration at %s: calibrate the cameras with dartcade-vision-station first", calPath)
+	size := defaultSize
+	size.FPS = cfg.CameraFPS
+	if cal.Width > 0 {
+		size.Width, size.Height = cal.Width, cal.Height
 	}
 	devs, err := vision.ListDevices(ctx)
 	if err != nil {
@@ -77,50 +101,106 @@ func openCameras(ctx context.Context, cfg Config, cfgPath string) (*cameraSource
 	}
 	cams := make([]*vision.Camera, len(devs))
 	for i, d := range devs {
-		if cams[i], err = vision.OpenCamera(ctx, d, vision.Size{Width: cal.Width, Height: cal.Height, FPS: cfg.CameraFPS}); err != nil {
+		if cams[i], err = vision.OpenCamera(ctx, d, size); err != nil {
 			return nil, fmt.Errorf("opening camera %s: %w", d.Input, err)
 		}
 		log.Info("camera open", "input", d.Input)
 	}
-	return trackCameras(ctx, cams, cal, bin, cfg.CameraFPS)
+	return newCameraSource(ctx, cams, calPath, bin, cfg.CameraFPS)
 }
 
-// trackCameras tracks darts on cams with their calibration in cal, located by the dartcade-vision
-// binary bin, fps shots a second. It starts bin once first, so a binary that can't run here fails
-// now, not at the first dart.
-func trackCameras(ctx context.Context, cams []*vision.Camera, cal vision.Calibration, bin string, fps int) (*cameraSource, error) {
-	hs := make([]vision.Homography, len(cams))
-	probe := make([]detect.Camera, len(cams))
-	for i, c := range cams {
-		cc, ok := cal.For(c)
-		if !ok {
-			return nil, fmt.Errorf("camera %s has no calibration for %dx%d: calibrate it with dartcade-vision-station", c.Device.Input, c.Size.Width, c.Size.Height)
-		}
-		hs[i] = cc.Board
-		probe[i] = detect.Camera{Homography: [9]float64(cc.Board), Width: c.Size.Width, Height: c.Size.Height}
-	}
-	d, err := detect.Start(bin, probe, detect.Rings(cal.Board()))
+// newCameraSource scores cams, fps shots a second, once calPath calibrates them all.
+func newCameraSource(ctx context.Context, cams []*vision.Camera, calPath, bin string, fps int) (*cameraSource, error) {
+	data, _ := station.OpenDataset("") // in memory, and empty: the station never runs, so it records nothing
+	st, err := station.NewStation(cams, calPath, data, station.Tuning{Detector: bin})
 	if err != nil {
-		return nil, fmt.Errorf("starting %s: %w", bin, err)
+		return nil, fmt.Errorf("reading the calibration %s: %w", calPath, err)
 	}
-	d.Close()
-	det, err := vision.NewDetector(hs, cal.Board(), bin)
-	if err != nil {
-		return nil, err
-	}
-	raw := make([][9]float64, len(hs))
-	for i, h := range hs {
-		raw[i] = h
-	}
-	return &cameraSource{
-		cams:         vision.CameraSource{Shots: vision.NewLive(ctx, cams, time.Second/time.Duration(fps)), Tracker: vision.NewTracker(det)},
-		det:          det,
+	src := &cameraSource{
+		bin:          bin,
+		calPath:      calPath,
+		shots:        vision.NewLive(ctx, cams, time.Second/time.Duration(fps)),
+		devices:      cams,
+		station:      st.Handler(),
 		started:      time.Now(),
 		resendMotion: make(chan struct{}, 1),
-		devices:      cams,
-		homs:         hs,
-		calibration:  camera.CalibrationOf(raw, float64(cal.Width), float64(cal.Height)),
-	}, nil
+		reload:       make(chan struct{}, 1),
+	}
+	cal, err := vision.LoadCalibration(calPath)
+	if err != nil {
+		return nil, fmt.Errorf("reading the calibration %s: %w", calPath, err)
+	}
+	src.useCalibration(cal)
+	return src, nil
+}
+
+// track is a tracker on calPath's calibration, or nil while the source can't score: a calibration
+// pauses it, a camera isn't calibrated, or dartcade-vision can't run on it (logged: the owner
+// recalibrates from the app, so the bridge stays connected).
+func (c *cameraSource) track() (*vision.Tracker, *vision.Detector) {
+	cal, err := vision.LoadCalibration(c.calPath)
+	if err != nil {
+		log.Error("camera source: cannot read the calibration", "path", c.calPath, "err", err)
+	}
+	hs := c.useCalibration(cal)
+	c.mu.Lock()
+	if !c.calibrating.IsZero() && time.Since(c.calibrating) >= calibrationIdle {
+		c.calibrating = time.Time{}
+	}
+	paused := !c.calibrating.IsZero()
+	c.mu.Unlock()
+	switch {
+	case paused:
+		log.Info("camera source: not scoring while the cameras are calibrated")
+		return nil, nil
+	case hs == nil:
+		log.Warn("camera source: not scoring until every camera is calibrated")
+		return nil, nil
+	}
+	probe := make([]detect.Camera, len(hs))
+	for i, cam := range c.devices {
+		probe[i] = detect.Camera{Homography: [9]float64(hs[i]), Width: cam.Size.Width, Height: cam.Size.Height}
+	}
+	// Once first, so a binary that can't run here says so now, not at the first dart
+	d, err := detect.Start(c.bin, probe, detect.Rings(cal.Board()))
+	if err != nil {
+		log.Error("camera source: cannot start dartcade-vision", "bin", c.bin, "err", err)
+		return nil, nil
+	}
+	d.Close()
+	det, err := vision.NewDetector(hs, cal.Board(), c.bin)
+	if err != nil {
+		log.Error("camera source: the calibration doesn't fit", "err", err)
+		return nil, nil
+	}
+	tracker := vision.NewTracker(det)
+	if c.motionShare > 0 {
+		tracker.MotionShare = c.motionShare
+	}
+	log.Info("camera source: scoring", "cameras", len(hs))
+	return tracker, det
+}
+
+// useCalibration keeps cal's fit of every camera for the stills and returns it, or nil (and no
+// stills) when a camera has none.
+func (c *cameraSource) useCalibration(cal vision.Calibration) []vision.Homography {
+	hs := make([]vision.Homography, len(c.devices))
+	raw := make([][9]float64, len(c.devices))
+	for i, cam := range c.devices {
+		cc, ok := cal.For(cam)
+		if !ok {
+			hs = nil
+			break
+		}
+		hs[i], raw[i] = cc.Board, cc.Board
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.homs = hs
+	if hs != nil {
+		c.calibration = camera.CalibrationOf(raw, float64(cal.Width), float64(cal.Height))
+	}
+	return hs
 }
 
 // findVisionBin is the dartcade-vision binary: path if given, else the one next to the bridge,
@@ -165,32 +245,81 @@ func pickDevices(all []vision.Device, list string) ([]vision.Device, error) {
 }
 
 // Run sends the camera source's events as event batches on eventCh until ctx ends or a camera
-// stops, then stops dartcade-vision. A signal on resendMotion sends the current motion state
-// again (the backend just connected). It is eventCh's only sender, so it closes it when it returns.
+// stops. Each calibration change starts a new tracker on the same cameras. A signal on
+// resendMotion sends the current motion state again (the backend just connected). It is eventCh's
+// only sender, so it closes it when it returns.
 func (c *cameraSource) Run(ctx context.Context, eventCh chan<- []differ.Event) error {
 	defer close(eventCh)
-	defer c.det.Close()
-	out := make(chan []vision.Event, 16)
-	done := make(chan error, 1)
-	go func() { done <- c.cams.Run(ctx, out) }()
 	var motion []differ.Event // the last motion.state, as differ.ReplayMotion keeps it
+	for {
+		tracker, det := c.track()
+		again, err := c.score(ctx, tracker, eventCh, &motion)
+		if det != nil {
+			det.Close()
+		}
+		if !again || err != nil {
+			return err
+		}
+	}
+}
+
+// score runs tracker (nil: none, the source waits) until ctx ends (false), a camera stops (false,
+// why) or the calibration changes (true).
+func (c *cameraSource) score(ctx context.Context, tracker *vision.Tracker, eventCh chan<- []differ.Event, motion *[]differ.Event) (bool, error) {
+	run, cancel := context.WithCancel(ctx)
+	defer cancel()
+	var out chan []vision.Event // nil while no tracker runs: never ready
+	done := make(chan error, 1)
+	if tracker != nil {
+		out = make(chan []vision.Event, 16)
+		go func() { done <- vision.CameraSource{Shots: c.shots, Tracker: tracker}.Run(run, out) }()
+	}
+	stop := func() error {
+		cancel()
+		if out == nil {
+			return nil
+		}
+		for range out {
+		}
+		return <-done
+	}
+	var resume <-chan time.Time // the pause runs out
+	c.mu.Lock()
+	if !c.calibrating.IsZero() {
+		resume = time.After(time.Until(c.calibrating.Add(calibrationIdle)))
+	}
+	c.mu.Unlock()
 	for {
 		select {
 		case evs, ok := <-out:
 			if !ok {
-				return <-done
+				return false, <-done
 			}
 			batch := fromVision(evs, c.started)
 			if n := len(batch); n > 0 && batch[n-1].Kind == "motion.state" {
-				motion = batch[n-1:]
-				if c.stable != nil && motion[0].Data.(*schema.MotionStateData).State == schema.MotionStateDataStateStable {
+				*motion = batch[n-1:]
+				if c.stable != nil && (*motion)[0].Data.(*schema.MotionStateData).State == schema.MotionStateDataStateStable {
 					c.stable()
 				}
 			}
 			sendBatch(eventCh, batch)
 		case <-c.resendMotion:
-			sendBatch(eventCh, motion)
+			sendBatch(eventCh, *motion)
+		case <-c.reload:
+			return true, stop()
+		case <-resume:
+			return true, stop()
+		case <-ctx.Done():
+			return false, stop()
 		}
+	}
+}
+
+// restart has Run start a new tracker.
+func (c *cameraSource) restart() {
+	select {
+	case c.reload <- struct{}{}:
+	default:
 	}
 }
 
@@ -202,7 +331,14 @@ func (c *cameraSource) describe(trCfg *transport.Config, _ *diag.Setup) {
 // path fetches them, and the combined still from each round (only while the backend is up)
 func (c *cameraSource) attach(ctx context.Context, tr *transport.Transport) {
 	c.tr = tr
-	combined := camera.NewCompositorWith(func(context.Context) (camera.Calibration, error) { return c.calibration, nil }, tr.SendStill)
+	combined := camera.NewCompositorWith(func(context.Context) (camera.Calibration, error) {
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		if c.homs == nil {
+			return camera.Calibration{}, errors.New("the cameras aren't calibrated")
+		}
+		return c.calibration, nil
+	}, tr.SendStill)
 	c.stills = camera.NewGrabbing(func() int { return len(c.devices) }, c.grab, func(st camera.Still) {
 		tr.SendStill(st)
 		combined.Add(ctx, st)
@@ -224,14 +360,20 @@ func (c *cameraSource) afterBatch(ctx context.Context, seq uint64, evs []differ.
 }
 
 // grab is camera cam's newest frame straightened onto the board, as a JPEG (gray: the cameras
-// deliver gray frames).
+// deliver gray frames). None while the cameras aren't calibrated: there is no board to straighten.
 func (c *cameraSource) grab(_ context.Context, cam int) ([]byte, error) {
+	c.mu.Lock()
+	homs := c.homs
+	c.mu.Unlock()
+	if homs == nil {
+		return nil, errors.New("the cameras aren't calibrated")
+	}
 	frame, _ := c.devices[cam].Latest()
 	if frame == nil {
 		return nil, errors.New("no frame yet")
 	}
 	var buf bytes.Buffer
-	err := jpeg.Encode(&buf, vision.Straighten(frame, c.homs[cam], camera.Size), &jpeg.Options{Quality: 85})
+	err := jpeg.Encode(&buf, vision.Straighten(frame, homs[cam], camera.Size), &jpeg.Options{Quality: 85})
 	return buf.Bytes(), err
 }
 

@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"io"
 	"math/rand/v2"
+	"os"
+	"path/filepath"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -77,4 +79,21 @@ func synthCameras(ctx context.Context) (cams []*vision.Camera, cal vision.Calibr
 		}
 	}()
 	return cams, cal, sync.OnceFunc(func() { close(start) })
+}
+
+// synthCalibration is where the synthetic cameras' calibration is kept, never the real board's
+// vision.json: vision-synthetic.json in the config dir, which starts uncalibrated so the app's
+// calibration can be tried on them, or without a config dir a file that holds their true calibration
+// until ctx ends.
+func synthCalibration(ctx context.Context, cal vision.Calibration, cfgPath string) (string, error) {
+	if cfgPath != "" {
+		return filepath.Join(filepath.Dir(cfgPath), "vision-synthetic.json"), nil
+	}
+	dir, err := os.MkdirTemp("", "dartcade-synthetic-")
+	if err != nil {
+		return "", err
+	}
+	context.AfterFunc(ctx, func() { os.RemoveAll(dir) })
+	path := filepath.Join(dir, "vision.json")
+	return path, cal.Save(path)
 }

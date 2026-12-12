@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net/http"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -290,6 +291,14 @@ func run(ctx context.Context, cfg Config, cfgPath string, con *console, helperAd
 		case "bm.request":
 			relayBM(ctx, src, tr.SendMessage, data)
 			return
+		case "vision.request":
+			var req schema.VisionRequestData
+			if err := json.Unmarshal(data, &req); err != nil {
+				log.Debug("vision.request: malformed, dropped", "err", err)
+				return
+			}
+			src.vision(ctx, req, tr.SendMessage)
+			return
 		case "bridge.update":
 			updater.Handle(ctx, data)
 			return
@@ -362,6 +371,9 @@ type source interface {
 	afterBatch(ctx context.Context, seq uint64, evs []differ.Event)
 	// relay answers a backend bm.request with send, on the transport's reader: it must not block.
 	relay(ctx context.Context, req schema.BmRequestData, send func(any) bool)
+	// vision answers a backend vision.request (calibrating the cameras) with send, on the
+	// transport's reader: it must not block.
+	vision(ctx context.Context, req schema.VisionRequestData, send func(any) bool)
 }
 
 // boardManager is the Board Manager source: its frames through the differ, and its camera stills.
@@ -437,6 +449,12 @@ func (b *boardManager) relay(ctx context.Context, req schema.BmRequestData, send
 		}
 		send(map[string]any{"kind": "bm.response", "data": res})
 	}()
+}
+
+// vision says the cameras are Board Manager's here.
+func (b *boardManager) vision(_ context.Context, req schema.VisionRequestData, send func(any) bool) {
+	msg := "the board scores from its Board Manager, not the bridge's cameras"
+	send(map[string]any{"kind": "vision.response", "data": schema.VisionResponseData{Id: req.Id, Status: http.StatusConflict, Error: &msg}})
 }
 
 func (b *boardManager) Run(ctx context.Context, eventCh chan<- []differ.Event) error {
