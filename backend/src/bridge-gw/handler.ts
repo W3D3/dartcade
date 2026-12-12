@@ -4,7 +4,7 @@ import { log, warn } from '../log.js'
 import type { FastifyInstance, FastifyPluginOptions } from 'fastify'
 import type { SocketStream } from '@fastify/websocket'
 import type { WebSocket } from 'ws'
-import { bridgeConnections, type BridgeConn } from './connections.js'
+import { bridgeConnections, type BridgeConn, type DetectionSource } from './connections.js'
 import type { SessionEngine } from '../session/engine.js'
 import { insertBridgeEvent, getBoardByTokenHash, updateBoardHardwareId } from '../db/queries.js'
 import { BridgeReports } from './reports.js'
@@ -101,6 +101,7 @@ const BmOrigin = z.string().transform((s, ctx) => {
 const HelloSchema = z
   .object({
     bridge_version: nonEmpty.default(null),
+    source: z.enum(['board-manager', 'cameras']).catch('board-manager').default('board-manager'),
     bm_version: nonEmpty.default(null),
     bm_url: BmOrigin.nullable().catch(null).default(null),
     updatable: z.boolean().catch(false).default(false),
@@ -109,10 +110,21 @@ const HelloSchema = z
     arch: nonEmpty.default(null),
     level: z.number().int().min(1).catch(1).default(1),
   })
-  .catch({ bridge_version: null, bm_version: null, bm_url: null, updatable: false, bm_up: null, os: null, arch: null, level: 1 })
+  .catch({
+    bridge_version: null,
+    source: 'board-manager',
+    bm_version: null,
+    bm_url: null,
+    updatable: false,
+    bm_up: null,
+    os: null,
+    arch: null,
+    level: 1,
+  })
 
 export function parseHello(data: unknown): {
   bridgeVersion: string | null
+  source: DetectionSource
   bmVersion: string | null
   bmUrl: string | null
   updatable: boolean
@@ -124,6 +136,7 @@ export function parseHello(data: unknown): {
   const h = HelloSchema.parse(data)
   return {
     bridgeVersion: h.bridge_version,
+    source: h.source,
     bmVersion: h.bm_version,
     bmUrl: h.bm_url,
     updatable: h.updatable,
@@ -320,6 +333,7 @@ export function handleBridgeConnection(
           const hello = parseHello(first.data.data)
           conn.helloReceived = true
           conn.bmVersion = hello.bmVersion
+          conn.detectionSource = hello.source
           conn.bridgeVersion = hello.bridgeVersion
           conn.bmUrl = hello.bmUrl
           conn.bridgeUpdatable = hello.updatable
@@ -331,6 +345,7 @@ export function handleBridgeConnection(
             {
               boardId: boardDbId,
               bridgeVersion: hello.bridgeVersion,
+              source: hello.source,
               bmVersion: hello.bmVersion,
               os: hello.os,
               arch: hello.arch,
@@ -474,7 +489,8 @@ export function handleBridgeConnection(
               if (ownerUserId) opts.onBoardStatus?.(ownerUserId, boardDbId, true)
             }
           }
-          if (id !== null) opts.samples?.event(boardDbId, kind, data, id, conn.bmVersion)
+          if (id !== null)
+            opts.samples?.event(boardDbId, kind, data, id, { source: conn.detectionSource ?? 'board-manager', bmVersion: conn.bmVersion })
 
           // Already acked: a failure here (e.g. the game's log write) drops this input, so
           // name the board and event to keep the dropped dart traceable

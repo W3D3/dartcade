@@ -1094,6 +1094,7 @@ describe('bridge message parsing', () => {
   it('hello keeps each valid field even when another is broken', () => {
     expect(parseHello({ bridge_version: '1.2', bm_version: 3, bm_url: 'http://bm', os: 'linux', arch: 7 })).toEqual({
       bridgeVersion: '1.2',
+      source: 'board-manager',
       bmVersion: null,
       bmUrl: 'http://bm',
       updatable: false,
@@ -1104,6 +1105,7 @@ describe('bridge message parsing', () => {
     })
     expect(parseHello(null)).toEqual({
       bridgeVersion: null,
+      source: 'board-manager',
       bmVersion: null,
       bmUrl: null,
       updatable: false,
@@ -1116,6 +1118,8 @@ describe('bridge message parsing', () => {
     expect(parseHello({ updatable: 'yes' }).updatable).toBe(false)
     expect(parseHello({ level: 2 }).level).toBe(2)
     expect(parseHello({ level: 0 }).level).toBe(1)
+    expect(parseHello({ source: 'cameras' }).source).toBe('cameras')
+    expect(parseHello({ source: 'webcam' }).source).toBe('board-manager')
   })
 
   it('hello keeps only the origin of the Board Manager URL', () => {
@@ -1134,6 +1138,7 @@ describe('bridge message parsing', () => {
     for (const url of ['file:///etc/passwd', 'javascript:alert(1)', 'gopher://x', 'not a url', '']) {
       expect(parseHello({ bridge_version: '1.2', bm_url: url })).toEqual({
         bridgeVersion: '1.2',
+        source: 'board-manager',
         bmVersion: null,
         bmUrl: null,
         updatable: false,

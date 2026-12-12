@@ -19152,6 +19152,7 @@
           "bmReachable",
           "bridgeVersion",
           "bmVersion",
+          "detectionSource",
           "createdAt",
           "ip",
           "bmUrl",
@@ -19190,6 +19191,16 @@
             "type": "string",
             "nullable": true,
             "description": "Board Manager version"
+          },
+          "detectionSource": {
+            "type": "string",
+            "enum": [
+              "board-manager",
+              "cameras",
+              null
+            ],
+            "nullable": true,
+            "description": "Where the online bridge's darts come from (bridge.hello's source): its Board Manager, or its own cameras scored by dartcade-vision; null when offline"
           },
           "createdAt": {
             "type": "string",

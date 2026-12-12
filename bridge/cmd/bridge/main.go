@@ -393,6 +393,7 @@ func openBoardManager(ctx context.Context, boardURL string, con *console, paths 
 func (b *boardManager) describe(trCfg *transport.Config, setup *diag.Setup) {
 	trCfg.BoardID, trCfg.BMVersion, trCfg.BMUp = b.client.BoardID(), b.client.BMVersion(), b.client.Linked
 	trCfg.BMUrl = bm.Reachable(b.boardURL, trCfg.BackendURL)
+	trCfg.Source = schema.BridgeHelloDataSourceBoardManager
 	setup.BMVersion, setup.Cameras = b.client.BMVersion(), b.client.Cameras()
 }
 

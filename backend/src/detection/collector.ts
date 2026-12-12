@@ -3,6 +3,7 @@
 // shares. Never in a game's way: every failure is logged and the sample dropped.
 // Design: docs/superpowers/specs/2026-10-31-dart-detection-model-design.md
 import type { Warn } from '../log.js'
+import type { DetectionSource } from '../bridge-gw/connections.js'
 import { z } from 'zod'
 import { CAMS, SamplePairing, type Sample } from './pairing.js'
 
@@ -30,11 +31,17 @@ export class SampleCollector {
   }
 
   /**
-   * A stored bridge event; only dart.detected matters. A bridge scoring from its own cameras reports
-   * no Board Manager version: its darts' labels are its own detector's, so they teach a model nothing.
+   * A stored bridge event; only dart.detected matters, and only from Board Manager: a bridge scoring
+   * from its own cameras labels its darts with its own detector, so they teach a model nothing.
    */
-  event(boardId: string, kind: string, data: unknown, bridgeEventId: string, bmVersion: string | null): void {
-    if (kind !== 'dart.detected' || !bmVersion) return
+  event(
+    boardId: string,
+    kind: string,
+    data: unknown,
+    bridgeEventId: string,
+    { source, bmVersion }: { source: DetectionSource; bmVersion: string | null },
+  ): void {
+    if (kind !== 'dart.detected' || source !== 'board-manager') return
     const dart = DartDetected.safeParse(data)
     if (!dart.success) return
     this.take(this.pairing.addDart(boardId, { sourceSeq: dart.data.source_seq, bridgeEventId, bmVersion }))

@@ -193,7 +193,9 @@ func (c *cameraSource) Run(ctx context.Context, eventCh chan<- []differ.Event) e
 	}
 }
 
-func (c *cameraSource) describe(*transport.Config, *diag.Setup) {}
+func (c *cameraSource) describe(trCfg *transport.Config, _ *diag.Setup) {
+	trCfg.Source = schema.BridgeHelloDataSourceCameras
+}
 
 // After a dart, a takeout or a connect: a still from each camera's newest frame, as Board Manager's
 // path fetches them, and the combined still from each round (only while the backend is up)

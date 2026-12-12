@@ -7919,6 +7919,7 @@ components:
           bmReachable,
           bridgeVersion,
           bmVersion,
+          detectionSource,
           createdAt,
           ip,
           bmUrl,
@@ -7940,6 +7941,11 @@ components:
           description: "Whether the online bridge reaches its Board Manager; null when offline or the bridge doesn't say (0.13 and older)"
         bridgeVersion: { type: string, nullable: true, description: 'Bridge build, e.g. v0.4.2 or dev+b503493-dirty' }
         bmVersion: { type: string, nullable: true, description: Board Manager version }
+        detectionSource:
+          type: string
+          enum: [board-manager, cameras, null]
+          nullable: true
+          description: "Where the online bridge's darts come from (bridge.hello's source): its Board Manager, or its own cameras scored by dartcade-vision; null when offline"
         createdAt: { type: string, format: date-time, description: When the board was paired }
         ip: { type: string, nullable: true, description: Board Manager host name }
         bmUrl: { type: string, nullable: true, description: 'Board Manager origin incl. port, e.g. http://192.168.0.109:3180' }

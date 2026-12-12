@@ -117,15 +117,24 @@
     "BridgeHelloData": {
       "description": "Sent once on connect, before any seq-numbered events.",
       "type": "object",
-      "required": ["bridge_version", "schema", "os", "arch", "bm_version", "bm_url"],
+      "required": ["bridge_version", "schema", "os", "arch"],
       "additionalProperties": false,
       "properties": {
         "bridge_version": { "type": "string" },
         "schema": { "type": "string", "const": "adbridge/1.0" },
         "os": { "type": "string" },
         "arch": { "type": "string" },
-        "bm_version": { "type": "string" },
-        "bm_url": { "type": "string", "format": "uri" },
+        "source": {
+          "type": "string",
+          "enum": ["board-manager", "cameras"],
+          "description": "Where the bridge's darts come from: its Board Manager, or its own cameras scored by dartcade-vision. Absent (older bridges): board-manager."
+        },
+        "bm_version": { "type": "string", "description": "The Board Manager's version; absent on the cameras source." },
+        "bm_url": {
+          "type": "string",
+          "format": "uri",
+          "description": "The Board Manager's URL as the backend can reach it; absent on the cameras source."
+        },
         "updatable": {
           "type": "boolean",
           "description": "The bridge can update itself on a bridge.update: it runs as an installed service from the copy its install keeps. Absent (older bridges): false."
