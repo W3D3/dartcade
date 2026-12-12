@@ -641,24 +641,32 @@ cameras. The shipped release is pinned in `bridge/dartcade-vision.version`, and 
 checksums in `bridge/dartcade-vision.sha256`, which CI and the release check every download
 against. `scripts/pin-dartcade-vision.sh vX.Y.Z` writes both from that release's `SHA256SUMS`.
 
-1. Calibrate the cameras with `dartcade-vision-station` from the
-   [dartcade-vision releases](https://github.com/W3D3/dartcade-vision/releases). Run it as the
-   user that runs the bridge, so it writes `vision.json` to the bridge's config dir
-   (`$DARTCADE_CONFIG_DIR`, else `dartcade/` in the user's config dir, beside `bridge.toml`):
-   ```bash
-   dartcade-vision-station   # then calibrate each camera on http://localhost:8077
-   ```
-2. Stop the station, which holds the cameras, and start the bridge on them:
-   ```bash
-   dartcade-bridge --source cameras --backend-url wss://<your-dartcade-host>
-   ```
-   Or set `source = "cameras"` in `bridge.toml` (`DARTCADE_SOURCE=cameras`).
+Turn it on from the board's settings (Settings → Boards, behind `boards.vision.enabled`):
+
+1. Under **Dart source**, choose **Bridge cameras**. The bridge checks that the cameras, `ffmpeg`
+   and `dartcade-vision` are there, writes `source = "cameras"` into `bridge.toml`, stops Board
+   Manager's source and starts again on the cameras (it reconnects within seconds).
+2. Calibrate: one click on the single 20 in each camera's picture, then **Fit board**. The bridge
+   fits each camera with dartcade-vision-station's own handlers and keeps the result in
+   `vision.json` beside `bridge.toml`; recalibrating replaces it. Scoring pauses from the first
+   click until the page says done (or 10 minutes pass), then a new tracker starts on the new
+   calibration. Without a calibration the cameras stay open and score nothing.
+
+On the machine, `dartcade-bridge --source cameras` (or `source = "cameras"`, `DARTCADE_SOURCE=cameras`)
+does the same as step 1, and `dartcade-vision-station` (run as the bridge's user, with the bridge
+stopped, as it holds the cameras) can still calibrate. A source set by `--source` or
+`DARTCADE_SOURCE` wins over `bridge.toml`, so the app refuses to switch it.
+
+The app talks to the bridge through `bridge.source` and `vision.request` (adbridge level 3,
+`schema/adbridge-v1.json`), relayed by the owner-only routes in `backend/src/api/boardVision.ts`;
+design in `docs/superpowers/specs/2026-12-12-board-source-and-calibration-design.md`.
 
 The bridge opens every camera by default. `--cameras` (`cameras`) takes a comma-separated list as
 `dartcade-vision-station --list` prints them. The bridge finds `dartcade-vision` next to itself,
 else on the `PATH`. `--vision-bin` (`vision_bin`) names another. The bridge refuses to start when
-the binary, `vision.json` or a calibrated camera is missing. `--cameras synthetic` makes up three
-cameras that throw S20, S6 and S3 over and over, to try it without a board. With
+the binary or a camera is missing. `--cameras synthetic` makes up three cameras that throw S20, S6
+and S3 over and over, to try it without a board; with a config dir they keep their calibration in
+`vision-synthetic.json` and start uncalibrated, so the app's calibration can be tried on them. With
 `DARTCADE_VISION_BIN` set, `go test ./cmd/bridge` runs the same end to end.
 
 The cameras send `visit.opened`, `dart.detected` (bounce-outs too), `takeout.started`,
