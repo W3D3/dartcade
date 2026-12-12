@@ -124,6 +124,10 @@ async function genZod() {
     BridgeTelemetryMessageSchema: ab.$defs.BridgeTelemetryMessage,
     BmRequestDataSchema: ab.$defs.BmRequestData,
     BmResponseMessageSchema: ab.$defs.BmResponseMessage,
+    BridgeSourceDataSchema: ab.$defs.BridgeSourceData,
+    BridgeSourceResultMessageSchema: ab.$defs.BridgeSourceResultMessage,
+    VisionRequestDataSchema: ab.$defs.VisionRequestData,
+    VisionResponseMessageSchema: ab.$defs.VisionResponseMessage,
     BridgeUpdateStatusMessageSchema: ab.$defs.BridgeUpdateStatusMessage,
     FeedEventDataSchema: api.components.schemas.BoardEvent.properties.data,
   }
