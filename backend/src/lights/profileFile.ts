@@ -37,6 +37,7 @@ export type EffectFile = {
   enabled: boolean
   look: Exclude<Look, { state: unknown }> | { preset: string }
   holdMs?: number
+  resetAfterMs?: number
 }
 
 export type ProfileFile = {
@@ -81,6 +82,7 @@ export function exportProfile(profile: Profile): ProfileFile {
       enabled: r.enabled,
       look: fileLook(r.look),
       ...(r.holdMs !== undefined && { holdMs: r.holdMs }),
+      ...(r.resetAfterMs !== undefined && { resetAfterMs: r.resetAfterMs }),
     })),
   }
 }
@@ -146,6 +148,7 @@ const asRule = (e: Record<string, unknown>) => ({
   enabled: e.enabled ?? true,
   look: e.look,
   holdMs: e.holdMs,
+  resetAfterMs: e.resetAfterMs,
 })
 
 /** Reads a parsed file: the profile it makes, how many effects came through, what was ignored (an effect or a field
@@ -196,6 +199,7 @@ export function importProfile(raw: unknown): ImportResult {
       ['visit total', was.n, total?.n],
       ['visit total', was.to, total?.op === 'between' ? total.to : undefined],
       ['hold time', effect.holdMs, rule.holdMs],
+      ['reset delay', effect.resetAfterMs, rule.resetAfterMs],
     ]
     for (const [name, before, after] of numbers)
       if (after !== undefined && before !== after) adjusted.push(`${at}: ${name} moved into range`)

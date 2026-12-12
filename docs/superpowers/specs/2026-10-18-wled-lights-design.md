@@ -333,3 +333,34 @@ Design: `project/Settings-Lights-Rules.dc.html`. Screenshots: `docs/lights/rules
 - **Allowlist:** the keys a light may set (`shared/lights/wledState.ts`, and the bridge's own copy in
   `bridge/internal/wled/allow.go`, which drops anything else from a `wled.apply`); both are tested against
   `schema/wled-state-allowlist.json`.
+
+## 8. Resetting the board after an effect
+
+Why: Board Manager finds a dart by comparing each camera frame with the empty board it saw when the visit
+started, and the cameras keep adjusting exposure and white balance to the light on the board. When the
+lights change (the seat colour as a visit starts, the takeout pulse), the empty board it remembers no longer
+matches what the cameras see, so it misses darts or reports a takeout that isn't one. A reset of the board
+once the new light has settled makes it look at the empty board again, under that light.
+
+- **Per effect.** A rule may carry `resetAfterMs` (500 to 5000, `RESET_AFTER_MS` in
+  `shared/lights/reset.ts`): the board resets that long after the rule was sent, after the flash's hold for a
+  flash (`resetDelay`). The built-in profile sets it only on the seat colour (turn, my seat, 1.5 s); every other
+  effect stays as it was and can be switched on. For the built-in profile the change is an override on the
+  board (`boards.light_effect_overrides`, now `{ruleKey: {enabled?, resetAfterMs?}}`, migration `088`); for a
+  player's own profile it is in the profile's rules. `PUT …/lights/effects/{index}` sets either.
+- **Only on a clear board.** `resetBlocked` (one entry per trigger) allows it for effects that play on a clear
+  board (turn, lobby, takeout finished, calibrated) and refuses it, with the reason shown in Settings, for those
+  that play while darts are on the board (visits, bust, checkout, game won, …) or during the takeout. A rule
+  saved or imported with a reset on such an effect loses it (`ruleSchema`); the API answers 409.
+- **At run time** (`lights/reset.ts`, `BoardResetter`, fed with the board's events by `LightsService`): one
+  pending reset per board, replaced by a newer light change; cancelled by a dart or a takeout starting; skipped
+  when the board's switch is off, it is offline, the game holds an open dart, a dart or takeout came since the
+  takeout finished, or it already reset since the last takeout (a reset is no takeout, so it can't set off
+  another). Each outcome is logged at info (`board reset after lights`, `board reset skipped: <reason>`, with
+  the board id) and counted in `dartcade.lights.board_resets` (attribute `outcome`). The reset itself is the
+  Board Manager relay's `reset` (`askBoard`), so the bridge needs no change; it reports no "light settled", so
+  the delay is fixed.
+- **Per board switch.** `boards.light_reset` (default on), "Reset the board after lights" next to the lights
+  switch (`PUT /api/boards/{id}/lights` `resetBoard`), turns every reset off at once.
+
+A visit start then runs: takeout finished, seat colour sent, the settle time, the reset (if no dart came), ready.

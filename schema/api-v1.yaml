@@ -1052,7 +1052,7 @@ paths:
         '429': { $ref: '#/components/responses/TooManyRequests' }
     put:
       operationId: setBoardLights
-      summary: Turn the board's lights on or off (devices and rules are kept)
+      summary: Turn the board's lights on or off (devices and rules are kept), or its reset after light effects
       tags: [lights]
       requestBody:
         required: true
@@ -1060,10 +1060,11 @@ paths:
           application/json:
             schema:
               type: object
-              required: [enabled]
+              minProperties: 1
               additionalProperties: false
               properties:
                 enabled: { type: boolean }
+                resetBoard: { type: boolean, description: "Reset the board after the effects that ask for it (each effect's resetAfterMs)" }
       responses:
         '204': { description: Saved }
         '400': { $ref: '#/components/responses/BadRequest' }
@@ -1222,7 +1223,7 @@ paths:
         schema: { type: integer, minimum: 0 }
     put:
       operationId: setBoardLightEffect
-      summary: Switch one effect of the board's light profile on or off
+      summary: Switch one effect of the board's light profile on or off, or set its reset
       description: A switched-off effect never lights the strip. For the built-in profile this is kept on the board; for a profile of the player's own, in the profile.
       tags: [lights]
       requestBody:
@@ -1231,13 +1232,20 @@ paths:
           application/json:
             schema:
               type: object
-              required: [enabled]
+              minProperties: 1
               additionalProperties: false
               properties:
                 enabled: { type: boolean }
+                resetAfterMs:
+                  type: integer
+                  nullable: true
+                  minimum: 500
+                  maximum: 5000
+                  description: Reset the board this long after the light settled; null for no reset
       responses:
         '204': { description: Saved }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '409': { $ref: '#/components/responses/Conflict' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -8563,6 +8571,9 @@ components:
               properties:
                 raw: { type: object, additionalProperties: true }
         holdMs: { type: integer }
+        resetAfterMs:
+          type: integer
+          description: The board resets this long after the light settled (only for an effect that plays on a clear board)
     LightSeatColors:
       type: array
       description: One colour per seat from seat 1. A seat past the end wraps around to the first.
@@ -8619,7 +8630,7 @@ components:
           items: { type: object, additionalProperties: true }
     BoardLights:
       type: object
-      required: [enabled, bridgeOnline, bridgeOutdated, devices, found, lastScanAt, probe, profile, profiles, scanError]
+      required: [enabled, resetBoard, bridgeOnline, bridgeOutdated, devices, found, lastScanAt, probe, profile, profiles, scanError]
       additionalProperties: false
       properties:
         profiles:
@@ -8627,6 +8638,7 @@ components:
           description: The built-in profile, then the player's own
           items: { $ref: '#/components/schemas/LightProfileSummary' }
         enabled: { type: boolean }
+        resetBoard: { type: boolean, description: Whether the board resets after the effects that ask for it }
         bridgeOnline: { type: boolean }
         bridgeOutdated: { type: boolean }
         devices:

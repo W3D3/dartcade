@@ -59,7 +59,12 @@ export type Rule = {
   enabled: boolean
   look: Look
   holdMs?: number
+  /** Set: the board resets this long after the light settled (`shared/lights/reset.ts`). */
+  resetAfterMs?: number
 }
+
+/** A change to one effect of a profile: its switch, and its reset (null: none). */
+export type EffectChange = { enabled?: boolean; resetAfterMs?: number | null }
 
 /** `seatColors`: one `#rrggbb` per seat from seat 1; a seat past the end wraps around (`seatColor`). */
 export type Profile = { id: string; name: string; seatColors: readonly string[]; rules: Rule[] }
