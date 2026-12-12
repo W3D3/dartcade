@@ -369,11 +369,11 @@
 {/snippet}
 
 {#snippet detectionCell()}
-  {#if selected?.detection === 'vision'}
+  {#if selected?.detectionSource === 'cameras'}
     <span class="inline-flex items-center gap-2"><VisionMark size={18} />Dartcade Vision</span>
-  {:else}
+  {:else if selected?.detectionSource === 'board-manager'}
     Autodarts
-    {#if selected?.ip}
+    {#if selected.ip}
       <a
         href={selected.bmUrl ?? `http://${selected.ip}`}
         target="_blank"
@@ -384,7 +384,7 @@
         {bmHost(selected)}{selected.bmVersion ? ` · ${fmtVersion(selected.bmVersion)}` : ''}<ExternalLink size={12} />
       </a>
     {/if}
-  {/if}
+  {:else}—{/if}
 {/snippet}
 {#snippet bridgeCell()}
   {#if selected}{selected.bridgeVersion ? `${fmtVersion(selected.bridgeVersion)} · ` : ''}{selected.online ? 'connected' : 'offline'}{/if}
@@ -535,7 +535,8 @@
           </div>
         {/if}
 
-        {#if selected.online}
+        <!-- Board Manager's own controls: Autodarts boards only (not on the canvas; kept on the owner's call) -->
+        {#if selected.online && selected.detectionSource === 'board-manager'}
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-[10px]">
             {@render control('start', 'Start', isRunning, startIcon)}
             {@render control('stop', 'Stop', !isRunning, stopIcon)}
