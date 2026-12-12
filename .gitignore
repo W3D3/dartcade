@@ -32,3 +32,5 @@ bridge/bridge
 # Scratch worktrees for ad-hoc work or subagent sessions beside an active checkout
 .worktrees/
 .claude/worktrees/
+go.work
+go.work.sum

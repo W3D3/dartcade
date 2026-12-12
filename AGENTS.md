@@ -157,6 +157,25 @@ pieces to reuse, and a checklist of every file a new mode touches. The short ver
    `games/teams.ts`, so singles and teams stay one code path; nothing outside the game decides
    teams.
 
+## dartcade-vision (the other repo)
+
+The camera detector, its calibration and the station that collects and labels data live in
+[W3D3/dartcade-vision](https://github.com/W3D3/dartcade-vision), not here. Expect it checked out
+next to this repo as `../dartcade-vision` (clone it there if it's missing). The bridge imports its
+Go module `github.com/W3D3/dartcade-vision/go` (`bridge/go.mod`) and runs its released
+`dartcade-vision` binary.
+
+- Fix detection, calibration or the station there, never by copying its code into `bridge/`.
+- To build the bridge against an unreleased change: `cd bridge && go work init . ../../dartcade-vision/go`
+  for the Go side, and `cargo build --release` in `dartcade-vision` with
+  `DARTCADE_VISION_BIN=<its target/release/dartcade-vision>` for the binary. `go.work` is
+  gitignored: never commit it.
+- To ship a change: merge it in dartcade-vision, tag that commit `vX.Y.Z` and `go/vX.Y.Z` (its
+  README), wait for the release, then in one PR here run `scripts/pin-dartcade-vision.sh vX.Y.Z`
+  and `go get github.com/W3D3/dartcade-vision/go@vX.Y.Z` in `bridge/`.
+- dartcade-vision is public: nothing about Board Manager, Autodarts or reverse engineering goes into
+  it, not in code, commits or PRs.
+
 ## Running and testing
 
 - Full dev stack: `scripts/dev.sh` (Docker: Postgres, backend on :3000,
