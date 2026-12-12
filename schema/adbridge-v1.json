@@ -698,6 +698,100 @@
       "additionalProperties": false,
       "properties": { "kind": { "type": "string", "const": "bridge.diagnostics" }, "data": { "$ref": "#/$defs/BridgeDiagnosticsData" } }
     },
+    "CameraHealthCamera": {
+      "description": "One camera of the camera source, as the bridge measured it. Measurements only: the backend decides what counts as behind or moved.",
+      "type": "object",
+      "required": ["index", "input", "frame_age_ms", "darts", "unseen", "stopped"],
+      "additionalProperties": false,
+      "properties": {
+        "index": { "type": "integer", "minimum": 0, "description": "The camera's place in the source, as camera.still's index." },
+        "input": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "The camera's device input, as cameras.status and vision.json name it."
+        },
+        "frame_age_ms": { "type": "integer", "minimum": 0, "description": "How long ago its newest frame arrived." },
+        "delay_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "How late its frames arrive after the camera took them, smoothed. Absent where the bridge can't tell (not Linux)."
+        },
+        "darts": { "type": "integer", "minimum": 0, "maximum": 20, "description": "The scored darts counted: the last 20 at most." },
+        "unseen": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "description": "Of those, the darts this camera did not see (it ran behind, or was blind)."
+        },
+        "fit_mm": {
+          "type": "number",
+          "minimum": 0,
+          "description": "How well its calibration fitted, root mean square on the board. Absent: not calibrated by the bridge's tools."
+        },
+        "drift": {
+          "type": "object",
+          "description": "The last check of the calibration against the board's edges in a frame of the empty board. Absent until the first.",
+          "required": ["checked_at"],
+          "additionalProperties": false,
+          "properties": {
+            "checked_at": { "type": "string", "format": "date-time" },
+            "mm": {
+              "type": "number",
+              "minimum": 0,
+              "description": "How far the board fitted now lies from the calibration, at most, on the board."
+            },
+            "error": {
+              "type": "string",
+              "maxLength": 200,
+              "description": "Why the board's edges could not be fitted, for a person to read."
+            }
+          }
+        },
+        "stopped": { "type": "boolean", "description": "Its stream ended." },
+        "error": { "type": "string", "maxLength": 200, "description": "Why its stream ended." }
+      }
+    },
+    "CameraHealthData": {
+      "description": "How the camera source's cameras and detector are doing.",
+      "type": "object",
+      "required": ["sent_at", "fps", "cameras", "detector"],
+      "additionalProperties": false,
+      "properties": {
+        "sent_at": { "type": "string", "format": "date-time" },
+        "fps": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Shots the tracker got per second since the last report: the slowest camera's frame rate."
+        },
+        "calibrated_at": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the calibration in use was saved. Absent: no saved calibration (synthetic cameras)."
+        },
+        "cameras": { "type": "array", "maxItems": 16, "items": { "$ref": "#/$defs/CameraHealthCamera" } },
+        "detector": {
+          "type": "object",
+          "required": ["failures"],
+          "additionalProperties": false,
+          "properties": {
+            "failures": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Times the detector failed to locate a dart since the bridge started."
+            },
+            "last_error": { "type": "string", "maxLength": 200 },
+            "last_error_at": { "type": "string", "format": "date-time" }
+          }
+        }
+      }
+    },
+    "CameraHealthMessage": {
+      "description": "Bridge to backend, from the camera source only: on each connect, every 30 s, and at once when a calibration check ends or a camera stops. Not an event: no envelope, never acked or stored; the backend keeps the latest per board in memory.",
+      "type": "object",
+      "required": ["kind", "data"],
+      "additionalProperties": false,
+      "properties": { "kind": { "type": "string", "const": "camera.health" }, "data": { "$ref": "#/$defs/CameraHealthData" } }
+    },
     "BmRequestData": {
       "description": "Backend → bridge (kind bm.request): call the board's Board Manager. The backend never reaches the board's network itself; the bridge makes the call and answers with a bm.response carrying the same id.",
       "type": "object",
