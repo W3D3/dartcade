@@ -104,8 +104,9 @@ type cameraSource struct {
 	refused      string              // why the last cameras.configure was refused
 	status       string              // the board's state, as Board Manager's /api/state says it
 
-	tr     *transport.Transport
-	stills *camera.Fetcher
+	tr      *transport.Transport
+	stills  *camera.Fetcher
+	samples samples // each dart's frames, while the backend collects them
 }
 
 // openCameras is the camera source: the cameras cfg names (all by default), at the frame size
@@ -332,8 +333,12 @@ func (c *cameraSource) track() (*vision.Tracker, *vision.Detector) {
 		return nil, nil
 	}
 	det.Fail = func(err error) { c.health.fail(err, time.Now()) }
+	c.mu.Lock()
+	scored := sampleCal{homs: hs, rings: detect.Rings(cal.Board()), at: c.calibratedAt}
+	c.mu.Unlock()
 	tracker := vision.NewTracker(det)
-	tracker.OnChange = func(_ int, _, after []*image.Gray, _ vision.Point, seen []vision.Sighting, found bool, _ []vision.Shot) {
+	tracker.OnChange = func(index int, before, after []*image.Gray, tip vision.Point, seen []vision.Sighting, found bool, _ []vision.Shot) {
+		c.samples.changed(scored, index, time.Now(), before, after, tip, seen, found)
 		if found {
 			c.health.dart(len(after), seen)
 		}
@@ -805,6 +810,11 @@ func (c *cameraSource) onConnect(ctx context.Context) {
 func (c *cameraSource) afterBatch(ctx context.Context, seq uint64, evs []differ.Event) {
 	if c.tr.Connected() && triggersStills(evs) {
 		c.stills.Trigger(ctx, seq)
+	}
+	if c.tr.Connected() {
+		if d := c.samples.take(evs); d != nil {
+			go c.sendSample(d, seq)
+		}
 	}
 }
 
