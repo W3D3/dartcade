@@ -24,8 +24,8 @@ export const hrefs = {
   reset: () => at('/reset'),
   /** The Terms, Privacy Policy and Imprint pages. */
   legal: (page: 'terms' | 'privacy' | 'imprint') => at(`/${page}`),
-  /** Stats' History tab, or a finished game's details page under it. */
-  history: (id?: string) => at(id ? `/stats/history/${id}` : '/stats/history'),
+  /** Stats' History tab, or a finished game's details page under it (opened on one leg). */
+  history: (id?: string, leg?: number) => at(id ? `/stats/history/${id}` : '/stats/history', leg === undefined ? undefined : `leg=${leg}`),
   stats: () => at('/stats'),
   coach: (query?: string) => at('/coach', query),
   coachChecks: () => at('/coach/checks'),

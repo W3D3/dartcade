@@ -251,8 +251,8 @@
         "sender": { "$ref": "#/$defs/UserRef", "description": "Who wrote it; left out for a system line." },
         "kind": {
           "type": "string",
-          "enum": ["text", "system", "match", "invite"],
-          "description": "text: what someone wrote; system: something that happened (data.event); match: a shared game (data.gameId); invite: a lobby invite (data.lobbyId)."
+          "enum": ["text", "system", "share", "invite"],
+          "description": "text: what someone wrote; system: something that happened (data.event); share: a shared game or leg (data.gameId, data.preview); invite: a lobby invite (data.lobbyId)."
         },
         "body": { "type": "string", "description": "Plain text, never HTML. Empty for a removed message and for card kinds." },
         "data": { "$ref": "#/$defs/ChatMessageData", "description": "Left out for a plain text message." },
@@ -279,13 +279,71 @@
         "name": { "type": "string", "description": "system: their name when it happened; invite: the lobby's name." },
         "detail": { "type": "string", "description": "system: what changed (the new game's rules line, a group's new name)." },
         "byName": { "type": "string", "description": "system: the name of who did it, when that is someone else (who added them)." },
-        "gameId": { "type": "string", "description": "match: the shared game." },
+        "gameId": { "type": "string", "description": "share: the shared game." },
+        "leg": { "type": "integer", "minimum": 0, "description": "share: the shared leg (X01), left out for the whole game." },
+        "preview": { "$ref": "#/$defs/ChatSharePreview", "description": "share: the game as it was when it was shared." },
+        "status": {
+          "type": "string",
+          "enum": ["ok", "invalidated", "gone"],
+          "description": "share: the game now: still there, invalidated by a moderator since, or deleted."
+        },
         "lobbyId": { "type": "string", "description": "invite: the lobby." },
         "inviteId": { "type": "string", "description": "invite: the invite." },
         "mode": { "type": "string", "description": "invite: the lobby's next game mode when it was sent." },
         "config": { "type": "object", "additionalProperties": true, "description": "invite: the next game's options when it was sent." },
         "inviteeId": { "type": "string", "description": "invite: who was invited." },
         "joinedAt": { "type": "string", "format": "date-time", "description": "invite: when they joined the lobby." }
+      }
+    },
+    "ChatSharePreview": {
+      "title": "ChatSharePreview",
+      "description": "What a shared game's card shows, made when it was shared. Names only: the card hides no more than the details page does for someone who didn't play.",
+      "type": "object",
+      "required": ["mode", "config", "finishedAt", "seat", "players"],
+      "additionalProperties": false,
+      "properties": {
+        "mode": { "type": "string" },
+        "config": { "type": "object", "additionalProperties": true, "description": "The game's options, for its rules line." },
+        "finishedAt": { "type": "string", "format": "date-time" },
+        "seat": { "type": "integer", "minimum": 0, "description": "The sharer's seat." },
+        "players": {
+          "type": "array",
+          "description": "Every seat, in seat order.",
+          "items": {
+            "type": "object",
+            "required": ["name", "placement"],
+            "additionalProperties": false,
+            "properties": {
+              "name": { "type": "string" },
+              "placement": { "type": "integer", "minimum": 1 },
+              "legsWon": { "type": "integer", "minimum": 0, "description": "X01" },
+              "average": { "type": "number", "description": "X01: the 3-dart average" }
+            }
+          }
+        },
+        "leg": {
+          "type": "object",
+          "description": "A shared leg (X01): its winner's numbers and where their darts landed.",
+          "required": ["index", "winner", "darts", "average", "checkout", "coords"],
+          "additionalProperties": false,
+          "properties": {
+            "index": { "type": "integer", "minimum": 0 },
+            "winner": { "type": "integer", "minimum": 0, "description": "The winner's seat." },
+            "darts": { "type": "integer", "minimum": 1 },
+            "average": { "type": "number" },
+            "checkout": { "type": "integer", "minimum": 0 },
+            "coords": {
+              "type": "array",
+              "description": "The winner's darts that have a board position (r = 1 at the outer double wire).",
+              "items": {
+                "type": "object",
+                "required": ["x", "y"],
+                "additionalProperties": false,
+                "properties": { "x": { "type": "number" }, "y": { "type": "number" } }
+              }
+            }
+          }
+        }
       }
     },
     "UserRef": {

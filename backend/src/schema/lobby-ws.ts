@@ -982,9 +982,9 @@ export interface ChatMessage {
   chatId: string
   sender?: UserRef2
   /**
-   * text: what someone wrote; system: something that happened (data.event); match: a shared game (data.gameId); invite: a lobby invite (data.lobbyId).
+   * text: what someone wrote; system: something that happened (data.event); share: a shared game or leg (data.gameId, data.preview); invite: a lobby invite (data.lobbyId).
    */
-  kind: 'text' | 'system' | 'match' | 'invite'
+  kind: 'text' | 'system' | 'share' | 'invite'
   /**
    * Plain text, never HTML. Empty for a removed message and for card kinds.
    */
@@ -1044,9 +1044,18 @@ export interface ChatMessageData {
    */
   byName?: string
   /**
-   * match: the shared game.
+   * share: the shared game.
    */
   gameId?: string
+  /**
+   * share: the shared leg (X01), left out for the whole game.
+   */
+  leg?: number
+  preview?: ChatSharePreview
+  /**
+   * share: the game now: still there, invalidated by a moderator since, or deleted.
+   */
+  status?: 'ok' | 'invalidated' | 'gone'
   /**
    * invite: the lobby.
    */
@@ -1073,6 +1082,58 @@ export interface ChatMessageData {
    * invite: when they joined the lobby.
    */
   joinedAt?: string
+}
+/**
+ * share: the game as it was when it was shared.
+ */
+export interface ChatSharePreview {
+  mode: string
+  /**
+   * The game's options, for its rules line.
+   */
+  config: {
+    [k: string]: unknown
+  }
+  finishedAt: string
+  /**
+   * The sharer's seat.
+   */
+  seat: number
+  /**
+   * Every seat, in seat order.
+   */
+  players: {
+    name: string
+    placement: number
+    /**
+     * X01
+     */
+    legsWon?: number
+    /**
+     * X01: the 3-dart average
+     */
+    average?: number
+  }[]
+  /**
+   * A shared leg (X01): its winner's numbers and where their darts landed.
+   */
+  leg?: {
+    index: number
+    /**
+     * The winner's seat.
+     */
+    winner: number
+    darts: number
+    average: number
+    checkout: number
+    /**
+     * The winner's darts that have a board position (r = 1 at the outer double wire).
+     */
+    coords: {
+      x: number
+      y: number
+    }[]
+  }
 }
 /**
  * Pushed on /ws/me when someone in a chat is typing (at most every 2 s; show it for a few seconds). Never stored.

@@ -1,9 +1,10 @@
 // What the chat screens show (Chat, Chat-Phone, Chat-Drawer boards), as pure functions of the
 // messages and the clock: list times, day separators, grouped bubbles, Seen, previews, the badge.
-import type { ChatMessage, ChatSummary, GameSeat, GameSummary } from '$lib/api'
+import type { ChatMessage, ChatSharePreview, ChatSummary } from '$lib/api'
 import type { LobbyActivity } from '$lib/api/lobby-ws'
-import { calendarDaysAgo, dayMonth, ordinal, pad2, weekday } from '$lib/fmt'
-import { rulesLine } from '$lib/history'
+import { calendarDaysAgo, dayMonth, ordinal, pad2, plural, weekday } from '$lib/fmt'
+import { rulesOf } from '$lib/gameViews/rules'
+import { gameTitle } from '$shared/gameNames'
 
 /** A message sent by this client that the server has not confirmed yet, or that failed. */
 export type PendingMessage = { clientId: string; text: string; failed: boolean; error?: string; at: string }
@@ -87,8 +88,8 @@ export function lineOf(m: ChatMessage, kind: ChatSummary['kind'] = 'dm'): string
   switch (m.kind) {
     case 'text':
       return m.body
-    case 'match':
-      return 'Shared a match'
+    case 'share':
+      return m.data?.leg === undefined ? 'Shared a match' : 'Shared a leg'
     case 'invite':
       return `Lobby invite · ${m.data?.name ?? ''}`
     case 'system':
@@ -155,28 +156,38 @@ export const MATCH_REACTIONS = ['Nice shot!', 'Unlucky', 'Shot!', 'Good game'] a
 export const EMOJI = ['🎯', '🔥', '👏', '😂', '😅', '😮', '👍', '🙏', '💯', '🍻'] as const
 
 type CardSide = { name: string; score: string; won: boolean }
-/** The Match shared card: the sharer's seat against the best other one, and a rules line. */
-export type MatchCard = { left: CardSide; right: CardSide | null; line: string }
+/**
+ * A shared game's card (Match shared on the Chat board): the sharer's seat against the best other
+ * one and a rules line; for a shared leg also who won it and their numbers.
+ */
+export type ShareCard = { left: CardSide; right: CardSide | null; line: string; leg: { title: string; numbers: string } | null }
 
-const seatStat = (p: GameSeat, key: string): number | undefined => (Object.hasOwn(p.stats, key) ? p.stats[key] : undefined)
-
-export function matchCard(game: GameSummary, senderId: string, viewerId: string, title: string): MatchCard | null {
-  const byPlace = [...game.players].sort((a, b) => a.placement - b.placement)
-  const mine = game.players.find(p => p.userId === senderId) ?? byPlace.at(0)
-  if (!mine) return null
-  const other = byPlace.find(p => p !== mine) ?? null
-  const x01 = game.mode === 'x01'
-  const side = (p: GameSeat): CardSide => ({
-    name: p.userId === viewerId ? 'You' : p.name,
-    score: x01 ? String(seatStat(p, 'legsWon') ?? 0) : ordinal(p.placement),
-    won: p.placement === 1,
+export function shareCard(p: ChatSharePreview, sharedByMe: boolean): ShareCard {
+  const byPlace = [...p.players].sort((a, b) => a.placement - b.placement)
+  const mine = p.players.at(p.seat) ?? byPlace[0]
+  const other = byPlace.find(x => x !== mine) ?? null
+  const x01 = p.mode === 'x01'
+  const side = (seat: ChatSharePreview['players'][number]): CardSide => ({
+    name: seat === mine && sharedByMe ? 'You' : seat.name,
+    score: x01 ? String(seat.legsWon ?? 0) : ordinal(seat.placement),
+    won: seat.placement === 1,
   })
-  const avg = (p: GameSeat | null) => (p ? seatStat(p, 'average') : undefined)
   const avgs =
-    x01 && avg(mine) !== undefined
-      ? `avg ${avg(mine)?.toFixed(1)}${other && avg(other) !== undefined ? ` vs ${avg(other)?.toFixed(1)}` : ''}`
+    x01 && mine.average !== undefined
+      ? `avg ${mine.average.toFixed(1)}${other?.average !== undefined ? ` vs ${other.average.toFixed(1)}` : ''}`
       : ''
-  return { left: side(mine), right: other && side(other), line: [title, rulesLine(game), avgs].filter(Boolean).join(' · ') }
+  const leg = p.leg
+  return {
+    left: side(mine),
+    right: other && side(other),
+    line: [gameTitle(p.mode), rulesOf(p.mode, p.config, p.players.length), avgs].filter(Boolean).join(' · '),
+    leg: leg
+      ? {
+          title: `Leg ${leg.index + 1} · won by ${leg.winner === p.seat && sharedByMe ? 'you' : (p.players.at(leg.winner)?.name ?? '')}`,
+          numbers: `${plural(leg.darts, 'dart')} · avg ${leg.average.toFixed(1)} · checkout ${leg.checkout}`,
+        }
+      : null,
+  }
 }
 
 /** The two lists merged by id (a later copy replaces an earlier one), oldest first. */

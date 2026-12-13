@@ -4800,10 +4800,10 @@ export interface components {
             /** @description Who wrote it; left out for a system line. */
             sender?: components["schemas"]["UserRef"];
             /**
-             * @description text: what someone wrote; system: something that happened (data.event); match: a shared game (data.gameId); invite: a lobby invite (data.lobbyId).
+             * @description text: what someone wrote; system: something that happened (data.event); share: a shared game or leg (data.gameId, data.preview); invite: a lobby invite (data.lobbyId).
              * @enum {string}
              */
-            kind: "text" | "system" | "match" | "invite";
+            kind: "text" | "system" | "share" | "invite";
             /** @description Plain text, never HTML. Empty for a removed message and for card kinds. */
             body: string;
             /** @description Left out for a plain text message. */
@@ -4845,11 +4845,12 @@ export interface components {
             /** @description There are older messages */
             more: boolean;
         };
-        /** @description Either text, or gameId to share a finished game you played */
+        /** @description Either text, or gameId (and leg, for one X01 leg) to share a finished game you played into a DM or group */
         SendChatMessage: {
             clientId: string;
             text?: string;
             gameId?: string;
+            leg?: number;
         };
         ChatConflict: {
             error: string;
@@ -9106,6 +9107,44 @@ export interface components {
             createdAt: string;
         };
         /**
+         * ChatSharePreview
+         * @description What a shared game's card shows, made when it was shared. Names only: the card hides no more than the details page does for someone who didn't play.
+         */
+        ChatSharePreview: {
+            mode: string;
+            /** @description The game's options, for its rules line. */
+            config: {
+                [key: string]: unknown;
+            };
+            /** Format: date-time */
+            finishedAt: string;
+            /** @description The sharer's seat. */
+            seat: number;
+            /** @description Every seat, in seat order. */
+            players: {
+                name: string;
+                placement: number;
+                /** @description X01 */
+                legsWon?: number;
+                /** @description X01: the 3-dart average */
+                average?: number;
+            }[];
+            /** @description A shared leg (X01): its winner's numbers and where their darts landed. */
+            leg?: {
+                index: number;
+                /** @description The winner's seat. */
+                winner: number;
+                darts: number;
+                average: number;
+                checkout: number;
+                /** @description The winner's darts that have a board position (r = 1 at the outer double wire). */
+                coords: {
+                    x: number;
+                    y: number;
+                }[];
+            };
+        };
+        /**
          * ChatMessageData
          * @description What a card or system line is about; which fields are set depends on the message's kind.
          */
@@ -9123,8 +9162,17 @@ export interface components {
             detail?: string;
             /** @description system: the name of who did it, when that is someone else (who added them). */
             byName?: string;
-            /** @description match: the shared game. */
+            /** @description share: the shared game. */
             gameId?: string;
+            /** @description share: the shared leg (X01), left out for the whole game. */
+            leg?: number;
+            /** @description share: the game as it was when it was shared. */
+            preview?: components["schemas"]["ChatSharePreview"];
+            /**
+             * @description share: the game now: still there, invalidated by a moderator since, or deleted.
+             * @enum {string}
+             */
+            status?: "ok" | "invalidated" | "gone";
             /** @description invite: the lobby. */
             lobbyId?: string;
             /** @description invite: the invite. */

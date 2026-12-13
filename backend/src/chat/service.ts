@@ -9,6 +9,8 @@ import { areFriends } from '../db/friends.js'
 import * as q from '../db/chat.js'
 import { CHAT_RULES, cleanGroupName, cleanMessage, dmPair } from '../shared/chat.js'
 import type { LobbyInviteSent } from '../lobby/service.js'
+import { warn } from '../log.js'
+import { sharePreview } from './share.js'
 
 type ChatSummary = components['schemas']['ChatSummary']
 type ChatPage = components['schemas']['ChatPage']
@@ -236,8 +238,12 @@ export class ChatService {
     return q.messagePage(this.db, room.chat.id, userId, before, CHAT_RULES.page)
   }
 
-  /** Sends text, or shares a finished game the sender played. */
-  async send(userId: string, chatId: string, input: { clientId: string; text?: string; gameId?: string }): Promise<q.ChatMessage> {
+  /** Sends text, or shares a finished game the sender played (or one of its legs). */
+  async send(
+    userId: string,
+    chatId: string,
+    input: { clientId: string; text?: string; gameId?: string; leg?: number },
+  ): Promise<q.ChatMessage> {
     const room = await this.room(userId, chatId)
     if (room.chat.kind === 'dm') {
       const peer = room.members.find(m => m !== userId) ?? ''
@@ -258,15 +264,16 @@ export class ChatService {
     return q.toMessage(message, userId)
   }
 
-  private async content(room: Room, userId: string, input: { text?: string; gameId?: string }) {
+  private async content(room: Room, userId: string, input: { text?: string; gameId?: string; leg?: number }) {
     if (input.gameId !== undefined) {
       if (input.text !== undefined) throw new ChatError('invalid', 'Send text or a game, not both')
-      // The friend may then open the game (getViewableGame), so only into a DM
-      if (room.chat.kind !== 'dm') throw new ChatError('invalid', 'Games are shared with a friend')
-      if (!(await q.playedFinishedGame(this.db, userId, input.gameId)))
-        throw new ChatError('invalid', 'You can only share a finished game you played')
-      return { kind: 'match' as const, data: { gameId: input.gameId } }
+      // Its people may then open the game (getViewableGame), so only into a DM or a group
+      if (room.chat.kind !== 'dm' && room.chat.kind !== 'group') throw new ChatError('invalid', 'Games are shared with friends or a group')
+      const preview = await sharePreview(this.db, userId, { gameId: input.gameId, leg: input.leg }, warn)
+      if (!preview) throw new ChatError('invalid', 'You can only share a finished game you played, or one of its X01 legs')
+      return { kind: 'share' as const, data: { gameId: input.gameId, ...(input.leg !== undefined && { leg: input.leg }), preview } }
     }
+    if (input.leg !== undefined) throw new ChatError('invalid', 'A leg is shared with its game')
     const body = cleanMessage(input.text ?? '')
     if (body === null) throw new ChatError('invalid', `A message has 1 to ${CHAT_RULES.maxLength} characters`)
     return { kind: 'text' as const, body }

@@ -16,7 +16,7 @@ import {
 } from './helpers.js'
 
 // Chat between friends (Chat, Chat-Phone, Chat-Drawer, Chat-Drawer-Open boards): Michael and Phil
-// write, Michael shares a game and invites Phil to his lobby, Phil types and reads; the Chats page,
+// write, Michael shares a game and its leg and invites Phil to his lobby, Phil types and reads; the Chats page,
 // the drawer's Chats tab and an open thread in it, the phone list and thread, a toast, and the
 // moderators' Chat reports. Also the smoke test that two browsers exchange messages live.
 
@@ -54,6 +54,7 @@ test('chat between friends', async ({ browser }) => {
   const gameId = await playedGame(michael.page)
   const dm = (await api(michael.page).put(`/api/chat/dm/${philId}`, {})) as { id: string }
   await api(michael.page).post(`/api/chat/${dm.id}/messages`, { clientId: `share-${Date.now()}`, gameId })
+  await api(michael.page).post(`/api/chat/${dm.id}/messages`, { clientId: `share-leg-${Date.now()}`, gameId, leg: 0 })
   await say(phil.page, dm.id, 'Rematch tomorrow? I want my leg back')
   await say(michael.page, dm.id, 'Deal. Same time?')
 

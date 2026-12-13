@@ -4,7 +4,7 @@
   // for any mode, and the mode's own section. Finished games don't change: loaded once.
   import { hrefs } from '$lib/routes'
   import { onMount } from 'svelte'
-  import { push } from 'svelte-spa-router'
+  import { push, querystring } from 'svelte-spa-router'
   import ConfirmModal from '$lib/components/ConfirmModal.svelte'
   import InvalidateGameModal from '$lib/components/admin/InvalidateGameModal.svelte'
   import { currentUser } from '$lib/auth'
@@ -47,6 +47,11 @@
 
   // `admin`: opened from the admin game list, so any finished game, with every seat's account
   let { params, admin = false }: { params: { id: string }; admin?: boolean } = $props()
+  // ?leg=<n>: a shared leg's link opens the X01 section on it
+  const legOf = (query: string | undefined) => {
+    const leg = new URLSearchParams(query ?? '').get('leg') ?? ''
+    return /^\d+$/.test(leg) ? Number(leg) : null
+  }
   const back = $derived(admin ? { href: hrefs.adminGames(), label: 'Games' } : { href: historyHref(sessionStore()), label: 'History' })
   let detail = $state<GameDetail | null>(null)
   // Admin view only: how a moderator invalidated the game, if one did
@@ -218,7 +223,7 @@
             <ResultCard detail={d} {sides} />
             {#if x01}
               <!-- The statistics are X01's first tab: the section takes the whole width -->
-              <X01Section detail={d} party={layout === 'party'} />
+              <X01Section detail={d} party={layout === 'party'} initialLeg={legOf($querystring)} />
             {:else if d.detail.mode === 'dungeon'}
               <div class="rounded-panel bg-dg-bg p-4 md:p-5">
                 <RunSummary

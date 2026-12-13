@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import type { ChatMessage, ChatSummary, GameSummary } from '$lib/api'
+import type { ChatMessage, ChatSharePreview, ChatSummary } from '$lib/api'
 import {
   dayLabel,
   filterChats,
   listTime,
   lobbyTimeline,
-  matchCard,
   membersLine,
   preview,
   seenId,
+  shareCard,
   systemLine,
   threadItems,
   unreadTotal,
@@ -90,7 +90,7 @@ it('previews the last line: yours with You, a lobby with the name, cards and rem
   expect(preview(summary({ last: msg('lena', at(8, 20, 0), { body: 'omw' }) }), 'ann')).toBe('omw')
   expect(preview(summary({ kind: 'lobby', last: msg('max', at(8, 20, 0), { body: 'ready' }) }), 'ann')).toBe('max: ready')
   expect(preview(summary({ last: msg('lena', at(8, 20, 0), { removed: true, body: '' }) }), 'ann')).toBe('Message removed')
-  expect(preview(summary({ last: msg('lena', at(8, 20, 0), { kind: 'match', body: '', data: { gameId: 'g' } }) }), 'ann')).toBe(
+  expect(preview(summary({ last: msg('lena', at(8, 20, 0), { kind: 'share', body: '', data: { gameId: 'g' } }) }), 'ann')).toBe(
     'Shared a match',
   )
 })
@@ -117,34 +117,29 @@ it('counts unread in chats that are not muted, and finds chats by name', () => {
   expect(filterChats(chats, ' ma').map(c => c.id)).toEqual(['c2'])
 })
 
-it('builds the Match shared card from the sharer', () => {
-  const seat = (seatNo: number, userId: string, placement: number, legsWon: number, average: number) => ({
-    seat: seatNo,
-    throwPosition: seatNo,
-    name: userId,
-    userId,
-    avatar: { kind: 'none' as const },
-    bot: null,
-    placement,
-    stats: { legsWon, average },
-    forfeited: false,
-  })
-  const game = {
-    id: 'g',
+it('builds the shared card from the sharer, and a leg with its winner', () => {
+  const preview = {
     mode: 'x01',
     config: { startScore: 501 },
-    createdAt: at(7, 20, 0),
     finishedAt: at(7, 21, 0),
-    board: null,
-    mySeat: null,
-    invalidated: false,
-    players: [seat(0, 'lena', 2, 2, 71.8), seat(1, 'ann', 1, 3, 74.3)],
-  } satisfies GameSummary
-  const card = matchCard(game, 'ann', 'ann', 'X01')
-  expect(card?.left).toEqual({ name: 'You', score: '3', won: true })
-  expect(card?.right).toEqual({ name: 'lena', score: '2', won: false })
-  expect(card?.line).toMatch(/^X01 · .*avg 74\.3 vs 71\.8$/)
-  expect(matchCard(game, 'ann', 'lena', 'X01')?.left.name).toBe('ann')
+    seat: 1,
+    players: [
+      { name: 'lena', placement: 2, legsWon: 2, average: 71.8 },
+      { name: 'ann', placement: 1, legsWon: 3, average: 74.3 },
+    ],
+  } satisfies ChatSharePreview
+  const card = shareCard(preview, true)
+  expect(card.left).toEqual({ name: 'You', score: '3', won: true })
+  expect(card.right).toEqual({ name: 'lena', score: '2', won: false })
+  expect(card.line).toMatch(/^X01 · .*avg 74\.3 vs 71\.8$/)
+  expect(card.leg).toBeNull()
+  expect(shareCard(preview, false).left.name).toBe('ann')
+  const leg = shareCard({ ...preview, leg: { index: 2, winner: 0, darts: 15, average: 100.2, checkout: 40, coords: [] } }, true).leg
+  expect(leg).toEqual({ title: 'Leg 3 · won by lena', numbers: '15 darts · avg 100.2 · checkout 40' })
+  expect(shareCard({ ...preview, mode: 'cricket', config: {} }, true).left.score).toBe('1st')
+  expect(shareCard({ ...preview, leg: { index: 0, winner: 1, darts: 1, average: 96, checkout: 32, coords: [] } }, true).leg?.numbers).toBe(
+    '1 dart · avg 96.0 · checkout 32',
+  )
 })
 
 it('puts the lobby history between the lines by time, and an event ends a run', () => {
