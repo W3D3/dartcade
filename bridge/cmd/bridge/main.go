@@ -322,6 +322,14 @@ func run(ctx context.Context, cfg Config, cfgPath string, pinned bool, con *cons
 			}
 			src.vision(ctx, req, tr.SendMessage)
 			return
+		case "samples.collect":
+			var req schema.SamplesCollectData
+			if err := json.Unmarshal(data, &req); err != nil {
+				log.Debug("samples.collect: malformed, dropped", "err", err)
+				return
+			}
+			src.collectSamples(req.Enabled)
+			return
 		case "bridge.update":
 			updater.Handle(ctx, data)
 			return
@@ -411,6 +419,8 @@ type source interface {
 	onConnect(ctx context.Context)
 	// afterBatch runs once tr took a batch of events, as seq, on the event goroutine.
 	afterBatch(ctx context.Context, seq uint64, evs []differ.Event)
+	// collectSamples is the backend's samples.collect: the camera source sends each dart's frames.
+	collectSamples(on bool)
 	// relay answers a backend bm.request with send, on the transport's reader: it must not block.
 	// restart runs the bridge again (the camera source's Start and Stop).
 	relay(ctx context.Context, req schema.BmRequestData, send func(any) bool, restart func())
@@ -476,6 +486,9 @@ func (b *boardManager) onConnect(ctx context.Context) {
 	}
 	b.stills.Trigger(ctx, 0)
 }
+
+// collectSamples: Board Manager darts are kept from camera.still, not vision.sample.
+func (b *boardManager) collectSamples(bool) {}
 
 func (b *boardManager) afterBatch(ctx context.Context, seq uint64, evs []differ.Event) {
 	if calibrationChanged(evs) {
