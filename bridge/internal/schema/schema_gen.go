@@ -2656,6 +2656,33 @@ func (j *Polar) UnmarshalJSON(value []byte) error {
 	return nil
 }
 
+// Backend → bridge (kind samples.collect, level 4): whether the camera source
+// sends vision.sample for each dart (the board shares training data). Sent after
+// bridge.hello and whenever it changes; until then the bridge sends none. A bridge
+// on Board Manager ignores it.
+type SamplesCollectData struct {
+	// Enabled corresponds to the JSON schema field "enabled".
+	Enabled bool `json:"enabled" yaml:"enabled" mapstructure:"enabled"`
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *SamplesCollectData) UnmarshalJSON(value []byte) error {
+	var raw map[string]interface{}
+	if err := json.Unmarshal(value, &raw); err != nil {
+		return err
+	}
+	if _, ok := raw["enabled"]; raw != nil && !ok {
+		return fmt.Errorf("field enabled in SamplesCollectData: required")
+	}
+	type Plain SamplesCollectData
+	var plain Plain
+	if err := json.Unmarshal(value, &plain); err != nil {
+		return err
+	}
+	*j = SamplesCollectData(plain)
+	return nil
+}
+
 // Exactly as Board Manager sends it. For Outside throws, multiplier=0 and score
 // will be 0. Bull 25: bed=Single, number=25. Bull 50: bed=Double, number=50
 // (unverified on hardware). Near-miss: name=M<n>, number=n, bed=Outside.
@@ -3151,6 +3178,416 @@ func (j *VisionResponseMessage) UnmarshalJSON(value []byte) error {
 	return nil
 }
 
+// One camera of a vision.sample: its frames are cut to the board (crop), and
+// homography maps the board onto the cut frame's pixels.
+type VisionSampleCamera struct {
+	// The board after it, the same way.
+	After string `json:"after" yaml:"after" mapstructure:"after"`
+
+	// The board before the dart: an 8-bit gray PNG of the cut frame.
+	Before string `json:"before" yaml:"before" mapstructure:"before"`
+
+	// Where the cut frame lies in the camera's frame, in pixels.
+	Crop VisionSampleCameraCrop `json:"crop" yaml:"crop" mapstructure:"crop"`
+
+	// Board units (r = 1 at the outer double wire, y up) to the cut frame's pixels,
+	// row-major, pixel centres at +0.5.
+	Homography []float64 `json:"homography" yaml:"homography" mapstructure:"homography"`
+
+	// The camera's device input, as vision.json names it.
+	Input string `json:"input" yaml:"input" mapstructure:"input"`
+}
+
+// Where the cut frame lies in the camera's frame, in pixels.
+type VisionSampleCameraCrop struct {
+	// Height corresponds to the JSON schema field "height".
+	Height int `json:"height" yaml:"height" mapstructure:"height"`
+
+	// Width corresponds to the JSON schema field "width".
+	Width int `json:"width" yaml:"width" mapstructure:"width"`
+
+	// X corresponds to the JSON schema field "x".
+	X int `json:"x" yaml:"x" mapstructure:"x"`
+
+	// Y corresponds to the JSON schema field "y".
+	Y int `json:"y" yaml:"y" mapstructure:"y"`
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *VisionSampleCameraCrop) UnmarshalJSON(value []byte) error {
+	var raw map[string]interface{}
+	if err := json.Unmarshal(value, &raw); err != nil {
+		return err
+	}
+	if _, ok := raw["height"]; raw != nil && !ok {
+		return fmt.Errorf("field height in VisionSampleCameraCrop: required")
+	}
+	if _, ok := raw["width"]; raw != nil && !ok {
+		return fmt.Errorf("field width in VisionSampleCameraCrop: required")
+	}
+	if _, ok := raw["x"]; raw != nil && !ok {
+		return fmt.Errorf("field x in VisionSampleCameraCrop: required")
+	}
+	if _, ok := raw["y"]; raw != nil && !ok {
+		return fmt.Errorf("field y in VisionSampleCameraCrop: required")
+	}
+	type Plain VisionSampleCameraCrop
+	var plain Plain
+	if err := json.Unmarshal(value, &plain); err != nil {
+		return err
+	}
+	if 1 > plain.Height {
+		return fmt.Errorf("field %s: must be >= %v", "height", 1)
+	}
+	if 1 > plain.Width {
+		return fmt.Errorf("field %s: must be >= %v", "width", 1)
+	}
+	if 0 > plain.X {
+		return fmt.Errorf("field %s: must be >= %v", "x", 0)
+	}
+	if 0 > plain.Y {
+		return fmt.Errorf("field %s: must be >= %v", "y", 0)
+	}
+	*j = VisionSampleCameraCrop(plain)
+	return nil
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *VisionSampleCamera) UnmarshalJSON(value []byte) error {
+	var raw map[string]interface{}
+	if err := json.Unmarshal(value, &raw); err != nil {
+		return err
+	}
+	if _, ok := raw["after"]; raw != nil && !ok {
+		return fmt.Errorf("field after in VisionSampleCamera: required")
+	}
+	if _, ok := raw["before"]; raw != nil && !ok {
+		return fmt.Errorf("field before in VisionSampleCamera: required")
+	}
+	if _, ok := raw["crop"]; raw != nil && !ok {
+		return fmt.Errorf("field crop in VisionSampleCamera: required")
+	}
+	if _, ok := raw["homography"]; raw != nil && !ok {
+		return fmt.Errorf("field homography in VisionSampleCamera: required")
+	}
+	if _, ok := raw["input"]; raw != nil && !ok {
+		return fmt.Errorf("field input in VisionSampleCamera: required")
+	}
+	type Plain VisionSampleCamera
+	var plain Plain
+	if err := json.Unmarshal(value, &plain); err != nil {
+		return err
+	}
+	if plain.Homography != nil && len(plain.Homography) < 9 {
+		return fmt.Errorf("field %s length: must be >= %d", "homography", 9)
+	}
+	if len(plain.Homography) > 9 {
+		return fmt.Errorf("field %s length: must be <= %d", "homography", 9)
+	}
+	if utf8.RuneCountInString(string(plain.Input)) > 200 {
+		return fmt.Errorf("field %s length: must be <= %d", "input", 200)
+	}
+	*j = VisionSampleCamera(plain)
+	return nil
+}
+
+// One camera's part of a dart the camera source scored, as dartcade-vision's
+// datasets keep one: its frames before and after the dart, the calibration and
+// what the detector saw. A dart is one message per camera (cam 0 to cameras - 1),
+// so none comes near the socket's 2 MiB limit; the rest is the same in each.
+type VisionSampleData struct {
+	// When the board settled after the dart.
+	At time.Time `json:"at" yaml:"at" mapstructure:"at"`
+
+	// When the calibration was saved. Absent: unknown.
+	CalibratedAt *time.Time `json:"calibrated_at,omitempty,omitzero" yaml:"calibrated_at,omitempty" mapstructure:"calibrated_at,omitempty"`
+
+	// This camera's place in the source.
+	Cam int `json:"cam" yaml:"cam" mapstructure:"cam"`
+
+	// Camera corresponds to the JSON schema field "camera".
+	Camera VisionSampleCamera `json:"camera" yaml:"camera" mapstructure:"camera"`
+
+	// How many cameras the dart has a part from.
+	Cameras int `json:"cameras" yaml:"cameras" mapstructure:"cameras"`
+
+	// Where the detector put the dart (only darts that landed get a sample: a
+	// bounce-out has none).
+	Detected VisionSampleDataDetected `json:"detected" yaml:"detected" mapstructure:"detected"`
+
+	// The dart's place in its visit, as dart.detected's index.
+	Index int `json:"index" yaml:"index" mapstructure:"index"`
+
+	// The board's ring wires in board units, as vision.json has them.
+	Rings VisionSampleDataRings `json:"rings" yaml:"rings" mapstructure:"rings"`
+
+	// The source_seq of its dart.detected.
+	SourceSeq int `json:"source_seq" yaml:"source_seq" mapstructure:"source_seq"`
+
+	// Versions corresponds to the JSON schema field "versions".
+	Versions VisionSampleDataVersions `json:"versions" yaml:"versions" mapstructure:"versions"`
+}
+
+// Where the detector put the dart (only darts that landed get a sample: a
+// bounce-out has none).
+type VisionSampleDataDetected struct {
+	// Segment corresponds to the JSON schema field "segment".
+	Segment string `json:"segment" yaml:"segment" mapstructure:"segment"`
+
+	// Sightings corresponds to the JSON schema field "sightings".
+	Sightings []VisionSampleDataDetectedSightingsElem `json:"sightings" yaml:"sightings" mapstructure:"sightings"`
+
+	// Tip corresponds to the JSON schema field "tip".
+	Tip VisionXY `json:"tip" yaml:"tip" mapstructure:"tip"`
+}
+
+type VisionSampleDataDetectedSightingsElem struct {
+	// Cam corresponds to the JSON schema field "cam".
+	Cam int `json:"cam" yaml:"cam" mapstructure:"cam"`
+
+	// The same tip in its cut frame's pixels.
+	Pixel VisionXY `json:"pixel" yaml:"pixel" mapstructure:"pixel"`
+
+	// The tip this camera saw, in board units.
+	Tip VisionXY `json:"tip" yaml:"tip" mapstructure:"tip"`
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *VisionSampleDataDetectedSightingsElem) UnmarshalJSON(value []byte) error {
+	var raw map[string]interface{}
+	if err := json.Unmarshal(value, &raw); err != nil {
+		return err
+	}
+	if _, ok := raw["cam"]; raw != nil && !ok {
+		return fmt.Errorf("field cam in VisionSampleDataDetectedSightingsElem: required")
+	}
+	if _, ok := raw["pixel"]; raw != nil && !ok {
+		return fmt.Errorf("field pixel in VisionSampleDataDetectedSightingsElem: required")
+	}
+	if _, ok := raw["tip"]; raw != nil && !ok {
+		return fmt.Errorf("field tip in VisionSampleDataDetectedSightingsElem: required")
+	}
+	type Plain VisionSampleDataDetectedSightingsElem
+	var plain Plain
+	if err := json.Unmarshal(value, &plain); err != nil {
+		return err
+	}
+	if 0 > plain.Cam {
+		return fmt.Errorf("field %s: must be >= %v", "cam", 0)
+	}
+	*j = VisionSampleDataDetectedSightingsElem(plain)
+	return nil
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *VisionSampleDataDetected) UnmarshalJSON(value []byte) error {
+	var raw map[string]interface{}
+	if err := json.Unmarshal(value, &raw); err != nil {
+		return err
+	}
+	if _, ok := raw["segment"]; raw != nil && !ok {
+		return fmt.Errorf("field segment in VisionSampleDataDetected: required")
+	}
+	if _, ok := raw["sightings"]; raw != nil && !ok {
+		return fmt.Errorf("field sightings in VisionSampleDataDetected: required")
+	}
+	if _, ok := raw["tip"]; raw != nil && !ok {
+		return fmt.Errorf("field tip in VisionSampleDataDetected: required")
+	}
+	type Plain VisionSampleDataDetected
+	var plain Plain
+	if err := json.Unmarshal(value, &plain); err != nil {
+		return err
+	}
+	if utf8.RuneCountInString(string(plain.Segment)) > 10 {
+		return fmt.Errorf("field %s length: must be <= %d", "segment", 10)
+	}
+	if len(plain.Sightings) > 6 {
+		return fmt.Errorf("field %s length: must be <= %d", "sightings", 6)
+	}
+	*j = VisionSampleDataDetected(plain)
+	return nil
+}
+
+// The board's ring wires in board units, as vision.json has them.
+type VisionSampleDataRings struct {
+	// Bull25 corresponds to the JSON schema field "bull25".
+	Bull25 float64 `json:"bull25" yaml:"bull25" mapstructure:"bull25"`
+
+	// Bull50 corresponds to the JSON schema field "bull50".
+	Bull50 float64 `json:"bull50" yaml:"bull50" mapstructure:"bull50"`
+
+	// Outer corresponds to the JSON schema field "outer".
+	Outer float64 `json:"outer" yaml:"outer" mapstructure:"outer"`
+
+	// Single corresponds to the JSON schema field "single".
+	Single float64 `json:"single" yaml:"single" mapstructure:"single"`
+
+	// Treble corresponds to the JSON schema field "treble".
+	Treble float64 `json:"treble" yaml:"treble" mapstructure:"treble"`
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *VisionSampleDataRings) UnmarshalJSON(value []byte) error {
+	var raw map[string]interface{}
+	if err := json.Unmarshal(value, &raw); err != nil {
+		return err
+	}
+	if _, ok := raw["bull25"]; raw != nil && !ok {
+		return fmt.Errorf("field bull25 in VisionSampleDataRings: required")
+	}
+	if _, ok := raw["bull50"]; raw != nil && !ok {
+		return fmt.Errorf("field bull50 in VisionSampleDataRings: required")
+	}
+	if _, ok := raw["outer"]; raw != nil && !ok {
+		return fmt.Errorf("field outer in VisionSampleDataRings: required")
+	}
+	if _, ok := raw["single"]; raw != nil && !ok {
+		return fmt.Errorf("field single in VisionSampleDataRings: required")
+	}
+	if _, ok := raw["treble"]; raw != nil && !ok {
+		return fmt.Errorf("field treble in VisionSampleDataRings: required")
+	}
+	type Plain VisionSampleDataRings
+	var plain Plain
+	if err := json.Unmarshal(value, &plain); err != nil {
+		return err
+	}
+	*j = VisionSampleDataRings(plain)
+	return nil
+}
+
+type VisionSampleDataVersions struct {
+	// Bridge corresponds to the JSON schema field "bridge".
+	Bridge string `json:"bridge" yaml:"bridge" mapstructure:"bridge"`
+
+	// The dartcade-vision release that scored it.
+	Vision string `json:"vision" yaml:"vision" mapstructure:"vision"`
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *VisionSampleDataVersions) UnmarshalJSON(value []byte) error {
+	var raw map[string]interface{}
+	if err := json.Unmarshal(value, &raw); err != nil {
+		return err
+	}
+	if _, ok := raw["bridge"]; raw != nil && !ok {
+		return fmt.Errorf("field bridge in VisionSampleDataVersions: required")
+	}
+	if _, ok := raw["vision"]; raw != nil && !ok {
+		return fmt.Errorf("field vision in VisionSampleDataVersions: required")
+	}
+	type Plain VisionSampleDataVersions
+	var plain Plain
+	if err := json.Unmarshal(value, &plain); err != nil {
+		return err
+	}
+	if utf8.RuneCountInString(string(plain.Bridge)) > 100 {
+		return fmt.Errorf("field %s length: must be <= %d", "bridge", 100)
+	}
+	if utf8.RuneCountInString(string(plain.Vision)) > 100 {
+		return fmt.Errorf("field %s length: must be <= %d", "vision", 100)
+	}
+	*j = VisionSampleDataVersions(plain)
+	return nil
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *VisionSampleData) UnmarshalJSON(value []byte) error {
+	var raw map[string]interface{}
+	if err := json.Unmarshal(value, &raw); err != nil {
+		return err
+	}
+	if _, ok := raw["at"]; raw != nil && !ok {
+		return fmt.Errorf("field at in VisionSampleData: required")
+	}
+	if _, ok := raw["cam"]; raw != nil && !ok {
+		return fmt.Errorf("field cam in VisionSampleData: required")
+	}
+	if _, ok := raw["camera"]; raw != nil && !ok {
+		return fmt.Errorf("field camera in VisionSampleData: required")
+	}
+	if _, ok := raw["cameras"]; raw != nil && !ok {
+		return fmt.Errorf("field cameras in VisionSampleData: required")
+	}
+	if _, ok := raw["detected"]; raw != nil && !ok {
+		return fmt.Errorf("field detected in VisionSampleData: required")
+	}
+	if _, ok := raw["index"]; raw != nil && !ok {
+		return fmt.Errorf("field index in VisionSampleData: required")
+	}
+	if _, ok := raw["rings"]; raw != nil && !ok {
+		return fmt.Errorf("field rings in VisionSampleData: required")
+	}
+	if _, ok := raw["source_seq"]; raw != nil && !ok {
+		return fmt.Errorf("field source_seq in VisionSampleData: required")
+	}
+	if _, ok := raw["versions"]; raw != nil && !ok {
+		return fmt.Errorf("field versions in VisionSampleData: required")
+	}
+	type Plain VisionSampleData
+	var plain Plain
+	if err := json.Unmarshal(value, &plain); err != nil {
+		return err
+	}
+	if 5 < plain.Cam {
+		return fmt.Errorf("field %s: must be <= %v", "cam", 5)
+	}
+	if 0 > plain.Cam {
+		return fmt.Errorf("field %s: must be >= %v", "cam", 0)
+	}
+	if 6 < plain.Cameras {
+		return fmt.Errorf("field %s: must be <= %v", "cameras", 6)
+	}
+	if 1 > plain.Cameras {
+		return fmt.Errorf("field %s: must be >= %v", "cameras", 1)
+	}
+	if 0 > plain.Index {
+		return fmt.Errorf("field %s: must be >= %v", "index", 0)
+	}
+	if 1 > plain.SourceSeq {
+		return fmt.Errorf("field %s: must be >= %v", "source_seq", 1)
+	}
+	*j = VisionSampleData(plain)
+	return nil
+}
+
+// Bridge → backend, from the camera source only (level 4): one per camera after
+// the batch holding the dart's dart.detected, and only while samples.collect
+// enabled it. Not an event: no envelope, never acked or stored, dropped while the
+// backend is unreachable.
+type VisionSampleMessage struct {
+	// Data corresponds to the JSON schema field "data".
+	Data VisionSampleData `json:"data" yaml:"data" mapstructure:"data"`
+
+	// Kind corresponds to the JSON schema field "kind".
+	Kind string `json:"kind" yaml:"kind" mapstructure:"kind"`
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *VisionSampleMessage) UnmarshalJSON(value []byte) error {
+	var raw map[string]interface{}
+	if err := json.Unmarshal(value, &raw); err != nil {
+		return err
+	}
+	if _, ok := raw["data"]; raw != nil && !ok {
+		return fmt.Errorf("field data in VisionSampleMessage: required")
+	}
+	if _, ok := raw["kind"]; raw != nil && !ok {
+		return fmt.Errorf("field kind in VisionSampleMessage: required")
+	}
+	type Plain VisionSampleMessage
+	var plain Plain
+	if err := json.Unmarshal(value, &plain); err != nil {
+		return err
+	}
+	if plain.Kind != "vision.sample" {
+		return fmt.Errorf("field %s: must be equal to %s", "kind", "vision.sample")
+	}
+	*j = VisionSampleMessage(plain)
+	return nil
+}
+
 type VisionState struct {
 	// Scoring is paused for a calibration.
 	Calibrating bool `json:"calibrating" yaml:"calibrating" mapstructure:"calibrating"`
@@ -3230,6 +3667,36 @@ func (j *VisionState) UnmarshalJSON(value []byte) error {
 		return err
 	}
 	*j = VisionState(plain)
+	return nil
+}
+
+// A point as dartcade-vision's records write it (capital X and Y).
+type VisionXY struct {
+	// X corresponds to the JSON schema field "X".
+	X float64 `json:"X" yaml:"X" mapstructure:"X"`
+
+	// Y corresponds to the JSON schema field "Y".
+	Y float64 `json:"Y" yaml:"Y" mapstructure:"Y"`
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *VisionXY) UnmarshalJSON(value []byte) error {
+	var raw map[string]interface{}
+	if err := json.Unmarshal(value, &raw); err != nil {
+		return err
+	}
+	if _, ok := raw["X"]; raw != nil && !ok {
+		return fmt.Errorf("field X in VisionXY: required")
+	}
+	if _, ok := raw["Y"]; raw != nil && !ok {
+		return fmt.Errorf("field Y in VisionXY: required")
+	}
+	type Plain VisionXY
+	var plain Plain
+	if err := json.Unmarshal(value, &plain); err != nil {
+		return err
+	}
+	*j = VisionXY(plain)
 	return nil
 }
 
