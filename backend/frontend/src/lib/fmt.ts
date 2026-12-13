@@ -20,6 +20,15 @@ export const weekday = (d: Date): string => WEEKDAYS[d.getDay()]
 /** "24 Sep". */
 export const dayMonth = (d: Date): string => `${d.getDate()} ${MONTHS[d.getMonth()]}`
 
+/** "today", "yesterday", "3 days ago" (calendar days). */
+export function daysAgo(d: Date, now: Date): string {
+  const n = calendarDaysAgo(d, now)
+  return n === 0 ? 'today' : n === 1 ? 'yesterday' : `${n} days ago`
+}
+
+/** "68.4"; "–" for nothing to show. */
+export const dec1 = (n: number | null | undefined): string => (n == null ? '–' : n.toFixed(1))
+
 /** "07". */
 export const pad2 = (n: number): string => String(n).padStart(2, '0')
 

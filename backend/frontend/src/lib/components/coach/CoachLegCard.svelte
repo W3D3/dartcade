@@ -2,6 +2,7 @@
   // One leg's review as a card (the Coach page's list, in the details page's Review tab): the
   // result, darts and average, what the coach found, its take and the skill letters, and a link to
   // the full review.
+  import { dec1 } from '$lib/fmt'
   import { hrefs } from '$lib/routes'
   import { Sparkles } from '@lucide/svelte'
   import { Button } from '$lib/components/ui/button'
@@ -28,9 +29,7 @@
     <div class="flex items-center gap-4 text-small text-text-muted">
       <Pill label={review.won ? 'Won' : 'Lost'} tone={review.won ? 'lime' : 'bad'} />
       <span><span class="font-display text-[20px] font-bold text-text">{review.darts}</span> darts</span>
-      <span
-        ><span class="font-display text-[20px] font-bold text-text">{review.average === null ? '–' : review.average.toFixed(1)}</span> avg</span
-      >
+      <span><span class="font-display text-[20px] font-bold text-text">{dec1(review.average)}</span> avg</span>
     </div>
   </header>
   <span class="flex flex-wrap gap-1.5">

@@ -85,5 +85,3 @@ export function organizingLine(o: Organizing, when: string | null): string {
   const owner = o.role === 'organizer' ? `Organizer · owner ${t.owner?.name ?? 'gone'}` : null
   return [owner, when, count].filter(Boolean).join(' · ')
 }
-
-export const averageText = (n: number | null): string => (n === null ? '–' : n.toFixed(1))

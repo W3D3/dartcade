@@ -9,7 +9,7 @@
   import type { PracticeSummaryBase } from '$lib/components/practice/types'
   import { pointsLabel } from '$lib/catch40/view'
   import { summaryData, type Catch40Standing } from '$lib/catch40/summary'
-  import { dayMonth } from '$lib/fmt'
+  import { dayMonth, dec1 } from '$lib/fmt'
   import { bestStat } from '$lib/p121/best'
 
   let {
@@ -47,7 +47,7 @@
         { k: 'Checkouts', v: `${data.checkouts.made}/${data.checkouts.of}`, unit: '', accent: true },
         {
           k: 'Avg darts',
-          v: data.avgDarts === null ? '–' : data.avgDarts.toFixed(1),
+          v: dec1(data.avgDarts),
           unit: data.avgDarts === null ? '' : 'per checkout',
           accent: false,
         },

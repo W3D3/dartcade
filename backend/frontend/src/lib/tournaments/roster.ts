@@ -4,7 +4,7 @@
 // (`$shared/tournaments/roster`).
 import { api, type Tournament } from '$lib/api'
 import type { components } from '$lib/api/schema'
-import { LOCALE, joinNames } from '$lib/fmt'
+import { LOCALE, dec1, joinNames } from '$lib/fmt'
 import { entryEligibility } from '$shared/tournaments/avgLimit'
 import { guestForms } from '$shared/tournaments/guests'
 import { pickProblem, waitingFor, type Candidate } from '$shared/tournaments/roster'
@@ -16,7 +16,7 @@ export type TeamEntry = NonNullable<components['schemas']['TournamentTeamEntry']
 type Member = TeamOption['members'][number]
 type Rules = Pick<Tournament, 'teamSize' | 'play' | 'settings'>
 
-const avg = (m: Member) => (m.form.average === null ? '–' : m.form.average.toFixed(1))
+const avg = (m: Member) => dec1(m.form.average)
 const candidate = (m: Member): Candidate => ({ userId: m.user.id, form: m.form, hasBoard: m.board !== null, taken: m.taken })
 const byId = (team: TeamOption, ids: readonly string[]) => ids.flatMap(id => team.members.filter(m => m.user.id === id))
 
@@ -71,10 +71,9 @@ export function limitLine(
   if (limit === null) return null
   if (limit.teams === 'every') return { lead: 'Every player needs ', value: avgRange(limit), tail: '', fits: true }
   const { eligibility } = pickProblem(t, byId(team, picked).map(candidate), guests)
-  const mean = eligibility?.average
   return {
     lead: 'Team average: ',
-    value: mean == null ? '–' : mean.toFixed(1),
+    value: dec1(eligibility?.average),
     tail: ` · needs ${avgRange(limit)}`,
     fits: eligibility?.eligible ?? true,
   }

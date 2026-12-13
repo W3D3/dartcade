@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { dec1, pct, trendOf } from '$lib/stats/trend'
+import { dec1 } from '$lib/fmt'
+import { pct, trendOf } from '$lib/stats/trend'
 import { RING, polar, rateFill } from '$lib/stats/board'
 import { bandwidth, scaled } from '$lib/stats/chart'
 

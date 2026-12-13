@@ -8,7 +8,7 @@
   import PracticeSummary from '$lib/components/practice/PracticeSummary.svelte'
   import type { PracticeSummaryBase } from '$lib/components/practice/types'
   import P121TriesChart from '$lib/components/p121/P121TriesChart.svelte'
-  import { dayMonth, plural } from '$lib/fmt'
+  import { dayMonth, dec1, plural } from '$lib/fmt'
   import { bestStat } from '$lib/p121/best'
   import { bestRunLine, summaryData, type P121Standing } from '$lib/p121/summary'
 
@@ -54,7 +54,7 @@
         { k: 'Highest made', v: String(data.highestMade ?? '–'), unit: '', accent: false },
         {
           k: 'Avg darts',
-          v: data.avgDarts === null ? '–' : data.avgDarts.toFixed(1),
+          v: dec1(data.avgDarts),
           unit: data.avgDarts === null ? '' : 'per checkout',
           accent: false,
         },

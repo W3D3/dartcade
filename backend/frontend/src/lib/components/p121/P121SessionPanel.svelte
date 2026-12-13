@@ -6,7 +6,7 @@
   import type { P121Game } from '$lib/api/game-ws'
   import P121Ladder from '$lib/components/p121/P121Ladder.svelte'
   import PracticeSessionPanel from '$lib/components/practice/PracticeSessionPanel.svelte'
-  import { plural } from '$lib/fmt'
+  import { dec1, plural } from '$lib/fmt'
 
   let { game, seat, visitDarts = 0 }: { game: P121Game; seat: number; visitDarts?: number } = $props()
 
@@ -23,7 +23,7 @@
 >
   {#snippet stats()}
     <div class="grid grid-cols-3 gap-3">
-      {#each [{ k: 'Made', v: `${s.made}/${s.tries.length}`, unit: '' }, { k: 'Highest', v: String(s.highestMade ?? '–'), unit: '' }, { k: 'Avg', v: s.avgDarts === null ? '–' : s.avgDarts.toFixed(1), unit: 'darts' }] as stat (stat.k)}
+      {#each [{ k: 'Made', v: `${s.made}/${s.tries.length}`, unit: '' }, { k: 'Highest', v: String(s.highestMade ?? '–'), unit: '' }, { k: 'Avg', v: dec1(s.avgDarts), unit: 'darts' }] as stat (stat.k)}
         <div class="flex flex-col gap-1">
           <span class="text-[12px] font-semibold label-caps text-text-dim">{stat.k}</span>
           <span class="flex items-baseline gap-[6px]">

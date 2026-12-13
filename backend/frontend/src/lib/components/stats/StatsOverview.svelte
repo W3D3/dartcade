@@ -1,7 +1,8 @@
 <script lang="ts">
   // Overview (Stats.dc.html): five numbers, the average of every leg, and your personal bests.
   import type { StatBest, X01Stats } from '$lib/api'
-  import { dec1, pct, trendOf } from '$lib/stats/trend'
+  import { dec1 } from '$lib/fmt'
+  import { pct, trendOf } from '$lib/stats/trend'
   import { beforeNoun, doubleTotals, rangeNoun, refHref, refLine } from '$lib/stats/view'
   import ChartCard from './ChartCard.svelte'
   import ChartLegend from './ChartLegend.svelte'

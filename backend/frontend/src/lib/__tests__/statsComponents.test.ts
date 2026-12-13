@@ -8,7 +8,8 @@ import ColumnChart from '../components/stats/ColumnChart.svelte'
 import LineChart from '../components/stats/LineChart.svelte'
 import TrendBarsChart from '../components/stats/TrendBarsChart.svelte'
 import DoubleRing from '../components/stats/DoubleRing.svelte'
-import { trendOf, pct, dec1 } from '$lib/stats/trend'
+import { dec1 } from '$lib/fmt'
+import { trendOf, pct } from '$lib/stats/trend'
 import { BUCKETS, BUCKETS_BEFORE, BUCKETS_NOW, BY_VISIT_BEFORE, BY_VISIT_NOW, DOUBLES } from '$lib/stats/fixtures'
 
 describe('StatTile', () => {

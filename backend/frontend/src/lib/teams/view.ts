@@ -1,6 +1,6 @@
 // What the Teams tab says about a team and its invites (Tournaments-Teams, Team-Create boards).
 import type { Friend, TeamInvite, UserRef } from '$lib/api/lobby-ws'
-import { calendarDaysAgo, dayMonth, ordinal, plural, weekday } from '$lib/fmt'
+import { dayMonth, daysAgo, ordinal, plural, weekday } from '$lib/fmt'
 import { friendChips, friendMatches } from '$lib/lobby/friendChips'
 import { fmtRp } from '$lib/ranked/view'
 import { DAY_MS } from '$shared/time'
@@ -14,9 +14,7 @@ export function expiresIn(expiresAt: string, now: Date): string {
 
 /** "Invited 2 days ago · expires in 5 days". */
 export function invitedLine(invite: { createdAt: string; expiresAt: string }, now: Date): string {
-  const ago = calendarDaysAgo(new Date(invite.createdAt), now)
-  const when = ago === 0 ? 'today' : ago === 1 ? 'yesterday' : `${ago} days ago`
-  return `Invited ${when} · ${expiresIn(invite.expiresAt, now)}`
+  return `Invited ${daysAgo(new Date(invite.createdAt), now)} · ${expiresIn(invite.expiresAt, now)}`
 }
 
 /** The invite card's second line: "4 players · Sophie, Pia, Ben, Nico · invite expires in 6 days". */
@@ -34,9 +32,6 @@ export const captainLine = (team: Team, myId: string): string =>
 
 /** "7–3" (won–lost). */
 export const recordText = (team: Team): string => `${team.record.wins}–${team.record.losses}`
-
-/** "64.8", or a dash before anyone played X01 in the last 30 days. */
-export const averageText = (average: number | null): string => (average === null ? '–' : average.toFixed(1))
 
 /** "1 284", or a dash before the placement matches. */
 export const ratingText = (rating: number | null): string => (rating === null ? '–' : fmtRp(rating))

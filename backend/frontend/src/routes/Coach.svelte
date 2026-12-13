@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { dec1 } from '$lib/fmt'
   import { Spinner } from '$lib/components/ui/spinner'
   // The Coach page's Review tab (Coach-Review): counts over your last 50 legs, then every coached leg,
   // filtered server-side, each opening its leg review. The filter lives in the querystring
@@ -262,7 +263,7 @@
             <ul class="flex flex-col">
               {#each legs as row, i (`${row.gameId}/${row.leg}`)}
                 {@const title = vsLine(row.opponents)}
-                {@const avg = row.average === null ? '–' : row.average.toFixed(1)}
+                {@const avg = dec1(row.average)}
                 <li class="border-t border-surface-inset first:border-transparent {i === 0 ? 'rounded-lg bg-surface-drop' : ''}">
                   <!-- Desktop: one grid row per leg -->
                   <div class="hidden items-center gap-3.5 px-3.5 py-3 lg:grid {COLUMNS}">
