@@ -2,6 +2,7 @@
   // A profile's Friends section: their friends, mutual ones first and marked, with the mutual
   // count in the header and an Add friend action per person. Without the list (a stranger, or
   // Only me) only the count shows.
+  import { plural } from '$lib/fmt'
   import { hrefs } from '$lib/routes'
   import Avatar from '$lib/components/Avatar.svelte'
   import ErrorText from '$lib/components/ErrorText.svelte'
@@ -31,7 +32,7 @@
     })
   })
 
-  const mutual = (n: number) => `${n} mutual friend${n === 1 ? '' : 's'}`
+  const mutual = (n: number) => plural(n, 'mutual friend')
 
   async function add(name: string, id: string) {
     error = ''

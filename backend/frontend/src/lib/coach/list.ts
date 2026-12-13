@@ -1,7 +1,7 @@
 // The Coach page's leg list (Coach-Review): its filters, each leg's title, when it finished and what
 // the coach found in it.
 import type { CoachLegRow } from '$lib/api'
-import { calendarDaysAgo, weekday } from '$lib/fmt'
+import { calendarDaysAgo, plural, weekday } from '$lib/fmt'
 import { formatWhen } from '$lib/history'
 import type { PillView } from './tone'
 
@@ -32,15 +32,13 @@ export const shouldRefresh = (pending: number, busy: boolean): boolean => pendin
  *  as the list goes, so asking again doesn't fold what Show more opened back to the first page. */
 export const needsAnotherPage = (fetched: number, shown: number, next: string | null): boolean => next !== null && fetched < shown
 
-const counted = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
-
 /** A leg row's "Coach found" pills: missed doubles red (Bad), bad setups and low visits orange (Weak); a clean leg only its lime pill */
 export function coachFound(row: Pick<CoachLegRow, 'missedDoubles' | 'badSetups' | 'lowVisits' | 'clean'>): PillView[] {
   if (row.clean) return [{ label: 'Clean leg', tone: 'lime' }]
   const pills: PillView[] = []
-  if (row.missedDoubles > 0) pills.push({ label: counted(row.missedDoubles, 'missed double'), tone: 'bad' })
-  if (row.badSetups > 0) pills.push({ label: counted(row.badSetups, 'bad setup'), tone: 'weak' })
-  if (row.lowVisits > 0) pills.push({ label: counted(row.lowVisits, 'low visit'), tone: 'weak' })
+  if (row.missedDoubles > 0) pills.push({ label: plural(row.missedDoubles, 'missed double'), tone: 'bad' })
+  if (row.badSetups > 0) pills.push({ label: plural(row.badSetups, 'bad setup'), tone: 'weak' })
+  if (row.lowVisits > 0) pills.push({ label: plural(row.lowVisits, 'low visit'), tone: 'weak' })
   return pills
 }
 

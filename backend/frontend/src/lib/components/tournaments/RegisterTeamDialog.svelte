@@ -14,6 +14,7 @@
   import { currentUser } from '$lib/auth'
   import { hrefs } from '$lib/routes'
   import { GUEST_NAME_MAX, maxGuests } from '$shared/tournaments/guests'
+  import { plural } from '$lib/fmt'
   import { entryLabel, spots } from '$lib/tournaments/browse'
   import {
     holdNote,
@@ -55,7 +56,7 @@
       : team?.captainId !== myId
         ? 'Only the captain adds a guest'
         : guests.length >= maxGuests(rules, t.teamSize)
-          ? `At most ${guests.length} guest${guests.length === 1 ? '' : 's'} per team`
+          ? `At most ${plural(guests.length, 'guest')} per team`
           : picked.length + guests.length >= t.teamSize
             ? 'Untick a player to make room'
             : null,

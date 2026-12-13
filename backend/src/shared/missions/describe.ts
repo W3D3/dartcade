@@ -1,8 +1,7 @@
 // A step in words, as the missions list, the builder and the play screen title it
 // ("Hit S20 9 times in a row", "D11 → Bull → D6", "1–20 + Bull within 40 darts").
 import type { Step, StepOf, Target } from './types.js'
-
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+import { plural } from '../plural.js'
 
 export const targetLabel = (t: Target): string => (t === 'B' ? 'Bull' : t === 'DB' ? 'Inner bull' : t)
 

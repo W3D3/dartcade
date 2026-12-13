@@ -24,9 +24,7 @@ export const dayMonth = (d: Date): string => `${d.getDate()} ${MONTHS[d.getMonth
 export const pad2 = (n: number): string => String(n).padStart(2, '0')
 
 export { ordinal } from '$shared/ordinal'
-
-/** "1 leg", "3 legs", "2 people". */
-export const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`
+export { plural } from '$shared/plural'
 
 const graphemes = new Intl.Segmenter()
 

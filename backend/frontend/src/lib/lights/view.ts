@@ -4,6 +4,7 @@ import { FX, GROUP_ORDER, kinded, TAKEOUT_YELLOW, TRIGGER_GAME, unknownLook, typ
 import { SEAT_PALETTE } from './seatColors.js'
 import { COMMON_EFFECTS } from './wledNames'
 import { gameTitle } from '$shared/gameNames.js'
+import { plural } from '$lib/fmt'
 
 export type SegmentMode = 'whole' | 'perSeat' | 'wled'
 
@@ -154,7 +155,7 @@ export function ruleLabel(rule: RuleLike): {
 /** How a device's LEDs are split: '4 × 36 LEDs', '3 × 36 + 37 LEDs', '120 LEDs', '3 WLED segments'. */
 export function segmentHint(leds: number, mode: SegmentMode, seats: number, wledSegments: number): string {
   if (mode === 'whole') return `${leds} LEDs`
-  if (mode === 'wled') return `${wledSegments} WLED segment${wledSegments === 1 ? '' : 's'}`
+  if (mode === 'wled') return plural(wledSegments, 'WLED segment')
   const n = Math.max(1, seats)
   const size = Math.floor(leds / n)
   if (leds % n === 0) return `${n} × ${size} LEDs`
@@ -190,7 +191,7 @@ export function sectionVisible(s: { flag?: string; [key: string]: unknown }, fla
 export function boardDeviceLabel(online: boolean, count: number | undefined): string {
   if (!online) return 'offline'
   if (count === undefined) return '—'
-  return `${count} device${count === 1 ? '' : 's'}`
+  return plural(count, 'device')
 }
 
 /** What LightsSection shows below the board picker: the devices/profile panel once this
@@ -214,8 +215,6 @@ export function effectGroups<R extends { when: { trigger: string } }>(rules: rea
     items: rules.flatMap((rule, index) => (gameOf(rule) === game ? [{ rule, index }] : [])),
   })).filter(g => g.items.length > 0)
 }
-
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 /** The line after an import: 'Imported 14 effects, ignored 2, adjusted 1'. */
 export function importSummary(r: { imported: number; ignored: readonly string[]; adjusted: readonly string[] }): string {
