@@ -348,8 +348,18 @@ describe('GET /api/boards/:id/camera/:index', () => {
   const put = (stills: CameraStills, cam = 0) =>
     stills.put('b1', cam, { bytes: jpeg, contentType: 'image/jpeg', capturedAt: '2026-10-04T12:00:00Z' })
   // A game on b1 that user-1 watches as a seat's controller, or as a member of its lobby
-  const seated = { ownerUserId: 'host', seats: [{ controllerUserId: 'user-1' }], lobbyId: null } as unknown as Session
-  const inLobby = { ownerUserId: 'host', seats: [{ controllerUserId: 'host' }], lobbyId: 'l1' } as unknown as Session
+  const seated = {
+    ownerUserId: 'host',
+    seats: [{ controllerUserId: 'user-1' }],
+    boardOwners: new Map(),
+    lobbyId: null,
+  } as unknown as Session
+  const inLobby = {
+    ownerUserId: 'host',
+    seats: [{ controllerUserId: 'host' }],
+    boardOwners: new Map(),
+    lobbyId: 'l1',
+  } as unknown as Session
 
   it('returns 404 when board not found', async () => {
     vi.mocked(queries.getBoardById).mockResolvedValue(undefined)
@@ -361,7 +371,12 @@ describe('GET /api/boards/:id/camera/:index', () => {
     vi.mocked(queries.getBoardById).mockResolvedValue({ id: 'b1', owner_user_id: 'other' } as any)
     const stills = new CameraStills()
     put(stills)
-    const notMine = { ownerUserId: 'host', seats: [{ controllerUserId: 'host' }], lobbyId: 'l1' } as unknown as Session
+    const notMine = {
+      ownerUserId: 'host',
+      seats: [{ controllerUserId: 'host' }],
+      boardOwners: new Map(),
+      lobbyId: 'l1',
+    } as unknown as Session
     const res = await makeApp({ stills, getSessionByBoard: () => notMine, isLobbyMember: () => Promise.resolve(false) }).inject({
       method: 'GET',
       url: '/api/boards/b1/camera/0',
@@ -454,7 +469,12 @@ describe('Board Manager calls, relayed by the bridge', () => {
     online({ id: 'x', status: 200, image: 'AA==' })
     const stills = new CameraStills()
     stills.put('b1', 0, { bytes: Buffer.from([0xff, 0xd8]), contentType: 'image/jpeg', capturedAt: '2026-10-04T12:00:00Z' })
-    const watched = { ownerUserId: 'host', seats: [{ controllerUserId: 'user-1' }], lobbyId: null } as unknown as Session
+    const watched = {
+      ownerUserId: 'host',
+      seats: [{ controllerUserId: 'user-1' }],
+      boardOwners: new Map(),
+      lobbyId: null,
+    } as unknown as Session
     const app = makeApp({ stills, getSessionByBoard: () => watched })
     expect((await app.inject({ method: 'GET', url: '/api/boards/b1/camera/0/live' })).statusCode).toBe(403)
     expect((await app.inject({ method: 'POST', url: '/api/boards/b1/start' })).statusCode).toBe(403)

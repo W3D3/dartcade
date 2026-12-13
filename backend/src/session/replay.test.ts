@@ -69,6 +69,7 @@ function memoryStore() {
       return Promise.resolve()
     },
     getAvatars: () => Promise.resolve(new Map()),
+    getBoardOwners: () => Promise.resolve(new Map()),
   }
   return { store, sessions, events, darts, finished, aborted }
 }

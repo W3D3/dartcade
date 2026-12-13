@@ -5,9 +5,12 @@ export function currentSeat(session: Session): number {
   return session.module.getCurrentPlayer(session.currentState)
 }
 
-/** The host and everyone who controls a seat can see the game. */
+/** The host, everyone who controls a seat and the owners of the seats' boards can see the game. */
 export function canAccessSession(userId: string, session: Session): boolean {
-  return isHost(userId, session) || session.seats.some(s => s.controllerUserId === userId)
+  return (
+    isHost(userId, session) ||
+    session.seats.some(s => s.controllerUserId === userId || (s.boardId !== null && session.boardOwners.get(s.boardId) === userId))
+  )
 }
 
 /** Ranked and tournament games have no host: neither side may decide for the other. */
@@ -24,7 +27,7 @@ export type IsLobbyMember = (lobbyId: string, userId: string) => Promise<boolean
 /** For callers without lobbies (tests, the local flow): nobody is a lobby member. */
 export const noLobbies: IsLobbyMember = () => Promise.resolve(false)
 
-/** Who may watch a game: its host and seat controllers and, for a lobby game, everyone in the lobby. */
+/** Who may watch a game: whoever may open it (canAccessSession: host, seat controllers, the seats' board owners) and, for a lobby game, everyone in the lobby. */
 export async function canWatchSession(userId: string, session: Session, isLobbyMember: IsLobbyMember): Promise<boolean> {
   if (canAccessSession(userId, session)) return true
   return session.lobbyId !== null && (await isLobbyMember(session.lobbyId, userId))
@@ -68,7 +71,6 @@ function bullOffNeedsRethrow(session: Session): boolean {
   return 'bullOff' in view && view.bullOff?.result?.rethrow === true
 }
 
-const MANUAL_ACTIONS = new Set(['add_dart', 'correct_dart'])
 const BULL_OFF_ACTIONS = new Set(['bulloff_start', 'bulloff_rethrow'])
 /** Killer's draw for numbers: deal the rest, start the game. */
 const DRAW_ACTIONS = new Set(['killer_shuffle', 'killer_start'])
@@ -77,7 +79,6 @@ const SEAT_ACTIONS = new Set([
   'add_dart',
   'undo_dart',
   'takeout',
-  'correct_dart',
   'bulloff_skip',
   'p121_give_up',
   // A mission's actions are the run of the player up
@@ -88,10 +89,25 @@ const SEAT_ACTIONS = new Set([
   'mission_clock',
 ])
 
+// Ranked without hand entry (flag matchmaking.manualEntry): hand-entered darts and corrections are refused
+const handEntryOff = (session: Session): boolean => session.clock !== null && !session.clock.rules.manualEntry
+
+/**
+ * Who may correct a dart of the open visit: whoever controls the seat that's up and, in a game with a
+ * host, the owner of the board it throws at (a friend playing at your board). A ranked or tournament
+ * game keeps it to the seat's own side.
+ */
+export function mayCorrect(session: Session, userId: string): boolean {
+  if (handEntryOff(session)) return false
+  const seat = session.seats[currentSeat(session)]
+  if (seat.controllerUserId === userId) return true
+  return hasHost(session) && seat.boardId !== null && session.boardOwners.get(seat.boardId) === userId
+}
+
 /** The action as it may be applied (forfeit gets its seats), or null when the user may not send it. */
 export function authorizeAction(session: Session, userId: string, action: UserAction): UserAction | null {
-  // Ranked without hand entry (flag matchmaking.manualEntry): hand-entered darts are refused
-  if (session.clock && !session.clock.rules.manualEntry && MANUAL_ACTIONS.has(action.type)) return null
+  if (action.type === 'add_dart' && handEntryOff(session)) return null
+  if (action.type === 'correct_dart') return mayCorrect(session, userId) ? action : null
   if (SEAT_ACTIONS.has(action.type)) {
     return session.seats[currentSeat(session)].controllerUserId === userId ? action : null
   }

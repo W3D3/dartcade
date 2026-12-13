@@ -47,7 +47,7 @@
     onDart: (segment: Segment) => void
     /** A key with a dart selected: that dart becomes the key's segment. */
     onCorrect?: (dartIndex: number, label: string) => void
-    /** A dart of the open visit moved to a board spot (dragged, or tapped while it is selected). */
+    /** A dart of the open visit moved to a board spot (dragged, or tapped while it is selected); absent: the viewer may not correct. */
     onDartMove?: (dartIndex: number, hit: Hit) => void
     /** The dart selected in the slots (0-based), shared with DartSlots. */
     openDart?: number | null
@@ -111,10 +111,10 @@
       <DartBoard
         {darts}
         {...board}
-        onBoardClick={canThrow && (!locked || openDart !== null) ? boardTap : undefined}
+        onBoardClick={(canThrow && !locked) || (openDart !== null && onDartMove) ? boardTap : undefined}
         selectedDart={openDart}
-        onDartMove={canThrow ? onDartMove : undefined}
-        onDartSelect={canThrow ? tapDart : undefined}
+        {onDartMove}
+        onDartSelect={onDartMove ? tapDart : undefined}
       />
       {@render over?.()}
     </div>

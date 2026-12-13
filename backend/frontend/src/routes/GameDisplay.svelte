@@ -370,8 +370,11 @@
   // Clicking the board keeps the exact spot, so the dart shows where it landed
   const addBoardDart = (hit: { segment: Segment; coords: { x: number; y: number } }) =>
     send({ type: 'add_dart', segment: hit.segment, coords: hit.coords })
+  // Correcting the open visit's darts: the seat's own player and, in a game with a host, the owner of the
+  // board it throws at (the server's mayCorrect), so not only on your own turn
+  const canCorrect = $derived(connected && snapshot?.mayCorrect === true)
   const correct = (dartIndex: number, label: string) =>
-    canThrow && send({ type: 'correct_dart', visitIndex: dartIndex, segment: labelToSegment(label) })
+    send({ type: 'correct_dart', visitIndex: dartIndex, segment: labelToSegment(label) })
   // Any dart of the open visit can be dragged on the board to correct it
   const moveDart = (dartIndex: number, hit: { segment: Segment; coords: { x: number; y: number } }) =>
     send({ type: 'correct_dart', visitIndex: dartIndex, segment: hit.segment, coords: hit.coords })
@@ -682,8 +685,8 @@
           onUndo={undo}
           onNext={advance}
           onDart={addManualDart}
-          onCorrect={correct}
-          onDartMove={canThrow ? moveDart : undefined}
+          onCorrect={canCorrect ? correct : undefined}
+          onDartMove={canCorrect ? moveDart : undefined}
           onBoardClick={addBoardDart}
           onabort={() => (showEndConfirm = true)}
           onrolled={minigolfRolledKey}

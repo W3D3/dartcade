@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { authorizeAction, canAccessSession, canSpectateSession, canWatchSession, isHost } from './access.js'
+import { authorizeAction, canAccessSession, canSpectateSession, canWatchSession, isHost, mayCorrect } from './access.js'
 import { applyInput } from './apply.js'
 import { newSession } from './replay.js'
 import { x01Module } from '../games/x01.js'
@@ -150,6 +150,57 @@ describe('authorizeAction', () => {
       seats: [seat('A1', 'teamA', 'a'), seat('B1', 'lena', 'b'), seat('A2', 'teamA', 'c'), seat('B2', 'max', 'd')],
     })
     expect(authorizeAction(oneTeam, 'teamA', { type: 'forfeit' })).toEqual({ type: 'forfeit', seats: [0, 2] })
+  })
+})
+
+describe("the owner of a seat's board", () => {
+  // Lena (up first) throws at Olga's board; Max throws at his own; Olga hosts nothing and has no seat
+  const atOlgas = () => {
+    const s = game([seat('Lena', 'lena', 'olgas'), seat('Max', 'max', 'maxs')])
+    s.boardOwners = new Map([
+      ['olgas', 'olga'],
+      ['maxs', 'max'],
+    ])
+    return s
+  }
+  const correction = { type: 'correct_dart', visitIndex: 0, segment: seg } as const
+
+  it("may correct the seat at their board, besides the seat's own player", () => {
+    const s = atOlgas()
+    expect(authorizeAction(s, 'olga', correction)).toEqual(correction)
+    expect(authorizeAction(s, 'lena', correction)).toEqual(correction)
+    expect(mayCorrect(s, 'olga')).toBe(true)
+  })
+
+  it("may not throw, undo or take out for it, nor correct anyone else's darts", () => {
+    const s = atOlgas()
+    for (const action of [{ type: 'add_dart', segment: seg }, { type: 'undo_dart' }, { type: 'takeout' }] as const) {
+      expect(authorizeAction(s, 'olga', action)).toBeNull()
+    }
+    // Max's board is his own: another player of the game (a friend) can't correct Lena
+    expect(authorizeAction(s, 'max', correction)).toBeNull()
+    // A spectator owns no board of the game
+    expect(authorizeAction(s, 'watcher', correction)).toBeNull()
+  })
+
+  it("may not correct a seat at a board they don't own", () => {
+    const s = atOlgas()
+    applyInput(s, { source: 'user', action: { type: 'takeout' } }, new Date())
+    expect(authorizeAction(s, 'olga', correction)).toBeNull()
+    expect(authorizeAction(s, 'max', correction)).toEqual(correction)
+  })
+
+  it('may open the game', () => {
+    expect(canAccessSession('olga', atOlgas())).toBe(true)
+  })
+
+  it('gets no say in a ranked game: only the seat corrects its darts', () => {
+    const s = {
+      ...atOlgas(),
+      ranked: { mode: '1v1' as const, sides: [['lena'], ['max']] as [string[], string[]], entries: {}, rules: null },
+    }
+    expect(authorizeAction(s, 'olga', correction)).toBeNull()
+    expect(authorizeAction(s, 'lena', correction)).toEqual(correction)
   })
 })
 

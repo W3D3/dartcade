@@ -53,6 +53,8 @@ export function newSession(a: {
   version?: number
   /** The seated accounts' profile pictures (a replay for history needs none). */
   avatars?: Map<string, Avatar>
+  /** The seats' boards' owners (a replay for history needs none). */
+  boardOwners?: Map<string, string>
   ranked?: RankedGame
   tournamentMatchId?: string | null
 }): Session {
@@ -65,6 +67,7 @@ export function newSession(a: {
     boardId: a.boardId,
     seats: a.seats,
     avatars: a.avatars ?? new Map<string, Avatar>(),
+    boardOwners: a.boardOwners ?? new Map<string, string>(),
     players,
     module: a.module,
     committedState: initial,
