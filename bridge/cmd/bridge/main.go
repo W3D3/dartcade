@@ -211,14 +211,10 @@ func run(ctx context.Context, cfg Config, cfgPath string, pinned bool, con *cons
 			<-ctx.Done()
 			return false
 		}
-		cameras, err := openCameras(ctx, cfg, cfgPath)
-		if err != nil {
-			if fallBack(cfgPath, err) {
-				return true // on the settings from before the app's change
-			}
-			log.Fatal("cannot score from the cameras", "err", err)
+		var again bool
+		if src, again = openCameraSource(ctx, cfg, cfgPath); again {
+			return true
 		}
-		src = cameras
 	} else {
 		src = openBoardManager(ctx, cfg.BoardURL, con, paths)
 	}
@@ -310,7 +306,10 @@ func run(ctx context.Context, cfg Config, cfgPath string, pinned bool, con *cons
 		}
 		switch kind {
 		case "bm.request":
-			relayBM(ctx, src, tr.SendMessage, data)
+			relayBM(ctx, src, tr.SendMessage, data, func() {
+				switched.Store(true)
+				restart()
+			})
 			return
 		case "vision.request":
 			var req schema.VisionRequestData
@@ -410,7 +409,8 @@ type source interface {
 	// afterBatch runs once tr took a batch of events, as seq, on the event goroutine.
 	afterBatch(ctx context.Context, seq uint64, evs []differ.Event)
 	// relay answers a backend bm.request with send, on the transport's reader: it must not block.
-	relay(ctx context.Context, req schema.BmRequestData, send func(any) bool)
+	// restart runs the bridge again (the camera source's Start and Stop).
+	relay(ctx context.Context, req schema.BmRequestData, send func(any) bool, restart func())
 	// vision answers a backend vision.request (calibrating the cameras) with send, on the
 	// transport's reader: it must not block.
 	vision(ctx context.Context, req schema.VisionRequestData, send func(any) bool)
@@ -487,7 +487,7 @@ func (b *boardManager) afterBatch(ctx context.Context, seq uint64, evs []differ.
 func (b *boardManager) configureCameras(context.Context, json.RawMessage, func()) {}
 
 // relay makes the Board Manager call off the reader goroutine.
-func (b *boardManager) relay(ctx context.Context, req schema.BmRequestData, send func(any) bool) {
+func (b *boardManager) relay(ctx context.Context, req schema.BmRequestData, send func(any) bool, _ func()) {
 	go func() {
 		res := b.client.Relay(ctx, req)
 		if res.Error != nil {
@@ -583,14 +583,14 @@ func sendBatch(eventCh chan<- []differ.Event, evs []differ.Event) {
 }
 
 // relayBM answers a backend bm.request: the backend never reaches the board's network, so the
-// bridge makes the Board Manager call, through src.
-func relayBM(ctx context.Context, src source, send func(any) bool, data json.RawMessage) {
+// bridge makes the Board Manager call, or the camera source answers it, through src.
+func relayBM(ctx context.Context, src source, send func(any) bool, data json.RawMessage, restart func()) {
 	var req schema.BmRequestData
 	if err := json.Unmarshal(data, &req); err != nil {
 		log.Debug("bm.request: malformed, dropped", "err", err)
 		return
 	}
-	src.relay(ctx, req, send)
+	src.relay(ctx, req, send, restart)
 }
 
 // triggersStills reports whether a batch of events changes what the cameras see.
