@@ -242,12 +242,75 @@ func TestCameraSourceScoresSyntheticDarts(t *testing.T) {
 	}
 }
 
-// The camera source has no Board Manager: a bm.request gets an answer that says so, not a call.
-func TestRelayBMWithoutBoardManagerSaysSo(t *testing.T) {
-	var sent []any
-	relayBM(context.Background(), &cameraSource{}, func(v any) bool { sent = append(sent, v); return true }, json.RawMessage(`{"id":"r1","op":"state"}`))
-	raw, _ := json.Marshal(sent)
-	if want := `[{"data":{"error":"no Board Manager on the camera source","id":"r1"},"kind":"bm.response"}]`; string(raw) != want {
-		t.Errorf("sent %s, want %s", raw, want)
+// The app's board commands reach a camera board as Board Manager's: its state, Reset (the open
+// visit cleared, a new tracker) and Stop (the bridge runs again without its cameras), and Start
+// from there. Calibrate is the app's Calibration tab.
+func TestCameraSourceAnswersTheBoardsCommands(t *testing.T) {
+	defer camerasOff.Store(false)
+	defer camerasStarting.Store(false)
+	defer func(d time.Duration) { answerLeaves = d }(answerLeaves)
+	answerLeaves = 0
+	ask := func(src source, op string) (string, int) {
+		t.Helper()
+		var sent []any
+		restarted := make(chan struct{}, 1)
+		relayBM(context.Background(), src, func(v any) bool { sent = append(sent, v); return true }, json.RawMessage(`{"id":"r1","op":"`+op+`"}`), func() { restarted <- struct{}{} })
+		raw, _ := json.Marshal(sent)
+		select {
+		case <-restarted:
+			return string(raw), 1
+		case <-time.After(50 * time.Millisecond):
+			return string(raw), 0
+		}
+	}
+	src := &cameraSource{reset: make(chan struct{}, 1), status: statusTakeout}
+	for _, c := range []struct {
+		src      source
+		op, want string
+		restarts int
+	}{
+		{src, "state", `[{"data":{"id":"r1","state":{"event":null,"running":true,"status":"Takeout in progress"},"status":200},"kind":"bm.response"}]`, 0},
+		{src, "start", `[{"data":{"id":"r1","status":200},"kind":"bm.response"}]`, 0},
+		{src, "reset", `[{"data":{"id":"r1","status":200},"kind":"bm.response"}]`, 0},
+		{src, "calibrate", `[{"data":{"error":"the camera source has no calibrate","id":"r1","status":409},"kind":"bm.response"}]`, 0},
+		{src, "stop", `[{"data":{"id":"r1","status":200},"kind":"bm.response"}]`, 1},
+		{stoppedCameras{}, "state", `[{"data":{"id":"r1","state":{"event":null,"running":false,"status":"Stopped"},"status":200},"kind":"bm.response"}]`, 0},
+		{stoppedCameras{}, "start", `[{"data":{"id":"r1","status":200},"kind":"bm.response"}]`, 1},
+	} {
+		got, restarts := ask(c.src, c.op)
+		if got != c.want || restarts != c.restarts {
+			t.Errorf("%T %s: sent %s, %d restarts; want %s, %d", c.src, c.op, got, restarts, c.want, c.restarts)
+		}
+		if c.op == "stop" && !camerasOff.Load() {
+			t.Error("stop: the cameras aren't kept off for the next run")
+		}
+		if _, ok := c.src.(stoppedCameras); ok && c.op == "start" && (camerasOff.Load() || !camerasStarting.Load()) {
+			t.Error("start: the next run doesn't open the cameras")
+		}
+	}
+	select {
+	case <-src.reset:
+	default:
+		t.Error("reset: the tracker wasn't asked to start over")
+	}
+}
+
+// Reset clears the open visit as Board Manager's reset does, and starts a new tracker; with no
+// visit open there is nothing to clear.
+func TestCameraSourceResetClearsTheOpenVisit(t *testing.T) {
+	src := &cameraSource{started: time.Now()}
+	if evs := src.cleared("", time.Now()); evs != nil {
+		t.Errorf("no visit open: %+v, want none", evs)
+	}
+	evs := src.cleared("01J0VISIT", time.Now())
+	if len(evs) != 1 || evs[0].Kind != "visit.cleared" || *evs[0].Data.(*schema.VisitClearedData) != (schema.VisitClearedData{VisitId: "01J0VISIT", Reason: schema.VisitClearedDataReasonManualReset}) {
+		t.Errorf("%+v, want visit.cleared manual_reset", evs)
+	}
+
+	src = &cameraSource{reset: make(chan struct{}, 1), reload: make(chan struct{}, 1), resendMotion: make(chan struct{}, 1)}
+	src.reset <- struct{}{}
+	again, err := src.score(context.Background(), nil, make(chan []differ.Event, 1), new([]differ.Event))
+	if !again || err != nil {
+		t.Errorf("score after a reset: %v, %v; want a new tracker", again, err)
 	}
 }

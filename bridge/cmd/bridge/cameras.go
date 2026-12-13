@@ -79,6 +79,7 @@ type cameraSource struct {
 	started      time.Time    // for recv_mono_ns
 	resendMotion chan struct{}
 	reload       chan struct{} // the calibration or the pause changed: start a new tracker
+	reset        chan struct{} // the app's Reset: forget the open visit, start a new tracker
 	motionShare  float64       // the tracker's MotionShare; 0: its default
 	stable       func()        // called on each stable motion state (the synthetic board starts on the first)
 	health       *health
@@ -101,6 +102,7 @@ type cameraSource struct {
 	locks        []schema.CameraLock // what the lock did on each camera
 	restore      []func()            // gives each locked camera its automatics back
 	refused      string              // why the last cameras.configure was refused
+	status       string              // the board's state, as Board Manager's /api/state says it
 
 	tr     *transport.Transport
 	stills *camera.Fetcher
@@ -276,6 +278,7 @@ func newCameraSource(ctx context.Context, cams []*vision.Camera, calPath, bin st
 		started:      time.Now(),
 		resendMotion: make(chan struct{}, 1),
 		reload:       make(chan struct{}, 1),
+		reset:        make(chan struct{}, 1),
 		locked:       make(chan struct{}),
 	}
 	cal, err := vision.LoadCalibration(calPath)
@@ -304,11 +307,14 @@ func (c *cameraSource) track() (*vision.Tracker, *vision.Detector) {
 	switch {
 	case paused:
 		log.Info("camera source: not scoring while the cameras are calibrated")
+		c.setStatus(statusCalibrating)
 		return nil, nil
 	case hs == nil:
 		log.Warn("camera source: not scoring until every camera is calibrated")
+		c.setStatus(statusSetup)
 		return nil, nil
 	}
+	c.setStatus(statusError) // until the tracker runs
 	probe := make([]detect.Camera, len(hs))
 	for i, cam := range c.devices {
 		probe[i] = detect.Camera{Homography: [9]float64(hs[i]), Width: cam.Size.Width, Height: cam.Size.Height}
@@ -336,6 +342,7 @@ func (c *cameraSource) track() (*vision.Tracker, *vision.Detector) {
 		tracker.MotionShare = c.motionShare
 	}
 	log.Info("camera source: scoring", "cameras", len(hs))
+	c.setStatus(statusRunning)
 	return tracker, det
 }
 
@@ -455,7 +462,7 @@ func (c *cameraSource) score(ctx context.Context, tracker *vision.Tracker, event
 		}
 		return <-done
 	}
-	var inVisit bool
+	var visit string            // the open visit's id, "" when none is
 	var resume <-chan time.Time // the pause runs out
 	c.mu.Lock()
 	if !c.calibrating.IsZero() {
@@ -472,16 +479,27 @@ func (c *cameraSource) score(ctx context.Context, tracker *vision.Tracker, event
 			stable := false
 			if n := len(batch); n > 0 && batch[n-1].Kind == "motion.state" {
 				*motion = batch[n-1:]
-				stable = (*motion)[0].Data.(*schema.MotionStateData).State == schema.MotionStateDataStateStable
+				state := (*motion)[0].Data.(*schema.MotionStateData).State
+				stable = state == schema.MotionStateDataStateStable
+				status := statusRunning
+				if state == schema.MotionStateDataStateTakeout {
+					status = statusTakeout
+				}
+				c.setStatus(status)
 				if c.stable != nil && stable {
 					c.stable()
 				}
 			}
 			for _, e := range evs {
-				inVisit = inVisit && e.Kind != vision.TakeoutFinished || e.Kind == vision.VisitOpened
+				switch e.Kind {
+				case vision.VisitOpened:
+					visit = e.Visit
+				case vision.TakeoutFinished:
+					visit = ""
+				}
 			}
 			// The board is idle and empty: check the calibration against the board's edges
-			if stable && !inVisit && time.Since(c.lastCheck) >= driftEvery && c.checking.CompareAndSwap(false, true) {
+			if stable && visit == "" && time.Since(c.lastCheck) >= driftEvery && c.checking.CompareAndSwap(false, true) {
 				c.lastCheck = time.Now()
 				go c.checkDrift()
 			}
@@ -489,6 +507,9 @@ func (c *cameraSource) score(ctx context.Context, tracker *vision.Tracker, event
 		case <-c.resendMotion:
 			sendBatch(eventCh, *motion)
 		case <-c.reload:
+			return true, stop()
+		case <-c.reset:
+			sendBatch(eventCh, c.cleared(visit, time.Now()))
 			return true, stop()
 		case <-resume:
 			return true, stop()
@@ -805,10 +826,48 @@ func (c *cameraSource) grab(_ context.Context, cam int) ([]byte, error) {
 	return buf.Bytes(), err
 }
 
-// relay says there is no Board Manager to call.
-func (c *cameraSource) relay(_ context.Context, req schema.BmRequestData, send func(any) bool) {
-	msg := "no Board Manager on the camera source"
-	send(map[string]any{"kind": "bm.response", "data": schema.BmResponseData{Id: req.Id, Error: &msg}})
+// relay answers the backend's board commands as Board Manager would, so the app's status, Start,
+// Stop, Reset, Start with the game and Reset on next player work on a camera board too. Stop
+// closes the cameras (the bridge runs again without them, restart); Calibrate is the app's
+// Calibration tab here.
+func (c *cameraSource) relay(_ context.Context, req schema.BmRequestData, send func(any) bool, restart func()) {
+	switch req.Op {
+	case schema.BmRequestDataOpState:
+		c.mu.Lock()
+		status := c.status
+		c.mu.Unlock()
+		send(boardAnswer(req.Id, status, true))
+	case schema.BmRequestDataOpStart:
+		send(boardOK(req.Id))
+	case schema.BmRequestDataOpStop:
+		camerasOff.Store(true)
+		send(boardOK(req.Id))
+		go afterAnswer(restart)
+	case schema.BmRequestDataOpReset:
+		select {
+		case c.reset <- struct{}{}:
+		default:
+		}
+		send(boardOK(req.Id))
+	default:
+		send(boardRefused(req.Id, req.Op))
+	}
+}
+
+// cleared is the app's Reset of an open visit, as Board Manager's reset reaches the backend; none
+// when no visit is open.
+func (c *cameraSource) cleared(visit string, at time.Time) []differ.Event {
+	if visit == "" {
+		return nil
+	}
+	data := &schema.VisitClearedData{VisitId: schema.VisitId(visit), Reason: schema.VisitClearedDataReasonManualReset}
+	return []differ.Event{{Kind: "visit.cleared", Data: data, RecvWall: at, RecvMonoNs: at.Sub(c.started).Nanoseconds()}}
+}
+
+func (c *cameraSource) setStatus(s string) {
+	c.mu.Lock()
+	c.status = s
+	c.mu.Unlock()
 }
 
 // fromVision is the tracker's events as Board Manager's would reach the backend.

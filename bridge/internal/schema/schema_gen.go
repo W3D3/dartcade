@@ -364,7 +364,13 @@ func (j *BmPathStats) UnmarshalJSON(value []byte) error {
 
 // Backend → bridge (kind bm.request): call the board's Board Manager. The backend
 // never reaches the board's network itself; the bridge makes the call and answers
-// with a bm.response carrying the same id.
+// with a bm.response carrying the same id. On the camera source the bridge answers
+// start, stop, reset and state itself, in Board Manager's terms: state is Running,
+// Takeout in progress, Calibrating, Setup (a camera has no calibration), Error
+// (dartcade-vision can't run) or Stopped; stop closes the cameras and start opens
+// them again (the bridge reconnects meanwhile); reset sends visit.cleared
+// (manual_reset) for an open visit and starts a new tracker. calibrate and camera
+// answer 409 there.
 type BmRequestData struct {
 	// Camera number for op camera.
 	Cam *int `json:"cam,omitempty,omitzero" yaml:"cam,omitempty" mapstructure:"cam,omitempty"`

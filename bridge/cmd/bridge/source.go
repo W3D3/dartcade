@@ -35,10 +35,8 @@ func answerSourceSwitch(ctx context.Context, cfg Config, cfgPath string, pinned 
 		return
 	}
 	log.Info("switching the source", "from", cfg.Source, "to", req.Source)
-	// shortcut: a second for the answer to leave before the connection closes; a transport flush
-	// would say when it did
-	time.Sleep(time.Second)
-	restart()
+	camerasOff.Store(false) // a Stop was for the cameras the bridge had
+	afterAnswer(restart)
 }
 
 // sourceCheckTimeout bounds the check that the new source runs here.

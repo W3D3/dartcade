@@ -72,6 +72,9 @@ If `len(cur) == 0` and `len(prev) > 0`:
 - Otherwise: emit `visit.cleared` with reason `unknown`. The backend treats it as a takeout:
   it ends the visit and passes the turn, in every game and in the bull off.
 
+The camera source has no frames to diff; the app's Reset (`bm.request` op `reset`) emits the
+same `visit.cleared` with reason `manual_reset` for its open visit, then starts a new tracker.
+
 ### 7. Takeout started (motion signal)
 
 Emit `takeout.started` on whichever arrives first:
