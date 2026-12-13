@@ -1,7 +1,7 @@
 // The manual advance: "Next player" when the visit is over (or without a board),
 // otherwise the quiet "Skip to next" (on a board the takeout advances by itself).
-// A visit that wins the game waits for "Finish game": the takeout doesn't end it, so a
-// misread dart can still be corrected first. A visit that wins a leg (but not the match)
+// A visit that wins the game waits for "Finish game" or, on a board, its darts being pulled,
+// so a misread dart can still be corrected first. A visit that wins a leg (but not the match)
 // shows "Next leg" instead. The visit that hands over to the enemies (Dungeons & Darts' last
 // hero of the round) ends the turn instead of passing it.
 export interface NextButton {

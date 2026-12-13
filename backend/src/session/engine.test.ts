@@ -332,6 +332,60 @@ describe('onBridgeEvent', () => {
       expect(game().winner).toBe(1)
     })
 
+    it('pulling the darts of a winning visit ends the game as Finish does, logged so it replays', async () => {
+      const { store, engine, sessionId, visit, game } = await start({ lives: 1 })
+      await visit(seg('S20', 20, 1), seg('S5', 5, 1), seg('S5', 5, 1)) // 30, between the bars
+      expect(engine.getSnapshot(sessionId)!.finishPending).toBe(true)
+      await engine.onBridgeEvent('board-1', 'takeout.started', {})
+      expect(store.finishSession).not.toHaveBeenCalled()
+      await engine.onBridgeEvent('board-1', 'takeout.finished', {})
+      expect(store.finishSession).toHaveBeenCalledTimes(1)
+      expect(game().winner).toBe(1)
+      expect(store.appendEvent.mock.calls.at(-1)?.[0]).toMatchObject({ source: 'board', kind: 'takeout.finished' })
+      // Finish pressed as the darts came out changes nothing
+      await engine.onUserAction(sessionId, 'user-1', { type: 'takeout' })
+      expect(store.finishSession).toHaveBeenCalledTimes(1)
+    })
+
+    it('a winning visit corrected while the darts are in plays on when they are pulled', async () => {
+      const { store, engine, sessionId, visit, game } = await start({ lives: 1 })
+      await visit(seg('S20', 20, 1), seg('S5', 5, 1), seg('S5', 5, 1))
+      await engine.onUserAction(sessionId, 'user-1', {
+        type: 'correct_dart',
+        visitIndex: 2,
+        segment: { name: 'T20', number: 20, bed: 'Triple', multiplier: 3 },
+      })
+      expect(engine.getSnapshot(sessionId)!.finishPending).toBe(false)
+      await engine.onBridgeEvent('board-1', 'takeout.finished', {})
+      expect(store.finishSession).not.toHaveBeenCalled()
+      expect(game().high).toBe(85)
+      expect(game().currentPlayer).toBe(1)
+    })
+
+    it("a cleared visit isn't a takeout: the winning visit still waits", async () => {
+      const { store, engine, sessionId, visit } = await start({ lives: 1 })
+      await visit(seg('S20', 20, 1), seg('S5', 5, 1), seg('S5', 5, 1))
+      await engine.onBridgeEvent('board-1', 'visit.cleared', { visit_id: 'v0', reason: 'unknown' })
+      expect(store.finishSession).not.toHaveBeenCalled()
+      expect(engine.getSnapshot(sessionId)!.finishPending).toBe(true)
+    })
+
+    it('darts left in by Next player, pulled after the next seat entered a winning visit by hand, end nothing', async () => {
+      const { store, engine, sessionId, visit, game } = await start({ lives: 1 })
+      await visit(seg('T20', 20, 3), seg('T20', 20, 3), seg('T20', 20, 3)) // 180, a safe first visit
+      await engine.onUserAction(sessionId, 'user-1', { type: 'takeout' })
+      expect(game().currentPlayer).toBe(1)
+      for (let i = 0; i < 3; i++) {
+        await engine.onUserAction(sessionId, 'user-1', {
+          type: 'add_dart',
+          segment: { name: 'Miss', number: 0, bed: 'Outside', multiplier: 0 },
+        })
+      }
+      expect(engine.getSnapshot(sessionId)!.finishPending).toBe(true)
+      await engine.onBridgeEvent('board-1', 'takeout.finished', {})
+      expect(store.finishSession).not.toHaveBeenCalled()
+    })
+
     it("an early takeout on a last life is held: Finish is pending and only the user's Finish ends the game", async () => {
       const { store, engine, sessionId, visit, game } = await start({ lives: 1 })
       await visit(seg('S20', 20, 1), seg('S5', 5, 1)) // 25: the dart not thrown would cost the last life
@@ -463,17 +517,38 @@ describe('onBridgeEvent', () => {
       return { store, engine, sessionId }
     }
 
-    it("waits for Finish: the board's takeout, a new visit and darts are dropped unlogged", async () => {
+    it('waits for Finish or the takeout: a new visit, darts and a cleared visit are dropped unlogged', async () => {
       const { store, engine, sessionId } = await checkedOut()
       expect(engine.getSnapshot(sessionId)!.finishPending).toBe(true)
       const logged = store.appendEvent.mock.calls.length
-      await engine.onBridgeEvent('board-1', 'takeout.finished', {})
       await engine.onBridgeEvent('board-1', 'visit.opened', { visit_id: 'v2' })
       await engine.onBridgeEvent('board-1', 'dart.detected', { visit_id: 'v2', index: 0, source_seq: 2, dart: { segment: D20, score: 40 } })
       await engine.onBridgeEvent('board-1', 'visit.cleared', {})
       expect(store.appendEvent).toHaveBeenCalledTimes(logged)
       expect(store.finishSession).not.toHaveBeenCalled()
       expect(engine.getSnapshot(sessionId)!.game.currentVisitDarts).toHaveLength(1)
+    })
+
+    it("the board's takeout ends the game", async () => {
+      const { store, engine, sessionId } = await checkedOut()
+      await engine.onBridgeEvent('board-1', 'takeout.finished', {})
+      expect(store.finishSession).toHaveBeenCalledTimes(1)
+      expect(engine.getSnapshot(sessionId)!.status).toBe('finished')
+    })
+
+    it('a leg won with legs to go passes on with the takeout, as before', async () => {
+      const store = makeStore()
+      const engine = new SessionEngine(store, push)
+      const { sessionId } = await engine.create('user-1', 'board-1', 'x01', { ...x01Module.defaultConfig, startScore: 40, firstTo: 2 }, [
+        { name: 'Alice' },
+        { name: 'Bob' },
+      ])
+      await engine.onBridgeEvent('board-1', 'visit.opened', { visit_id: 'v1' })
+      await engine.onBridgeEvent('board-1', 'dart.detected', { visit_id: 'v1', index: 0, source_seq: 1, dart: { segment: D20, score: 40 } })
+      expect(engine.getSnapshot(sessionId)!.finishPending).toBe(false)
+      await engine.onBridgeEvent('board-1', 'takeout.finished', {})
+      expect(store.finishSession).not.toHaveBeenCalled()
+      expect((engine.getSnapshot(sessionId)!.game as X01Game).legs).toEqual([1, 0])
     })
 
     it('Finish ends the game', async () => {

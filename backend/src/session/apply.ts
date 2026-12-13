@@ -67,17 +67,25 @@ export function takeoutWins(session: Session): boolean {
 
 /**
  * The open visit decides the game once it's committed (a match-winning checkout, the last
- * target hit). It waits for the Finish button (the user's takeout) so a misread dart can still
- * be corrected; the engine drops the board's takeout, new visits and darts until then.
- * Only a visit that's over is held (locked, won, or three darts in): one that would merely end
- * the game if taken out now (121's last visit, X01's round limit) still takes its next dart,
- * though the engine still holds the board's takeout for it (see takeoutWins).
+ * target hit). It waits for Finish (the user's takeout) or the board's takeout, so a misread
+ * dart can still be corrected while the darts are in; the engine drops the board's new visits
+ * and darts until then. Only a visit that's over is held (locked, won, or three darts in): one
+ * that would merely end the game if taken out now (121's last visit, X01's round limit) still
+ * takes its next dart, and the engine holds an early takeout for it (see takeoutWins).
  */
 export function awaitsFinish(session: Session): boolean {
   const darts = dartEvents(session).length
   const view = session.module.view(session.currentState, session.players)
   const over = darts >= DARTS_PER_VISIT || ('visitLocked' in view && view.visitLocked) || view.winner !== null
   return over && takeoutWins(session)
+}
+
+/**
+ * Pulling the darts now ends the game, as Finish would: the winning visit is over, no early
+ * takeout was held for it, and the board's darts aren't those of a visit Next player ended.
+ */
+export function takeoutFinishes(session: Session): boolean {
+  return session.takeoutHeld !== true && !session.dartsLeftOnBoard && awaitsFinish(session)
 }
 
 /**
