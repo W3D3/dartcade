@@ -3,8 +3,8 @@
   "$id": "adbridge/v1",
   "title": "adbridge/v1 — bridge → backend envelope",
   "description": "Every message the autodarts-bridge sends to the backend over WSS. The `kind` field is the discriminator; `data` shape depends on it. Raw BM frames are forwarded separately as bm.frame. See diff-rules.md for how the bridge derives dart/takeout/visit events from consecutive BM state snapshots.",
-  "x-adbridge-level": 3,
-  "$comment": "x-adbridge-level: the features of adbridge/v1 this schema describes. Raise it when the server gains something a bridge may rely on; that bridge then raises min_server_level in bridge/compat.json. The server keeps serving every lower level. 1: before bridge releases were split. 2: bridge.hello.level, bridge.update.tag. 3: bridge.source, vision.request. See docs/superpowers/specs/2026-12-04-bridge-releases-design.md.",
+  "x-adbridge-level": 4,
+  "$comment": "x-adbridge-level: the features of adbridge/v1 this schema describes. Raise it when the server gains something a bridge may rely on; that bridge then raises min_server_level in bridge/compat.json. The server keeps serving every lower level. 1: before bridge releases were split. 2: bridge.hello.level, bridge.update.tag. 3: bridge.source, vision.request. 4: samples.collect, vision.sample. See docs/superpowers/specs/2026-12-04-bridge-releases-design.md.",
 
   "$defs": {
     "BridgeCloseCode": {
@@ -875,6 +875,122 @@
       "required": ["kind", "data"],
       "additionalProperties": false,
       "properties": { "kind": { "type": "string", "const": "camera.health" }, "data": { "$ref": "#/$defs/CameraHealthData" } }
+    },
+    "SamplesCollectData": {
+      "description": "Backend → bridge (kind samples.collect, level 4): whether the camera source sends vision.sample for each dart (the board shares training data). Sent after bridge.hello and whenever it changes; until then the bridge sends none. A bridge on Board Manager ignores it.",
+      "type": "object",
+      "required": ["enabled"],
+      "additionalProperties": false,
+      "properties": { "enabled": { "type": "boolean" } }
+    },
+    "VisionSampleCamera": {
+      "description": "One camera of a vision.sample: its frames are cut to the board (crop), and homography maps the board onto the cut frame's pixels.",
+      "type": "object",
+      "required": ["input", "crop", "homography", "before", "after"],
+      "additionalProperties": false,
+      "properties": {
+        "input": { "type": "string", "maxLength": 200, "description": "The camera's device input, as vision.json names it." },
+        "crop": {
+          "type": "object",
+          "description": "Where the cut frame lies in the camera's frame, in pixels.",
+          "required": ["x", "y", "width", "height"],
+          "additionalProperties": false,
+          "properties": {
+            "x": { "type": "integer", "minimum": 0 },
+            "y": { "type": "integer", "minimum": 0 },
+            "width": { "type": "integer", "minimum": 1 },
+            "height": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "homography": {
+          "type": "array",
+          "minItems": 9,
+          "maxItems": 9,
+          "items": { "type": "number" },
+          "description": "Board units (r = 1 at the outer double wire, y up) to the cut frame's pixels, row-major, pixel centres at +0.5."
+        },
+        "before": {
+          "type": "string",
+          "contentEncoding": "base64",
+          "description": "The board before the dart: an 8-bit gray PNG of the cut frame."
+        },
+        "after": { "type": "string", "contentEncoding": "base64", "description": "The board after it, the same way." }
+      }
+    },
+    "VisionSampleData": {
+      "description": "One camera's part of a dart the camera source scored, as dartcade-vision's datasets keep one: its frames before and after the dart, the calibration and what the detector saw. A dart is one message per camera (cam 0 to cameras - 1), so none comes near the socket's 2 MiB limit; the rest is the same in each.",
+      "type": "object",
+      "required": ["source_seq", "index", "at", "cam", "cameras", "camera", "rings", "detected", "versions"],
+      "additionalProperties": false,
+      "properties": {
+        "source_seq": { "type": "integer", "minimum": 1, "description": "The source_seq of its dart.detected." },
+        "index": { "type": "integer", "minimum": 0, "description": "The dart's place in its visit, as dart.detected's index." },
+        "at": { "type": "string", "format": "date-time", "description": "When the board settled after the dart." },
+        "cam": { "type": "integer", "minimum": 0, "maximum": 5, "description": "This camera's place in the source." },
+        "cameras": { "type": "integer", "minimum": 1, "maximum": 6, "description": "How many cameras the dart has a part from." },
+        "camera": { "$ref": "#/$defs/VisionSampleCamera" },
+        "rings": {
+          "type": "object",
+          "description": "The board's ring wires in board units, as vision.json has them.",
+          "required": ["bull50", "bull25", "single", "treble", "outer"],
+          "additionalProperties": false,
+          "properties": {
+            "bull50": { "type": "number" },
+            "bull25": { "type": "number" },
+            "single": { "type": "number" },
+            "treble": { "type": "number" },
+            "outer": { "type": "number" }
+          }
+        },
+        "calibrated_at": { "type": "string", "format": "date-time", "description": "When the calibration was saved. Absent: unknown." },
+        "detected": {
+          "type": "object",
+          "description": "Where the detector put the dart (only darts that landed get a sample: a bounce-out has none).",
+          "required": ["tip", "segment", "sightings"],
+          "additionalProperties": false,
+          "properties": {
+            "tip": { "$ref": "#/$defs/VisionXY" },
+            "segment": { "type": "string", "maxLength": 10 },
+            "sightings": {
+              "type": "array",
+              "maxItems": 6,
+              "items": {
+                "type": "object",
+                "required": ["cam", "tip", "pixel"],
+                "additionalProperties": false,
+                "properties": {
+                  "cam": { "type": "integer", "minimum": 0 },
+                  "tip": { "$ref": "#/$defs/VisionXY", "description": "The tip this camera saw, in board units." },
+                  "pixel": { "$ref": "#/$defs/VisionXY", "description": "The same tip in its cut frame's pixels." }
+                }
+              }
+            }
+          }
+        },
+        "versions": {
+          "type": "object",
+          "required": ["bridge", "vision"],
+          "additionalProperties": false,
+          "properties": {
+            "bridge": { "type": "string", "maxLength": 100 },
+            "vision": { "type": "string", "maxLength": 100, "description": "The dartcade-vision release that scored it." }
+          }
+        }
+      }
+    },
+    "VisionXY": {
+      "description": "A point as dartcade-vision's records write it (capital X and Y).",
+      "type": "object",
+      "required": ["X", "Y"],
+      "additionalProperties": false,
+      "properties": { "X": { "type": "number" }, "Y": { "type": "number" } }
+    },
+    "VisionSampleMessage": {
+      "description": "Bridge → backend, from the camera source only (level 4): one per camera after the batch holding the dart's dart.detected, and only while samples.collect enabled it. Not an event: no envelope, never acked or stored, dropped while the backend is unreachable.",
+      "type": "object",
+      "required": ["kind", "data"],
+      "additionalProperties": false,
+      "properties": { "kind": { "type": "string", "const": "vision.sample" }, "data": { "$ref": "#/$defs/VisionSampleData" } }
     },
     "BmRequestData": {
       "description": "Backend → bridge (kind bm.request): call the board's Board Manager. The backend never reaches the board's network itself; the bridge makes the call and answers with a bm.response carrying the same id. On the camera source the bridge answers start, stop, reset and state itself, in Board Manager's terms: state is Running, Takeout in progress, Calibrating, Setup (a camera has no calibration), Error (dartcade-vision can't run) or Stopped; stop closes the cameras and start opens them again (the bridge reconnects meanwhile); reset sends visit.cleared (manual_reset) for an open visit and starts a new tracker. calibrate and camera answer 409 there.",

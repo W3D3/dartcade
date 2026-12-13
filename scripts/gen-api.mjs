@@ -123,6 +123,7 @@ async function genZod() {
     BridgeDiagnosticsMessageSchema: ab.$defs.BridgeDiagnosticsMessage,
     BridgeTelemetryMessageSchema: ab.$defs.BridgeTelemetryMessage,
     CameraHealthMessageSchema: ab.$defs.CameraHealthMessage,
+    VisionSampleMessageSchema: ab.$defs.VisionSampleMessage,
     BmRequestDataSchema: ab.$defs.BmRequestData,
     BmResponseMessageSchema: ab.$defs.BmResponseMessage,
     BridgeSourceDataSchema: ab.$defs.BridgeSourceData,
