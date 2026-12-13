@@ -1,8 +1,10 @@
 <script lang="ts">
-  // The details page's header bar: the breadcrumb back to the list, the mode, the meta line and your result.
+  // The details page's header bar: the breadcrumb back to the list, the mode, the meta line, your
+  // result and Share (a game you played).
   import { Ban, Trash, UserPlus } from '@lucide/svelte'
   import { Breadcrumb, type BreadcrumbItem } from '$lib/components/ui/breadcrumb/index.js'
   import { Button } from '$lib/components/ui/button/index.js'
+  import ShareButton from '$lib/components/chat/ShareButton.svelte'
   import type { GameDetail } from '$lib/api'
   import { getGameView } from '$lib/gameViews'
   import { resultLabel } from '$lib/history'
@@ -16,6 +18,7 @@
     onclaim,
   }: { detail: GameDetail; trail: BreadcrumbItem[]; oninvalidate?: () => void; ondelete?: () => void; onclaim?: () => void } = $props()
   const result = $derived(resultLabel(detail.game))
+  const shareable = $derived(detail.game.mySeat !== null && !detail.game.invalidated)
 </script>
 
 <header
@@ -36,6 +39,7 @@
              {result.won ? 'bg-accent text-accent-fg' : 'border border-line-chip text-ink-2'}">{result.text}</span
     >
   {/if}
+  {#if shareable}<ShareButton gameId={detail.game.id} class={result.text ? '' : 'ml-auto'} />{/if}
   {#if onclaim}
     <Button variant="outline" size="md" class={result.text ? '' : 'ml-auto'} onclick={onclaim}><UserPlus size={16} />Claim guests</Button>
   {/if}

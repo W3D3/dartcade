@@ -235,11 +235,11 @@ export class ChatStore {
     }
   }
 
-  /** Shares a finished game you played (the Match shared card). */
-  async shareGame(chatId: string, gameId: string): Promise<string | null> {
+  /** Shares a finished game you played, or one of its X01 legs; null when it worked, else why not. */
+  async shareGame(chatId: string, gameId: string, leg?: number): Promise<string | null> {
     const { data, error } = await api.POST('/api/chat/{chatId}/messages', {
       params: { path: { chatId } },
-      body: { clientId: newClientId(), gameId },
+      body: { clientId: newClientId(), gameId, leg },
     })
     if (data) this.add(data)
     return data ? null : error.error

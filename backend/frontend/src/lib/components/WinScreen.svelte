@@ -1,6 +1,7 @@
 <script lang="ts">
   // The match screen once a game is won: two sides face off around the score (a duel, or two
   // teams), three or more stand on a podium with the standings beside it. Confetti falls behind.
+  import ShareButton from '$lib/components/chat/ShareButton.svelte'
   import ReportBugButton from '$lib/components/feedback/ReportBugButton.svelte'
   import { Check, RotateCcwClock, Trophy } from '@lucide/svelte'
   import { ordinal } from '$lib/fmt'
@@ -29,6 +30,7 @@
     primary = null,
     secondary = null,
     onhistory = null,
+    shareId = null,
     xpSessionId = null,
     winnerId = null,
     ranked = null,
@@ -48,6 +50,8 @@
     /** Beside it: Back to lobby next to Rematch. */
     secondary?: WinButton | null
     onhistory?: (() => void) | null
+    /** The game, when the viewer played it: Share beside History. */
+    shareId?: string | null
     /** Shows what this game paid you (progression); null: no XP chip. */
     xpSessionId?: string | null
     /** The winner's account (the winning team's first player): their celebration plays (progression); null: none. */
@@ -411,6 +415,8 @@
           <RotateCcwClock size={20} />History
         </button>
       {/if}
+      <!-- Not on phones, where the footer is full: the details page has Share -->
+      {#if shareId}<ShareButton gameId={shareId} class="h-14 max-md:hidden {saved && onhistory ? '' : 'ml-auto'}" />{/if}
       {#if secondary}
         <WinFooterButton button={secondary} class={saved && onhistory ? 'max-md:ml-auto' : 'ml-auto'} />
       {/if}

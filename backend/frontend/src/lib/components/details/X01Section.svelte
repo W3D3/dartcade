@@ -18,6 +18,7 @@
   import { rulesText } from '$shared/handicap'
   import { highlightDefault } from '$lib/details/page'
   import { flag } from '$lib/flags'
+  import ShareButton from '$lib/components/chat/ShareButton.svelte'
   import { canReview } from '$lib/details/review'
   import X01Review from './X01Review.svelte'
 
@@ -93,6 +94,9 @@
           />
         {/if}
 
+        {#if x01 && view !== 'review' && legSel !== null && detail.game.mySeat !== null && !detail.game.invalidated}
+          <ShareButton gameId={detail.game.id} leg={legSel} label="Share leg {legSel + 1}" />
+        {/if}
         {#if x01 && view !== 'review'}
           <div role="group" aria-label="Leg" class="flex flex-wrap justify-end gap-0.5 p-0.5 bg-bg rounded-md">
             <button
