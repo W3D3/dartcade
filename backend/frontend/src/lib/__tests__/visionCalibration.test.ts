@@ -1,5 +1,25 @@
 import { describe, it, expect } from 'vitest'
-import { cameraLine, driftNotice, movedCameras, stripState, toFramePoint, type CameraHealth } from '../vision/calibration.js'
+import {
+  autoNext,
+  cameraLine,
+  driftNotice,
+  failed,
+  fitAdvice,
+  fitQuality,
+  fitted,
+  jumped,
+  movedCameras,
+  nextStep,
+  nudged,
+  placed,
+  qualityLine,
+  refitted,
+  startRun,
+  stepState,
+  toFramePoint,
+  undone,
+  type CameraHealth,
+} from '../vision/calibration.js'
 import type { CameraVerdict } from '$shared/cameraHealth.js'
 
 const cam = { input: '/dev/video0', width: 1280, height: 720, calibrated: true, errorPx: 1.2, errorMm: 0.6, edges: 40, wires: [] }
@@ -77,22 +97,86 @@ describe('a click on a picture, in frame pixels', () => {
   })
 })
 
-describe('the Calibrate page strip', () => {
-  const run = (over: Partial<Parameters<typeof stripState>[1]> = {}) => ({ cams: [2], step: 0, fitted: false, calibrated: false, ...over })
+describe('fit quality', () => {
+  it('reads good up to half the moved limit, OK up to it, redo past it or without a fit', () => {
+    expect(fitQuality(0.6)).toBe('good')
+    expect(fitQuality(1.2)).toBe('ok')
+    expect(fitQuality(1.51)).toBe('redo')
+    expect(fitQuality(null)).toBe('redo')
+    expect(qualityLine(0.62)).toBe('Good fit · 0.6 mm')
+    expect(fitAdvice(2)).toBe('The lines are off. Tap the middle of the single 20 again.')
+  })
+})
 
-  it('marks the current camera, then the ones done in this run, then the ones still to come', () => {
-    const three = { cams: [0, 1, 2], step: 1 }
-    expect(stripState(1, run(three))).toEqual({ text: 'Click the 20', done: false })
-    expect(stripState(0, run(three))).toEqual({ text: 'Calibrated', done: true })
-    expect(stripState(2, run(three))).toEqual({ text: 'Next', done: false })
+describe('a calibration run', () => {
+  const at = (x: number, y = 100) => ({ x, y })
+  const fit = (errorMm: number) => ({ ...cam, errorMm })
+  const all = startRun([0, 1, 2])
+
+  it('moves on by itself only after a good fit of the camera on screen', () => {
+    const good = fitted(placed(all, 0, at(1)), 0, fit(0.5))
+    expect(autoNext(good, 0)).toBe(1)
+    expect(autoNext(fitted(placed(all, 0, at(1)), 0, fit(1.2)), 0)).toBeNull()
+    // The user jumped elsewhere while it was fitting: stay where they are
+    expect(autoNext(jumped(good, 2), 0)).toBeNull()
   })
 
-  it('keeps the calibration a camera outside the run already had', () => {
-    expect(stripState(0, run())).toEqual({ text: 'Not calibrated', done: false })
-    expect(stripState(0, run({ calibrated: true }))).toEqual({ text: 'Calibrated', done: true })
+  it('goes on to the next camera without a fit, wrapping round, then to the check step', () => {
+    let run = fitted(placed(all, 0, at(1)), 0, fit(0.5))
+    run = jumped(run, 2)
+    expect(nextStep(run)).toBe(1)
+    run = fitted(placed(jumped(run, 1), 1, at(1)), 1, fit(0.5))
+    run = fitted(placed(jumped(run, 2), 2, at(1)), 2, fit(0.5))
+    expect(nextStep(run)).toBe('check')
+    expect(nextStep(jumped(run, 'check'))).toBeNull()
   })
 
-  it('counts a camera fitted in this visit as calibrated', () => {
-    expect(stripState(0, run({ fitted: true }))).toEqual({ text: 'Calibrated', done: true })
+  it('has no check step for one camera', () => {
+    const one = fitted(placed(startRun([2]), 2, at(1)), 2, fit(0.4))
+    expect(autoNext(one, 2)).toBeNull()
+    expect(jumped(one, 'check').at).toBe(0)
+  })
+
+  it('keeps the other cameras and the failed point after a refusal', () => {
+    let run = fitted(placed(all, 0, at(1)), 0, fit(0.5))
+    run = failed(placed(jumped(run, 1), 1, at(7)), 1, 'No board found')
+    expect(run.byCam[0].fit).toEqual(fit(0.5))
+    expect(run.byCam[1]).toMatchObject({ busy: false, error: 'No board found', points: [at(7)] })
+    expect(stepState(run, 1, true)).toMatchObject({ text: 'Failed · try again', tone: 'warn' })
+    // Try again sends the same point without adding it twice
+    expect(placed(run, 1, at(7)).byCam[1]).toMatchObject({ error: null, busy: true, points: [at(7)] })
+  })
+
+  it('undoes to the previous point of that camera, and not past the first', () => {
+    let run = placed(all, 0, at(1))
+    expect(undone(run, 0)).toBeNull()
+    run = placed(placed(run, 0, at(2)), 0, at(3))
+    const back = undone(run, 0)
+    expect(back?.point).toEqual(at(2))
+    // Calibrating at it again makes it the camera's last point
+    expect(placed(back!.run, 0, back!.point).byCam[0].points).toEqual([at(1), at(2)])
+  })
+
+  it("takes every camera's refit from Fit board", () => {
+    const run = refitted(all, { cameras: [fit(0.3), fit(0.4), fit(1.6)] })
+    expect(run.cams.map(c => run.byCam[c].fit?.errorMm)).toEqual([0.3, 0.4, 1.6])
+    expect(stepState(run, 2, true)).toEqual({ text: 'Redo · 1.6 mm', short: 'Redo', tone: 'warn' })
+  })
+
+  it("names each camera's step", () => {
+    const run = placed(all, 0, at(1))
+    expect(stepState(run, 0, false)).toMatchObject({ text: 'Finding the wires', tone: 'current' })
+    expect(stepState(run, 1, false)).toMatchObject({ text: 'Next', tone: 'idle' })
+    expect(stepState(startRun([2]), 0, true)).toMatchObject({ text: 'Calibrated', tone: 'good' })
+    expect(stepState(startRun([2]), 0, false)).toMatchObject({ text: 'Not calibrated', tone: 'idle' })
+  })
+})
+
+describe('moving the marker with the keyboard', () => {
+  const frame = { width: 100, height: 50 }
+  it('steps by 2, by 20 with Shift, inside the frame, and ignores other keys', () => {
+    expect(nudged({ x: 10, y: 10 }, 'ArrowRight', false, frame)).toEqual({ x: 12, y: 10 })
+    expect(nudged({ x: 10, y: 10 }, 'ArrowUp', true, frame)).toEqual({ x: 10, y: 0 })
+    expect(nudged({ x: 10, y: 10 }, 'Enter', false, frame)).toBeNull()
   })
 })

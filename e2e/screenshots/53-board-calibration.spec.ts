@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import type { Browser, Page } from '@playwright/test'
-import { VIEW, open, shot, type View } from './helpers.js'
+import { VIEW, closeToasts, open, shot, type View } from './helpers.js'
 
 // A camera board's Calibration tab and Calibrate page (Boards-Calibration, Boards-Calibrate,
 // Boards-Calibrate-Fitted boards). The stack has no camera bridge, so the board, its camera health and the
@@ -130,6 +130,7 @@ async function openCalibration(view: View, browser: Browser) {
   await session.page.goto('/#/settings/boards')
   await session.page.getByRole('tab', { name: /Calibration/ }).click()
   await expect(session.page.getByText('Camera 3 looks off.')).toBeVisible()
+  await closeToasts(session.page)
   return session
 }
 
@@ -157,16 +158,88 @@ test('the Calibration tab on a phone', async ({ browser }) => {
 test('Calibrate: click the single 20, then the fitted lines', async ({ browser }) => {
   const { ctx, page } = await openCalibration(VIEW.wide, browser)
   await page.getByRole('button', { name: 'Recalibrate', exact: true }).nth(2).click()
-  await expect(page.getByText('Camera 1 of 1')).toBeVisible()
+  await expect(page.getByText('Camera 3 of 3')).toBeVisible()
   await shot(page, 'board-settings/calibrate-desktop.png')
-  // The single 20 of camera 3, in the picture as shown
-  const pick = page.getByRole('button', { name: 'Click the single 20 in camera 3' })
-  const box = await pick.boundingBox()
-  if (!box) throw new Error('no picture to click')
-  const scale = Math.min(box.width / W, box.height / H)
-  const twenty = toFrame(VIEWS[2], 130, 0)
-  await pick.click({ position: { x: (box.width - W * scale) / 2 + twenty.x * scale, y: (box.height - H * scale) / 2 + twenty.y * scale } })
-  await expect(page.getByText('Lines fitted. Check they sit on the wires.')).toBeVisible()
+  await page.mouse.click(...(await twentyOn(page, 2)))
+  await expect(page.getByText('Good fit · 0.6 mm.')).toBeVisible()
   await shot(page, 'board-settings/calibrate-fitted-desktop.png')
   await ctx.close()
 })
+
+// Where the single 20 of camera `cam` is on the page, in its picture as shown
+async function twentyOn(page: Page, cam: number): Promise<[number, number]> {
+  const box = await page.getByRole('button', { name: `Click the single 20 in camera ${cam + 1}` }).boundingBox()
+  if (!box) throw new Error('no picture to click')
+  const scale = Math.min(box.width / W, box.height / H)
+  const twenty = toFrame(VIEWS[cam], 130, 0)
+  return [box.x + (box.width - W * scale) / 2 + twenty.x * scale, box.y + (box.height - H * scale) / 2 + twenty.y * scale]
+}
+
+// The step's main button is on screen without scrolling
+async function fitsViewport(page: Page, name: RegExp) {
+  const box = await page.getByRole('button', { name }).boundingBox()
+  const vp = page.viewportSize()
+  if (!box || !vp) throw new Error('no button')
+  expect(box.y + box.height).toBeLessThanOrEqual(vp.height)
+}
+
+for (const [name, view] of [
+  ['desktop', { ...VIEW.wide, width: 1280, height: 800 }],
+  ['phone', VIEW.phone],
+] as const) {
+  test(`Calibrate all cameras on ${name}: one tap each, a refusal, then the check`, async ({ browser }) => {
+    const { ctx, page } = await openCalibration(view, browser)
+    // Camera 2 can't find the board on the first try
+    let refused = false
+    await page.route('**/api/boards/*/vision/cameras/1/calibrate', route => {
+      if (refused) return route.fulfill({ json: vision([0, 0, 0]) })
+      refused = true
+      return route.fulfill({ status: 422, json: { error: 'Could not find the board around that point' } })
+    })
+    await page.getByRole('button', { name: 'Calibrate all cameras' }).click()
+    await expect(page.getByText('Camera 1 of 3')).toBeVisible()
+    await fitsViewport(page, /Next camera/)
+    await shot(page, `calibration-flow/camera-${name}.png`)
+
+    // Held down: the loupe shows the spot
+    const [x, y] = await twentyOn(page, 0)
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await expect(page.getByTestId('loupe')).toBeVisible()
+    await shot(page, `calibration-flow/loupe-${name}.png`, { keepPointer: true })
+    await page.mouse.up()
+    await expect(page.getByText('Good fit · 0.6 mm.')).toBeVisible()
+
+    // A good fit moves on by itself
+    await expect(page.getByText('Camera 2 of 3')).toBeVisible()
+    await page.mouse.click(...(await twentyOn(page, 1)))
+    await expect(page.getByRole('alert')).toContainText('Could not find the board')
+    await fitsViewport(page, /Next camera/)
+    await shot(page, `calibration-flow/refused-${name}.png`)
+    await page.getByRole('button', { name: 'Try again', exact: true }).click()
+    await expect(page.getByText('Camera 3 of 3')).toBeVisible()
+    await page.mouse.click(...(await twentyOn(page, 2)))
+    await expect(page.getByText('Check the cameras')).toBeVisible()
+    await fitsViewport(page, /^Done$/)
+    await shot(page, `calibration-flow/check-${name}.png`)
+
+    // Leaving while Fit board still runs: the bridge hears done once, after the fit (which pauses scoring again)
+    const heard: string[] = []
+    await page.route('**/api/boards/*/vision/fit', async route => {
+      await new Promise(resolve => setTimeout(resolve, 1000))
+      heard.push('fit')
+      await route.fulfill({ json: vision([0, 0, 0]) })
+    })
+    await page.route('**/api/boards/*/vision/done', route => {
+      heard.push('done')
+      return route.fulfill({ status: 204 })
+    })
+    await page.getByRole('button', { name: 'Fit board' }).click()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('button', { name: 'Calibrate all cameras' })).toBeVisible()
+    await expect.poll(() => heard).toEqual(['fit', 'done'])
+    await page.waitForTimeout(500)
+    expect(heard).toEqual(['fit', 'done'])
+    await ctx.close()
+  })
+}
