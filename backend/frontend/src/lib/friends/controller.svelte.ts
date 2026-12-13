@@ -55,6 +55,13 @@ export function createFriendActions(myLobbyId: () => string | null) {
         const id = myLobbyId()
         return id ? inviteFriend(id, f.id) : Promise.resolve(null)
       }),
+    /** Invites them all to your lobby at once (a group chat's Invite the group); the first refusal, if any. */
+    inviteAll: (friends: Friend[]) =>
+      once(async () => {
+        const id = myLobbyId()
+        if (!id) return null
+        return (await Promise.all(friends.map(f => inviteFriend(id, f.id)))).find(e => e !== null) ?? null
+      }),
     remove: (f: Friend) => once(() => removeFriend(f.id)),
     answer: (id: string, a: 'accept' | 'decline') => once(() => answerRequest(id, a)),
     cancel: (id: string) => once(() => cancelRequest(id)),

@@ -37,6 +37,7 @@ const dm: ChatSummary = {
   last: message('1', 'lena'),
   unread: 0,
   muted: false,
+  members: null,
   peerReadId: '0',
   canSend: true,
 }
@@ -250,5 +251,38 @@ describe('pushes', () => {
     store.receive({ type: 'chat.message', message: message('2', 'lena') })
     await store.mute('c1', true)
     expect(store.unread).toBe(0)
+  })
+})
+
+describe('a group you leave', () => {
+  it('comes back when someone adds you again', async () => {
+    const group: ChatSummary = {
+      ...dm,
+      id: 'g1',
+      kind: 'group',
+      title: 'Crew',
+      peer: null,
+      peerReadId: null,
+      members: [user('ann'), user('max')],
+    }
+    let inGroup = false
+    const handle = routes.handle
+    routes.handle = (method, path, o) =>
+      method === 'GET' && path === '/api/chat' ? Promise.resolve(ok({ chats: inGroup ? [dm, group] : [dm] })) : handle(method, path, o)
+    const store = new ChatStore()
+    await store.start('ann')
+    const added = (id: string) =>
+      message(id, 'max', { chatId: 'g1', kind: 'system', sender: undefined, data: { event: 'added', name: 'ann', byName: 'max' } })
+
+    inGroup = true
+    store.receive({ type: 'chat.message', message: added('20') })
+    await vi.waitFor(() => expect(store.chat('g1')).toBeDefined())
+    inGroup = false
+    expect(await store.leaveGroup('g1')).toBe(true)
+    expect(store.chat('g1')).toBeUndefined()
+
+    inGroup = true
+    store.receive({ type: 'chat.message', message: added('21') })
+    await vi.waitFor(() => expect(store.chat('g1')).toBeDefined())
   })
 })

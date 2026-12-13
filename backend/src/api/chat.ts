@@ -53,6 +53,34 @@ export function chatApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: Err
     answering(() => chat.openGame(req.userId, req.params.sessionId)),
   )
 
+  app.post<Route<'createChatGroup'>>('/api/chat/groups', { ...auth, schema: fromSpec('createChatGroup') }, async (req, reply) => {
+    const chatSummary = await answering(() => chat.createGroup(req.userId, req.body.name, req.body.userIds))
+    return reply.code(201).send(chatSummary)
+  })
+
+  app.patch<Route<'renameChatGroup'>>('/api/chat/:chatId', { ...auth, schema: fromSpec('renameChatGroup') }, async (req, reply) => {
+    await answering(() => chat.renameGroup(req.userId, req.params.chatId, req.body.name))
+    return reply.code(204).send()
+  })
+
+  app.post<Route<'addChatGroupMembers'>>(
+    '/api/chat/:chatId/members',
+    { ...auth, schema: fromSpec('addChatGroupMembers') },
+    async (req, reply) => {
+      await answering(() => chat.addMembers(req.userId, req.params.chatId, req.body.userIds))
+      return reply.code(204).send()
+    },
+  )
+
+  app.delete<Route<'leaveChatGroup'>>(
+    '/api/chat/:chatId/members/me',
+    { ...auth, schema: fromSpec('leaveChatGroup') },
+    async (req, reply) => {
+      await answering(() => chat.leaveGroup(req.userId, req.params.chatId))
+      return reply.code(204).send()
+    },
+  )
+
   app.get<Route<'listChatMessages'>>('/api/chat/:chatId/messages', { ...auth, schema: fromSpec('listChatMessages') }, req =>
     answering(() => chat.page(req.userId, req.params.chatId, req.query.before ?? null)),
   )

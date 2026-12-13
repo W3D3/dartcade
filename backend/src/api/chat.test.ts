@@ -282,6 +282,57 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('chat API', () => {
     expect(pushesTo('ben', 'chat.typing')).toHaveLength(2)
   })
 
+  it('runs group chats: friends only, up to 20, add, rename, leave, the last one out deletes it', async () => {
+    const make = (user: string, body: object) => call(user, 'POST', '/api/chat/groups', body)
+    expect((await make('ann', { name: 'Crew', userIds: ['stranger'] })).statusCode).toBe(400)
+    expect((await make('ann', { name: 'Crew', userIds: ['off'] })).statusCode).toBe(400)
+    expect((await make('ann', { name: ' ', userIds: ['ben'] })).statusCode).toBe(400)
+    const many = Array.from({ length: CHAT_RULES.groupMax }, (_, i) => `u${i}`)
+    expect((await make('ann', { name: 'Crew', userIds: many.slice(0, 19).concat('ben') })).statusCode).toBe(400)
+
+    const res = await make('ann', { name: '  Tuesday\n crew ', userIds: ['ben'] })
+    expect(res.statusCode).toBe(201)
+    const group = res.json<{ id: string; kind: string; title: string; members: { id: string }[] }>()
+    expect(group).toMatchObject({ kind: 'group', title: 'Tuesday crew' })
+    expect(group.members.map(m => m.id)).toEqual(['ann', 'ben'])
+    expect(
+      pushed
+        .filter(p => p.msg.type === 'chat.message')
+        .map(p => p.userId)
+        .sort(),
+    ).toEqual(['ann', 'ben'])
+
+    // ben may add only his own friends: cat is ann's
+    expect((await call('ben', 'POST', `/api/chat/${group.id}/members`, { userIds: ['cat'] })).statusCode).toBe(400)
+    expect((await call('ann', 'POST', `/api/chat/${group.id}/members`, { userIds: ['cat', 'ben'] })).statusCode).toBe(204)
+    const added = (await call('cat', 'GET', `/api/chat/${group.id}/messages`)).json<{ messages: { kind: string; data?: object }[] }>()
+    expect(added.messages.at(-1)).toMatchObject({ kind: 'system', data: { event: 'added', userId: 'cat', byName: 'ann' } })
+
+    expect((await send('ben', group.id, 'who is in?')).statusCode).toBe(201)
+    const listed = (await call('cat', 'GET', '/api/chat')).json<{ chats: { id: string; unread: number; members: unknown[] }[] }>()
+    // Added later: "ann added cat" and ben's line, not what came before
+    expect(listed.chats.find(c => c.id === group.id)).toMatchObject({ unread: 2 })
+    expect(listed.chats.find(c => c.id === group.id)?.members).toHaveLength(3)
+    expect((await call('stranger', 'GET', `/api/chat/${group.id}/messages`)).statusCode).toBe(404)
+    expect((await call('fr', 'GET', `/api/chat/${group.id}/messages`)).statusCode).toBe(404)
+
+    expect(
+      (await app.inject({ method: 'PATCH', url: `/api/chat/${group.id}`, payload: { name: 'Club' }, headers: { 'x-user': 'cat' } }))
+        .statusCode,
+    ).toBe(204)
+    expect(
+      (await call('ben', 'GET', '/api/chat')).json<{ chats: { id: string; title: string }[] }>().chats.find(c => c.id === group.id)?.title,
+    ).toBe('Club')
+
+    expect((await call('cat', 'DELETE', `/api/chat/${group.id}/members/me`)).statusCode).toBe(204)
+    expect((await call('cat', 'GET', `/api/chat/${group.id}/messages`)).statusCode).toBe(404)
+    const lines = (await call('ann', 'GET', `/api/chat/${group.id}/messages`)).json<{ messages: { data?: object }[] }>()
+    expect(lines.messages.at(-1)).toMatchObject({ data: { event: 'left', userId: 'cat' } })
+    await call('ben', 'DELETE', `/api/chat/${group.id}/members/me`)
+    await call('ann', 'DELETE', `/api/chat/${group.id}/members/me`)
+    expect(await db.selectFrom('chat_conversations').select('id').where('id', '=', group.id).executeTakeFirst()).toBeUndefined()
+  })
+
   it('shares a finished game the sender played, and nothing else', async () => {
     const dm = await openDm('ann', 'ben')
     await db

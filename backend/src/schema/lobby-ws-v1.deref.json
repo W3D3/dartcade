@@ -7122,7 +7122,9 @@
                     "joined",
                     "left",
                     "ready",
-                    "game"
+                    "game",
+                    "added",
+                    "renamed"
                   ],
                   "description": "system: what happened."
                 },
@@ -7136,7 +7138,11 @@
                 },
                 "detail": {
                   "type": "string",
-                  "description": "system: what changed (the new game's rules line)."
+                  "description": "system: what changed (the new game's rules line, a group's new name)."
+                },
+                "byName": {
+                  "type": "string",
+                  "description": "system: the name of who did it, when that is someone else (who added them)."
                 },
                 "gameId": {
                   "type": "string",
@@ -10610,7 +10616,9 @@
                         "joined",
                         "left",
                         "ready",
-                        "game"
+                        "game",
+                        "added",
+                        "renamed"
                       ],
                       "description": "system: what happened."
                     },
@@ -10624,7 +10632,11 @@
                     },
                     "detail": {
                       "type": "string",
-                      "description": "system: what changed (the new game's rules line)."
+                      "description": "system: what changed (the new game's rules line, a group's new name)."
+                    },
+                    "byName": {
+                      "type": "string",
+                      "description": "system: the name of who did it, when that is someone else (who added them)."
                     },
                     "gameId": {
                       "type": "string",

@@ -25,6 +25,7 @@ vi.mock('$lib/api', () => ({
                 last: null,
                 unread: 0,
                 muted: false,
+                members: null,
                 peerReadId: null,
                 canSend: true,
               },

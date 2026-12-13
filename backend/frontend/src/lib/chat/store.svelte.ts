@@ -126,6 +126,36 @@ export class ChatStore {
     return { chat: data }
   }
 
+  /** Starts a group with some of your friends. */
+  async createGroup(name: string, userIds: string[]): Promise<{ chat: ChatSummary } | { error: string }> {
+    const { data, error } = await api.POST('/api/chat/groups', { body: { name, userIds } })
+    if (!data) return { error: error.error }
+    this.upsertChat(data)
+    return { chat: data }
+  }
+
+  /** Adds friends to a group; null when it worked, else why not. */
+  async addMembers(chatId: string, userIds: string[]): Promise<string | null> {
+    const { response, error } = await api.POST('/api/chat/{chatId}/members', { params: { path: { chatId } }, body: { userIds } })
+    return response.ok ? null : (error?.error ?? 'Could not add them')
+  }
+
+  async renameGroup(chatId: string, name: string): Promise<string | null> {
+    const { response, error } = await api.PATCH('/api/chat/{chatId}', { params: { path: { chatId } }, body: { name } })
+    return response.ok ? null : (error?.error ?? 'Could not rename it')
+  }
+
+  /** Leaves a group: it goes from your list at once. */
+  async leaveGroup(chatId: string): Promise<boolean> {
+    const { response } = await api.DELETE('/api/chat/{chatId}/members/me', { params: { path: { chatId } } })
+    if (!response.ok) return false
+    this.chats = this.chats.filter(c => c.id !== chatId)
+    this.threads[chatId] = undefined
+    // Someone may add you back: their line has to load the group again
+    this.unknown[chatId] = undefined
+    return true
+  }
+
   async openLobby(lobbyId: string): Promise<ChatSummary | null> {
     const { data } = await api.GET('/api/chat/lobby/{lobbyId}', { params: { path: { lobbyId } } })
     if (data) this.upsertChat(data)
@@ -314,6 +344,8 @@ export class ChatStore {
     switch (push.type) {
       case 'chat.message': {
         const fresh = this.add(push.message)
+        // Someone joined, left or renamed a group: its members and name in the list
+        if (push.message.kind === 'system' && this.chat(push.message.chatId)?.kind === 'group') void this.load()
         if (this.onScreen(push.message.chatId)) void this.read(push.message.chatId)
         return fresh && push.message.sender && push.message.sender.id !== this.myId ? push.message : null
       }

@@ -18,6 +18,10 @@ export const CHAT_RULES = {
   lobbyClosedMs: 3600_000,
   /** Characters in a report's reason. */
   reasonMax: 500,
+  /** People in a group chat, its creator included. */
+  groupMax: 20,
+  /** Characters in a group's name. */
+  groupNameMax: 40,
 } as const
 
 // Control characters except the new line
@@ -36,6 +40,12 @@ export function cleanMessage(raw: string): string | null {
     .trim()
   if (text.length === 0 || Array.from(text).length > CHAT_RULES.maxLength) return null
   return text
+}
+
+/** A group's name as stored: cleaned like a message, on one line. Null when empty or too long. */
+export function cleanGroupName(raw: string): string | null {
+  const name = (cleanMessage(raw.replace(/\s+/g, ' ')) ?? '').trim()
+  return name.length === 0 || Array.from(name).length > CHAT_RULES.groupNameMax ? null : name
 }
 
 /** The two people of a DM in the order the table keeps them. */

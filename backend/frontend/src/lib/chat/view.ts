@@ -81,8 +81,8 @@ export function seenId(messages: readonly ChatMessage[], myId: string, peerReadI
   return mine.at(-1)?.id ?? null
 }
 
-/** What a message says in one line (the list's preview, a toast). */
-export function lineOf(m: ChatMessage): string {
+/** What a message says in one line (the list's preview, a toast); `kind` is its chat's. */
+export function lineOf(m: ChatMessage, kind: ChatSummary['kind'] = 'dm'): string {
   if (m.removed) return 'Message removed'
   switch (m.kind) {
     case 'text':
@@ -92,16 +92,20 @@ export function lineOf(m: ChatMessage): string {
     case 'invite':
       return `Lobby invite · ${m.data?.name ?? ''}`
     case 'system':
-      return systemLine(m)
+      return systemLine(m, kind)
   }
 }
 
-/** A lobby's or game's event, as its system line says it. */
-export function systemLine(m: ChatMessage): string {
+/** A lobby's, game's or group's event, as its system line says it. */
+export function systemLine(m: ChatMessage, kind: ChatSummary['kind'] = 'lobby'): string {
   const who = m.data?.name ?? 'Someone'
   switch (m.data?.event) {
     case 'created':
-      return `Lobby created by ${who}`
+      return kind === 'group' ? `${who} created the group` : `Lobby created by ${who}`
+    case 'added':
+      return `${m.data.byName ?? 'Someone'} added ${who} to the group`
+    case 'renamed':
+      return `${who} renamed the group to ${m.data.detail ?? ''}`.trim()
     case 'joined':
       return `${who} joined`
     case 'left':
@@ -115,11 +119,19 @@ export function systemLine(m: ChatMessage): string {
   }
 }
 
+/** A group header's line: "6 members · Max, Jonas, Mara, Lena, Tom and you". */
+export function membersLine(members: readonly { id: string; name: string }[], myId: string): string {
+  const others = members.filter(m => m.id !== myId).map(m => m.name)
+  const names = members.some(m => m.id === myId) ? [...others, 'you'] : others
+  const list = names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
+  return `${members.length} ${members.length === 1 ? 'member' : 'members'} · ${list}`
+}
+
 /** A chat row's second line: "You: …" for your own, "Max: …" in a lobby, the line alone in a DM. */
 export function preview(chat: ChatSummary, myId: string): string {
   const last = chat.last
   if (!last) return chat.kind === 'lobby' ? 'Say hi to the lobby' : 'No messages yet'
-  const line = lineOf(last)
+  const line = lineOf(last, chat.kind)
   if (last.sender?.id === myId) return `You: ${line}`
   return chat.kind === 'dm' || !last.sender ? line : `${last.sender.name}: ${line}`
 }
@@ -135,6 +147,7 @@ export const filterChats = (chats: readonly ChatSummary[], q: string): ChatSumma
 
 /** The quick replies under a thread (Chat, Chat-Phone boards) and in a lobby (Lobby-Chat). */
 export const DM_REPLIES = ['On my way', 'Ready', 'Rematch?', 'Good game'] as const
+export const GROUP_REPLIES = ['In', 'Out', 'Running late', 'Good game'] as const
 export const LOBBY_REPLIES = ['Ready', 'One sec', 'Let’s go', 'Good game'] as const
 /** One-tap reactions during a match (Match-Chat, Match-Chat-Phone boards). */
 export const MATCH_REACTIONS = ['Nice shot!', 'Unlucky', 'Shot!', 'Good game'] as const

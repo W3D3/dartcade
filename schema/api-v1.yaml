@@ -5417,6 +5417,94 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
+  /api/chat/groups:
+    post:
+      operationId: createChatGroup
+      summary: Start a group chat with some of your friends
+      description: Only friends who accept messages and have no block with you; at most 20 people with you.
+      tags: [chat]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, userIds]
+              additionalProperties: false
+              properties:
+                name: { type: string, maxLength: 200 }
+                userIds: { type: array, minItems: 1, maxItems: 19, items: { type: string, minLength: 1 } }
+      responses:
+        '201':
+          description: The new chat
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ChatSummary' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/chat/{chatId}:
+    parameters:
+      - $ref: '#/components/parameters/ChatId'
+    patch:
+      operationId: renameChatGroup
+      summary: Rename a group chat you are in
+      tags: [chat]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              additionalProperties: false
+              properties:
+                name: { type: string, maxLength: 200 }
+      responses:
+        '204': { description: Renamed }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/chat/{chatId}/members:
+    parameters:
+      - $ref: '#/components/parameters/ChatId'
+    post:
+      operationId: addChatGroupMembers
+      summary: Add some of your friends to a group chat you are in
+      tags: [chat]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [userIds]
+              additionalProperties: false
+              properties:
+                userIds: { type: array, minItems: 1, maxItems: 19, items: { type: string, minLength: 1 } }
+      responses:
+        '204': { description: Added }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/chat/{chatId}/members/me:
+    parameters:
+      - $ref: '#/components/parameters/ChatId'
+    delete:
+      operationId: leaveChatGroup
+      summary: Leave a group chat (the last one out deletes it)
+      tags: [chat]
+      responses:
+        '204': { description: Left }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /api/chat/messages/{messageId}/report:
     parameters:
       - $ref: '#/components/parameters/ChatMessageId'
@@ -5860,15 +5948,20 @@ components:
     ChatMessage: { $ref: 'common-v1.json#/$defs/ChatMessage' }
     ChatSummary:
       type: object
-      required: [id, kind, title, peer, lobbyId, gameId, last, unread, muted, peerReadId, canSend]
+      required: [id, kind, title, peer, members, lobbyId, gameId, last, unread, muted, peerReadId, canSend]
       additionalProperties: false
       properties:
         id: { type: string }
-        kind: { type: string, enum: [dm, lobby, game] }
-        title: { type: string, description: "The friend's name, the lobby's name, or the game's name" }
+        kind: { type: string, enum: [dm, lobby, game, group] }
+        title: { type: string, description: "The friend's name, the lobby's, the game's or the group's name" }
         peer:
           anyOf: [{ $ref: '#/components/schemas/UserRef' }, { type: string, nullable: true, enum: [null] }]
           description: 'dm: the friend'
+        members:
+          type: array
+          nullable: true
+          items: { $ref: '#/components/schemas/UserRef' }
+          description: 'group: everyone in it, you included, in the order they joined; null for other kinds'
         lobbyId: { type: string, nullable: true }
         gameId: { type: string, nullable: true }
         last:
@@ -5933,7 +6026,7 @@ components:
           required: [kind, title]
           additionalProperties: false
           properties:
-            kind: { type: string, enum: [dm, lobby, game] }
+            kind: { type: string, enum: [dm, lobby, game, group] }
             title: { type: string }
     ChatReportList:
       type: object

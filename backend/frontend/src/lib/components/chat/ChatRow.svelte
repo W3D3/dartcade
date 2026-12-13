@@ -1,6 +1,6 @@
 <script lang="ts">
-  // One chat in the list (Chat, Chat-Drawer boards): the lobby chat's tile or the friend's avatar
-  // with their presence ring, the name, the time, the last line (or typing…) and the unread count.
+  // One chat in the list (Chat, Chat-Drawer boards): the lobby chat's tile, a group's faces or the
+  // friend's avatar with their presence ring, the name, the time, the last line (or typing…) and the unread count.
   import { fade, scale } from 'svelte/transition'
   import { ms } from '$lib/chat/motion'
   import { MessagesSquare } from '@lucide/svelte'
@@ -9,6 +9,7 @@
   import type { ChatSummary } from '$lib/api'
   import type { DotKind } from '$lib/friends/view'
   import { listTime, preview } from '$lib/chat/view'
+  import GroupMark from './GroupMark.svelte'
 
   let {
     chat,
@@ -48,6 +49,8 @@
       class="ml-1 size-11 shrink-0 rounded-xl bg-accent-tint border-[1.5px] border-accent-line flex items-center justify-center text-accent"
       ><MessagesSquare size={20} strokeWidth={1.8} /></span
     >
+  {:else if chat.kind === 'group'}
+    <span class="m-1 flex"><GroupMark members={chat.members ?? []} {myId} size={36} /></span>
   {:else}
     <span class="relative shrink-0 flex m-1">
       <Avatar name={chat.title} face={chat.peer ? { avatar: chat.peer.avatar, userId: chat.peer.id } : null} size={36} />

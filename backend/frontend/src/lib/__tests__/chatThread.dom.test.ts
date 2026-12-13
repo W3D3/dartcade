@@ -24,6 +24,7 @@ const summary = (extra: Partial<ChatSummary> = {}): ChatSummary => ({
   last: null,
   unread: 0,
   muted: false,
+  members: null,
   peerReadId: '2',
   canSend: true,
   ...extra,
@@ -31,7 +32,12 @@ const summary = (extra: Partial<ChatSummary> = {}): ChatSummary => ({
 
 const sent: unknown[] = []
 const state = vi.hoisted(() => {
-  const s: { summary: unknown; refuse: boolean } = { summary: null, refuse: false }
+  const s: { summary: unknown; refuse: boolean; me: unknown; posts: { path: string; body: unknown }[] } = {
+    summary: null,
+    refuse: false,
+    me: { friends: { friends: [], incoming: [], outgoing: [] }, lobby: null, invites: [] },
+    posts: [],
+  }
   return s
 })
 vi.mock('$lib/api', () => ({
@@ -45,6 +51,7 @@ vi.mock('$lib/api', () => ({
             : { data: { messages: [message('1', 'lena', 'Rematch tomorrow?'), message('2', 'ann', 'Deal. Same time?')], more: false } },
       ),
     POST: (path: string, o: { body?: { clientId: string; text: string } }) => {
+      state.posts.push({ path, body: o.body })
       if (path !== '/api/chat/{chatId}/messages') return Promise.resolve({ response: { ok: true, status: 204 } })
       sent.push(o.body)
       return Promise.resolve(
@@ -57,7 +64,7 @@ vi.mock('$lib/api', () => ({
     DELETE: () => Promise.resolve({ response: { ok: true, status: 204 } }),
   },
 }))
-vi.mock('$lib/lobby/sockets', () => ({ me: readable({ friends: { friends: [], incoming: [], outgoing: [] }, lobby: null, invites: [] }) }))
+vi.mock('$lib/lobby/sockets', () => ({ me: readable(state.me) }))
 vi.mock('$lib/components/lobby/PopoverMenu.svelte', () => import('./fixtures/Empty.svelte'))
 
 const { chat } = await import('$lib/chat/store.svelte')
@@ -72,6 +79,7 @@ afterEach(() => {
   chat.reset()
   sent.length = 0
   state.refuse = false
+  state.posts.length = 0
 })
 
 async function open(extra: Partial<ChatSummary> = {}) {
@@ -150,5 +158,49 @@ describe('a DM thread', () => {
     expect(chat.chat('c1')?.unread).toBe(1)
     chat.receive({ type: 'chat.message', message: line('11', 'c2') })
     expect(chat.chat('c2')?.unread).toBe(0)
+  })
+})
+
+describe('a group thread', () => {
+  const group = { kind: 'group' as const, title: 'Tuesday crew', peer: null, peerReadId: null, members: ['max', 'ann', 'lena'].map(user) }
+  const groupBox = () => document.querySelector<HTMLTextAreaElement>('textarea[aria-label="Message Tuesday crew"]')
+
+  it('shows who is in it, the sender over their lines, and the group replies', async () => {
+    await open(group)
+    expect(document.body.textContent).toContain('3 members · max, lena and you')
+    expect(document.querySelector('span.font-semibold.text-text-muted')?.textContent).toBe('lena')
+    expect(document.body.textContent).not.toContain('· Seen')
+    for (const r of ['In', 'Out', 'Running late'])
+      expect([...document.querySelectorAll('button')].some(b => b.textContent === r)).toBe(true)
+    expect(groupBox()).not.toBeNull()
+  })
+
+  it('opens Members with everyone in it', async () => {
+    await open(group)
+    document.querySelector<HTMLButtonElement>('button[aria-label="Members"]')?.click()
+    await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')?.textContent).toContain('ann (you)'))
+    expect(document.querySelector('[role="dialog"]')?.textContent).toContain('Add friends')
+  })
+
+  it('invites every member who is your friend to your lobby with one tap', async () => {
+    const friend = (id: string) => ({
+      ...user(id),
+      friendsSince: now.toISOString(),
+      status: { kind: 'online' },
+      inYourLobby: false,
+      invited: false,
+    })
+    const me = state.me as { friends: { friends: unknown[] }; lobby: unknown }
+    me.friends.friends = [friend('max'), friend('lena')]
+    me.lobby = { id: 'l1' }
+    try {
+      await open(group)
+      document.querySelector<HTMLButtonElement>('button[aria-label="Invite the group to your lobby"]')?.click()
+      await vi.waitFor(() => expect(state.posts.filter(p => p.path === '/api/lobbies/{id}/invites')).toHaveLength(2))
+      expect(state.posts.map(p => p.body)).toEqual(expect.arrayContaining([{ userId: 'max' }, { userId: 'lena' }]))
+    } finally {
+      me.friends.friends = []
+      me.lobby = null
+    }
   })
 })

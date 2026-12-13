@@ -1,9 +1,9 @@
 <script lang="ts">
-  // Chats (Chat and Chat-Phone boards): from tablets up the list and the open thread side by
+  // Chats (Chat, Chat-Phone, Chat-Group boards): from tablets up the list and the open thread side by
   // side; on a phone the list, and an opened thread full screen with Back. `#/chat/<id>` opens one,
   // `#/chat?with=<userId>` opens (makes) the DM with a friend. Behind chat.friends.enabled.
   import { onMount } from 'svelte'
-  import { MessagesSquare } from '@lucide/svelte'
+  import { MessagesSquare, UsersRound } from '@lucide/svelte'
   import { MediaQuery } from 'svelte/reactivity'
   import { push, querystring, replace } from 'svelte-spa-router'
   import Layout from '$lib/components/Layout.svelte'
@@ -11,6 +11,8 @@
   import ErrorText from '$lib/components/ErrorText.svelte'
   import ChatList from '$lib/components/chat/ChatList.svelte'
   import ChatThread from '$lib/components/chat/ChatThread.svelte'
+  import NewGroupDialog from '$lib/components/chat/NewGroupDialog.svelte'
+  import type { ChatSummary } from '$lib/api'
   import { chat } from '$lib/chat/store.svelte'
   import { flag } from '$lib/flags'
   import { hrefs } from '$lib/routes'
@@ -22,6 +24,7 @@
   const id = $derived(params.id ?? null)
   const withUser = $derived(new URLSearchParams($querystring ?? '').get('with'))
   let error = $state('')
+  let newGroup = $state(false)
 
   $effect(() => {
     if (!withUser) return
@@ -43,9 +46,15 @@
 
 {#snippet list()}
   <div class="px-5 pt-7 pb-[14px] flex flex-col gap-[14px] max-md:px-4 max-md:pt-[14px]">
-    <div class="hidden md:flex items-end gap-[10px]">
-      <h1 class="type-page-title font-bold leading-[.9]">Chats</h1>
-      <span class="pb-[3px] text-small text-text-muted">{unread} unread</span>
+    <div class="flex items-end gap-[10px]">
+      <h1 class="max-md:hidden type-page-title font-bold leading-[.9]">Chats</h1>
+      <span class="max-md:hidden pb-[3px] text-small text-text-muted">{unread} unread</span>
+      <button
+        type="button"
+        onclick={() => (newGroup = true)}
+        class="ml-auto shrink-0 h-[38px] px-3 flex items-center gap-[6px] rounded-md border border-line-strong bg-transparent text-text text-label font-semibold cursor-pointer whitespace-nowrap"
+        ><UsersRound size={16} strokeWidth={1.8} />New group</button
+      >
     </div>
     {#if error}<ErrorText>{error}</ErrorText>{/if}
   </div>
@@ -53,7 +62,9 @@
     <div class="px-[10px] flex flex-col gap-[14px]"><ChatList selected={id} {now} /></div>
   </div>
   <p class="shrink-0 px-5 pt-[14px] pb-5 border-t border-surface-paused text-caption leading-[1.45] text-text-dim">
-    Only friends can message you. Lobby chats close when the lobby does. <a href={hrefs.settings('profile')}>Chat settings</a>
+    Only friends can message you or add you to groups. Lobby chats close when the lobby does. <a href={hrefs.settings('profile')}
+      >Chat settings</a
+    >
   </p>
 {/snippet}
 
@@ -80,7 +91,10 @@
           <ChatThread chatId={id} {now} />
         {:else}
           <div class="m-auto max-w-[360px]">
-            <EmptyState title="Pick a chat" text="Your chats with friends and your lobby's chat are here. Open a friend to start one.">
+            <EmptyState
+              title="Pick a chat"
+              text="Your chats with friends, your groups and your lobby's chat are here. Open a friend to start one."
+            >
               {#snippet icon()}<MessagesSquare size={24} />{/snippet}
             </EmptyState>
           </div>
@@ -88,4 +102,14 @@
       </div>
     </main>
   </Layout>
+{/if}
+
+{#if newGroup}
+  <NewGroupDialog
+    onclose={() => (newGroup = false)}
+    oncreated={(c: ChatSummary) => {
+      newGroup = false
+      void push(hrefs.chat(c.id).slice(1))
+    }}
+  />
 {/if}
