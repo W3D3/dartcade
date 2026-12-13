@@ -1,6 +1,6 @@
 <script lang="ts">
   // A camera board's Calibration tab (Boards-Calibration board): each camera's live picture with its fitted
-  // wires, whether they still sit on the board's wires, and Recalibrate for one camera or all of them.
+  // wires, whether they still sit on the board's wires, and Recalibrate for one camera or Calibrate all cameras.
   import { CircleCheck, RefreshCw, TriangleAlert } from '@lucide/svelte'
   import { Button } from '$lib/components/ui/button/index.js'
   import { Switch } from '$lib/components/ui/switch/index.js'
@@ -28,8 +28,8 @@
   const calibrated = $derived(calibratedLine(health?.calibratedAt ?? null))
   const STEPS = [
     'Pull all darts out and turn the light ring on.',
-    'For each camera, click once in the single 20 (between the treble and double ring).',
-    'Check that the lines sit on the wires, then save. Takes about 30 seconds.',
+    'Calibrate all cameras, then tap the single 20 once in each camera (between the treble and double ring).',
+    'Check that the lines sit on the wires in every camera, then press Done. Takes about 30 seconds.',
   ]
 </script>
 
@@ -49,8 +49,8 @@
       <Switch size="sm" bind:checked={showLines} />
       Show calibration lines
     </label>
-    <Button variant="outline" size="lg" class="text-body font-semibold" onclick={() => onrecalibrate(vision.cameras.map((_, i) => i))}>
-      <RefreshCw size={16} />Recalibrate all
+    <Button variant="primary" size="lg" class="text-body font-semibold" onclick={() => onrecalibrate(vision.cameras.map((_, i) => i))}>
+      <RefreshCw size={16} />Calibrate all cameras
     </Button>
   </div>
 
