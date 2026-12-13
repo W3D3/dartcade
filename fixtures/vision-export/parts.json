@@ -1,0 +1,434 @@
+[
+  {
+    "at": "2026-12-13T20:15:04Z",
+    "calibrated_at": "2026-12-12T18:00:00Z",
+    "cam": 0,
+    "camera": {
+      "after": "iVBORw0KGgoAAAANSUhEUgAAABYAAAAWCAAAAADh3zPnAAAALklEQVR4nGJ5wM+NBTI2YBdWwC58ALtwAnZhBuzCC7ALO2AXHnU3he4GBAAA///u+yFcc0oSBgAAAABJRU5ErkJggg==",
+      "before": "iVBORw0KGgoAAAANSUhEUgAAABYAAAAWCAAAAADh3zPnAAAAL0lEQVR4nGJ5yIsNMDZiF1bELnwQu3AidmFG7MILsQs7YhcedTemMEnuBgQAAP//2johRng3RXEAAAAASUVORK5CYII=",
+      "crop": {
+        "height": 22,
+        "width": 22,
+        "x": 5,
+        "y": 1
+      },
+      "homography": [
+        8,
+        0,
+        11,
+        0,
+        -8,
+        11,
+        0,
+        0,
+        1
+      ],
+      "input": "/dev/video0"
+    },
+    "cameras": 2,
+    "detected": {
+      "segment": "T20",
+      "sightings": [
+        {
+          "cam": 0,
+          "pixel": {
+            "X": 11,
+            "Y": 6.2
+          },
+          "tip": {
+            "X": 0,
+            "Y": 0.6
+          }
+        },
+        {
+          "cam": 1,
+          "pixel": {
+            "X": 10.590645612632422,
+            "Y": 6.195682590445733
+          },
+          "tip": {
+            "X": 0,
+            "Y": 0.6
+          }
+        }
+      ],
+      "tip": {
+        "X": 0,
+        "Y": 0.6
+      }
+    },
+    "index": 0,
+    "rings": {
+      "bull25": 0.094,
+      "bull50": 0.037,
+      "outer": 0.953,
+      "single": 0.582,
+      "treble": 0.629
+    },
+    "source_seq": 10,
+    "versions": {
+      "bridge": "0.0.0-fixture",
+      "vision": "v0.1.1"
+    }
+  },
+  {
+    "at": "2026-12-13T20:15:04Z",
+    "calibrated_at": "2026-12-12T18:00:00Z",
+    "cam": 1,
+    "camera": {
+      "after": "iVBORw0KGgoAAAANSUhEUgAAABQAAAAWCAAAAADlKuPaAAAAL0lEQVR4nGJ5wM+NARkbsAkqYBM8gE0wAZsgAxZBlgXYVDpgExx1JxHuBAQAAP///HwfJot6fpYAAAAASUVORK5CYII=",
+      "before": "iVBORw0KGgoAAAANSUhEUgAAABQAAAAWCAAAAADlKuPaAAAALUlEQVR4nGJ5yIsJGBuxCSpiEzyITTARmyAjNsGF2AQdsQmOupMIdwICAAD//+OhHwrt5LA7AAAAAElFTkSuQmCC",
+      "crop": {
+        "height": 22,
+        "width": 20,
+        "x": 5,
+        "y": 1
+      },
+      "homography": [
+        6.99,
+        0.995,
+        10,
+        0.498,
+        -8.001,
+        11,
+        0.002,
+        0.001,
+        1
+      ],
+      "input": "/dev/video2"
+    },
+    "cameras": 2,
+    "detected": {
+      "segment": "T20",
+      "sightings": [
+        {
+          "cam": 0,
+          "pixel": {
+            "X": 11,
+            "Y": 6.2
+          },
+          "tip": {
+            "X": 0,
+            "Y": 0.6
+          }
+        },
+        {
+          "cam": 1,
+          "pixel": {
+            "X": 10.590645612632422,
+            "Y": 6.195682590445733
+          },
+          "tip": {
+            "X": 0,
+            "Y": 0.6
+          }
+        }
+      ],
+      "tip": {
+        "X": 0,
+        "Y": 0.6
+      }
+    },
+    "index": 0,
+    "rings": {
+      "bull25": 0.094,
+      "bull50": 0.037,
+      "outer": 0.953,
+      "single": 0.582,
+      "treble": 0.629
+    },
+    "source_seq": 10,
+    "versions": {
+      "bridge": "0.0.0-fixture",
+      "vision": "v0.1.1"
+    }
+  },
+  {
+    "at": "2026-12-13T20:15:07Z",
+    "calibrated_at": "2026-12-12T18:00:00Z",
+    "cam": 0,
+    "camera": {
+      "after": "iVBORw0KGgoAAAANSUhEUgAAABYAAAAWCAAAAADh3zPnAAAAMElEQVR4nGJ5zMkryIuBGZuxCytjFz6MXTgZuzAzduHF2IWdsQuPuptCdwMCAAD//7C4IRph1KQDAAAAAElFTkSuQmCC",
+      "before": "iVBORw0KGgoAAAANSUhEUgAAABYAAAAWCAAAAADh3zPnAAAALklEQVR4nGJ5wM+NBTI2YBdWwC58ALtwAnZhBuzCC7ALO2AXHnU3he4GBAAA///u+yFcc0oSBgAAAABJRU5ErkJggg==",
+      "crop": {
+        "height": 22,
+        "width": 22,
+        "x": 5,
+        "y": 1
+      },
+      "homography": [
+        8,
+        0,
+        11,
+        0,
+        -8,
+        11,
+        0,
+        0,
+        1
+      ],
+      "input": "/dev/video0"
+    },
+    "cameras": 2,
+    "detected": {
+      "segment": "S1",
+      "sightings": [
+        {
+          "cam": 0,
+          "pixel": {
+            "X": 12.2,
+            "Y": 7.800000000000001
+          },
+          "tip": {
+            "X": 0.15,
+            "Y": 0.4
+          }
+        },
+        {
+          "cam": 1,
+          "pixel": {
+            "X": 11.438493054861599,
+            "Y": 7.868791845708005
+          },
+          "tip": {
+            "X": 0.15,
+            "Y": 0.4
+          }
+        }
+      ],
+      "tip": {
+        "X": 0.15,
+        "Y": 0.4
+      }
+    },
+    "index": 1,
+    "rings": {
+      "bull25": 0.094,
+      "bull50": 0.037,
+      "outer": 0.953,
+      "single": 0.582,
+      "treble": 0.629
+    },
+    "source_seq": 11,
+    "versions": {
+      "bridge": "0.0.0-fixture",
+      "vision": "v0.1.1"
+    }
+  },
+  {
+    "at": "2026-12-13T20:15:07Z",
+    "calibrated_at": "2026-12-12T18:00:00Z",
+    "cam": 1,
+    "camera": {
+      "after": "iVBORw0KGgoAAAANSUhEUgAAABQAAAAWCAAAAADlKuPaAAAAMElEQVR4nGJ5zMkryIuGGZuxCSpjEzyMTTAZmyAzNsHF2ASdsQmOupMIdwICAAD//wmWHzaz6QaWAAAAAElFTkSuQmCC",
+      "before": "iVBORw0KGgoAAAANSUhEUgAAABQAAAAWCAAAAADlKuPaAAAAL0lEQVR4nGJ5wM+NARkbsAkqYBM8gE0wAZsgAxZBlgXYVDpgExx1JxHuBAQAAP///HwfJot6fpYAAAAASUVORK5CYII=",
+      "crop": {
+        "height": 22,
+        "width": 20,
+        "x": 5,
+        "y": 1
+      },
+      "homography": [
+        6.99,
+        0.995,
+        10,
+        0.498,
+        -8.001,
+        11,
+        0.002,
+        0.001,
+        1
+      ],
+      "input": "/dev/video2"
+    },
+    "cameras": 2,
+    "detected": {
+      "segment": "S1",
+      "sightings": [
+        {
+          "cam": 0,
+          "pixel": {
+            "X": 12.2,
+            "Y": 7.800000000000001
+          },
+          "tip": {
+            "X": 0.15,
+            "Y": 0.4
+          }
+        },
+        {
+          "cam": 1,
+          "pixel": {
+            "X": 11.438493054861599,
+            "Y": 7.868791845708005
+          },
+          "tip": {
+            "X": 0.15,
+            "Y": 0.4
+          }
+        }
+      ],
+      "tip": {
+        "X": 0.15,
+        "Y": 0.4
+      }
+    },
+    "index": 1,
+    "rings": {
+      "bull25": 0.094,
+      "bull50": 0.037,
+      "outer": 0.953,
+      "single": 0.582,
+      "treble": 0.629
+    },
+    "source_seq": 11,
+    "versions": {
+      "bridge": "0.0.0-fixture",
+      "vision": "v0.1.1"
+    }
+  },
+  {
+    "at": "2026-12-13T20:15:10Z",
+    "calibrated_at": "2026-12-12T18:00:00Z",
+    "cam": 0,
+    "camera": {
+      "after": "iVBORw0KGgoAAAANSUhEUgAAABYAAAAWCAAAAADh3zPnAAAAMElEQVR4nGJ5xM0tzI2BGZuwCythFz6EXTgJuzATduFF2IWdsAuPuptCdwMCAAD//8V5ITDdCwi9AAAAAElFTkSuQmCC",
+      "before": "iVBORw0KGgoAAAANSUhEUgAAABYAAAAWCAAAAADh3zPnAAAAMElEQVR4nGJ5zMkryIuBGZuxCytjFz6MXTgZuzAzduHF2IWdsQuPuptCdwMCAAD//7C4IRph1KQDAAAAAElFTkSuQmCC",
+      "crop": {
+        "height": 22,
+        "width": 22,
+        "x": 5,
+        "y": 1
+      },
+      "homography": [
+        8,
+        0,
+        11,
+        0,
+        -8,
+        11,
+        0,
+        0,
+        1
+      ],
+      "input": "/dev/video0"
+    },
+    "cameras": 2,
+    "detected": {
+      "segment": "M20",
+      "sightings": [
+        {
+          "cam": 0,
+          "pixel": {
+            "X": 11,
+            "Y": 2.1999999999999993
+          },
+          "tip": {
+            "X": 0,
+            "Y": 1.1
+          }
+        },
+        {
+          "cam": 1,
+          "pixel": {
+            "X": 11.082309459594445,
+            "Y": 2.1964838677454788
+          },
+          "tip": {
+            "X": 0,
+            "Y": 1.1
+          }
+        }
+      ],
+      "tip": {
+        "X": 0,
+        "Y": 1.1
+      }
+    },
+    "index": 2,
+    "rings": {
+      "bull25": 0.094,
+      "bull50": 0.037,
+      "outer": 0.953,
+      "single": 0.582,
+      "treble": 0.629
+    },
+    "source_seq": 12,
+    "versions": {
+      "bridge": "0.0.0-fixture",
+      "vision": "v0.1.1"
+    }
+  },
+  {
+    "at": "2026-12-13T20:15:10Z",
+    "calibrated_at": "2026-12-12T18:00:00Z",
+    "cam": 1,
+    "camera": {
+      "after": "iVBORw0KGgoAAAANSUhEUgAAABQAAAAWCAAAAADlKuPaAAAAMElEQVR4nGJ5xM0tzI2GGZuwCSphEzyETTAJmyATNsFF2ASdsAmOupMIdwICAAD//xyJH0zYbBTlAAAAAElFTkSuQmCC",
+      "before": "iVBORw0KGgoAAAANSUhEUgAAABQAAAAWCAAAAADlKuPaAAAAMElEQVR4nGJ5zMkryIuGGZuxCSpjEzyMTTAZmyAzNsHF2ASdsQmOupMIdwICAAD//wmWHzaz6QaWAAAAAElFTkSuQmCC",
+      "crop": {
+        "height": 22,
+        "width": 20,
+        "x": 5,
+        "y": 1
+      },
+      "homography": [
+        6.99,
+        0.995,
+        10,
+        0.498,
+        -8.001,
+        11,
+        0.002,
+        0.001,
+        1
+      ],
+      "input": "/dev/video2"
+    },
+    "cameras": 2,
+    "detected": {
+      "segment": "M20",
+      "sightings": [
+        {
+          "cam": 0,
+          "pixel": {
+            "X": 11,
+            "Y": 2.1999999999999993
+          },
+          "tip": {
+            "X": 0,
+            "Y": 1.1
+          }
+        },
+        {
+          "cam": 1,
+          "pixel": {
+            "X": 11.082309459594445,
+            "Y": 2.1964838677454788
+          },
+          "tip": {
+            "X": 0,
+            "Y": 1.1
+          }
+        }
+      ],
+      "tip": {
+        "X": 0,
+        "Y": 1.1
+      }
+    },
+    "index": 2,
+    "rings": {
+      "bull25": 0.094,
+      "bull50": 0.037,
+      "outer": 0.953,
+      "single": 0.582,
+      "treble": 0.629
+    },
+    "source_seq": 12,
+    "versions": {
+      "bridge": "0.0.0-fixture",
+      "vision": "v0.1.1"
+    }
+  }
+]

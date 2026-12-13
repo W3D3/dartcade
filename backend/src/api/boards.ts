@@ -38,6 +38,7 @@ import type { Session } from '../session/types.js'
 import type { Route } from './route.js'
 import { bridgeUpdateFor, type BridgeReleases } from '../boards/bridgeRelease.js'
 import { bridgeUpdates as defaultBridgeUpdates, type BridgeUpdates } from '../boards/bridgeUpdate.js'
+import type { SampleCollector } from '../detection/collector.js'
 
 const bigScreenOff = (reply: FastifyReply) => reply.code(409).send({ error: 'the big screen is off for this board' })
 
@@ -51,6 +52,8 @@ type Opts = FastifyPluginOptions & {
   stills?: CameraStills
   /** How long the live camera route waits for the bridge's frame (5 s; the bridge gives the camera 3 s). */
   liveCameraTimeoutMs?: number
+  /** Keeps camera darts as training data: told when a board's sharing changes; omitted when collection is off. */
+  samples?: Pick<SampleCollector, 'announce'>
   /** The bridge release this server offers (none without it). */
   bridgeReleases?: Pick<BridgeReleases, 'offers'>
   /** The boards' Update bridge progress (tests pass their own). */
@@ -257,6 +260,7 @@ export function boardsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: E
       const { shareTrainingImages } = req.body
       if (!(await ownBoard(id, req.userId, reply))) return reply
       await setBoardShares(db, id, shareTrainingImages)
+      opts.samples?.announce(id)
       return reply.send({ shareTrainingImages })
     },
   )

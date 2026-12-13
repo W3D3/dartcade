@@ -353,6 +353,7 @@ export async function buildApp({
     isLobbyMember: (lobbyId, userId) => lobbies.isMember(lobbyId, userId),
     bridgeReleases: releases,
     bigScreen,
+    samples,
   })
   await app.register(boardVisionApiPlugin, { db })
   await app.register(lightsApiPlugin, { db, lights })

@@ -21,6 +21,7 @@ describe('SamplePairing', () => {
       boardId: 'b1',
       before: [jpeg('10:0'), jpeg('10:1'), jpeg('10:2')],
       after: [jpeg('14:0'), jpeg('14:1'), jpeg('14:2')],
+      vision: null,
     })
   })
 

@@ -338,20 +338,28 @@ const sweeps: [what: string, run: () => Promise<unknown>][] = [
   ['chat', () => pruneChats(db, new Date())],
 ]
 // Camera darts kept as training data for the dart detection model, on boards that share, while the
-// flag is on for the board's owner; DART_SAMPLES_MAX_GB caps them (0: none kept)
+// flag is on for the board's owner (and, for a camera board's own frames, the vision flag);
+// DART_SAMPLES_MAX_GB caps them (0: none kept)
 const sampleBytes = maxSampleBytes()
 const samples =
   sampleBytes > 0
     ? new SampleCollector({
-        shares: async boardId => {
+        shares: async (boardId, source) => {
           const owner = await boardOwner(db, boardId)
+          if (owner === null) return false
+          const user = await loadFlagUser(db, owner)
           return (
-            owner !== null &&
-            (await flagEnabled('detection.collect.enabled', await loadFlagUser(db, owner))) &&
+            (await flagEnabled('detection.collect.enabled', user)) &&
+            (source !== 'cameras' || (await flagEnabled('boards.vision.enabled', user))) &&
             (await boardShares(db, boardId))
           )
         },
         save: sample => insertSample(db, sample),
+        // Bridges below adbridge level 4 don't know samples.collect
+        tell: (boardId, enabled) => {
+          if ((bridgeConnections.get(boardId)?.bridgeLevel ?? 1) >= 4)
+            bridgeConnections.send(boardId, { kind: 'samples.collect', data: { enabled } })
+        },
         warn,
       })
     : undefined

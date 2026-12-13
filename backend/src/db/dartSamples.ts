@@ -8,6 +8,7 @@ import { sql, type Kysely } from 'kysely'
 import { z } from 'zod'
 import type { Database } from './schema.js'
 import type { Sample } from '../detection/pairing.js'
+import type { DetectionSource } from '../bridge-gw/connections.js'
 
 /** How much a sample's label can be trusted. */
 export type SampleLabel = 'autodarts' | 'corrected_spot' | 'corrected_segment'
@@ -22,6 +23,7 @@ type Spot = { segment: string; coords: { x: number; y: number } | null }
 export type LabelledSample = {
   id: string
   boardId: string
+  source: DetectionSource
   bmVersion: string | null
   capturedAt: Date
   /** Where Autodarts put the dart when it was detected. */
@@ -31,11 +33,11 @@ export type LabelledSample = {
   label: SampleLabel
 }
 
-/** Stores a sample and its six stills; a dart already kept is skipped. */
+/** Stores a sample and its stills or frames; a dart already kept is skipped. */
 export async function insertSample(db: Kysely<Database>, s: Sample): Promise<void> {
   const stills = [
-    ...s.before.map((jpeg, cam) => ({ phase: 'before' as const, cam, jpeg })),
-    ...s.after.map((jpeg, cam) => ({ phase: 'after' as const, cam, jpeg })),
+    ...s.before.map((image, cam) => ({ phase: 'before' as const, cam, image })),
+    ...s.after.map((image, cam) => ({ phase: 'after' as const, cam, image })),
   ]
   await db.transaction().execute(async trx => {
     const row = await trx
@@ -44,7 +46,9 @@ export async function insertSample(db: Kysely<Database>, s: Sample): Promise<voi
         board_id: s.boardId,
         bridge_event_id: s.bridgeEventId,
         bm_version: s.bmVersion,
-        bytes: stills.reduce((n, st) => n + st.jpeg.length, 0),
+        bytes: stills.reduce((n, st) => n + st.image.length, 0),
+        source: s.vision ? 'cameras' : 'board-manager',
+        vision: s.vision && JSON.stringify(s.vision),
       })
       .onConflict(oc => oc.column('bridge_event_id').doNothing())
       .returning('id')
@@ -85,20 +89,32 @@ function withGameDart(db: Kysely<Database>) {
 }
 
 // Labelled samples, of one label or all, leaving out invalidated games
-function labelledQuery(db: Kysely<Database>, label?: SampleLabel) {
+function labelledQuery(db: Kysely<Database>, label?: SampleLabel, source?: DetectionSource) {
   let q = withGameDart(db)
     .innerJoin('bridge_events as be', 'be.id', 's.bridge_event_id')
     .leftJoin('game_sessions as gs', 'gs.id', 'e.session_id')
     .where('gs.invalidated_at', 'is', null)
-    .select(['s.id', 's.board_id', 's.bm_version', 's.captured_at', 'be.data as detected', 'gd.segment', 'gd.coords', 'gd.corrected'])
+    .select([
+      's.id',
+      's.board_id',
+      's.source',
+      's.bm_version',
+      's.captured_at',
+      'be.data as detected',
+      'gd.segment',
+      'gd.coords',
+      'gd.corrected',
+    ])
     .select(LABEL.as('label'))
   if (label) q = q.where(LABEL, '=', label)
+  if (source) q = q.where('s.source', '=', source)
   return q
 }
 
 type LabelledRow = {
   id: string
   board_id: string
+  source: DetectionSource
   bm_version: string | null
   captured_at: Date
   detected: unknown
@@ -117,7 +133,16 @@ function toLabelled(r: LabelledRow): LabelledSample | null {
   const final = segment.success
     ? { segment: segment.data.name, coords: Coords.nullable().catch(null).parse(r.coords), corrected: r.corrected === true }
     : null
-  return { id: r.id, boardId: r.board_id, bmVersion: r.bm_version, capturedAt: r.captured_at, autodarts, final, label: r.label }
+  return {
+    id: r.id,
+    boardId: r.board_id,
+    source: r.source,
+    bmVersion: r.bm_version,
+    capturedAt: r.captured_at,
+    autodarts,
+    final,
+    label: r.label,
+  }
 }
 
 /** Samples newest first, from before `beforeId` (a page's last id), optionally of one label. */
@@ -137,13 +162,26 @@ export async function listSamples(
  */
 export async function exportSamples(
   db: Kysely<Database>,
-  opts: { afterId?: string; upToId?: string; label?: SampleLabel; limit: number; settledBefore: Date },
+  opts: { afterId?: string; upToId?: string; label?: SampleLabel; source: DetectionSource; limit: number; settledBefore: Date },
 ): Promise<LabelledSample[]> {
-  let q = labelledQuery(db, opts.label).where('s.captured_at', '<', opts.settledBefore).orderBy('s.id', 'asc')
+  let q = labelledQuery(db, opts.label, opts.source).where('s.captured_at', '<', opts.settledBefore).orderBy('s.id', 'asc')
   if (opts.afterId) q = q.where('s.id', '>', opts.afterId)
   if (opts.upToId) q = q.where('s.id', '<=', opts.upToId)
   const rows = await q.limit(opts.limit).execute()
   return rows.map(toLabelled).filter(s => s !== null)
+}
+
+/** A camera board's samples' calibration and detection (dart_samples.vision, unparsed) and visit, by sample id. */
+export async function visionDetails(db: Kysely<Database>, ids: string[]): Promise<Map<string, { vision: unknown; visitId: string }>> {
+  if (ids.length === 0) return new Map()
+  const rows = await db
+    .selectFrom('dart_samples as s')
+    .innerJoin('bridge_events as be', 'be.id', 's.bridge_event_id')
+    .select(['s.id', 's.vision', sql<string>`be.data->>'visit_id'`.as('visit_id')])
+    .where('s.id', 'in', ids)
+    .where('s.source', '=', 'cameras')
+    .execute()
+  return new Map(rows.map(r => [r.id, { vision: r.vision, visitId: r.visit_id }]))
 }
 
 /** The newest sample a download may include now (see exportSamples); null when none is settled. */
@@ -156,15 +194,15 @@ export async function newestSettledId(db: Kysely<Database>, settledBefore: Date)
   return row?.id ?? null
 }
 
-/** The six stills of the samples, by sample id. */
+/** The stills or frames of the samples, by sample id. */
 export async function sampleStills(
   db: Kysely<Database>,
   ids: string[],
-): Promise<{ sample_id: string; phase: 'before' | 'after'; cam: number; jpeg: Buffer }[]> {
+): Promise<{ sample_id: string; phase: 'before' | 'after'; cam: number; image: Buffer }[]> {
   if (ids.length === 0) return []
   return db
     .selectFrom('dart_sample_stills')
-    .select(['sample_id', 'phase', 'cam', 'jpeg'])
+    .select(['sample_id', 'phase', 'cam', 'image'])
     .where('sample_id', 'in', ids)
     .orderBy('sample_id')
     .orderBy('phase')
@@ -175,12 +213,12 @@ export async function sampleStills(
 export async function sampleStill(db: Kysely<Database>, id: string, phase: 'before' | 'after', cam: number): Promise<Buffer | undefined> {
   const row = await db
     .selectFrom('dart_sample_stills')
-    .select('jpeg')
+    .select('image')
     .where('sample_id', '=', id)
     .where('phase', '=', phase)
     .where('cam', '=', cam)
     .executeTakeFirst()
-  return row?.jpeg
+  return row?.image
 }
 
 export type SampleTotals = {

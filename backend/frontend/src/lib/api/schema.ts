@@ -1567,8 +1567,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Download samples as a tar of stills and labels.jsonl (admin)
-         * @description Samples with an id above `after` and up to `upTo`, oldest first, only those settled (an hour old, so their visit can no longer be corrected): `<id>/{before,after}-{cam}.jpg` for each, and `labels.jsonl` with one line per sample at the end. A download that ends at `upTo` (from the list's `settledNewestId`) lets the next one start after it.
+         * Download samples as a tar (admin)
+         * @description Samples with an id above `after` and up to `upTo`, oldest first, only those settled (an hour old, so their visit can no longer be corrected). A download that ends at `upTo` (from the list's `settledNewestId`) lets the next one start after it. `format=jpeg` (the default): Board Manager samples, `<id>/{before,after}-{cam}.jpg` for each and `labels.jsonl` with one line per sample at the end. `format=vision`: camera boards' samples as dartcade-vision datasets, one directory per board (docs/vision-dataset.md).
          */
         get: operations["exportAdminDartSamples"];
         put?: never;
@@ -1590,7 +1590,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** One still of a sample, a warped top-down JPEG (admin) */
+        /** One still of a sample, a warped top-down JPEG, or a camera board's own frame as a gray PNG (admin) */
         get: operations["getAdminDartSampleStill"];
         put?: never;
         post?: never;
@@ -6538,6 +6538,11 @@ export interface components {
         DartSample: {
             id: string;
             boardId: string;
+            /**
+             * @description How the board scored the dart; a camera board's sample holds its own frames, not warped stills
+             * @enum {string}
+             */
+            source: "board-manager" | "cameras";
             bmVersion: string | null;
             /** Format: date-time */
             capturedAt: string;
@@ -11846,6 +11851,7 @@ export interface operations {
                 after?: string;
                 upTo: string;
                 label?: components["schemas"]["DartSampleLabel"];
+                format?: "jpeg" | "vision";
             };
             header?: never;
             path?: never;
@@ -11881,13 +11887,14 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description JPEG still */
+            /** @description The still or frame */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "image/jpeg": string;
+                    "image/png": string;
                 };
             };
             400: components["responses"]["BadRequest"];

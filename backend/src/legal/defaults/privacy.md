@@ -65,7 +65,9 @@ To train our own dart detection, which will later correct darts the board scores
 keep, for each dart a board's cameras pick up: the straightened top-down pictures of the board
 from each camera just before and just after the dart, where the board detected it, and where it
 ended up in the game (after any correction). The pictures show the dartboard and the area around
-it. Only the operator's admins can see them, and they are used for nothing else.
+it. A board that scores with its own cameras (Dartcade Vision) keeps each camera's own picture
+instead, cut to the board and its numbers, with the cameras' calibration. Only the operator's
+admins can see them, and they are used for nothing else.
 
 This is on for every board by default. The board's owner can turn it off any time (Settings →
 Boards → Dart detection), which deletes everything kept from that board. Unpairing the board or
