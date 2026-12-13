@@ -144,8 +144,18 @@ describe('x01Player', () => {
 
   it('no finish is null (too high, not opened, or suggestions off)', () => {
     expect(x01Player(game({ scores: [301, 87] }), 0, { active: true, suggest: true }).canFinish).toBeNull()
-    expect(x01Player(game({ opened: [false, true] }), 0, { active: true, suggest: true }).canFinish).toBeNull()
+    const doubleIn = { config: { inMode: 'double', outMode: 'double' }, opened: [false, true] }
+    expect(x01Player(game(doubleIn), 0, { active: true, suggest: true }).canFinish).toBeNull()
     expect(x01Player(game(), 1, { active: false, suggest: false }).canFinish).toBeNull()
+  })
+
+  it('before opening under double in, the route opens on a double (a handicap start of 101 to 170)', () => {
+    const p = x01Player(game({ scores: [80, 87], config: { inMode: 'double', outMode: 'double' }, opened: [false, true] }), 0, {
+      active: true,
+      suggest: true,
+      setup: () => ({ label: 'T20', leaves: 20 }),
+    })
+    expect([p.canFinish, p.setup]).toEqual(['D20 · D20', null])
   })
 
   it('leg average uses this leg only', () => {

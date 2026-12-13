@@ -60,17 +60,19 @@ export function matchView(snapshot: Snapshot | null, history: VisitHistory, sett
   const visitStart = x01 ? (x01.visitStartScores.at(currentPlayer) ?? null) : (history.start.at(currentPlayer) ?? null)
   const remaining = x01Players[currentPlayer]?.remaining ?? 0
   const opened = x01Players[currentPlayer]?.opened ?? true
-  const slots = isX01
+  const rules = x01 && { ...seatRules(x01.config, currentPlayer), bullValue: x01.config.bullValue }
+  const slots = rules
     ? x01Slots({
         darts,
-        outMode: seatRules(x01.config, currentPlayer).outMode,
+        inMode: rules.inMode,
+        outMode: rules.outMode,
         bust,
         remaining,
         opened,
         suggest: settings.checkoutSuggestions && isActive,
         checkout,
-        bullValue: x01.config.bullValue,
-        setup: (left, darts) => setupFor(left, darts, seatRules(x01.config, currentPlayer).outMode, x01.config.bullValue),
+        bullValue: rules.bullValue,
+        setup: (left, darts) => setupFor(left, darts, rules.outMode, rules.bullValue),
       })
     : atcSlots({
         darts,

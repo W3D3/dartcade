@@ -1,6 +1,6 @@
 // The three dart slots under the board: thrown darts, then what to aim at next.
 import { parseLabel } from './dartUtils.js'
-import { checkoutHint, type BullValue, type CheckoutPrefs, type SetupTip } from '$shared/checkout.js'
+import { finishRoute, type BullValue, type CheckoutPrefs, type SetupTip } from '$shared/checkout.js'
 import { nextTargetIndex } from '$shared/atc.js'
 import { dartMarks } from './cricket/view.js'
 import { plural } from './fmt.js'
@@ -59,6 +59,7 @@ const setupFoot = ({ leaves }: SetupTip): string => (leaves === null ? 'Setup' :
 export function x01Slots(o: {
   darts: ThrownDart[]
   remaining: number
+  inMode: 'straight' | 'double' | 'master'
   outMode: 'straight' | 'double' | 'master'
   opened: boolean
   bust: boolean
@@ -89,9 +90,10 @@ export function x01Slots(o: {
     ]
   }
   const dartsLeft = DARTS_PER_VISIT - done.length
-  const suggest = o.suggest && o.opened && o.remaining > 0 && dartsLeft > 0
-  const hint = suggest ? checkoutHint(o.remaining, o.outMode, dartsLeft, o.checkout, o.bullValue) : null
-  const setup = suggest && !hint ? o.setup?.(o.remaining, dartsLeft) : null
+  const suggest = o.suggest && o.remaining > 0 && dartsLeft > 0
+  const rules = { inMode: o.inMode, outMode: o.outMode, opened: o.opened, bullValue: o.bullValue }
+  const hint = suggest ? finishRoute(o.remaining, dartsLeft, rules, o.checkout) : null
+  const setup = suggest && o.opened && !hint ? o.setup?.(o.remaining, dartsLeft) : null
   if (setup) return [...done, ...openSlots(done.length, [{ label: setup.label, foot: setupFoot(setup) }])]
   let rest = o.remaining
   const suggestions = (hint ?? []).map((label, k, all) => {

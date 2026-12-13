@@ -1,5 +1,5 @@
 // What a player panel or row shows, computed from the game snapshot.
-import { checkoutHint, type CheckoutPrefs } from '$shared/checkout.js'
+import { finishRoute, type CheckoutPrefs } from '$shared/checkout.js'
 import type { setupFor } from './setupTip.svelte.js'
 import { rulesText, seatRules } from '$shared/handicap'
 import { atcCells, atcDone, atcTargetLabel, type AtcCell } from './atc.js'
@@ -80,10 +80,10 @@ export function x01Player(
   const opened = game.opened.at(i) ?? true
   const running = o.active ? game.currentVisitDarts : []
   const dartsLeft = DARTS_PER_VISIT - running.length
-  const outMode = seatRules(game.config, i).outMode
-  const shows = o.suggest && !o.bust && opened && remaining > 0 && dartsLeft > 0
-  const hint = shows ? checkoutHint(remaining, outMode, dartsLeft, o.checkout, game.config.bullValue) : null
-  const tip = shows && !hint ? o.setup?.(remaining, dartsLeft, outMode, game.config.bullValue) : null
+  const { inMode, outMode } = seatRules(game.config, i)
+  const shows = o.suggest && !o.bust && remaining > 0 && dartsLeft > 0
+  const hint = shows ? finishRoute(remaining, dartsLeft, { inMode, outMode, opened, bullValue: game.config.bullValue }, o.checkout) : null
+  const tip = shows && opened && !hint ? o.setup?.(remaining, dartsLeft, outMode, game.config.bullValue) : null
   const leg: Visit[] = game.legVisits.filter(v => v.seat === i)
   const last = game.lastVisit.at(i) ?? null
   const bestLeg = game.bestLeg.at(i) ?? null

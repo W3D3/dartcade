@@ -73,6 +73,7 @@
     x01Slots({
       darts,
       remaining: cur.left,
+      inMode: 'straight',
       outMode,
       opened: true,
       bust: game.bust,

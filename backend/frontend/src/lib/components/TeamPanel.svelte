@@ -41,7 +41,8 @@
     overlay?: Snippet
   } = $props()
 
-  const finish = $derived(finishLine(team))
+  // The throwing team's route is in the slots and on the board
+  const finish = $derived(team.active ? null : finishLine(team))
   const up = $derived(team.members.find(m => m.role === 'throwing') ?? team.members.find(m => m.role === 'up-next') ?? null)
   const status = $derived(up ? `${up.name} ${up.role === 'throwing' ? 'throwing' : 'up next'}` : team.won ? 'winner' : 'waiting')
   // Compact (phones, side by side): just the team avg and darts thrown, in a row too narrow for pages
@@ -84,9 +85,9 @@
       ><RollingNumber {...x01Roll(team)} /></span
     >
 
-    {#if !team.opened}
+    {#if !team.opened && !finish}
       <span class="text-[13px] label-caps text-text-muted">Needs to open</span>
-    {:else if !team.active && finish}
+    {:else if finish}
       <span class="flex items-baseline gap-[10px]">
         <span class="text-[12px] label-caps text-text-dim">{finish.label}</span>
         <span class="font-display font-bold leading-none text-ink-3 {compact ? 'text-[22px]' : 'text-[28px]'}">{finish.value}</span>
