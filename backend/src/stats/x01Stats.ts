@@ -6,6 +6,7 @@ import { groupBy } from '../util/groupBy.js'
 import type { StatLeg, StatVisit } from './x01Legs.js'
 import { DAY_MS } from '../shared/time.js'
 import { MAX_VISIT, visitTier, type VisitTier } from '../shared/darts.js'
+import { sum } from '../shared/math.js'
 
 type Schemas = components['schemas']
 type X01Stats = Schemas['X01Stats']
@@ -49,7 +50,6 @@ export function pickWindow(legs: StatLeg[], range: StatsRange, now: Date): { cur
   return { current: legs.filter(l => at(l) >= start), before: legs.filter(l => at(l) < start && at(l) >= start - r.days * DAY_MS) }
 }
 
-const sum = (ns: number[]) => ns.reduce((a, b) => a + b, 0)
 const ratio = (num: number, den: number) => (den > 0 ? num / den : null)
 const visitsOf = (legs: StatLeg[]) => legs.flatMap(l => l.visits)
 const dartsIn = (vs: StatVisit[]) => sum(vs.map(v => v.darts.length))

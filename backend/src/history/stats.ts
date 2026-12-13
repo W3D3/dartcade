@@ -1,5 +1,6 @@
 import type { components } from '../schema/api.js'
 import { DAY_MS } from '../shared/time.js'
+import { mean } from '../shared/math.js'
 
 type GameStats = components['schemas']['GameStats']
 type ModeStats = components['schemas']['ModeStats']
@@ -7,8 +8,6 @@ type StatAggregate = components['schemas']['StatAggregate']
 
 /** My seat in one finished game. */
 export type StatRow = { mode: string; finishedAt: Date; placement: number; seats: number; stats: Record<string, number> }
-
-const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length
 
 function counts(rows: StatRow[]) {
   const contested = rows.filter(r => r.seats >= 2)

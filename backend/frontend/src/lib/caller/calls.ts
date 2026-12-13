@@ -3,6 +3,7 @@
 
 import type { Snapshot, X01Game } from '$lib/api/game-ws'
 import { finishRoute } from '$shared/checkout.js'
+import { sum } from '$shared/math.js'
 import { committed, isOver, legsPlayed, visitEnd, visitOutcome, type VisitOutcome } from '$shared/visitOutcome.js'
 
 export { legsOf } from '$shared/visitOutcome.js'
@@ -75,8 +76,6 @@ export function eventCalls(before: Snapshot, after: Snapshot): Call {
 /** Parts said in order; each part lists choices by preference: a key, or a phrase (keys said one
  *  after another) that plays only when the voice has every one of them. */
 export type Call = (string | string[])[][]
-
-const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0)
 
 export function callsFor(before: CallGame | null, after: CallGame): Call {
   if (before === null) {

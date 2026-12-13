@@ -7,6 +7,7 @@ import type { CheckoutPrefs } from '$shared/checkout.js'
 import type { setupFor } from './setupTip.svelte.js'
 import type { X01Game } from './api/game-ws'
 import { initial } from './fmt.js'
+import { sum } from '$shared/math.js'
 
 export type Team = NonNullable<X01Game['teams']>[number]
 
@@ -104,7 +105,6 @@ export function x01Teams(
     const mine = game.legVisits.filter(v => team.seats.includes(v.seat))
     const visits: Visit[] = mine
     const marks = mine.map(v => initial(nameOf(v.seat)))
-    const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0)
     const of = (field: number[]) => sum(team.seats.map(s => field.at(s) ?? 0))
 
     return {

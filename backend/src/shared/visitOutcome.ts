@@ -3,6 +3,7 @@
 // A visit has one outcome, once it's over: three darts, or locked early (a bust, a checkout).
 
 import { DARTS_PER_VISIT } from './darts.js'
+import { sum } from './math.js'
 
 /** What both readers need of a game: X01's own fields; other score-based modes are read into them. */
 export type VisitGame = {
@@ -29,8 +30,6 @@ export type VisitOutcome =
   | { kind: 'shanghai'; seat: number }
   /** `match`: this checkout wins the match; `leg`: the leg it won (1-based), null in a game without legs. */
   | { kind: 'checkout'; seat: number; match: boolean; leg: number | null }
-
-const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0)
 
 export const visitOver = (locked: boolean, darts: number): boolean => locked || darts >= DARTS_PER_VISIT
 export const isOver = (g: VisitGame): boolean => visitOver(g.visitLocked, g.currentVisitDarts.length)
