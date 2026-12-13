@@ -32,7 +32,11 @@
   const bigScreenOn = flag('bigscreen.enabled')
 
   const display = [
-    { key: 'checkoutSuggestions', label: 'Checkout suggestions', sub: 'In the dart slots when you can finish' },
+    {
+      key: 'checkoutSuggestions',
+      label: 'Checkout suggestions',
+      sub: 'The finish or the setup dart, on the player cards and in the dart slots',
+    },
     { key: 'visitSum', label: 'Visit sum', sub: undefined },
     { key: 'chalkboard', label: 'Chalkboard', sub: undefined },
     { key: 'showMarkers', label: "Other players' targets", sub: 'Outline their next number on the dartboard' },
