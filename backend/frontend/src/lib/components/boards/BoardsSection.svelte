@@ -39,7 +39,7 @@
   import SectionCard from './SectionCard.svelte'
   import { applyBoardStatus, bmHost, bridgeUpdateView, fmtDate, fmtVersion } from '$lib/boards'
   import { me } from '$lib/lobby/sockets'
-  import { DOT_TEXT, bmDotColor, shownStatus } from '$lib/boardStatus'
+  import { DOT_TEXT, bmDotColor, boardStatusOf } from '$lib/boardStatus'
   import { createToast } from '$lib/toast'
   import BoardStatusDot from '../BoardStatusDot.svelte'
   import VisionMark from './VisionMark.svelte'
@@ -128,7 +128,7 @@
   }
 
   $effect(() => {
-    if (selected?.online && selected.detectionSource !== 'cameras') startStatusPoll(selected.id)
+    if (selected?.online) startStatusPoll(selected.id)
     else stopStatusPoll()
   })
 
@@ -139,8 +139,9 @@
 
   async function runAction(action: BoardAction) {
     if (!selected) return
+    if (action === 'calibrate' && selected.detectionSource === 'cameras') return openCalibration(true)
     busy = action
-    const failed = await runBoardAction(selected.id, action)
+    const failed = await runBoardAction(selected, action)
     if (failed) commandFailure.show(failed)
     busy = null
     // The selection may have changed while the action ran
@@ -257,10 +258,13 @@
 
   // A different board: reset its camera tiles, rename field and unpair error
   let lastSelected: string | null | undefined = undefined
+  let calibrateOnOpen: string | null = null
   $effect(() => {
     if (selectedId === lastSelected) return
     lastSelected = selectedId
     tab = 'overview'
+    if (calibrateOnOpen === selectedId) openCalibration(true)
+    calibrateOnOpen = null
     camOk = {}
     editing = false
     unpairError = null
@@ -324,7 +328,10 @@
     boards = data.boards
     loaded = true
     hasBoards.set(boards.length > 0)
-    if (boards.length) selectedId = boards[0].id
+    // ?board=<id> picks a board, &calibrate opens its calibration (the match screen's board menu)
+    const q = new URLSearchParams($querystring)
+    if (boards.length) selectedId = boards.find(b => b.id === q.get('board'))?.id ?? boards[0].id
+    if (q.has('calibrate')) calibrateOnOpen = selectedId
   })
   onDestroy(() => {
     if (cameraInterval) clearInterval(cameraInterval)
@@ -344,12 +351,7 @@
     }),
   )
 
-  // A camera board has no Board Manager to ask: online, it is listening
-  const bmStatus = $derived<BoardStatus | null>(
-    selected?.detectionSource === 'cameras'
-      ? { status: 'Running', running: true, event: null }
-      : shownStatus(polled, selected?.bmReachable ?? null),
-  )
+  const bmStatus = $derived(selected ? boardStatusOf(selected, polled) : null)
   const isRunning = $derived(bmStatus?.running === true)
 
   const dotColor = $derived(bmDotColor(bmStatus?.status ?? null, selected?.online ?? false))
@@ -567,13 +569,15 @@
           </div>
         {/if}
 
-        <!-- Board Manager's own controls: Autodarts boards only (not on the canvas; kept on the owner's call) -->
-        {#if selected.online && selected.detectionSource === 'board-manager'}
+        <!-- The board's own controls (not on the canvas; kept on the owner's call); a camera board's Calibrate opens its Calibration tab, behind boards.vision.enabled -->
+        {#if selected.online && selected.detectionSource}
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-[10px]">
             {@render control('start', 'Start', isRunning, startIcon)}
             {@render control('stop', 'Stop', !isRunning, stopIcon)}
             {@render control('reset', 'Reset', false, resetIcon)}
-            {@render control('calibrate', 'Calibrate', false, calibrateIcon)}
+            {#if selected.detectionSource === 'board-manager' || visionTabs}
+              {@render control('calibrate', 'Calibrate', false, calibrateIcon)}
+            {/if}
           </div>
         {/if}
       </section>

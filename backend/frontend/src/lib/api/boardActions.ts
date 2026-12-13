@@ -1,8 +1,8 @@
 import { api } from './client'
-import type { BoardStatus } from './index'
+import type { Board, BoardStatus } from './index'
 import { commandError, polledStatus } from '$lib/boardStatus'
 
-/** Board Manager commands, one spec operation each. */
+/** The board commands (Board Manager's, or the camera source's), one spec operation each. */
 export const BOARD_ACTION_PATHS = {
   start: '/api/boards/{id}/start',
   stop: '/api/boards/{id}/stop',
@@ -11,17 +11,17 @@ export const BOARD_ACTION_PATHS = {
 } as const
 export type BoardAction = keyof typeof BOARD_ACTION_PATHS
 
-/** Runs a Board Manager command: null when it worked, else what to tell the player (commandError). */
-export async function runBoardAction(boardId: string, action: BoardAction): Promise<string | null> {
+/** Runs a board command: null when it worked, else what to tell the player (commandError). */
+export async function runBoardAction(board: Pick<Board, 'id' | 'detectionSource'>, action: BoardAction): Promise<string | null> {
   try {
-    const { error, response } = await api.POST(BOARD_ACTION_PATHS[action], { params: { path: { id: boardId } } })
-    return error ? commandError(response.status) : null
+    const { error, response } = await api.POST(BOARD_ACTION_PATHS[action], { params: { path: { id: board.id } } })
+    return error ? commandError(board, response.status) : null
   } catch {
-    return commandError(undefined)
+    return commandError(board, undefined)
   }
 }
 
-/** The board's Board Manager status as its dot shows it (polledStatus); null when nothing is known. */
+/** The board's status as its poll answered (polledStatus); null when nothing is known. */
 export async function fetchBoardStatus(boardId: string): Promise<BoardStatus | null> {
   try {
     const { data, response } = await api.GET('/api/boards/{id}/status', { params: { path: { id: boardId } } })
