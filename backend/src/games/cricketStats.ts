@@ -6,6 +6,7 @@ import { TARGETS } from './cricketRules.js'
 import { row, values } from './matchStats.js'
 import { seatsByTeam } from './teams.js'
 import { perVisitAverage } from '../shared/darts.js'
+import { sum } from '../shared/math.js'
 
 const TARGET_KEYS = TARGETS.map(t => (t === 25 ? 'marksBull' : `marks${t}`))
 const TARGET_LABELS = TARGETS.map(t => (t === 25 ? 'Bulls' : `${t}s`))
@@ -32,8 +33,6 @@ function toVisit(v: CommittedVisit<CricketState>): Visit {
     darts: v.darts.length,
   }
 }
-
-const sum = (ns: number[]) => ns.reduce((a, b) => a + b, 0)
 
 /** The values of a group of seats (one seat, or a team's seats), without `points` (shared, team-wide). */
 function groupValues(all: Visit[], seats: number[]): Record<string, number | undefined> {

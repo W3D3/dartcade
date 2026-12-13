@@ -5,6 +5,7 @@ import type { X01State } from './x01.js'
 import { row, values } from './matchStats.js'
 import { seatsByTeam } from './teams.js'
 import { perVisitAverage, visitTier } from '../shared/darts.js'
+import { sum } from '../shared/math.js'
 
 const ROWS = [
   row('average', '3-dart average', 'decimal', 'higher'),
@@ -49,7 +50,6 @@ function toVisit(v: CommittedVisit<X01State>): Visit {
   }
 }
 
-const sum = (ns: number[]) => ns.reduce((a, b) => a + b, 0)
 const maxOf = (ns: number[]) => (ns.length > 0 ? Math.max(...ns) : undefined)
 const minOf = (ns: number[]) => (ns.length > 0 ? Math.min(...ns) : undefined)
 const perVisit = (points: number, darts: number) => perVisitAverage(points, darts) ?? undefined

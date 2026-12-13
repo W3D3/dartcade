@@ -4,6 +4,7 @@
 import { aimById } from './aims.js'
 import { SIGMA_JITTER, sigmaForAverage } from '../botLevels.js'
 import { MM_PER_UNIT, type DartClass } from './dartClass.js'
+import { mean } from '../math.js'
 
 // --- The rating's bonuses, to be tuned with the admin sandbox ---
 /** Points for a group of 0 mm spread, falling to none at GROUPING_ZERO_MM */
@@ -47,7 +48,6 @@ export function grouping(darts: readonly Placed[], scored: number, targetAverage
     d.coords && d.class.target && d.class.miss ? [{ ...d.coords, aimId: d.class.target.aimId, edgeMm: d.class.miss.edgeMm }] : [],
   )
   if (placed.length < 2) return null
-  const mean = (xs: number[]) => xs.reduce((s, x) => s + x, 0) / xs.length
   const c = { x: mean(placed.map(p => p.x)), y: mean(placed.map(p => p.y)) }
   const aim = placed.every(p => p.aimId === placed[0].aimId) ? aimById(placed[0].aimId) : undefined
   const spreadMm = aim ? mean(placed.map(p => Math.hypot(p.x - c.x, p.y - c.y))) * MM_PER_UNIT : null

@@ -12,6 +12,7 @@ import { executionStats } from './stats.js'
 import { deltasOf, visitValues } from './value.js'
 import { visitStart } from './visitStart.js'
 import { tierOf, type CoachTierId } from './tiers.js'
+import { mean } from '../math.js'
 import { onFinish, throwsOf, type CoachLeg, type CoachVisit } from './walk.js'
 import { DARTS_PER_VISIT, perVisitAverage } from '../darts.js'
 import { plural } from '../plural.js'
@@ -97,7 +98,6 @@ const isBadSetup = (v: ReviewVisit) => v.grade === 'bad' && (v.value.scoring ===
 
 const NONE: SkillGrade = { grade: null, line: '–' }
 const RANK = { A: 0, B: 1, C: 2, D: 3 }
-const mean = (xs: number[]) => xs.reduce((s, x) => s + x, 0) / xs.length
 
 /** The letter for a value against A, B and C's lower bounds */
 const letter = (v: number, a: number, b: number, c: number): SkillGrade['grade'] => (v >= a ? 'A' : v >= b ? 'B' : v >= c ? 'C' : 'D')
