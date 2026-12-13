@@ -16,6 +16,7 @@
   import RowShell from '$lib/components/RowShell.svelte'
   import SectionLabel from '$lib/components/SectionLabel.svelte'
   import { boardCheckoutTargets, x01Slots } from '$lib/dartSlots'
+  import { setupFor } from '$lib/setupTip.svelte'
   import type { Snippet } from 'svelte'
 
   let {
@@ -80,6 +81,7 @@
       suggest: settings.checkoutSuggestions,
       checkout,
       finishFoot: 'checks out',
+      setup: (left, darts) => setupFor(left, darts, outMode),
     }),
   )
   let openDart = $state<number | null>(null)
