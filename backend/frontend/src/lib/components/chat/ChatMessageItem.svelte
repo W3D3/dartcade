@@ -15,7 +15,7 @@
     first,
     last,
     seen = false,
-    showNames = false,
+    group = false,
     myId,
     peerName = '',
     when = '',
@@ -27,8 +27,8 @@
     last: boolean
     /** Your newest line the friend read: "· Seen" after the time. */
     seen?: boolean
-    /** A group chat: the sender's name above the first line of their run. */
-    showNames?: boolean
+    /** A group chat: the sender's name above the first line of their run, and its own system lines. */
+    group?: boolean
     myId: string
     /** A DM's friend: who joined, on an invite card. */
     peerName?: string
@@ -45,7 +45,7 @@
 </script>
 
 {#if message.kind === 'system'}
-  <p class="text-center text-caption text-text-dim {entrance}">{systemLine(message)}</p>
+  <p class="text-center text-caption text-text-dim {entrance}">{systemLine(message, group ? 'group' : 'lobby')}</p>
 {:else if message.kind === 'match' || message.kind === 'invite'}
   <div class="flex flex-col gap-1 {mine ? 'items-end' : 'items-start'} {entrance}">
     {#if message.removed}
@@ -64,7 +64,7 @@
       </span>
     {/if}
     <div class="flex flex-col gap-[3px] max-w-[78%] min-w-0 {mine ? 'items-end' : 'items-start'}">
-      {#if showNames && first && !mine && sender}<span class="px-1 text-caption font-semibold text-text-muted">{sender.name}</span>{/if}
+      {#if group && first && !mine && sender}<span class="px-1 text-caption font-semibold text-text-muted">{sender.name}</span>{/if}
       <div
         class="py-[9px] px-[14px] text-label md:text-body leading-[1.45] whitespace-pre-wrap wrap-break-word border
          {last ? tail : 'rounded-panel'}

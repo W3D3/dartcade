@@ -4483,6 +4483,83 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/chat/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a group chat with some of your friends
+         * @description Only friends who accept messages and have no block with you; at most 20 people with you.
+         */
+        post: operations["createChatGroup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chat/{chatId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chatId: components["parameters"]["ChatId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Rename a group chat you are in */
+        patch: operations["renameChatGroup"];
+        trace?: never;
+    };
+    "/api/chat/{chatId}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chatId: components["parameters"]["ChatId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add some of your friends to a group chat you are in */
+        post: operations["addChatGroupMembers"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chat/{chatId}/members/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chatId: components["parameters"]["ChatId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Leave a group chat (the last one out deletes it) */
+        delete: operations["leaveChatGroup"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/chat/messages/{messageId}/report": {
         parameters: {
             query?: never;
@@ -4741,11 +4818,13 @@ export interface components {
         ChatSummary: {
             id: string;
             /** @enum {string} */
-            kind: "dm" | "lobby" | "game";
-            /** @description The friend's name, the lobby's name, or the game's name */
+            kind: "dm" | "lobby" | "game" | "group";
+            /** @description The friend's name, the lobby's, the game's or the group's name */
             title: string;
             /** @description dm: the friend */
             peer: components["schemas"]["UserRef"] | (null);
+            /** @description group: everyone in it, you included, in the order they joined; null for other kinds */
+            members: components["schemas"]["UserRef"][] | null;
             lobbyId: string | null;
             gameId: string | null;
             /** @description The newest message you can see */
@@ -4791,7 +4870,7 @@ export interface components {
             context: components["schemas"]["ChatMessage"][];
             chat: {
                 /** @enum {string} */
-                kind: "dm" | "lobby" | "game";
+                kind: "dm" | "lobby" | "game" | "group";
                 title: string;
             };
         };
@@ -9035,13 +9114,15 @@ export interface components {
              * @description system: what happened.
              * @enum {string}
              */
-            event?: "created" | "joined" | "left" | "ready" | "game";
+            event?: "created" | "joined" | "left" | "ready" | "game" | "added" | "renamed";
             /** @description system: who it happened to or who did it. */
             userId?: string;
             /** @description system: their name when it happened; invite: the lobby's name. */
             name?: string;
-            /** @description system: what changed (the new game's rules line). */
+            /** @description system: what changed (the new game's rules line, a group's new name). */
             detail?: string;
+            /** @description system: the name of who did it, when that is someone else (who added them). */
+            byName?: string;
             /** @description match: the shared game. */
             gameId?: string;
             /** @description invite: the lobby. */
@@ -16825,6 +16906,119 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
             429: components["responses"]["TooManyRequests"];
+        };
+    };
+    createChatGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    userIds: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description The new chat */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatSummary"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    renameChatGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chatId: components["parameters"]["ChatId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Renamed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    addChatGroupMembers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chatId: components["parameters"]["ChatId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    userIds: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Added */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    leaveChatGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chatId: components["parameters"]["ChatId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Left */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
         };
     };
     reportChatMessage: {

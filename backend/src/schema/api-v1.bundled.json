@@ -12085,6 +12085,202 @@
         }
       }
     },
+    "/api/chat/groups": {
+      "post": {
+        "operationId": "createChatGroup",
+        "summary": "Start a group chat with some of your friends",
+        "description": "Only friends who accept messages and have no block with you; at most 20 people with you.",
+        "tags": [
+          "chat"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "userIds"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "userIds": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 19,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The new chat",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/api/chat/{chatId}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ChatId"
+        }
+      ],
+      "patch": {
+        "operationId": "renameChatGroup",
+        "summary": "Rename a group chat you are in",
+        "tags": [
+          "chat"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 200
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Renamed"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/api/chat/{chatId}/members": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ChatId"
+        }
+      ],
+      "post": {
+        "operationId": "addChatGroupMembers",
+        "summary": "Add some of your friends to a group chat you are in",
+        "tags": [
+          "chat"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "userIds"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "userIds": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 19,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Added"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/api/chat/{chatId}/members/me": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/ChatId"
+        }
+      ],
+      "delete": {
+        "operationId": "leaveChatGroup",
+        "summary": "Leave a group chat (the last one out deletes it)",
+        "tags": [
+          "chat"
+        ],
+        "responses": {
+          "204": {
+            "description": "Left"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
     "/api/chat/messages/{messageId}/report": {
       "parameters": [
         {
@@ -13379,6 +13575,7 @@
           "kind",
           "title",
           "peer",
+          "members",
           "lobbyId",
           "gameId",
           "last",
@@ -13397,12 +13594,13 @@
             "enum": [
               "dm",
               "lobby",
-              "game"
+              "game",
+              "group"
             ]
           },
           "title": {
             "type": "string",
-            "description": "The friend's name, the lobby's name, or the game's name"
+            "description": "The friend's name, the lobby's, the game's or the group's name"
           },
           "peer": {
             "anyOf": [
@@ -13418,6 +13616,14 @@
               }
             ],
             "description": "dm: the friend"
+          },
+          "members": {
+            "type": "array",
+            "nullable": true,
+            "items": {
+              "$ref": "#/components/schemas/UserRef"
+            },
+            "description": "group: everyone in it, you included, in the order they joined; null for other kinds"
           },
           "lobbyId": {
             "type": "string",
@@ -13591,7 +13797,8 @@
                 "enum": [
                   "dm",
                   "lobby",
-                  "game"
+                  "game",
+                  "group"
                 ]
               },
               "title": {
@@ -28817,7 +29024,9 @@
               "joined",
               "left",
               "ready",
-              "game"
+              "game",
+              "added",
+              "renamed"
             ],
             "description": "system: what happened."
           },
@@ -28831,7 +29040,11 @@
           },
           "detail": {
             "type": "string",
-            "description": "system: what changed (the new game's rules line)."
+            "description": "system: what changed (the new game's rules line, a group's new name)."
+          },
+          "byName": {
+            "type": "string",
+            "description": "system: the name of who did it, when that is someone else (who added them)."
           },
           "gameId": {
             "type": "string",

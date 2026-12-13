@@ -270,10 +270,15 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "event": { "type": "string", "enum": ["created", "joined", "left", "ready", "game"], "description": "system: what happened." },
+        "event": {
+          "type": "string",
+          "enum": ["created", "joined", "left", "ready", "game", "added", "renamed"],
+          "description": "system: what happened."
+        },
         "userId": { "type": "string", "description": "system: who it happened to or who did it." },
         "name": { "type": "string", "description": "system: their name when it happened; invite: the lobby's name." },
-        "detail": { "type": "string", "description": "system: what changed (the new game's rules line)." },
+        "detail": { "type": "string", "description": "system: what changed (the new game's rules line, a group's new name)." },
+        "byName": { "type": "string", "description": "system: the name of who did it, when that is someone else (who added them)." },
         "gameId": { "type": "string", "description": "match: the shared game." },
         "lobbyId": { "type": "string", "description": "invite: the lobby." },
         "inviteId": { "type": "string", "description": "invite: the invite." },

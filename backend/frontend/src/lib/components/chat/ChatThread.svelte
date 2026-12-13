@@ -1,19 +1,22 @@
 <script lang="ts">
-  // An open DM (Chat page's right column, Chat-Phone, Chat-Drawer-Open): the friend and what they
-  // do, Invite to your lobby, More (profile, mute, block, report), the lines, typing, and the box.
+  // An open DM or group (Chat page's right column, Chat-Phone, Chat-Drawer-Open, Chat-Group): the
+  // friend and what they do or the group and who is in it, Invite to your lobby, Members (a group),
+  // More (profile, mute, block, report; a group's rename and leave), the lines, typing, and the box.
   // While it is shown its new lines are read at once and never toast.
-  import { ChevronLeft, UserPlus, X } from '@lucide/svelte'
+  import { ChevronLeft, UserPlus, Users, X } from '@lucide/svelte'
   import Avatar from '$lib/components/Avatar.svelte'
   import StatusRing from '$lib/components/friends/StatusRing.svelte'
   import { Arrivals } from '$lib/chat/arrivals.svelte'
   import { chat } from '$lib/chat/store.svelte'
-  import { DM_REPLIES, dayLabel, seenId, threadItems } from '$lib/chat/view'
+  import { DM_REPLIES, GROUP_REPLIES, dayLabel, membersLine, seenId, threadItems } from '$lib/chat/view'
   import { createFriendActions } from '$lib/friends/controller.svelte'
   import { rowAction, statusLine } from '$lib/friends/view'
   import { me } from '$lib/lobby/sockets'
   import ChatComposer from './ChatComposer.svelte'
   import ChatMenu from './ChatMenu.svelte'
   import ChatMessageItem from './ChatMessageItem.svelte'
+  import GroupMark from './GroupMark.svelte'
+  import GroupMembersDialog from './GroupMembersDialog.svelte'
   import PendingLine from './PendingLine.svelte'
   import { pinToBottom } from '$lib/chat/pin'
   import TypingBubble from './TypingBubble.svelte'
@@ -42,6 +45,14 @@
   const myLobbyId = $derived($me?.lobby?.id ?? null)
   const actions = createFriendActions(() => myLobbyId)
   const canInvite = $derived(friend !== null && rowAction(friend, myLobbyId !== null) === 'invite')
+  const group = $derived(summary?.kind === 'group' ? (summary.members ?? []) : null)
+  // A group's members you can invite to your lobby: your friends, not in it or invited yet
+  const invitable = $derived(
+    group === null
+      ? []
+      : ($me?.friends?.friends ?? []).filter(f => group.some(m => m.id === f.id) && rowAction(f, myLobbyId !== null) === 'invite'),
+  )
+  let showMembers = $state(false)
   const items = $derived(thread ? threadItems(thread.messages, myId, now) : [])
   const seen = $derived(thread && summary ? seenId(thread.messages, myId, summary.peerReadId) : null)
   const typing = $derived(chat.typingIn(chatId))
@@ -87,12 +98,18 @@
         >
       {/if}
       <span class="relative shrink-0 flex m-1">
-        <Avatar name={summary.title} face={peer ? { avatar: peer.avatar, userId: peer.id } : null} size={variant === 'page' ? 40 : 34} />
+        {#if group}
+          <GroupMark members={group} {myId} size={variant === 'page' ? 46 : 36} />
+        {:else}
+          <Avatar name={summary.title} face={peer ? { avatar: peer.avatar, userId: peer.id } : null} size={variant === 'page' ? 40 : 34} />
+        {/if}
         {#if friend}<StatusRing kind={friend.status.kind} />{/if}
       </span>
       <div class="flex flex-col gap-[2px] min-w-0 grow">
         <span class="font-semibold truncate {variant === 'page' ? 'text-body-lg' : 'text-body-lg'}">{summary.title}</span>
-        {#if status}
+        {#if group}
+          <span class="text-caption md:text-small truncate text-text-muted">{membersLine(group, myId)}</span>
+        {:else if status}
           <span
             class="text-caption md:text-small truncate flex items-center gap-[6px] {status.tone === 'ink' &&
             friend?.status.kind !== 'offline'
@@ -111,6 +128,21 @@
           class={iconBtn}
           disabled={actions.busy}
           onclick={() => void actions.invite(friend)}><UserPlus size={18} strokeWidth={1.8} /></button
+        >
+      {/if}
+      {#if group}
+        {#if invitable.length > 0}
+          <button
+            type="button"
+            aria-label="Invite the group to your lobby"
+            title="Invite the group to your lobby"
+            class={iconBtn}
+            disabled={actions.busy}
+            onclick={() => void actions.inviteAll(invitable)}><UserPlus size={18} strokeWidth={1.8} /></button
+          >
+        {/if}
+        <button type="button" aria-label="Members" title="Members" class={iconBtn} onclick={() => (showMembers = true)}
+          ><Users size={18} strokeWidth={1.8} /></button
         >
       {/if}
       <ChatMenu {summary} {thread} {myId} />
@@ -153,6 +185,7 @@
               seen={item.message.id === seen}
               fresh={arrivals.fresh(item.message)}
               {myId}
+              group={group !== null}
               peerName={summary.title}
               when={dayLabel(item.message.createdAt, now)}
             />
@@ -161,16 +194,17 @@
         {#each thread?.pending ?? [] as p (p.clientId)}
           <PendingLine pending={p} onretry={() => void chat.retry(chatId, p.clientId)} ondiscard={() => chat.discard(chatId, p.clientId)} />
         {/each}
-        {#if typing && peer}<TypingBubble name={typing} face={{ avatar: peer.avatar, userId: peer.id }} />{/if}
+        {#if typing}<TypingBubble name={typing} face={peer ? { avatar: peer.avatar, userId: peer.id } : null} />{/if}
       </div>
     </div>
 
     <ChatComposer
       label="Message {summary.title}"
-      replies={DM_REPLIES}
+      replies={group ? GROUP_REPLIES : DM_REPLIES}
       {disabled}
       onsend={(text: string) => void chat.send(chatId, text)}
       ontyping={() => chat.typed(chatId)}
     />
   </section>
+  {#if showMembers && summary.kind === 'group'}<GroupMembersDialog {summary} {myId} onclose={() => (showMembers = false)} />{/if}
 {/if}

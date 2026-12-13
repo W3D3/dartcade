@@ -12,6 +12,7 @@ const room = {
   last: null,
   unread: 0,
   muted: false,
+  members: null,
   peerReadId: null,
   canSend: true,
 }

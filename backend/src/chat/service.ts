@@ -7,7 +7,7 @@ import type { components } from '../schema/api.js'
 import type { ChatNewMessage, ChatReadMessage, ChatRemovedMessage, ChatTypingMessage } from '../schema/lobby-ws.js'
 import { areFriends } from '../db/friends.js'
 import * as q from '../db/chat.js'
-import { CHAT_RULES, cleanMessage, dmPair } from '../shared/chat.js'
+import { CHAT_RULES, cleanGroupName, cleanMessage, dmPair } from '../shared/chat.js'
 import type { LobbyInviteSent } from '../lobby/service.js'
 
 type ChatSummary = components['schemas']['ChatSummary']
@@ -17,9 +17,12 @@ type ConflictCode = components['schemas']['ChatConflict']['code']
 type UserRef = components['schemas']['UserRef']
 type ChatKind = ChatSummary['kind']
 
-/** The flag a kind of chat sits behind: friends' DMs, or a lobby's and a match's chat. */
+/** The flag a kind of chat sits behind: friends' DMs and groups, or a lobby's and a match's chat. */
 export const chatFlag = (kind: ChatKind): 'chat.friends.enabled' | 'chat.ingame.enabled' =>
-  kind === 'dm' ? 'chat.friends.enabled' : 'chat.ingame.enabled'
+  kind === 'dm' || kind === 'group' ? 'chat.friends.enabled' : 'chat.ingame.enabled'
+type SystemLine = Pick<components['schemas']['ChatMessageData'], 'userId' | 'name' | 'detail' | 'byName'> & {
+  event: NonNullable<components['schemas']['ChatMessageData']['event']>
+}
 export type ChatPush = ChatNewMessage | ChatTypingMessage | ChatReadMessage | ChatRemovedMessage
 
 /** A refusal the API answers with: 404, 400, 429 or a 409 carrying its code. */
@@ -66,7 +69,7 @@ export class ChatService {
     return this.deps.now?.() ?? Date.now()
   }
 
-  /** The chat if the user is in it (a DM's two people, a lobby's members, a game's watchers), else not found. */
+  /** The chat if the user is in it (a DM's two people, a group's or a lobby's members, a game's watchers), else not found. */
   private async room(userId: string, chatId: string): Promise<Room> {
     const chat = await q.getChat(this.db, chatId)
     const room = chat && (await this.roomOf(chat))
@@ -80,6 +83,7 @@ export class ChatService {
       const members = [chat.user_a ?? '', chat.user_b ?? '']
       return { chat, title: '', members }
     }
+    if (chat.kind === 'group') return { chat, title: chat.name ?? '', members: await q.memberIds(this.db, chat.id) }
     if (chat.kind === 'lobby') {
       const lobby = chat.lobby_id === null ? null : await this.deps.lobby(chat.lobby_id)
       return lobby && { chat, title: lobby.name, members: lobby.members }
@@ -105,12 +109,12 @@ export class ChatService {
   }
 
   /** The rows as the API shows them, with whether the user may send in each. */
-  private async summaries(userId: string, rows: q.ChatSummaryRow[], title: (row: q.ChatSummaryRow) => string): Promise<ChatSummary[]> {
+  private async summaries(userId: string, rows: q.ChatSummaryRow[], title: () => string): Promise<ChatSummary[]> {
     const sendable = await this.sendableDms(
       userId,
       rows.flatMap(r => (r.peer ? [r.peer.id] : [])),
     )
-    return rows.map(r => ({ ...r, title: r.peer?.name ?? title(r), canSend: !r.peer || sendable.has(r.peer.id) }))
+    return rows.map(({ name, ...r }) => ({ ...r, title: r.peer?.name ?? name ?? title(), canSend: !r.peer || sendable.has(r.peer.id) }))
   }
 
   private async summary(userId: string, room: Room): Promise<ChatSummary> {
@@ -120,13 +124,15 @@ export class ChatService {
     return one
   }
 
-  /** Your DMs with a line and your open lobby's chat, newest first. */
+  /** Your DMs with a line, your groups and your open lobby's chat, newest first. */
   async list(userId: string): Promise<ChatSummary[]> {
     const [dms, inGame] = await Promise.all([this.deps.available(userId, 'dm'), this.deps.available(userId, 'lobby')])
     const lobbyId = inGame ? await this.deps.currentLobby(userId) : null
     const lobby = lobbyId === null ? null : await this.deps.lobby(lobbyId)
     const lobbyChat = lobbyId === null || !lobby ? undefined : await q.ensureChat(this.db, ulid(), { kind: 'lobby', lobbyId })
-    const rows = (await q.chatSummaries(this.db, userId, { dmsAnd: lobbyChat ? [lobbyChat.id] : [] })).filter(r => dms || r.kind !== 'dm')
+    const rows = (await q.chatSummaries(this.db, userId, { dmsAnd: lobbyChat ? [lobbyChat.id] : [] })).filter(
+      r => dms || chatFlag(r.kind) !== 'chat.friends.enabled',
+    )
     return this.summaries(userId, rows, () => lobby?.name ?? '')
   }
 
@@ -158,6 +164,71 @@ export class ChatService {
       throw new ChatError('not_found', 'not found')
     const chat = await q.ensureChat(this.db, ulid(), { kind: 'game', sessionId })
     return this.summary(userId, { chat, title: game.title, members: game.members })
+  }
+
+  // Groups
+
+  /** Starts a group with some of the user's friends; a line says who made it. */
+  async createGroup(userId: string, rawName: string, userIds: string[]): Promise<ChatSummary> {
+    if (!(await this.deps.available(userId, 'group'))) throw new ChatError('not_found', 'not found')
+    const name = groupName(rawName)
+    const others = await this.addable(userId, userIds, 1)
+    this.checkRate(userId)
+    const chat = await q.createGroup(this.db, { id: ulid(), name, creatorId: userId, userIds: others })
+    const me = await q.userRef(this.db, userId)
+    await this.postSystem(chat.id, { event: 'created', userId, name: me?.name ?? '' })
+    return this.summary(userId, { chat, title: name, members: [userId, ...others] })
+  }
+
+  /** Adds some of the user's friends to a group they are in, a line each. */
+  async addMembers(userId: string, chatId: string, userIds: string[]): Promise<void> {
+    const room = await this.group(userId, chatId)
+    const fresh = await this.addable(
+      userId,
+      userIds.filter(u => !room.members.includes(u)),
+      room.members.length,
+    )
+    this.checkRate(userId)
+    const inserted = await q.addMembers(this.db, chatId, fresh, userId, CHAT_RULES.groupMax)
+    if (inserted === null) throw new ChatError('invalid', `A group has up to ${CHAT_RULES.groupMax} people`)
+    const added = new Set(inserted)
+    const members = (await q.membersOf(this.db, [chatId])).get(chatId) ?? []
+    const byName = members.find(m => m.id === userId)?.name ?? ''
+    for (const m of members.filter(m => added.has(m.id)))
+      await this.postSystem(chatId, { event: 'added', userId: m.id, name: m.name, byName })
+  }
+
+  /** Leaves a group; the others get a line, the last one out deletes it. */
+  async leaveGroup(userId: string, chatId: string): Promise<void> {
+    await this.group(userId, chatId)
+    const me = await q.userRef(this.db, userId)
+    if (!(await q.leaveGroup(this.db, chatId, userId))) await this.postSystem(chatId, { event: 'left', userId, name: me?.name ?? '' })
+  }
+
+  async renameGroup(userId: string, chatId: string, rawName: string): Promise<void> {
+    const room = await this.group(userId, chatId)
+    const name = groupName(rawName)
+    if (name === room.title) return
+    this.checkRate(userId)
+    await q.renameGroup(this.db, chatId, name)
+    const me = await q.userRef(this.db, userId)
+    await this.postSystem(chatId, { event: 'renamed', userId, name: me?.name ?? '', detail: name })
+  }
+
+  private async group(userId: string, chatId: string): Promise<Room> {
+    const room = await this.room(userId, chatId)
+    if (room.chat.kind !== 'group') throw new ChatError('not_found', 'not found')
+    return room
+  }
+
+  /** The people the user may add to a group of `size`: their friends who accept messages, no block, up to the limit. */
+  private async addable(userId: string, userIds: string[], size: number): Promise<string[]> {
+    const wanted = [...new Set(userIds)].filter(u => u !== userId)
+    if (wanted.length === 0) throw new ChatError('invalid', 'Pick at least one friend')
+    if (size + wanted.length > CHAT_RULES.groupMax) throw new ChatError('invalid', `A group has up to ${CHAT_RULES.groupMax} people`)
+    const ok = await this.sendableDms(userId, wanted)
+    if (wanted.some(u => !ok.has(u))) throw new ChatError('invalid', 'You can only add friends who can get messages')
+    return wanted
   }
 
   async page(userId: string, chatId: string, before: string | null): Promise<ChatPage> {
@@ -229,11 +300,8 @@ export class ChatService {
     )
   }
 
-  /** Posts a line in the name of nobody (a lobby's or game's events); nothing when the chat is gone. */
-  async postSystem(
-    chatId: string,
-    data: { event: 'created' | 'joined' | 'left' | 'ready' | 'game'; userId?: string; name?: string; detail?: string },
-  ) {
+  /** Posts a line in the name of nobody (a lobby's, game's or group's events); nothing when the chat is gone. */
+  async postSystem(chatId: string, data: SystemLine) {
     const chat = await q.getChat(this.db, chatId)
     const room = chat && (await this.roomOf(chat))
     if (!room) return
@@ -363,6 +431,12 @@ export class ChatService {
 /** Keeps a per-person map from growing without bound: past 10 000 entries, drops the ones older than `ms`. */
 function forgetOlder<V>(map: Map<string, V>, now: number, ms: number, at: (v: V) => number): void {
   if (map.size > 10_000) for (const [k, v] of map) if (now - at(v) >= ms) map.delete(k)
+}
+
+function groupName(raw: string): string {
+  const name = cleanGroupName(raw)
+  if (name === null) throw new ChatError('invalid', `A group's name has 1 to ${CHAT_RULES.groupNameMax} characters`)
+  return name
 }
 
 function refusalText(code: ConflictCode): string {

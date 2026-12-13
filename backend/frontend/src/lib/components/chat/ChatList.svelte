@@ -43,7 +43,7 @@
         presence={c.peer ? (friends.get(c.peer.id)?.status.kind ?? null) : null}
         typing={chats.typingIn(c.id)}
         {now}
-        onclick={onpick && c.kind === 'dm'
+        onclick={onpick && (c.kind === 'dm' || c.kind === 'group')
           ? (e: MouseEvent) => {
               e.preventDefault()
               onpick(c)

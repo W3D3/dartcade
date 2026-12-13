@@ -1026,7 +1026,7 @@ export interface ChatMessageData {
   /**
    * system: what happened.
    */
-  event?: 'created' | 'joined' | 'left' | 'ready' | 'game'
+  event?: 'created' | 'joined' | 'left' | 'ready' | 'game' | 'added' | 'renamed'
   /**
    * system: who it happened to or who did it.
    */
@@ -1036,9 +1036,13 @@ export interface ChatMessageData {
    */
   name?: string
   /**
-   * system: what changed (the new game's rules line).
+   * system: what changed (the new game's rules line, a group's new name).
    */
   detail?: string
+  /**
+   * system: the name of who did it, when that is someone else (who added them).
+   */
+  byName?: string
   /**
    * match: the shared game.
    */

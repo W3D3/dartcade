@@ -1,4 +1,4 @@
-// Chat's queries (migration 086). Who may read and send is decided by chat/service.ts.
+// Chat's queries (migrations 086, 090). Who may read and send is decided by chat/service.ts.
 import { sql, type Kysely, type Selectable } from 'kysely'
 import type { ChatConversationsTable, Database } from './schema.js'
 import type { components } from '../schema/api.js'
@@ -201,7 +201,8 @@ export async function setMuted(db: Kysely<Database>, chatId: string, userId: str
 
 type SummaryRow = {
   id: string
-  kind: 'dm' | 'lobby' | 'game'
+  kind: ChatRow['kind']
+  name: string | null
   lobby_id: string | null
   game_session_id: string | null
   peer_id: string | null
@@ -216,11 +217,11 @@ type SummaryRow = {
   last_id: string | null
 }
 
-/** A chat as the API shows it, before the service adds its title and whether the user may send. */
-export type ChatSummaryRow = Omit<components['schemas']['ChatSummary'], 'title' | 'canSend'>
+/** A chat as the API shows it, before the service adds its title and whether the user may send; `name` is a group's. */
+export type ChatSummaryRow = Omit<components['schemas']['ChatSummary'], 'title' | 'canSend'> & { name: string | null }
 
 /**
- * The user's DMs with at least one line they can see plus the chats in `dmsAnd` (their lobby's), or
+ * The user's DMs with at least one line they can see, their groups, plus the chats in `dmsAnd` (their lobby's), or
  * just the one chat `only`, newest line first. Unread: lines after their read marker, not theirs, not removed,
  * not from someone they blocked.
  */
@@ -233,9 +234,10 @@ export async function chatSummaries(
   const which =
     'only' in scope
       ? sql`c.id = ${scope.only}`
-      : sql`(c.kind = 'dm' AND (c.user_a = ${userId} OR c.user_b = ${userId}))${scope.dmsAnd.length > 0 ? sql` OR c.id IN (${sql.join(scope.dmsAnd)})` : sql``}`
+      : sql`(c.kind = 'dm' AND (c.user_a = ${userId} OR c.user_b = ${userId}))
+          OR (c.kind = 'group' AND EXISTS (SELECT 1 FROM chat_members cm WHERE cm.conversation_id = c.id AND cm.user_id = ${userId}))${scope.dmsAnd.length > 0 ? sql` OR c.id IN (${sql.join(scope.dmsAnd)})` : sql``}`
   const { rows } = await sql<SummaryRow>`
-    SELECT c.id, c.kind, c.lobby_id, c.game_session_id,
+    SELECT c.id, c.kind, c.name, c.lobby_id, c.game_session_id,
       p.id AS peer_id, p.name AS peer_name, p.avatar_kind, p.avatar_preset, p.avatar_background, p.avatar_version,
       r.muted, pr.last_read_id AS peer_read_id,
       (SELECT count(*)::int FROM chat_messages m
@@ -252,11 +254,17 @@ export async function chatSummaries(
   const lasts = new Map(
     lastIds.length === 0 ? [] : (await messages(db).where('m.id', 'in', lastIds).execute()).map(m => [m.id, toMessage(m, userId)]),
   )
+  const members = await membersOf(
+    db,
+    rows.flatMap(r => (r.kind === 'group' ? [r.id] : [])),
+  )
   return rows
     .filter(r => 'only' in scope || r.kind !== 'dm' || r.last_id !== null)
     .map(r => ({
       id: r.id,
       kind: r.kind,
+      name: r.name,
+      members: r.kind === 'group' ? (members.get(r.id) ?? []) : null,
       lobbyId: r.lobby_id,
       gameId: r.game_session_id,
       peer: r.peer_id === null ? null : { id: r.peer_id, name: r.peer_name ?? '', avatar: toAvatar(r) },
@@ -266,6 +274,108 @@ export async function chatSummaries(
       last: r.last_id === null ? null : (lasts.get(r.last_id) ?? null),
     }))
     .sort((a, b) => Number(b.last?.id ?? 0) - Number(a.last?.id ?? 0))
+}
+
+// Groups
+
+/** Makes a group with its creator and the people they picked. */
+export async function createGroup(
+  db: Kysely<Database>,
+  g: { id: string; name: string; creatorId: string; userIds: string[] },
+): Promise<ChatRow> {
+  return db.transaction().execute(async trx => {
+    const chat = await trx
+      .insertInto('chat_conversations')
+      .values({ id: g.id, kind: 'group', name: g.name, created_by: g.creatorId })
+      .returningAll()
+      .executeTakeFirstOrThrow()
+    await trx
+      .insertInto('chat_members')
+      .values(
+        [g.creatorId, ...g.userIds].map(u => ({ conversation_id: g.id, user_id: u, added_by: u === g.creatorId ? null : g.creatorId })),
+      )
+      .execute()
+    return chat
+  })
+}
+
+/** Each group's members as user refs, in the order they joined. */
+export async function membersOf(db: Kysely<Database>, chatIds: string[]): Promise<Map<string, UserRef[]>> {
+  const out = new Map<string, UserRef[]>()
+  if (chatIds.length === 0) return out
+  const rows = await db
+    .selectFrom('chat_members as cm')
+    .innerJoin('user as u', 'u.id', 'cm.user_id')
+    .select(['cm.conversation_id', 'u.id', 'u.name', 'u.avatar_kind', 'u.avatar_preset', 'u.avatar_background', 'u.avatar_version'])
+    .where('cm.conversation_id', 'in', chatIds)
+    .orderBy('cm.created_at')
+    .orderBy('u.id')
+    .execute()
+  for (const r of rows) out.set(r.conversation_id, [...(out.get(r.conversation_id) ?? []), { id: r.id, name: r.name, avatar: toAvatar(r) }])
+  return out
+}
+
+/** A group's member ids. */
+export async function memberIds(db: Kysely<Database>, chatId: string): Promise<string[]> {
+  const rows = await db.selectFrom('chat_members').select('user_id').where('conversation_id', '=', chatId).execute()
+  return rows.map(r => r.user_id)
+}
+
+/**
+ * Adds people to a group, read up to its newest line (what came before isn't unread for them);
+ * returns those who were not in it yet, or null when it would then hold more than `max`.
+ */
+export async function addMembers(
+  db: Kysely<Database>,
+  chatId: string,
+  userIds: string[],
+  addedBy: string,
+  max: number,
+): Promise<string[] | null> {
+  if (userIds.length === 0) return []
+  return db.transaction().execute(async trx => {
+    // The group's row locked: two adds at once can't both pass the limit
+    await trx.selectFrom('chat_conversations').select('id').where('id', '=', chatId).forUpdate().executeTakeFirst()
+    const inIt = await trx.selectFrom('chat_members').select('user_id').where('conversation_id', '=', chatId).execute()
+    const already = new Set(inIt.map(r => r.user_id))
+    if (inIt.length + userIds.filter(u => !already.has(u)).length > max) return null
+    const rows = await trx
+      .insertInto('chat_members')
+      .values(userIds.map(u => ({ conversation_id: chatId, user_id: u, added_by: addedBy })))
+      .onConflict(oc => oc.doNothing())
+      .returning('user_id')
+      .execute()
+    const added = rows.map(r => r.user_id)
+    const newest = await trx
+      .selectFrom('chat_messages')
+      .select(eb => eb.fn.max('id').as('id'))
+      .where('conversation_id', '=', chatId)
+      .executeTakeFirst()
+    const lastId = newest?.id
+    if (added.length > 0 && lastId)
+      await trx
+        .insertInto('chat_reads')
+        .values(added.map(u => ({ conversation_id: chatId, user_id: u, last_read_id: lastId })))
+        .onConflict(oc => oc.columns(['conversation_id', 'user_id']).doUpdateSet({ last_read_id: sql`excluded.last_read_id` }))
+        .execute()
+    return added
+  })
+}
+
+/** Takes the user out of a group with their read marker; the last one out deletes it. True when it is gone. */
+export async function leaveGroup(db: Kysely<Database>, chatId: string, userId: string): Promise<boolean> {
+  return db.transaction().execute(async trx => {
+    await trx.deleteFrom('chat_members').where('conversation_id', '=', chatId).where('user_id', '=', userId).execute()
+    await trx.deleteFrom('chat_reads').where('conversation_id', '=', chatId).where('user_id', '=', userId).execute()
+    const left = await trx.selectFrom('chat_members').select('user_id').where('conversation_id', '=', chatId).executeTakeFirst()
+    if (left) return false
+    await trx.deleteFrom('chat_conversations').where('id', '=', chatId).execute()
+    return true
+  })
+}
+
+export async function renameGroup(db: Kysely<Database>, chatId: string, name: string): Promise<void> {
+  await db.updateTable('chat_conversations').set({ name }).where('id', '=', chatId).where('kind', '=', 'group').execute()
 }
 
 /** Of `peerIds`, the user's friends who accept messages, with no block either way. */
@@ -528,7 +638,7 @@ export async function removeMessage(db: Kysely<Database>, messageId: string, mod
 }
 
 /**
- * The retention sweep: DM and match lines past their age, every line of a lobby closed long enough,
+ * The retention sweep: DM, group and match lines past their age, every line of a lobby closed long enough,
  * then chats left with no line (a lobby's or game's only). A line under an open report stays.
  */
 export async function pruneChats(db: Kysely<Database>, now: Date): Promise<void> {
@@ -542,7 +652,7 @@ export async function pruneChats(db: Kysely<Database>, now: Date): Promise<void>
       eb.or([
         eb.and([
           eb('created_at', '<', ago(keep.dmMs)),
-          eb('conversation_id', 'in', eb.selectFrom('chat_conversations').select('id').where('kind', '=', 'dm')),
+          eb('conversation_id', 'in', eb.selectFrom('chat_conversations').select('id').where('kind', 'in', ['dm', 'group'])),
         ]),
         eb.and([
           eb('created_at', '<', ago(keep.gameMs)),

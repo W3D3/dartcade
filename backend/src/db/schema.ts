@@ -934,20 +934,31 @@ export interface Database {
   team_invites: TeamInvitesTable
   game_guest_claims: GameGuestClaimsTable
   chat_conversations: ChatConversationsTable
+  chat_members: ChatMembersTable
   chat_messages: ChatMessagesTable
   chat_reads: ChatReadsTable
   chat_blocks: ChatBlocksTable
   chat_reports: ChatReportsTable
 }
 
-/** A chat: two friends (user_a < user_b), a lobby or a game (migration 086). */
+/** A chat: two friends (user_a < user_b), a lobby, a game (migration 086) or a named group (090). */
 export interface ChatConversationsTable {
   id: string
-  kind: 'dm' | 'lobby' | 'game'
+  kind: 'dm' | 'lobby' | 'game' | 'group'
   user_a: string | null
   user_b: string | null
   lobby_id: string | null
   game_session_id: string | null
+  name: string | null
+  created_by: string | null
+  created_at: Defaulted<Date>
+}
+
+/** A group chat's members (migration 090). */
+export interface ChatMembersTable {
+  conversation_id: string
+  user_id: string
+  added_by: string | null
   created_at: Defaulted<Date>
 }
 

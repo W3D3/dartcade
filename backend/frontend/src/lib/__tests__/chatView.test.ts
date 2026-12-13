@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import type { ChatMessage, ChatSummary, GameSummary } from '$lib/api'
-import { dayLabel, filterChats, listTime, lobbyTimeline, matchCard, preview, seenId, threadItems, unreadTotal } from '$lib/chat/view'
+import {
+  dayLabel,
+  filterChats,
+  listTime,
+  lobbyTimeline,
+  matchCard,
+  membersLine,
+  preview,
+  seenId,
+  systemLine,
+  threadItems,
+  unreadTotal,
+} from '$lib/chat/view'
 
 const now = new Date(2026, 11, 8, 20, 42, 30)
 const at = (d: number, h: number, m: number) => new Date(2026, 11, d, h, m).toISOString()
@@ -21,6 +33,7 @@ const summary = (extra: Partial<ChatSummary>): ChatSummary => ({
   kind: 'dm',
   title: 'lena',
   peer: user('lena'),
+  members: null,
   lobbyId: null,
   gameId: null,
   last: null,
@@ -80,6 +93,18 @@ it('previews the last line: yours with You, a lobby with the name, cards and rem
   expect(preview(summary({ last: msg('lena', at(8, 20, 0), { kind: 'match', body: '', data: { gameId: 'g' } }) }), 'ann')).toBe(
     'Shared a match',
   )
+})
+
+it("says a group's events and who is in it", () => {
+  const line = (data: ChatMessage['data']) => systemLine(msg(null, at(8, 20, 0), { body: '', data }), 'group')
+  expect(line({ event: 'created', name: 'max' })).toBe('max created the group')
+  expect(line({ event: 'added', name: 'tom', byName: 'max' })).toBe('max added tom to the group')
+  expect(line({ event: 'renamed', name: 'max', detail: 'Tuesday crew' })).toBe('max renamed the group to Tuesday crew')
+  expect(line({ event: 'left', name: 'tom' })).toBe('tom left')
+  expect(preview(summary({ kind: 'group', peer: null, last: msg('mara', at(8, 20, 0), { body: 'in' }) }), 'ann')).toBe('mara: in')
+  const people = ['max', 'jonas', 'ann', 'mara'].map(user)
+  expect(membersLine(people, 'ann')).toBe('4 members · max, jonas, mara and you')
+  expect(membersLine([user('ann')], 'ann')).toBe('1 member · you')
 })
 
 it('counts unread in chats that are not muted, and finds chats by name', () => {

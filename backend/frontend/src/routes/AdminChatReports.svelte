@@ -20,7 +20,7 @@
   let reports = $state<ChatReport[] | null>(null)
   let error = $state('')
   const now = new Date()
-  const KIND = { dm: 'Direct message', lobby: 'Lobby chat', game: 'Match chat' } as const
+  const KIND = { dm: 'Direct message', group: 'Group chat', lobby: 'Lobby chat', game: 'Match chat' } as const
 
   async function refresh(): Promise<void> {
     const { data } = await api.GET('/api/admin/chat/reports')
