@@ -179,6 +179,9 @@ func main() {
 	// The source the app can't change: a flag or the environment wins over bridge.toml
 	pinned := *source != "" || os.Getenv("DARTCADE_SOURCE") != ""
 	svc, err := service.New(&program{run: func(ctx context.Context) {
+		if ownsHelper(runtime.GOOS, service.Interactive(), cfg.Source) {
+			go runHelperInProcess(ctx, *helperAddr)
+		}
 		for run(ctx, cfg, cfgPath, pinned, con, *helperAddr, tel) {
 			// the app switched the source in bridge.toml: start again on it
 			if cfg, err = loadConfig(overrides, cfgPath); err != nil {
@@ -696,14 +699,44 @@ func runBigScreenHelper(args []string) {
 	addr := fs.String("helper-addr", bigscreen.DefaultAddr, "Address of the bridge service")
 	fs.Parse(args)
 	detachConsole()
-	dir, err := os.UserConfigDir()
+	launch, err := helperLauncher()
 	if err != nil {
 		log.Fatal("no config dir for the browser profile", "err", err)
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 	// After an update (version mismatch with the service) it closes its window and starts over as the new binary
-	if err := bigscreen.RunHelperReexec(ctx, *addr, bigscreen.DefaultLauncher(filepath.Join(dir, "dartcade-bridge", "big-screen-browser")), buildVersion(), bigscreen.Reexec); err != nil && ctx.Err() == nil {
+	if err := bigscreen.RunHelperReexec(ctx, *addr, launch, buildVersion(), bigscreen.Reexec); err != nil && ctx.Err() == nil {
 		log.Info("big-screen helper stopped", "err", err)
+	}
+}
+
+// helperLauncher opens the big screen's kiosk browser on its own profile in the user's config dir.
+func helperLauncher() (bigscreen.Launcher, error) {
+	dir, err := os.UserConfigDir()
+	if err != nil {
+		return nil, err
+	}
+	return bigscreen.DefaultLauncher(filepath.Join(dir, "dartcade-bridge", "big-screen-browser")), nil
+}
+
+// ownsHelper reports whether the bridge runs the big-screen helper itself: the camera source on
+// macOS or Windows runs in the desktop session, never as the service whose install registers the
+// helper (camerasAsService), so without this no helper would ever open the big screen. Nowhere
+// else: a registered helper and this one would keep replacing each other.
+func ownsHelper(goos string, interactive bool, source string) bool {
+	return interactive && goos != "linux" && source == sourceCameras
+}
+
+// runHelperInProcess is the big-screen helper inside the bridge, until ctx ends: same binary, so
+// it never meets another release.
+func runHelperInProcess(ctx context.Context, addr string) {
+	launch, err := helperLauncher()
+	if err != nil {
+		log.Warn("big screen: no config dir for the browser profile", "err", err)
+		return
+	}
+	if err := bigscreen.RunHelper(ctx, addr, launch, buildVersion()); err != nil && ctx.Err() == nil {
+		log.Warn("big-screen helper stopped", "err", err)
 	}
 }

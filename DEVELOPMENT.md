@@ -510,6 +510,11 @@ a root install writes the file by re-running the bridge as the desktop user, nev
 `cd bridge && go run ./cmd/bridge big-screen-helper` (`--helper-addr` if the bridge listens
 elsewhere than `127.0.0.1:47817`).
 
+The camera source on macOS and Windows can't run as a service, so the bridge runs in the desktop
+session there and no install registers a helper: that bridge runs the helper itself, in its own
+process (`ownsHelper` in `cmd/bridge/main.go`). Nowhere else, as a registered helper and this one
+would keep replacing each other on the bridge's helper socket.
+
 A browser keeps one instance per profile, so the helper finds a kiosk that is already open for its
 profile (Chromium's `SingletonLock` in the profile, checked against the process's command line; not
 on Windows or for Firefox) and adopts it: the board shows as running, Stop closes it, and Start
