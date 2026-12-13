@@ -4,7 +4,7 @@
   import { Play, RotateCcw, SlidersHorizontal, Square, Sun } from '@lucide/svelte'
   import { fetchBoardStatus, runBoardAction, type Board, type BoardAction, type BoardStatus } from '$lib/api'
   import BoardStatusDot from './BoardStatusDot.svelte'
-  import { DOT_TEXT, bmDotColor, bmStatusLabel, shownStatus } from '$lib/boardStatus'
+  import { DOT_TEXT, bmDotColor, bmStatusLabel, boardStatusOf, calibrateHref } from '$lib/boardStatus'
   import { createToast } from '$lib/toast'
   import { Toast } from '$lib/components/ui/toast/index.js'
   import { onDestroy } from 'svelte'
@@ -24,13 +24,13 @@
   let open = $state(false)
   let busy = $state<string | null>(null)
   let polled = $state<BoardStatus | null>(null)
-  const bmStatus = $derived(shownStatus(polled, board.bmReachable))
+  const bmStatus = $derived(boardStatusOf(board, polled))
 
   // Primitives, so a new board object with the same id and status (every snapshot) doesn't restart polling
   const boardId = $derived(board.id)
   const online = $derived(board.online)
 
-  // Polls this board's live Board Manager status while it's online; stops (and clears the
+  // Polls this board's live status while it's online; stops (and clears the
   // status) the moment it isn't, or when a different board is passed in.
   $effect(() => {
     if (!online) {
@@ -51,12 +51,19 @@
     }
   })
 
-  // Board Manager commands for this board
+  // The board's commands; a camera board's Calibrate is its calibration on the Boards page
   const commandFailure = createToast<string>(6000)
   onDestroy(commandFailure.dismiss)
+  const visionOn = flag('boards.vision.enabled')
+  const calibrateAt = $derived(calibrateHref(board))
   async function runAction(name: string, action: BoardAction) {
+    if (action === 'calibrate' && calibrateAt) {
+      open = false
+      location.hash = calibrateAt
+      return
+    }
     busy = name
-    const failed = await runBoardAction(board.id, action)
+    const failed = await runBoardAction(board, action)
     if (failed) commandFailure.show(failed)
     busy = null
   }
@@ -164,22 +171,24 @@
           Reset
         </button>
 
-        <!-- Calibrate -->
-        <button
-          type="button"
-          onclick={() => runAction('calibrate', 'calibrate')}
-          disabled={busy !== null || !board.online}
-          class="flex items-center justify-center gap-[6px] w-full h-9 rounded-sm text-[13px] font-medium
+        <!-- Calibrate: a camera board's needs the Calibration tab, behind boards.vision.enabled -->
+        {#if !calibrateAt || $visionOn}
+          <button
+            type="button"
+            onclick={() => runAction('calibrate', 'calibrate')}
+            disabled={busy !== null || !board.online}
+            class="flex items-center justify-center gap-[6px] w-full h-9 rounded-sm text-[13px] font-medium
  border border-line-3 cursor-pointer transition-colors
  text-text hover:bg-surface-active disabled:opacity-35 disabled:cursor-not-allowed"
-        >
-          {#if busy === 'calibrate'}
-            <Spinner />
-          {:else}
-            <Sun size={13} />
-          {/if}
-          Calibrate
-        </button>
+          >
+            {#if busy === 'calibrate'}
+              <Spinner />
+            {:else}
+              <Sun size={13} />
+            {/if}
+            Calibrate
+          </button>
+        {/if}
 
         <BigScreenButton {board} blocked={busy !== null} />
         {#if $bigScreenOn}

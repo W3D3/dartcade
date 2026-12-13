@@ -1,14 +1,16 @@
 import { describe, it, expect } from 'vitest'
 import {
+  BRIDGE_NOT_ANSWERING,
   NOT_REACHABLE,
   RINGED,
   SPINNING,
   bmDotColor,
   bmShortLabel,
   bmStatusLabel,
+  boardStatusOf,
+  calibrateHref,
   commandError,
   polledStatus,
-  shownStatus,
 } from '../boardStatus.js'
 
 describe('bmDotColor', () => {
@@ -74,24 +76,50 @@ describe('polledStatus', () => {
   })
 })
 
-describe('shownStatus', () => {
+describe('boardStatusOf', () => {
   const running = { status: 'Throw', running: true, event: null }
+  const autodarts = (bmReachable: boolean | null) => ({ detectionSource: 'board-manager' as const, bmReachable })
+  const cameras = { detectionSource: 'cameras' as const, bmReachable: null }
 
   it('is not reachable once the bridge says it lost its Board Manager, whatever the last poll said', () => {
-    expect(shownStatus(running, false)?.status).toBe(NOT_REACHABLE)
+    expect(boardStatusOf(autodarts(false), running)?.status).toBe(NOT_REACHABLE)
   })
 
   it('is the poll otherwise, also for a bridge that does not say (null)', () => {
-    expect(shownStatus(running, true)).toBe(running)
-    expect(shownStatus(running, null)).toBe(running)
-    expect(shownStatus(null, null)).toBeNull()
+    expect(boardStatusOf(autodarts(true), running)).toBe(running)
+    expect(boardStatusOf(autodarts(null), running)).toBe(running)
+    expect(boardStatusOf(autodarts(null), null)).toBeNull()
+  })
+
+  it("is a camera board's own answer, never Board Manager's link", () => {
+    const stopped = { status: 'Stopped', running: false, event: null }
+    expect(boardStatusOf({ ...cameras, bmReachable: false }, stopped)).toBe(stopped)
+  })
+
+  it("blames a camera board's bridge, not a Board Manager, when the poll failed, with a red dot", () => {
+    const s = boardStatusOf(cameras, polledStatus(undefined, 502))
+    expect(s?.status).toBe(BRIDGE_NOT_ANSWERING)
+    expect(bmDotColor(s!.status, true)).toBe('red')
+  })
+})
+
+describe('calibrateHref', () => {
+  it("opens a camera board's calibration on the Boards page; a Board Manager board calibrates by command", () => {
+    expect(calibrateHref({ id: 'b1', detectionSource: 'cameras' })).toBe('#/settings/boards?board=b1&calibrate')
+    expect(calibrateHref({ id: 'b1', detectionSource: 'board-manager' })).toBeNull()
   })
 })
 
 describe('commandError', () => {
+  const autodarts = { detectionSource: 'board-manager' as const }
+
   it('names what did not answer', () => {
-    expect(commandError(502)).toMatch(/Board Manager/)
-    expect(commandError(503)).toMatch(/bridge/)
-    expect(commandError(undefined)).toMatch(/try again/i)
+    expect(commandError(autodarts, 502)).toMatch(/Board Manager/)
+    expect(commandError(autodarts, 503)).toMatch(/bridge/)
+    expect(commandError(autodarts, undefined)).toMatch(/try again/i)
+  })
+
+  it('never names a Board Manager on a camera board', () => {
+    expect(commandError({ detectionSource: 'cameras' }, 502)).not.toMatch(/Board Manager/)
   })
 })
