@@ -2,7 +2,7 @@
 // the snapshot's MissionGame (docs/superpowers/specs/2026-11-24-missions-design.md).
 import type { components } from '$lib/api/schema'
 import type { MissionGame, MissionRun, MissionStep } from '$lib/api/game-ws'
-import { plural } from '$lib/fmt'
+import { dec1, plural } from '$lib/fmt'
 import { compareRuns } from '$shared/missions/highscores'
 import { elapsed } from '$shared/missions/run'
 import { stepDetail } from '$shared/missions/describe'
@@ -151,8 +151,7 @@ export type BigNumber = { value: string; of: string | null; caption: string | nu
 
 export function bigNumber(step: MissionStep, progress: MissionRun['steps'][number]['progress']): BigNumber {
   if (progress.left !== undefined) return { value: String(progress.left), of: null, caption: 'left' }
-  if (step.type === 'average')
-    return { value: progress.average == null ? '–' : progress.average.toFixed(1), of: String(step.average), caption: 'average' }
+  if (step.type === 'average') return { value: dec1(progress.average), of: String(step.average), caption: 'average' }
   return { value: String(progress.value), of: String(progress.of), caption: null }
 }
 

@@ -2,7 +2,8 @@
   // Scoring (Stats.dc.html): how much your visits score, how often you hit the big ones, and where
   // your darts at the 20 land.
   import type { X01Stats } from '$lib/api'
-  import { dec1, pct, trendOf } from '$lib/stats/trend'
+  import { dec1 } from '$lib/fmt'
+  import { pct, trendOf } from '$lib/stats/trend'
   import { rangeLabel, rangeNoun, refHref, refLine, visitTitle } from '$lib/stats/view'
   import BarList from './BarList.svelte'
   import ChartCard from './ChartCard.svelte'

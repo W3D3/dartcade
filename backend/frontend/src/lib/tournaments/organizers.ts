@@ -2,7 +2,7 @@
 // organizer). Each request resolves with the server's reason when refused (null when done).
 import { api } from '$lib/api'
 import type { components } from '$lib/api/schema'
-import { calendarDaysAgo } from '$lib/fmt'
+import { daysAgo } from '$lib/fmt'
 import type { PickerPerson } from '$lib/teams/view'
 
 export type Organizer = components['schemas']['TournamentOrganizers']['organizers'][number]
@@ -45,6 +45,5 @@ export async function addPicked(id: string, picks: OrganizerPick[]): Promise<str
 /** "Organizer · added 2 days ago". */
 export function organizerLine(o: Pick<Organizer, 'role' | 'addedAt'>, now: Date): string {
   if (o.role === 'owner' || o.addedAt === null) return 'Owner'
-  const ago = calendarDaysAgo(new Date(o.addedAt), now)
-  return `Organizer · added ${ago === 0 ? 'today' : ago === 1 ? 'yesterday' : `${ago} days ago`}`
+  return `Organizer · added ${daysAgo(new Date(o.addedAt), now)}`
 }

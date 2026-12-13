@@ -15,7 +15,8 @@
   import DoubleRing from '$lib/components/stats/DoubleRing.svelte'
   import LinkRow from '$lib/components/stats/LinkRow.svelte'
   import StatsState from '$lib/components/stats/StatsState.svelte'
-  import { dec1, pct, trendOf } from '$lib/stats/trend'
+  import { dec1 } from '$lib/fmt'
+  import { pct, trendOf } from '$lib/stats/trend'
   import {
     BUCKETS,
     BUCKETS_BEFORE,

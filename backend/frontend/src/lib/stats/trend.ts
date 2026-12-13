@@ -16,9 +16,6 @@ export function trendOf(now: number | null, before: number | null, unit: TrendUn
   return { text: `${diff > 0 ? '▲' : '▼'} ${size}${unit === 'pts' ? ' pts' : ''}`, good: diff > 0 === (better === 'higher') }
 }
 
-/** "68.4"; "–" for nothing to show. */
-export const dec1 = (n: number | null): string => (n === null ? '–' : n.toFixed(1))
-
 /** A 0–1 share as "36%"; under 2% with one decimal ("1.2%"), so a rare thing doesn't read as 0% or 1%. */
 export function pct(n: number | null): string {
   if (n === null) return '–'

@@ -6,18 +6,9 @@
   import Avatar from '$lib/components/Avatar.svelte'
   import ErrorText from '$lib/components/ErrorText.svelte'
   import { Button } from '$lib/components/ui/button/index.js'
-  import { dayMonth, weekday } from '$lib/fmt'
+  import { dayMonth, dec1, weekday } from '$lib/fmt'
   import { cancelInvite, makeCaptain, removeMember, type Team } from '$lib/teams/actions'
-  import {
-    averageText,
-    bestPlaceText,
-    invitedLine,
-    nextTournament,
-    ratingText,
-    recordText,
-    tournamentDate,
-    tournamentResult,
-  } from '$lib/teams/view'
+  import { bestPlaceText, invitedLine, nextTournament, ratingText, recordText, tournamentDate, tournamentResult } from '$lib/teams/view'
   import { TEAM_LIMITS } from '$shared/teams.js'
   import TeamEmblem from './TeamEmblem.svelte'
 
@@ -52,7 +43,7 @@
     <span class="flex min-w-0 flex-1 flex-col gap-1.5">
       <h2 class="type-checkout uppercase">{team.name} <span class="text-text-dim">[{team.tag}]</span></h2>
       <span class="text-label font-normal text-text-muted"
-        >Created {dayMonth(new Date(team.createdAt))} · team avg {averageText(team.average)} (30 days)</span
+        >Created {dayMonth(new Date(team.createdAt))} · team avg {dec1(team.average)} (30 days)</span
       >
     </span>
     {#if captain}
@@ -80,7 +71,7 @@
     {/snippet}
     {@render tile('Matches', recordText(team), 'won–lost')}
     {@render tile('Tournaments', String(team.record.tournaments), bestPlaceText(team))}
-    {@render tile('Team avg', averageText(team.average), '3-dart, last 30 d')}
+    {@render tile('Team avg', dec1(team.average), '3-dart, last 30 d')}
     {@render tile('Next', next?.startsAt ? weekday(new Date(next.startsAt)) : '–', next?.name ?? 'nothing planned')}
   </dl>
 

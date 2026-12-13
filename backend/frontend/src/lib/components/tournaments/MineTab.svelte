@@ -15,7 +15,6 @@
     MINE_FILTERS,
     MINE_FILTER_LABELS,
     asLine,
-    averageText,
     filterMine,
     organizingLine,
     playedAs,
@@ -23,7 +22,7 @@
     type MineFilter,
   } from '$lib/tournaments/mine'
   import { placeLabel } from '$shared/tournaments/mine'
-  import { ordinal, plural } from '$lib/fmt'
+  import { dec1, ordinal, plural } from '$lib/fmt'
   import { currentUser } from '$lib/auth'
   import RosterActions from './RosterActions.svelte'
   import TournamentDetailHost from './TournamentDetailHost.svelte'
@@ -228,7 +227,7 @@
                 <span class="hidden text-small text-ink-2 md:inline">{playedAs(p)}</span>
                 <span class="hidden font-semibold md:inline">{place}</span>
                 <span class="hidden text-small md:inline">{p.won}–{p.lost}</span>
-                <span class="hidden text-small md:inline">{averageText(p.average)}</span>
+                <span class="hidden text-small md:inline">{dec1(p.average)}</span>
               </button>
             {/each}
           </div>
@@ -243,7 +242,7 @@
           <span class="text-small text-text-muted">{mine.season.label}</span>
         </div>
         <dl class="grid grid-cols-2 gap-3 text-small">
-          {#each [['Played', String(mine.season.played)], ['Titles', String(mine.season.titles)], ['Matches', `${mine.season.won}–${mine.season.lost}`], ['Tournament avg', averageText(mine.season.average)]] as [label, value] (label)}
+          {#each [['Played', String(mine.season.played)], ['Titles', String(mine.season.titles)], ['Matches', `${mine.season.won}–${mine.season.lost}`], ['Tournament avg', dec1(mine.season.average)]] as [label, value] (label)}
             <div class="flex flex-col gap-0.5">
               <dt class="text-caption font-bold uppercase tracking-[.12em] text-ink-faint">{label}</dt>
               <dd class="font-display text-card-title font-bold">{value}</dd>
