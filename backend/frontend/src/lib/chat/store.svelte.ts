@@ -107,6 +107,9 @@ export class ChatStore {
     if (!list.data) return
     this.chats = list.data.chats
     this.loaded = true
+    // A chat opened before its summary was here (a reload on its page) or while this list was in
+    // flight comes back with the server's old count: read it again
+    void this.readOnScreen()
   }
 
   private upsertChat(summary: ChatSummary): void {
