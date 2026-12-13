@@ -54,7 +54,7 @@
     </span>
   </div>
 
-  {#if !p.opened}
+  {#if !p.opened && !finish}
     <span class="text-[13px] label-caps text-text-muted">Needs to open</span>
   {:else if p.showFinish}
     {#if finish}

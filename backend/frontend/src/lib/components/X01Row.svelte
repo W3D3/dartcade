@@ -73,7 +73,7 @@
         <span class="text-[12px] label-caps whitespace-nowrap truncate {active ? 'text-text-muted' : 'text-text-dim'}"
           >{finish?.label ?? 'Can finish'}</span
         >
-        {#if !p.opened}
+        {#if !p.opened && !finish}
           <span class="text-[14px] text-text-dim truncate">Needs to open</span>
         {:else if finish}
           <span

@@ -3,7 +3,7 @@ import { aimById } from '$shared/coach/aims.js'
 import { x01Slots, atcSlots, boardCheckoutTargets, cricketSlots, missionSlots } from '../dartSlots.js'
 
 const d = (name: string, score: number) => ({ segment: { name }, score })
-const base = { outMode: 'double' as const, opened: true, bust: false, suggest: true }
+const base = { inMode: 'straight' as const, outMode: 'double' as const, opened: true, bust: false, suggest: true }
 
 describe('x01Slots', () => {
   it('shows thrown darts and suggests the checkout in the empty slots', () => {
@@ -63,9 +63,19 @@ describe('x01Slots', () => {
     ])
   })
 
-  it('no suggestions before opening or when turned off', () => {
-    expect(x01Slots({ ...base, opened: false, darts: [], remaining: 40 })[0].kind).toBe('empty-next')
+  it('no suggestions when turned off', () => {
     expect(x01Slots({ ...base, suggest: false, darts: [], remaining: 40 })[0].kind).toBe('empty-next')
+  })
+
+  it('before opening under double in: a route that opens on a double, else nothing (no setup tip)', () => {
+    const notOpened = { ...base, inMode: 'double' as const, opened: false, setup: () => ({ label: 'T20', leaves: 50 }) }
+    expect(x01Slots({ ...notOpened, darts: [], remaining: 101 }).filter(s => s.kind.startsWith('suggested'))).toHaveLength(3)
+    expect(x01Slots({ ...notOpened, darts: [], remaining: 40 })[0]).toMatchObject({
+      kind: 'suggested-next',
+      label: 'D20',
+      foot: 'Game shot',
+    })
+    expect(x01Slots({ ...notOpened, darts: [], remaining: 170 })[0].kind).toBe('empty-next')
   })
 
   it('leaves the rest of a bust visit as plain empty slots, with no Bust label', () => {

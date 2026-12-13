@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { checkoutHint, canCheckOut, setupHint, type BullValue } from './checkout.js'
+import { checkoutHint, canCheckOut, finishRoute, setupHint, type BullValue } from './checkout.js'
 import { CHECKOUTS } from './checkoutTable.js'
 
 const scoreOf = (label: string): number => {
@@ -409,5 +409,43 @@ describe.each(['straight', 'master'] as const)('setupHint, %s out', outMode => {
     expect(setupHint(181, outMode, 1)).toBeNull()
     expect(setupHint(100, outMode, 0)).toBeNull()
     expect(setupHint(50, outMode, 1)).toBeNull()
+  })
+})
+
+describe('finishRoute', () => {
+  const notOpened = { inMode: 'double', outMode: 'double', opened: false } as const
+
+  it('is the checkout hint once opened', () => {
+    expect(finishRoute(100, 3, { ...notOpened, opened: true })).toEqual(checkoutHint(100, 'double', 3))
+  })
+
+  it('opens and finishes with one double', () => {
+    expect(finishRoute(40, 3, notOpened)).toEqual(['D20'])
+  })
+
+  it('opens on a double, then finishes 101 in the darts left (a handicap check-in start)', () => {
+    const route = finishRoute(101, 3, notOpened)
+    expect(route).not.toBeNull()
+    expect(route!.length).toBeLessThanOrEqual(3)
+    expect(route![0]).toMatch(/^(D\d+|Bull)$/)
+    expect(route!.at(-1)).toMatch(/^(D\d+|Bull)$/)
+    expect(route!.reduce((a, l) => a + scoreOf(l), 0)).toBe(101)
+  })
+
+  it('is null when the opening double leaves no finish: 170 needs a bull, then 120 in two darts', () => {
+    expect(finishRoute(170, 3, notOpened)).toBeNull()
+  })
+
+  it('takes the fewest darts: 80 opens on D20 and finishes on D20', () => {
+    expect(finishRoute(80, 3, notOpened)).toEqual(['D20', 'D20'])
+  })
+
+  it('opens on a treble under master in, but a treble never finishes double out', () => {
+    expect(finishRoute(60, 1, { ...notOpened, inMode: 'master' })).toBeNull()
+    expect(finishRoute(60, 1, { ...notOpened, inMode: 'master', outMode: 'master' })).toEqual(['T20'])
+  })
+
+  it('is null with no dart left', () => {
+    expect(finishRoute(40, 0, notOpened)).toBeNull()
   })
 })

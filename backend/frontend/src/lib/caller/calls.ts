@@ -2,7 +2,7 @@
 // game; this only picks words. How a visit ended is read in $shared/visitOutcome (the lights read it too).
 
 import type { Snapshot, X01Game } from '$lib/api/game-ws'
-import { canCheckOut } from '$shared/checkout.js'
+import { finishRoute } from '$shared/checkout.js'
 import { committed, isOver, legsPlayed, visitEnd, visitOutcome, type VisitOutcome } from '$shared/visitOutcome.js'
 
 export { legsOf } from '$shared/visitOutcome.js'
@@ -11,7 +11,8 @@ type VisitGame = Pick<X01Game, 'currentPlayer' | 'phase' | 'bustThisVisit' | 'vi
   Partial<Pick<X01Game, 'legs' | 'firstTo' | 'teams'>>
 /** A score counting down to 0 (X01, 121 Checkout): the visit is what it took off, 0 is a checkout. */
 type CountdownGame = VisitGame &
-  Pick<X01Game, 'scores' | 'visitStartScores'> & { config: Pick<X01Game['config'], 'outMode'> & Partial<X01Game['config']> }
+  Pick<X01Game, 'scores' | 'visitStartScores'> &
+  Partial<Pick<X01Game, 'opened'>> & { config: Pick<X01Game['config'], 'outMode'> & Partial<X01Game['config']> }
 /** A visit total counting up (Higher Lower, Shanghai): no checkout to call. */
 type TallyGame = VisitGame & { visitTotal: number; shanghai?: boolean }
 /** What the caller reads of a game: X01's own fields; other score-based modes are read into them by callGame. */
@@ -132,8 +133,14 @@ export function checkoutFor(before: CallGame | null, after: CallGame): Checkout 
   if (leg !== legsPlayed(before)) return null
   const seat = after.currentPlayer
   const remaining = after.teams?.find(t => t.seats.includes(seat))?.score ?? after.scores[seat]
-  const outMode = after.config.handicaps?.[seat]?.outMode ?? after.config.outMode
-  return canCheckOut(remaining, outMode) ? { seat, remaining, leg } : null
+  const handicap = after.config.handicaps?.[seat]
+  const rules = {
+    inMode: handicap?.inMode ?? after.config.inMode ?? 'straight',
+    outMode: handicap?.outMode ?? after.config.outMode,
+    opened: after.opened?.[seat] ?? true,
+    bullValue: after.config.bullValue,
+  }
+  return finishRoute(remaining, 3, rules) ? { seat, remaining, leg } : null
 }
 
 /** "Game shot, and the nth leg": the voice's own clip, else stitched from the clips it has (a pack without

@@ -189,6 +189,13 @@ describe('checkoutFor', () => {
     expect(checkoutFor(game({ scores: [381, 121], currentVisitDarts: [dart(60)] }), over())).toBeNull()
   })
 
+  it('before opening under double in, only when a double can open and finish it', () => {
+    const config = { outMode: 'double' as const, startScore: 170, inMode: 'double' as const, bullValue: '25_50' as const }
+    const notOpened = (scores: number[]) => ({ scores, config, opened: [true, false] })
+    expect(checkoutFor(over(notOpened([141, 101])), next(notOpened([141, 101])))).toEqual({ seat: 1, remaining: 101, leg: 0 })
+    expect(checkoutFor(over(notOpened([141, 170])), next(notOpened([141, 170])))).toBeNull()
+  })
+
   it('follows the out mode: 180 finishes in straight out', () => {
     const config = {
       outMode: 'straight' as const,

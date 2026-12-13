@@ -31,6 +31,27 @@ export function checkoutHint(
   return outMode === 'double' ? doubleOutHint(remaining, n, prefs, bullValue) : computedHint(remaining, outMode, n, bullValue)
 }
 
+/** A seat's in and out rules, and whether its in rule is met yet. */
+export type FinishRules = { inMode: OutMode; outMode: OutMode; opened: boolean; bullValue?: BullValue }
+
+/** The darts to finish `remaining` with the darts left: the checkout hint once opened. Before that, a
+ *  dart that meets the in rule comes first (it scores, and may finish on its own), the fewest darts
+ *  overall, the highest double first, then the bull. */
+export function finishRoute(remaining: number, dartsLeft: number, r: FinishRules, prefs?: CheckoutPrefs): string[] | null {
+  if (r.opened || r.inMode === 'straight') return checkoutHint(remaining, r.outMode, dartsLeft, prefs, r.bullValue)
+  if (dartsLeft < 1) return null
+  const n = Math.min(dartsLeft, 3)
+  const openers = [...Array.from({ length: 20 }, (_, k) => `D${20 - k}`), 'Bull']
+  if (r.inMode === 'master') openers.push(...Array.from({ length: 20 }, (_, k) => `T${20 - k}`))
+  const routes = openers.map(o => {
+    const rest = remaining - dartScore(o)
+    if (rest === 0) return r.outMode === 'double' && o.startsWith('T') ? null : [o]
+    const tail = rest > 0 ? checkoutHint(rest, r.outMode, n - 1, prefs, r.bullValue) : null
+    return tail ? [o, ...tail] : null
+  })
+  return routes.reduce<string[] | null>((best, route) => (route && (!best || route.length < best.length) ? route : best), null)
+}
+
 /** A dart to set a finish up: what to hit, and the score it leaves (null: nothing a finish can follow). */
 export type SetupTip = { label: string; leaves: number | null }
 

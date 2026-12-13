@@ -38,7 +38,8 @@
     rank?: SeatRank | null
   } = $props()
 
-  const finish = $derived(finishLine(p))
+  // The thrower's side panel leaves it to the slots and the board, except upright
+  const finish = $derived(portrait || !active ? finishLine(p) : null)
 
   const scoreSize = $derived(
     solo ? 'text-[min(220px,24vh)]' : portrait ? 'text-[min(52cqi,15vh)]' : 'text-[min(150px,24vh,56cqi)] xl:text-[min(220px,24vh)]',
@@ -65,9 +66,9 @@
     >
   </div>
 
-  {#if !p.opened}
+  {#if !p.opened && !finish}
     <span class="text-[13px] label-caps text-text-muted">Needs to open</span>
-  {:else if (portrait || !active) && finish}
+  {:else if finish}
     <span class="flex items-baseline gap-[10px]">
       <span class="text-[12px] label-caps {active ? 'text-text-muted' : 'text-text-dim'}">{finish.label}</span>
       <span
