@@ -4,6 +4,7 @@
 // and of the round before (previous_seq), and a dart.detected carries its batch's seq as its
 // source_seq, so nothing here depends on the order stills and events arrive in.
 // Design: docs/superpowers/specs/2026-10-31-dart-detection-model-design.md
+import type { VisionMeta } from './visionPairing.js'
 
 // shortcut: only boards with exactly three cameras (Board Manager's maximum and the usual setup)
 // give samples; one with fewer would need the model to take fewer views
@@ -15,7 +16,8 @@ const KEEP = 3
 
 export type PairStill = { cam: number; sourceSeq: number; previousSeq: number | null; jpeg: Buffer }
 export type PairDart = { sourceSeq: number; bridgeEventId: string; bmVersion: string | null }
-export type Sample = PairDart & { boardId: string; before: Buffer[]; after: Buffer[] }
+/** A dart to keep: a Board Manager dart's warped stills (vision null), or a camera board's frames. */
+export type Sample = PairDart & { boardId: string; before: Buffer[]; after: Buffer[]; vision: VisionMeta | null }
 
 type Board = {
   /** Stills by `${sourceSeq}:${cam}`, oldest first. */
@@ -59,7 +61,7 @@ export class SamplePairing {
     const before = after.map(st => (st.previousSeq ? b.stills.get(`${st.previousSeq}:${st.cam}`) : undefined)).filter(isStill)
     if (after.length < CAMS.length || before.length < CAMS.length) return null
     b.darts.delete(seq)
-    return { ...dart, boardId, before: before.map(s => s.jpeg), after: after.map(s => s.jpeg) }
+    return { ...dart, boardId, before: before.map(s => s.jpeg), after: after.map(s => s.jpeg), vision: null }
   }
 
   private board(boardId: string): Board {

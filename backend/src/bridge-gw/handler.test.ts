@@ -8,6 +8,7 @@ import fastifyWebsocket from '@fastify/websocket'
 import { WebSocket as WsClient } from 'ws'
 import { log } from '../log.js'
 import { BRIDGE_SILENCE_MS, BridgeConnections } from './connections.js'
+import { visionPart } from '../test/visionSamples.js'
 import { CameraStills, MAX_STILL_BYTES } from '../camera/store.js'
 import { LightsStore } from '../lights/store.js'
 import { BigScreenState } from '../boards/bigScreenState.js'
@@ -668,6 +669,26 @@ describe('a bridge that goes silent', () => {
     expect(socket.terminate).toHaveBeenCalled()
     expect(bridgeConnections.isOnline('board-silent')).toBe(false)
     expect(onBoardStatus).toHaveBeenLastCalledWith('u-silent', 'board-silent', false)
+  })
+})
+
+describe("a camera board's training samples", () => {
+  it('asks the bridge after its hello, and hands each vision.sample part to the collector', async () => {
+    vi.mocked(queries.getBoardByTokenHash).mockResolvedValue({ id: 'board-v1', hardware_id: null } as any)
+    const engine = { onBridgeEvent: vi.fn().mockResolvedValue(undefined), onBoardPresence: vi.fn() } as any
+    const samples = { announce: vi.fn(), visionPart: vi.fn(), event: vi.fn(), clear: vi.fn(), still: vi.fn() }
+    const socket = new FakeSocket()
+    handleBridgeConnection(socket as any, { token: 'tok' }, { db: {} as any, engine, stills: new CameraStills(), samples: samples as any })
+    socket.emit('message', Buffer.from(JSON.stringify({ kind: 'bridge.hello', data: {} })))
+    await flush()
+    expect(samples.announce).toHaveBeenCalledWith('board-v1')
+    const part = visionPart(14, 0, 1)
+    socket.emit('message', Buffer.from(JSON.stringify({ kind: 'vision.sample', data: part })))
+    socket.emit('message', Buffer.from(JSON.stringify({ kind: 'vision.sample', data: { ...part, cam: 9 } })))
+    await flush()
+    expect(samples.visionPart).toHaveBeenCalledOnce()
+    expect(samples.visionPart).toHaveBeenCalledWith('board-v1', part)
+    expect(socket.send).not.toHaveBeenCalled()
   })
 })
 

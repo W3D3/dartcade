@@ -4315,8 +4315,8 @@
     "/api/admin/dart-samples/export": {
       "get": {
         "operationId": "exportAdminDartSamples",
-        "summary": "Download samples as a tar of stills and labels.jsonl (admin)",
-        "description": "Samples with an id above `after` and up to `upTo`, oldest first, only those settled (an hour old, so their visit can no longer be corrected): `<id>/{before,after}-{cam}.jpg` for each, and `labels.jsonl` with one line per sample at the end. A download that ends at `upTo` (from the list's `settledNewestId`) lets the next one start after it.",
+        "summary": "Download samples as a tar (admin)",
+        "description": "Samples with an id above `after` and up to `upTo`, oldest first, only those settled (an hour old, so their visit can no longer be corrected). A download that ends at `upTo` (from the list's `settledNewestId`) lets the next one start after it. `format=jpeg` (the default): Board Manager samples, `<id>/{before,after}-{cam}.jpg` for each and `labels.jsonl` with one line per sample at the end. `format=vision`: camera boards' samples as dartcade-vision datasets, one directory per board (docs/vision-dataset.md).",
         "tags": [
           "admin"
         ],
@@ -4345,6 +4345,19 @@
             "required": false,
             "schema": {
               "$ref": "#/components/schemas/DartSampleLabel"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "jpeg",
+                "vision"
+              ],
+              "default": "jpeg"
             }
           }
         ],
@@ -4405,21 +4418,27 @@
           "schema": {
             "type": "integer",
             "minimum": 0,
-            "maximum": 2
+            "maximum": 5
           }
         }
       ],
       "get": {
         "operationId": "getAdminDartSampleStill",
-        "summary": "One still of a sample, a warped top-down JPEG (admin)",
+        "summary": "One still of a sample, a warped top-down JPEG, or a camera board's own frame as a gray PNG (admin)",
         "tags": [
           "admin"
         ],
         "responses": {
           "200": {
-            "description": "JPEG still",
+            "description": "The still or frame",
             "content": {
               "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
                 "schema": {
                   "type": "string",
                   "format": "binary"
@@ -20069,6 +20088,7 @@
         "required": [
           "id",
           "boardId",
+          "source",
           "bmVersion",
           "capturedAt",
           "autodarts",
@@ -20082,6 +20102,14 @@
           },
           "boardId": {
             "type": "string"
+          },
+          "source": {
+            "description": "How the board scored the dart; a camera board's sample holds its own frames, not warped stills",
+            "type": "string",
+            "enum": [
+              "board-manager",
+              "cameras"
+            ]
           },
           "bmVersion": {
             "type": "string",

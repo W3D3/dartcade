@@ -46,6 +46,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('dart sample queries', () => {
       bmVersion: '2.1.0',
       before: [jpeg, jpeg, jpeg],
       after: [jpeg, jpeg, jpeg],
+      vision: null,
     })
     return id
   }
@@ -128,7 +129,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('dart sample queries', () => {
     await inGame('g1', 1, dragged, { name: 'T20', coords: { x: 0, y: 0.6 }, corrected: true })
     await inGame('g1', 2, picked, { name: 'D20', coords: null, corrected: true })
 
-    const rows = await exportSamples(db, { limit: 10, settledBefore: LATER })
+    const rows = await exportSamples(db, { source: 'board-manager', limit: 10, settledBefore: LATER })
     expect(rows.map(r => [r.label, r.autodarts.segment, r.final?.segment ?? null, r.final?.coords ?? null])).toEqual([
       ['autodarts', 'S20', 'S20', { x: 0.1, y: 0.2 }],
       ['corrected_spot', 'S20', 'T20', { x: 0, y: 0.6 }],
@@ -142,14 +143,16 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('dart sample queries', () => {
     const a = await sample('S20')
     const b = await sample('S20')
     await inGame('g1', 0, b, { name: 'T20', coords: { x: 0, y: 0.6 }, corrected: true })
-    const all = await exportSamples(db, { limit: 10, settledBefore: LATER })
+    const all = await exportSamples(db, { source: 'board-manager', limit: 10, settledBefore: LATER })
     const [first] = all
     expect(all).toHaveLength(2)
-    expect((await exportSamples(db, { limit: 10, settledBefore: LATER, label: 'corrected_spot' })).map(r => r.final?.segment)).toEqual([
-      'T20',
-    ])
-    expect(await exportSamples(db, { limit: 10, settledBefore: LATER, afterId: first.id })).toHaveLength(1)
-    expect(await exportSamples(db, { limit: 10, settledBefore: new Date(Date.now() - 60_000) })).toEqual([])
+    expect(
+      (await exportSamples(db, { source: 'board-manager', limit: 10, settledBefore: LATER, label: 'corrected_spot' })).map(
+        r => r.final?.segment,
+      ),
+    ).toEqual(['T20'])
+    expect(await exportSamples(db, { source: 'board-manager', limit: 10, settledBefore: LATER, afterId: first.id })).toHaveLength(1)
+    expect(await exportSamples(db, { source: 'board-manager', limit: 10, settledBefore: new Date(Date.now() - 60_000) })).toEqual([])
     expect((await listSamples(db, { limit: 10 })).map(r => r.autodarts.segment)).toHaveLength(2)
     expect(await listSamples(db, { limit: 10, label: 'autodarts' })).toHaveLength(1)
     expect(a).not.toEqual(b)
@@ -161,7 +164,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('dart sample queries', () => {
     await inGame('g1', 0, kept, { name: 'S20', coords: null, corrected: false })
     await inGame('g2', 0, dropped, { name: 'S20', coords: null, corrected: false })
     await sql`UPDATE game_sessions SET invalidated_at = now() WHERE id = 'g2'`.execute(db)
-    expect(await exportSamples(db, { limit: 10, settledBefore: LATER })).toHaveLength(1)
+    expect(await exportSamples(db, { source: 'board-manager', limit: 10, settledBefore: LATER })).toHaveLength(1)
   })
 
   it('stores a dart once, with its six stills', async () => {
@@ -178,6 +181,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('dart sample queries', () => {
       bmVersion: null,
       before: [jpeg, jpeg, jpeg],
       after: [jpeg, jpeg, jpeg],
+      vision: null,
     })
     expect(await listSamples(db, { limit: 10 })).toHaveLength(1)
   })

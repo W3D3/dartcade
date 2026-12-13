@@ -20,6 +20,7 @@ import {
   VisionResponseMessageSchema,
   BridgeUpdateStatusMessageSchema,
   CameraHealthMessageSchema,
+  VisionSampleMessageSchema,
   CamerasStatusMessageSchema,
   CameraStillMessageSchema,
   WledEffectsMessageSchema,
@@ -373,6 +374,7 @@ export function handleBridgeConnection(
           )
           if (ownerUserId) opts.onBoardStatus?.(ownerUserId, boardDbId, true)
           callHook('onBridgeHello', boardDbId, () => opts.onBridgeHello?.(boardDbId))
+          opts.samples?.announce(boardDbId)
           return
         }
 
@@ -434,6 +436,12 @@ export function handleBridgeConnection(
         }
         if (earlyKind === 'bridge.diagnostics') {
           reports.diagnostics(boardDbId, parsed)
+          return
+        }
+        if (earlyKind === 'vision.sample') {
+          const m = VisionSampleMessageSchema.safeParse(parsed)
+          if (m.success) opts.samples?.visionPart(boardDbId, m.data.data)
+          else warn('Ignoring a vision sample that does not match the schema', { boardId: boardDbId, issues: m.error.issues.slice(0, 3) })
           return
         }
         if (earlyKind === 'camera.health') {

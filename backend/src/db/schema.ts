@@ -191,7 +191,7 @@ export interface GameDartsTable {
   thrown_at: Date
 }
 
-/** A camera dart kept as training data (migration 057); its six stills are in dart_sample_stills. */
+/** A camera dart kept as training data (migration 057); its stills or frames are in dart_sample_stills. */
 export interface DartSamplesTable {
   /** BIGSERIAL; node-postgres returns it as a string */
   id: Generated<string>
@@ -200,6 +200,9 @@ export interface DartSamplesTable {
   bm_version: string | null
   bytes: number
   captured_at: ColumnType<Date, Date | undefined, never>
+  source: 'board-manager' | 'cameras'
+  /** cameras only (migration 089): what dartcade-vision needs to read the frames, `VisionMeta` in db/dartSamples.ts */
+  vision: ColumnType<unknown, string | null, never>
 }
 
 export interface DungeonArtTable {
@@ -222,7 +225,7 @@ export interface DartSampleStillsTable {
   sample_id: string
   phase: 'before' | 'after'
   cam: number
-  jpeg: Buffer
+  image: Buffer
 }
 
 export interface BridgeEventsTable {
