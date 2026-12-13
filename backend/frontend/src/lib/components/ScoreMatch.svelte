@@ -37,7 +37,7 @@
   import type { GameSettings } from '$lib/gameSettings'
   import type { MatchLayout } from '$lib/matchLayout'
   import type { matchView } from '$lib/matchView'
-  import { x01Roll } from '$lib/playerStats'
+  import { finishLine, x01Roll, type X01PlayerView } from '$lib/playerStats'
   import { boardCaption, rowSub, seatLines, turnStatus, type CenterState } from '$lib/remote'
   import type { Snapshot } from '$lib/ws'
   import { isWide } from '$lib/viewport'
@@ -138,6 +138,11 @@
     viewOnly && isActive ? x01All.map((p, i) => (i === currentPlayer ? { ...p, canFinish: null, setup: null } : p)) : x01All,
   )
   const pillFor = (i: number, rows: boolean) => mv.pillFor(i, rows)
+  // A phone row's "can finish T19 · D12", or "setup S18 · leaves 40" when no route fits
+  const finishText = (p: X01PlayerView | undefined) => {
+    const f = p ? finishLine(p) : null
+    return f ? `${f.label.toLowerCase()} ${f.value}` : null
+  }
   // Above this many players the portrait cards give way to the phone's one-line rows, so every score fits
   const CARDS_MAX = 4
   // Portrait with teams or three or more: compact cards above the board, which give way to a waiting card
@@ -379,15 +384,9 @@
       sub={rowSub(
         [
           x01Players[i]?.rules,
-          up
-            ? x01Players[i]?.canFinish
-              ? `Throwing · can finish ${x01Players[i]?.canFinish}`
-              : 'Throwing'
-            : i === nextPlayer
-              ? x01Players[i]?.canFinish
-                ? `Up next · can finish ${x01Players[i]?.canFinish}`
-                : 'Up next'
-              : `Avg ${x01Players[i]?.avg ?? '0.0'}`,
+          up || i === nextPlayer
+            ? [up ? 'Throwing' : 'Up next', finishText(x01Players[i])].filter(Boolean).join(' · ')
+            : `Avg ${x01Players[i]?.avg ?? '0.0'}`,
         ]
           .filter(Boolean)
           .join(' · '),

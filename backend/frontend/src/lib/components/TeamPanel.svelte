@@ -7,7 +7,7 @@
   import LegPips from './LegPips.svelte'
   import RollingNumber from './RollingNumber.svelte'
   import PagedStats from './PagedStats.svelte'
-  import { x01Pages, x01Roll, x01Darts } from '$lib/playerStats'
+  import { finishLine, x01Pages, x01Roll, x01Darts } from '$lib/playerStats'
   import PlayerPill from './PlayerPill.svelte'
   import TeamMemberRow from './TeamMemberRow.svelte'
   import TeamRatingChip from './ranked/TeamRatingChip.svelte'
@@ -41,6 +41,7 @@
     overlay?: Snippet
   } = $props()
 
+  const finish = $derived(finishLine(team))
   const up = $derived(team.members.find(m => m.role === 'throwing') ?? team.members.find(m => m.role === 'up-next') ?? null)
   const status = $derived(up ? `${up.name} ${up.role === 'throwing' ? 'throwing' : 'up next'}` : team.won ? 'winner' : 'waiting')
   // Compact (phones, side by side): just the team avg and darts thrown, in a row too narrow for pages
@@ -85,10 +86,10 @@
 
     {#if !team.opened}
       <span class="text-[13px] label-caps text-text-muted">Needs to open</span>
-    {:else if !team.active && team.canFinish}
+    {:else if !team.active && finish}
       <span class="flex items-baseline gap-[10px]">
-        <span class="text-[12px] label-caps text-text-dim">Can finish</span>
-        <span class="font-display font-bold leading-none text-ink-3 {compact ? 'text-[22px]' : 'text-[28px]'}">{team.canFinish}</span>
+        <span class="text-[12px] label-caps text-text-dim">{finish.label}</span>
+        <span class="font-display font-bold leading-none text-ink-3 {compact ? 'text-[22px]' : 'text-[28px]'}">{finish.value}</span>
       </span>
     {/if}
 

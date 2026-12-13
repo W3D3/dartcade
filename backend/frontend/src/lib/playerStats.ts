@@ -119,6 +119,12 @@ export function x01Player(
   }
 }
 
+/** A card's finish line: the route when one fits the darts left, else the dart that sets one up; null with neither. */
+export function finishLine(p: Pick<X01PlayerView, 'canFinish' | 'setup'>): { label: 'Can finish' | 'Setup'; value: string } | null {
+  if (p.canFinish) return { label: 'Can finish', value: p.canFinish }
+  return p.setup ? { label: 'Setup', value: p.setup } : null
+}
+
 /** The averages a stacked row shows: this leg's beside the match's (dimmed), or one "Avg" in a single-leg game. */
 export function x01Averages(p: Pick<X01PlayerView, 'avg' | 'legAvg' | 'firstTo'>): { label: string; value: string; dim: boolean }[] {
   if (p.firstTo <= 1) return [{ label: 'Avg', value: p.avg, dim: false }]

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { x01Player, atcPlayer, x01Averages, x01Darts, x01Pages, x01Roll } from '../playerStats.js'
+import { x01Player, atcPlayer, x01Averages, x01Darts, x01Pages, x01Roll, finishLine } from '../playerStats.js'
 import type { AtcGame, X01Game } from '../api/game-ws'
 
 const visit = (seat: number, scored: number, left: number, darts = 3) => ({ seat, scored, left, darts, bust: false })
@@ -181,6 +181,20 @@ describe('x01Player', () => {
   it('showFinish follows the suggestions setting', () => {
     expect(x01Player(game(), 1, { active: false, suggest: false }).showFinish).toBe(false)
     expect(x01Player(game(), 1, { active: false, suggest: true }).showFinish).toBe(true)
+  })
+})
+
+describe('finishLine', () => {
+  it('names the route when one fits the darts left', () => {
+    expect(finishLine({ canFinish: 'T19 · D12', setup: null })).toEqual({ label: 'Can finish', value: 'T19 · D12' })
+  })
+
+  it('names the setup dart when no route fits (169 with three darts, straight out with one)', () => {
+    expect(finishLine({ canFinish: null, setup: 'T20 · leaves 109' })).toEqual({ label: 'Setup', value: 'T20 · leaves 109' })
+  })
+
+  it('is null with neither (suggestions off, no finish)', () => {
+    expect(finishLine({ canFinish: null, setup: null })).toBeNull()
   })
 })
 
