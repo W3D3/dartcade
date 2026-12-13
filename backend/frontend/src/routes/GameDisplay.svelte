@@ -274,7 +274,7 @@
   const view = $derived(getGameView(gameId))
   const winner = $derived(game?.winner ?? null)
   // Until the session ends: a winning visit (Around the Clock names its winner on the dart)
-  // stays open, correctable, until Finish game
+  // stays open, correctable, until Finish game or its darts are pulled
   const isActive = $derived(snapshot?.status === 'active')
   const finishPending = $derived(snapshot?.finishPending === true)
   // The host ends the game for everyone; a player with seats leaves it (forfeits them);

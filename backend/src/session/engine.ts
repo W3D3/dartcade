@@ -2,7 +2,7 @@ import { log, type Warn } from '../log.js'
 import type { NoticeMessage } from '../schema/game-ws.js'
 import { ulid } from 'ulid'
 import { games } from '../games/index.js'
-import { applyInput, awaitsFinish, isManualReset, overflowsVisit, takeoutWins, type GameInput } from './apply.js'
+import { applyInput, awaitsFinish, isManualReset, overflowsVisit, takeoutFinishes, takeoutWins, type GameInput } from './apply.js'
 import type { GameConfig, RankedGame, Session, Player, Seat, FinishedSeat, UserAction, Snapshot } from './types.js'
 import { parseBoardEvent, readBoardStatus } from './boardEvent.js'
 import { authorizeAction, currentSeat, hasHost } from './access.js'
@@ -29,7 +29,7 @@ export type NotifyFn = (sessionId: string, userIds: string[], notice: Notice) =>
 
 export type ActionResult = { ok: true } | { ok: false; code: 'forbidden' }
 
-/** Board events that would end or add to the visit that wins the game (see awaitsFinish). */
+/** Board events that would end or add to the visit that wins the game (see awaitsFinish); its takeout.finished ends it (takeoutFinishes). */
 const HELD = new Set(['visit.opened', 'dart.detected', 'takeout.finished', 'visit.cleared'])
 /** Board events that end a visit: dropped when they're stale (dartsLeftOnBoard), held when they'd decide the game (takeoutWins, takeoutHeld). */
 const TAKEOUTS = new Set(['takeout.finished', 'visit.cleared'])
@@ -475,9 +475,11 @@ export class SessionEngine {
       if (input.source === 'board' && input.event.kind === 'dart.detected') this.notifyNotYourTurn(session, origin.boardId)
       return this.dropped(session, input, origin, "not this board's turn")
     }
-    // The visit that wins the game waits for Finish: the board can't end or add to it (dropped
-    // before it's logged, so logs from before this rule replay as they were played)
-    if (input.source === 'board' && HELD.has(input.event.kind) && (session.takeoutHeld || awaitsFinish(session)))
+    // The visit that wins the game waits for Finish or its darts being pulled: the board can't add
+    // to it or end it otherwise (dropped before it's logged, so logs from before this rule replay
+    // as they were played). Only takeout.finished ends it: visit.cleared isn't the player's takeout
+    const finishes = input.source === 'board' && input.event.kind === 'takeout.finished' && takeoutFinishes(session)
+    if (input.source === 'board' && HELD.has(input.event.kind) && !finishes && (session.takeoutHeld || awaitsFinish(session)))
       return this.dropped(session, input, origin, 'visit waits for Finish')
     // Darts pulled after Next player ended their visit: the next visit goes on (dropped
     // unlogged too, so older logs, where this ended the next visit, replay as played)
@@ -494,7 +496,7 @@ export class SessionEngine {
     // An early takeout (an undetected dart) would decide the game too: it waits for Finish and
     // freezes the visit (the board's next events belong to the next visit). True: the snapshot
     // now shows Finish pending.
-    if (input.source === 'board' && TAKEOUTS.has(input.event.kind) && !isManualReset(input.event) && takeoutWins(session)) {
+    if (input.source === 'board' && TAKEOUTS.has(input.event.kind) && !isManualReset(input.event) && !finishes && takeoutWins(session)) {
       session.takeoutHeld = true
       return true
     }

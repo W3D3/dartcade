@@ -134,13 +134,11 @@ const SCRIPT: Step[] = [
   takeout('g3'),
 ]
 const ENDING: Step[] = [
-  // A: empty turn → three misses; B: T20 checks out 60. The board's takeout waits (dropped
-  // unlogged); Finish ends the game
+  // A: empty turn → three misses; B: T20 checks out 60, and pulling the darts ends the game
   ['user', { type: 'takeout' }],
   opened('g5'),
   camera('g5', 0, T20),
   takeout('g5'),
-  ['user', { type: 'takeout' }],
 ]
 
 async function play(engine: SessionEngine, sessionId: string, steps: Step[]) {
