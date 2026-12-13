@@ -2,7 +2,7 @@
 import { api, type AdminUser, type AdminUserActivity, type UserAuditEntry } from '$lib/api'
 import type { BanCategory } from '$shared/bans.js'
 import { banLine } from '$lib/bans'
-import { LOCALE } from '$lib/fmt'
+import { LOCALE, plural } from '$lib/fmt'
 import { isBanCategory } from '$shared/bans.js'
 import { createRequestGuard } from '$lib/requestGuard'
 import { xpForLevel } from '$shared/progression.js'
@@ -185,7 +185,7 @@ export const XP_QUICK_AMOUNTS = [
 /** "Now level 12 · 3,400 XP · 2 new unlocks", after a grant. */
 export function grantSummary(g: XpGrant): string {
   const n = g.unlocked.length
-  return `Now level ${g.level} · ${g.xp.toLocaleString('en-US')} XP · ${n} new unlock${n === 1 ? '' : 's'}`
+  return `Now level ${g.level} · ${g.xp.toLocaleString('en-US')} XP · ${plural(n, 'new unlock')}`
 }
 
 export type RankedMode = '1v1' | '2v2'

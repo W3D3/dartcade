@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { plural } from '$lib/fmt'
   import { Spinner } from '$lib/components/ui/spinner'
   // One search field for the Friends page (Friends-Search boards): your friends answer at once, and
   // from 3 characters "People on Dartcade" follows from the server. A bits-ui Combobox, so the
@@ -259,7 +260,7 @@
             {/if}
             {#if search.phase === 'short'}
               <p class="p-3 text-[13px] leading-[1.45] text-text-muted">
-                Type {missing} more letter{missing === 1 ? '' : 's'} to search everyone on Dartcade.
+                Type {plural(missing, 'more letter')} to search everyone on Dartcade.
               </p>
             {:else if search.phase === 'error'}
               {@render hint(

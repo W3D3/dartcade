@@ -7,6 +7,7 @@ import { addDays, daysBetween } from '../shared/progression.js'
 import { gameTitle } from '../shared/gameNames.js'
 import { AVG_CLASS_MIN, avgClass } from '../shared/avgClass.js'
 import { visitTier } from '../shared/darts.js'
+import { plural } from '../shared/plural.js'
 
 export type Period = 'daily' | 'weekly'
 export type Difficulty = 'easy' | 'medium' | 'hard'
@@ -133,7 +134,6 @@ export const LEG_DART_LIMIT: Readonly<Record<number, number>> = {
 const NO_AVERAGE_LEG_LIMIT = 36
 export const legDartLimit = (average: number | null): number =>
   average === null ? NO_AVERAGE_LEG_LIMIT : LEG_DART_LIMIT[avgClass(average) ?? AVG_CLASS_MIN]
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 
 /** "Try something": a mode you haven't played for 14 days. Its id is `d.try.<mode>`. */
 const tryTemplate = (mode: string): Template => ({

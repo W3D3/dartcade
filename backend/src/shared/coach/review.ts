@@ -14,6 +14,7 @@ import { visitStart } from './visitStart.js'
 import { tierOf, type CoachTierId } from './tiers.js'
 import { onFinish, throwsOf, type CoachLeg, type CoachVisit } from './walk.js'
 import { DARTS_PER_VISIT, perVisitAverage } from '../darts.js'
+import { plural } from '../plural.js'
 
 /** `left`: the score after the dart; after a bust, the visit's start again. `bust`: this dart
  *  busted. The darts the game keeps after a bust aren't walked: `left` is the start, `bust` false,
@@ -96,7 +97,6 @@ const isBadSetup = (v: ReviewVisit) => v.grade === 'bad' && (v.value.scoring ===
 
 const NONE: SkillGrade = { grade: null, line: '–' }
 const RANK = { A: 0, B: 1, C: 2, D: 3 }
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 const mean = (xs: number[]) => xs.reduce((s, x) => s + x, 0) / xs.length
 
 /** The letter for a value against A, B and C's lower bounds */

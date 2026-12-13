@@ -2,6 +2,7 @@
 // the better aim likely lands instead, and the Better line that words it.
 import type { BedRing } from '$lib/details/boardGeometry'
 import { HALF, SEGS } from '$shared/board'
+import { plural } from '$lib/fmt'
 import { checkoutHint } from '$shared/checkout.js'
 import type { CoachNote, ReviewDart } from '$shared/coach'
 import { nearestBedPoint } from '$shared/coach/dartClass'
@@ -88,6 +89,6 @@ export function betterLine(note: Pick<CoachNote, 'left' | 'darts' | 'better' | '
     const leaves = missLeaves(note.left, m.points)
     return leaves ? [` A miss into ${m.label} still leaves ${leaves}.`] : []
   })
-  const darts = `${note.darts} dart${note.darts === 1 ? '' : 's'}`
+  const darts = plural(note.darts, 'dart')
   return `with ${note.left} left and ${darts}, throw at ${note.better} (blue).${misses.join('')}`
 }
