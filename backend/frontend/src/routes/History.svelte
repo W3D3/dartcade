@@ -30,6 +30,8 @@
   import { GAME_NAMES, isGameId } from '$shared/gameNames'
   import { readParam, rememberHistoryUrl, setParam } from '$lib/urlState'
   import { sessionStore } from '$lib/returnTo'
+  import ShareButton from '$lib/components/chat/ShareButton.svelte'
+  import { flag } from '$lib/flags'
 
   // Guards against a stale response winning a race: a quick filter switch leaves the
   // previous filter's request in flight, and "load more" can be overtaken by a filter
@@ -63,6 +65,7 @@
   $effect(() => saveColumnSizing(storage, columnSizing))
 
   const helper = createColumnHelper<Features, GameSummary>()
+  const chatOn = flag('chat.friends.enabled')
   const columns = $derived(
     helper.columns([
       helper.display({ id: 'when', header: 'When', size: 110, minSize: 90, cell: c => renderSnippet(whenCell, c.row.original) }),
@@ -77,7 +80,14 @@
       helper.display({ id: 'result', header: 'Result', size: 124, minSize: 90, cell: c => renderSnippet(resultCell, c.row.original) }),
       helper.display({ id: 'stat', header: 'Key stat', size: 104, minSize: 80, cell: c => renderSnippet(statCell, c.row.original) }),
       helper.display({ id: 'board', header: 'Board', size: 132, minSize: 80, cell: c => renderSnippet(boardCell, c.row.original) }),
-      helper.display({ id: 'open', header: '', size: 40, enableResizing: false, cell: () => renderSnippet(chevronCell) }),
+      // Room for the row's Share while friends' chat is on
+      helper.display({
+        id: 'open',
+        header: '',
+        size: $chatOn ? 80 : 40,
+        enableResizing: false,
+        cell: c => renderSnippet(openCell, c.row.original),
+      }),
     ]),
   )
   const rowLabel = (g: GameSummary) => {
@@ -241,8 +251,11 @@
   <span class="block truncate text-[14px] text-text-muted">{g.board?.name ?? '–'}</span>
 {/snippet}
 
-{#snippet chevronCell()}
-  <ChevronRight size={18} class="text-text-dim" />
+{#snippet openCell(g: GameSummary)}
+  <span class="flex items-center justify-end gap-1">
+    {#if g.mySeat !== null && !g.invalidated}<ShareButton gameId={g.id} label="Share this game" icon />{/if}
+    <ChevronRight size={18} class="text-text-dim shrink-0" />
+  </span>
 {/snippet}
 
 <!-- Narrow screens: title+when / players+stat / rules, badge and stat at the end of each -->

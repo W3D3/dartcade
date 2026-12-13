@@ -560,6 +560,7 @@
         primary={unlocksButton ?? winPrimaryButton}
         secondary={unlocksButton ? null : winSecondaryButton}
         onhistory={() => push(hrefs.history(sessionId).slice(1))}
+        shareId={snapshot.mySeats.length > 0 ? sessionId : null}
         xpSessionId={$progression && snapshot.mySeats.length > 0 ? sessionId : null}
         winnerId={$progression ? (snapshot.seats[win.competitors[0]?.seats[0] ?? -1]?.userId ?? null) : null}
         rankedGame={!!snapshot.ranked}
