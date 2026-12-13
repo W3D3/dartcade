@@ -5990,11 +5990,12 @@ components:
       type: object
       required: [clientId]
       additionalProperties: false
-      description: 'Either text, or gameId to share a finished game you played'
+      description: 'Either text, or gameId (and leg, for one X01 leg) to share a finished game you played into a DM or group'
       properties:
         clientId: { type: string, minLength: 1, maxLength: 64 }
         text: { type: string, maxLength: 2000 }
         gameId: { type: string, minLength: 1 }
+        leg: { type: integer, minimum: 0, maximum: 1000 }
     ChatConflict:
       type: object
       required: [error, code]

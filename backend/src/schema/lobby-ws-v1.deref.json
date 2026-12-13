@@ -7100,10 +7100,10 @@
               "enum": [
                 "text",
                 "system",
-                "match",
+                "share",
                 "invite"
               ],
-              "description": "text: what someone wrote; system: something that happened (data.event); match: a shared game (data.gameId); invite: a lobby invite (data.lobbyId)."
+              "description": "text: what someone wrote; system: something that happened (data.event); share: a shared game or leg (data.gameId, data.preview); invite: a lobby invite (data.lobbyId)."
             },
             "body": {
               "type": "string",
@@ -7146,7 +7146,138 @@
                 },
                 "gameId": {
                   "type": "string",
-                  "description": "match: the shared game."
+                  "description": "share: the shared game."
+                },
+                "leg": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "share: the shared leg (X01), left out for the whole game."
+                },
+                "preview": {
+                  "description": "share: the game as it was when it was shared.",
+                  "title": "ChatSharePreview",
+                  "type": "object",
+                  "required": [
+                    "mode",
+                    "config",
+                    "finishedAt",
+                    "seat",
+                    "players"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "mode": {
+                      "type": "string"
+                    },
+                    "config": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "description": "The game's options, for its rules line."
+                    },
+                    "finishedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "seat": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "The sharer's seat."
+                    },
+                    "players": {
+                      "type": "array",
+                      "description": "Every seat, in seat order.",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "placement"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "placement": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "legsWon": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "description": "X01"
+                          },
+                          "average": {
+                            "type": "number",
+                            "description": "X01: the 3-dart average"
+                          }
+                        }
+                      }
+                    },
+                    "leg": {
+                      "type": "object",
+                      "description": "A shared leg (X01): its winner's numbers and where their darts landed.",
+                      "required": [
+                        "index",
+                        "winner",
+                        "darts",
+                        "average",
+                        "checkout",
+                        "coords"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "index": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "winner": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "description": "The winner's seat."
+                        },
+                        "darts": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "average": {
+                          "type": "number"
+                        },
+                        "checkout": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "coords": {
+                          "type": "array",
+                          "description": "The winner's darts that have a board position (r = 1 at the outer double wire).",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "x",
+                              "y"
+                            ],
+                            "additionalProperties": false,
+                            "properties": {
+                              "x": {
+                                "type": "number"
+                              },
+                              "y": {
+                                "type": "number"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "ok",
+                    "invalidated",
+                    "gone"
+                  ],
+                  "description": "share: the game now: still there, invalidated by a moderator since, or deleted."
                 },
                 "lobbyId": {
                   "type": "string",
@@ -10594,10 +10725,10 @@
                   "enum": [
                     "text",
                     "system",
-                    "match",
+                    "share",
                     "invite"
                   ],
-                  "description": "text: what someone wrote; system: something that happened (data.event); match: a shared game (data.gameId); invite: a lobby invite (data.lobbyId)."
+                  "description": "text: what someone wrote; system: something that happened (data.event); share: a shared game or leg (data.gameId, data.preview); invite: a lobby invite (data.lobbyId)."
                 },
                 "body": {
                   "type": "string",
@@ -10640,7 +10771,138 @@
                     },
                     "gameId": {
                       "type": "string",
-                      "description": "match: the shared game."
+                      "description": "share: the shared game."
+                    },
+                    "leg": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "share: the shared leg (X01), left out for the whole game."
+                    },
+                    "preview": {
+                      "description": "share: the game as it was when it was shared.",
+                      "title": "ChatSharePreview",
+                      "type": "object",
+                      "required": [
+                        "mode",
+                        "config",
+                        "finishedAt",
+                        "seat",
+                        "players"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "mode": {
+                          "type": "string"
+                        },
+                        "config": {
+                          "type": "object",
+                          "additionalProperties": true,
+                          "description": "The game's options, for its rules line."
+                        },
+                        "finishedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "seat": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "description": "The sharer's seat."
+                        },
+                        "players": {
+                          "type": "array",
+                          "description": "Every seat, in seat order.",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "name",
+                              "placement"
+                            ],
+                            "additionalProperties": false,
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "placement": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "legsWon": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "description": "X01"
+                              },
+                              "average": {
+                                "type": "number",
+                                "description": "X01: the 3-dart average"
+                              }
+                            }
+                          }
+                        },
+                        "leg": {
+                          "type": "object",
+                          "description": "A shared leg (X01): its winner's numbers and where their darts landed.",
+                          "required": [
+                            "index",
+                            "winner",
+                            "darts",
+                            "average",
+                            "checkout",
+                            "coords"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "index": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "winner": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "description": "The winner's seat."
+                            },
+                            "darts": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "average": {
+                              "type": "number"
+                            },
+                            "checkout": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "coords": {
+                              "type": "array",
+                              "description": "The winner's darts that have a board position (r = 1 at the outer double wire).",
+                              "items": {
+                                "type": "object",
+                                "required": [
+                                  "x",
+                                  "y"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                  "x": {
+                                    "type": "number"
+                                  },
+                                  "y": {
+                                    "type": "number"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ok",
+                        "invalidated",
+                        "gone"
+                      ],
+                      "description": "share: the game now: still there, invalidated by a moderator since, or deleted."
                     },
                     "lobbyId": {
                       "type": "string",

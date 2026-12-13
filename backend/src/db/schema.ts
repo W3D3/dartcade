@@ -967,7 +967,7 @@ export interface ChatMessagesTable {
   id: Generated<string>
   conversation_id: string
   sender_id: string | null
-  kind: 'text' | 'system' | 'match' | 'invite'
+  kind: 'text' | 'system' | 'share' | 'invite'
   body: Defaulted<string>
   data: ColumnType<Record<string, unknown> | null, string | null | undefined, RawBuilder<unknown>>
   client_id: string | null

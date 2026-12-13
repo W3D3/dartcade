@@ -21,7 +21,16 @@
   import { canReview } from '$lib/details/review'
   import X01Review from './X01Review.svelte'
 
-  let { detail, party = false }: { detail: GameDetail; party?: boolean } = $props()
+  let {
+    detail,
+    party = false,
+    initialLeg = null,
+  }: {
+    detail: GameDetail
+    party?: boolean
+    /** The leg it opens on (a shared leg's link); null opens on the whole match. */
+    initialLeg?: number | null
+  } = $props()
   const coachEnabled = flag('coach.enabled')
   const canCoach = $derived(canReview(detail, $coachEnabled))
 
@@ -31,7 +40,8 @@
   // A handicapped game: who played by which rules
   const handicaps = $derived(Array.isArray(detail.game.config.handicaps) ? sideRules(detail.game.config, sides) : null)
   // null = "Match" (every leg), the default.
-  let legSel = $state<number | null>(null)
+  // svelte-ignore state_referenced_locally
+  let legSel = $state<number | null>(initialLeg !== null && legs.includes(initialLeg) ? initialLeg : null)
   let highlightPick = $state<number | null>(null)
   const highlight = $derived(
     highlightPick ?? (party ? highlightDefault(detail) : (sides.find(s => s.seats.includes(detail.game.mySeat ?? -1))?.key ?? null)),

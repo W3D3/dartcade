@@ -7,7 +7,7 @@
   import { enter } from '$lib/chat/motion'
   import { systemLine, timeOf } from '$lib/chat/view'
   import InviteCard from './InviteCard.svelte'
-  import MatchCard from './MatchCard.svelte'
+  import ShareCard from './ShareCard.svelte'
 
   let {
     message,
@@ -46,12 +46,12 @@
 
 {#if message.kind === 'system'}
   <p class="text-center text-caption text-text-dim {entrance}">{systemLine(message, group ? 'group' : 'lobby')}</p>
-{:else if message.kind === 'match' || message.kind === 'invite'}
+{:else if message.kind === 'share' || message.kind === 'invite'}
   <div class="flex flex-col gap-1 {mine ? 'items-end' : 'items-start'} {entrance}">
     {#if message.removed}
       <p class="text-small italic text-text-dim">Message removed</p>
-    {:else if message.kind === 'match' && message.data?.gameId}
-      <MatchCard gameId={message.data.gameId} senderId={sender?.id ?? ''} {myId} {when} />
+    {:else if message.kind === 'share' && message.data}
+      <ShareCard data={message.data} sharedByMe={mine} {when} />
     {:else}
       <InviteCard {message} {myId} inviteeName={peerName} />
     {/if}

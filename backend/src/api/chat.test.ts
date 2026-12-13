@@ -6,6 +6,8 @@ import type { Database } from '../db/schema.js'
 import { openTestSchema } from '../db/testSchema.js'
 import { pruneChats } from '../db/chat.js'
 import { getViewableGame } from '../db/history.js'
+import { x01Module } from '../games/x01.js'
+import { DETAIL_VERSION } from '../history/detail.js'
 import { ChatService, chatFlag, type ChatPush } from '../chat/service.js'
 import { flagEnabled, loadFlagUser, setOverrides, setupFlags } from '../flags/index.js'
 import { insertLobby, insertUsers } from '../test/fixtures.js'
@@ -333,32 +335,104 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('chat API', () => {
     expect(await db.selectFrom('chat_conversations').select('id').where('id', '=', group.id).executeTakeFirst()).toBeUndefined()
   })
 
-  it('shares a finished game the sender played, and nothing else', async () => {
+  it('shares a finished game the sender played, or one of its legs, into a DM or group, and nothing else', async () => {
     const dm = await openDm('ann', 'ben')
     await db
       .insertInto('game_sessions')
       .values([
-        { id: 'played', owner_user_id: 'ann', game_id: 'x01', config: '{}', status: 'finished', finished_at: new Date() },
+        { id: 'played', owner_user_id: 'ann', game_id: 'x01', config: '{"startScore":101}', status: 'finished', finished_at: new Date() },
         { id: 'running', owner_user_id: 'ann', game_id: 'x01', config: '{}', status: 'active' },
       ])
       .execute()
     await db
       .insertInto('game_players')
-      .values(['played', 'running'].map(id => ({ session_id: id, seat: 0, name: 'ann', user_id: 'ann', placement: 1, stats: '{}' })))
+      .values([
+        ...['played', 'running'].map(id => ({
+          session_id: id,
+          seat: 0,
+          name: 'ann',
+          user_id: 'ann',
+          placement: 1,
+          stats: '{"legsWon":1,"average":75.5}',
+        })),
+        { session_id: 'played', seat: 1, name: 'Pia', user_id: null, placement: 2, stats: '{"legsWon":0,"average":40}' },
+      ])
       .execute()
-    const share = (gameId: string, chatId = dm.id) =>
-      call('ann', 'POST', `/api/chat/${chatId}/messages`, { clientId: `s-${gameId}-${chatId}`, gameId })
+    const dart = (x: number) => ({
+      index: 0,
+      segment: { bed: 'single', number: 20 },
+      coords: { x, y: 0.5 },
+      source: 'manual',
+      corrected: false,
+      thrownAt: new Date().toISOString(),
+    })
+    const visit = (n: number, seat: number, scored: number, darts: number) => ({
+      visit: n,
+      seat,
+      committedAt: new Date().toISOString(),
+      darts: Array.from({ length: darts }, () => dart(0.1)),
+      scored,
+      remaining: 0,
+      bust: false,
+    })
+    const detail = {
+      mode: 'x01',
+      legs: [{ leg: 0, starter: 0, winner: 0, visits: [visit(0, 0, 60, 3), visit(1, 1, 26, 3), visit(2, 0, 41, 2)] }],
+    }
+    await db
+      .insertInto('game_details')
+      .values({ session_id: 'played', version: `${x01Module.version}.${DETAIL_VERSION}`, detail: JSON.stringify(detail), stats: '{}' })
+      .execute()
+    const share = (gameId: string, chatId = dm.id, leg?: number) =>
+      call('ann', 'POST', `/api/chat/${chatId}/messages`, { clientId: `s-${gameId}-${chatId}-${leg}`, gameId, leg })
+
     expect(await getViewableGame(db, 'played', 'ben')).toBeUndefined()
-    expect((await share('played')).json()).toMatchObject({ kind: 'match', body: '', data: { gameId: 'played' } })
+    expect((await share('played')).json()).toMatchObject({
+      kind: 'share',
+      body: '',
+      data: {
+        gameId: 'played',
+        status: 'ok',
+        preview: {
+          mode: 'x01',
+          config: { startScore: 101 },
+          seat: 0,
+          players: [
+            { name: 'ann', placement: 1, legsWon: 1, average: 75.5 },
+            { name: 'Pia', placement: 2 },
+          ],
+        },
+      },
+    })
+    expect((await share('played', dm.id, 0)).json()).toMatchObject({
+      data: { leg: 0, preview: { leg: { index: 0, winner: 0, darts: 5, average: expect.closeTo(60.6, 5), checkout: 41 } } },
+    })
+    expect((await share('played', dm.id, 0)).json().data.preview.leg.coords).toHaveLength(5)
+    expect((await share('played', dm.id, 3)).statusCode).toBe(400)
     expect((await share('running')).statusCode).toBe(400)
+    expect((await call('ann', 'POST', `/api/chat/${dm.id}/messages`, { clientId: 'leg-only', text: 'hi', leg: 0 })).statusCode).toBe(400)
     // The friend may open what was shared with them, nobody else
     expect(await getViewableGame(db, 'played', 'ben')).toMatchObject({ id: 'played' })
     expect(await getViewableGame(db, 'played', 'cat')).toBeUndefined()
-    // Only into a DM: a lobby's members could not open it
+    // A group's members may open it too, while they are in it
+    const group = (await call('ann', 'POST', '/api/chat/groups', { name: 'Crew', userIds: ['cat'] })).json<{ id: string }>()
+    expect((await share('played', group.id)).statusCode).toBe(201)
+    expect(await getViewableGame(db, 'played', 'cat')).toMatchObject({ id: 'played' })
+    await call('cat', 'DELETE', `/api/chat/${group.id}/members/me`)
+    expect(await getViewableGame(db, 'played', 'cat')).toBeUndefined()
+    // Not into a lobby's chat: its members could not open it
     await insertLobby(db, { id: 'l1', host_user_id: 'ann' })
     lobbies.set('l1', { name: 'Friday darts', members: ['ann', 'cat'] })
     const room = (await call('ann', 'GET', '/api/chat/lobby/l1')).json()
     expect((await share('played', room.id)).statusCode).toBe(400)
+    // Read later: an invalidated game says so, a deleted one is gone
+    const status = async () =>
+      (await call('ben', 'GET', `/api/chat/${dm.id}/messages`)).json<{ messages: { data?: { status?: string } }[] }>().messages[0].data
+        ?.status
+    await db.updateTable('game_sessions').set({ invalidated_at: new Date() }).where('id', '=', 'played').execute()
+    expect(await status()).toBe('invalidated')
+    await db.deleteFrom('game_sessions').where('id', '=', 'played').execute()
+    expect(await status()).toBe('gone')
   })
 
   it("shows a lobby invite in the friends' DM and marks it once they joined", async () => {

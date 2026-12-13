@@ -29,7 +29,13 @@ type MessageRecord = {
   avatar_preset: string | null
   avatar_background: string | null
   avatar_version: number | null
+  /** share: whether its game is still there, and whether a moderator invalidated it. */
+  shared_game: string | null
+  shared_invalidated_at: Date | null
 }
+
+/** A shared game now: still there, invalidated since, or deleted. */
+const shareStatus = (r: MessageRecord) => (r.shared_game === null ? 'gone' : r.shared_invalidated_at === null ? 'ok' : 'invalidated')
 
 /** A stored line as the API shows it; the client id only to its sender. */
 export function toMessage(r: MessageRecord, viewerId: string | null): ChatMessage {
@@ -40,7 +46,7 @@ export function toMessage(r: MessageRecord, viewerId: string | null): ChatMessag
     ...(r.sender_id !== null && { sender: { id: r.sender_id, name: r.name ?? '', avatar: toAvatar(r) } }),
     kind: r.kind,
     body: removed ? '' : r.body,
-    ...(r.data !== null && !removed && { data: r.data }),
+    ...(r.data !== null && !removed && { data: r.kind === 'share' ? { ...r.data, status: shareStatus(r) } : r.data }),
     ...(r.client_id !== null && r.sender_id === viewerId && { clientId: r.client_id }),
     createdAt: r.created_at.toISOString(),
     removed,
@@ -51,7 +57,10 @@ const messages = (db: Kysely<Database>) =>
   db
     .selectFrom('chat_messages as m')
     .leftJoin('user as u', 'u.id', 'm.sender_id')
+    .leftJoin('game_sessions as sg', join => join.on('m.kind', '=', 'share').on(sql<boolean>`sg.id = m.data->>'gameId'`))
     .select([
+      'sg.id as shared_game',
+      'sg.invalidated_at as shared_invalidated_at',
       'm.id',
       'm.conversation_id',
       'm.sender_id',
@@ -492,30 +501,28 @@ export async function markInvitesJoined(db: Kysely<Database>, lobbyId: string, u
         .execute()
 }
 
-/** Whether the game was shared (and not removed) in a DM the user is in: they may then open it. */
+/** Whether the game was shared (and not removed) in a DM or group the user is in: they may then open it. */
 export async function sharedWith(db: Kysely<Database>, gameId: string, userId: string): Promise<boolean> {
   const row = await db
     .selectFrom('chat_messages as m')
     .innerJoin('chat_conversations as c', 'c.id', 'm.conversation_id')
     .select('m.id')
-    .where('m.kind', '=', 'match')
+    .where('m.kind', '=', 'share')
     .where('m.deleted_at', 'is', null)
     .where(sql<boolean>`m.data->>'gameId' = ${gameId}`)
-    .where(eb => eb.or([eb('c.user_a', '=', userId), eb('c.user_b', '=', userId)]))
-    .executeTakeFirst()
-  return row !== undefined
-}
-
-/** Whether the user played in this finished, valid game (what may be shared in chat). */
-export async function playedFinishedGame(db: Kysely<Database>, userId: string, gameId: string): Promise<boolean> {
-  const row = await db
-    .selectFrom('game_players as p')
-    .innerJoin('game_sessions as g', 'g.id', 'p.session_id')
-    .select('g.id')
-    .where('g.id', '=', gameId)
-    .where('p.user_id', '=', userId)
-    .where('g.status', '=', 'finished')
-    .where('g.invalidated_at', 'is', null)
+    .where(eb =>
+      eb.or([
+        eb('c.user_a', '=', userId),
+        eb('c.user_b', '=', userId),
+        eb.exists(
+          eb
+            .selectFrom('chat_members as cm')
+            .select('cm.user_id')
+            .whereRef('cm.conversation_id', '=', 'c.id')
+            .where('cm.user_id', '=', userId),
+        ),
+      ]),
+    )
     .executeTakeFirst()
   return row !== undefined
 }
