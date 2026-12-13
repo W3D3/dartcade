@@ -43,6 +43,15 @@ describe('x01Slots', () => {
     expect(s[2]).toMatchObject({ kind: 'suggested-next', label: 'T20', foot: 'Setup · leaves 80' })
   })
 
+  it("a practice try's last dart gets no setup: no visit follows it (121, Catch 40)", () => {
+    const setup = () => ({ label: 'T14', leaves: 32 })
+    const lastDart = { ...base, darts: [d('S1', 1), d('S1', 1)], remaining: 74, setup }
+    expect(x01Slots({ ...lastDart, dartsAfterVisit: 3 })[2]).toMatchObject({ label: 'T14', foot: 'Setup · leaves 32' })
+    expect(x01Slots({ ...lastDart, dartsAfterVisit: 0 })[2].kind).toBe('empty-next')
+    // With darts still to come in this visit, the setup leads to them
+    expect(x01Slots({ ...lastDart, darts: [d('S1', 1)], remaining: 99, dartsAfterVisit: 0 })[1]).toMatchObject({ label: 'T14' })
+  })
+
   it('keeps the finish route when there is one, and shows no setup when suggestions are off', () => {
     const setup = () => ({ aim: aimById('SO7')!, label: 'S7', leaves: 40 })
     expect(x01Slots({ ...base, darts: [d('T20', 60)], remaining: 40, setup })[1].foot).toBe('Game shot')

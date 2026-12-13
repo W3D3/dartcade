@@ -71,6 +71,8 @@ export function x01Slots(o: {
   finishFoot?: string
   /** The best setup dart for a score no finish is left for: shown in place of a finish route. */
   setup?: (left: number, darts: number) => SetupTip | null
+  /** The darts left after this visit, where they run out (a practice try's); with none, the visit's last dart gets no setup. */
+  dartsAfterVisit?: number
 }): Slot[] {
   const done = o.darts.slice(0, DARTS_PER_VISIT).map((d, i) => {
     const score = d.score ?? 0
@@ -93,7 +95,8 @@ export function x01Slots(o: {
   const suggest = o.suggest && o.remaining > 0 && dartsLeft > 0
   const rules = { inMode: o.inMode, outMode: o.outMode, opened: o.opened, bullValue: o.bullValue }
   const hint = suggest ? finishRoute(o.remaining, dartsLeft, rules, o.checkout) : null
-  const setup = suggest && o.opened && !hint ? o.setup?.(o.remaining, dartsLeft) : null
+  const followed = dartsLeft > 1 || (o.dartsAfterVisit ?? 1) > 0
+  const setup = suggest && o.opened && !hint && followed ? o.setup?.(o.remaining, dartsLeft) : null
   if (setup) return [...done, ...openSlots(done.length, [{ label: setup.label, foot: setupFoot(setup) }])]
   let rest = o.remaining
   const suggestions = (hint ?? []).map((label, k, all) => {

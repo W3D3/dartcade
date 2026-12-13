@@ -26,7 +26,7 @@ export type PracticeGame = {
   phase: string
   bust: boolean
   visitStartLeft: number
-  seats: { target: number; left: number; done: boolean }[]
+  seats: { target: number; left: number; darts: number; done: boolean }[]
 }
 
 type Action = { label: string; onclick: () => void }

@@ -17,6 +17,7 @@
   import SectionLabel from '$lib/components/SectionLabel.svelte'
   import { boardCheckoutTargets, x01Slots } from '$lib/dartSlots'
   import { setupFor } from '$lib/setupTip.svelte'
+  import { DARTS_PER_VISIT } from '$shared/darts.js'
   import type { Snippet } from 'svelte'
 
   let {
@@ -36,6 +37,7 @@
     onDartMove,
     settings,
     outMode,
+    tryDarts,
     nextLabel,
     card,
     ladder,
@@ -51,6 +53,8 @@
   }: PracticeBase & {
     game: PracticeGame
     outMode: 'straight' | 'double' | 'master'
+    /** The darts a try (121) or a target (Catch 40) gets. */
+    tryDarts: number
     /** The Next button's label: what comes next differs per mode. */
     nextLabel: string
     /** A seat's player card; `side` and `phone` are the duel and phone cards. */
@@ -82,6 +86,7 @@
       checkout,
       finishFoot: 'checks out',
       setup: (left, darts) => setupFor(left, darts, outMode),
+      dartsAfterVisit: tryDarts - cur.darts - DARTS_PER_VISIT,
     }),
   )
   let openDart = $state<number | null>(null)

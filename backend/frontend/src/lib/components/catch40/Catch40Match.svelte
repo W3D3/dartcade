@@ -11,7 +11,7 @@
   import type { PracticeBase } from '$lib/components/practice/types'
   import { plural } from '$lib/fmt'
   import { pointsLabel, TARGETS } from '$lib/catch40/view'
-  import { pointsFor } from '$shared/catch40'
+  import { DARTS_PER_TARGET, pointsFor } from '$shared/catch40'
 
   let { game, players, who, darts, next, settings, checkout, ...rest }: PracticeBase & { game: Catch40Game } = $props()
 
@@ -46,6 +46,7 @@
   {settings}
   {checkout}
   outMode="double"
+  tryDarts={DARTS_PER_TARGET}
   {nextLabel}
   phoneLadderLabel="Targets · {cur.total} points after {cur.tries.length} of {TARGETS}"
 >

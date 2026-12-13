@@ -52,6 +52,7 @@
   {canThrow}
   {locked}
   outMode={game.cfg.outMode}
+  tryDarts={game.cfg.dartsPerTry}
   {nextLabel}
   phoneLadderLabel="Target ladder · {cur.made} of {cur.tries.length} made"
 >
