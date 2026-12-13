@@ -5,7 +5,7 @@
   import Chalkboard from './Chalkboard.svelte'
   import RollingNumber from './RollingNumber.svelte'
   import PagedStats from './PagedStats.svelte'
-  import { x01Pages, x01Roll } from '$lib/playerStats'
+  import { finishLine, x01Pages, x01Roll } from '$lib/playerStats'
   import type { PillKind } from './pills.js'
   import type { SeatRank } from '$lib/ranked/inGame'
   import type { X01PlayerView } from '$lib/playerStats.js'
@@ -38,6 +38,8 @@
     rank?: SeatRank | null
   } = $props()
 
+  const finish = $derived(finishLine(p))
+
   const scoreSize = $derived(
     solo ? 'text-[min(220px,24vh)]' : portrait ? 'text-[min(52cqi,15vh)]' : 'text-[min(150px,24vh,56cqi)] xl:text-[min(220px,24vh)]',
   )
@@ -65,13 +67,13 @@
 
   {#if !p.opened}
     <span class="text-[13px] label-caps text-text-muted">Needs to open</span>
-  {:else if (portrait || !active) && (p.canFinish || p.setup)}
+  {:else if (portrait || !active) && finish}
     <span class="flex items-baseline gap-[10px]">
-      <span class="text-[12px] label-caps {active ? 'text-text-muted' : 'text-text-dim'}">{p.canFinish ? 'Can finish' : 'Setup'}</span>
+      <span class="text-[12px] label-caps {active ? 'text-text-muted' : 'text-text-dim'}">{finish.label}</span>
       <span
         class="font-display font-bold {portrait ? 'text-[28px] lg:text-[34px]' : 'text-[28px]'} leading-none {active
           ? 'text-accent'
-          : 'text-ink-3'}">{p.canFinish ?? p.setup}</span
+          : 'text-ink-3'}">{finish.value}</span
       >
     </span>
   {/if}

@@ -5,7 +5,7 @@
   import PanelShell from './PanelShell.svelte'
   import LegPips from './LegPips.svelte'
   import RollingNumber from './RollingNumber.svelte'
-  import { x01Roll, x01Darts } from '$lib/playerStats'
+  import { finishLine, x01Roll, x01Darts } from '$lib/playerStats'
   import type { PillKind } from './pills.js'
   import type { X01PlayerView } from '$lib/playerStats.js'
   import type { SeatLine } from '$lib/remote'
@@ -26,6 +26,8 @@
     seat?: SeatLine | null
     rank?: SeatRank | null
   } = $props()
+
+  const finish = $derived(finishLine(p))
 
   const stats = $derived([{ label: 'Avg', value: p.avg }, x01Darts(p)])
 </script>
@@ -55,11 +57,11 @@
   {#if !p.opened}
     <span class="text-[13px] label-caps text-text-muted">Needs to open</span>
   {:else if p.showFinish}
-    {#if p.canFinish || p.setup}
+    {#if finish}
       <span class="flex items-baseline gap-[10px] min-w-0">
-        <span class="text-[11px] lg:text-[13px] label-caps text-text-muted whitespace-nowrap">{p.canFinish ? 'Can finish' : 'Setup'}</span>
+        <span class="text-[11px] lg:text-[13px] label-caps text-text-muted whitespace-nowrap">{finish.label}</span>
         <span class="font-display font-bold text-[24px] lg:text-[34px] leading-none truncate {active ? 'text-accent' : 'text-ink-3'}"
-          >{p.canFinish ?? p.setup}</span
+          >{finish.value}</span
         >
       </span>
     {:else}

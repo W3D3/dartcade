@@ -2,7 +2,7 @@
   import type { Who } from '$lib/face'
   import LegPips from './LegPips.svelte'
   import RollingNumber from './RollingNumber.svelte'
-  import { x01Averages, x01Roll } from '$lib/playerStats'
+  import { finishLine, x01Averages, x01Roll } from '$lib/playerStats'
   import RowShell from './RowShell.svelte'
   import type { PillKind } from './pills.js'
   import type { X01PlayerView } from '$lib/playerStats.js'
@@ -25,6 +25,8 @@
     /** A ranked game: the player's rank chip under the name. */
     rank?: SeatRank | null
   } = $props()
+
+  const finish = $derived(finishLine(p))
   // Stacked rows (narrow landscape windows; upright screens get the portrait layout): only the thrower's stats, the others keep their leg pips
   const stacked = $derived(active ? '' : '@max-lg:hidden')
   // By the row's own width: Checkout drops out first (below 768 px), then Last (below 1024 px), the averages stay
@@ -69,15 +71,14 @@
     {#if p.showFinish}
       <span class="flex flex-col gap-1 min-w-0 {stacked}">
         <span class="text-[12px] label-caps whitespace-nowrap truncate {active ? 'text-text-muted' : 'text-text-dim'}"
-          >{p.canFinish || !p.setup ? 'Can finish' : 'Setup'}</span
+          >{finish?.label ?? 'Can finish'}</span
         >
         {#if !p.opened}
           <span class="text-[14px] text-text-dim truncate">Needs to open</span>
-        {:else if p.canFinish || p.setup}
+        {:else if finish}
           <span
             class="font-display font-bold leading-none whitespace-nowrap truncate
-                     {active ? 'text-[26px] @5xl:text-[34px] text-accent' : 'text-[20px] @5xl:text-[24px] text-ink-3'}"
-            >{p.canFinish ?? p.setup}</span
+                     {active ? 'text-[26px] @5xl:text-[34px] text-accent' : 'text-[20px] @5xl:text-[24px] text-ink-3'}">{finish.value}</span
           >
         {:else}
           <span class="text-[13px] @5xl:text-[14px] text-text-dim truncate">No finish yet</span>
