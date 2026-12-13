@@ -126,6 +126,23 @@ describe('pushes', () => {
     expect(posts).toHaveLength(1)
   })
 
+  it('reads the open chat once the list arrives after it (a reload on a chat page)', async () => {
+    const store = new ChatStore()
+    store.show('c1')
+    await store.read('c1')
+    routes.handle = (m, p) =>
+      Promise.resolve(
+        m === 'GET' && p === '/api/chat'
+          ? ok({ chats: [{ ...structuredClone(dm), unread: 3 }] })
+          : m === 'GET' && p === '/api/chat/blocks'
+            ? ok({ users: [] })
+            : ok(undefined),
+      )
+    await store.start('ann')
+    await Promise.resolve()
+    expect(store.chat('c1')?.unread).toBe(0)
+  })
+
   it('keeps a chat visible while any screen still shows it', async () => {
     const store = await started()
     store.show('c1')
