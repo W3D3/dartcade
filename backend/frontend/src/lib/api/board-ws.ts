@@ -1059,6 +1059,10 @@ export interface SnapshotBase {
    */
   mySeats: number[]
   /**
+   * The viewer may correct the open visit's darts now: they control the seat that's up or, in a game with a host, own the board it throws at (mayCorrect in backend/src/session/access.ts).
+   */
+  mayCorrect: boolean
+  /**
    * Friends watching the game right now (/ws?watch=1); missing: none.
    */
   spectators?: number

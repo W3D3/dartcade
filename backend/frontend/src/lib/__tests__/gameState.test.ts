@@ -17,6 +17,7 @@ const base = {
   lobbyId: null,
   lobbyName: null,
   mySeats: [0],
+  mayCorrect: true,
   voided: false,
   ranked: null,
   seats: [

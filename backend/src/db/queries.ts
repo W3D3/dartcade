@@ -279,6 +279,13 @@ export async function appendSessionEvent(db: Kysely<Database>, e: NewSessionEven
     .execute()
 }
 
+/** The owners of these boards, by board id; a deleted board is left out. */
+export async function getBoardOwners(db: Kysely<Database>, boardIds: string[]): Promise<Map<string, string>> {
+  if (boardIds.length === 0) return new Map()
+  const rows = await db.selectFrom('boards').select(['id', 'owner_user_id']).where('id', 'in', boardIds).execute()
+  return new Map(rows.map(r => [r.id, r.owner_user_id]))
+}
+
 /** A game's input log in order. */
 export async function getSessionEvents(db: Kysely<Database>, sessionId: string): Promise<StoredSessionEvent[]> {
   return db

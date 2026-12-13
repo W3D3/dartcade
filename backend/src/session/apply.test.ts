@@ -13,6 +13,7 @@ function session(module: AnyGameModule, config: Record<string, unknown>, n = 1):
   return {
     id: 's1',
     avatars: new Map(),
+    boardOwners: new Map(),
     ownerUserId: 'u1',
     boardId: 'b1',
     lobbyId: null,

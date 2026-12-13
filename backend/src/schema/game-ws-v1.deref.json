@@ -2594,6 +2594,7 @@
         "hasHost",
         "seats",
         "mySeats",
+        "mayCorrect",
         "results",
         "voided"
       ],
@@ -2890,6 +2891,10 @@
             "minimum": 0
           },
           "description": "Seats the viewer controls."
+        },
+        "mayCorrect": {
+          "type": "boolean",
+          "description": "The viewer may correct the open visit's darts now: they control the seat that's up or, in a game with a host, own the board it throws at (mayCorrect in backend/src/session/access.ts)."
         },
         "spectators": {
           "type": "integer",
@@ -3417,6 +3422,7 @@
             "hasHost",
             "seats",
             "mySeats",
+            "mayCorrect",
             "results",
             "voided"
           ],
@@ -3713,6 +3719,10 @@
                 "minimum": 0
               },
               "description": "Seats the viewer controls."
+            },
+            "mayCorrect": {
+              "type": "boolean",
+              "description": "The viewer may correct the open visit's darts now: they control the seat that's up or, in a game with a host, own the board it throws at (mayCorrect in backend/src/session/access.ts)."
             },
             "spectators": {
               "type": "integer",
@@ -4608,6 +4618,7 @@
             "hasHost",
             "seats",
             "mySeats",
+            "mayCorrect",
             "results",
             "voided"
           ],
@@ -4904,6 +4915,10 @@
                 "minimum": 0
               },
               "description": "Seats the viewer controls."
+            },
+            "mayCorrect": {
+              "type": "boolean",
+              "description": "The viewer may correct the open visit's darts now: they control the seat that's up or, in a game with a host, own the board it throws at (mayCorrect in backend/src/session/access.ts)."
             },
             "spectators": {
               "type": "integer",
@@ -5429,6 +5444,7 @@
             "hasHost",
             "seats",
             "mySeats",
+            "mayCorrect",
             "results",
             "voided"
           ],
@@ -5725,6 +5741,10 @@
                 "minimum": 0
               },
               "description": "Seats the viewer controls."
+            },
+            "mayCorrect": {
+              "type": "boolean",
+              "description": "The viewer may correct the open visit's darts now: they control the seat that's up or, in a game with a host, own the board it throws at (mayCorrect in backend/src/session/access.ts)."
             },
             "spectators": {
               "type": "integer",
@@ -6512,6 +6532,7 @@
             "hasHost",
             "seats",
             "mySeats",
+            "mayCorrect",
             "results",
             "voided"
           ],
@@ -6808,6 +6829,10 @@
                 "minimum": 0
               },
               "description": "Seats the viewer controls."
+            },
+            "mayCorrect": {
+              "type": "boolean",
+              "description": "The viewer may correct the open visit's darts now: they control the seat that's up or, in a game with a host, own the board it throws at (mayCorrect in backend/src/session/access.ts)."
             },
             "spectators": {
               "type": "integer",
@@ -8070,6 +8095,7 @@
             "hasHost",
             "seats",
             "mySeats",
+            "mayCorrect",
             "results",
             "voided"
           ],
@@ -8366,6 +8392,10 @@
                 "minimum": 0
               },
               "description": "Seats the viewer controls."
+            },
+            "mayCorrect": {
+              "type": "boolean",
+              "description": "The viewer may correct the open visit's darts now: they control the seat that's up or, in a game with a host, own the board it throws at (mayCorrect in backend/src/session/access.ts)."
             },
             "spectators": {
               "type": "integer",
@@ -9639,6 +9669,7 @@
             "hasHost",
             "seats",
             "mySeats",
+            "mayCorrect",
             "results",
             "voided"
           ],
@@ -9935,6 +9966,10 @@
                 "minimum": 0
               },
               "description": "Seats the viewer controls."
+            },
+            "mayCorrect": {
+              "type": "boolean",
+              "description": "The viewer may correct the open visit's darts now: they control the seat that's up or, in a game with a host, own the board it throws at (mayCorrect in backend/src/session/access.ts)."
             },
             "spectators": {
               "type": "integer",
@@ -11844,6 +11879,7 @@
             "hasHost",
             "seats",
             "mySeats",
+            "mayCorrect",
             "results",
             "voided"
           ],
@@ -12140,6 +12176,10 @@
                 "minimum": 0
               },
               "description": "Seats the viewer controls."
+            },
+            "mayCorrect": {
+              "type": "boolean",
+              "description": "The viewer may correct the open visit's darts now: they control the seat that's up or, in a game with a host, own the board it throws at (mayCorrect in backend/src/session/access.ts)."
             },
             "spectators": {
               "type": "integer",
@@ -13729,6 +13769,7 @@
             "hasHost",
             "seats",
             "mySeats",
+            "mayCorrect",
             "results",
             "voided"
           ],
@@ -14025,6 +14066,10 @@
                 "minimum": 0
               },
               "description": "Seats the viewer controls."
+            },
+            "mayCorrect": {
+              "type": "boolean",
+              "description": "The viewer may correct the open visit's darts now: they control the seat that's up or, in a game with a host, own the board it throws at (mayCorrect in backend/src/session/access.ts)."
             },
             "spectators": {
               "type": "integer",
@@ -16448,6 +16493,7 @@
             "hasHost",
             "seats",
             "mySeats",
+            "mayCorrect",
             "results",
             "voided"
           ],
@@ -16744,6 +16790,10 @@
                 "minimum": 0
               },
               "description": "Seats the viewer controls."
+            },
+            "mayCorrect": {
+              "type": "boolean",
+              "description": "The viewer may correct the open visit's darts now: they control the seat that's up or, in a game with a host, own the board it throws at (mayCorrect in backend/src/session/access.ts)."
             },
             "spectators": {
               "type": "integer",
@@ -18349,6 +18399,7 @@
                 "hasHost",
                 "seats",
                 "mySeats",
+                "mayCorrect",
                 "results",
                 "voided"
               ],
@@ -18645,6 +18696,10 @@
                     "minimum": 0
                   },
                   "description": "Seats the viewer controls."
+                },
+                "mayCorrect": {
+                  "type": "boolean",
+                  "description": "The viewer may correct the open visit's darts now: they control the seat that's up or, in a game with a host, own the board it throws at (mayCorrect in backend/src/session/access.ts)."
                 },
                 "spectators": {
                   "type": "integer",
@@ -19540,6 +19595,7 @@
                 "hasHost",
                 "seats",
                 "mySeats",
+                "mayCorrect",
                 "results",
                 "voided"
               ],
@@ -19836,6 +19892,10 @@
                     "minimum": 0
                   },
                   "description": "Seats the viewer controls."
+                },
+                "mayCorrect": {
+                  "type": "boolean",
+                  "description": "The viewer may correct the open visit's darts now: they control the seat that's up or, in a game with a host, own the board it throws at (mayCorrect in backend/src/session/access.ts)."
                 },
                 "spectators": {
                   "type": "integer",
@@ -20361,6 +20421,7 @@
                 "hasHost",
                 "seats",
                 "mySeats",
+                "mayCorrect",
                 "results",
                 "voided"
               ],
@@ -20657,6 +20718,10 @@
                     "minimum": 0
                   },
                   "description": "Seats the viewer controls."
+                },
+                "mayCorrect": {
+                  "type": "boolean",
+                  "description": "The viewer may correct the open visit's darts now: they control the seat that's up or, in a game with a host, own the board it throws at (mayCorrect in backend/src/session/access.ts)."
                 },
                 "spectators": {
                   "type": "integer",
@@ -21444,6 +21509,7 @@
                 "hasHost",
                 "seats",
                 "mySeats",
+                "mayCorrect",
                 "results",
                 "voided"
               ],
@@ -21740,6 +21806,10 @@
                     "minimum": 0
                   },
                   "description": "Seats the viewer controls."
+                },
+                "mayCorrect": {
+                  "type": "boolean",
+                  "description": "The viewer may correct the open visit's darts now: they control the seat that's up or, in a game with a host, own the board it throws at (mayCorrect in backend/src/session/access.ts)."
                 },
                 "spectators": {
                   "type": "integer",
@@ -22457,6 +22527,7 @@
                 "hasHost",
                 "seats",
                 "mySeats",
+                "mayCorrect",
                 "results",
                 "voided"
               ],
@@ -22753,6 +22824,10 @@
                     "minimum": 0
                   },
                   "description": "Seats the viewer controls."
+                },
+                "mayCorrect": {
+                  "type": "boolean",
+                  "description": "The viewer may correct the open visit's darts now: they control the seat that's up or, in a game with a host, own the board it throws at (mayCorrect in backend/src/session/access.ts)."
                 },
                 "spectators": {
                   "type": "integer",
@@ -24354,6 +24429,7 @@
                 "hasHost",
                 "seats",
                 "mySeats",
+                "mayCorrect",
                 "results",
                 "voided"
               ],
@@ -24650,6 +24726,10 @@
                     "minimum": 0
                   },
                   "description": "Seats the viewer controls."
+                },
+                "mayCorrect": {
+                  "type": "boolean",
+                  "description": "The viewer may correct the open visit's darts now: they control the seat that's up or, in a game with a host, own the board it throws at (mayCorrect in backend/src/session/access.ts)."
                 },
                 "spectators": {
                   "type": "integer",
@@ -25423,6 +25503,7 @@
                 "hasHost",
                 "seats",
                 "mySeats",
+                "mayCorrect",
                 "results",
                 "voided"
               ],
@@ -25719,6 +25800,10 @@
                     "minimum": 0
                   },
                   "description": "Seats the viewer controls."
+                },
+                "mayCorrect": {
+                  "type": "boolean",
+                  "description": "The viewer may correct the open visit's darts now: they control the seat that's up or, in a game with a host, own the board it throws at (mayCorrect in backend/src/session/access.ts)."
                 },
                 "spectators": {
                   "type": "integer",
@@ -26520,6 +26605,7 @@
                 "hasHost",
                 "seats",
                 "mySeats",
+                "mayCorrect",
                 "results",
                 "voided"
               ],
@@ -26816,6 +26902,10 @@
                     "minimum": 0
                   },
                   "description": "Seats the viewer controls."
+                },
+                "mayCorrect": {
+                  "type": "boolean",
+                  "description": "The viewer may correct the open visit's darts now: they control the seat that's up or, in a game with a host, own the board it throws at (mayCorrect in backend/src/session/access.ts)."
                 },
                 "spectators": {
                   "type": "integer",
@@ -27953,6 +28043,7 @@
                 "hasHost",
                 "seats",
                 "mySeats",
+                "mayCorrect",
                 "results",
                 "voided"
               ],
@@ -28249,6 +28340,10 @@
                     "minimum": 0
                   },
                   "description": "Seats the viewer controls."
+                },
+                "mayCorrect": {
+                  "type": "boolean",
+                  "description": "The viewer may correct the open visit's darts now: they control the seat that's up or, in a game with a host, own the board it throws at (mayCorrect in backend/src/session/access.ts)."
                 },
                 "spectators": {
                   "type": "integer",
@@ -28997,6 +29092,7 @@
                 "hasHost",
                 "seats",
                 "mySeats",
+                "mayCorrect",
                 "results",
                 "voided"
               ],
@@ -29293,6 +29389,10 @@
                     "minimum": 0
                   },
                   "description": "Seats the viewer controls."
+                },
+                "mayCorrect": {
+                  "type": "boolean",
+                  "description": "The viewer may correct the open visit's darts now: they control the seat that's up or, in a game with a host, own the board it throws at (mayCorrect in backend/src/session/access.ts)."
                 },
                 "spectators": {
                   "type": "integer",
@@ -30351,6 +30451,7 @@
                 "hasHost",
                 "seats",
                 "mySeats",
+                "mayCorrect",
                 "results",
                 "voided"
               ],
@@ -30647,6 +30748,10 @@
                     "minimum": 0
                   },
                   "description": "Seats the viewer controls."
+                },
+                "mayCorrect": {
+                  "type": "boolean",
+                  "description": "The viewer may correct the open visit's darts now: they control the seat that's up or, in a game with a host, own the board it throws at (mayCorrect in backend/src/session/access.ts)."
                 },
                 "spectators": {
                   "type": "integer",
@@ -35107,6 +35212,7 @@
             "hasHost",
             "seats",
             "mySeats",
+            "mayCorrect",
             "results",
             "voided"
           ],
@@ -35403,6 +35509,10 @@
                 "minimum": 0
               },
               "description": "Seats the viewer controls."
+            },
+            "mayCorrect": {
+              "type": "boolean",
+              "description": "The viewer may correct the open visit's darts now: they control the seat that's up or, in a game with a host, own the board it throws at (mayCorrect in backend/src/session/access.ts)."
             },
             "spectators": {
               "type": "integer",
@@ -39335,6 +39445,7 @@
             "hasHost",
             "seats",
             "mySeats",
+            "mayCorrect",
             "results",
             "voided"
           ],
@@ -39631,6 +39742,10 @@
                 "minimum": 0
               },
               "description": "Seats the viewer controls."
+            },
+            "mayCorrect": {
+              "type": "boolean",
+              "description": "The viewer may correct the open visit's darts now: they control the seat that's up or, in a game with a host, own the board it throws at (mayCorrect in backend/src/session/access.ts)."
             },
             "spectators": {
               "type": "integer",

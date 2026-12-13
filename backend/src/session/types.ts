@@ -281,6 +281,8 @@ export interface Session {
   id: string
   /** The seated accounts' profile pictures, by user id; a guest or bot has none. */
   avatars: Map<string, components['schemas']['Avatar']>
+  /** Who owns each seat's board, by board id (a deleted board has none): its owner may correct the seat's darts. */
+  boardOwners: Map<string, string>
   /** The host: started the game; may start the bull off and abort. */
   ownerUserId: string
   /** The local game's board (null for lobby games: see seats). */

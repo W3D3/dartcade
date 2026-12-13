@@ -36,6 +36,7 @@ function makeStore() {
     finishSession: vi.fn().mockResolvedValue(undefined),
     abortSession: vi.fn().mockResolvedValue(undefined),
     getAvatars: vi.fn().mockResolvedValue(new Map()),
+    getBoardOwners: vi.fn().mockResolvedValue(new Map()),
   } satisfies EngineStore
 }
 
@@ -1713,6 +1714,36 @@ describe('bull off across boards', () => {
       expect.objectContaining({ placement: 1, forfeited: false }),
     ])
     expect(engine.getSnapshot(sessionId)?.status).toBe('finished')
+  })
+})
+
+describe("the board owner's corrections", () => {
+  it("tells the owner of the up seat's board they may correct it, and nobody else outside the seat", async () => {
+    const store = makeStore()
+    store.getBoardOwners.mockResolvedValue(new Map([['board-a', 'olga']]))
+    const engine = new SessionEngine(store, push)
+    const { sessionId } = await engine.createWithSeats({
+      ownerUserId: 'host',
+      gameId: 'x01',
+      config: x01Module.defaultConfig,
+      seats: [seat('Lena', 'lena', 'board-a'), seat('Host', 'host', 'board-b')],
+    })
+    expect(store.getBoardOwners).toHaveBeenCalledWith(['board-a', 'board-b'])
+    const may = (viewerUserId: string) =>
+      engine.getSnapshot(sessionId, {
+        viewerUserId,
+        connectedUserIds: new Set(),
+        disconnectedAt: () => null,
+        isBoardOnline: () => true,
+        spectators: 0,
+      })?.mayCorrect
+    expect([may('olga'), may('lena'), may('host')]).toEqual([true, true, false])
+    const s20 = { name: 'S20', number: 20, bed: 'SingleOuter', multiplier: 1 } as const
+    expect(await engine.onUserAction(sessionId, 'olga', { type: 'correct_dart', visitIndex: 0, segment: s20 })).toEqual({ ok: true })
+    expect(await engine.onUserAction(sessionId, 'host', { type: 'correct_dart', visitIndex: 0, segment: s20 })).toEqual({
+      ok: false,
+      code: 'forbidden',
+    })
   })
 })
 

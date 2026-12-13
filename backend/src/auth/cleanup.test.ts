@@ -68,6 +68,7 @@ describe('cleanUpAccount', () => {
       finishSession: vi.fn().mockResolvedValue(undefined),
       abortSession,
       getAvatars: vi.fn().mockResolvedValue(new Map()),
+      getBoardOwners: vi.fn().mockResolvedValue(new Map()),
     }
     const engine = new SessionEngine(store, () => undefined)
     const guest = (name: string, boardId: string): Seat => ({ ...seat(name, 'org'), userId: null, boardId })

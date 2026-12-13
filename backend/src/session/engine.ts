@@ -5,7 +5,7 @@ import { games } from '../games/index.js'
 import { applyInput, awaitsFinish, isManualReset, overflowsVisit, takeoutFinishes, takeoutWins, type GameInput } from './apply.js'
 import type { GameConfig, RankedGame, Session, Player, Seat, FinishedSeat, UserAction, Snapshot } from './types.js'
 import { parseBoardEvent, readBoardStatus } from './boardEvent.js'
-import { authorizeAction, currentSeat, hasHost } from './access.js'
+import { authorizeAction, currentSeat, hasHost, mayCorrect } from './access.js'
 import { newSeed, seededRng } from './rng.js'
 import { StoredConfigSchema, dartRows, newSession, replay, resolveInputWork, results } from './replay.js'
 import type { Kysely } from 'kysely'
@@ -117,6 +117,8 @@ export interface EngineStore {
   abortSession(id: string, finishedAt: Date, abortedByUserId: string | null): Promise<void>
   /** The profile pictures of these accounts, for the seats of the snapshot. */
   getAvatars(userIds: string[]): Promise<Map<string, Avatar>>
+  /** The owners of these boards, by board id. */
+  getBoardOwners(boardIds: string[]): Promise<Map<string, string>>
 }
 
 export function createEngineStore(db: Kysely<Database>): EngineStore {
@@ -130,6 +132,7 @@ export function createEngineStore(db: Kysely<Database>): EngineStore {
     finishSession: (id, at, r) => queries.finishGameSession(db, id, at, r),
     abortSession: (id, at, by) => queries.abortGameSession(db, id, at, by),
     getAvatars: ids => getAvatars(db, ids),
+    getBoardOwners: ids => queries.getBoardOwners(db, ids),
   }
 }
 
@@ -298,6 +301,7 @@ export class SessionEngine {
     const config = mod.prepareConfig ? await mod.prepareConfig(spec.config, seededRng(seed ^ 0x9e3779b9)) : spec.config
     // Another create may have claimed a player or board while that ran
     const avatars = await this.store.getAvatars(distinct(spec.seats.map(s => s.userId)))
+    const boardOwners = await this.store.getBoardOwners(distinct(spec.seats.map(s => s.boardId)))
     this.assertFree(spec)
     const { seats } = spec
     const lobbyId = spec.lobbyId ?? null
@@ -313,6 +317,7 @@ export class SessionEngine {
       lobbyId,
       lobbyName: spec.lobbyName ?? null,
       avatars,
+      boardOwners,
       ranked: spec.ranked,
       tournamentMatchId: spec.tournamentMatchId,
     })
@@ -673,6 +678,7 @@ export class SessionEngine {
       bot: p.bot_level === null || p.bot_speed === null ? null : { level: p.bot_level, speed: p.bot_speed },
     }))
     const avatars = await this.store.getAvatars(distinct(seats.map(s => s.userId)))
+    const boardOwners = await this.store.getBoardOwners(distinct(seats.map(s => s.boardId)))
     const session = newSession({
       id: row.id,
       ownerUserId: owner,
@@ -686,6 +692,7 @@ export class SessionEngine {
       lobbyName: row.lobby_name,
       version: row.game_version,
       avatars,
+      boardOwners,
       ranked: row.ranked ?? undefined,
       tournamentMatchId: row.tournament_match_id,
     })
@@ -746,6 +753,7 @@ export class SessionEngine {
       seats: seatViews(session, view),
       spectators: view.spectators,
       mySeats: session.seats.flatMap((s, i) => (s.controllerUserId === view.viewerUserId ? [i] : [])),
+      mayCorrect: session.status === 'active' && view.viewerUserId !== null && mayCorrect(session, view.viewerUserId),
       // The status pill follows the board of the seat that's up
       bmStatus: upBoard === null ? null : (session.boardStatus.get(upBoard) ?? null),
     }
