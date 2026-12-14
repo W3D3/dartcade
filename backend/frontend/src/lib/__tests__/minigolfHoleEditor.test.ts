@@ -7,6 +7,7 @@ import ElementList from '$lib/components/minigolf/editor/ElementList.svelte'
 import {
   addBridge,
   addLoop,
+  addZone,
   addBumper,
   addRadial,
   addPlateau,
@@ -16,6 +17,7 @@ import {
   setRadialHeight,
   updateBridge,
   updateLoop,
+  updateZone,
   updateBumper,
   updateSlope,
   updateTerrain,
@@ -162,7 +164,7 @@ describe('setRadialHeight', () => {
 })
 
 describe('ToolRail', () => {
-  it('lists the ten tools with their keys and marks the active one', () => {
+  it('lists the eleven tools with their keys and marks the active one', () => {
     const { body } = render(ToolRail, { props: { tool: 'wall', ontool: noop } })
     for (const [label, key] of [
       ['Select', 'V'],
@@ -175,6 +177,7 @@ describe('ToolRail', () => {
       ['Terrain', 'R'],
       ['Bridge', 'G'],
       ['Loop', 'L'],
+      ['Zone', 'Z'],
     ]) {
       expect(body).toContain(`aria-label="${label} (${key})"`)
       expect(body).toContain(`<kbd`)
@@ -320,5 +323,34 @@ describe('loops', () => {
   it('lists a loop with its radius', () => {
     const { body } = render(ElementList, { props: { hole: looped, selection: null, onselect: noop } })
     expect(body).toContain('r 120 mm')
+  })
+})
+
+describe('zones', () => {
+  const zoned = addZone(hole1, [250, 2400], [250, 1800], 'boost')
+  it('adds a speed pad pushing the way it was dragged, and changes its surface by index', () => {
+    expect(zoned.items).toEqual([{ zone: { from: [250, 2400], to: [250, 1800], width: 300, surface: 'boost' } }])
+    expect(updateZone(zoned, 0, { surface: 'ice' }).items?.[0]).toMatchObject({ zone: { surface: 'ice' } })
+    expect(hitTest(zoned, [250, 2100])).toEqual({ kind: 'item', index: 0 })
+  })
+  it("shows a selected zone's surface and width, and lists it by its surface", () => {
+    const { body } = render(Properties, {
+      props: {
+        hole: zoned,
+        tool: 'select' as Tool,
+        selection: { kind: 'item', index: 0 } as ElementRef,
+        options: { ...DEFAULT_OPTIONS },
+        onedit: noop,
+        onshape: noop,
+        oncurve: noop,
+        onduplicate: noop,
+        ondelete: noop,
+      },
+    })
+    expect(body).toContain('Width (mm)')
+    expect(body).toMatch(/aria-checked="true"[^>]*>(?:<!--[^>]*-->)*Speed pad/)
+    const list = render(ElementList, { props: { hole: updateZone(zoned, 0, { surface: 'sand' }), selection: null, onselect: noop } }).body
+    expect(list).toContain('Sand')
+    expect(list).toContain('300 mm wide')
   })
 })

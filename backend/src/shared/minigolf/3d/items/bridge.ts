@@ -2,6 +2,7 @@
 import { BALL_R, type Bridge, type Hole, type Pt } from '../../types.js'
 import { UP, face, heightAt } from '../ground.js'
 import type { ItemRail, ItemShape } from '../items.js'
+import { alongStrip, axis, len0, stripCorners } from './strip.js'
 
 /** A bridge's deck is this thick, mm: a ball needs the deck's height minus this to roll under it. */
 export const DECK = 20
@@ -13,17 +14,6 @@ const STEP = 20
 
 const smooth = (t: number) => t * t * (3 - 2 * t)
 
-/** The bridge's length and its unit direction. */
-function axis(b: Bridge) {
-  const dx = b.to[0] - b.from[0]
-  const dy = b.to[1] - b.from[1]
-  const len = Math.sqrt(dx * dx + dy * dy)
-  return { len, ux: dx / len, uy: dy / len }
-}
-
-/** A bridge with no length (refused by validateHole, still drawn while it's being dragged) along x. */
-const len0 = (a: ReturnType<typeof axis>) => (a.len === 0 ? { len: 0, ux: 1, uy: 0 } : a)
-
 /** The deck's top `s` mm along the bridge: a ramp eases up from the ground at each end, then flat. */
 function bridgeTop(hole: Hole, b: Bridge, len: number, s: number): number {
   const r = Math.min(b.ramp, len / 2)
@@ -33,23 +23,11 @@ function bridgeTop(hole: Hole, b: Bridge, len: number, s: number): number {
 }
 const rampTo = (ground: number, height: number, t: number) => ground + (height - ground) * smooth(t)
 
-/** The bridge's deck seen from above: its four corners (across x when it has no length). */
-export function bridgeCorners(b: Bridge): Pt[] {
-  const { ux, uy } = len0(axis(b))
-  const [ax, ay] = [uy * (b.width / 2), -ux * (b.width / 2)]
-  return [
-    [b.from[0] + ax, b.from[1] + ay],
-    [b.to[0] + ax, b.to[1] + ay],
-    [b.to[0] - ax, b.to[1] - ay],
-    [b.from[0] - ax, b.from[1] - ay],
-  ]
-}
-
 /** The deck's two ramps seen from above, from each end to where the flat deck starts. */
 export function bridgeRamps(b: Bridge): [Pt[], Pt[]] {
   const { len } = axis(b)
   const t = len === 0 ? 0.5 : Math.min(b.ramp, len / 2) / len
-  const [a, c, d, e] = bridgeCorners(b)
+  const [a, c, d, e] = stripCorners(b)
   const at = (p: Pt, q: Pt, k: number): Pt => [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k]
   return [
     [a, at(a, c, t), at(e, d, t), e],
@@ -80,12 +58,8 @@ export function groundUnderDeck(hole: Hole, b: Bridge): number {
 
 /** The top of the bridge's deck over p, or null when p isn't over it. */
 function topAt(hole: Hole, b: Bridge, p: Pt): number | null {
-  const { len, ux, uy } = axis(b)
-  if (len === 0) return null
-  const [px, py] = [p[0] - b.from[0], p[1] - b.from[1]]
-  const s = px * ux + py * uy
-  const d = px * uy - py * ux
-  return s < 0 || s > len || Math.abs(d) > b.width / 2 ? null : bridgeTop(hole, b, len, s)
+  const s = alongStrip(b, p)
+  return s === null ? null : bridgeTop(hole, b, axis(b).len, s)
 }
 
 /** Where a bridge's shape changes, mm along it: every STEP along each ramp, and its two ends. */
@@ -103,8 +77,9 @@ export function bridgeShape(hole: Hole, b: Bridge): ItemShape {
   const ss = len === 0 ? [] : stations(b, len)
   const tops = ss.map(s => bridgeTop(hole, b, len, s))
   return {
+    feel: () => null,
     top: p => topAt(hole, b, p),
-    footprint: bridgeCorners(b),
+    footprint: stripCorners(b),
     build(pos, indices) {
       const half = b.width / 2
       const base = pos.length / 3

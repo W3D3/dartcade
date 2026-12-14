@@ -1,6 +1,6 @@
 // Checks a hole before it's played: readable errors instead of a broken simulation.
 import { pointInPolygon, segmentsIntersect } from './geometry.js'
-import { BALL_R, type Bridge, type Hole, type Loop, type Pt } from './types.js'
+import { BALL_R, type Bridge, type Hole, type Loop, type Pt, type Zone } from './types.js'
 
 /** mm across the outline either way: far above any real hole (the official ones are under 3.5 m),
  *  low enough that the 3D ground stays cheap to build. holeSchema caps the counts. */
@@ -58,6 +58,14 @@ function loopProblem(l: Loop, inside: (p: Pt) => boolean): string | null {
     return `radius must be between ${LOOP_RADIUS.min} and ${LOOP_RADIUS.max} mm`
   if (l.width !== undefined && !(l.width >= LOOP_TRACK.min && l.width <= LOOP_TRACK.max))
     return `width must be between ${LOOP_TRACK.min} and ${LOOP_TRACK.max} mm`
+  return null
+}
+
+function zoneProblem(zone: Zone, inside: (p: Pt) => boolean): string | null {
+  if (!finite([zone.from, zone.to, [zone.width, 0]])) return 'has a non-finite number'
+  if (zone.from[0] === zone.to[0] && zone.from[1] === zone.to[1]) return 'needs two different ends'
+  if (!inside(zone.from) || !inside(zone.to)) return 'must start and end inside the outline'
+  if (!(zone.width > 0 && zone.width <= MAX_ITEM_WIDTH)) return `width must be between 0 and ${MAX_ITEM_WIDTH} mm`
   return null
 }
 
@@ -123,7 +131,12 @@ export function validateHole(hole: Hole): string[] {
   })
   if ((hole.items ?? []).length > MAX_ITEMS) errors.push(`a hole can have at most ${MAX_ITEMS} items`)
   ;(hole.items ?? []).forEach((item, i) => {
-    const problem = 'bridge' in item ? bridgeProblem(item.bridge, inside) : loopProblem(item.loop, inside)
+    const problem =
+      'bridge' in item
+        ? bridgeProblem(item.bridge, inside)
+        : 'loop' in item
+          ? loopProblem(item.loop, inside)
+          : zoneProblem(item.zone, inside)
     if (problem) errors.push(`item ${i + 1} ${problem}`)
   })
   return errors

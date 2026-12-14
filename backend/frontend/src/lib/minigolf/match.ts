@@ -2,7 +2,7 @@
 // and which try to animate. Pure, from the snapshot's game.
 import type { MinigolfGame, MinigolfHole } from '$lib/api'
 import { CUP_DEPTH, heightAt } from '$shared/minigolf/3d/ground'
-import { BALL_R, type Hole, type PathPt, type Pt } from '$shared/minigolf/types'
+import { BALL_R, type Hole, type Item, type PathPt, type Pt } from '$shared/minigolf/types'
 
 export type Row = {
   seat: number
@@ -67,6 +67,12 @@ export type HoleData = Omit<MinigolfHole, 'terrain'> & {
   terrain?: { mesa: { from: number[]; to: number[]; height: number; edges: number[] } }[]
 }
 
+function itemOf(i: NonNullable<HoleData['items']>[number]): Item {
+  if ('bridge' in i) return { bridge: { ...i.bridge, from: pt(i.bridge.from), to: pt(i.bridge.to) } }
+  if ('loop' in i) return { loop: { ...i.loop, at: pt(i.loop.at), dir: pt(i.loop.dir) } }
+  return { zone: { ...i.zone, from: pt(i.zone.from), to: pt(i.zone.to) } }
+}
+
 /** The snapshot's or the details' hole (points as plain arrays) as the core's Hole, for HoleView. */
 export function toHole(h: HoleData): Hole {
   return {
@@ -82,11 +88,7 @@ export function toHole(h: HoleData): Hole {
     terrain: h.terrain?.map(({ mesa }) => ({
       mesa: { ...mesa, from: pt(mesa.from), to: pt(mesa.to), edges: [mesa.edges[0], mesa.edges[1], mesa.edges[2], mesa.edges[3]] },
     })),
-    items: h.items?.map(i =>
-      'bridge' in i
-        ? { bridge: { ...i.bridge, from: pt(i.bridge.from), to: pt(i.bridge.to) } }
-        : { loop: { ...i.loop, at: pt(i.loop.at), dir: pt(i.loop.dir) } },
-    ),
+    items: h.items?.map(itemOf),
     tee: pt(h.tee),
     cup: { at: pt(h.cup.at), r: h.cup.r },
   }

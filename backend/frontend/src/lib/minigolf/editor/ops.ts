@@ -8,8 +8,8 @@ import type { ElementRef } from '$shared/minigolf/checks'
 import { distanceToSegment, edgesOf, pointInPolygon } from '$shared/minigolf/geometry'
 import { shapeOf } from '$shared/minigolf/3d/items'
 import { DEFAULT_PHYSICS } from '$shared/minigolf/physics'
-import { BOUNCE, BRIDGE, BUMPER_R, CUP, GRID, LOOP, WALL } from '$shared/minigolf/presets'
-import type { Bridge, Bumper, Hole, Item, Loop, Pt, Slope, Terrain, Wall } from '$shared/minigolf/types'
+import { BOUNCE, BRIDGE, BUMPER_R, CUP, GRID, LOOP, WALL, ZONE } from '$shared/minigolf/presets'
+import type { Bridge, Bumper, Hole, Item, Loop, Pt, Slope, Terrain, Wall, Zone } from '$shared/minigolf/types'
 import { addShapeCorner, moveCircle, moveShapeCorner, removeCircle, removeShapeCorner, type ShapeResult } from './shapeOps'
 
 /** Snaps p to the editor's grid and/or to a 45° step in direction from an anchor (distance kept).
@@ -118,6 +118,18 @@ export function updateLoop(h: Hole, i: number, patch: Partial<Loop>): Hole {
   return { ...h, items: (h.items ?? []).map((it, k) => (k === i && 'loop' in it ? { loop: { ...it.loop, ...patch } } : it)) }
 }
 
+/** A zone from `from` to `to` (a speed pad pushes that way), the preset's width. */
+export function addZone(h: Hole, from: Pt, to: Pt, surface: Zone['surface']): Hole {
+  return { ...h, items: [...(h.items ?? []), { zone: { from, to, ...ZONE, surface } }] }
+}
+
+export function updateZone(h: Hole, i: number, patch: Partial<Zone>): Hole {
+  return { ...h, items: (h.items ?? []).map((it, k) => (k === i && 'zone' in it ? { zone: { ...it.zone, ...patch } } : it)) }
+}
+
+/** What each zone is called in the editor. */
+export const ZONE_NAMES: Record<Zone['surface'], string> = { boost: 'Speed pad', sand: 'Sand', ice: 'Ice' }
+
 // --- Terrain shapes ---
 
 /** A radial slope: a hill (heightMm > 0) pushes away from `center` out to `radius`, a dip (< 0) pulls towards it. */
@@ -185,10 +197,11 @@ function movedSlope(s: Slope, shift: (p: Pt) => Pt): Slope {
     : { bump: { ...s.bump, from: shift(s.bump.from), to: shift(s.bump.to) } }
 }
 
+/** An item moved: its points, not a loop's direction. */
 function movedItem(it: Item, shift: (p: Pt) => Pt): Item {
-  return 'bridge' in it
-    ? { bridge: { ...it.bridge, from: shift(it.bridge.from), to: shift(it.bridge.to) } }
-    : { loop: { ...it.loop, at: shift(it.loop.at) } }
+  if ('bridge' in it) return { bridge: { ...it.bridge, from: shift(it.bridge.from), to: shift(it.bridge.to) } }
+  if ('loop' in it) return { loop: { ...it.loop, at: shift(it.loop.at) } }
+  return { zone: { ...it.zone, from: shift(it.zone.from), to: shift(it.zone.to) } }
 }
 
 function movedTerrain(t: Terrain, shift: (p: Pt) => Pt): Terrain {
@@ -324,7 +337,8 @@ export function elementsOf(h: Hole): { ref: ElementRef; label: string; detail: s
   ;(h.items ?? []).forEach((it, i) => {
     const ref: ElementRef = { kind: 'item', index: i }
     if ('bridge' in it) items.push({ ref, label: 'Bridge', detail: `${it.bridge.height} mm${it.bridge.rails ? '' : ' · no rails'}` })
-    else items.push({ ref, label: 'Loop', detail: `r ${it.loop.radius} mm` })
+    else if ('loop' in it) items.push({ ref, label: 'Loop', detail: `r ${it.loop.radius} mm` })
+    else items.push({ ref, label: ZONE_NAMES[it.zone.surface], detail: `${it.zone.width} mm wide` })
   })
 
   return items

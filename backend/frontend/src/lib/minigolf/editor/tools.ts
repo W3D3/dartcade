@@ -1,7 +1,8 @@
 // The hole editor's tools (routes/MinigolfHoleEditor.svelte): the rail's order, keys and hints,
 // and the options the Properties panel sets for placing new elements.
+import type { Zone } from '$shared/minigolf/types'
 
-export type Tool = 'select' | 'outline' | 'circle' | 'tee' | 'cup' | 'bumper' | 'wall' | 'terrain' | 'bridge' | 'loop'
+export type Tool = 'select' | 'outline' | 'circle' | 'tee' | 'cup' | 'bumper' | 'wall' | 'terrain' | 'bridge' | 'loop' | 'zone'
 
 export const TOOLS: { id: Tool; label: string; key: string; hint: string }[] = [
   { id: 'select', label: 'Select', key: 'V', hint: 'Click anything to select it · drag to move · Delete removes' },
@@ -19,6 +20,7 @@ export const TOOLS: { id: Tool; label: string; key: string; hint: string }[] = [
   { id: 'terrain', label: 'Terrain', key: 'R', hint: 'Click for a hill or dip · drag for a ridge or plateau' },
   { id: 'bridge', label: 'Bridge', key: 'G', hint: 'Drag from one end of the bridge to the other · snaps to 45°' },
   { id: 'loop', label: 'Loop', key: 'L', hint: 'Drag from the foot of the loop the way the ball runs in · snaps to 45°' },
+  { id: 'zone', label: 'Zone', key: 'Z', hint: 'Drag a strip of sand, ice or a speed pad · a speed pad pushes the way you drag' },
 ]
 
 export type Brush = 'hill' | 'dip' | 'ridge' | 'plateau' | 'flatten'
@@ -33,6 +35,7 @@ export interface ToolOptions {
   /** Radius of a hill or dip, width of a ridge, mm. */
   brushSize: number
   rampSide: 'N' | 'E' | 'S' | 'W'
+  zoneSurface: Zone['surface']
 }
 
 export const DEFAULT_OPTIONS: ToolOptions = {
@@ -43,6 +46,7 @@ export const DEFAULT_OPTIONS: ToolOptions = {
   strength: 40,
   brushSize: 400,
   rampSide: 'S',
+  zoneSurface: 'boost',
 }
 
 /** The height (or depth) a full-strength terrain brush makes, mm. */

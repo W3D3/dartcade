@@ -375,4 +375,34 @@ describe('holeChecks', () => {
       })
     })
   })
+
+  describe('zones', () => {
+    const withZone = (to: [number, number], cup = base.cup): Hole => ({
+      ...base,
+      cup,
+      items: [{ zone: { from: [200, 900], to, width: 200, surface: 'sand' } }],
+    })
+    const itemChecks = (hole: Hole) => holeChecks(hole).filter(c => c.element?.kind === 'item')
+
+    it('lets the cup sit in a zone, and warns when one reaches past the outline', () => {
+      expect(itemChecks(withZone([200, 400], { at: [200, 600], r: 54 }))).toEqual([])
+      const wide: Hole = { ...base, items: [{ zone: { from: [200, 900], to: [200, 400], width: 600, surface: 'sand' } }] }
+      expect(itemChecks(wide)).toEqual([
+        { level: 'warning', message: 'Zone reaches past the outline', element: { kind: 'item', index: 0 } },
+      ])
+    })
+
+    it('refuses a hostile zone: an end off the felt, a huge width', () => {
+      const element = { kind: 'item', index: 0 }
+      expect(itemChecks(withZone([200, 1e9]))).toEqual([
+        { level: 'error', message: 'item 1 must start and end inside the outline', element },
+      ])
+      const wide: Hole = { ...base, items: [{ zone: { from: [200, 900], to: [200, 400], width: 1e9, surface: 'ice' } }] }
+      expect(itemChecks(wide)).toEqual([{ level: 'error', message: 'item 1 width must be between 0 and 1000 mm', element }])
+    })
+
+    it('refuses a zone without a length or a width', () => {
+      expect(itemChecks(withZone([200, 900])).map(c => c.message)).toEqual(['item 1 needs two different ends'])
+    })
+  })
 })

@@ -88,10 +88,12 @@ export function holeChecks(hole: Hole): Check[] {
   ;(hole.items ?? []).forEach((item, i) => {
     if (checks.some(c => c.level === 'error' && c.element?.kind === 'item' && c.element.index === i)) return
     const element: ElementRef = { kind: 'item', index: i }
-    const word = 'bridge' in item ? 'bridge' : 'loop'
     const warn = (message: string) => checks.push({ level: 'warning', message, element })
     const { footprint } = shapeOf(hole, item)
-    if (reachPast(footprint)) warn(`${word === 'bridge' ? 'Bridge' : 'Loop'} reaches past the outline`)
+    if (reachPast(footprint)) warn(`${'zone' in item ? 'Zone' : 'bridge' in item ? 'Bridge' : 'Loop'} reaches past the outline`)
+    // A zone is felt: a cup or tee on it is fine
+    if ('zone' in item) return
+    const word = 'bridge' in item ? 'bridge' : 'loop'
     if (pointInPolygon(hole.cup.at, footprint)) checks.push({ level: 'error', message: `Cup is under a ${word}`, element })
     if (pointInPolygon(hole.tee, footprint)) warn(`Tee is under a ${word}`)
     if ('bridge' in item) {
