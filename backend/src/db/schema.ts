@@ -330,6 +330,17 @@ export interface VoicePacksTable {
   created_at: ColumnType<Date, never, never>
 }
 
+/** A player's own leg or match win sound (migration 102); only they hear it. */
+export interface UserSoundsTable {
+  user_id: string
+  kind: WinSoundKind
+  mime: string
+  size: number
+  bytes: Buffer
+  created_at: ColumnType<Date, Date | undefined, Date>
+}
+export type WinSoundKind = 'leg' | 'match'
+
 /** A pack's key → clip mapping, one row per variant. */
 export interface VoicePackClipsTable {
   pack_id: string
@@ -972,6 +983,7 @@ export interface Database {
   voice_clips: VoiceClipsTable
   voice_packs: VoicePacksTable
   voice_pack_clips: VoicePackClipsTable
+  user_sounds: UserSoundsTable
   friendships: FriendshipsTable
   friend_activity: FriendActivityTable
   online_samples: OnlineSamplesTable

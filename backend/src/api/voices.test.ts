@@ -88,7 +88,10 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('voice packs API', () => {
     expect(pack).toMatchObject({ name: 'en-GB Arthur (Male)', lang: 'en-GB', clips: 3, bytes: KEPT, total: 4 })
     expect(total).toBe(4)
 
-    expect((await get(app, '/api/voice-packs')).json()).toEqual({ packs: [summary], usage: { bytes: KEPT, limitBytes: 1024 * 1024 } })
+    expect((await get(app, '/api/voice-packs')).json()).toEqual({
+      packs: [summary],
+      usage: { bytes: KEPT, voices: KEPT, winSounds: 0, limitBytes: 1024 * 1024 },
+    })
 
     const manifest = await get(app, `/api/voice-packs/${pack.id}`)
     expect(manifest.json()).toEqual({
@@ -124,7 +127,10 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('voice packs API', () => {
     const pack = (await upload(app)).json()
     expect((await get(app, `/api/voice-packs/${pack.id}`, 'b')).statusCode).toBe(404)
     expect((await get(app, `/api/voice-clips/${sha(ONE80)}`, 'b')).statusCode).toBe(404)
-    expect((await get(app, '/api/voice-packs', 'b')).json()).toEqual({ packs: [], usage: { bytes: 0, limitBytes: 1024 * 1024 } })
+    expect((await get(app, '/api/voice-packs', 'b')).json()).toEqual({
+      packs: [],
+      usage: { bytes: 0, voices: 0, winSounds: 0, limitBytes: 1024 * 1024 },
+    })
     expect((await app.inject({ method: 'DELETE', url: `/api/voice-packs/${pack.id}`, headers: { 'x-user': 'b' } })).statusCode).toBe(404)
   })
 
@@ -155,7 +161,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('voice packs API', () => {
 
     it('says imports are off first', async () => {
       const res = await upload(makeApp(0, 1000), big)
-      expect(res.json()).toEqual({ error: 'Voice imports are turned off' })
+      expect(res.json()).toEqual({ error: 'Uploads are turned off' })
     })
 
     it('refuses a body over the upload limit, and over the usual 1 MiB elsewhere', async () => {
@@ -169,11 +175,11 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('voice packs API', () => {
     expect((await upload(tight)).statusCode).toBe(201)
     const over = await upload(tight)
     expect(over.statusCode).toBe(413)
-    expect(over.json().error).toBe('Voice storage limit reached: 2.9 of 3.9 KB used, this pack needs 2.9 KB')
+    expect(over.json().error).toBe('Storage limit reached: 2.9 of 3.9 KB used, this pack needs 2.9 KB')
 
     const off = await upload(makeApp(0))
     expect(off.statusCode).toBe(413)
-    expect(off.json()).toEqual({ error: 'Voice imports are turned off' })
+    expect(off.json()).toEqual({ error: 'Uploads are turned off' })
   })
 
   it('takes one import at a time per user', async () => {

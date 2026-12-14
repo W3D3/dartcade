@@ -36,7 +36,7 @@ export const isOver = (g: VisitGame): boolean => visitOver(g.visitLocked, g.curr
 /** Whether `after` committed a visit `before` didn't have (the takeout). */
 export const committed = (before: VisitGame, after: VisitGame): boolean => sum(after.totalVisits) > sum(before.totalVisits)
 
-export const legsPlayed = (g: VisitGame): number => (g.teams ? sum(g.teams.map(t => t.legs)) : sum(g.legs ?? []))
+export const legsPlayed = (g: Pick<VisitGame, 'legs' | 'teams'>): number => (g.teams ? sum(g.teams.map(t => t.legs)) : sum(g.legs ?? []))
 /** The legs won so far by a seat's team (or the seat itself, outside a team game). */
 export const legsOf = (g: VisitGame, seat: number): number => {
   const teamLegs = g.teams?.find(t => t.seats.includes(seat))?.legs
