@@ -12,6 +12,8 @@
   import ChatComposer from '$lib/components/chat/ChatComposer.svelte'
   import PendingLine from '$lib/components/chat/PendingLine.svelte'
   import type { ChatMessage } from '$lib/api'
+  import { Arrivals } from '$lib/chat/arrivals.svelte'
+  import { enter } from '$lib/chat/motion'
   import { chat } from '$lib/chat/store.svelte'
   import { MATCH_REACTIONS, lineOf, timeOf } from '$lib/chat/view'
   import { me } from '$lib/lobby/sockets'
@@ -37,6 +39,7 @@
     }
   })
 
+  const arrivals = new Arrivals()
   let open = $state(false)
   let idle: ReturnType<typeof setTimeout> | undefined
   function keepOpen() {
@@ -55,7 +58,7 @@
     const id = chatId
     if (!open || id === null) return
     chat.show(id)
-    void chat.ensureThread(id).then(() => chat.read(id))
+    void arrivals.follow(id, () => chatId === id)
     return () => {
       chat.hide(id)
     }
@@ -163,7 +166,7 @@
       >
         {#each lines as m (m.id)}
           {@const mine = m.sender?.id === chat.myId}
-          <div class="flex items-end gap-[10px] {mine ? 'justify-end' : ''}">
+          <div class="flex items-end gap-[10px] {mine ? 'justify-end' : ''} {arrivals.fresh(m) && !mine ? enter('theirs') : ''}">
             {#if !mine && m.sender}<Avatar name={m.sender.name} face={{ avatar: m.sender.avatar, userId: m.sender.id }} size={26} />{/if}
             <div class="flex flex-col gap-[3px] max-w-[78%] {mine ? 'items-end' : 'items-start'}">
               <div

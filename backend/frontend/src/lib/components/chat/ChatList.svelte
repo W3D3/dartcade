@@ -2,6 +2,8 @@
   // The chats list (Chat page's left column, the drawer's Chats tab): search, then the lobby chat
   // and friends, newest first. `onpick` opens a chat in place (the drawer); without it the rows
   // are links to the Chats page.
+  import { flip } from 'svelte/animate'
+  import { ms } from '$lib/chat/motion'
   import type { ChatSummary } from '$lib/api'
   import { chat as chats } from '$lib/chat/store.svelte'
   import { filterChats } from '$lib/chat/view'
@@ -32,21 +34,23 @@
 {/if}
 <div class="flex flex-col gap-[2px]">
   {#each shown as c (c.id)}
-    <ChatRow
-      chat={c}
-      myId={chats.myId ?? ''}
-      href={c.kind === 'lobby' ? hrefs.lobby() : hrefs.chat(c.id)}
-      selected={c.id === selected}
-      presence={c.peer ? (friends.get(c.peer.id)?.status.kind ?? null) : null}
-      typing={chats.typingIn(c.id)}
-      {now}
-      onclick={onpick && c.kind === 'dm'
-        ? (e: MouseEvent) => {
-            e.preventDefault()
-            onpick(c)
-          }
-        : undefined}
-    />
+    <div animate:flip={{ duration: ms(200) }}>
+      <ChatRow
+        chat={c}
+        myId={chats.myId ?? ''}
+        href={c.kind === 'lobby' ? hrefs.lobby() : hrefs.chat(c.id)}
+        selected={c.id === selected}
+        presence={c.peer ? (friends.get(c.peer.id)?.status.kind ?? null) : null}
+        typing={chats.typingIn(c.id)}
+        {now}
+        onclick={onpick && c.kind === 'dm'
+          ? (e: MouseEvent) => {
+              e.preventDefault()
+              onpick(c)
+            }
+          : undefined}
+      />
+    </div>
   {:else}
     {#if chats.loaded}
       <p class="px-[6px] py-3 text-label leading-[1.45] text-text-muted">

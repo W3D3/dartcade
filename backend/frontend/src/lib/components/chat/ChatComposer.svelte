@@ -51,7 +51,7 @@
         <button
           type="button"
           onclick={() => send(r)}
-          class="h-[30px] px-3 shrink-0 rounded-full border border-line-chip bg-surface-1 text-ink-2 text-caption font-semibold whitespace-nowrap cursor-pointer hover:border-line-strong hover:text-text"
+          class="h-[30px] px-3 shrink-0 rounded-full border border-line-chip bg-surface-1 text-ink-2 text-caption font-semibold whitespace-nowrap cursor-pointer hover:border-line-strong hover:text-text motion-safe:transition-transform motion-safe:active:scale-95"
           >{r}</button
         >
       {/each}
@@ -100,7 +100,7 @@
       type="button"
       aria-label="Send"
       onclick={() => send()}
-      class="size-[46px] shrink-0 rounded-card border-0 bg-accent text-accent-fg flex items-center justify-center cursor-pointer hover:bg-accent-hover"
+      class="size-[46px] shrink-0 rounded-card border-0 bg-accent text-accent-fg flex items-center justify-center cursor-pointer hover:bg-accent-hover motion-safe:transition-transform motion-safe:active:scale-90"
       ><SendHorizontal size={20} strokeWidth={2} /></button
     >
   </div>

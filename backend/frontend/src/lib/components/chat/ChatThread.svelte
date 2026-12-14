@@ -5,6 +5,7 @@
   import { ChevronLeft, UserPlus, X } from '@lucide/svelte'
   import Avatar from '$lib/components/Avatar.svelte'
   import StatusRing from '$lib/components/friends/StatusRing.svelte'
+  import { Arrivals } from '$lib/chat/arrivals.svelte'
   import { chat } from '$lib/chat/store.svelte'
   import { DM_REPLIES, dayLabel, seenId, threadItems } from '$lib/chat/view'
   import { createFriendActions } from '$lib/friends/controller.svelte'
@@ -58,8 +59,11 @@
     }
   })
 
+  // Lines that arrive while it is open slide in; the ones it opened with don't
+  const arrivals = new Arrivals()
   $effect(() => {
-    void chat.ensureThread(chatId).then(() => chat.read(chatId))
+    const id = chatId
+    void arrivals.follow(id, () => chatId === id)
   })
 
   const STATUS_TONE = { ink: 'text-text-muted', playing: 'text-live-text', muted: 'text-text-dim' } as const
@@ -147,6 +151,7 @@
               first={item.first}
               last={item.last}
               seen={item.message.id === seen}
+              fresh={arrivals.fresh(item.message)}
               {myId}
               peerName={summary.title}
               when={dayLabel(item.message.createdAt, now)}
