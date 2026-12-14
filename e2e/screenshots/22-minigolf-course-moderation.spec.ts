@@ -2,8 +2,8 @@ import { test, expect } from '@playwright/test'
 import { VIEW, open, shot } from './helpers.js'
 import { TIMEOUT } from '../fixtures/timeouts.js'
 
-// Player-made minigolf courses, part C: browsing them, reporting one, a moderator unpublishing it
-// with a reason, and the author reading that reason
+// Player-made minigolf courses, part C: browsing them, copying one, reporting one, a moderator
+// unpublishing it with a reason, and the author reading that reason
 
 test('minigolf: browse, report, moderate and the author sees why', async ({ browser }) => {
   test.setTimeout(240_000)
@@ -29,7 +29,13 @@ test('minigolf: browse, report, moderate and the author sees why', async ({ brow
   await pp.goto('/#/minigolf/browse')
   await expect(pp.getByText('Luke’s garage links')).toBeVisible()
   await shot(pp, 'minigolf-course-moderation/browse-desktop.png', { settle: 1500 })
-  await pp.getByRole('button', { name: 'Report' }).click()
+  // Make a copy: a draft of Phil's own, with copies of the holes, open in the editor
+  await pp.getByRole('button', { name: 'Make a copy' }).click()
+  await pp.waitForURL(/\/minigolf\/courses\/[^/]+$/)
+  await expect(pp.locator('label:has-text("Course name") input')).toHaveValue('Luke’s garage links (copy)')
+  await shot(pp, 'minigolf-course-moderation/copy-desktop.png', { settle: 1500 })
+  await pp.goto('/#/minigolf/browse')
+  await pp.getByRole('button', { name: 'Report', exact: true }).click()
   await pp.getByRole('textbox').fill('The name is a joke at someone’s expense')
   await shot(pp, 'minigolf-course-moderation/report-dialog-desktop.png')
   await pp.getByRole('button', { name: 'Send report' }).click()
