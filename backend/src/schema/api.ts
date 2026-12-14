@@ -4000,6 +4000,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/creations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the user made, for the Create page, and the missions their friends share with them
+         * @description Behind create.enabled (404 while it is off). Missions are empty while missions.enabled is off for the user, holes and courses while minigolf.userCourses.enabled is. An admin's holes and courses are the official ones, as an admin's new ones are official. Each list is newest edit first.
+         */
+        get: operations["listCreations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/missions": {
         parameters: {
             query?: never;
@@ -8748,6 +8768,20 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
+        };
+        Creations: {
+            /** @description The user's missions */
+            missions: components["schemas"]["MissionCard"][];
+            /** @description The missions of the user's friends that the user may see */
+            sharedMissions: components["schemas"]["MissionCard"][];
+            /** @description The user's holes, with usedBy */
+            holes: components["schemas"]["MinigolfHoleRow"][];
+            /** @description The user's courses */
+            courses: components["schemas"]["MinigolfCourse"][];
+            /** @description The games started on each of the courses, by course id */
+            coursePlays: {
+                [key: string]: number;
+            };
         };
         MissionList: {
             missions: components["schemas"]["MissionCard"][];
@@ -16125,6 +16159,28 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listCreations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The creations */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Creations"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
         };
     };
     listMissions: {

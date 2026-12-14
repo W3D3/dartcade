@@ -82,6 +82,12 @@ export const FLAG_META = {
       'Turns on missions: practice goals made of steps that players build, share and race each other on. Off, the missions API answers 404 and no mission game can start.',
     defaultRule: 'admins',
   },
+  'create.enabled': {
+    kind: 'boolean',
+    description:
+      'Shows the Create page: start a new mission, minigolf hole or course, and find your own and your friends’ creations. Each kind shows only while its own flag is on (Missions, user Minigolf courses).',
+    defaultRule: 'admins',
+  },
   'auth.passkeys.enabled': {
     kind: 'boolean',
     description: 'Lets players add passkeys to their account, sign in with one and confirm account deletion with one.',

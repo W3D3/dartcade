@@ -51,7 +51,7 @@ type Opts = FastifyPluginOptions & {
 }
 
 /** The signed-in user as the mission rules see them, once missions.enabled is on for them (else 404). */
-async function viewerOf(db: Kysely<Database>, userId: string): Promise<MissionViewer> {
+export async function viewerOf(db: Kysely<Database>, userId: string): Promise<MissionViewer> {
   await requireFlag(db, 'missions.enabled', userId)
   const user = await loadFlagUser(db, userId)
   return {
@@ -89,7 +89,7 @@ async function writable(db: Kysely<Database>, id: string, v: MissionViewer): Pro
 const toBest = (b: Best | null) =>
   b && { userId: b.userId, name: b.name, timeMs: b.timeMs, darts: b.darts, achievedAt: b.achievedAt.toISOString() }
 
-const toCard = (c: MissionCard, v: MissionViewer) => ({
+export const toCard = (c: MissionCard, v: MissionViewer) => ({
   id: c.id,
   mission: c.mission,
   visibility: c.visibility,
