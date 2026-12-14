@@ -82,6 +82,7 @@ export function toHole(h: HoleData): Hole {
     terrain: h.terrain?.map(({ mesa }) => ({
       mesa: { ...mesa, from: pt(mesa.from), to: pt(mesa.to), edges: [mesa.edges[0], mesa.edges[1], mesa.edges[2], mesa.edges[3]] },
     })),
+    items: h.items?.map(({ bridge }) => ({ bridge: { ...bridge, from: pt(bridge.from), to: pt(bridge.to) } })),
     tee: pt(h.tee),
     cup: { at: pt(h.cup.at), r: h.cup.r },
   }
@@ -96,7 +97,9 @@ export function ownBall(g: MinigolfGame): Pt {
 export function restingAt(g: MinigolfGame, seat: number, hole: Hole = toHole(g.hole)): PathPt {
   const b = g.balls[seat]
   const p = pt(b.at)
-  return b.status === 'holed' ? [...p, heightAt(hole, hole.cup.at) - CUP_DEPTH + BALL_R] : p
+  if (b.status === 'holed') return [...p, heightAt(hole, hole.cup.at) - CUP_DEPTH + BALL_R]
+  // On a hole with items its height rides along: on a bridge or under it
+  return b.at.length > 2 ? [...p, b.at[2]] : p
 }
 
 /** The other balls played on this hole, on the felt or in the cup (`up`: the ball drawn as the putter's). */

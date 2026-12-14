@@ -5,6 +5,14 @@ import { BALL_R, type Hole, type Pt } from './types.js'
 /** mm across the outline either way: far above any real hole (the official ones are under 3.5 m),
  *  low enough that the 3D ground stays cheap to build. holeSchema caps the counts. */
 const MAX_SPAN = 20_000
+/** mm: a bridge's deck no higher than this, or its ramps get too steep to read. */
+export const MAX_BRIDGE = 300
+/** mm: no item wider than this. */
+export const MAX_ITEM_WIDTH = 1000
+/** mm: a bridge's ramp no longer than this. */
+export const MAX_RAMP = 1500
+/** Items on one hole, at most. */
+export const MAX_ITEMS = 24
 
 const finite = (pts: readonly Pt[]) => pts.every(([x, y]) => Number.isFinite(x) && Number.isFinite(y))
 
@@ -30,10 +38,12 @@ export function validateHole(hole: Hole): string[] {
   const errors: string[] = []
   checkPolygon(errors, 'outline', hole.outline)
   const outlineOk = errors.length === 0
-  if (outlineOk) {
-    const span = (k: 0 | 1) => Math.max(...hole.outline.map(p => p[k])) - Math.min(...hole.outline.map(p => p[k]))
-    if (Math.max(span(0), span(1)) > MAX_SPAN) errors.push(`outline is more than ${MAX_SPAN / 1000} m across`)
-  }
+  const span = (k: 0 | 1) => Math.max(...hole.outline.map(p => p[k])) - Math.min(...hole.outline.map(p => p[k]))
+  const spanOk = outlineOk && Math.max(span(0), span(1)) <= MAX_SPAN
+  if (outlineOk && !spanOk) errors.push(`outline is more than ${MAX_SPAN / 1000} m across`)
+  // An item's points must be on a valid outline's felt: that bounds its size by MAX_SPAN, so a saved
+  // hole can't make every shot (or the checks at publish) build a huge mesh
+  const inside = (p: Pt) => spanOk && pointInPolygon(p, hole.outline)
   if (!finite([hole.tee])) errors.push('tee has a non-finite number')
   else if (outlineOk && !pointInPolygon(hole.tee, hole.outline)) errors.push('tee is outside the outline')
   if (!finite([hole.cup.at])) errors.push('cup has a non-finite number')
@@ -82,6 +92,17 @@ export function validateHole(hole: Hole): string[] {
       errors.push(`${name} has a non-finite number`)
     else if (mesa.from[0] === mesa.to[0] || mesa.from[1] === mesa.to[1]) errors.push(`${name} needs an area`)
     else if (!mesa.edges.every(e => e > 0)) errors.push(`${name} edges must be positive`)
+  })
+  if ((hole.items ?? []).length > MAX_ITEMS) errors.push(`a hole can have at most ${MAX_ITEMS} items`)
+  ;(hole.items ?? []).forEach(({ bridge: b }, i) => {
+    const name = `item ${i + 1}`
+    if (!finite([b.from, b.to, [b.width, b.height], [b.ramp, 0]])) errors.push(`${name} has a non-finite number`)
+    else if (b.from[0] === b.to[0] && b.from[1] === b.to[1]) errors.push(`${name} needs two different ends`)
+    else if (!inside(b.from) || !inside(b.to)) errors.push(`${name} must start and end inside the outline`)
+    else if (!(b.width >= BALL_R * 3 && b.width <= MAX_ITEM_WIDTH))
+      errors.push(`${name} width must be between ${Math.ceil(BALL_R * 3)} and ${MAX_ITEM_WIDTH} mm`)
+    else if (!(b.height > 0 && b.height <= MAX_BRIDGE)) errors.push(`${name} height must be between 0 and ${MAX_BRIDGE} mm`)
+    else if (!(b.ramp > 0 && b.ramp <= MAX_RAMP)) errors.push(`${name} ramps must be between 0 and ${MAX_RAMP} mm long`)
   })
   return errors
 }

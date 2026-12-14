@@ -7,6 +7,9 @@ import { pointInPolygon } from '$shared/minigolf/geometry'
 import { slopeForce } from '$shared/minigolf/3d/ground'
 import type { Hole, Pt, Slope, Terrain } from '$shared/minigolf/types'
 
+/** A bridge's deck, in 2D and 3D: light wood. */
+export const DECK_COLOR = '#b98a52'
+
 /** Contour spacing (mm): closer on steeper slopes, like a map. */
 export function contourSpacing(strength: number): number {
   return Math.min(400, Math.max(80, 250_000 / Math.max(1, Math.abs(strength))))

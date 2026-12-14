@@ -1,5 +1,5 @@
 // Plane geometry for holes, with arithmetic only (no trig), so results match everywhere.
-import { BALL_R, type Hole, type Pt } from './types.js'
+import { BALL_R, type Hole, type PathPt, type Pt } from './types.js'
 
 /** Where the flag pole stands: on the cup's outer rim, at its +x edge, so it never covers the hole. */
 export const flagBase = ({ at, r }: Hole['cup']): Pt => [at[0] + r, at[1]]
@@ -50,6 +50,9 @@ export function lineClear(hole: Hole, from: Pt, to: Pt): boolean {
 }
 
 /** The point on the segment ab closest to p. */
+/** A ball's spot on the course, without its height. */
+export const xy = (p: PathPt): Pt => [p[0], p[1]]
+
 export function closestOnSegment(p: Pt, a: Pt, b: Pt): Pt {
   const dx = b[0] - a[0]
   const dy = b[1] - a[1]

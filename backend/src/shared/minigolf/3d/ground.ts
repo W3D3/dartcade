@@ -52,7 +52,7 @@ export function slopeForce(hole: Hole, p: Pt): Pt {
   return [fx, fy]
 }
 
-type Mesh = { positions: Float32Array; indices: Uint32Array }
+export type Mesh = { positions: Float32Array; indices: Uint32Array }
 
 /** The rim's corners: the cup is a 48-sided hole. */
 const RIM = 48
@@ -68,13 +68,13 @@ const rim = (hole: Hole): Pt[] =>
   })
 
 /** Adds triangle abc to `indices`, wound so its face points along `n` (counter-clockwise seen from there). */
-const face = (pos: number[], indices: number[], a: number, b: number, c: number, n: readonly [number, number, number]) => {
+export const face = (pos: number[], indices: number[], a: number, b: number, c: number, n: readonly [number, number, number]) => {
   const e1 = [pos[b * 3] - pos[a * 3], pos[b * 3 + 1] - pos[a * 3 + 1], pos[b * 3 + 2] - pos[a * 3 + 2]]
   const e2 = [pos[c * 3] - pos[a * 3], pos[c * 3 + 1] - pos[a * 3 + 1], pos[c * 3 + 2] - pos[a * 3 + 2]]
   const dot = (e1[1] * e2[2] - e1[2] * e2[1]) * n[0] + (e1[2] * e2[0] - e1[0] * e2[2]) * n[1] + (e1[0] * e2[1] - e1[1] * e2[0]) * n[2]
   indices.push(...(dot >= 0 ? [a, b, c] : [a, c, b]))
 }
-const UP = [0, 1, 0] as const
+export const UP = [0, 1, 0] as const
 
 /** The course's ground as triangles with a round hole for the cup: big on flat felt, FINE where it
  *  bends, crosses the outline or nears the cup, without a vertex left hanging on a neighbour's edge

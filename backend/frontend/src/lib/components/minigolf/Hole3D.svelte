@@ -18,6 +18,8 @@
   import { HALF, SEGS, segAngle } from '$shared/board'
   import { flagBase } from '$shared/minigolf/geometry'
   import { CUP_DEPTH, groundMesh, heightAt } from '$shared/minigolf/3d/ground'
+  import { BRIDGE_RAIL_THICKNESS, itemMesh, itemRails } from '$shared/minigolf/3d/items'
+  import { DECK_COLOR } from '$lib/minigolf/terrain'
   import { BALL_R, type Hole, type PathPt, type Pt } from '$shared/minigolf/types'
   import {
     CHASE_FOV,
@@ -257,6 +259,26 @@
       new THREE.CylinderGeometry(b.r, b.r, RAIL_HEIGHT * 2, 32).translate(b.at[0], heightAt(h, b.at) * relief, b.at[1]),
     )
     if (bumpers.length) g.add(merged(bumpers, toon(BUMPER)))
+
+    // Bridges: the physics' own triangles, lifted like the ball (drawnY), so a ball on a deck sits on it
+    const items = itemMesh(h)
+    if (items.indices.length > 0) {
+      const lift = (x: number, y: number, z: number) => y + (relief - 1) * heightAt(h, [x, z])
+      const pos = items.positions
+      for (let k = 0; k < pos.length; k += 3) pos[k + 1] = lift(pos[k], pos[k + 1], pos[k + 2])
+      const deck = new THREE.BufferGeometry()
+      deck.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+      deck.setIndex(new THREE.BufferAttribute(items.indices, 1))
+      deck.computeVertexNormals()
+      const pieces = itemRails(h).map(({ a, b, lo, hi }) => {
+        const mid: Pt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
+        return new THREE.BoxGeometry(Math.hypot(b[0] - a[0], b[1] - a[1]) + BRIDGE_RAIL_THICKNESS, hi - lo, BRIDGE_RAIL_THICKNESS)
+          .rotateY(-Math.atan2(b[1] - a[1], b[0] - a[0]))
+          .translate(mid[0], lift(mid[0], (hi + lo) / 2, mid[1]), mid[1])
+      })
+      g.add(merged([deck], toon(DECK_COLOR)))
+      if (pieces.length) g.add(merged(pieces, toon(RAIL)))
+    }
 
     // The cup: a dark tube down into the hole (48 sides, on the ground's rim points), and the flag
     const [cx, cy] = h.cup.at

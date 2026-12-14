@@ -5,6 +5,7 @@ import Properties from '$lib/components/minigolf/editor/Properties.svelte'
 import CheckList from '$lib/components/minigolf/editor/CheckList.svelte'
 import ElementList from '$lib/components/minigolf/editor/ElementList.svelte'
 import {
+  addBridge,
   addBumper,
   addRadial,
   addPlateau,
@@ -12,6 +13,7 @@ import {
   dragTo,
   hitTest,
   setRadialHeight,
+  updateBridge,
   updateBumper,
   updateSlope,
   updateTerrain,
@@ -56,6 +58,52 @@ describe('hitTest', () => {
   })
   it('finds nothing on plain felt', () => {
     expect(hitTest(h, [450, 600])).toBeNull()
+  })
+  it('finds a bridge over its deck, above the ground under it', () => {
+    const bridged = addBridge(h, [250, 2400], [250, 1800])
+    expect(hitTest(bridged, [260, 2100])).toEqual({ kind: 'item', index: 0 })
+    expect(hitTest(bridged, [250, 2100], 20, true)).toEqual({ kind: 'slope', index: 0 })
+    expect(hitTest(bridged, [450, 2600])).toBeNull()
+  })
+})
+
+describe('bridges', () => {
+  const bridged = addBridge(hole1, [250, 2400], [250, 1800])
+  it('adds a bridge of the preset size with rails, and changes it by index', () => {
+    expect(bridged.items).toEqual([{ bridge: { from: [250, 2400], to: [250, 1800], width: 160, height: 120, ramp: 400, rails: true } }])
+    expect(updateBridge(bridged, 0, { rails: false, height: 150 }).items?.[0].bridge).toMatchObject({
+      rails: false,
+      height: 150,
+      width: 160,
+    })
+    expect(holeChecks(bridged).filter(c => c.element?.kind === 'item')).toEqual([])
+  })
+  it("shows a selected bridge's size and rails, with Duplicate and Delete", () => {
+    const { body } = render(Properties, {
+      props: {
+        hole: bridged,
+        tool: 'select' as Tool,
+        selection: { kind: 'item', index: 0 } as ElementRef,
+        options: { ...DEFAULT_OPTIONS },
+        onedit: noop,
+        onshape: noop,
+        oncurve: noop,
+        onduplicate: noop,
+        ondelete: noop,
+      },
+    })
+    expect(body).toContain('Bridge 1')
+    for (const label of ['Width (mm)', 'Height (mm)', 'Ramps (mm)', 'Rails']) expect(body).toContain(label)
+    expect(body).toContain('value="160"')
+    expect(body).toContain('value="400"')
+    expect(body).toMatch(/aria-checked="true"[^>]*>(?:<!--[^>]*-->)*On/)
+    expect(body).toContain('Duplicate')
+    expect(body).toContain('Delete')
+  })
+  it('lists a bridge with its height', () => {
+    const { body } = render(ElementList, { props: { hole: updateBridge(bridged, 0, { rails: false }), selection: null, onselect: noop } })
+    expect(body).toContain('Bridge')
+    expect(body).toContain('120 mm · no rails')
   })
 })
 
@@ -114,7 +162,7 @@ describe('setRadialHeight', () => {
 })
 
 describe('ToolRail', () => {
-  it('lists the eight tools with their keys and marks the active one', () => {
+  it('lists the nine tools with their keys and marks the active one', () => {
     const { body } = render(ToolRail, { props: { tool: 'wall', ontool: noop } })
     for (const [label, key] of [
       ['Select', 'V'],
@@ -125,6 +173,7 @@ describe('ToolRail', () => {
       ['Bumper', 'B'],
       ['Wall', 'W'],
       ['Terrain', 'R'],
+      ['Bridge', 'G'],
     ]) {
       expect(body).toContain(`aria-label="${label} (${key})"`)
       expect(body).toContain(`<kbd`)

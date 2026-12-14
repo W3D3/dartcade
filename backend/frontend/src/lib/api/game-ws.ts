@@ -601,7 +601,7 @@ export type CricketSnapshot = SnapshotBase & {
   game: CricketGame
 }
 /**
- * A point in course space, [x, y]: millimetres, x right, y down.
+ * A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].
  *
  * This interface was referenced by `GameWs`'s JSON-Schema
  * via the `definition` "MinigolfPt".
@@ -1706,6 +1706,19 @@ export interface MinigolfHole {
        * @maxItems 4
        */
       edges: [number, number, number, number]
+    }
+  }[]
+  /**
+   * Course pieces on the ground ($shared/minigolf/3d/items.ts)
+   */
+  items?: {
+    bridge: {
+      from: MinigolfPt
+      to: MinigolfPt
+      width: number
+      height: number
+      ramp: number
+      rails: boolean
     }
   }[]
   tee: MinigolfPt

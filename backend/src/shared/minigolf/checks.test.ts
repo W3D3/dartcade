@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { holeChecks } from './checks.js'
 import { testCourse } from './courses/test.js'
-import type { Hole } from './types.js'
+import type { Bridge, Hole } from './types.js'
 
 const base: Hole = {
   id: 'h',
@@ -169,5 +169,105 @@ describe('holeChecks', () => {
       terrain: [{ mesa: { from: [50, 50], to: [150, 150], height: 100, edges: [50, 50, 50, 50] } }],
     }
     expect(holeChecks(hole).filter(c => c.element?.kind === 'terrain')).toEqual([])
+  })
+
+  describe('bridges', () => {
+    const bridge: Bridge = { from: [200, 900], to: [200, 400], width: 120, height: 100, ramp: 150, rails: true }
+    const withBridge = (b: Partial<Bridge>, hole: Partial<Hole> = {}): Hole => ({
+      ...base,
+      ...hole,
+      items: [{ bridge: { ...bridge, ...b } }],
+    })
+    const element = { kind: 'item', index: 0 }
+    const itemChecks = (hole: Hole) => holeChecks(hole).filter(c => c.element?.kind === 'item')
+
+    it('passes a bridge with room at both ends', () => {
+      expect(itemChecks(withBridge({}))).toEqual([])
+    })
+
+    it('refuses a bridge without a length, a width a ball fits or a height', () => {
+      expect(itemChecks(withBridge({ to: [200, 900] }))).toEqual([{ level: 'error', message: 'item 1 needs two different ends', element }])
+      expect(itemChecks(withBridge({ width: 40 }))).toEqual([
+        { level: 'error', message: 'item 1 width must be between 65 and 1000 mm', element },
+      ])
+      expect(itemChecks(withBridge({ height: 0 }))).toEqual([
+        { level: 'error', message: 'item 1 height must be between 0 and 300 mm', element },
+      ])
+    })
+
+    it('refuses a hostile size: ends off the felt, or a huge width', () => {
+      const outside = { level: 'error', message: 'item 1 must start and end inside the outline', element }
+      expect(itemChecks(withBridge({ to: [1e9, 400], ramp: 1e9 }))).toEqual([outside])
+      expect(itemChecks(withBridge({ from: [-50, 900] }))).toEqual([outside])
+      expect(itemChecks(withBridge({ width: 1e9 }))).toEqual([
+        { level: 'error', message: 'item 1 width must be between 65 and 1000 mm', element },
+      ])
+      expect(itemChecks(withBridge({ ramp: 1e9 }))).toEqual([
+        { level: 'error', message: 'item 1 ramps must be between 0 and 1500 mm long', element },
+      ])
+      // A broken outline bounds nothing: its items are refused until it's fixed
+      const huge: Hole = {
+        ...withBridge({}),
+        outline: [
+          [0, 0],
+          [1e9, 0],
+          [1e9, 1e9],
+          [0, 1e9],
+        ],
+      }
+      expect(holeChecks(huge)).toContainEqual({ level: 'error', message: 'item 1 must start and end inside the outline', element })
+      const crossing: Hole = {
+        ...withBridge({ to: [1e9, 400], ramp: 1e9 }),
+        outline: [
+          [0, 0],
+          [400, 1200],
+          [400, 0],
+          [0, 1200],
+        ],
+      }
+      expect(holeChecks(crossing)).toContainEqual({ level: 'error', message: 'item 1 must start and end inside the outline', element })
+    })
+
+    it('refuses more than 24 items on a hole', () => {
+      const many: Hole = { ...base, items: Array.from({ length: 25 }, () => ({ bridge })) }
+      expect(holeChecks(many).map(c => c.message)).toContain('a hole can have at most 24 items')
+      expect(holeChecks({ ...many, items: many.items?.slice(0, 24) }).map(c => c.message)).not.toContain('a hole can have at most 24 items')
+    })
+
+    it('warns when an end has no room to roll on or off', () => {
+      expect(itemChecks(withBridge({ to: [200, 20] }))).toContainEqual({
+        level: 'warning',
+        message: 'Bridge needs room to roll on and off at both ends',
+        element,
+      })
+      const walled = withBridge(
+        {},
+        {
+          walls: [
+            {
+              points: [
+                [100, 360],
+                [300, 360],
+              ],
+            },
+          ],
+        },
+      )
+      expect(itemChecks(walled).map(c => c.message)).toEqual(['Bridge needs room to roll on and off at both ends'])
+    })
+
+    it('warns about a deck past the outline or under the ground', () => {
+      expect(itemChecks(withBridge({ width: 500 })).map(c => c.message)).toContain('Bridge reaches past the outline')
+      const hill = withBridge({}, { slopes: [{ radial: { center: [200, 650], radius: 150, strength: 8000 } }] })
+      expect(itemChecks(hill).map(c => c.message)).toEqual(['Ground comes up through the bridge'])
+    })
+
+    it('refuses a cup under a bridge', () => {
+      expect(itemChecks(withBridge({}, { cup: { at: [200, 650], r: 54 } }))).toContainEqual({
+        level: 'error',
+        message: 'Cup is under a bridge',
+        element,
+      })
+    })
   })
 })

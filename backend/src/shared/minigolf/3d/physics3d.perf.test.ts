@@ -34,8 +34,15 @@ const keyhole: Hole = {
   cup: { at: [300, -150], r: 80 },
 }
 
+// The keyhole with a railed bridge up its lane: a second trimesh and its rail blocks
+const bridged: Hole = {
+  ...keyhole,
+  id: 'bridged',
+  items: [{ bridge: { from: [300, 1500], to: [300, 500], width: 160, height: 120, ramp: 400, rails: true } }],
+}
+
 it(`plays a full-power shot on every test hole in under ${SHOT_LIMIT} ms`, () => {
-  for (const h of [...testCourse.holes, keyhole]) {
+  for (const h of [...testCourse.holes, keyhole, bridged]) {
     simulateShot3d(h, P, h.tee, { dir: [0, -1], power: 1 }) // warm up
     // The fastest of 10, so a passing hiccup on the machine can't fail it
     let fastest = Infinity

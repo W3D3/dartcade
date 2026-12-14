@@ -3,9 +3,9 @@
 // their inputs.
 import { simulateShot3d } from '../shared/minigolf/3d/physics3d.js'
 import type { Physics } from '../shared/minigolf/physics.js'
-import type { Hole, OtherBall, Pt, Shot, ShotResult } from '../shared/minigolf/types.js'
+import type { Hole, OtherBall, PathPt, Shot, ShotResult } from '../shared/minigolf/types.js'
 
-export type ShotInputs = { hole: Hole; physics: Physics; ball: Pt; shot: Shot; others: readonly OtherBall[] }
+export type ShotInputs = { hole: Hole; physics: Physics; ball: PathPt; shot: Shot; others: readonly OtherBall[] }
 
 /** A live 3D shot that isn't cached yet: the engine plays it in the worker pool, then applies the input again. */
 export class ShotNeeded extends Error {
@@ -51,7 +51,7 @@ export function storeShot(inputs: ShotInputs, result: ShotResult, shots?: Map<st
   else remember(key, result)
 }
 
-export function cachedShot(hole: Hole, physics: Physics, ball: Pt, shot: Shot, others: readonly OtherBall[]): ShotResult {
+export function cachedShot(hole: Hole, physics: Physics, ball: PathPt, shot: Shot, others: readonly OtherBall[]): ShotResult {
   const inputs = { hole, physics, ball, shot, others }
   const key = keyOf(inputs)
   const own = pinned?.get(key)

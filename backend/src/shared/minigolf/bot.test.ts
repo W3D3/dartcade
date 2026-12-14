@@ -58,6 +58,16 @@ describe('testHole', () => {
     expect(testHole(straight, P, { rounds: 6, seed: 1, maxStrokes: 6 })).toEqual(a)
   })
 
+  it('plays a hole with a bridge on the way, from on its deck too', () => {
+    const bridged: Hole = {
+      ...straight,
+      items: [{ bridge: { from: [250, 2500], to: [250, 1300], width: 160, height: 120, ramp: 400, rails: true } }],
+    }
+    const r = testHole(bridged, P, { rounds: 4, seed: 1, maxStrokes: 6 })
+    expect(r.reached).toBeGreaterThan(0)
+    expect(testHole(bridged, P, { rounds: 4, seed: 1, maxStrokes: 6 })).toEqual(r)
+  })
+
   it('never reaches a walled-in cup', () => {
     const r = testHole(walledIn, P, { rounds: 2, seed: 1, maxStrokes: 3 })
     expect(r.reached).toBe(0)

@@ -8,6 +8,7 @@ import type { Physics } from '../physics.js'
 import { pointInPolygon } from '../geometry.js'
 import { BALL_R, type Bumper, type Hole, type OtherBall, type PathPt, type Pt, type Shot, type ShotResult } from '../types.js'
 import { CUP_DEPTH, G, cupMesh, groundMesh, heightAt } from './ground.js'
+import { BRIDGE_RAIL_THICKNESS, itemMesh, itemRails, surfaceAt } from './items.js'
 
 const M = 1 / 1000
 /** How finely rails follow the ground's height, mm. */
@@ -64,18 +65,24 @@ export function buildWorld(hole: Hole, physics: Physics) {
   )
   // Smooths over the seams between triangles (merging the rim's shared points), or the ball catches on them and hops
   dead(R.ColliderDesc.trimesh(vertices, indices, R.TriMeshFlags.FIX_INTERNAL_EDGES))
+  const items = itemMesh(hole)
+  if (items.indices.length > 0)
+    dead(
+      R.ColliderDesc.trimesh(
+        items.positions.map(v => v * M),
+        items.indices,
+        R.TriMeshFlags.FIX_INTERNAL_EDGES,
+      ),
+    )
 
-  /** A block along the segment ab (mm), from below the ground to well above it all along. */
-  const block = (a: Pt, b: Pt, thick: number, restitution: number) => {
+  /** A block along the segment ab (mm), from height lo to hi. */
+  const cuboid = (a: Pt, b: Pt, thick: number, restitution: number, lo: number, hi: number) => {
     const len = Math.hypot(b[0] - a[0], b[1] - a[1])
     if (len === 0) return
     const mid: Pt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
     const angle = Math.atan2(b[1] - a[1], b[0] - a[0])
     // Turn about y so the block's x runs along ab (course y is Rapier's z, hence the minus)
     const q = { x: 0, y: Math.sin(-angle / 2), z: 0, w: Math.cos(-angle / 2) }
-    const n = Math.ceil(len / GRID)
-    const hs = Array.from({ length: n + 1 }, (_, i) => heightAt(hole, [a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n]))
-    const [lo, hi] = [Math.min(...hs) - RAIL_HEIGHT, Math.max(...hs) + RAIL_REACH]
     const c = bouncy(
       R.ColliderDesc.cuboid(((len + thick) / 2) * M, ((hi - lo) / 2) * M, (thick / 2) * M)
         .setTranslation(mid[0] * M, ((hi + lo) / 2) * M, mid[1] * M)
@@ -83,6 +90,14 @@ export function buildWorld(hole: Hole, physics: Physics) {
       restitution,
     )
     solid.add(c.handle)
+  }
+  /** A block along the segment ab (mm), from below the ground to well above it all along. */
+  const block = (a: Pt, b: Pt, thick: number, restitution: number) => {
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1])
+    if (len === 0) return
+    const n = Math.ceil(len / GRID)
+    const hs = Array.from({ length: n + 1 }, (_, i) => heightAt(hole, [a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n]))
+    cuboid(a, b, thick, restitution, Math.min(...hs) - RAIL_HEIGHT, Math.max(...hs) + RAIL_REACH)
   }
   const ring = (pts: readonly Pt[], closed: boolean) => (closed ? [...pts, pts[0]] : pts)
   const rails = ring(hole.outline, true)
@@ -100,6 +115,7 @@ export function buildWorld(hole: Hole, physics: Physics) {
     solid.add(c.handle)
     bumpers.set(c.handle, b)
   }
+  for (const r of itemRails(hole)) cuboid(r.a, r.b, BRIDGE_RAIL_THICKNESS, physics.wallRestitution, r.lo, r.hi)
 
   return { world, solid, bumpers }
 }
@@ -109,7 +125,7 @@ type Rolling = {
   id: number
   body: RigidBody
   collider: Collider
-  start: Pt
+  start: PathPt
   path: PathPt[]
   holed: boolean
   /** Left the course: it goes back to where the shot found it. */
@@ -125,7 +141,7 @@ type Rolling = {
 /** Plays a putt in 3D. `path` points carry the ball centre's height. `others` are other players'
  *  balls on the hole: the putt can knock them, and the result lists those it moved, on the same
  *  60 Hz timeline as `path`. */
-export function simulateShot3d(hole: Hole, physics: Physics, start: Pt, shot: Shot, others: readonly OtherBall[] = []): ShotResult {
+export function simulateShot3d(hole: Hole, physics: Physics, start: PathPt, shot: Shot, others: readonly OtherBall[] = []): ShotResult {
   const R = rapier()
   const { world, solid, bumpers } = buildWorld(hole, physics)
   const events = new R.EventQueue(true)
@@ -135,7 +151,7 @@ export function simulateShot3d(hole: Hole, physics: Physics, start: Pt, shot: Sh
     const balls: Rolling[] = [{ id: -1, at: start }, ...others].map(o => {
       const body = world.createRigidBody(
         R.RigidBodyDesc.dynamic()
-          .setTranslation(o.at[0] * M, (heightAt(hole, o.at) + BALL_R + 0.5) * M, o.at[1] * M)
+          .setTranslation(o.at[0] * M, ((o.at[2] ?? heightAt(hole, [o.at[0], o.at[1]]) + BALL_R) + 0.5) * M, o.at[1] * M)
           .setCcdEnabled(true),
       )
       const collider = world.createCollider(
@@ -171,11 +187,12 @@ export function simulateShot3d(hole: Hole, physics: Physics, start: Pt, shot: Sh
       const t = b.body.translation()
       return [t.x / M, t.z / M, t.y / M]
     }
-    /** How steep the ground is at p, as the push gravity gives it (mm/s²). */
-    const pull = (p: Pt) => {
+    /** How steep what a ball at height z rolls on is at p, as the push gravity gives it (mm/s²). */
+    const pull = (p: Pt, z: number) => {
       const e = 2
-      const gx = (heightAt(hole, [p[0] + e, p[1]]) - heightAt(hole, [p[0] - e, p[1]])) / (2 * e)
-      const gy = (heightAt(hole, [p[0], p[1] + e]) - heightAt(hole, [p[0], p[1] - e])) / (2 * e)
+      const h = (q: Pt) => surfaceAt(hole, q, z)
+      const gx = (h([p[0] + e, p[1]]) - h([p[0] - e, p[1]])) / (2 * e)
+      const gy = (h([p[0], p[1] + e]) - h([p[0], p[1] - e])) / (2 * e)
       return G * Math.hypot(gx, gy)
     }
     /** Friction and the cup for one ball before a step; false when it's in the cup or at rest. */
@@ -194,7 +211,7 @@ export function simulateShot3d(hole: Hole, physics: Physics, start: Pt, shot: Sh
       }
       const dc = Math.hypot(x - cx, y - cy)
       // Over the hole's middle, nothing under it but the cup's floor
-      const under = dc < hole.cup.r - BALL_R ? floor : heightAt(hole, [x, y])
+      const under = dc < hole.cup.r - BALL_R ? floor : surfaceAt(hole, [x, y], z)
       if (dc < hole.cup.r && z < floor + BALL_R + 1) {
         b.holed = true // on the cup's floor
         if (!sample) b.path.push([x, y, z])
@@ -214,7 +231,7 @@ export function simulateShot3d(hole: Hole, physics: Physics, start: Pt, shot: Sh
       b.still = speed < physics.restSpeed ? b.still + 1 : 0
       // Rests where gravity can't beat friction, or once it's stayed still: a kink or a rail holds it
       // on a steep slope. Never with its middle over the hole: it tips in
-      if (b.still > 0 && dc >= hole.cup.r && (pull([x, y]) <= physics.friction || b.still * dt >= STILL)) {
+      if (b.still > 0 && dc >= hole.cup.r && (pull([x, y], z) <= physics.friction || b.still * dt >= STILL)) {
         b.body.setLinvel({ x: 0, y: 0, z: 0 }, true)
         b.body.setGravityScale(0, true)
         b.resting = true
@@ -273,9 +290,14 @@ export function simulateShot3d(hole: Hole, physics: Physics, start: Pt, shot: Sh
 
     const done = balls.map(b => {
       // One out of bounds goes back to its start
-      const end: PathPt = b.holed ? b.path[b.path.length - 1] : b.out ? [...b.start, heightAt(hole, b.start) + BALL_R] : at(b)
+      const end: PathPt = b.holed
+        ? b.path[b.path.length - 1]
+        : b.out
+          ? [b.start[0], b.start[1], b.start[2] ?? heightAt(hole, [b.start[0], b.start[1]]) + BALL_R]
+          : at(b)
       if (!b.holed) b.path.push(end)
-      const rest: Pt = [end[0], end[1]]
+      // On a hole with items its height too: on a bridge or under it
+      const rest: PathPt = hole.items?.length ? [end[0], end[1], end[2] ?? 0] : [end[0], end[1]]
       return { id: b.id, path: b.path, rest, holed: b.holed, moved: b.holed || Math.hypot(rest[0] - b.start[0], rest[1] - b.start[1]) > 1 }
     })
     const [mine, ...moved] = done

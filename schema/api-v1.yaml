@@ -10972,7 +10972,7 @@ components:
 
     MinigolfPt:
       type: array
-      description: 'A point in course space, [x, y]: millimetres, x right, y down.'
+      description: "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height]."
       items: { type: number }
       minItems: 2
       maxItems: 2
@@ -11054,6 +11054,26 @@ components:
                   to: { $ref: '#/components/schemas/MinigolfPt' }
                   height: { type: number }
                   edges: { type: array, items: { type: number }, minItems: 4, maxItems: 4 }
+        items:
+          type: array
+          description: Course pieces on the ground ($shared/minigolf/3d/items.ts)
+          items:
+            type: object
+            required: [bridge]
+            additionalProperties: false
+            properties:
+              bridge:
+                type: object
+                description: A raised track from `from` to `to` with a ramp at each end; a ball can roll under its deck
+                required: [from, to, width, height, ramp, rails]
+                additionalProperties: false
+                properties:
+                  from: { $ref: '#/components/schemas/MinigolfPt' }
+                  to: { $ref: '#/components/schemas/MinigolfPt' }
+                  width: { type: number }
+                  height: { type: number, description: "The deck's height above the flat felt, mm" }
+                  ramp: { type: number, description: "Each ramp's length, mm" }
+                  rails: { type: boolean }
         shape:
           type: object
           description: "The outline's editable source (corners, curved edges, circles); baked into `outline`."
@@ -11374,7 +11394,7 @@ components:
           required: [kind, index]
           additionalProperties: false
           properties:
-            kind: { type: string, enum: [outline, edge, tee, cup, bumper, wall, slope, terrain, circle] }
+            kind: { type: string, enum: [outline, edge, tee, cup, bumper, wall, slope, terrain, circle, item] }
             index: { type: integer, minimum: 0 }
     MinigolfPublishProblem:
       type: object

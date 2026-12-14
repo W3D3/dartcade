@@ -4,6 +4,7 @@
 import { validateHole } from '$shared/minigolf/hole'
 import { holeSchema } from '$shared/minigolf/holeSchema'
 import { heightAt } from '$shared/minigolf/3d/ground'
+import { xy } from '$shared/minigolf/geometry'
 import { initPhysics3d, simulateShot3d } from '$shared/minigolf/3d/physics3d'
 import { R } from '$shared/board'
 import type { Physics } from '$shared/minigolf/physics'
@@ -13,14 +14,14 @@ import { playFrames, playPath } from './animate.js'
 import type { ShotReply } from './shotWorker.js'
 
 export interface BenchState {
-  ball: Pt
+  ball: PathPt
   strokes: number
   holed: boolean
   rolling: boolean
   /** The ball before each stroke, for undo. */
-  history: Pt[]
+  history: PathPt[]
   /** The last shot's start and path, for Replay; cleared by a miss, undo, placing or a fresh hole. */
-  lastShot: { from: Pt; path: PathPt[] } | null
+  lastShot: { from: PathPt; path: PathPt[] } | null
 }
 
 export const initBench = (hole: Hole): BenchState => ({
@@ -35,7 +36,7 @@ export const initBench = (hole: Hole): BenchState => ({
  *  3D shot left it in the cup. */
 export function benchBall(s: BenchState, hole: Hole): [number, number, number] {
   const end = s.holed ? s.lastShot?.path.at(-1) : undefined
-  return end?.[2] !== undefined ? [end[0], end[1], end[2]] : [...s.ball, heightAt(hole, s.ball) + BALL_R]
+  return end?.[2] !== undefined ? [end[0], end[1], end[2]] : [s.ball[0], s.ball[1], s.ball[2] ?? heightAt(hole, xy(s.ball)) + BALL_R]
 }
 export const canShoot = (s: BenchState): boolean => !s.rolling && !s.holed
 
@@ -45,7 +46,7 @@ export function startShot(s: BenchState): BenchState {
 
 /** The shot's result, or null for a miss (the stroke counts, the ball stays). `from` is the ball
  *  it was putted from, kept with the path for Replay. */
-export function finishShot(s: BenchState, result: Pick<ShotResult, 'rest' | 'holed' | 'path'> | null, from: Pt): BenchState {
+export function finishShot(s: BenchState, result: Pick<ShotResult, 'rest' | 'holed' | 'path'> | null, from: PathPt): BenchState {
   if (!result) return { ...s, rolling: false, lastShot: null }
   return { ...s, ball: result.rest, holed: result.holed, rolling: false, lastShot: { from, path: result.path } }
 }
@@ -122,7 +123,7 @@ export function warmShots(): void {
 
 /** A putt's 3D physics in the shot worker, so the page keeps drawing while it runs; on this thread
  *  without Workers, or if the worker fails. */
-async function simulate(hole: Hole, physics: Physics, from: Pt, shot: Shot): Promise<ShotResult> {
+async function simulate(hole: Hole, physics: Physics, from: PathPt, shot: Shot): Promise<ShotResult> {
   const w = shotWorker()
   if (w) {
     const id = nextId++
@@ -147,11 +148,11 @@ async function simulate(hole: Hole, physics: Physics, from: Pt, shot: Shot): Pro
 export async function putt3d(
   hole: Hole,
   physics: Physics,
-  from: Pt,
+  from: PathPt,
   coords: { x: number; y: number } | null,
   assist: boolean,
-): Promise<{ path: Pt3[]; rest: Pt; holed: boolean } | null> {
-  const shot = shotFromDart(coords, from, hole.cup.at, physics, assist ? hole : null)
+): Promise<{ path: Pt3[]; rest: PathPt; holed: boolean } | null> {
+  const shot = shotFromDart(coords, xy(from), hole.cup.at, physics, assist ? hole : null)
   if (!shot) return null
   const r = await simulate(hole, physics, from, shot)
   return { ...r, path: r.path.map(p => withHeight(hole, p)) }
@@ -161,7 +162,7 @@ export async function putt3d(
  *  the double wire. Null while a shot is rolling or the hole is already holed. */
 export function aimDial(s: BenchState, physics: Physics): { at: Pt; treble: number; double: number } | null {
   return canShoot(s)
-    ? { at: s.ball, treble: powerAt((R.si + R.tr) / 2, physics) * physics.maxRoll, double: powerAt(1, physics) * physics.maxRoll }
+    ? { at: xy(s.ball), treble: powerAt((R.si + R.tr) / 2, physics) * physics.maxRoll, double: powerAt(1, physics) * physics.maxRoll }
     : null
 }
 
@@ -175,8 +176,8 @@ export function aimPreview(
   assist: boolean,
 ): { from: Pt; dir: Pt; power: number; roll: number } | null {
   if (!hover || !canShoot(s)) return null
-  const shot = shotFromDart(hover, s.ball, hole.cup.at, physics, assist ? hole : null)
-  return shot && { from: s.ball, ...shot, roll: shot.power * physics.maxRoll }
+  const shot = shotFromDart(hover, xy(s.ball), hole.cup.at, physics, assist ? hole : null)
+  return shot && { from: xy(s.ball), ...shot, roll: shot.power * physics.maxRoll }
 }
 
 /** `aimPreview`'s result as the 3D/2D views' `aims` line list: the current try's putt, bright. */

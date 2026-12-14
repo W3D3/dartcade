@@ -3,7 +3,7 @@
 import { beforeAll, describe, it, expect } from 'vitest'
 import { initPhysics3d, simulateShot3d } from './physics3d.js'
 import { heightAt } from './ground.js'
-import { pointInPolygon } from '../geometry.js'
+import { pointInPolygon, xy } from '../geometry.js'
 import { DEFAULT_PHYSICS as P } from '../physics.js'
 import { testCourse } from '../courses/test.js'
 import { bakeOutline } from '../bake.js'
@@ -54,7 +54,7 @@ describe('3D putts stay on the course', () => {
               expect(pointInPolygon([p[0], p[1]], hole.outline), shot).toBe(true)
               expect(p[2]!, shot).toBeGreaterThan(heightAt(hole, [p[0], p[1]]))
             }
-            if (!r.holed) expect(pointInPolygon(r.rest, hole.outline), shot).toBe(true)
+            if (!r.holed) expect(pointInPolygon(xy(r.rest), hole.outline), shot).toBe(true)
           }
     })
 })

@@ -1,10 +1,14 @@
 // Checks the editor shows live and Publish enforces: errors block, warnings are advice.
 import { distanceToSegment, edgesOf, pointInPolygon } from './geometry.js'
 import { validateHole } from './hole.js'
+import { DECK, bridgeCorners, bridgeLandings, groundUnderDeck } from './3d/items.js'
 import { BALL_R, type Hole, type Pt } from './types.js'
 
 /** `outline` addresses a corner, `edge` the edge from that corner to the next (the editor selects it to curve it). */
-export type ElementRef = { kind: 'outline' | 'edge' | 'tee' | 'cup' | 'bumper' | 'wall' | 'slope' | 'terrain' | 'circle'; index: number }
+export type ElementRef = {
+  kind: 'outline' | 'edge' | 'tee' | 'cup' | 'bumper' | 'wall' | 'slope' | 'terrain' | 'circle' | 'item'
+  index: number
+}
 
 export type Check = { level: 'error' | 'warning'; message: string; element?: ElementRef }
 
@@ -16,7 +20,7 @@ function elementFor(message: string): ElementRef | undefined {
   if (message.startsWith('tee')) return { kind: 'tee', index: 0 }
   if (message.startsWith('cup')) return { kind: 'cup', index: 0 }
   const m = /^(\w+) (\d+)/.exec(message)
-  const kind = (['wall', 'bumper', 'slope', 'terrain', 'circle'] as const).find(k => k === m?.[1])
+  const kind = (['wall', 'bumper', 'slope', 'terrain', 'circle', 'item'] as const).find(k => k === m?.[1])
   return m && kind ? { kind, index: Number(m[2]) - 1 } : undefined
 }
 
@@ -75,6 +79,20 @@ export function holeChecks(hole: Hole): Check[] {
     if (reachPast(corners.flatMap(c => around(c, mesa.edges)))) {
       checks.push({ level: 'warning', message: 'Terrain reaches past the outline', element: { kind: 'terrain', index: i } })
     }
+  })
+
+  ;(hole.items ?? []).forEach(({ bridge: b }, i) => {
+    if (checks.some(c => c.level === 'error' && c.element?.kind === 'item' && c.element.index === i)) return
+    const element: ElementRef = { kind: 'item', index: i }
+    const deck = bridgeCorners(b)
+    if (reachPast(deck)) checks.push({ level: 'warning', message: 'Bridge reaches past the outline', element })
+    const landings = bridgeLandings(b)
+    if (landings.some(p => !pointInPolygon(p, hole.outline) || hole.walls.some(w => distanceToPoly(p, w.points, !!w.closed) < BALL_R)))
+      checks.push({ level: 'warning', message: 'Bridge needs room to roll on and off at both ends', element })
+    if (groundUnderDeck(hole, b) > b.height - DECK)
+      checks.push({ level: 'warning', message: 'Ground comes up through the bridge', element })
+    if (pointInPolygon(hole.cup.at, deck)) checks.push({ level: 'error', message: 'Cup is under a bridge', element })
+    if (pointInPolygon(hole.tee, deck)) checks.push({ level: 'warning', message: 'Tee is under a bridge', element })
   })
 
   return checks

@@ -159,6 +159,7 @@
       slope: h.slopes,
       terrain: h.terrain ?? [],
       circle: h.shape?.circles ?? [],
+      item: h.items ?? [],
     }
     return ref.kind === 'tee' || ref.kind === 'cup' || ref.index < list[ref.kind].length
   }

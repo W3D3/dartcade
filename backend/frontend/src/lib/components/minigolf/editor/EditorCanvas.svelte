@@ -13,10 +13,12 @@
   import { heightAt } from '$shared/minigolf/3d/ground'
   import type { ElementRef } from '$shared/minigolf/checks'
   import { bounds } from '$shared/minigolf/geometry'
+  import { bridgeCorners } from '$shared/minigolf/3d/items'
   import { BUMPER_R, GRID } from '$shared/minigolf/presets'
   import type { Circle, Curve, Hole, Pt } from '$shared/minigolf/types'
   import { heightTint } from '$lib/minigolf/view3d'
   import {
+    addBridge,
     addBumper,
     addCorner,
     addRadial,
@@ -67,7 +69,7 @@
     | { type: 'control'; index: number; which: 'c1' | 'c2'; grab: Pt; orig: Pt; threshold: number }
     | { type: 'circle' | 'rim'; index: number; grab: Pt; orig: Pt; threshold: number }
     | { type: 'new-circle'; center: Pt; threshold: number }
-    | { type: 'wall' | 'ridge' | 'plateau'; from: Pt }
+    | { type: 'wall' | 'bridge' | 'ridge' | 'plateau'; from: Pt }
 
   /** What a drag would leave, or why it's refused, with the circle or point it's placing (drawn red while refused). */
   type Preview = { result: ShapeResult; circle?: Circle; point?: Pt }
@@ -106,6 +108,7 @@
       const to = free ? at : snap(at, { grid: true, angle45From: d.type === 'plateau' ? undefined : d.from })
       if (Math.hypot(to[0] - d.from[0], to[1] - d.from[1]) < GRID / 2) return null
       if (d.type === 'wall') return done(addWall(hole, d.from, to, options.wallThickness))
+      if (d.type === 'bridge') return done(addBridge(hole, d.from, to))
       if (d.type === 'ridge') return done(addRidge(hole, d.from, to, options.brushSize, heightOf(options)))
       return done(addPlateau(hole, d.from, to, heightOf(options), options.rampSide))
     }
@@ -144,10 +147,10 @@
   // A refused drag leaves the last valid shape on show, with what it tried in red
   const shown = $derived(dragged?.result.ok ? dragged.result.hole : hole)
   const refused = $derived(dragged && !dragged.result.ok ? dragged : null)
-  /** The line being drawn (a wall, a ridge or a plateau's diagonal), for its length readout. */
+  /** The line being drawn (a wall, a bridge, a ridge or a plateau's diagonal), for its length readout. */
   const drawing = $derived.by(() => {
     if (!drag || !('from' in drag) || !pointer || !dragged) return null
-    const last = drag.type === 'wall' ? shown.walls.at(-1)?.points[1] : null
+    const last = drag.type === 'wall' ? shown.walls.at(-1)?.points[1] : drag.type === 'bridge' ? shown.items?.at(-1)?.bridge.to : null
     const to = last ?? pointer.at
     const len = Math.hypot(to[0] - drag.from[0], to[1] - drag.from[1])
     const deg = Math.round((Math.atan2(-(to[1] - drag.from[1]), to[0] - drag.from[0]) * 180) / Math.PI)
@@ -214,8 +217,8 @@
     } else if (tool === 'bumper') {
       oncommit(addBumper(hole, sp, options.bumperSize, options.bounce))
       onselect({ kind: 'bumper', index: hole.bumpers.length })
-    } else if (tool === 'wall') {
-      next = { type: 'wall', from: sp }
+    } else if (tool === 'wall' || tool === 'bridge') {
+      next = { type: tool, from: sp }
     } else if (options.brush === 'hill' || options.brush === 'dip') {
       oncommit(addRadial(hole, sp, options.brushSize, options.brush === 'dip' ? -heightOf(options) : heightOf(options)))
     } else if (options.brush === 'flatten') {
@@ -243,6 +246,7 @@
     if (!result.ok) return onrefuse(result.reason)
     oncommit(result.hole)
     if (type === 'wall') onselect({ kind: 'wall', index: result.hole.walls.length - 1 })
+    if (type === 'bridge') onselect({ kind: 'item', index: (result.hole.items ?? []).length - 1 })
     if (type === 'new-circle') onselect({ kind: 'circle', index: circlesOf(result.hole).length - 1 })
   }
 
@@ -287,6 +291,10 @@
       case 'terrain': {
         const { mesa } = (shown.terrain ?? [])[i]
         return box(mesa.from, mesa.to)
+      }
+      case 'item': {
+        const deck = bridgeCorners((shown.items ?? [])[i].bridge)
+        return { type: 'line', points: pts([...deck, deck[0]]) }
       }
       case 'circle': {
         const c = circlesOf(shown)[i]
