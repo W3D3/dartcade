@@ -7,12 +7,18 @@ import type { Database } from './schema.js'
 import { compareRuns, sameRules, type RunResult } from '../shared/missions/highscores.js'
 import { MissionSchema, type Difficulty, type Mission, type MissionVisibility } from '../shared/missions/types.js'
 
+/** A draft is its author's until saved as a mission. */
+export type MissionStatus = 'draft' | 'saved'
+
 export type MissionRow = {
   id: string
   /** null: official. */
   ownerUserId: string | null
   authorName: string | null
   visibility: MissionVisibility
+  status: MissionStatus
+  /** A test run was started since the last change. */
+  tested: boolean
   mission: Mission
   hiddenAt: Date | null
   hiddenReason: string | null
@@ -24,11 +30,13 @@ export type MissionRow = {
 export type MissionViewer = { id: string; moderator: boolean; admin: boolean; friendIds: ReadonlySet<string> }
 
 /**
- * Who may see a mission: its author always; a hidden one only moderators; an official or public one
- * everyone; a friends one the author's accepted friends; a private one nobody else.
+ * Who may see a mission: its author always; a draft nobody else (an official one admins); a hidden
+ * one only moderators; an official or public one everyone; a friends one the author's accepted
+ * friends; a private one nobody else.
  */
-export function canSee(m: Pick<MissionRow, 'ownerUserId' | 'visibility' | 'hiddenAt'>, v: MissionViewer): boolean {
+export function canSee(m: Pick<MissionRow, 'ownerUserId' | 'visibility' | 'hiddenAt' | 'status'>, v: MissionViewer): boolean {
   if (m.ownerUserId === v.id) return true
+  if (m.status === 'draft') return m.ownerUserId === null && v.admin
   if (m.hiddenAt !== null) return v.moderator
   if (m.ownerUserId === null || m.visibility === 'public') return true
   return m.visibility === 'friends' && v.friendIds.has(m.ownerUserId)
@@ -40,7 +48,8 @@ export const canWrite = (m: Pick<MissionRow, 'ownerUserId'>, v: MissionViewer): 
 
 // canSee as SQL for the lists, which leave hidden missions out (but the viewer's own)
 const visibleTo = (v: MissionViewer) =>
-  sql<boolean>`(m.owner_user_id = ${v.id} OR (m.hidden_at IS NULL AND (m.owner_user_id IS NULL OR m.visibility = 'public'
+  sql<boolean>`(m.owner_user_id = ${v.id} OR (m.status = 'draft' AND m.owner_user_id IS NULL AND ${v.admin})
+    OR (m.status = 'saved' AND m.hidden_at IS NULL AND (m.owner_user_id IS NULL OR m.visibility = 'public'
     OR (m.visibility = 'friends' AND m.owner_user_id = ANY(${[...v.friendIds]}::text[])))))`
 
 // A mission's plays: its games but the test runs
@@ -55,6 +64,9 @@ const rows = (db: Kysely<Database>) =>
       'm.id',
       'm.owner_user_id',
       'm.visibility',
+      'm.status',
+      sql<boolean>`EXISTS (SELECT 1 FROM game_sessions g WHERE g.game_id = 'mission' AND g.config ->> 'missionId' = m.id
+        AND g.config ->> 'test' = 'true' AND g.created_at >= m.updated_at)`.as('tested'),
       'm.definition',
       'm.hidden_at',
       'm.hidden_reason',
@@ -74,6 +86,8 @@ function toRow(r: Selected): MissionRow | null {
     ownerUserId: r.owner_user_id,
     authorName: r.author_name,
     visibility: r.visibility,
+    status: r.status,
+    tested: r.tested,
     mission: mission.data,
     hiddenAt: r.hidden_at,
     hiddenReason: r.hidden_reason,
@@ -231,11 +245,12 @@ export async function createMission(
   ownerUserId: string | null,
   mission: Mission,
   visibility: MissionVisibility,
+  status: MissionStatus = 'saved',
 ): Promise<string> {
   const id = ulid()
   await db
     .insertInto('missions')
-    .values({ id, owner_user_id: ownerUserId, visibility, definition: JSON.stringify(mission) })
+    .values({ id, owner_user_id: ownerUserId, visibility, status, definition: JSON.stringify(mission) })
     .execute()
   return id
 }
@@ -253,6 +268,8 @@ export async function updateMission(
   mission: Mission,
   visibility: MissionVisibility,
   change?: OwnerChange,
+  /** Absent: it stays a draft or a mission. */
+  status?: MissionStatus,
 ): Promise<void> {
   await db.transaction().execute(async trx => {
     const before = await trx.selectFrom('missions').select('definition').where('id', '=', id).forUpdate().executeTakeFirst()
@@ -262,6 +279,7 @@ export async function updateMission(
       .set({
         definition: JSON.stringify(mission),
         visibility,
+        ...(status && { status }),
         updated_at: new Date(),
         ...(change && { owner_user_id: change.ownerUserId }),
       })
