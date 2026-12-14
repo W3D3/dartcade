@@ -118,6 +118,8 @@
 
   const draftOf = $derived({ id, from })
   const editing = $derived(id !== null)
+  // Save draft: a new mission, or one still a draft (a saved mission isn't taken back to a draft)
+  const drafting = $derived(!editing || !!source?.draft)
   const official = $derived(form.official)
   // Official on an existing mission changes who it belongs to, so it asks first
   let confirmOfficial = $state<boolean | null>(null)
@@ -177,8 +179,8 @@
 
   // ── Saving ──
 
-  /** Checks and saves; the saved card, or null with the problems shown. */
-  async function save(): Promise<MissionCard | null> {
+  /** Checks and saves (`draft` as `saveMission` takes it); the saved card, or null with the problems shown. */
+  async function save(draft?: boolean): Promise<MissionCard | null> {
     tried = true
     notice = ''
     const problems = formErrors(form)
@@ -191,7 +193,7 @@
       return null
     }
     busy = true
-    const res = await saveMission(form, id, source?.official ?? false)
+    const res = await saveMission(form, id, source?.official ?? false, draft)
     busy = false
     if ('error' in res) {
       serverErrors = res.fields
@@ -203,12 +205,13 @@
     return res.ok
   }
 
-  async function saveAndLeave() {
-    if (await save()) void push(hrefs.missions('mine').slice(1))
+  async function saveAndLeave(draft = false) {
+    if (await save(draft)) void push(hrefs.missions('mine').slice(1))
   }
 
+  // A new mission is tested as a draft: nobody else sees it before it is saved as a mission
   async function testRun() {
-    const saved = await save()
+    const saved = await save(editing ? undefined : true)
     if (!saved) return
     busy = true
     const res = await startTestRun(saved.id)
@@ -473,7 +476,12 @@
                 ><Play size={18} />{$isPhone ? 'Test' : 'Test it first'}</Button
               >
             </div>
-            {#if !$isPhone}<span class="text-center text-caption text-text-dim">Test runs don’t count for times or stats.</span>{/if}
+            {#if drafting}
+              <Button variant="ghost" class="w-full" disabled={busy} onclick={() => void saveAndLeave(true)}>Save draft</Button>
+            {/if}
+            {#if !$isPhone}<span class="text-center text-caption text-text-dim"
+                >Test runs don’t count for times or stats. A draft is yours alone until you save it as a mission.</span
+              >{/if}
             {#if editing}
               <Button variant="destructive" class="w-full" disabled={busy} onclick={() => (deleting = true)}>Delete mission</Button>
             {/if}

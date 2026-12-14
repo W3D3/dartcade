@@ -215,6 +215,8 @@ describe('saving', () => {
     expect(POST).toHaveBeenLastCalledWith('/api/missions', { body: { mission: gauntlet, visibility: 'friends' } })
     await saveMission(form({ official: true }), null)
     expect(POST).toHaveBeenLastCalledWith('/api/missions', { body: { mission: gauntlet, visibility: 'friends', official: true } })
+    await saveMission(form(), null, false, true)
+    expect(POST).toHaveBeenLastCalledWith('/api/missions', { body: { mission: gauntlet, visibility: 'friends', draft: true } })
   })
 
   it('updates the mission being edited', async () => {

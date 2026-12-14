@@ -87,6 +87,6 @@
     {/if}
   </section>
   {#snippet footer()}
-    <Button variant="accent" size="lg" class="flex-1" onclick={onplay}><Play size={16} />Play</Button>
+    <Button variant="accent" size="lg" class="flex-1" onclick={onplay}><Play size={16} />{card.draft ? 'Test' : 'Play'}</Button>
   {/snippet}
 </Modal>

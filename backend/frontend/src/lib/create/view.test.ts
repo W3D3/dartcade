@@ -49,6 +49,8 @@ const mission = (id: string, o: Partial<MissionCard> = {}): MissionCard => ({
   tries: 0,
   hidden: null,
   canEdit: true,
+  draft: false,
+  tested: false,
   createdAt: '2026-12-01T10:00:00Z',
   updatedAt: '2026-12-01T10:00:00Z',
   ...o,
@@ -175,6 +177,29 @@ describe('friends-only courses', () => {
     expect(c['hole:pals-only'].status).toBe('friends')
     expect(c['hole:both'].status).toBe('public')
     expect(c['hole:mine-only'].status).toBe('private')
+  })
+})
+
+describe('draft missions', () => {
+  it('reads Draft, unfinished and not tested yet, and plays a test run', () => {
+    const { mine } = creationsOf({
+      missions: [mission('d', { draft: true, tested: false, visibility: 'public' }), mission('t', { draft: true, tested: true })],
+      sharedMissions: [],
+      holes: [],
+      courses: [],
+      coursePlays: {},
+    })
+    const c = byKey(mine)
+    expect(c['mission:d']).toMatchObject({
+      status: 'draft',
+      unfinished: true,
+      progress: '2 steps · not tested yet',
+      facts: 'draft · not tested yet · 2 steps · any order · 15 min',
+      play: { kind: 'test', id: 'd' },
+    })
+    expect(c['mission:t']).toMatchObject({ status: 'draft', unfinished: true, progress: '2 steps' })
+    expect(continuing(mine).map(x => x.key)).toContain('mission:d')
+    expect(mine.filter(x => matches(x, 'drafts'))).toHaveLength(2)
   })
 })
 

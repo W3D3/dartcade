@@ -24,6 +24,7 @@
   import { flag, flagsLoaded } from '$lib/flags'
   import { isPhone } from '$lib/viewport'
   import { deleteMission } from '$lib/missions/api'
+  import { startTestRun } from '$lib/missions/builder'
   import type { MissionCard } from '$lib/missions/view'
   import { newHole } from '$lib/minigolf/editor/course'
   import { limitMessage } from '$lib/minigolf/editor/area'
@@ -87,7 +88,15 @@
 
   function play(c: Creation): void {
     if (c.play?.kind === 'mission') playing = c.play.card
+    else if (c.play?.kind === 'test') void testRun(c.play.id)
     else if (c.play) open(c.play.href)
+  }
+
+  /** A draft mission is only ever tested: no times, no lobby. */
+  async function testRun(id: string): Promise<void> {
+    const res = await startTestRun(id)
+    if ('ok' in res) void push(`/session/${res.ok}`)
+    else notice = res.error
   }
 
   /** A new or copied hole, then its editor; the server makes an admin's official. */

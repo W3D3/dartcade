@@ -22,6 +22,7 @@
   import { flag, flagsLoaded } from '$lib/flags'
   import { isPhone } from '$lib/viewport'
   import { deleteMission, loadMissions, reportMission, setVisibility } from '$lib/missions/api'
+  import { startTestRun } from '$lib/missions/builder'
   import {
     DIFFICULTIES,
     DIFFICULTY_LABEL,
@@ -109,7 +110,14 @@
     const res = await reportMission(card.id, reason)
     notice = 'error' in res ? res.error : 'Thanks, a moderator will take a look.'
   }
-  const play = (card: MissionCard) => ((open = null), (playing = card))
+  async function play(card: MissionCard): Promise<void> {
+    open = null
+    if (!card.draft) return void (playing = card)
+    // A draft is only ever tested: no times, no lobby
+    const res = await startTestRun(card.id)
+    if ('ok' in res) void push(`/session/${res.ok}`)
+    else notice = res.error
+  }
 </script>
 
 <Layout title="Play">
@@ -170,7 +178,7 @@
                   {card}
                   {viewerId}
                   compact={$isPhone}
-                  onplay={() => play(card)}
+                  onplay={() => void play(card)}
                   onopen={() => (open = card)}
                   onaction={(a: CardAction) => void act(card, a)}
                 />
@@ -185,7 +193,7 @@
 </Layout>
 
 {#if open}
-  <MissionDetailDialog card={open} {viewerId} onplay={() => open && play(open)} onclose={() => (open = null)} />
+  <MissionDetailDialog card={open} {viewerId} onplay={() => open && void play(open)} onclose={() => (open = null)} />
 {/if}
 {#if playing}
   <StartMissionDialog card={playing} onclose={() => (playing = null)} />
