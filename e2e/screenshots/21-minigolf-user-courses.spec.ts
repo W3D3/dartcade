@@ -3,7 +3,8 @@ import { VIEW, open, shot } from './helpers.js'
 import { TIMEOUT } from '../fixtures/timeouts.js'
 
 // Players make their own minigolf courses (minigolf.userCourses.enabled): the My courses list, a
-// refused publish, a published course in the Play page's course picker, and the phone banner
+// refused publish, a published course (for everyone, then friends only) in the Play page's course
+// picker, and the phone banner
 
 test('minigolf: my courses, a refused publish, the picker groups and the phone banner', async ({ browser }) => {
   test.setTimeout(240_000)
@@ -33,6 +34,15 @@ test('minigolf: my courses, a refused publish, the picker groups and the phone b
   await expect(page.getByRole('alert')).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Unpublish' })).toBeEnabled()
   await shot(page, 'minigolf-user-courses/my-courses-published-desktop.png', { settle: 1500 })
+
+  // Shared with friends only: published again with Friends picked
+  await page.getByRole('combobox', { name: 'Who sees it' }).selectOption('friends')
+  await page.getByRole('button', { name: 'Publish changes' }).click()
+  await expect(page.getByText('Friends only')).toBeVisible()
+  await shot(page, 'minigolf-user-courses/friends-only-desktop.png', { settle: 1500 })
+  await page.getByRole('combobox', { name: 'Who sees it' }).selectOption('public')
+  await page.getByRole('button', { name: 'Publish changes' }).click()
+  await expect(page.getByText('Friends only')).toHaveCount(0)
 
   // The Play page: the course picker lists Official and User courses apart
   await page.goto('/#/play')
