@@ -5,6 +5,7 @@
 import type { Hole, Item, Pt } from '../types.js'
 import { heightAt, type Mesh } from './ground.js'
 import { bridgeShape } from './items/bridge.js'
+import { loopShape } from './items/loop.js'
 
 /** A rail block standing on an item: the segment ab (mm), `thickness` thick, from height lo up to hi. */
 export type ItemRail = { a: Pt; b: Pt; lo: number; hi: number; thickness: number }
@@ -21,7 +22,7 @@ export interface ItemShape {
 
 /** The one place that tells the kinds apart. */
 export function shapeOf(hole: Hole, item: Item): ItemShape {
-  return bridgeShape(hole, item.bridge)
+  return 'bridge' in item ? bridgeShape(hole, item.bridge) : loopShape(hole, item.loop)
 }
 
 // Built once per hole (holes are values, never changed in place): surfaceAt runs every physics step

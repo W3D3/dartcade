@@ -312,3 +312,15 @@ describe('HoleView', () => {
     expect(render(HoleView, { props: { hole: hole as never, ball: [250, 2750] } }).body).not.toContain('data-testid="mesa"')
   })
 })
+
+describe('a hole through the game socket', () => {
+  it("keeps a loop's way in from the server's snapshot to the match screen's hole", async () => {
+    const { default: fixture } = await import('./fixtures/x01-snapshot.json')
+    const { parseSnapshot } = await import('$lib/ws')
+    const { toHole } = await import('$lib/minigolf/match')
+    const looped = { ...hole, items: [{ loop: { at: [250, 1500], dir: [0, -1], radius: 120, width: 300 } }] }
+    const s = parseSnapshot({ ...fixture, gameId: 'minigolf', game: game({ hole: looped }) })
+    expect(s?.game).toBeTruthy()
+    expect(toHole((s!.game as MinigolfGame).hole).items).toEqual(looped.items)
+  })
+})
