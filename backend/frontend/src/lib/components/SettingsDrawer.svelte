@@ -66,6 +66,7 @@
     { key: 'soundSwitch', label: 'Player switch' },
     { key: 'soundBust', label: 'Bust' },
     { key: 'soundBall', label: 'Ball' },
+    { key: 'winSounds', label: 'Wins' },
   ] as const
   const sounds = $derived(allSounds.filter(r => shown.sounds.includes(r.key)))
 

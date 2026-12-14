@@ -28,6 +28,7 @@
   import { createSnapshotCaller, playDartSound } from '$lib/caller/snapshotCaller'
   import CalloutLayer from '$lib/components/callouts/CalloutLayer.svelte'
   import { createCaller } from '$lib/caller/player'
+  import { createWinSounds, fetchWinSounds } from '$lib/caller/winSounds'
   import { voiceClips, type Clips } from '$lib/caller/voices'
   import { emptyHistory, trackVisits, type VisitHistory } from '../lib/visitHistory.js'
   import { bullOffOf, gameState } from '../lib/gameState.js'
@@ -87,6 +88,8 @@
   const packs = createSoundPacks(() => settings.effectsVolume)
   let callerClips: Promise<Clips | null> = Promise.resolve(null)
   const snapshotCaller = createSnapshotCaller({ settings: () => settings, caller, clips: () => callerClips })
+  // A leg or the match won: your own upload, else the built-in sound
+  const winSounds = createWinSounds({ settings: () => settings, uploads: fetchWinSounds().catch(() => null) })
   $effect(() => {
     const on = settings.callerOn
     const voice = settings.callerVoice
@@ -193,6 +196,7 @@
       }
       const next = gameState(snap)
       snapshotCaller.onSnapshot(snapshot, snap)
+      winSounds.onSnapshot(snapshot, snap)
       if (snapshot) playSounds(snapshotEvent(snapshot, snap))
       // X01 sends its visits with the snapshot; Around the Clock still tracks them here
       if (next.atc) history = trackVisits(history, next.atc)
@@ -241,6 +245,7 @@
     toast.dismiss()
     sessionStore?.destroy()
     caller.stop()
+    winSounds.stop()
     stopWaking()
   })
 

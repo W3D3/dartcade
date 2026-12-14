@@ -25,11 +25,21 @@ const x01 = (o: Record<string, unknown>) =>
     },
   }) as unknown as Snapshot
 
-function setup(prefs: Record<string, unknown>) {
+function setup(prefs: Record<string, unknown>, kiosk = false) {
   const caller = { say: vi.fn(), stop: vi.fn() }
   const sounds = { hit: vi.fn(), treble: vi.fn(), miss: vi.fn(), bust: vi.fn(), switchPlayer: vi.fn() }
-  const audio = createBigScreenAudio({ settings: kioskSettings(prefs), caller, sounds, loadClips: () => Promise.resolve({}) })
-  return { caller, sounds, audio }
+  const winBuiltin = { legWin: vi.fn(), matchWin: vi.fn() }
+  const loadWinSounds = vi.fn(() => Promise.resolve(null))
+  const audio = createBigScreenAudio({
+    settings: kioskSettings(prefs),
+    caller,
+    sounds,
+    loadClips: () => Promise.resolve({}),
+    loadWinSounds,
+    winBuiltin,
+    kiosk,
+  })
+  return { caller, sounds, audio, winBuiltin, loadWinSounds }
 }
 
 // Three darts landing is a visit over: the caller says its total once
@@ -37,6 +47,19 @@ const before = x01({ scores: [381, 501], currentVisitDarts: [dart(60), dart(60)]
 const after = x01({ scores: [321, 501], currentVisitDarts: [dart(60), dart(60), dart(60)] })
 
 describe('big screen audio', () => {
+  it("plays the board owner's leg win sound, never fetching their uploads on a kiosk", async () => {
+    const { audio, winBuiltin, loadWinSounds } = setup({ winSounds: true }, true)
+    audio.onSnapshot(x01({ legs: [0, 0], firstTo: 3 }), x01({ legs: [1, 0], firstTo: 3 }))
+    await new Promise(r => setTimeout(r))
+    expect(winBuiltin.legWin).toHaveBeenCalledTimes(1)
+    expect(loadWinSounds).not.toHaveBeenCalled()
+  })
+  it('plays no win sound when the owner turned them off', async () => {
+    const { audio, winBuiltin } = setup({ winSounds: false })
+    audio.onSnapshot(x01({ legs: [0, 0], firstTo: 3 }), x01({ legs: [1, 0], firstTo: 3 }))
+    await new Promise(r => setTimeout(r))
+    expect(winBuiltin.legWin).not.toHaveBeenCalled()
+  })
   it('calls the visit once when the caller is on', () => {
     const { audio, caller } = setup({ callerOn: true })
     audio.onSnapshot(before, after)
