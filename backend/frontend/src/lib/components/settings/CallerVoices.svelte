@@ -14,6 +14,7 @@
   import { Button } from '$lib/components/ui/button/index.js'
   import ErrorText from '$lib/components/ErrorText.svelte'
   import SectionLabel from '$lib/components/SectionLabel.svelte'
+  import StorageBar from './StorageBar.svelte'
   import { createCaller } from '$lib/caller/player.js'
   import { audioContext } from '$lib/sounds.js'
   import { flag } from '$lib/flags'
@@ -24,7 +25,6 @@
     keptText,
     renameVoicePack,
     saySample,
-    storageUse,
     uploadVoicePack,
     voiceLibrary,
     type ImportOutcome,
@@ -45,7 +45,6 @@
   const clip = createCopy(0)
 
   const lib = $derived($voiceLibrary)
-  const storage = $derived(storageUse(lib.usage))
   const importsOn = $derived(lib.usage.limitBytes > 0)
   const builtinLine = $derived(
     lib.builtins.length
@@ -144,23 +143,7 @@
 
   {#if lib.loaded}
     {#if importsOn}
-      <div role="group" aria-label="Storage for caller voices" class="flex flex-col gap-2">
-        <div class="flex justify-between items-baseline gap-[10px]">
-          <span class="text-[14px] md:text-[15px] text-text">Voices use <strong>{storage.used}</strong> of {storage.limit} MB</span>
-          <span class="text-[12px] text-text-dim whitespace-nowrap">{storage.left} MB free</span>
-        </div>
-        <span
-          role="meter"
-          aria-label="Voice storage used"
-          aria-valuemin={0}
-          aria-valuemax={lib.usage.limitBytes}
-          aria-valuenow={Math.min(lib.usage.bytes, lib.usage.limitBytes)}
-          aria-valuetext="{storage.used} of {storage.limit} MB"
-          class="relative block h-2 rounded-[4px] bg-line overflow-hidden"
-        >
-          <span class="absolute inset-y-0 left-0 rounded-[4px] bg-accent" style:width="{storage.percent}%"></span>
-        </span>
-      </div>
+      <StorageBar usage={lib.usage} />
     {:else}
       <p class="text-[14px] text-text-dim">Importing voices is turned off on this server.</p>
     {/if}

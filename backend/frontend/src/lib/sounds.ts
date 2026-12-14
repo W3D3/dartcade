@@ -92,5 +92,12 @@ export function createSounds(volume: () => number) {
     knock: () => tone(1400, 0.035, 'triangle', TARGET),
     /** The ball dropping into the cup: a falling plop. */
     cup: () => glide(700, 180, 0.22, 'sine', TARGET),
+    /** A leg won: a quick rising major triad, the top note held. */
+    legWin: () => [523, 659, 784].forEach((f, i) => tone(f, i === 2 ? 0.45 : 0.12, 'triangle', TARGET, i * 0.09)),
+    /** The match won: a fanfare up to the octave, then the chord rung out. */
+    matchWin: () => {
+      ;[392, 523, 659, 784].forEach((f, i) => tone(f, 0.14, 'triangle', TARGET, i * 0.11))
+      for (const f of [523, 659, 784, 1047]) tone(f, 1.1, 'triangle', TARGET / 4, 0.48)
+    },
   }
 }
