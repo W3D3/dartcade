@@ -5334,6 +5334,54 @@
                                                 }
                                               }
                                             }
+                                          },
+                                          {
+                                            "type": "object",
+                                            "required": [
+                                              "zone"
+                                            ],
+                                            "additionalProperties": false,
+                                            "properties": {
+                                              "zone": {
+                                                "type": "object",
+                                                "required": [
+                                                  "from",
+                                                  "to",
+                                                  "width",
+                                                  "surface"
+                                                ],
+                                                "additionalProperties": false,
+                                                "properties": {
+                                                  "from": {
+                                                    "title": "MinigolfPt",
+                                                    "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                    "type": "array",
+                                                    "items": {
+                                                      "type": "number"
+                                                    }
+                                                  },
+                                                  "to": {
+                                                    "title": "MinigolfPt",
+                                                    "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                    "type": "array",
+                                                    "items": {
+                                                      "type": "number"
+                                                    }
+                                                  },
+                                                  "width": {
+                                                    "type": "number"
+                                                  },
+                                                  "surface": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "boost",
+                                                      "sand",
+                                                      "ice"
+                                                    ]
+                                                  }
+                                                }
+                                              }
+                                            }
                                           }
                                         ]
                                       }
@@ -6051,6 +6099,54 @@
                                                           },
                                                           "width": {
                                                             "type": "number"
+                                                          }
+                                                        }
+                                                      }
+                                                    }
+                                                  },
+                                                  {
+                                                    "type": "object",
+                                                    "required": [
+                                                      "zone"
+                                                    ],
+                                                    "additionalProperties": false,
+                                                    "properties": {
+                                                      "zone": {
+                                                        "type": "object",
+                                                        "required": [
+                                                          "from",
+                                                          "to",
+                                                          "width",
+                                                          "surface"
+                                                        ],
+                                                        "additionalProperties": false,
+                                                        "properties": {
+                                                          "from": {
+                                                            "title": "MinigolfPt",
+                                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                            "type": "array",
+                                                            "items": {
+                                                              "type": "number"
+                                                            }
+                                                          },
+                                                          "to": {
+                                                            "title": "MinigolfPt",
+                                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                            "type": "array",
+                                                            "items": {
+                                                              "type": "number"
+                                                            }
+                                                          },
+                                                          "width": {
+                                                            "type": "number"
+                                                          },
+                                                          "surface": {
+                                                            "type": "string",
+                                                            "enum": [
+                                                              "boost",
+                                                              "sand",
+                                                              "ice"
+                                                            ]
                                                           }
                                                         }
                                                       }
@@ -23451,6 +23547,54 @@
                                                 }
                                               }
                                             }
+                                          },
+                                          {
+                                            "type": "object",
+                                            "required": [
+                                              "zone"
+                                            ],
+                                            "additionalProperties": false,
+                                            "properties": {
+                                              "zone": {
+                                                "type": "object",
+                                                "required": [
+                                                  "from",
+                                                  "to",
+                                                  "width",
+                                                  "surface"
+                                                ],
+                                                "additionalProperties": false,
+                                                "properties": {
+                                                  "from": {
+                                                    "title": "MinigolfPt",
+                                                    "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                    "type": "array",
+                                                    "items": {
+                                                      "type": "number"
+                                                    }
+                                                  },
+                                                  "to": {
+                                                    "title": "MinigolfPt",
+                                                    "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                    "type": "array",
+                                                    "items": {
+                                                      "type": "number"
+                                                    }
+                                                  },
+                                                  "width": {
+                                                    "type": "number"
+                                                  },
+                                                  "surface": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                      "boost",
+                                                      "sand",
+                                                      "ice"
+                                                    ]
+                                                  }
+                                                }
+                                              }
+                                            }
                                           }
                                         ]
                                       }
@@ -24168,6 +24312,54 @@
                                                           },
                                                           "width": {
                                                             "type": "number"
+                                                          }
+                                                        }
+                                                      }
+                                                    }
+                                                  },
+                                                  {
+                                                    "type": "object",
+                                                    "required": [
+                                                      "zone"
+                                                    ],
+                                                    "additionalProperties": false,
+                                                    "properties": {
+                                                      "zone": {
+                                                        "type": "object",
+                                                        "required": [
+                                                          "from",
+                                                          "to",
+                                                          "width",
+                                                          "surface"
+                                                        ],
+                                                        "additionalProperties": false,
+                                                        "properties": {
+                                                          "from": {
+                                                            "title": "MinigolfPt",
+                                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                            "type": "array",
+                                                            "items": {
+                                                              "type": "number"
+                                                            }
+                                                          },
+                                                          "to": {
+                                                            "title": "MinigolfPt",
+                                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                            "type": "array",
+                                                            "items": {
+                                                              "type": "number"
+                                                            }
+                                                          },
+                                                          "width": {
+                                                            "type": "number"
+                                                          },
+                                                          "surface": {
+                                                            "type": "string",
+                                                            "enum": [
+                                                              "boost",
+                                                              "sand",
+                                                              "ice"
+                                                            ]
                                                           }
                                                         }
                                                       }
@@ -41639,6 +41831,54 @@
                                                     }
                                                   }
                                                 }
+                                              },
+                                              {
+                                                "type": "object",
+                                                "required": [
+                                                  "zone"
+                                                ],
+                                                "additionalProperties": false,
+                                                "properties": {
+                                                  "zone": {
+                                                    "type": "object",
+                                                    "required": [
+                                                      "from",
+                                                      "to",
+                                                      "width",
+                                                      "surface"
+                                                    ],
+                                                    "additionalProperties": false,
+                                                    "properties": {
+                                                      "from": {
+                                                        "title": "MinigolfPt",
+                                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                        "type": "array",
+                                                        "items": {
+                                                          "type": "number"
+                                                        }
+                                                      },
+                                                      "to": {
+                                                        "title": "MinigolfPt",
+                                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                        "type": "array",
+                                                        "items": {
+                                                          "type": "number"
+                                                        }
+                                                      },
+                                                      "width": {
+                                                        "type": "number"
+                                                      },
+                                                      "surface": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                          "boost",
+                                                          "sand",
+                                                          "ice"
+                                                        ]
+                                                      }
+                                                    }
+                                                  }
+                                                }
                                               }
                                             ]
                                           }
@@ -42356,6 +42596,54 @@
                                                               },
                                                               "width": {
                                                                 "type": "number"
+                                                              }
+                                                            }
+                                                          }
+                                                        }
+                                                      },
+                                                      {
+                                                        "type": "object",
+                                                        "required": [
+                                                          "zone"
+                                                        ],
+                                                        "additionalProperties": false,
+                                                        "properties": {
+                                                          "zone": {
+                                                            "type": "object",
+                                                            "required": [
+                                                              "from",
+                                                              "to",
+                                                              "width",
+                                                              "surface"
+                                                            ],
+                                                            "additionalProperties": false,
+                                                            "properties": {
+                                                              "from": {
+                                                                "title": "MinigolfPt",
+                                                                "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                                "type": "array",
+                                                                "items": {
+                                                                  "type": "number"
+                                                                }
+                                                              },
+                                                              "to": {
+                                                                "title": "MinigolfPt",
+                                                                "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                                "type": "array",
+                                                                "items": {
+                                                                  "type": "number"
+                                                                }
+                                                              },
+                                                              "width": {
+                                                                "type": "number"
+                                                              },
+                                                              "surface": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                  "boost",
+                                                                  "sand",
+                                                                  "ice"
+                                                                ]
                                                               }
                                                             }
                                                           }
@@ -59756,6 +60044,54 @@
                                                     }
                                                   }
                                                 }
+                                              },
+                                              {
+                                                "type": "object",
+                                                "required": [
+                                                  "zone"
+                                                ],
+                                                "additionalProperties": false,
+                                                "properties": {
+                                                  "zone": {
+                                                    "type": "object",
+                                                    "required": [
+                                                      "from",
+                                                      "to",
+                                                      "width",
+                                                      "surface"
+                                                    ],
+                                                    "additionalProperties": false,
+                                                    "properties": {
+                                                      "from": {
+                                                        "title": "MinigolfPt",
+                                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                        "type": "array",
+                                                        "items": {
+                                                          "type": "number"
+                                                        }
+                                                      },
+                                                      "to": {
+                                                        "title": "MinigolfPt",
+                                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                        "type": "array",
+                                                        "items": {
+                                                          "type": "number"
+                                                        }
+                                                      },
+                                                      "width": {
+                                                        "type": "number"
+                                                      },
+                                                      "surface": {
+                                                        "type": "string",
+                                                        "enum": [
+                                                          "boost",
+                                                          "sand",
+                                                          "ice"
+                                                        ]
+                                                      }
+                                                    }
+                                                  }
+                                                }
                                               }
                                             ]
                                           }
@@ -60473,6 +60809,54 @@
                                                               },
                                                               "width": {
                                                                 "type": "number"
+                                                              }
+                                                            }
+                                                          }
+                                                        }
+                                                      },
+                                                      {
+                                                        "type": "object",
+                                                        "required": [
+                                                          "zone"
+                                                        ],
+                                                        "additionalProperties": false,
+                                                        "properties": {
+                                                          "zone": {
+                                                            "type": "object",
+                                                            "required": [
+                                                              "from",
+                                                              "to",
+                                                              "width",
+                                                              "surface"
+                                                            ],
+                                                            "additionalProperties": false,
+                                                            "properties": {
+                                                              "from": {
+                                                                "title": "MinigolfPt",
+                                                                "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                                "type": "array",
+                                                                "items": {
+                                                                  "type": "number"
+                                                                }
+                                                              },
+                                                              "to": {
+                                                                "title": "MinigolfPt",
+                                                                "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                                "type": "array",
+                                                                "items": {
+                                                                  "type": "number"
+                                                                }
+                                                              },
+                                                              "width": {
+                                                                "type": "number"
+                                                              },
+                                                              "surface": {
+                                                                "type": "string",
+                                                                "enum": [
+                                                                  "boost",
+                                                                  "sand",
+                                                                  "ice"
+                                                                ]
                                                               }
                                                             }
                                                           }

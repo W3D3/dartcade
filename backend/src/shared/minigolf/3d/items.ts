@@ -6,6 +6,7 @@ import type { Hole, Item, Pt } from '../types.js'
 import { heightAt, type Mesh } from './ground.js'
 import { bridgeShape } from './items/bridge.js'
 import { loopShape } from './items/loop.js'
+import { zoneShape } from './items/zone.js'
 
 /** A rail block standing on an item: the segment ab (mm), `thickness` thick, from height lo up to hi. */
 export type ItemRail = { a: Pt; b: Pt; lo: number; hi: number; thickness: number }
@@ -18,11 +19,28 @@ export interface ItemShape {
   rails: ItemRail[]
   /** Seen from above: for picking, drawing and the checks. */
   footprint: Pt[]
+  /** How the felt under a ball whose centre is at height z feels at p, or null where it's plain felt. */
+  feel(p: Pt, z: number): Feel | null
+}
+
+/** The felt's friction as a share of the usual, and a push along it, mm/s² (null: none). */
+export type Feel = { friction: number; push: Pt | null }
+
+const PLAIN: Feel = { friction: 1, push: null }
+
+/** How the felt feels under the ball: the first item that changes it, else plain felt. */
+export function feelAt(hole: Hole, p: Pt, z: number): Feel {
+  for (const shape of shapes(hole)) {
+    const feel = shape.feel(p, z)
+    if (feel) return feel
+  }
+  return PLAIN
 }
 
 /** The one place that tells the kinds apart. */
 export function shapeOf(hole: Hole, item: Item): ItemShape {
-  return 'bridge' in item ? bridgeShape(hole, item.bridge) : loopShape(hole, item.loop)
+  if ('bridge' in item) return bridgeShape(hole, item.bridge)
+  return 'loop' in item ? loopShape(hole, item.loop) : zoneShape(hole, item.zone)
 }
 
 // Built once per hole (holes are values, never changed in place): surfaceAt runs every physics step

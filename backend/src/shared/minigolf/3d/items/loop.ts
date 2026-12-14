@@ -107,6 +107,7 @@ export function loopShape(hole: Hole, l: Loop): ItemShape {
   const ground = heightAt(hole, l.at)
   const r = l.radius
   return {
+    feel: () => null,
     top: () => null,
     footprint: loopFootprint(l),
     rails: funnelSides(l).map(([a, b]): ItemRail => ({ a, b, lo: ground, hi: ground + GUARD, thickness: FUNNEL_RAIL })),

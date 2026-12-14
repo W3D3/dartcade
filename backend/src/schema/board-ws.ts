@@ -1697,6 +1697,14 @@ export interface MinigolfHole {
           width?: number
         }
       }
+    | {
+        zone: {
+          from: MinigolfPt
+          to: MinigolfPt
+          width: number
+          surface: 'boost' | 'sand' | 'ice'
+        }
+      }
   )[]
   tee: MinigolfPt
   cup: {

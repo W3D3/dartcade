@@ -12,5 +12,7 @@ export const WALL = { thin: 12, normal: 20 }
 export const BRIDGE = { width: 160, height: 120, ramp: 400 }
 /** A new loop's radius, mm: a firm putt from a metre or so gets round. */
 export const LOOP = { radius: 120 }
+/** A new zone's width, mm: a lane's worth. */
+export const ZONE = { width: 300 }
 /** The editor's snap grid, mm. */
 export const GRID = 50

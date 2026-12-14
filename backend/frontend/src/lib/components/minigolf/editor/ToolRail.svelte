@@ -1,6 +1,18 @@
 <script lang="ts">
   // The hole editor's tool rail: one button per tool with its keyboard shortcut, grouped as the design.
-  import { Circle, CircleDashed, Flag, IterationCw, Minus, Mountain, MousePointer2, Pentagon, Rainbow, SquareDashed } from '@lucide/svelte'
+  import {
+    Circle,
+    CircleDashed,
+    Flag,
+    IterationCw,
+    Layers,
+    Minus,
+    Mountain,
+    MousePointer2,
+    Pentagon,
+    Rainbow,
+    SquareDashed,
+  } from '@lucide/svelte'
   import { TOOLS, type Tool } from '$lib/minigolf/editor/tools'
 
   let { tool, ontool }: { tool: Tool; ontool: (t: Tool) => void } = $props()
@@ -16,6 +28,7 @@
     terrain: Mountain,
     bridge: Rainbow,
     loop: IterationCw,
+    zone: Layers,
   }
   /** A divider goes before these. */
   const GROUP_STARTS: Tool[] = ['outline', 'bumper', 'terrain', 'bridge']

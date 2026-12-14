@@ -8,7 +8,7 @@ import type { ShareWith } from './course'
 import { api } from '$lib/api'
 import type { components } from '$lib/api/schema'
 import { holeSchema } from '$shared/minigolf/holeSchema'
-import type { Hole, Pt } from '$shared/minigolf/types'
+import type { Hole, Item, Pt } from '$shared/minigolf/types'
 
 type ApiHole = components['schemas']['MinigolfHole']
 export type CourseContent = components['schemas']['MinigolfCourseContent']
@@ -33,6 +33,11 @@ export class HttpError extends Error {
 /** The API's hole as the editor's Hole (ops.ts, history.ts). */
 export const toHole = (h: ApiHole): Hole => holeSchema.parse(h)
 const mut = (p: Pt): number[] => [p[0], p[1]]
+function itemOut(i: Item): NonNullable<ApiHole['items']>[number] {
+  if ('bridge' in i) return { bridge: { ...i.bridge, from: mut(i.bridge.from), to: mut(i.bridge.to) } }
+  if ('loop' in i) return { loop: { ...i.loop, at: mut(i.loop.at), dir: mut(i.loop.dir) } }
+  return { zone: { ...i.zone, from: mut(i.zone.from), to: mut(i.zone.to) } }
+}
 const fromHole = (h: Hole): ApiHole => ({
   ...h,
   outline: h.outline.map(mut),
@@ -49,11 +54,7 @@ const fromHole = (h: Hole): ApiHole => ({
       : { bump: { ...s.bump, from: mut(s.bump.from), to: mut(s.bump.to) } },
   ),
   terrain: h.terrain?.map(t => ({ mesa: { ...t.mesa, from: mut(t.mesa.from), to: mut(t.mesa.to) } })),
-  items: h.items?.map(i =>
-    'bridge' in i
-      ? { bridge: { ...i.bridge, from: mut(i.bridge.from), to: mut(i.bridge.to) } }
-      : { loop: { ...i.loop, at: mut(i.loop.at), dir: mut(i.loop.dir) } },
-  ),
+  items: h.items?.map(itemOut),
   tee: mut(h.tee),
   cup: { ...h.cup, at: mut(h.cup.at) },
 })
