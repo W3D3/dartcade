@@ -119,6 +119,22 @@ warnings for no straight run-up (three radii of clear felt in front of the foot)
 out. Editor: the Loop tool (L) drags from the foot the way the ball runs in; Properties sets the radius and the way in.
 The 2D view draws the track's band from above, the 3D view the same triangles as the physics.
 
+## Zones: speed pads, sand and ice
+
+`{ from, to, width, surface }`: a strip of different felt (`items/strip.ts`, shared with the bridge's
+deck). It has no solid shape; its `ItemShape.feel` tells the roll how the felt under the ball feels:
+`friction` as a share of the felt's and a `push` along the strip. Sand is 4 times the felt's friction,
+ice a quarter, a speed pad pushes 3000 mm/s² from `from` towards `to`, so it speeds a ball rolling with
+it and turns one rolling against it. A zone counts only for a ball on the felt there (not one on a
+bridge over it), and a ball never rests on a speed pad. On plain felt the feel is a factor of 1 and no
+push, so a hole without zones rolls exactly as before. Measured: a half-power putt reaching 1 m of
+sand after 1 m of felt stops about 300 mm in, as v² / (2 × 4 × friction) says.
+
+Checks: an error for no length or no width; a warning past the outline. A cup or tee on a zone is
+fine. Editor: the Zone tool (Z) drags the strip (a speed pad pushes the way it was dragged) with the
+surface picked in Properties, which also changes a selected zone's surface and width. The 2D view draws
+it in its colour with chevrons on a speed pad, the 3D view as a patch on the felt.
+
 ## Bots
 
 The editor's test bot simulates every putt; each simulation stops after `maxTime`, so it can't hang.
