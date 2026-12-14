@@ -1,0 +1,92 @@
+# Minigolf items: bridge, loop, speed pads, sand and ice, tunnel
+
+Course pieces a hole builder places on top of the ground, in the hole editor only. Players see them in
+the 3D view and play over them; nothing else changes for them.
+
+## Order
+
+1. The shared base and the bridge (this design's first PR).
+2. The loop.
+3. Zones: speed pads (a push along a direction, or a brake) and sand and ice (more or less friction).
+4. The tunnel: the ball goes in one mouth and comes out of another, with its speed and direction kept.
+
+## Non-goal: items that depend on timing
+
+No windmill, rotating bar, drawbridge or gate on a cycle, moving platform, nor anything else whose
+effect depends on when the ball gets there (the owner's decision, 2026-12-14): it doesn't fit how the
+mode is played. Every putt is simulated from time zero and a stroke is replayed by its tries, so an
+item may only depend on where the ball is and how fast it moves. Add only static items.
+
+## Bounds
+
+A saved hole reaches the server: publish runs `holeChecks` (which starts with `validateHole` and skips an
+item `validateHole` refused) on the request thread, and a game plays only published holes
+(`prepareConfig` replaces any holes a config brings with the published course). So `validateHole`
+bounds every item before anything builds it:
+
+- its points must lie on the felt of a valid outline (`MAX_SPAN`, 20 m across); with a broken outline
+  every item is refused, so nothing unbounded gets past
+- widths at most `MAX_ITEM_WIDTH` (1000 mm), a bridge's ramps at most `MAX_RAMP` (1500 mm), a loop's
+  radius 80 to 200 mm
+- at most `MAX_ITEMS` (24) items on a hole; `holeSchema` already caps every list's length
+
+Each item kind comes with a test that feeds it hostile values.
+
+## Data
+
+A hole gains `items?: Item[]`, a union in the same style as `slopes` (`{ bridge: Bridge }`, later
+`{ loop }`, `{ zone }`, `{ tunnel }`). It is optional and added to `holeSchema` and both API schemas
+(`MinigolfHole` in `schema/game-ws-v1.json` and `schema/api-v1.yaml`), so no migration: a stored hole
+without items is the same JSON as before.
+
+A game copies its holes and physics into its config when it starts, and its replay plays the shots
+again from that copy. A hole without items runs exactly the code it ran before (the same colliders, in
+the same order, and the same arithmetic), so official courses and old games replay identically; the
+courses' golden-shot snapshots check that.
+
+## The ground is one height, an item adds a second surface
+
+The ground is a height map (`3d/ground.ts`, `heightAt`), meshed into one Rapier trimesh. A bridge has a
+lane under it, so it can't be part of the height map. `3d/items.ts` holds every item's shape:
+
+- `itemMesh(hole)`: the items' solid shape as triangles. The physics adds it as a second trimesh and the
+  3D view draws the same triangles, so what is drawn is what the ball meets.
+- `itemRails(hole)`: rail blocks standing on an item, built like the walls.
+- `surfaceAt(hole, p, z)`: what a ball whose centre is at height `z` rolls on at `p`: the highest of the
+  ground and the items' tops below its centre. The physics' friction, rest and out-of-bounds checks use
+  it instead of `heightAt`, so a ball on a deck slows down and rests there, and one under it rolls on.
+
+Geometry is arithmetic and square roots only, like `geometry.ts`, so every engine builds the same
+shapes. The server's simulation is the one that counts; the editor's test bot runs in the browser.
+
+## A ball's height
+
+A ball resting on a bridge's deck and one under it are at the same `[x, y]`. On a hole with items a
+shot's `rest` carries the ball centre's height as a third number (`PathPt`), the game keeps it in the
+ball's position and the snapshot sends it, so the next putt starts on the deck. On a hole without items
+`rest` stays `[x, y]`, so nothing changes there.
+
+## The bridge
+
+`{ from, to, width, height, ramp, rails }`: a straight track from `from` to `to`. Each ramp eases up
+(smoothstep) from the ground at its end to the flat deck `height` mm above the flat felt, so a ball rolls
+onto it without a step. The deck is `DECK` (20 mm) thick; a ball rolls under it where the ground is
+low enough. With `rails`, 40 mm rails along both edges keep the ball on it; without, it can fall off.
+
+Measured on a 1.5 m bridge, 120 mm high with 400 mm ramps, 700 mm in front of the ball: below about 45%
+power the ball rolls back down the ramp, from 46% to 62% it stops on the deck, stronger putts cross it.
+
+Checks: an error for no length, a width under three balls, a height outside 0 to 300 mm, a ramp of 0,
+and a cup under the deck; warnings for a deck past the outline, no room to roll on or off at an end
+(past the outline or on a wall), ground coming up through the deck and the tee under it.
+
+Editor: the Bridge tool (G) draws one by dragging from end to end, snapping to the grid and 45°; the
+Properties panel sets its width, height, ramp length and rails. The 2D view draws the deck in wood with
+its ramps shaded.
+
+## Bots
+
+The editor's test bot simulates every putt; each simulation stops after `maxTime`, so it can't hang.
+The in-game bot never simulates: it plans on a flat map of the felt, where a bridge is plain felt (a
+ball can cross it or pass under it). On a climb it may putt too softly, and the next try of the visit
+corrects the strength, as it does on slopes.
