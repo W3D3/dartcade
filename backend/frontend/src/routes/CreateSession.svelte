@@ -127,6 +127,8 @@
   // Re-apply with real defaults once the modes are known (at mount when already loaded).
   // Plain: applied once, and only the "loaded" flag is tracked, not the form.
   const modesLoaded = $derived(games.length > 0)
+  // A course's Play on the Create page (#/play?course=): Minigolf on that course, its settings open
+  const courseFromLink = new URLSearchParams($querystring ?? '').get('course')
   let defaultsApplied = false
   $effect(() => {
     if (!modesLoaded || defaultsApplied) return
@@ -135,6 +137,10 @@
       // A saved mode that's no longer offered (its flag is off for you) falls back to one that is
       selectedMode = listedMode(selectedMode, games)
       config = { ...(gameDefaults[selectedMode] ?? {}), ...(savedConfigs[selectedMode] ?? {}) }
+      if (courseFromLink && games.some(g => g.id === 'minigolf')) {
+        selectMode('minigolf')
+        config = { ...config, course: courseFromLink }
+      }
     })
   })
 
@@ -149,7 +155,7 @@
   // known (after the defaults above), so the host's later edits here aren't overwritten by it.
   let lobbyGameApplied = false
   $effect(() => {
-    if (lobbyGameApplied || !modesLoaded || action !== 'continue' || !lobbyGame) return
+    if (lobbyGameApplied || courseFromLink || !modesLoaded || action !== 'continue' || !lobbyGame) return
     lobbyGameApplied = true
     const saved = lobbyGame
     untrack(() => {

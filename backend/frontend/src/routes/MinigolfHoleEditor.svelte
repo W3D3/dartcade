@@ -76,7 +76,8 @@
   let selection = $state<ElementRef | null>(null)
   let options = $state<ToolOptions>({ ...DEFAULT_OPTIONS })
   let heightMap = $state(false)
-  let testPutt = $state(false)
+  // ?putt=1 (a hole's Play on the Create page) opens on Test putt
+  let testPutt = $state(new URLSearchParams($querystring ?? '').get('putt') === '1')
   /** Why the last shape edit was refused, shown with the checks until the next edit. */
   let refused = $state<string | null>(null)
   /** The hole's shape didn't bake into its outline on load and was dropped. */

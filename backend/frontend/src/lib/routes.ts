@@ -84,7 +84,9 @@ export const hrefs = {
   adminMinigolfCourses: () => at('/admin/minigolf/courses'),
   minigolfBrowse: () => at('/minigolf/browse'),
   minigolfCourses: () => at('/minigolf/courses'),
-  /** A course in the editor; an official one (no owner) in the admins' area. */
+  create: () => at('/create'),
+  /** A hole or course in the editor; an official one (no owner) in the admins' area. */
+  minigolfHole: (id: string, official: boolean, query?: string) => at(`${official ? '/admin/minigolf' : '/minigolf'}/holes/${id}`, query),
   minigolfCourse: (id: string, official: boolean) => at(`${official ? '/admin/minigolf' : '/minigolf'}/courses/${id}`),
 } as const
 
