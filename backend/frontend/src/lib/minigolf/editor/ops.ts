@@ -6,7 +6,7 @@
 import { G } from '$shared/minigolf/3d/ground'
 import type { ElementRef } from '$shared/minigolf/checks'
 import { distanceToSegment, edgesOf, pointInPolygon } from '$shared/minigolf/geometry'
-import { bridgeCorners } from '$shared/minigolf/3d/items'
+import { shapeOf } from '$shared/minigolf/3d/items'
 import { DEFAULT_PHYSICS } from '$shared/minigolf/physics'
 import { BOUNCE, BRIDGE, BUMPER_R, CUP, GRID, WALL } from '$shared/minigolf/presets'
 import type { Bridge, Bumper, Hole, Item, Pt, Slope, Terrain, Wall } from '$shared/minigolf/types'
@@ -339,8 +339,8 @@ export function hitTest(h: Hole, p: Pt, slack = 20, groundOnly = false): Element
   }
   const items = h.items ?? []
   for (let i = items.length - 1; i >= 0; i--) {
-    const deck = bridgeCorners(items[i].bridge)
-    if (pointInPolygon(p, deck) || edgesOf(deck, true).some(([a, b]) => distanceToSegment(p, a, b) <= slack))
+    const { footprint } = shapeOf(h, items[i])
+    if (pointInPolygon(p, footprint) || edgesOf(footprint, true).some(([a, b]) => distanceToSegment(p, a, b) <= slack))
       return { kind: 'item', index: i }
   }
   const circles = h.shape?.circles ?? []
