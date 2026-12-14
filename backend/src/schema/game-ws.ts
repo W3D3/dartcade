@@ -1780,16 +1780,26 @@ export interface MinigolfHole {
   /**
    * Course pieces on the ground ($shared/minigolf/3d/items.ts)
    */
-  items?: {
-    bridge: {
-      from: MinigolfPt
-      to: MinigolfPt
-      width: number
-      height: number
-      ramp: number
-      rails: boolean
-    }
-  }[]
+  items?: (
+    | {
+        bridge: {
+          from: MinigolfPt
+          to: MinigolfPt
+          width: number
+          height: number
+          ramp: number
+          rails: boolean
+        }
+      }
+    | {
+        loop: {
+          at: MinigolfPt
+          dir: MinigolfPt
+          radius: number
+          width?: number
+        }
+      }
+  )[]
   tee: MinigolfPt
   cup: {
     at: MinigolfPt
