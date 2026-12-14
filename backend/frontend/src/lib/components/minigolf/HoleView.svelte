@@ -13,9 +13,10 @@
   import type { Snippet } from 'svelte'
   import { HALF, SEGS, segAngle } from '$shared/board'
   import { bounds, flagBase } from '$shared/minigolf/geometry'
-  import { bridgeCorners, bridgeRamps } from '$shared/minigolf/3d/items/bridge'
+  import { bridgeRamps } from '$shared/minigolf/3d/items/bridge'
+  import { axis, len0, stripCorners } from '$shared/minigolf/3d/items/strip'
   import { LOOP_WIDTH, loopPlan } from '$shared/minigolf/3d/items/loop'
-  import { DECK_COLOR, forceArrows, mesaLook, slopeLook, type SlopeLook } from '$lib/minigolf/terrain'
+  import { DECK_COLOR, ZONE_COLORS, forceArrows, mesaLook, slopeLook, type SlopeLook } from '$lib/minigolf/terrain'
   import { DEFAULT_PHYSICS } from '$shared/minigolf/physics'
   import { BALL_R, type Hole, type Pt } from '$shared/minigolf/types'
 
@@ -134,12 +135,30 @@
   const bridges = $derived(
     (hole.items ?? []).flatMap(it => {
       if (!('bridge' in it)) return []
-      const [a, c, d, e] = bridgeCorners(it.bridge)
+      const [a, c, d, e] = stripCorners(it.bridge)
       return [{ deck: pts([a, c, d, e]), ramps: bridgeRamps(it.bridge).map(pts), rails: it.bridge.rails ? [pts([a, c]), pts([e, d])] : [] }]
     }),
   )
   /** A loop from above: its track's band, swinging over a lane from foot to foot. */
   const loops = $derived((hole.items ?? []).flatMap(it => ('loop' in it ? [pts(loopPlan(it.loop))] : [])))
+  /** A zone from above: its strip and, on a speed pad, chevrons pointing the way it pushes. */
+  const zones = $derived(
+    (hole.items ?? []).flatMap(it => {
+      if (!('zone' in it)) return []
+      const z = it.zone
+      const { len, ux, uy } = len0(axis(z))
+      const at = (s: number, d: number): Pt => [z.from[0] + ux * s - uy * d, z.from[1] + uy * s + ux * d]
+      const half = z.width / 3
+      const chevrons =
+        z.surface === 'boost'
+          ? // At most 200: a hole in the editor isn't validated yet
+            Array.from({ length: Math.min(200, Math.floor(len / 150)) }, (_, k) => 150 * k + 75).map(s =>
+              pts([at(s - 40, half), at(s + 20, 0), at(s - 40, -half)]),
+            )
+          : []
+      return [{ strip: pts(stripCorners(z)), color: ZONE_COLORS[z.surface], chevrons }]
+    }),
+  )
   const looks = $derived(hole.slopes.map(slopeLook))
   const shaded: (SlopeLook & { top?: string; cliffs?: string[] })[] = $derived([...(hole.terrain ?? []).map(mesaLook), ...looks])
   const uid = $props.id()
@@ -207,6 +226,10 @@
         stroke-linejoin="round"
       />
     {/if}
+  {/each}
+  {#each zones as z, i (i)}
+    <polygon points={z.strip} fill={z.color} fill-opacity="0.85" />
+    {#each z.chevrons as c, k (k)}<polyline points={c} fill="none" stroke="#7a4a06" stroke-width="16" stroke-linejoin="round" />{/each}
   {/each}
   {#each bridges as b, i (i)}
     <polygon points={b.deck} fill="#050604" opacity="0.4" transform="translate(0 30)" />

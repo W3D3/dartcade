@@ -47,6 +47,7 @@ export const holeSchema = z.object({
         bridge: z.object({ from: pt, to: pt, width: z.number(), height: z.number(), ramp: z.number(), rails: z.boolean() }),
       }),
       z.object({ loop: z.object({ at: pt, dir: pt, radius: z.number() }) }),
+      z.object({ zone: z.object({ from: pt, to: pt, width: z.number(), surface: z.enum(['boost', 'sand', 'ice']) }) }),
     ]),
   ).optional(),
   tee: pt,

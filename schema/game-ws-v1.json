@@ -2552,6 +2552,33 @@
                     }
                   }
                 }
+              },
+              {
+                "type": "object",
+                "required": ["zone"],
+                "additionalProperties": false,
+                "properties": {
+                  "zone": {
+                    "type": "object",
+                    "required": ["from", "to", "width", "surface"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "from": {
+                        "$ref": "#/$defs/MinigolfPt"
+                      },
+                      "to": {
+                        "$ref": "#/$defs/MinigolfPt"
+                      },
+                      "width": {
+                        "type": "number"
+                      },
+                      "surface": {
+                        "type": "string",
+                        "enum": ["boost", "sand", "ice"]
+                      }
+                    }
+                  }
+                }
               }
             ]
           }

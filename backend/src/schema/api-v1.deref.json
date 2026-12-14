@@ -5117,6 +5117,57 @@
                                                   }
                                                 }
                                               }
+                                            },
+                                            {
+                                              "type": "object",
+                                              "required": [
+                                                "zone"
+                                              ],
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "zone": {
+                                                  "type": "object",
+                                                  "description": "A strip of different felt from `from` to `to`; a speed pad pushes from `from` towards `to`",
+                                                  "required": [
+                                                    "from",
+                                                    "to",
+                                                    "width",
+                                                    "surface"
+                                                  ],
+                                                  "additionalProperties": false,
+                                                  "properties": {
+                                                    "from": {
+                                                      "type": "array",
+                                                      "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                      "items": {
+                                                        "type": "number"
+                                                      },
+                                                      "minItems": 2,
+                                                      "maxItems": 2
+                                                    },
+                                                    "to": {
+                                                      "type": "array",
+                                                      "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                      "items": {
+                                                        "type": "number"
+                                                      },
+                                                      "minItems": 2,
+                                                      "maxItems": 2
+                                                    },
+                                                    "width": {
+                                                      "type": "number"
+                                                    },
+                                                    "surface": {
+                                                      "type": "string",
+                                                      "enum": [
+                                                        "boost",
+                                                        "sand",
+                                                        "ice"
+                                                      ]
+                                                    }
+                                                  }
+                                                }
+                                              }
                                             }
                                           ]
                                         }
@@ -31425,6 +31476,57 @@
                                                     "radius": {
                                                       "type": "number",
                                                       "description": "The track circle, mm"
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            },
+                                            {
+                                              "type": "object",
+                                              "required": [
+                                                "zone"
+                                              ],
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "zone": {
+                                                  "type": "object",
+                                                  "description": "A strip of different felt from `from` to `to`; a speed pad pushes from `from` towards `to`",
+                                                  "required": [
+                                                    "from",
+                                                    "to",
+                                                    "width",
+                                                    "surface"
+                                                  ],
+                                                  "additionalProperties": false,
+                                                  "properties": {
+                                                    "from": {
+                                                      "type": "array",
+                                                      "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                      "items": {
+                                                        "type": "number"
+                                                      },
+                                                      "minItems": 2,
+                                                      "maxItems": 2
+                                                    },
+                                                    "to": {
+                                                      "type": "array",
+                                                      "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                      "items": {
+                                                        "type": "number"
+                                                      },
+                                                      "minItems": 2,
+                                                      "maxItems": 2
+                                                    },
+                                                    "width": {
+                                                      "type": "number"
+                                                    },
+                                                    "surface": {
+                                                      "type": "string",
+                                                      "enum": [
+                                                        "boost",
+                                                        "sand",
+                                                        "ice"
+                                                      ]
                                                     }
                                                   }
                                                 }
@@ -83671,6 +83773,57 @@
                                               }
                                             }
                                           }
+                                        },
+                                        {
+                                          "type": "object",
+                                          "required": [
+                                            "zone"
+                                          ],
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "zone": {
+                                              "type": "object",
+                                              "description": "A strip of different felt from `from` to `to`; a speed pad pushes from `from` towards `to`",
+                                              "required": [
+                                                "from",
+                                                "to",
+                                                "width",
+                                                "surface"
+                                              ],
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "from": {
+                                                  "type": "array",
+                                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                  "items": {
+                                                    "type": "number"
+                                                  },
+                                                  "minItems": 2,
+                                                  "maxItems": 2
+                                                },
+                                                "to": {
+                                                  "type": "array",
+                                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                  "items": {
+                                                    "type": "number"
+                                                  },
+                                                  "minItems": 2,
+                                                  "maxItems": 2
+                                                },
+                                                "width": {
+                                                  "type": "number"
+                                                },
+                                                "surface": {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "boost",
+                                                    "sand",
+                                                    "ice"
+                                                  ]
+                                                }
+                                              }
+                                            }
+                                          }
                                         }
                                       ]
                                     }
@@ -85496,6 +85649,57 @@
                                               }
                                             }
                                           }
+                                        },
+                                        {
+                                          "type": "object",
+                                          "required": [
+                                            "zone"
+                                          ],
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "zone": {
+                                              "type": "object",
+                                              "description": "A strip of different felt from `from` to `to`; a speed pad pushes from `from` towards `to`",
+                                              "required": [
+                                                "from",
+                                                "to",
+                                                "width",
+                                                "surface"
+                                              ],
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "from": {
+                                                  "type": "array",
+                                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                  "items": {
+                                                    "type": "number"
+                                                  },
+                                                  "minItems": 2,
+                                                  "maxItems": 2
+                                                },
+                                                "to": {
+                                                  "type": "array",
+                                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                  "items": {
+                                                    "type": "number"
+                                                  },
+                                                  "minItems": 2,
+                                                  "maxItems": 2
+                                                },
+                                                "width": {
+                                                  "type": "number"
+                                                },
+                                                "surface": {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "boost",
+                                                    "sand",
+                                                    "ice"
+                                                  ]
+                                                }
+                                              }
+                                            }
+                                          }
                                         }
                                       ]
                                     }
@@ -85981,6 +86185,57 @@
                                                 "radius": {
                                                   "type": "number",
                                                   "description": "The track circle, mm"
+                                                }
+                                              }
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "type": "object",
+                                          "required": [
+                                            "zone"
+                                          ],
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "zone": {
+                                              "type": "object",
+                                              "description": "A strip of different felt from `from` to `to`; a speed pad pushes from `from` towards `to`",
+                                              "required": [
+                                                "from",
+                                                "to",
+                                                "width",
+                                                "surface"
+                                              ],
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "from": {
+                                                  "type": "array",
+                                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                  "items": {
+                                                    "type": "number"
+                                                  },
+                                                  "minItems": 2,
+                                                  "maxItems": 2
+                                                },
+                                                "to": {
+                                                  "type": "array",
+                                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                  "items": {
+                                                    "type": "number"
+                                                  },
+                                                  "minItems": 2,
+                                                  "maxItems": 2
+                                                },
+                                                "width": {
+                                                  "type": "number"
+                                                },
+                                                "surface": {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "boost",
+                                                    "sand",
+                                                    "ice"
+                                                  ]
                                                 }
                                               }
                                             }
@@ -86876,6 +87131,57 @@
                                               }
                                             }
                                           }
+                                        },
+                                        {
+                                          "type": "object",
+                                          "required": [
+                                            "zone"
+                                          ],
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "zone": {
+                                              "type": "object",
+                                              "description": "A strip of different felt from `from` to `to`; a speed pad pushes from `from` towards `to`",
+                                              "required": [
+                                                "from",
+                                                "to",
+                                                "width",
+                                                "surface"
+                                              ],
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "from": {
+                                                  "type": "array",
+                                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                  "items": {
+                                                    "type": "number"
+                                                  },
+                                                  "minItems": 2,
+                                                  "maxItems": 2
+                                                },
+                                                "to": {
+                                                  "type": "array",
+                                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                  "items": {
+                                                    "type": "number"
+                                                  },
+                                                  "minItems": 2,
+                                                  "maxItems": 2
+                                                },
+                                                "width": {
+                                                  "type": "number"
+                                                },
+                                                "surface": {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "boost",
+                                                    "sand",
+                                                    "ice"
+                                                  ]
+                                                }
+                                              }
+                                            }
+                                          }
                                         }
                                       ]
                                     }
@@ -87361,6 +87667,57 @@
                                                 "radius": {
                                                   "type": "number",
                                                   "description": "The track circle, mm"
+                                                }
+                                              }
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "type": "object",
+                                          "required": [
+                                            "zone"
+                                          ],
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "zone": {
+                                              "type": "object",
+                                              "description": "A strip of different felt from `from` to `to`; a speed pad pushes from `from` towards `to`",
+                                              "required": [
+                                                "from",
+                                                "to",
+                                                "width",
+                                                "surface"
+                                              ],
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "from": {
+                                                  "type": "array",
+                                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                  "items": {
+                                                    "type": "number"
+                                                  },
+                                                  "minItems": 2,
+                                                  "maxItems": 2
+                                                },
+                                                "to": {
+                                                  "type": "array",
+                                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                  "items": {
+                                                    "type": "number"
+                                                  },
+                                                  "minItems": 2,
+                                                  "maxItems": 2
+                                                },
+                                                "width": {
+                                                  "type": "number"
+                                                },
+                                                "surface": {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "boost",
+                                                    "sand",
+                                                    "ice"
+                                                  ]
                                                 }
                                               }
                                             }
@@ -94651,6 +95008,57 @@
                                                   }
                                                 }
                                               }
+                                            },
+                                            {
+                                              "type": "object",
+                                              "required": [
+                                                "zone"
+                                              ],
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "zone": {
+                                                  "type": "object",
+                                                  "description": "A strip of different felt from `from` to `to`; a speed pad pushes from `from` towards `to`",
+                                                  "required": [
+                                                    "from",
+                                                    "to",
+                                                    "width",
+                                                    "surface"
+                                                  ],
+                                                  "additionalProperties": false,
+                                                  "properties": {
+                                                    "from": {
+                                                      "type": "array",
+                                                      "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                      "items": {
+                                                        "type": "number"
+                                                      },
+                                                      "minItems": 2,
+                                                      "maxItems": 2
+                                                    },
+                                                    "to": {
+                                                      "type": "array",
+                                                      "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                      "items": {
+                                                        "type": "number"
+                                                      },
+                                                      "minItems": 2,
+                                                      "maxItems": 2
+                                                    },
+                                                    "width": {
+                                                      "type": "number"
+                                                    },
+                                                    "surface": {
+                                                      "type": "string",
+                                                      "enum": [
+                                                        "boost",
+                                                        "sand",
+                                                        "ice"
+                                                      ]
+                                                    }
+                                                  }
+                                                }
+                                              }
                                             }
                                           ]
                                         }
@@ -96236,6 +96644,57 @@
                                               }
                                             }
                                           }
+                                        },
+                                        {
+                                          "type": "object",
+                                          "required": [
+                                            "zone"
+                                          ],
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "zone": {
+                                              "type": "object",
+                                              "description": "A strip of different felt from `from` to `to`; a speed pad pushes from `from` towards `to`",
+                                              "required": [
+                                                "from",
+                                                "to",
+                                                "width",
+                                                "surface"
+                                              ],
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "from": {
+                                                  "type": "array",
+                                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                  "items": {
+                                                    "type": "number"
+                                                  },
+                                                  "minItems": 2,
+                                                  "maxItems": 2
+                                                },
+                                                "to": {
+                                                  "type": "array",
+                                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                  "items": {
+                                                    "type": "number"
+                                                  },
+                                                  "minItems": 2,
+                                                  "maxItems": 2
+                                                },
+                                                "width": {
+                                                  "type": "number"
+                                                },
+                                                "surface": {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "boost",
+                                                    "sand",
+                                                    "ice"
+                                                  ]
+                                                }
+                                              }
+                                            }
+                                          }
                                         }
                                       ]
                                     }
@@ -96721,6 +97180,57 @@
                                                 "radius": {
                                                   "type": "number",
                                                   "description": "The track circle, mm"
+                                                }
+                                              }
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "type": "object",
+                                          "required": [
+                                            "zone"
+                                          ],
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "zone": {
+                                              "type": "object",
+                                              "description": "A strip of different felt from `from` to `to`; a speed pad pushes from `from` towards `to`",
+                                              "required": [
+                                                "from",
+                                                "to",
+                                                "width",
+                                                "surface"
+                                              ],
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "from": {
+                                                  "type": "array",
+                                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                  "items": {
+                                                    "type": "number"
+                                                  },
+                                                  "minItems": 2,
+                                                  "maxItems": 2
+                                                },
+                                                "to": {
+                                                  "type": "array",
+                                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                  "items": {
+                                                    "type": "number"
+                                                  },
+                                                  "minItems": 2,
+                                                  "maxItems": 2
+                                                },
+                                                "width": {
+                                                  "type": "number"
+                                                },
+                                                "surface": {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "boost",
+                                                    "sand",
+                                                    "ice"
+                                                  ]
                                                 }
                                               }
                                             }
@@ -97378,6 +97888,57 @@
                                       }
                                     }
                                   }
+                                },
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "zone"
+                                  ],
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "zone": {
+                                      "type": "object",
+                                      "description": "A strip of different felt from `from` to `to`; a speed pad pushes from `from` towards `to`",
+                                      "required": [
+                                        "from",
+                                        "to",
+                                        "width",
+                                        "surface"
+                                      ],
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "from": {
+                                          "type": "array",
+                                          "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                          "items": {
+                                            "type": "number"
+                                          },
+                                          "minItems": 2,
+                                          "maxItems": 2
+                                        },
+                                        "to": {
+                                          "type": "array",
+                                          "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                          "items": {
+                                            "type": "number"
+                                          },
+                                          "minItems": 2,
+                                          "maxItems": 2
+                                        },
+                                        "width": {
+                                          "type": "number"
+                                        },
+                                        "surface": {
+                                          "type": "string",
+                                          "enum": [
+                                            "boost",
+                                            "sand",
+                                            "ice"
+                                          ]
+                                        }
+                                      }
+                                    }
+                                  }
                                 }
                               ]
                             }
@@ -97905,6 +98466,57 @@
                                         }
                                       }
                                     }
+                                  },
+                                  {
+                                    "type": "object",
+                                    "required": [
+                                      "zone"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "zone": {
+                                        "type": "object",
+                                        "description": "A strip of different felt from `from` to `to`; a speed pad pushes from `from` towards `to`",
+                                        "required": [
+                                          "from",
+                                          "to",
+                                          "width",
+                                          "surface"
+                                        ],
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "from": {
+                                            "type": "array",
+                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                            "items": {
+                                              "type": "number"
+                                            },
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          },
+                                          "to": {
+                                            "type": "array",
+                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                            "items": {
+                                              "type": "number"
+                                            },
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          },
+                                          "width": {
+                                            "type": "number"
+                                          },
+                                          "surface": {
+                                            "type": "string",
+                                            "enum": [
+                                              "boost",
+                                              "sand",
+                                              "ice"
+                                            ]
+                                          }
+                                        }
+                                      }
+                                    }
                                   }
                                 ]
                               }
@@ -98390,6 +99002,57 @@
                                           "radius": {
                                             "type": "number",
                                             "description": "The track circle, mm"
+                                          }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "type": "object",
+                                    "required": [
+                                      "zone"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "zone": {
+                                        "type": "object",
+                                        "description": "A strip of different felt from `from` to `to`; a speed pad pushes from `from` towards `to`",
+                                        "required": [
+                                          "from",
+                                          "to",
+                                          "width",
+                                          "surface"
+                                        ],
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "from": {
+                                            "type": "array",
+                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                            "items": {
+                                              "type": "number"
+                                            },
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          },
+                                          "to": {
+                                            "type": "array",
+                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                            "items": {
+                                              "type": "number"
+                                            },
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          },
+                                          "width": {
+                                            "type": "number"
+                                          },
+                                          "surface": {
+                                            "type": "string",
+                                            "enum": [
+                                              "boost",
+                                              "sand",
+                                              "ice"
+                                            ]
                                           }
                                         }
                                       }
@@ -99187,6 +99850,57 @@
                                         }
                                       }
                                     }
+                                  },
+                                  {
+                                    "type": "object",
+                                    "required": [
+                                      "zone"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "zone": {
+                                        "type": "object",
+                                        "description": "A strip of different felt from `from` to `to`; a speed pad pushes from `from` towards `to`",
+                                        "required": [
+                                          "from",
+                                          "to",
+                                          "width",
+                                          "surface"
+                                        ],
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "from": {
+                                            "type": "array",
+                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                            "items": {
+                                              "type": "number"
+                                            },
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          },
+                                          "to": {
+                                            "type": "array",
+                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                            "items": {
+                                              "type": "number"
+                                            },
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          },
+                                          "width": {
+                                            "type": "number"
+                                          },
+                                          "surface": {
+                                            "type": "string",
+                                            "enum": [
+                                              "boost",
+                                              "sand",
+                                              "ice"
+                                            ]
+                                          }
+                                        }
+                                      }
+                                    }
                                   }
                                 ]
                               }
@@ -99672,6 +100386,57 @@
                                           "radius": {
                                             "type": "number",
                                             "description": "The track circle, mm"
+                                          }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "type": "object",
+                                    "required": [
+                                      "zone"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "zone": {
+                                        "type": "object",
+                                        "description": "A strip of different felt from `from` to `to`; a speed pad pushes from `from` towards `to`",
+                                        "required": [
+                                          "from",
+                                          "to",
+                                          "width",
+                                          "surface"
+                                        ],
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "from": {
+                                            "type": "array",
+                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                            "items": {
+                                              "type": "number"
+                                            },
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          },
+                                          "to": {
+                                            "type": "array",
+                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                            "items": {
+                                              "type": "number"
+                                            },
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          },
+                                          "width": {
+                                            "type": "number"
+                                          },
+                                          "surface": {
+                                            "type": "string",
+                                            "enum": [
+                                              "boost",
+                                              "sand",
+                                              "ice"
+                                            ]
                                           }
                                         }
                                       }
@@ -100367,6 +101132,57 @@
                                   }
                                 }
                               }
+                            },
+                            {
+                              "type": "object",
+                              "required": [
+                                "zone"
+                              ],
+                              "additionalProperties": false,
+                              "properties": {
+                                "zone": {
+                                  "type": "object",
+                                  "description": "A strip of different felt from `from` to `to`; a speed pad pushes from `from` towards `to`",
+                                  "required": [
+                                    "from",
+                                    "to",
+                                    "width",
+                                    "surface"
+                                  ],
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "from": {
+                                      "type": "array",
+                                      "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                      "items": {
+                                        "type": "number"
+                                      },
+                                      "minItems": 2,
+                                      "maxItems": 2
+                                    },
+                                    "to": {
+                                      "type": "array",
+                                      "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                      "items": {
+                                        "type": "number"
+                                      },
+                                      "minItems": 2,
+                                      "maxItems": 2
+                                    },
+                                    "width": {
+                                      "type": "number"
+                                    },
+                                    "surface": {
+                                      "type": "string",
+                                      "enum": [
+                                        "boost",
+                                        "sand",
+                                        "ice"
+                                      ]
+                                    }
+                                  }
+                                }
+                              }
                             }
                           ]
                         }
@@ -100879,6 +101695,57 @@
                                         }
                                       }
                                     }
+                                  },
+                                  {
+                                    "type": "object",
+                                    "required": [
+                                      "zone"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "zone": {
+                                        "type": "object",
+                                        "description": "A strip of different felt from `from` to `to`; a speed pad pushes from `from` towards `to`",
+                                        "required": [
+                                          "from",
+                                          "to",
+                                          "width",
+                                          "surface"
+                                        ],
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "from": {
+                                            "type": "array",
+                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                            "items": {
+                                              "type": "number"
+                                            },
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          },
+                                          "to": {
+                                            "type": "array",
+                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                            "items": {
+                                              "type": "number"
+                                            },
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          },
+                                          "width": {
+                                            "type": "number"
+                                          },
+                                          "surface": {
+                                            "type": "string",
+                                            "enum": [
+                                              "boost",
+                                              "sand",
+                                              "ice"
+                                            ]
+                                          }
+                                        }
+                                      }
+                                    }
                                   }
                                 ]
                               }
@@ -101364,6 +102231,57 @@
                                           "radius": {
                                             "type": "number",
                                             "description": "The track circle, mm"
+                                          }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "type": "object",
+                                    "required": [
+                                      "zone"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "zone": {
+                                        "type": "object",
+                                        "description": "A strip of different felt from `from` to `to`; a speed pad pushes from `from` towards `to`",
+                                        "required": [
+                                          "from",
+                                          "to",
+                                          "width",
+                                          "surface"
+                                        ],
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "from": {
+                                            "type": "array",
+                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                            "items": {
+                                              "type": "number"
+                                            },
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          },
+                                          "to": {
+                                            "type": "array",
+                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                            "items": {
+                                              "type": "number"
+                                            },
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          },
+                                          "width": {
+                                            "type": "number"
+                                          },
+                                          "surface": {
+                                            "type": "string",
+                                            "enum": [
+                                              "boost",
+                                              "sand",
+                                              "ice"
+                                            ]
                                           }
                                         }
                                       }
@@ -119219,6 +120137,57 @@
                                 }
                               }
                             }
+                          },
+                          {
+                            "type": "object",
+                            "required": [
+                              "zone"
+                            ],
+                            "additionalProperties": false,
+                            "properties": {
+                              "zone": {
+                                "type": "object",
+                                "description": "A strip of different felt from `from` to `to`; a speed pad pushes from `from` towards `to`",
+                                "required": [
+                                  "from",
+                                  "to",
+                                  "width",
+                                  "surface"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                  "from": {
+                                    "type": "array",
+                                    "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                    "items": {
+                                      "type": "number"
+                                    },
+                                    "minItems": 2,
+                                    "maxItems": 2
+                                  },
+                                  "to": {
+                                    "type": "array",
+                                    "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                    "items": {
+                                      "type": "number"
+                                    },
+                                    "minItems": 2,
+                                    "maxItems": 2
+                                  },
+                                  "width": {
+                                    "type": "number"
+                                  },
+                                  "surface": {
+                                    "type": "string",
+                                    "enum": [
+                                      "boost",
+                                      "sand",
+                                      "ice"
+                                    ]
+                                  }
+                                }
+                              }
+                            }
                           }
                         ]
                       }
@@ -130363,6 +131332,57 @@
                                         }
                                       }
                                     }
+                                  },
+                                  {
+                                    "type": "object",
+                                    "required": [
+                                      "zone"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "zone": {
+                                        "type": "object",
+                                        "description": "A strip of different felt from `from` to `to`; a speed pad pushes from `from` towards `to`",
+                                        "required": [
+                                          "from",
+                                          "to",
+                                          "width",
+                                          "surface"
+                                        ],
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "from": {
+                                            "type": "array",
+                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                            "items": {
+                                              "type": "number"
+                                            },
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          },
+                                          "to": {
+                                            "type": "array",
+                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                            "items": {
+                                              "type": "number"
+                                            },
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          },
+                                          "width": {
+                                            "type": "number"
+                                          },
+                                          "surface": {
+                                            "type": "string",
+                                            "enum": [
+                                              "boost",
+                                              "sand",
+                                              "ice"
+                                            ]
+                                          }
+                                        }
+                                      }
+                                    }
                                   }
                                 ]
                               }
@@ -133462,6 +134482,57 @@
                                           "radius": {
                                             "type": "number",
                                             "description": "The track circle, mm"
+                                          }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "type": "object",
+                                    "required": [
+                                      "zone"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "zone": {
+                                        "type": "object",
+                                        "description": "A strip of different felt from `from` to `to`; a speed pad pushes from `from` towards `to`",
+                                        "required": [
+                                          "from",
+                                          "to",
+                                          "width",
+                                          "surface"
+                                        ],
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "from": {
+                                            "type": "array",
+                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                            "items": {
+                                              "type": "number"
+                                            },
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          },
+                                          "to": {
+                                            "type": "array",
+                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                            "items": {
+                                              "type": "number"
+                                            },
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          },
+                                          "width": {
+                                            "type": "number"
+                                          },
+                                          "surface": {
+                                            "type": "string",
+                                            "enum": [
+                                              "boost",
+                                              "sand",
+                                              "ice"
+                                            ]
                                           }
                                         }
                                       }
@@ -151974,6 +153045,57 @@
                       }
                     }
                   }
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "zone"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "zone": {
+                      "type": "object",
+                      "description": "A strip of different felt from `from` to `to`; a speed pad pushes from `from` towards `to`",
+                      "required": [
+                        "from",
+                        "to",
+                        "width",
+                        "surface"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "from": {
+                          "type": "array",
+                          "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                          "items": {
+                            "type": "number"
+                          },
+                          "minItems": 2,
+                          "maxItems": 2
+                        },
+                        "to": {
+                          "type": "array",
+                          "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                          "items": {
+                            "type": "number"
+                          },
+                          "minItems": 2,
+                          "maxItems": 2
+                        },
+                        "width": {
+                          "type": "number"
+                        },
+                        "surface": {
+                          "type": "string",
+                          "enum": [
+                            "boost",
+                            "sand",
+                            "ice"
+                          ]
+                        }
+                      }
+                    }
+                  }
                 }
               ]
             }
@@ -154669,6 +155791,57 @@
                                     }
                                   }
                                 }
+                              },
+                              {
+                                "type": "object",
+                                "required": [
+                                  "zone"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                  "zone": {
+                                    "type": "object",
+                                    "description": "A strip of different felt from `from` to `to`; a speed pad pushes from `from` towards `to`",
+                                    "required": [
+                                      "from",
+                                      "to",
+                                      "width",
+                                      "surface"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "from": {
+                                        "type": "array",
+                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                        "items": {
+                                          "type": "number"
+                                        },
+                                        "minItems": 2,
+                                        "maxItems": 2
+                                      },
+                                      "to": {
+                                        "type": "array",
+                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                        "items": {
+                                          "type": "number"
+                                        },
+                                        "minItems": 2,
+                                        "maxItems": 2
+                                      },
+                                      "width": {
+                                        "type": "number"
+                                      },
+                                      "surface": {
+                                        "type": "string",
+                                        "enum": [
+                                          "boost",
+                                          "sand",
+                                          "ice"
+                                        ]
+                                      }
+                                    }
+                                  }
+                                }
                               }
                             ]
                           }
@@ -155154,6 +156327,57 @@
                                       "radius": {
                                         "type": "number",
                                         "description": "The track circle, mm"
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "type": "object",
+                                "required": [
+                                  "zone"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                  "zone": {
+                                    "type": "object",
+                                    "description": "A strip of different felt from `from` to `to`; a speed pad pushes from `from` towards `to`",
+                                    "required": [
+                                      "from",
+                                      "to",
+                                      "width",
+                                      "surface"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "from": {
+                                        "type": "array",
+                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                        "items": {
+                                          "type": "number"
+                                        },
+                                        "minItems": 2,
+                                        "maxItems": 2
+                                      },
+                                      "to": {
+                                        "type": "array",
+                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                        "items": {
+                                          "type": "number"
+                                        },
+                                        "minItems": 2,
+                                        "maxItems": 2
+                                      },
+                                      "width": {
+                                        "type": "number"
+                                      },
+                                      "surface": {
+                                        "type": "string",
+                                        "enum": [
+                                          "boost",
+                                          "sand",
+                                          "ice"
+                                        ]
                                       }
                                     }
                                   }
@@ -156049,6 +157273,57 @@
                                     }
                                   }
                                 }
+                              },
+                              {
+                                "type": "object",
+                                "required": [
+                                  "zone"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                  "zone": {
+                                    "type": "object",
+                                    "description": "A strip of different felt from `from` to `to`; a speed pad pushes from `from` towards `to`",
+                                    "required": [
+                                      "from",
+                                      "to",
+                                      "width",
+                                      "surface"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "from": {
+                                        "type": "array",
+                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                        "items": {
+                                          "type": "number"
+                                        },
+                                        "minItems": 2,
+                                        "maxItems": 2
+                                      },
+                                      "to": {
+                                        "type": "array",
+                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                        "items": {
+                                          "type": "number"
+                                        },
+                                        "minItems": 2,
+                                        "maxItems": 2
+                                      },
+                                      "width": {
+                                        "type": "number"
+                                      },
+                                      "surface": {
+                                        "type": "string",
+                                        "enum": [
+                                          "boost",
+                                          "sand",
+                                          "ice"
+                                        ]
+                                      }
+                                    }
+                                  }
+                                }
                               }
                             ]
                           }
@@ -156534,6 +157809,57 @@
                                       "radius": {
                                         "type": "number",
                                         "description": "The track circle, mm"
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "type": "object",
+                                "required": [
+                                  "zone"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                  "zone": {
+                                    "type": "object",
+                                    "description": "A strip of different felt from `from` to `to`; a speed pad pushes from `from` towards `to`",
+                                    "required": [
+                                      "from",
+                                      "to",
+                                      "width",
+                                      "surface"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "from": {
+                                        "type": "array",
+                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                        "items": {
+                                          "type": "number"
+                                        },
+                                        "minItems": 2,
+                                        "maxItems": 2
+                                      },
+                                      "to": {
+                                        "type": "array",
+                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                        "items": {
+                                          "type": "number"
+                                        },
+                                        "minItems": 2,
+                                        "maxItems": 2
+                                      },
+                                      "width": {
+                                        "type": "number"
+                                      },
+                                      "surface": {
+                                        "type": "string",
+                                        "enum": [
+                                          "boost",
+                                          "sand",
+                                          "ice"
+                                        ]
                                       }
                                     }
                                   }
@@ -159313,6 +160639,57 @@
                               }
                             }
                           }
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "zone"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "zone": {
+                              "type": "object",
+                              "description": "A strip of different felt from `from` to `to`; a speed pad pushes from `from` towards `to`",
+                              "required": [
+                                "from",
+                                "to",
+                                "width",
+                                "surface"
+                              ],
+                              "additionalProperties": false,
+                              "properties": {
+                                "from": {
+                                  "type": "array",
+                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                  "items": {
+                                    "type": "number"
+                                  },
+                                  "minItems": 2,
+                                  "maxItems": 2
+                                },
+                                "to": {
+                                  "type": "array",
+                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                  "items": {
+                                    "type": "number"
+                                  },
+                                  "minItems": 2,
+                                  "maxItems": 2
+                                },
+                                "width": {
+                                  "type": "number"
+                                },
+                                "surface": {
+                                  "type": "string",
+                                  "enum": [
+                                    "boost",
+                                    "sand",
+                                    "ice"
+                                  ]
+                                }
+                              }
+                            }
+                          }
                         }
                       ]
                     }
@@ -159858,6 +161235,57 @@
                                       "radius": {
                                         "type": "number",
                                         "description": "The track circle, mm"
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "type": "object",
+                                "required": [
+                                  "zone"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                  "zone": {
+                                    "type": "object",
+                                    "description": "A strip of different felt from `from` to `to`; a speed pad pushes from `from` towards `to`",
+                                    "required": [
+                                      "from",
+                                      "to",
+                                      "width",
+                                      "surface"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "from": {
+                                        "type": "array",
+                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                        "items": {
+                                          "type": "number"
+                                        },
+                                        "minItems": 2,
+                                        "maxItems": 2
+                                      },
+                                      "to": {
+                                        "type": "array",
+                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                        "items": {
+                                          "type": "number"
+                                        },
+                                        "minItems": 2,
+                                        "maxItems": 2
+                                      },
+                                      "width": {
+                                        "type": "number"
+                                      },
+                                      "surface": {
+                                        "type": "string",
+                                        "enum": [
+                                          "boost",
+                                          "sand",
+                                          "ice"
+                                        ]
                                       }
                                     }
                                   }
@@ -160409,6 +161837,57 @@
                                     "radius": {
                                       "type": "number",
                                       "description": "The track circle, mm"
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "type": "object",
+                              "required": [
+                                "zone"
+                              ],
+                              "additionalProperties": false,
+                              "properties": {
+                                "zone": {
+                                  "type": "object",
+                                  "description": "A strip of different felt from `from` to `to`; a speed pad pushes from `from` towards `to`",
+                                  "required": [
+                                    "from",
+                                    "to",
+                                    "width",
+                                    "surface"
+                                  ],
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "from": {
+                                      "type": "array",
+                                      "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                      "items": {
+                                        "type": "number"
+                                      },
+                                      "minItems": 2,
+                                      "maxItems": 2
+                                    },
+                                    "to": {
+                                      "type": "array",
+                                      "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                      "items": {
+                                        "type": "number"
+                                      },
+                                      "minItems": 2,
+                                      "maxItems": 2
+                                    },
+                                    "width": {
+                                      "type": "number"
+                                    },
+                                    "surface": {
+                                      "type": "string",
+                                      "enum": [
+                                        "boost",
+                                        "sand",
+                                        "ice"
+                                      ]
                                     }
                                   }
                                 }
@@ -160998,6 +162477,57 @@
                                         }
                                       }
                                     }
+                                  },
+                                  {
+                                    "type": "object",
+                                    "required": [
+                                      "zone"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "zone": {
+                                        "type": "object",
+                                        "description": "A strip of different felt from `from` to `to`; a speed pad pushes from `from` towards `to`",
+                                        "required": [
+                                          "from",
+                                          "to",
+                                          "width",
+                                          "surface"
+                                        ],
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "from": {
+                                            "type": "array",
+                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                            "items": {
+                                              "type": "number"
+                                            },
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          },
+                                          "to": {
+                                            "type": "array",
+                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                            "items": {
+                                              "type": "number"
+                                            },
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          },
+                                          "width": {
+                                            "type": "number"
+                                          },
+                                          "surface": {
+                                            "type": "string",
+                                            "enum": [
+                                              "boost",
+                                              "sand",
+                                              "ice"
+                                            ]
+                                          }
+                                        }
+                                      }
+                                    }
                                   }
                                 ]
                               }
@@ -161576,6 +163106,57 @@
                               }
                             }
                           }
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "zone"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "zone": {
+                              "type": "object",
+                              "description": "A strip of different felt from `from` to `to`; a speed pad pushes from `from` towards `to`",
+                              "required": [
+                                "from",
+                                "to",
+                                "width",
+                                "surface"
+                              ],
+                              "additionalProperties": false,
+                              "properties": {
+                                "from": {
+                                  "type": "array",
+                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                  "items": {
+                                    "type": "number"
+                                  },
+                                  "minItems": 2,
+                                  "maxItems": 2
+                                },
+                                "to": {
+                                  "type": "array",
+                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                  "items": {
+                                    "type": "number"
+                                  },
+                                  "minItems": 2,
+                                  "maxItems": 2
+                                },
+                                "width": {
+                                  "type": "number"
+                                },
+                                "surface": {
+                                  "type": "string",
+                                  "enum": [
+                                    "boost",
+                                    "sand",
+                                    "ice"
+                                  ]
+                                }
+                              }
+                            }
+                          }
                         }
                       ]
                     }
@@ -162061,6 +163642,57 @@
                                 "radius": {
                                   "type": "number",
                                   "description": "The track circle, mm"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "zone"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "zone": {
+                              "type": "object",
+                              "description": "A strip of different felt from `from` to `to`; a speed pad pushes from `from` towards `to`",
+                              "required": [
+                                "from",
+                                "to",
+                                "width",
+                                "surface"
+                              ],
+                              "additionalProperties": false,
+                              "properties": {
+                                "from": {
+                                  "type": "array",
+                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                  "items": {
+                                    "type": "number"
+                                  },
+                                  "minItems": 2,
+                                  "maxItems": 2
+                                },
+                                "to": {
+                                  "type": "array",
+                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                  "items": {
+                                    "type": "number"
+                                  },
+                                  "minItems": 2,
+                                  "maxItems": 2
+                                },
+                                "width": {
+                                  "type": "number"
+                                },
+                                "surface": {
+                                  "type": "string",
+                                  "enum": [
+                                    "boost",
+                                    "sand",
+                                    "ice"
+                                  ]
                                 }
                               }
                             }
@@ -162605,6 +164237,57 @@
                                     }
                                   }
                                 }
+                              },
+                              {
+                                "type": "object",
+                                "required": [
+                                  "zone"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                  "zone": {
+                                    "type": "object",
+                                    "description": "A strip of different felt from `from` to `to`; a speed pad pushes from `from` towards `to`",
+                                    "required": [
+                                      "from",
+                                      "to",
+                                      "width",
+                                      "surface"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "from": {
+                                        "type": "array",
+                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                        "items": {
+                                          "type": "number"
+                                        },
+                                        "minItems": 2,
+                                        "maxItems": 2
+                                      },
+                                      "to": {
+                                        "type": "array",
+                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                        "items": {
+                                          "type": "number"
+                                        },
+                                        "minItems": 2,
+                                        "maxItems": 2
+                                      },
+                                      "width": {
+                                        "type": "number"
+                                      },
+                                      "surface": {
+                                        "type": "string",
+                                        "enum": [
+                                          "boost",
+                                          "sand",
+                                          "ice"
+                                        ]
+                                      }
+                                    }
+                                  }
+                                }
                               }
                             ]
                           }
@@ -163090,6 +164773,57 @@
                                       "radius": {
                                         "type": "number",
                                         "description": "The track circle, mm"
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "type": "object",
+                                "required": [
+                                  "zone"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                  "zone": {
+                                    "type": "object",
+                                    "description": "A strip of different felt from `from` to `to`; a speed pad pushes from `from` towards `to`",
+                                    "required": [
+                                      "from",
+                                      "to",
+                                      "width",
+                                      "surface"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "from": {
+                                        "type": "array",
+                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                        "items": {
+                                          "type": "number"
+                                        },
+                                        "minItems": 2,
+                                        "maxItems": 2
+                                      },
+                                      "to": {
+                                        "type": "array",
+                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                        "items": {
+                                          "type": "number"
+                                        },
+                                        "minItems": 2,
+                                        "maxItems": 2
+                                      },
+                                      "width": {
+                                        "type": "number"
+                                      },
+                                      "surface": {
+                                        "type": "string",
+                                        "enum": [
+                                          "boost",
+                                          "sand",
+                                          "ice"
+                                        ]
                                       }
                                     }
                                   }
@@ -163615,6 +165349,57 @@
                               }
                             }
                           }
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "zone"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "zone": {
+                              "type": "object",
+                              "description": "A strip of different felt from `from` to `to`; a speed pad pushes from `from` towards `to`",
+                              "required": [
+                                "from",
+                                "to",
+                                "width",
+                                "surface"
+                              ],
+                              "additionalProperties": false,
+                              "properties": {
+                                "from": {
+                                  "type": "array",
+                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                  "items": {
+                                    "type": "number"
+                                  },
+                                  "minItems": 2,
+                                  "maxItems": 2
+                                },
+                                "to": {
+                                  "type": "array",
+                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                  "items": {
+                                    "type": "number"
+                                  },
+                                  "minItems": 2,
+                                  "maxItems": 2
+                                },
+                                "width": {
+                                  "type": "number"
+                                },
+                                "surface": {
+                                  "type": "string",
+                                  "enum": [
+                                    "boost",
+                                    "sand",
+                                    "ice"
+                                  ]
+                                }
+                              }
+                            }
+                          }
                         }
                       ]
                     }
@@ -164119,6 +165904,57 @@
                             "radius": {
                               "type": "number",
                               "description": "The track circle, mm"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "zone"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "zone": {
+                          "type": "object",
+                          "description": "A strip of different felt from `from` to `to`; a speed pad pushes from `from` towards `to`",
+                          "required": [
+                            "from",
+                            "to",
+                            "width",
+                            "surface"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "from": {
+                              "type": "array",
+                              "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                              "items": {
+                                "type": "number"
+                              },
+                              "minItems": 2,
+                              "maxItems": 2
+                            },
+                            "to": {
+                              "type": "array",
+                              "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                              "items": {
+                                "type": "number"
+                              },
+                              "minItems": 2,
+                              "maxItems": 2
+                            },
+                            "width": {
+                              "type": "number"
+                            },
+                            "surface": {
+                              "type": "string",
+                              "enum": [
+                                "boost",
+                                "sand",
+                                "ice"
+                              ]
                             }
                           }
                         }
@@ -166164,6 +168000,57 @@
                                       "radius": {
                                         "type": "number",
                                         "description": "The track circle, mm"
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "type": "object",
+                                "required": [
+                                  "zone"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                  "zone": {
+                                    "type": "object",
+                                    "description": "A strip of different felt from `from` to `to`; a speed pad pushes from `from` towards `to`",
+                                    "required": [
+                                      "from",
+                                      "to",
+                                      "width",
+                                      "surface"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "from": {
+                                        "type": "array",
+                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                        "items": {
+                                          "type": "number"
+                                        },
+                                        "minItems": 2,
+                                        "maxItems": 2
+                                      },
+                                      "to": {
+                                        "type": "array",
+                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                        "items": {
+                                          "type": "number"
+                                        },
+                                        "minItems": 2,
+                                        "maxItems": 2
+                                      },
+                                      "width": {
+                                        "type": "number"
+                                      },
+                                      "surface": {
+                                        "type": "string",
+                                        "enum": [
+                                          "boost",
+                                          "sand",
+                                          "ice"
+                                        ]
                                       }
                                     }
                                   }

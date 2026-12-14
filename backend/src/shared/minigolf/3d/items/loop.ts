@@ -81,6 +81,7 @@ export function loopShape(hole: Hole, l: Loop): ItemShape {
   const ground = heightAt(hole, l.at)
   const r = l.radius
   return {
+    feel: () => null,
     top: () => null,
     footprint: loopFootprint(l),
     rails: [],

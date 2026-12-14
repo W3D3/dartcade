@@ -11308,6 +11308,20 @@ components:
                       at: { $ref: '#/components/schemas/MinigolfPt' }
                       dir: { $ref: '#/components/schemas/MinigolfPt' }
                       radius: { type: number, description: 'The track circle, mm' }
+              - type: object
+                required: [zone]
+                additionalProperties: false
+                properties:
+                  zone:
+                    type: object
+                    description: A strip of different felt from `from` to `to`; a speed pad pushes from `from` towards `to`
+                    required: [from, to, width, surface]
+                    additionalProperties: false
+                    properties:
+                      from: { $ref: '#/components/schemas/MinigolfPt' }
+                      to: { $ref: '#/components/schemas/MinigolfPt' }
+                      width: { type: number }
+                      surface: { type: string, enum: [boost, sand, ice] }
         shape:
           type: object
           description: "The outline's editable source (corners, curved edges, circles); baked into `outline`."

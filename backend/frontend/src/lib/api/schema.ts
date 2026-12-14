@@ -8790,6 +8790,15 @@ export interface components {
                     /** @description The track circle, mm */
                     radius: number;
                 };
+            } | {
+                /** @description A strip of different felt from `from` to `to`; a speed pad pushes from `from` towards `to` */
+                zone: {
+                    from: components["schemas"]["MinigolfPt"];
+                    to: components["schemas"]["MinigolfPt"];
+                    width: number;
+                    /** @enum {string} */
+                    surface: "boost" | "sand" | "ice";
+                };
             })[];
             /** @description The outline's editable source (corners, curved edges, circles); baked into `outline`. */
             shape?: {

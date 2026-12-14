@@ -2,7 +2,7 @@ import { beforeAll, describe, it, expect } from 'vitest'
 import { initPhysics3d, simulateShot3d } from './physics3d.js'
 import { surfaceAt } from './items.js'
 import { DEFAULT_PHYSICS as P } from '../physics.js'
-import { BALL_R, type Bridge, type Hole, type PathPt, type Shot } from '../types.js'
+import { BALL_R, type Bridge, type Hole, type PathPt, type Shot, type Zone } from '../types.js'
 import { LOOP_SHIFT } from './items/loop.js'
 import { G } from './ground.js'
 
@@ -131,6 +131,79 @@ describe('loops', () => {
 
   it('plays the same putt the same way every time', () => {
     const putt = (): unknown => simulateShot3d(withLoop, P, withLoop.tee, up(0.97))
+    expect(putt()).toEqual(putt())
+  })
+})
+
+describe('zones', () => {
+  /** A lane with a full-width strip from y 2500 to 1500, 1 m in front of the ball. */
+  const withZone = (surface: Zone['surface'], reversed = false): Hole => ({
+    id: 'zone',
+    name: 'Zone',
+    par: 3,
+    outline: [
+      [0, 0],
+      [500, 0],
+      [500, 4000],
+      [0, 4000],
+    ],
+    walls: [],
+    bumpers: [],
+    slopes: [],
+    items: [{ zone: { from: reversed ? [250, 1500] : [250, 2500], to: reversed ? [250, 2500] : [250, 1500], width: 500, surface } }],
+    tee: [250, 3500],
+    cup: { at: [100, 200], r: 54 },
+  })
+  const plain = (power: number) => simulateShot3d({ ...withZone('sand'), items: [] }, P, [250, 3500], up(power)).rest[1]
+  const rest = (h: Hole, power: number) => simulateShot3d(h, P, [250, 3500], up(power)).rest
+
+  it('stops a ball in sand far sooner than on felt', () => {
+    // 1 m of felt leaves v² = 3.0 m²/s², which sand (4 × the felt's friction) takes away in about 310 mm
+    expect(plain(0.5)).toBeLessThan(1400)
+    expect(rest(withZone('sand'), 0.5)[1]).toBeGreaterThan(2100)
+    expect(rest(withZone('sand'), 0.5)[1]).toBeLessThan(2300)
+  })
+
+  it('lets a ball slide on across ice', () => {
+    expect(rest(withZone('ice'), 0.5)[1]).toBeLessThan(plain(0.5) - 500)
+  })
+
+  it('speeds a ball along a speed pad, and turns one back that rolls against it', () => {
+    expect(plain(0.3)).toBeGreaterThan(2000)
+    expect(rest(withZone('boost'), 0.3)[1]).toBeLessThan(1000)
+    expect(rest(withZone('boost', true), 0.3)[1]).toBeGreaterThan(2500)
+  })
+
+  it('never leaves a ball resting on a speed pad', () => {
+    const r = simulateShot3d(withZone('boost'), P, [250, 2000], { dir: [1, 0], power: P.minPutt })
+    expect(r.rest[1]).toBeLessThan(1500)
+  })
+
+  /** The whole shot within this many path samples (60 a second): well short of the 20 s cut-off. */
+  const SETTLED = 10 * 60
+
+  it('rests a ball a speed pad holds against the rail, instead of running the full 20 s', () => {
+    const intoRail: Hole = { ...withZone('boost'), items: [{ zone: { from: [250, 600], to: [250, 0], width: 500, surface: 'boost' } }] }
+    const r = simulateShot3d(intoRail, P, [250, 400], up(P.minPutt))
+    expect(r.path.length).toBeLessThan(SETTLED)
+    expect(r.rest[1]).toBeLessThan(100)
+  })
+
+  it('rests a ball between two speed pads pushing at each other', () => {
+    const facing: Hole = {
+      ...withZone('boost'),
+      items: [
+        { zone: { from: [250, 2500], to: [250, 2000], width: 500, surface: 'boost' } },
+        { zone: { from: [250, 1500], to: [250, 2000], width: 500, surface: 'boost' } },
+      ],
+    }
+    const r = simulateShot3d(facing, P, [250, 2300], up(P.minPutt))
+    expect(r.path.length).toBeLessThan(SETTLED)
+    expect(Math.abs(r.rest[1] - 2000)).toBeLessThan(150)
+  })
+
+  it('plays the same putt the same way every time', () => {
+    const putt = (): unknown => simulateShot3d(withZone('boost'), P, [250, 3500], up(0.4))
     expect(putt()).toEqual(putt())
   })
 })

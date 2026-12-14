@@ -21,6 +21,8 @@
     setRadialHeight,
     updateBridge,
     updateLoop,
+    updateZone,
+    ZONE_NAMES,
     updateBumper,
     updateSlope,
     updateTerrain,
@@ -71,6 +73,11 @@
   const RAILS = [
     { value: 'on', label: 'On' },
     { value: 'off', label: 'Off' },
+  ] as const
+  const SURFACES = [
+    { value: 'boost', label: ZONE_NAMES.boost },
+    { value: 'sand', label: ZONE_NAMES.sand },
+    { value: 'ice', label: ZONE_NAMES.ice },
   ] as const
   const CUP_SIZES = [
     { value: 'standard', label: 'Standard' },
@@ -159,6 +166,7 @@
     if (!selection) return ''
     if (selection.kind === 'slope') return bump ? 'Ridge' : radial && radial.strength < 0 ? 'Dip' : 'Hill'
     if (item && 'loop' in item) return `Loop ${selection.index + 1}`
+    if (item && 'zone' in item) return ZONE_NAMES[item.zone.surface]
     const numbered = ['outline', 'edge', 'bumper', 'wall', 'circle', 'item'].includes(selection.kind)
     return numbered ? `${TITLES[selection.kind]} ${selection.index + 1}` : TITLES[selection.kind]
   })
@@ -283,6 +291,12 @@
         if (positive(v)) onedit(updateLoop(hole, i, { radius: v }))
       })}
       <p class="text-sm text-text-muted">The ball comes out one lane to the right. A bigger loop needs a harder putt.</p>
+    {:else if item && 'zone' in item}
+      {@const zone = item.zone}
+      {@render segmented('Surface', SURFACES, zone.surface, v => onedit(updateZone(hole, i, { surface: v })))}
+      {@render field('Width (mm)', zone.width, v => {
+        if (positive(v)) onedit(updateZone(hole, i, { width: v }))
+      })}
     {:else if item && 'bridge' in item}
       {@const b = item.bridge}
       <div class="grid grid-cols-3 gap-2">
@@ -346,6 +360,12 @@
       A loop-the-loop. Drag from its foot the way the ball runs in; it comes out one lane to the right. Too slow, the ball falls off the top
       and rolls back out, so leave a straight run-up in front of it. Snaps to a 50 mm grid and 45°.
     </p>
+  {:else if tool === 'zone'}
+    <p class="text-sm text-text-muted">
+      A strip of different felt. A speed pad pushes the ball the way you drag it and turns one rolling against it; sand stops a ball fast,
+      on ice it hardly slows. Snaps to a 50 mm grid and 45°.
+    </p>
+    {@render segmented('Surface', SURFACES, options.zoneSurface, v => (options.zoneSurface = v))}
   {:else if tool === 'terrain'}
     <p class="text-[14px] text-text-muted">Shape the ground under the felt.</p>
     {@render segmented('Brush', BRUSHES, options.brush, v => (options.brush = v))}
