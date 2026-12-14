@@ -29,7 +29,7 @@ test('minigolf editor: a loop', async ({ browser }) => {
   await page.goto(`/#/admin/minigolf/holes/${id}`)
   await expect(page.getByRole('img', { name: '3D preview' })).toBeVisible()
 
-  await page.getByRole('region', { name: 'Elements' }).getByRole('button', { name: /Loop/ }).click()
+  await page.getByRole('region', { name: 'Elements' }).getByRole('button', { name: /Loop/ }).click({ force: true })
   await expect(page.getByRole('region', { name: 'Properties' }).getByText('Radius (mm)')).toBeVisible()
   await page.getByRole('button', { name: 'Loop (L)' }).scrollIntoViewIfNeeded()
   await shot(page, 'minigolf-items/loop-editor-wide.png', { settle: 2500 })
@@ -47,8 +47,8 @@ test('minigolf editor: a loop', async ({ browser }) => {
   if (!board) throw new Error('no dartboard')
   const wire = board.width / 2.3
   await page.mouse.click(board.x + board.width / 2, board.y + board.height / 2 - 0.99 * wire)
-  // Mid-roll: the chase camera behind the ball as it goes round
-  await page.waitForTimeout(1100)
+  // Mid-roll: the ball up in the loop
+  await page.waitForTimeout(800)
   await page.screenshot({ path: docPath('minigolf-items/loop-putt-wide.png') })
   await ctx.close()
 })
