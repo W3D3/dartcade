@@ -270,4 +270,50 @@ describe('holeChecks', () => {
       })
     })
   })
+
+  describe('loops', () => {
+    // The base lane is 400 x 1200: a 120 mm loop at y 600 has 600 mm of felt in front of it
+    const withLoop = (radius = 120, hole: Partial<Hole> = {}): Hole => ({
+      ...base,
+      tee: [100, 1100],
+      ...hole,
+      items: [{ loop: { at: [100, 600], dir: [0, -1], radius } }],
+    })
+    const element = { kind: 'item', index: 0 }
+    const itemChecks = (hole: Hole) => holeChecks(hole).filter(c => c.element?.kind === 'item')
+
+    it('passes a loop with a run-up and room to roll out', () => {
+      expect(itemChecks(withLoop())).toEqual([])
+    })
+
+    it('refuses a radius a putt cannot get round or a ball cannot ride', () => {
+      expect(itemChecks(withLoop(300))).toEqual([{ level: 'error', message: 'item 1 radius must be between 80 and 200 mm', element }])
+      expect(itemChecks(withLoop(40))).toEqual([{ level: 'error', message: 'item 1 radius must be between 80 and 200 mm', element }])
+    })
+
+    it('refuses a hostile loop: its foot off the felt, a huge radius', () => {
+      const off: Hole = { ...withLoop(), items: [{ loop: { at: [1e9, 600], dir: [0, -1], radius: 120 } }] }
+      expect(itemChecks(off)).toEqual([{ level: 'error', message: 'item 1 must stand inside the outline', element }])
+      expect(itemChecks(withLoop(1e9))).toEqual([{ level: 'error', message: 'item 1 radius must be between 80 and 200 mm', element }])
+    })
+
+    it('warns without a straight run-up, and refuses a cup inside it', () => {
+      const walled = withLoop(120, {
+        walls: [
+          {
+            points: [
+              [0, 800],
+              [200, 800],
+            ],
+          },
+        ],
+      })
+      expect(itemChecks(walled).map(c => c.message)).toEqual(['Loop needs a straight run-up in front of it'])
+      expect(itemChecks(withLoop(120, { cup: { at: [150, 600], r: 54 } }))).toContainEqual({
+        level: 'error',
+        message: 'Cup is under a loop',
+        element,
+      })
+    })
+  })
 })

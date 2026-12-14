@@ -8770,7 +8770,7 @@ export interface components {
                 };
             }[];
             /** @description Course pieces on the ground ($shared/minigolf/3d/items.ts) */
-            items?: {
+            items?: ({
                 /** @description A raised track from `from` to `to` with a ramp at each end; a ball can roll under its deck */
                 bridge: {
                     from: components["schemas"]["MinigolfPt"];
@@ -8782,7 +8782,15 @@ export interface components {
                     ramp: number;
                     rails: boolean;
                 };
-            }[];
+            } | {
+                /** @description A loop-the-loop whose foot is at `at`, the ball running in along `dir`; it comes out one lane to the right */
+                loop: {
+                    at: components["schemas"]["MinigolfPt"];
+                    dir: components["schemas"]["MinigolfPt"];
+                    /** @description The track circle, mm */
+                    radius: number;
+                };
+            })[];
             /** @description The outline's editable source (corners, curved edges, circles); baked into `outline`. */
             shape?: {
                 corners: components["schemas"]["MinigolfPt"][];

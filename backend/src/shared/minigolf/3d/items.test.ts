@@ -3,6 +3,8 @@ import { initPhysics3d, simulateShot3d } from './physics3d.js'
 import { surfaceAt } from './items.js'
 import { DEFAULT_PHYSICS as P } from '../physics.js'
 import { BALL_R, type Bridge, type Hole, type PathPt, type Shot } from '../types.js'
+import { LOOP_SHIFT } from './items/loop.js'
+import { G } from './ground.js'
 
 const bridge: Bridge = { from: [600, 3000], to: [600, 1500], width: 160, height: 120, ramp: 400, rails: true }
 /** A wide lane with a bridge up its middle; the cup is far up, out of the way. */
@@ -83,6 +85,52 @@ describe('bridges', () => {
 
   it('plays the same putt the same way every time', () => {
     const putt = (): unknown => simulateShot3d(withBridge(), P, [600, 3700], up(0.7))
+    expect(putt()).toEqual(putt())
+  })
+})
+
+describe('loops', () => {
+  /** A lane with a 150 mm loop 1.5 m in front of the ball, coming out to the right. */
+  const withLoop: Hole = {
+    id: 'loop',
+    name: 'Loop',
+    par: 3,
+    outline: [
+      [0, 0],
+      [600, 0],
+      [600, 4000],
+      [0, 4000],
+    ],
+    walls: [],
+    bumpers: [],
+    slopes: [],
+    items: [{ loop: { at: [250, 2000], dir: [0, -1], radius: 150 } }],
+    tee: [250, 3500],
+    cup: { at: [100, 200], r: 54 },
+  }
+  const exitLane = 250 + LOOP_SHIFT
+  /** The power whose speed at the loop's foot just gets round: v² = 5 g (radius − ball) there. */
+  const needed = (5 * G * (150 - BALL_R) + 2 * P.friction * 1500) / (2 * P.friction * P.maxRoll)
+
+  it('takes a fast enough putt round and out on the lane to the right, heading on', () => {
+    expect(needed).toBeGreaterThan(0.9)
+    expect(needed).toBeLessThan(0.95)
+    const r = simulateShot3d(withLoop, P, withLoop.tee, up(0.95))
+    expect(top(r.path)).toBeGreaterThan(2 * 150 - BALL_R - 15)
+    expect(r.rest[1]).toBeLessThan(1700)
+    expect(Math.abs(r.rest[0] - exitLane)).toBeLessThan(LOOP_SHIFT / 4)
+  })
+
+  it('drops a putt too slow for the top back out the way it came', () => {
+    for (const power of [0.8, 0.9]) {
+      const r = simulateShot3d(withLoop, P, withLoop.tee, up(power))
+      expect(top(r.path), `power ${power}`).toBeGreaterThan(150)
+      expect(r.rest[1], `power ${power}`).toBeGreaterThan(2000)
+    }
+  })
+
+  it('plays the same putt the same way every time', () => {
+    const putt = (): unknown => simulateShot3d(withLoop, P, withLoop.tee, up(0.97))
     expect(putt()).toEqual(putt())
   })
 })

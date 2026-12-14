@@ -276,7 +276,8 @@
           .rotateY(-Math.atan2(b[1] - a[1], b[0] - a[0]))
           .translate(mid[0], lift(mid[0], (hi + lo) / 2, mid[1]), mid[1])
       })
-      g.add(merged([deck], toon(DECK_COLOR)))
+      // Double-sided: a loop's track is one sheet, seen from inside and out
+      g.add(merged([deck], toon(DECK_COLOR, THREE.DoubleSide)))
       if (pieces.length) g.add(merged(pieces, toon(RAIL)))
     }
 

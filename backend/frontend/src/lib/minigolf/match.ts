@@ -82,7 +82,11 @@ export function toHole(h: HoleData): Hole {
     terrain: h.terrain?.map(({ mesa }) => ({
       mesa: { ...mesa, from: pt(mesa.from), to: pt(mesa.to), edges: [mesa.edges[0], mesa.edges[1], mesa.edges[2], mesa.edges[3]] },
     })),
-    items: h.items?.map(({ bridge }) => ({ bridge: { ...bridge, from: pt(bridge.from), to: pt(bridge.to) } })),
+    items: h.items?.map(i =>
+      'bridge' in i
+        ? { bridge: { ...i.bridge, from: pt(i.bridge.from), to: pt(i.bridge.to) } }
+        : { loop: { ...i.loop, at: pt(i.loop.at), dir: pt(i.loop.dir) } },
+    ),
     tee: pt(h.tee),
     cup: { at: pt(h.cup.at), r: h.cup.r },
   }
