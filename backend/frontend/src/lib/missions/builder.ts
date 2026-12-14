@@ -399,15 +399,19 @@ const SERVER_PATH = /^body\/mission\/?/
 /**
  * Creates the mission (an official one for an admin who ticked it) or saves the one being edited;
  * `wasOfficial` is how the edited mission started, and only a change of it sends `official` (admins only).
+ * `draft`: true keeps it a draft, false makes it a mission, absent leaves an edited one as it was.
  */
-export async function saveMission(form: BuilderForm, id: string | null, wasOfficial = false): Promise<SaveResult> {
+export async function saveMission(form: BuilderForm, id: string | null, wasOfficial = false, draft?: boolean): Promise<SaveResult> {
   const mission = toMission(form)
+  const asDraft = draft === undefined ? {} : { draft }
   const res = id
     ? await api.PUT('/api/missions/{id}', {
         params: { path: { id } },
-        body: { mission, visibility: form.visibility, ...(form.official !== wasOfficial && { official: form.official }) },
+        body: { mission, visibility: form.visibility, ...(form.official !== wasOfficial && { official: form.official }), ...asDraft },
       })
-    : await api.POST('/api/missions', { body: { mission, visibility: form.visibility, ...(form.official && { official: true }) } })
+    : await api.POST('/api/missions', {
+        body: { mission, visibility: form.visibility, ...(form.official && { official: true }), ...asDraft },
+      })
   if (res.data) return { ok: res.data }
   const status = res.response.status
   if (status === 409) {

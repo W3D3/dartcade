@@ -34,8 +34,8 @@ export type Creation = {
   /** Not published yet, or changes waiting to be: in Continue and under Drafts. */
   unfinished: boolean
   editHref: string
-  /** A mission opens the start dialog, a hole its Test putt, a published course the Play page; null: nothing to play yet. */
-  play: { kind: 'mission'; card: MissionCard } | { kind: 'link'; href: string } | null
+  /** A mission opens the start dialog (a draft only ever starts a test run), a hole its Test putt, a published course the Play page; null: nothing to play yet. */
+  play: { kind: 'mission'; card: MissionCard } | { kind: 'test'; id: string } | { kind: 'link'; href: string } | null
   preview: { kind: 'steps'; steps: string[] } | { kind: 'holes'; holes: Hole[] }
 }
 
@@ -53,20 +53,20 @@ export const STATUS_LABEL: Record<CreationStatus, string> = {
 
 export function missionCreation(card: MissionCard): Creation {
   const m = card.mission
-  const pills = cardPills({ mission: m, official: false }).map(p => p.label.toLowerCase())
+  const pills = cardPills({ mission: m, official: false, draft: card.draft, tested: card.tested }).map(p => p.label.toLowerCase())
   return {
     key: `mission:${card.id}`,
     kind: 'mission',
     id: card.id,
     name: m.name,
-    status: card.official ? 'official' : card.visibility,
+    status: card.draft ? 'draft' : card.official ? 'official' : card.visibility,
     updatedAt: card.updatedAt,
     facts: [...pills, ...(card.plays > 0 ? [plural(card.plays, 'play')] : [])].join(' · '),
     stat: card.plays > 0 ? plural(card.plays, 'play') : null,
-    progress: plural(m.steps.length, 'step'),
-    unfinished: false,
+    progress: [plural(m.steps.length, 'step'), ...(card.draft && !card.tested ? ['not tested yet'] : [])].join(' · '),
+    unfinished: card.draft,
     editHref: hrefs.missionEdit(card.id),
-    play: { kind: 'mission', card },
+    play: card.draft ? { kind: 'test', id: card.id } : { kind: 'mission', card },
     preview: { kind: 'steps', steps: m.steps.map(stepTitle) },
   }
 }

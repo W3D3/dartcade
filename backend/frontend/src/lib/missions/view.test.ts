@@ -86,6 +86,8 @@ const card = (o: Partial<MissionCard> = {}): MissionCard => ({
   tries: 0,
   hidden: null,
   canEdit: false,
+  draft: false,
+  tested: false,
   createdAt: '2026-11-20T10:00:00Z',
   updatedAt: '2026-11-20T10:00:00Z',
   ...o,
@@ -102,6 +104,12 @@ describe('the list', () => {
     expect(cardPills(card()).map(p => p.label)).toEqual(['3 steps', 'Any order', '15 min'])
     const sprint = { ...mission, steps: [mission.steps[2]], timeLimit: undefined }
     expect(cardPills(card({ official: true, mission: sprint })).map(p => p.label)).toEqual(['1 step', 'Official'])
+    expect(cardPills(card({ draft: true, tested: false, mission: sprint })).map(p => p.label)).toEqual([
+      'Draft',
+      'Not tested yet',
+      '1 step',
+    ])
+    expect(cardPills(card({ draft: true, tested: true, mission: sprint })).map(p => p.label)).toEqual(['Draft', '1 step'])
   })
 
   it('bests: a time, darts for a darts race, tried but not completed, Not tried, and a dash on your own untried mission', () => {

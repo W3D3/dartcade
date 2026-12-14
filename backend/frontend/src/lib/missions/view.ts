@@ -57,10 +57,13 @@ export function fmtClock(ms: number): string {
 const limitLabel = (seconds: number) =>
   seconds % 60 === 0 ? `${seconds / 60} min` : seconds < 60 ? `${seconds} s` : `${Math.round(seconds / 60)} min`
 
-/** The pills under a card's name: steps, the order (more than one step), official, the time limit. */
-export function cardPills(card: Pick<MissionCard, 'mission' | 'official'>): Pill[] {
+/** The pills under a card's name: Draft (and Not tested yet), steps, the order (more than one step), official, the time limit. */
+export function cardPills(card: Pick<MissionCard, 'mission' | 'official'> & Partial<Pick<MissionCard, 'draft' | 'tested'>>): Pill[] {
   const { steps, order, timeLimit } = card.mission
-  const pills: Pill[] = [{ label: plural(steps.length, 'step'), tone: 'neutral' }]
+  const pills: Pill[] = card.draft
+    ? [{ label: 'Draft', tone: 'neutral' }, ...(card.tested ? [] : [{ label: 'Not tested yet', tone: 'live' as const }])]
+    : []
+  pills.push({ label: plural(steps.length, 'step'), tone: 'neutral' })
   if (steps.length > 1) pills.push({ label: order === 'any' ? 'Any order' : 'In order', tone: 'ice' })
   if (card.official) pills.push({ label: 'Official', tone: 'accent' })
   if (timeLimit !== undefined) pills.push({ label: limitLabel(timeLimit), tone: 'clock' })

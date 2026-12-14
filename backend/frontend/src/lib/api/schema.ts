@@ -8764,6 +8764,10 @@ export interface components {
             } | null;
             /** @description The user may change or delete it */
             canEdit: boolean;
+            /** @description A draft: its author's (an official one admins') until saved as a mission */
+            draft: boolean;
+            /** @description A test run was started since the mission last changed */
+            tested: boolean;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -8791,6 +8795,8 @@ export interface components {
             visibility: components["schemas"]["MissionVisibility"];
             /** @description Admins only (403 for anyone else, whatever the value). On a change true makes the mission official (by Dartcade, everyone's, no owner), false makes an official one the admin's own again with the given visibility; left out it stays as it is. On a create true makes an official mission. */
             official?: boolean;
+            /** @description true keeps it a draft: listed only for its author (an official one for admins), started only as a test run; false makes it a mission. Left out, a new mission is a mission and a change keeps what it was. */
+            draft?: boolean;
         };
         MissionHighscores: {
             highscores: components["schemas"]["MissionBest"][];

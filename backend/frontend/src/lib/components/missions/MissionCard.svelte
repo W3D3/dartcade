@@ -148,7 +148,9 @@
         ><span class="text-caption text-text-muted">Friends’ best</span><span class="font-display text-lead font-bold">{best.friends}</span
         ></span
       >
-      <Button variant="accent" size="sm" onclick={onplay} aria-label="Play {m.name}"><Play size={14} />Play</Button>
+      <Button variant="accent" size="sm" onclick={onplay} aria-label="{card.draft ? 'Test' : 'Play'} {m.name}"
+        ><Play size={14} />{card.draft ? 'Test' : 'Play'}</Button
+      >
     </div>
   </article>
 {/if}
