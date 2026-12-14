@@ -27858,6 +27858,32 @@
                       }
                     }
                   }
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "tunnel"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "tunnel": {
+                      "type": "object",
+                      "description": "A ball rolling onto the mouth at `from` comes out at `to`, as fast and heading the same way",
+                      "required": [
+                        "from",
+                        "to"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "from": {
+                          "$ref": "#/components/schemas/MinigolfPt"
+                        },
+                        "to": {
+                          "$ref": "#/components/schemas/MinigolfPt"
+                        }
+                      }
+                    }
+                  }
                 }
               ]
             }

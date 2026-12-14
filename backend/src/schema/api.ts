@@ -8799,6 +8799,12 @@ export interface components {
                     /** @enum {string} */
                     surface: "boost" | "sand" | "ice";
                 };
+            } | {
+                /** @description A ball rolling onto the mouth at `from` comes out at `to`, as fast and heading the same way */
+                tunnel: {
+                    from: components["schemas"]["MinigolfPt"];
+                    to: components["schemas"]["MinigolfPt"];
+                };
             })[];
             /** @description The outline's editable source (corners, curved edges, circles); baked into `outline`. */
             shape?: {

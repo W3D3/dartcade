@@ -21,6 +21,7 @@
   import { itemMesh, itemRails } from '$shared/minigolf/3d/items'
   import { DECK_COLOR, ZONE_COLORS } from '$lib/minigolf/terrain'
   import { axis, len0 } from '$shared/minigolf/3d/items/strip'
+  import { TUNNEL_R } from '$shared/minigolf/3d/items/tunnel'
   import { BALL_R, type Hole, type PathPt, type Pt } from '$shared/minigolf/types'
   import {
     CHASE_FOV,
@@ -275,6 +276,16 @@
       const patch = new THREE.Mesh(hug(strip, 1.5), toon(ZONE_COLORS[z.surface]))
       patch.receiveShadow = true
       g.add(patch)
+    }
+
+    // Tunnels: a dark mouth and exit, each in a wooden ring, laid on the felt
+    for (const it of h.items ?? []) {
+      if (!('tunnel' in it)) continue
+      for (const at of [it.tunnel.from, it.tunnel.to]) {
+        const flat = (geo: THREE.BufferGeometry) => geo.rotateX(-Math.PI / 2).translate(at[0], 0, at[1])
+        g.add(new THREE.Mesh(hug(flat(new THREE.CircleGeometry(TUNNEL_R, 32)), 1.5), toon('#0a0b07')))
+        g.add(new THREE.Mesh(hug(flat(new THREE.RingGeometry(TUNNEL_R, TUNNEL_R + 14, 32)), 2), toon(DECK_COLOR)))
+      }
     }
 
     // Bridges: the physics' own triangles, lifted like the ball (drawnY), so a ball on a deck sits on it

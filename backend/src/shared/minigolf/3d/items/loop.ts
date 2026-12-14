@@ -82,8 +82,9 @@ export function loopShape(hole: Hole, l: Loop): ItemShape {
   const r = l.radius
   return {
     feel: () => null,
+    warp: () => null,
     top: () => null,
-    footprint: loopFootprint(l),
+    footprint: [loopFootprint(l)],
     rails: [],
     build(pos, indices) {
       const base = pos.length / 3

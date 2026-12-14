@@ -2,7 +2,7 @@
 // and the options the Properties panel sets for placing new elements.
 import type { Zone } from '$shared/minigolf/types'
 
-export type Tool = 'select' | 'outline' | 'circle' | 'tee' | 'cup' | 'bumper' | 'wall' | 'terrain' | 'bridge' | 'loop' | 'zone'
+export type Tool = 'select' | 'outline' | 'circle' | 'tee' | 'cup' | 'bumper' | 'wall' | 'terrain' | 'bridge' | 'loop' | 'zone' | 'tunnel'
 
 export const TOOLS: { id: Tool; label: string; key: string; hint: string }[] = [
   { id: 'select', label: 'Select', key: 'V', hint: 'Click anything to select it · drag to move · Delete removes' },
@@ -21,6 +21,7 @@ export const TOOLS: { id: Tool; label: string; key: string; hint: string }[] = [
   { id: 'bridge', label: 'Bridge', key: 'G', hint: 'Drag from one end of the bridge to the other · snaps to 45°' },
   { id: 'loop', label: 'Loop', key: 'L', hint: 'Drag from the foot of the loop the way the ball runs in · snaps to 45°' },
   { id: 'zone', label: 'Zone', key: 'Z', hint: 'Drag a strip of sand, ice or a speed pad · a speed pad pushes the way you drag' },
+  { id: 'tunnel', label: 'Tunnel', key: 'U', hint: 'Drag from the mouth to where the ball comes out' },
 ]
 
 export type Brush = 'hill' | 'dip' | 'ridge' | 'plateau' | 'flatten'

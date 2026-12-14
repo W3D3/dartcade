@@ -11322,6 +11322,18 @@ components:
                       to: { $ref: '#/components/schemas/MinigolfPt' }
                       width: { type: number }
                       surface: { type: string, enum: [boost, sand, ice] }
+              - type: object
+                required: [tunnel]
+                additionalProperties: false
+                properties:
+                  tunnel:
+                    type: object
+                    description: A ball rolling onto the mouth at `from` comes out at `to`, as fast and heading the same way
+                    required: [from, to]
+                    additionalProperties: false
+                    properties:
+                      from: { $ref: '#/components/schemas/MinigolfPt' }
+                      to: { $ref: '#/components/schemas/MinigolfPt' }
         shape:
           type: object
           description: "The outline's editable source (corners, curved edges, circles); baked into `outline`."

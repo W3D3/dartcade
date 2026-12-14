@@ -70,7 +70,8 @@ export type HoleData = Omit<MinigolfHole, 'terrain'> & {
 function itemOf(i: NonNullable<HoleData['items']>[number]): Item {
   if ('bridge' in i) return { bridge: { ...i.bridge, from: pt(i.bridge.from), to: pt(i.bridge.to) } }
   if ('loop' in i) return { loop: { ...i.loop, at: pt(i.loop.at), dir: pt(i.loop.dir) } }
-  return { zone: { ...i.zone, from: pt(i.zone.from), to: pt(i.zone.to) } }
+  if ('zone' in i) return { zone: { ...i.zone, from: pt(i.zone.from), to: pt(i.zone.to) } }
+  return { tunnel: { from: pt(i.tunnel.from), to: pt(i.tunnel.to) } }
 }
 
 /** The snapshot's or the details' hole (points as plain arrays) as the core's Hole, for HoleView. */

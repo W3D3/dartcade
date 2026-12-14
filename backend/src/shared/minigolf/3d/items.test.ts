@@ -207,3 +207,48 @@ describe('zones', () => {
     expect(putt()).toEqual(putt())
   })
 })
+
+describe('tunnels', () => {
+  /** A lane with a tunnel from y 2500 to y 800, half a metre in front of the ball. */
+  const withTunnel: Hole = {
+    id: 'tunnel',
+    name: 'Tunnel',
+    par: 2,
+    outline: [
+      [0, 0],
+      [500, 0],
+      [500, 4000],
+      [0, 4000],
+    ],
+    walls: [],
+    bumpers: [],
+    slopes: [],
+    items: [{ tunnel: { from: [250, 2500], to: [250, 800] } }],
+    tee: [250, 3000],
+    cup: { at: [100, 200], r: 54 },
+  }
+
+  it('sends a ball rolling onto the mouth out of the exit, heading on the same way', () => {
+    const r = simulateShot3d(withTunnel, P, withTunnel.tee, up(0.3))
+    expect(r.path.some(p => Math.abs(p[1] - 800) < 30)).toBe(true)
+    expect(r.path.some(p => p[1] < 2400 && p[1] > 900)).toBe(false)
+    expect(r.rest[1]).toBeLessThan(800)
+    expect(Math.abs(r.rest[0] - 250)).toBeLessThan(5)
+  })
+
+  it('lets a ball roll over the mouth while another ball lies at the exit', () => {
+    const r = simulateShot3d(withTunnel, P, withTunnel.tee, up(0.3), [{ id: 1, at: [250, 800] }])
+    expect(r.rest[1]).toBeGreaterThan(1200)
+    expect(r.others ?? []).toEqual([])
+  })
+
+  it('leaves a ball passing beside the mouth alone', () => {
+    const r = simulateShot3d(withTunnel, P, [400, 3000], up(0.3))
+    expect(r.rest[1]).toBeGreaterThan(1500)
+  })
+
+  it('plays the same putt the same way every time', () => {
+    const putt = (): unknown => simulateShot3d(withTunnel, P, withTunnel.tee, up(0.35))
+    expect(putt()).toEqual(putt())
+  })
+})

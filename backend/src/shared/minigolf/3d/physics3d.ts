@@ -8,7 +8,7 @@ import type { Physics } from '../physics.js'
 import { pointInPolygon } from '../geometry.js'
 import { BALL_R, type Bumper, type Hole, type OtherBall, type PathPt, type Pt, type Shot, type ShotResult } from '../types.js'
 import { CUP_DEPTH, G, cupMesh, groundMesh, heightAt } from './ground.js'
-import { feelAt, itemMesh, itemRails, surfaceAt } from './items.js'
+import { feelAt, itemMesh, itemRails, surfaceAt, warpAt } from './items.js'
 
 const M = 1 / 1000
 /** How finely rails follow the ground's height, mm. */
@@ -223,6 +223,18 @@ export function simulateShot3d(hole: Hole, physics: Physics, start: PathPt, shot
         b.out = true
         world.removeRigidBody(b.body)
         return false
+      }
+      // Into a tunnel's mouth: out at its exit, as fast and heading the same way; not while another
+      // ball lies there (it would land on it), then it rolls over the mouth
+      const exit = warpAt(hole, [x, y], z)
+      const clearOf = (o: Rolling, p: Pt) => {
+        if (o === b || o.holed || o.out) return true
+        const [ox, oy] = at(o)
+        return (ox - p[0]) * (ox - p[0]) + (oy - p[1]) * (oy - p[1]) >= 4 * BALL_R * BALL_R
+      }
+      if (exit && balls.every(o => clearOf(o, exit))) {
+        b.body.setTranslation({ x: exit[0] * M, y: (heightAt(hole, exit) + BALL_R + 0.5) * M, z: exit[1] * M }, true)
+        return true
       }
       if (z - BALL_R - under >= 2) {
         b.still = 0

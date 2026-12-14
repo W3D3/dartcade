@@ -346,4 +346,60 @@ describe('holeChecks', () => {
       expect(itemChecks(withZone([200, 900])).map(c => c.message)).toEqual(['item 1 needs two different ends'])
     })
   })
+
+  describe('tunnels', () => {
+    const withTunnel = (to: [number, number], hole: Partial<Hole> = {}): Hole => ({
+      ...base,
+      ...hole,
+      items: [{ tunnel: { from: [200, 900], to } }],
+    })
+    const itemChecks = (hole: Hole) => holeChecks(hole).filter(c => c.element?.kind === 'item')
+    const element = { kind: 'item', index: 0 }
+
+    it('passes a tunnel coming out on open felt', () => {
+      expect(itemChecks(withTunnel([200, 500]))).toEqual([])
+    })
+
+    it('refuses an exit at its own mouth, and a cup on the tunnel', () => {
+      expect(itemChecks(withTunnel([200, 950]))).toEqual([{ level: 'error', message: 'item 1 must come out away from its mouth', element }])
+      expect(itemChecks(withTunnel([200, 500], { cup: { at: [200, 520], r: 54 } }))).toContainEqual({
+        level: 'error',
+        message: 'Cup is on a tunnel',
+        element,
+      })
+    })
+
+    it('refuses a hostile tunnel: an end off the felt', () => {
+      expect(itemChecks(withTunnel([1e9, 1e9]))).toEqual([
+        { level: 'error', message: 'item 1 must start and end inside the outline', element },
+      ])
+    })
+
+    it('refuses an exit in a bumper or on another item', () => {
+      const bumped = withTunnel([200, 500], { bumpers: [{ at: [220, 520], r: 40 }] })
+      expect(itemChecks(bumped)).toContainEqual({ level: 'error', message: 'Tunnel comes out in a bumper', element })
+      const bridged: Hole = {
+        ...base,
+        items: [
+          { tunnel: { from: [200, 900], to: [200, 500] } },
+          { bridge: { from: [200, 700], to: [200, 300], width: 120, height: 100, ramp: 150, rails: true } },
+        ],
+      }
+      expect(itemChecks(bridged)).toContainEqual({ level: 'error', message: 'Tunnel comes out on another item', element })
+    })
+
+    it('warns about an exit on a wall', () => {
+      const walled = withTunnel([200, 500], {
+        walls: [
+          {
+            points: [
+              [100, 500],
+              [300, 500],
+            ],
+          },
+        ],
+      })
+      expect(itemChecks(walled).map(c => c.message)).toEqual(['Tunnel needs room to roll out'])
+    })
+  })
 })

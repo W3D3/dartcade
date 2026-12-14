@@ -1,6 +1,7 @@
 <script lang="ts">
   // The hole editor's tool rail: one button per tool with its keyboard shortcut, grouped as the design.
   import {
+    ArrowDownToDot,
     Circle,
     CircleDashed,
     Flag,
@@ -29,6 +30,7 @@
     bridge: Rainbow,
     loop: IterationCw,
     zone: Layers,
+    tunnel: ArrowDownToDot,
   }
   /** A divider goes before these. */
   const GROUP_STARTS: Tool[] = ['outline', 'bumper', 'terrain', 'bridge']

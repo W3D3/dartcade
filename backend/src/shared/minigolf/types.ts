@@ -66,8 +66,15 @@ export interface Zone {
   surface: 'boost' | 'sand' | 'ice'
 }
 
+/** A tunnel: a ball rolling onto its mouth at `from` comes out at `to`, as fast and heading the
+ *  same way as it went in. */
+export interface Tunnel {
+  from: Pt
+  to: Pt
+}
+
 /** A course piece built on top of the ground ($shared/minigolf/3d/items.ts). */
-export type Item = { bridge: Bridge } | { loop: Loop } | { zone: Zone }
+export type Item = { bridge: Bridge } | { loop: Loop } | { zone: Zone } | { tunnel: Tunnel }
 
 /** A curved outline edge's two control points (a cubic Bézier alongside its corners). */
 export type Curve = { c1: Pt; c2: Pt }

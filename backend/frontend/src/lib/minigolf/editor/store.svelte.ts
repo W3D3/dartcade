@@ -36,7 +36,8 @@ const mut = (p: Pt): number[] => [p[0], p[1]]
 function itemOut(i: Item): NonNullable<ApiHole['items']>[number] {
   if ('bridge' in i) return { bridge: { ...i.bridge, from: mut(i.bridge.from), to: mut(i.bridge.to) } }
   if ('loop' in i) return { loop: { ...i.loop, at: mut(i.loop.at), dir: mut(i.loop.dir) } }
-  return { zone: { ...i.zone, from: mut(i.zone.from), to: mut(i.zone.to) } }
+  if ('zone' in i) return { zone: { ...i.zone, from: mut(i.zone.from), to: mut(i.zone.to) } }
+  return { tunnel: { from: mut(i.tunnel.from), to: mut(i.tunnel.to) } }
 }
 const fromHole = (h: Hole): ApiHole => ({
   ...h,

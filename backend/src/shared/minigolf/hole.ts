@@ -1,6 +1,7 @@
 // Checks a hole before it's played: readable errors instead of a broken simulation.
 import { pointInPolygon, segmentsIntersect } from './geometry.js'
-import { BALL_R, type Bridge, type Hole, type Loop, type Pt, type Zone } from './types.js'
+import { BALL_R, type Bridge, type Hole, type Item, type Loop, type Pt, type Zone } from './types.js'
+import { TUNNEL_R } from './3d/items/tunnel.js'
 
 /** mm across the outline either way: far above any real hole (the official ones are under 3.5 m),
  *  low enough that the 3D ground stays cheap to build. holeSchema caps the counts. */
@@ -62,6 +63,18 @@ function zoneProblem(zone: Zone, inside: (p: Pt) => boolean): string | null {
   if (zone.from[0] === zone.to[0] && zone.from[1] === zone.to[1]) return 'needs two different ends'
   if (!inside(zone.from) || !inside(zone.to)) return 'must start and end inside the outline'
   if (!(zone.width > 0 && zone.width <= MAX_ITEM_WIDTH)) return `width must be between 0 and ${MAX_ITEM_WIDTH} mm`
+  return null
+}
+
+function itemProblem(item: Item, inside: (p: Pt) => boolean): string | null {
+  if ('bridge' in item) return bridgeProblem(item.bridge, inside)
+  if ('loop' in item) return loopProblem(item.loop, inside)
+  if ('zone' in item) return zoneProblem(item.zone, inside)
+  const { from, to } = item.tunnel
+  if (!finite([from, to])) return 'has a non-finite number'
+  if (!inside(from) || !inside(to)) return 'must start and end inside the outline'
+  const [dx, dy] = [to[0] - from[0], to[1] - from[1]]
+  if (dx * dx + dy * dy < (2 * TUNNEL_R) ** 2) return 'must come out away from its mouth'
   return null
 }
 
@@ -127,12 +140,7 @@ export function validateHole(hole: Hole): string[] {
   })
   if ((hole.items ?? []).length > MAX_ITEMS) errors.push(`a hole can have at most ${MAX_ITEMS} items`)
   ;(hole.items ?? []).forEach((item, i) => {
-    const problem =
-      'bridge' in item
-        ? bridgeProblem(item.bridge, inside)
-        : 'loop' in item
-          ? loopProblem(item.loop, inside)
-          : zoneProblem(item.zone, inside)
+    const problem = itemProblem(item, inside)
     if (problem) errors.push(`item ${i + 1} ${problem}`)
   })
   return errors
