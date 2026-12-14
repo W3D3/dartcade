@@ -90,7 +90,7 @@ its ramps shaded.
 
 ## The loop
 
-`{ at, dir, radius }`: the foot of the loop and the way the ball runs in. The track leaves the felt at
+`{ at, dir, radius, width? }`: the foot of the loop and the way the ball runs in. The track leaves the felt at
 a tangent, rides a vertical circle and comes down one lane (`LOOP_SHIFT`, 160 mm) to the right. Its
 points come from the rational parametrisation of a quarter circle, turned by quarters, so no
 trigonometry. The track's surface never pushes sideways, so its guards steer the ball over: the way up
@@ -104,9 +104,19 @@ never rests there. It stays on over the top when v² ≥ 5 g (radius − ball) a
 round; a 200 mm loop can't be done from there at all, which is why radii are 80 to 200 mm and a new
 loop is 120 mm.
 
-Checks: an error for a radius outside 80 to 200 mm, no direction, and a cup inside its footprint;
+The track stays two balls wide (`LOOP_WIDTH`, 100 mm) and what the builder widens is the way in,
+`width` (100 to 300 mm, 200 when absent, `LOOP_MOUTH`): two guide rails on the felt in front of the
+foot form a funnel from that width down to the track, one mm of narrowing per side for every 6 mm of
+length (`funnelSides`, 300 mm long by default, 600 at 300 mm), so a dart's aim has a bigger mark to
+hit and the rails carry a ball that arrives a little off the line onto the track. A wider _track_
+was tried first and fails: the lane it comes down on must move further right, and the guards can no
+longer steer the ball over (it keeps its sideways speed and leaves off line, or falls off the top).
+At 110 mm radius and 95% power a putt 3° off the line round a bare track misses (it runs off the
+track's edge), while the default and the widest way in take it round and out on the right lane.
+
+Checks: an error for a radius outside 80 to 200 mm, a width outside 100 to 300 mm, no direction, a cup inside its footprint, and a wall through it (the funnel included);
 warnings for no straight run-up (three radii of clear felt in front of the foot) and no room to roll
-out. Editor: the Loop tool (L) drags from the foot the way the ball runs in; Properties sets the radius.
+out. Editor: the Loop tool (L) drags from the foot the way the ball runs in; Properties sets the radius and the way in.
 The 2D view draws the track's band from above, the 3D view the same triangles as the physics.
 
 ## Bots
