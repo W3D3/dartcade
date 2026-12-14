@@ -1,7 +1,7 @@
 // Checks the editor shows live and Publish enforces: errors block, warnings are advice.
 import { distanceToSegment, edgesOf, pointInPolygon } from './geometry.js'
 import { validateHole } from './hole.js'
-import { DECK, bridgeCorners, bridgeLandings, groundUnderDeck } from './3d/items.js'
+import { DECK, bridgeCorners, bridgeLandings, groundUnderDeck } from './3d/items/bridge.js'
 import { BALL_R, type Hole, type Pt } from './types.js'
 
 /** `outline` addresses a corner, `edge` the edge from that corner to the next (the editor selects it to curve it). */
