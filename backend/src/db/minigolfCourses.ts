@@ -176,6 +176,18 @@ export async function listCourses(db: Kysely<Database>, v: CourseViewer): Promis
   return (await q.execute()).map(r => visibleTo(toCourseRow(r), v))
 }
 
+/** `ownerId`'s courses (null: the official ones), newest edit first, with the games started on each. */
+export async function ownedCourses(db: Kysely<Database>, ownerId: string | null): Promise<(CourseRow & { plays: number })[]> {
+  const rows = await courseSelect(db)
+    .select(
+      sql<number>`(SELECT count(*)::int FROM game_sessions g WHERE g.game_id = 'minigolf' AND g.config->>'course' = c.id)`.as('plays'),
+    )
+    .where('c.owner_user_id', ownerId === null ? 'is' : '=', ownerId)
+    .orderBy('c.updated_at', 'desc')
+    .execute()
+  return rows.map(r => ({ ...toCourseRow(r), plays: r.plays }))
+}
+
 /** The published official courses (the game picker's list). */
 export async function listOfficialCourses(db: Kysely<Database>): Promise<CourseRow[]> {
   const rows = await courseSelect(db)
@@ -197,13 +209,13 @@ export async function getHole(db: Kysely<Database>, id: string): Promise<HoleRow
   return row ? toHoleRow(row) : undefined
 }
 
-/** The hole library: every hole (or just `ownerId`'s), how many courses (draft or published) use it, newest edit first. */
+/** The hole library: every hole (or just `ownerId`'s, null the official ones), how many courses (draft or published) use it, newest edit first. */
 export async function listHoles(
   db: Kysely<Database>,
-  opts: { search?: string; ownerId?: string } = {},
+  opts: { search?: string; ownerId?: string | null } = {},
 ): Promise<(HoleRow & { usedBy: number })[]> {
   let holes = db.selectFrom('minigolf_holes').selectAll().orderBy('updated_at', 'desc')
-  if (opts.ownerId) holes = holes.where('owner_user_id', '=', opts.ownerId)
+  if (opts.ownerId !== undefined) holes = holes.where('owner_user_id', opts.ownerId === null ? 'is' : '=', opts.ownerId)
   const [holeRows, courseRows] = await Promise.all([
     holes.execute(),
     db.selectFrom('minigolf_courses').select(['draft', 'published']).execute(),

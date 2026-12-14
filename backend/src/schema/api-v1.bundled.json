@@ -109,6 +109,10 @@
       "description": "Admin-only account management (list users, promote or demote admins) and feature flag overrides"
     },
     {
+      "name": "create",
+      "description": "The Create page, what a user made (missions, minigolf holes and courses), behind create.enabled"
+    },
+    {
       "name": "missions",
       "description": "Missions: practice goals made of steps that players build, share (only me, friends, everyone) and race each other on. Behind missions.enabled: off, every route answers 404."
     },
@@ -10793,6 +10797,34 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/api/creations": {
+      "get": {
+        "operationId": "listCreations",
+        "summary": "What the user made, for the Create page, and the missions their friends share with them",
+        "description": "Behind create.enabled (404 while it is off). Missions are empty while missions.enabled is off for the user, holes and courses while minigolf.userCourses.enabled is. An admin's holes and courses are the official ones, as an admin's new ones are official. Each list is newest edit first.",
+        "tags": [
+          "create"
+        ],
+        "responses": {
+          "200": {
+            "description": "The creations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Creations"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
           }
         }
       }
@@ -27796,6 +27828,55 @@
           "updatedAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "Creations": {
+        "type": "object",
+        "required": [
+          "missions",
+          "sharedMissions",
+          "holes",
+          "courses",
+          "coursePlays"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "missions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MissionCard"
+            },
+            "description": "The user's missions"
+          },
+          "sharedMissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MissionCard"
+            },
+            "description": "The missions of the user's friends that the user may see"
+          },
+          "holes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MinigolfHoleRow"
+            },
+            "description": "The user's holes, with usedBy"
+          },
+          "courses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MinigolfCourse"
+            },
+            "description": "The user's courses"
+          },
+          "coursePlays": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "The games started on each of the courses, by course id"
           }
         }
       },

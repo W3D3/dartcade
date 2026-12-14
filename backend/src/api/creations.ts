@@ -1,0 +1,50 @@
+// The Create page's list (schema/api-v1.yaml, tag create; Create and Create-Phone artboards): the user's
+// own missions, minigolf holes and courses, and the missions their friends share with them. Behind
+// create.enabled (404 while it is off); each kind is empty while its own flag is off for the user.
+// Design: docs/superpowers/specs/2026-12-14-create-page.md.
+import type { FastifyInstance, FastifyPluginOptions } from 'fastify'
+import type { Kysely } from 'kysely'
+import type { Database } from '../db/schema.js'
+import { requireAuth } from '../auth/middleware.js'
+import { flagEnabled, loadFlagUser } from '../flags/index.js'
+import { listMissions } from '../db/missions.js'
+import { draftedHoleIds, listHoles, ownedCourses } from '../db/minigolfCourses.js'
+import { viewerOf as missionViewerOf, toCard } from './missions.js'
+import { viewerOf as courseViewerOf, serializeCourse, serializeHoleRow } from './minigolfCourses.js'
+import { requireFlag } from './flagGate.js'
+import { fromSpec } from './spec.js'
+import type { Route } from './route.js'
+
+type Opts = FastifyPluginOptions & { db: Kysely<Database> }
+
+async function missionsOf(db: Kysely<Database>, userId: string) {
+  if (!(await flagEnabled('missions.enabled', await loadFlagUser(db, userId)))) return { missions: [], sharedMissions: [] }
+  const v = await missionViewerOf(db, userId)
+  const [mine, friends] = await Promise.all([listMissions(db, v, 'mine'), listMissions(db, v, 'friends')])
+  return { missions: mine.map(c => toCard(c, v)), sharedMissions: friends.map(c => toCard(c, v)) }
+}
+
+// An admin's new holes and courses are official (owner null), so those are the admin's own
+async function golfOf(db: Kysely<Database>, userId: string) {
+  const v = await courseViewerOf(db, userId)
+  if (!v.userCourses) return { holes: [], courses: [], coursePlays: {} }
+  const ownerId = v.admin ? null : v.id
+  const [holes, courses, drafted] = await Promise.all([listHoles(db, { ownerId }), ownedCourses(db, ownerId), draftedHoleIds(db)])
+  return {
+    holes: holes.map(h => serializeHoleRow(h, v)),
+    courses: courses.map(c => serializeCourse(c, v, drafted)),
+    coursePlays: Object.fromEntries(courses.map(c => [c.id, c.plays])),
+  }
+}
+
+export function creationsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: Error) => void): void {
+  const { db } = opts
+
+  app.get<Route<'listCreations'>>('/api/creations', { preValidation: requireAuth, schema: fromSpec('listCreations') }, async req => {
+    await requireFlag(db, 'create.enabled', req.userId)
+    const [missions, golf] = await Promise.all([missionsOf(db, req.userId), golfOf(db, req.userId)])
+    return { ...missions, ...golf }
+  })
+
+  done()
+}

@@ -136,7 +136,7 @@ type ApiCourse = Omit<CourseRow, 'updatedAt' | 'publishedAt' | 'draft' | 'modera
  * A course row as the API returns it. Its owner and admins get `draft`, `hasChanges` (its own
  * draft, or a draft of one of its holes: `drafted`, from draftedHoleIds) and `builtIn`; others none.
  */
-function serializeCourse(row: CourseRow, v: CourseViewer, drafted: Set<string>): ApiCourse {
+export function serializeCourse(row: CourseRow, v: CourseViewer, drafted: Set<string>): ApiCourse {
   const base = {
     id: row.id,
     ownerUserId: row.ownerUserId,
@@ -169,7 +169,7 @@ type ApiHoleRow = Omit<HoleRow, 'updatedAt' | 'publishedAt' | 'published' | 'dra
 }
 
 /** A hole row; `draft` only for its owner and admins. */
-function serializeHoleRow(row: HoleRow & { usedBy?: number }, v: CourseViewer): ApiHoleRow {
+export function serializeHoleRow(row: HoleRow & { usedBy?: number }, v: CourseViewer): ApiHoleRow {
   return {
     id: row.id,
     ownerUserId: row.ownerUserId,
