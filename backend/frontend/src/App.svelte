@@ -47,6 +47,7 @@
   import Customise from './routes/Customise.svelte'
   import Rewards from './routes/Rewards.svelte'
   import Admin from './routes/Admin.svelte'
+  import CreatePage from './routes/Create.svelte'
   import BigScreen from './routes/BigScreen.svelte'
   import Watch from './routes/Watch.svelte'
   import BigScreenFrame from './routes/BigScreenFrame.svelte'
@@ -158,6 +159,7 @@
     '/play/missions/:id/edit': MissionBuilder,
     '/play/missions/:filter?': Missions,
     '/play/ranked': Matchmaking,
+    '/create': CreatePage,
     '/play/ranked/ranks': Ranks,
     '/session/:id': GameDisplay,
     '/watch/:id': Watch,

@@ -6,7 +6,20 @@ import { indicatorView } from './lobby/format.js'
 export type NavTab = {
   href: string
   label: string
-  icon: 'home' | 'play' | 'ranked' | 'coach' | 'tournaments' | 'progress' | 'stats' | 'history' | 'settings' | 'admin' | 'invites' | 'chats'
+  icon:
+    | 'home'
+    | 'play'
+    | 'ranked'
+    | 'coach'
+    | 'tournaments'
+    | 'create'
+    | 'progress'
+    | 'stats'
+    | 'history'
+    | 'settings'
+    | 'admin'
+    | 'invites'
+    | 'chats'
   badge?: number
   /** What the badge counts, read out ('2 pending invites'). */
   badgeLabel?: string
@@ -31,6 +44,8 @@ export type NavState = {
   /** Stats' Overview tab: off, Stats opens on its History tab. */
   stats?: boolean
   tournaments?: boolean
+  /** The Create page (create.enabled). */
+  create?: boolean
   /** Unread chat messages while chat is on (the phone menu's Chats); null while it is off. */
   chats?: number | null
 }
@@ -66,10 +81,11 @@ export function navTabs({
   ]
 }
 
-/** The tablet rail: the phone's tabs, then Settings and Admin (admins and moderators), which phones reach from the account menu. */
+/** The tablet rail: the phone's tabs, Create while it is on, then Settings and Admin (admins and moderators), which phones reach from their menus. */
 export function railTabs(nav: NavState = {}): NavTab[] {
   return [
     ...navTabs(nav),
+    ...(nav.create ? [createLink] : []),
     { href: '/settings', label: 'Settings', icon: 'settings' },
     ...(nav.admin ? [{ href: '/admin', label: 'Admin', icon: 'admin' as const }] : []),
   ]
@@ -83,6 +99,8 @@ function tournamentsLink(on: boolean): NavTab & Pick<SideLink, 'soon'> {
   return on ? link : { ...link, aria: 'Tournaments: coming soon', disabled: true, soon: true }
 }
 
+const createLink = { href: '/create', label: 'Create', icon: 'create' } as const
+
 /** Stats with History as its tab: the Overview while stats.enabled is on, else straight to History. */
 function statsLink(on: boolean): NavTab {
   return { href: on ? '/stats' : '/stats/history', label: 'Stats', icon: 'stats' }
@@ -93,7 +111,7 @@ function dailyBadge(toClaim: number): Pick<NavTab, 'badge' | 'badgeLabel'> {
   return toClaim > 0 ? { badge: toClaim, badgeLabel: `${toClaim} ${toClaim === 1 ? 'challenge' : 'challenges'} to claim` } : {}
 }
 
-/** The desktop side nav: the same pages under their long names (Coach while the coach is on, Tournaments dimmed "soon" while it is off), then Progress, Settings and Admin (admins and moderators). */
+/** The desktop side nav: the same pages under their long names (Coach while the coach is on, Tournaments dimmed "soon" while it is off, Create while it is on), then Progress, Settings and Admin (admins and moderators). */
 export function sideLinks({
   admin = false,
   progress = null,
@@ -101,12 +119,14 @@ export function sideLinks({
   coach = false,
   stats = false,
   tournaments = false,
+  create = false,
 }: NavState = {}): SideLink[] {
   return [
     ...(home ? [{ href: '/', label: 'Home', icon: 'home' as const }] : []),
     { href: '/play', label: 'Play', icon: 'play' },
     ...(coach ? [{ href: '/coach', label: 'Coach', icon: 'coach' as const }] : []),
     tournamentsLink(tournaments),
+    ...(create ? [createLink] : []),
     statsLink(stats),
     ...(progress !== null ? [{ href: '/progress', label: 'Progress', icon: 'progress' as const, ...dailyBadge(progress) }] : []),
     { href: '/settings', label: 'Settings', icon: 'settings' },
@@ -120,7 +140,7 @@ export type MenuSection = { label: string | null; links: SideLink[] }
 /** The phone menu's headings, each with the entries it holds in order. */
 const MENU_SECTIONS: { label: string | null; icons: SideLink['icon'][] }[] = [
   { label: null, icons: ['home'] },
-  { label: 'Play', icons: ['play', 'ranked', 'coach', 'tournaments'] },
+  { label: 'Play', icons: ['play', 'ranked', 'coach', 'tournaments', 'create'] },
   { label: 'You', icons: ['stats', 'history'] },
   { label: 'Social', icons: ['chats', 'invites'] },
   { label: 'Account', icons: ['settings', 'admin'] },

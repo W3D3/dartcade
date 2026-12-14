@@ -8,6 +8,7 @@ import {
   Mail,
   MessageSquare,
   Settings,
+  SquarePlus,
   ShieldCheck,
   Swords,
   Target,
@@ -27,13 +28,14 @@ const home = flag('home.enabled', true)
 const coach = flag('coach.enabled')
 const tournaments = flag('tournaments.enabled')
 const stats = flag('stats.enabled')
+const create = flag('create.enabled')
 const chatOn = flag('chat.friends.enabled')
 const chatUnread = toStore(() => chat.unread)
 
 /** What every nav (tab bar, rail, side nav, phone menu) shows: the features that are on and the counts for the badges. Add a nav flag here, once. */
 export const navState: Readable<NavState> = derived(
-  [matchmaking, progression, home, coach, tournaments, stats, currentUser, me, progress, chatOn, chatUnread],
-  ([$matchmaking, $progression, $home, $coach, $tournaments, $stats, $currentUser, $me, $progress, $chatOn, $chatUnread]) => ({
+  [matchmaking, progression, home, coach, tournaments, stats, create, currentUser, me, progress, chatOn, chatUnread],
+  ([$matchmaking, $progression, $home, $coach, $tournaments, $stats, $create, $currentUser, $me, $progress, $chatOn, $chatUnread]) => ({
     invites: pendingInvites($me),
     ranked: $matchmaking,
     admin: $currentUser?.isModerator ?? false,
@@ -42,6 +44,7 @@ export const navState: Readable<NavState> = derived(
     coach: $coach,
     tournaments: $tournaments,
     stats: $stats,
+    create: $create,
     chats: $chatOn ? $chatUnread : null,
   }),
 )
@@ -53,6 +56,7 @@ export const NAV_ICONS: Record<NavTab['icon'], Component> = {
   ranked: Swords,
   coach: GraduationCap,
   tournaments: Trophy,
+  create: SquarePlus,
   progress: TrendingUp,
   stats: ChartColumn,
   history: Clock,

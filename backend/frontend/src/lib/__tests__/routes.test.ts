@@ -65,6 +65,8 @@ const SAMPLES: Record<keyof typeof hrefs, string[]> = {
   adminMinigolfCourses: [hrefs.adminMinigolfCourses()],
   minigolfBrowse: [hrefs.minigolfBrowse()],
   minigolfCourses: [hrefs.minigolfCourses()],
+  create: [hrefs.create()],
+  minigolfHole: [hrefs.minigolfHole('h1', false, 'putt=1'), hrefs.minigolfHole('h1', true)],
   minigolfCourse: [hrefs.minigolfCourse('c1', false), hrefs.minigolfCourse('c1', true)],
 }
 

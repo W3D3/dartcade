@@ -113,6 +113,16 @@ describe('sideLinks', () => {
       icon: 'tournaments',
     })
   })
+  it('lists Create after Tournaments while it is on (Create artboard), and in the rail and the phone menu', () => {
+    expect(labels(sideLinks({ create: true, tournaments: true }))).toEqual(['Play', 'Tournaments', 'Create', 'Stats', 'Settings'])
+    expect(labels(sideLinks())).not.toContain('Create')
+    expect(railTabs({ create: true }).find(t => t.label === 'Create')).toEqual({ href: '/create', label: 'Create', icon: 'create' })
+    expect(
+      menuSections({ create: true })
+        .find(s => s.label === 'Play')
+        ?.links.map(l => l.label),
+    ).toContain('Create')
+  })
   it('adds Admin last, admins only', () => {
     expect(labels(sideLinks({ admin: true }))).toEqual(['Play', 'Tournaments', 'Stats', 'Settings', 'Admin'])
     expect(labels(sideLinks())).not.toContain('Admin')
