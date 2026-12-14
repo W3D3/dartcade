@@ -65,6 +65,7 @@ const SAMPLES: Record<keyof typeof hrefs, string[]> = {
   adminMinigolfCourses: [hrefs.adminMinigolfCourses()],
   minigolfBrowse: [hrefs.minigolfBrowse()],
   minigolfCourses: [hrefs.minigolfCourses()],
+  minigolfCourse: [hrefs.minigolfCourse('c1', false), hrefs.minigolfCourse('c1', true)],
 }
 
 // The router table's keys: '/stats/history/:id', '/profile/customise/:tab?'.

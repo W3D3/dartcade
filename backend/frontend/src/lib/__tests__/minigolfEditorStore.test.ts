@@ -235,7 +235,7 @@ describe('createCourseStore', () => {
     const problems = await store.publish()
 
     expect(save).toHaveBeenCalledTimes(1) // the pending edit was flushed first
-    expect(publish).toHaveBeenCalledWith('c1')
+    expect(publish).toHaveBeenCalledWith('c1', 'public')
     expect(load).toHaveBeenCalledTimes(2) // once up front, once after publishing
     expect(problems).toBeNull()
     // The flushed save must complete before publishing, not just be kicked off

@@ -49,8 +49,12 @@ describe('user course picker group', () => {
       course('official'),
       course('draft', { ownerUserId: 'p', visibility: 'private', published: null }),
       course('user', { ownerUserId: 'p', visibility: 'public', authorName: 'Pat' }),
+      course('friend', { ownerUserId: 'f', visibility: 'friends', authorName: 'Fay' }),
     ])
-    expect(cards).toEqual([{ id: 'user', name: 'user', sub: 'by Pat · 2 holes' }])
+    expect(cards).toEqual([
+      { id: 'user', name: 'user', sub: 'by Pat · 2 holes' },
+      { id: 'friend', name: 'friend', sub: 'by Fay · 2 holes' },
+    ])
   })
 })
 

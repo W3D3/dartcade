@@ -37,10 +37,11 @@ export function provenance(row: HoleRow): string {
 }
 
 /** The status chip on a course in the list; `hasChanges` counts its holes' drafts too. */
-export function courseStatus(row: CourseRow): 'Published' | 'Draft changes' | 'Not published' | 'Taken down' {
+export function courseStatus(row: CourseRow): 'Published' | 'Friends only' | 'Draft changes' | 'Not published' | 'Taken down' {
   if (row.moderation) return 'Taken down'
   if (row.published === null) return 'Not published'
-  return row.hasChanges ? 'Draft changes' : 'Published'
+  if (row.hasChanges) return 'Draft changes'
+  return row.visibility === 'friends' ? 'Friends only' : 'Published'
 }
 
 /** A refused publish's blocking checks, one line each in playing order ("Hole 2 · Outline crosses itself");
@@ -90,10 +91,14 @@ export function newHole(): ApiHole {
 
 export type CourseCard = { id: string; name: string; sub: string }
 
-/** The lobby picker's "User courses" group: the published courses players made, as cards. */
+/** Who a player's published course is for: their friends or everyone. */
+export type ShareWith = 'friends' | 'public'
+export const shareWithOf = (row: CourseRow): ShareWith => (row.visibility === 'friends' ? 'friends' : 'public')
+
+/** The lobby picker's "User courses" group: the published courses players made (for everyone, or for the viewer as a friend), as cards. */
 export const userCourseCards = (courses: CourseRow[]): CourseCard[] =>
   courses.flatMap(c =>
-    c.visibility === 'public' && c.published
+    (c.visibility === 'public' || c.visibility === 'friends') && c.published
       ? [{ id: c.id, name: c.published.name, sub: `by ${c.authorName ?? 'a player'} · ${plural(c.published.holeIds.length, 'hole')}` }]
       : [],
   )

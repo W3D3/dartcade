@@ -9,6 +9,7 @@
   import { minigolfCoursesTrail } from '$lib/admin/breadcrumbs'
   import type { DraftStatus } from '$lib/minigolf/editor/store.svelte'
   import { ADMIN_AREA, type Area } from '$lib/minigolf/editor/area'
+  import type { ShareWith } from '$lib/minigolf/editor/course'
 
   let {
     area = ADMIN_AREA,
@@ -23,6 +24,8 @@
     problems,
     error = null,
     busy = false,
+    shareWith = null,
+    onsharewith,
     onpublish,
     ondiscard,
     onunpublish,
@@ -48,6 +51,9 @@
     /** Something else that went wrong (a failed publish, discard or new hole), one line. */
     error?: string | null
     busy?: boolean
+    /** Who a player's course is for once published; null (official courses) hides the choice. */
+    shareWith?: ShareWith | null
+    onsharewith?: (s: ShareWith) => void
     onpublish: () => void
     ondiscard: () => void
     onunpublish: () => void
@@ -93,6 +99,20 @@
         {#if published}<Button variant="outline" disabled={busy || !editable} onclick={onunpublish}>Unpublish</Button>{/if}
         {#if !builtIn}<Button variant="ghost" disabled={busy || !loaded} onclick={ondelete}><Trash size={16} />Delete</Button>{/if}
         <Button variant="destructive" disabled={busy || !editable || !hasDraft || !published} onclick={ondiscard}>Discard draft</Button>
+        {#if shareWith}
+          <label class="flex items-center gap-1.5 text-small text-text-muted"
+            >Who sees it
+            <select
+              value={shareWith}
+              disabled={busy || !editable}
+              onchange={e => onsharewith?.(e.currentTarget.value === 'friends' ? 'friends' : 'public')}
+              class="h-10 rounded-md border border-line-chip bg-surface-1 px-2 font-semibold text-text"
+            >
+              <option value="public">Everyone</option>
+              <option value="friends">Friends</option>
+            </select>
+          </label>
+        {/if}
         <Button variant="accent" class="h-10" disabled={busy || !editable} onclick={onpublish}>Publish changes</Button>
       </div>
     {/if}

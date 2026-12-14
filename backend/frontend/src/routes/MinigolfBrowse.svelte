@@ -1,11 +1,11 @@
-<!-- Courses players made (`#/minigolf/browse`, behind minigolf.userCourses.enabled): search by name, play counts, and a way to report one. -->
+<!-- Courses players made (`#/minigolf/browse`, behind minigolf.userCourses.enabled): search by name, play counts, a copy to edit, and a way to report one. -->
 <script lang="ts">
   import LoadingBlock from '$lib/components/LoadingBlock.svelte'
   import { hrefs } from '$lib/routes'
   import { debounced, SEARCH_DEBOUNCE_MS } from '$lib/utils'
   import { onMount } from 'svelte'
   import { push } from 'svelte-spa-router'
-  import { Flag } from '@lucide/svelte'
+  import { Copy, Flag } from '@lucide/svelte'
   import Layout from '$lib/components/Layout.svelte'
   import PageMain from '$lib/components/PageMain.svelte'
   import PageTitle from '$lib/components/PageTitle.svelte'
@@ -16,7 +16,7 @@
   import { SearchInput } from '$lib/components/ui/input/index.js'
   import { currentUser } from '$lib/auth'
   import { flag, flagsLoaded } from '$lib/flags'
-  import { courseMeta, DIFFICULTY_LABEL, loadBrowse, reportCourse, type BrowseCourse } from '$lib/minigolf/browse'
+  import { copyCourse, courseMeta, DIFFICULTY_LABEL, loadBrowse, reportCourse, type BrowseCourse } from '$lib/minigolf/browse'
 
   const userCourses = flag('minigolf.userCourses.enabled')
   $effect(() => {
@@ -45,6 +45,13 @@
     void refresh()
     return refreshLater.cancel
   })
+
+  async function copy(c: BrowseCourse): Promise<void> {
+    notice = ''
+    const result = await copyCourse(c.id)
+    if ('href' in result) void push(result.href.slice(1))
+    else notice = result.error
+  }
 
   async function sendReport(reason: string): Promise<void> {
     const target = reporting
@@ -83,11 +90,14 @@
               <span class="text-[12px] text-text-dim">{DIFFICULTY_LABEL[c.difficulty]}</span>
               {#if c.description}<span class="mt-1 line-clamp-2 text-[13px] text-text-muted">{c.description}</span>{/if}
             </div>
-            {#if c.ownerUserId !== $currentUser?.id}
-              <Button variant="outline" size="sm" class="self-start" onclick={() => ((notice = ''), (reporting = c))}>
-                <Flag size={14} />Report
-              </Button>
-            {/if}
+            <div class="flex flex-wrap gap-2">
+              <Button variant="outline" size="sm" onclick={() => void copy(c)}><Copy size={14} />Make a copy</Button>
+              {#if c.ownerUserId !== $currentUser?.id}
+                <Button variant="outline" size="sm" onclick={() => ((notice = ''), (reporting = c))}>
+                  <Flag size={14} />Report
+                </Button>
+              {/if}
+            </div>
           </li>
         {/each}
       </ul>
