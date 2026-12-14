@@ -13,7 +13,7 @@
   import { heightAt } from '$shared/minigolf/3d/ground'
   import type { ElementRef } from '$shared/minigolf/checks'
   import { bounds } from '$shared/minigolf/geometry'
-  import { bridgeCorners } from '$shared/minigolf/3d/items'
+  import { shapeOf } from '$shared/minigolf/3d/items'
   import { BUMPER_R, GRID } from '$shared/minigolf/presets'
   import type { Circle, Curve, Hole, Pt } from '$shared/minigolf/types'
   import { heightTint } from '$lib/minigolf/view3d'
@@ -293,8 +293,8 @@
         return box(mesa.from, mesa.to)
       }
       case 'item': {
-        const deck = bridgeCorners((shown.items ?? [])[i].bridge)
-        return { type: 'line', points: pts([...deck, deck[0]]) }
+        const { footprint } = shapeOf(shown, (shown.items ?? [])[i])
+        return { type: 'line', points: pts([...footprint, footprint[0]]) }
       }
       case 'circle': {
         const c = circlesOf(shown)[i]

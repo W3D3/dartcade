@@ -13,7 +13,7 @@
   import type { Snippet } from 'svelte'
   import { HALF, SEGS, segAngle } from '$shared/board'
   import { bounds, flagBase } from '$shared/minigolf/geometry'
-  import { bridgeCorners, bridgeRamps } from '$shared/minigolf/3d/items'
+  import { bridgeCorners, bridgeRamps } from '$shared/minigolf/3d/items/bridge'
   import { DECK_COLOR, forceArrows, mesaLook, slopeLook, type SlopeLook } from '$lib/minigolf/terrain'
   import { DEFAULT_PHYSICS } from '$shared/minigolf/physics'
   import { BALL_R, type Hole, type Pt } from '$shared/minigolf/types'
