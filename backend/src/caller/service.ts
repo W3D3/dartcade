@@ -19,18 +19,20 @@ import {
 } from '../db/voices.js'
 import type { ParsedPack } from './pack.js'
 import { voiceConfig } from './config.js'
+import { winSoundUsage } from '../db/winSounds.js'
 
 export type VoicePackSummary = { id: string; name: string; lang: string | null; clips: number; bytes: number; createdAt: string }
 export type VoicePackManifest = { id: string; name: string; clips: Record<string, string[]> }
 
-/** An import that would take the user over their storage limit (or imports are off). */
+/** An upload (a voice pack or a win sound) that would take the user over their storage limit (or uploads are off). */
 export class VoiceLimitError extends Error {
   constructor(
     readonly used: number,
     readonly limit: number,
     readonly needed = 0,
+    what: 'pack' | 'sound' = 'pack',
   ) {
-    super(limit === 0 ? 'Voice imports are turned off' : limitMessage(used, limit, needed))
+    super(limit === 0 ? 'Uploads are turned off' : limitMessage(used, limit, needed, what))
   }
 }
 
@@ -43,11 +45,11 @@ export class VoiceBusyError extends Error {
 
 const MB = 1024 * 1024
 /** "…: 10.0 of 50 MB used, this pack needs 45.2 MB"; in KB when the limit is under a megabyte. */
-function limitMessage(used: number, limit: number, needed: number): string {
+function limitMessage(used: number, limit: number, needed: number, what: string): string {
   const [unit, label] = limit >= MB ? [MB, 'MB'] : [1024, 'KB']
   const fixed = (n: number) => (n / unit).toFixed(1)
   const short = (n: number) => String(Number(fixed(n)))
-  return `Voice storage limit reached: ${fixed(used)} of ${short(limit)} ${label} used, this pack needs ${fixed(needed)} ${label}`
+  return `Storage limit reached: ${fixed(used)} of ${short(limit)} ${label} used, this ${what} needs ${fixed(needed)} ${label}`
 }
 
 /** The same memory as a Buffer (no copy), which is what pg writes to a BYTEA. */
@@ -152,7 +154,14 @@ export function deletePack(db: Kysely<Database>, userId: string, packId: string)
   return deleteVoicePack(db, userId, packId)
 }
 
-/** Bytes the user's packs hold, counted against their limit. */
-export function usage(db: Kysely<Database>, userId: string): Promise<number> {
-  return voiceUsage(db, userId)
+/** What the user's uploads hold, per kind; together they count against one limit. */
+export async function usageParts(db: Kysely<Database>, userId: string): Promise<{ voices: number; winSounds: number }> {
+  const [voices, winSounds] = await Promise.all([voiceUsage(db, userId), winSoundUsage(db, userId)])
+  return { voices, winSounds }
+}
+
+/** Bytes counted against the user's limit: their voice packs and their win sounds. */
+export async function usage(db: Kysely<Database>, userId: string): Promise<number> {
+  const { voices, winSounds } = await usageParts(db, userId)
+  return voices + winSounds
 }
