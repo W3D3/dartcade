@@ -10585,9 +10585,25 @@
       ],
       "post": {
         "operationId": "publishMinigolfCourse",
-        "summary": "Publish the course's draft: checks it and every hole it uses, and refuses with the failing checks if any blocks (the owner, or an admin). A player's course becomes `public` (a user course, not official); a player may have at most `MINIGOLF_LIMITS.published` public courses",
+        "summary": "Publish the course's draft: checks it and every hole it uses, and refuses with the failing checks if any blocks (the owner, or an admin). A player's course becomes `public` (a user course, not official), or `friends` (only the player's friends see it) with `?visibility=friends`; publishing again changes who sees it. A player may have at most `MINIGOLF_LIMITS.published` published courses",
         "tags": [
           "minigolf"
+        ],
+        "parameters": [
+          {
+            "name": "visibility",
+            "in": "query",
+            "required": false,
+            "description": "Who sees a player's course",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "friends",
+                "public"
+              ],
+              "default": "public"
+            }
+          }
         ],
         "responses": {
           "200": {
@@ -10655,6 +10671,44 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/api/minigolf/courses/{id}/copy": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/MinigolfCourseId"
+        }
+      ],
+      "post": {
+        "operationId": "copyMinigolfCourse",
+        "summary": "A copy of a course the user may read, with a copy of each of its holes, as a new draft of theirs (an admin's copy is official). The owner copies the current content, anyone else what is published. Counts against the user's course and hole limits",
+        "tags": [
+          "minigolf"
+        ],
+        "responses": {
+          "201": {
+            "description": "The copy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MinigolfCourse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/MinigolfLimitReached"
           }
         }
       }
@@ -27470,9 +27524,10 @@
             "enum": [
               "official",
               "private",
+              "friends",
               "public"
             ],
-            "description": "official: admin-made. private: a player's draft or unpublished course (owner only). public: a player's published course (a user course)"
+            "description": "official: admin-made. private: a player's draft or unpublished course (owner only). friends: a player's published course for their friends. public: a player's published course for everyone (a user course)"
           },
           "authorName": {
             "type": "string",

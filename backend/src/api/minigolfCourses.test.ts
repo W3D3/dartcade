@@ -633,13 +633,20 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('minigolf courses API', { timeou
       const official = (await createCourseAs(asAdmin, content([hole.id], 'Off'))).json()
       await call('POST', `/api/minigolf/courses/${official.id}/publish`, asAdmin)
       await createCourseAs(asAdmin, content([], 'Official draft'))
-      const all = await listCourses(db, { id: 'admin', admin: true, userCourses: true })
+      const friendsHole = (await createHoleAs(asOwner, validHole('f'))).json()
+      const friendsOnly = (await createCourseAs(asOwner, content([friendsHole.id], 'Friends only'))).json()
+      await call('POST', `/api/minigolf/courses/${friendsOnly.id}/publish?visibility=friends`, asOwner)
+      const all = await listCourses(db, { id: 'admin', admin: true, userCourses: true, friendIds: new Set<string>() })
+      const friend = { id: 'other', admin: false, userCourses: true, friendIds: new Set(['owner']) }
+      expect((await listCourses(db, friend)).map(c => c.id)).toContain(friendsOnly.id)
+      expect((await listCourses(db, { ...friend, friendIds: new Set<string>() })).map(c => c.id)).not.toContain(friendsOnly.id)
       for (const viewer of [
-        { id: 'owner', admin: false, userCourses: true },
-        { id: 'owner', admin: false, userCourses: false },
-        { id: 'other', admin: false, userCourses: true },
-        { id: 'other', admin: false, userCourses: false },
-        { id: 'admin', admin: true, userCourses: false },
+        friend,
+        { id: 'owner', admin: false, userCourses: true, friendIds: new Set<string>() },
+        { id: 'owner', admin: false, userCourses: false, friendIds: new Set<string>() },
+        { id: 'other', admin: false, userCourses: true, friendIds: new Set<string>() },
+        { id: 'other', admin: false, userCourses: false, friendIds: new Set<string>() },
+        { id: 'admin', admin: true, userCourses: false, friendIds: new Set<string>() },
       ]) {
         const listed = (await listCourses(db, viewer)).map(c => c.id).sort()
         expect(listed).toEqual(
@@ -649,6 +656,63 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('minigolf courses API', { timeou
             .sort(),
         )
       }
+    })
+
+    describe('friends and copies', () => {
+      beforeAll(async () => {
+        await db
+          .insertInto('friendships')
+          .values({ id: 'f-owner', requester_id: 'owner', addressee_id: 'player', status: 'accepted' })
+          .execute()
+      })
+      afterAll(async () => {
+        await db.deleteFrom('friendships').where('id', '=', 'f-owner').execute()
+      })
+      const asFriend = { 'x-user': 'player' }
+
+      it('shares a published course with friends only, and publishing again shares it with everyone', async () => {
+        const { hole, course } = await ownerCourse()
+        const published = await call('POST', `/api/minigolf/courses/${course.id}/publish?visibility=friends`, asOwner)
+        expect(published.json().visibility).toBe('friends')
+        expect((await call('GET', `/api/minigolf/courses/${course.id}`, asFriend)).statusCode).toBe(200)
+        expect((await call('GET', `/api/minigolf/holes/${hole.id}`, asFriend)).statusCode).toBe(200)
+        expect((await call('GET', `/api/minigolf/courses/${course.id}`, asOther)).statusCode).toBe(404)
+        expect((await call('GET', `/api/minigolf/holes/${hole.id}`, asOther)).statusCode).toBe(404)
+        await call('POST', `/api/minigolf/courses/${course.id}/publish?visibility=public`, asOwner)
+        expect((await call('GET', `/api/minigolf/courses/${course.id}`, asOther)).statusCode).toBe(200)
+      })
+
+      it("copies a course it may read, with copies of its holes, as the copier's draft", async () => {
+        const { hole, course } = await ownerCourse()
+        expect((await call('POST', `/api/minigolf/courses/${course.id}/copy`, asOther)).statusCode).toBe(404)
+        await call('POST', `/api/minigolf/courses/${course.id}/publish?visibility=friends`, asOwner)
+        expect((await call('POST', `/api/minigolf/courses/${course.id}/copy`, asOther)).statusCode).toBe(404)
+        const res = await call('POST', `/api/minigolf/courses/${course.id}/copy`, asFriend)
+        expect(res.statusCode).toBe(201)
+        const copy = res.json()
+        expect(copy).toMatchObject({ ownerUserId: 'player', visibility: 'private', published: null, draft: { name: 'Mine (copy)' } })
+        const [copiedHole] = copy.draft.holeIds
+        expect(copiedHole).not.toBe(hole.id)
+        const held = (await call('GET', `/api/minigolf/holes/${copiedHole}`, asFriend)).json()
+        expect(held).toMatchObject({ ownerUserId: 'player', draft: { name: 'Straight', par: 2 } })
+      })
+
+      it("stops a copy at the copier's hole limit", async () => {
+        const { course } = await ownerCourse(true)
+        await db
+          .insertInto('minigolf_holes')
+          .values(
+            Array.from({ length: MINIGOLF_LIMITS.holes }, (_, i) => ({
+              id: `cap-${i}`,
+              owner_user_id: 'other',
+              draft: JSON.stringify(validHole(`cap-${i}`)),
+            })),
+          )
+          .execute()
+        const res = await call('POST', `/api/minigolf/courses/${course.id}/copy`, asOther)
+        expect(res.statusCode).toBe(409)
+        expect(res.json()).toMatchObject({ limit: 'holes' })
+      })
     })
 
     it("keeps a hole no more visible than its course: with the flag off even the owner's own hole is hidden", async () => {

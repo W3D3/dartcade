@@ -79055,9 +79055,10 @@
                             "enum": [
                               "official",
                               "private",
+                              "friends",
                               "public"
                             ],
-                            "description": "official: admin-made. private: a player's draft or unpublished course (owner only). public: a player's published course (a user course)"
+                            "description": "official: admin-made. private: a player's draft or unpublished course (owner only). friends: a player's published course for their friends. public: a player's published course for everyone (a user course)"
                           },
                           "authorName": {
                             "type": "string",
@@ -79362,9 +79363,10 @@
                       "enum": [
                         "official",
                         "private",
+                        "friends",
                         "public"
                       ],
-                      "description": "official: admin-made. private: a player's draft or unpublished course (owner only). public: a player's published course (a user course)"
+                      "description": "official: admin-made. private: a player's draft or unpublished course (owner only). friends: a player's published course for their friends. public: a player's published course for everyone (a user course)"
                     },
                     "authorName": {
                       "type": "string",
@@ -79754,9 +79756,10 @@
                       "enum": [
                         "official",
                         "private",
+                        "friends",
                         "public"
                       ],
-                      "description": "official: admin-made. private: a player's draft or unpublished course (owner only). public: a player's published course (a user course)"
+                      "description": "official: admin-made. private: a player's draft or unpublished course (owner only). friends: a player's published course for their friends. public: a player's published course for everyone (a user course)"
                     },
                     "authorName": {
                       "type": "string",
@@ -80112,9 +80115,10 @@
                       "enum": [
                         "official",
                         "private",
+                        "friends",
                         "public"
                       ],
-                      "description": "official: admin-made. private: a player's draft or unpublished course (owner only). public: a player's published course (a user course)"
+                      "description": "official: admin-made. private: a player's draft or unpublished course (owner only). friends: a player's published course for their friends. public: a player's published course for everyone (a user course)"
                     },
                     "authorName": {
                       "type": "string",
@@ -80749,9 +80753,25 @@
       ],
       "post": {
         "operationId": "publishMinigolfCourse",
-        "summary": "Publish the course's draft: checks it and every hole it uses, and refuses with the failing checks if any blocks (the owner, or an admin). A player's course becomes `public` (a user course, not official); a player may have at most `MINIGOLF_LIMITS.published` public courses",
+        "summary": "Publish the course's draft: checks it and every hole it uses, and refuses with the failing checks if any blocks (the owner, or an admin). A player's course becomes `public` (a user course, not official), or `friends` (only the player's friends see it) with `?visibility=friends`; publishing again changes who sees it. A player may have at most `MINIGOLF_LIMITS.published` published courses",
         "tags": [
           "minigolf"
+        ],
+        "parameters": [
+          {
+            "name": "visibility",
+            "in": "query",
+            "required": false,
+            "description": "Who sees a player's course",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "friends",
+                "public"
+              ],
+              "default": "public"
+            }
+          }
         ],
         "responses": {
           "200": {
@@ -80786,9 +80806,10 @@
                       "enum": [
                         "official",
                         "private",
+                        "friends",
                         "public"
                       ],
-                      "description": "official: admin-made. private: a player's draft or unpublished course (owner only). public: a player's published course (a user course)"
+                      "description": "official: admin-made. private: a player's draft or unpublished course (owner only). friends: a player's published course for their friends. public: a player's published course for everyone (a user course)"
                     },
                     "authorName": {
                       "type": "string",
@@ -81271,9 +81292,10 @@
                       "enum": [
                         "official",
                         "private",
+                        "friends",
                         "public"
                       ],
-                      "description": "official: admin-made. private: a player's draft or unpublished course (owner only). public: a player's published course (a user course)"
+                      "description": "official: admin-made. private: a player's draft or unpublished course (owner only). friends: a player's published course for their friends. public: a player's published course for everyone (a user course)"
                     },
                     "authorName": {
                       "type": "string",
@@ -81574,6 +81596,360 @@
         }
       }
     },
+    "/api/minigolf/courses/{id}/copy": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ],
+      "post": {
+        "operationId": "copyMinigolfCourse",
+        "summary": "A copy of a course the user may read, with a copy of each of its holes, as a new draft of theirs (an admin's copy is official). The owner copies the current content, anyone else what is published. Counts against the user's course and hole limits",
+        "tags": [
+          "minigolf"
+        ],
+        "responses": {
+          "201": {
+            "description": "The copy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "A course row; `draft`, `hasChanges`, `builtIn` and `moderation` are left out for a viewer who is neither its owner nor an admin",
+                  "required": [
+                    "id",
+                    "ownerUserId",
+                    "authorName",
+                    "visibility",
+                    "published",
+                    "version",
+                    "updatedAt",
+                    "publishedAt"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "ownerUserId": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "null for an official course"
+                    },
+                    "visibility": {
+                      "type": "string",
+                      "enum": [
+                        "official",
+                        "private",
+                        "friends",
+                        "public"
+                      ],
+                      "description": "official: admin-made. private: a player's draft or unpublished course (owner only). friends: a player's published course for their friends. public: a player's published course for everyone (a user course)"
+                    },
+                    "authorName": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "The owner's display name; null for an official course"
+                    },
+                    "published": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "name",
+                            "description",
+                            "difficulty",
+                            "holeIds"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "description": {
+                              "type": "string"
+                            },
+                            "difficulty": {
+                              "type": "integer",
+                              "enum": [
+                                1,
+                                2,
+                                3
+                              ],
+                              "description": "1 Easy, 2 Medium, 3 Hard"
+                            },
+                            "holeIds": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              },
+                              "description": "Playing order"
+                            }
+                          }
+                        },
+                        {
+                          "type": "string",
+                          "nullable": true,
+                          "enum": [
+                            null
+                          ]
+                        }
+                      ]
+                    },
+                    "draft": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "name",
+                            "description",
+                            "difficulty",
+                            "holeIds"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "description": {
+                              "type": "string"
+                            },
+                            "difficulty": {
+                              "type": "integer",
+                              "enum": [
+                                1,
+                                2,
+                                3
+                              ],
+                              "description": "1 Easy, 2 Medium, 3 Hard"
+                            },
+                            "holeIds": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              },
+                              "description": "Playing order"
+                            }
+                          }
+                        },
+                        {
+                          "type": "string",
+                          "nullable": true,
+                          "enum": [
+                            null
+                          ]
+                        }
+                      ]
+                    },
+                    "hasChanges": {
+                      "type": "boolean",
+                      "description": "Something to publish: its own draft, or a draft of one of its holes"
+                    },
+                    "builtIn": {
+                      "type": "boolean",
+                      "description": "Shipped with the code (seeded): it can be unpublished, not deleted"
+                    },
+                    "moderation": {
+                      "type": "object",
+                      "nullable": true,
+                      "description": "Why a moderator took the course out of play; the author cannot publish it again until it is allowed (owner and admins only)",
+                      "required": [
+                        "reason",
+                        "at"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "reason": {
+                          "type": "string"
+                        },
+                        "at": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    },
+                    "version": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "publishedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The resource belongs to another user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The player already has as many courses, holes or public courses as allowed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error",
+                    "limit",
+                    "max"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "limit reached"
+                      ]
+                    },
+                    "limit": {
+                      "type": "string",
+                      "enum": [
+                        "courses",
+                        "published",
+                        "holes",
+                        "courseHoles"
+                      ],
+                      "description": "courses a player owns, public courses, holes a player owns, holes in one course"
+                    },
+                    "max": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/minigolf/courses/{id}/unpublish": {
       "parameters": [
         {
@@ -81625,9 +82001,10 @@
                       "enum": [
                         "official",
                         "private",
+                        "friends",
                         "public"
                       ],
-                      "description": "official: admin-made. private: a player's draft or unpublished course (owner only). public: a player's published course (a user course)"
+                      "description": "official: admin-made. private: a player's draft or unpublished course (owner only). friends: a player's published course for their friends. public: a player's published course for everyone (a user course)"
                     },
                     "authorName": {
                       "type": "string",
@@ -146112,9 +146489,10 @@
             "enum": [
               "official",
               "private",
+              "friends",
               "public"
             ],
-            "description": "official: admin-made. private: a player's draft or unpublished course (owner only). public: a player's published course (a user course)"
+            "description": "official: admin-made. private: a player's draft or unpublished course (owner only). friends: a player's published course for their friends. public: a player's published course for everyone (a user course)"
           },
           "authorName": {
             "type": "string",
@@ -146290,9 +146668,10 @@
                   "enum": [
                     "official",
                     "private",
+                    "friends",
                     "public"
                   ],
-                  "description": "official: admin-made. private: a player's draft or unpublished course (owner only). public: a player's published course (a user course)"
+                  "description": "official: admin-made. private: a player's draft or unpublished course (owner only). friends: a player's published course for their friends. public: a player's published course for everyone (a user course)"
                 },
                 "authorName": {
                   "type": "string",
