@@ -11,6 +11,7 @@ import { courseSource } from './minigolfCourseSource.js'
 import { DEFAULT_PHYSICS, type Physics } from '../shared/minigolf/physics.js'
 import { R } from '../shared/board.js'
 import { powerAt, shotFromDart } from '../shared/minigolf/shot.js'
+import { xy } from '../shared/minigolf/geometry.js'
 import type { Hole, OtherBall, PathPt, Pt, ShotResult } from '../shared/minigolf/types.js'
 import { cachedShot } from './minigolfShots.js'
 import { row, values } from './matchStats.js'
@@ -41,7 +42,7 @@ export type MinigolfConfig = {
 
 /** `waiting`: not putted yet on this hole (the ball is in hand, not on the felt). */
 export type BallStatus = 'waiting' | 'playing' | 'holed' | 'done'
-type BallState = { at: Pt; strokes: number; status: BallStatus; paths: PathPt[][] }
+type BallState = { at: PathPt; strokes: number; status: BallStatus; paths: PathPt[][] }
 type Try = {
   label: string
   coords: { x: number; y: number } | null
@@ -66,7 +67,7 @@ export type MinigolfState = {
   /** Strokes per hole and seat, written when a hole ends. */
   scores: (number | null)[][]
   /** Where the balls lay when the open visit started: every try starts from here. */
-  visitStart: Pt[] | null
+  visitStart: PathPt[] | null
   tries: Try[]
   lastHole: { index: number; scores: number[]; paths: PathPt[][][] } | null
   /** The stroke kept at the last takeout, for the match screen to roll when tries were hidden. */
@@ -141,6 +142,7 @@ function holeView(h: Hole): MinigolfView['hole'] {
         : { bump: { ...sl.bump, from: pt(sl.bump.from), to: pt(sl.bump.to) } },
     ),
     terrain: h.terrain?.map(t => ({ mesa: { ...t.mesa, from: pt(t.mesa.from), to: pt(t.mesa.to) } })),
+    items: h.items?.map(i => ({ bridge: { ...i.bridge, from: pt(i.bridge.from), to: pt(i.bridge.to) } })),
     tee: pt(h.tee),
     cup: { at: pt(h.cup.at), r: h.cup.r },
   }
@@ -182,7 +184,7 @@ function playTry(s: MinigolfState, data: Extract<BoardEvent, { kind: 'dart.detec
   const hole = s.holes[s.holeIdx]
   const ball = start[s.current]
   const coords = data.dart.coords ?? null
-  const shot = shotFromDart(coords, ball, hole.cup.at, s.physics, s.cfg.aimAssist ? hole : null)
+  const shot = shotFromDart(coords, xy(ball), hole.cup.at, s.physics, s.cfg.aimAssist ? hole : null)
   const others: OtherBall[] = s.cfg.ballContact
     ? s.balls.flatMap((b, seat) => (seat !== s.current && b.status === 'playing' ? [{ id: seat, at: start[seat] }] : []))
     : []
@@ -355,7 +357,7 @@ export const minigolfModule: GameModule<MinigolfState, MinigolfConfig, MinigolfV
       pars: s.holes.map(h => h.par),
       holeNames: s.holes.map(h => h.name),
       order: s.order,
-      balls: s.balls.map(b => ({ at: roundPt(b.at), strokes: b.strokes, status: b.status })),
+      balls: s.balls.map(b => ({ at: roundPath([b.at])[0], strokes: b.strokes, status: b.status })),
       scores: s.scores,
       totals: totals(s),
       toPar: toPar(s),
@@ -414,11 +416,11 @@ export const minigolfModule: GameModule<MinigolfState, MinigolfConfig, MinigolfV
   botTarget(s: MinigolfState, seat: number): Point | 'takeout' {
     if (locked(s) || !inPlay(s.balls[seat])) return 'takeout'
     const hole = s.holes[s.holeIdx]
-    const ball = (s.visitStart ?? s.balls.map(b => b.at))[seat]
+    const ball = xy((s.visitStart ?? s.balls.map(b => b.at))[seat])
     const last = s.tries.at(-1)
     const result = last?.result
-    if (result && (result.holed || feltDistance(hole, result.rest) < feltDistance(hole, ball))) return 'takeout'
-    return minigolfAim(hole, s.physics, ball, result && last.power !== null ? { power: last.power, rest: result.rest } : null)
+    if (result && (result.holed || feltDistance(hole, xy(result.rest)) < feltDistance(hole, ball))) return 'takeout'
+    return minigolfAim(hole, s.physics, ball, result && last.power !== null ? { power: last.power, rest: xy(result.rest) } : null)
   },
 
   summarize(s: MinigolfState): SeatResult[] {

@@ -1,6 +1,6 @@
 <!--
   A minigolf hole drawn in course space (mm, y down) in the design's look (Minigolf.dc.html):
-  felt, cream rails, red bumpers (a kicker has a ring on it), plateaus, hills, bowls and bumps shaded by height with contour lines and shadows under cliffs (`detail` off, as in thumbnails, leaves out the lines), the tee, the cup and flag,
+  felt, cream rails, red bumpers (a kicker has a ring on it), wooden bridges with shaded ramps, plateaus, hills, bowls and bumps shaded by height with contour lines and shadows under cliffs (`detail` off, as in thumbnails, leaves out the lines), the tee, the cup and flag,
   and the ball. With `onPlace`, the ball can be dragged anywhere. Bench aids: `forces` draws the slopes' push as arrows, `debug` the cup's
   capture radius, rail normals, slope outlines and the last shot's samples; `preview` a putt's line.
   The hole editor draws on it: `underlay` over the felt (under everything else), `children` on top,
@@ -13,7 +13,8 @@
   import type { Snippet } from 'svelte'
   import { HALF, SEGS, segAngle } from '$shared/board'
   import { bounds, flagBase } from '$shared/minigolf/geometry'
-  import { forceArrows, mesaLook, slopeLook, type SlopeLook } from '$lib/minigolf/terrain'
+  import { bridgeCorners, bridgeRamps } from '$shared/minigolf/3d/items'
+  import { DECK_COLOR, forceArrows, mesaLook, slopeLook, type SlopeLook } from '$lib/minigolf/terrain'
   import { DEFAULT_PHYSICS } from '$shared/minigolf/physics'
   import { BALL_R, type Hole, type Pt } from '$shared/minigolf/types'
 
@@ -128,6 +129,17 @@
   /** A point at `len` from `at` in board direction `a` (radians, y up, 0 = right). */
   const toward = (at: Pt, a: number, len: number): Pt => [at[0] + Math.cos(a) * len, at[1] - Math.sin(a) * len]
   const pts = (p: readonly Pt[]) => p.map(([x, y]) => `${x},${y}`).join(' ')
+  /** A bridge from above: its deck, its two ramps (shaded) and its rails along the sides. */
+  const bridges = $derived(
+    (hole.items ?? []).map(({ bridge: b }) => {
+      const [a, c, d, e] = bridgeCorners(b)
+      return {
+        deck: pts([a, c, d, e]),
+        ramps: bridgeRamps(b).map(pts),
+        rails: b.rails ? [pts([a, c]), pts([e, d])] : [],
+      }
+    }),
+  )
   const looks = $derived(hole.slopes.map(slopeLook))
   const shaded: (SlopeLook & { top?: string; cliffs?: string[] })[] = $derived([...(hole.terrain ?? []).map(mesaLook), ...looks])
   const uid = $props.id()
@@ -195,6 +207,12 @@
         stroke-linejoin="round"
       />
     {/if}
+  {/each}
+  {#each bridges as b, i (i)}
+    <polygon points={b.deck} fill="#050604" opacity="0.4" transform="translate(0 30)" />
+    <polygon points={b.deck} fill={DECK_COLOR} />
+    {#each b.ramps as r, k (k)}<polygon points={r} fill="#000000" fill-opacity="0.18" />{/each}
+    {#each b.rails as r, k (k)}<polyline points={r} fill="none" stroke={THEME.boardCream} stroke-width="12" />{/each}
   {/each}
   {#each hole.bumpers as b, i (i)}
     <circle cx={b.at[0]} cy={b.at[1] + b.r * 0.15} r={b.r * 1.1} fill="#050604" opacity="0.5" />

@@ -5,7 +5,8 @@ import { refoldVisit } from '../session/refold.js'
 import { seededRng } from '../session/rng.js'
 import { testCourse } from '../shared/minigolf/courses/test.js'
 import { DEFAULT_PHYSICS } from '../shared/minigolf/physics.js'
-import type { Hole, Pt } from '../shared/minigolf/types.js'
+import type { Hole, PathPt, Pt } from '../shared/minigolf/types.js'
+import { xy } from '../shared/minigolf/geometry.js'
 import { courseSource, setCourseSource, type CourseSource } from './minigolfCourseSource.js'
 import { InvalidConfigError } from '../session/errors.js'
 
@@ -27,7 +28,7 @@ const visit = (s: MinigolfState, ...darts: BoardEvent[]) => play(s, [opened, ...
 /** The engine's takeout with no darts thrown: three misses. */
 const nextHole = (s: MinigolfState) => M.onUserAction(s, { type: 'minigolf_next_hole' }).state
 const emptyTakeout = (s: MinigolfState) => visit(s, dart(null, 0), dart(null, 1), dart(null, 2))
-const at = (s: MinigolfState, seat: number, p: Pt, status: 'playing' | 'waiting' = 'playing'): MinigolfState => ({
+const at = (s: MinigolfState, seat: number, p: PathPt, status: 'playing' | 'waiting' = 'playing'): MinigolfState => ({
   ...s,
   balls: s.balls.map((b, i) => (i === seat ? { ...b, at: p, status } : b)),
 })
@@ -57,6 +58,19 @@ describe('minigolf', () => {
     expect(visit(s, bull()).balls[0].paths[0].every(p => p.length === 3)).toBe(true)
   })
 
+  it('keeps a ball that stops on a bridge on its deck, in the state and the view', () => {
+    const bridged: Hole = {
+      ...straight,
+      items: [{ bridge: { from: [250, 2500], to: [250, 1300], width: 160, height: 120, ramp: 400, rails: true } }],
+    }
+    const onDeck: PathPt = [250, 2050, 120 + 21.35]
+    const s = visit(at(M.init(cfg({ holes: [bridged] }), two), 0, onDeck), bull())
+    const rest = s.balls[0].at
+    expect(rest[1]).toBeLessThan(2050)
+    expect(rest[2]).toBeCloseTo(141.35, 0)
+    expect(M.view(s, two).balls[0].at).toEqual([250, Math.round(rest[1]), 141])
+  })
+
   it('refuses option values it does not offer and a fractional stroke cap', () => {
     expect(M.validate!(cfg({ tries: 2 as 3 }), two)).toBe('Unknown darts per stroke')
     expect(M.validate!(cfg({ tries: '3' as unknown as 3 }), two)).toBe('Unknown darts per stroke')
@@ -81,7 +95,7 @@ describe('minigolf', () => {
     const s = M.onBoardEvent(open, takeout).state
     expect(s.balls[0].strokes).toBe(1)
     const third = M.view(open, two).tries[2]
-    expect(s.balls[0].at.map(Math.round)).toEqual(third.path.at(-1)?.slice(0, 2))
+    expect(xy(s.balls[0].at).map(Math.round)).toEqual(third.path.at(-1)?.slice(0, 2))
     expect(M.getCurrentPlayer(s)).toBe(1)
   })
 
@@ -212,7 +226,7 @@ describe('minigolf', () => {
     expect(M.view(three, two).tries[2].path.length).toBeGreaterThan(1)
     const kept = M.onBoardEvent(one, takeout).state
     expect(M.view(kept, two).lastStroke).toMatchObject({ hole: 0, seat: 0, stroke: 1 })
-    expect(M.view(kept, two).lastStroke?.path.at(-1)?.slice(0, 2)).toEqual(kept.balls[0].at.map(Math.round))
+    expect(M.view(kept, two).lastStroke?.path.at(-1)?.slice(0, 2)).toEqual(xy(kept.balls[0].at).map(Math.round))
   })
 
   it('shows a straight aim line, not simulated, with shot preview until the stroke is kept', () => {
@@ -245,7 +259,7 @@ describe('minigolf', () => {
     const assisted = visit(M.init(cfg({ aimAssist: true, holes: [close] }), two), nearly)
     const plain = visit(M.init(cfg({ aimAssist: false, holes: [close] }), two), nearly)
     // Where it stops depends on the bounce; the assisted putt ends far nearer the line
-    const off = (at: Pt) => Math.abs(at[0] - close.tee[0])
+    const off = (at: PathPt) => Math.abs(at[0] - close.tee[0])
     expect(off(plain.balls[0].at)).toBeGreaterThan(10)
     expect(off(assisted.balls[0].at)).toBeLessThan(off(plain.balls[0].at) / 4)
   })

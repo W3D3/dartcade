@@ -8557,7 +8557,7 @@ export interface components {
                 [key: string]: string[];
             };
         };
-        /** @description A point in course space, [x, y]: millimetres, x right, y down. */
+        /** @description A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height]. */
         MinigolfPt: number[];
         /** @description A hole's geometry (see backend/src/shared/minigolf/types.ts). */
         MinigolfHole: {
@@ -8599,6 +8599,20 @@ export interface components {
                     to: components["schemas"]["MinigolfPt"];
                     height: number;
                     edges: number[];
+                };
+            }[];
+            /** @description Course pieces on the ground ($shared/minigolf/3d/items.ts) */
+            items?: {
+                /** @description A raised track from `from` to `to` with a ramp at each end; a ball can roll under its deck */
+                bridge: {
+                    from: components["schemas"]["MinigolfPt"];
+                    to: components["schemas"]["MinigolfPt"];
+                    width: number;
+                    /** @description The deck's height above the flat felt, mm */
+                    height: number;
+                    /** @description Each ramp's length, mm */
+                    ramp: number;
+                    rails: boolean;
                 };
             }[];
             /** @description The outline's editable source (corners, curved edges, circles); baked into `outline`. */
@@ -8839,7 +8853,7 @@ export interface components {
             message: string;
             element?: {
                 /** @enum {string} */
-                kind: "outline" | "edge" | "tee" | "cup" | "bumper" | "wall" | "slope" | "terrain" | "circle";
+                kind: "outline" | "edge" | "tee" | "cup" | "bumper" | "wall" | "slope" | "terrain" | "circle" | "item";
                 index: number;
             };
         };

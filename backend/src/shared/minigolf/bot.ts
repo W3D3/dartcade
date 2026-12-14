@@ -4,9 +4,9 @@
 // Spec: docs/superpowers/specs/2026-10-14-minigolf-course-editor-design.md ("Checks")
 import { seededRng } from '../rng.js'
 import { simulateShot3d } from './3d/physics3d.js'
-import { bounds, distanceToSegment, edgesOf, lineClear, pointInPolygon } from './geometry.js'
+import { bounds, distanceToSegment, edgesOf, lineClear, pointInPolygon, xy } from './geometry.js'
 import { DEFAULT_PHYSICS, type Physics } from './physics.js'
-import type { Hole, Pt, Shot } from './types.js'
+import type { Hole, PathPt, Pt, Shot } from './types.js'
 
 /** The distance from a point to the cup along the felt, around rails, walls and bumpers (a grid of
  *  `cell` mm flood-filled from the cup), Infinity off the felt or where the cup can't be reached. */
@@ -96,8 +96,9 @@ export function testHole(
   const field = distanceField(hole)
   // Every round starts at the tee: its best putt is the same each time
   const bestFrom = new Map<string, Shot>()
-  const best = (at: Pt): Shot => {
-    const key = `${at[0]},${at[1]}`
+  const best = (at: PathPt): Shot => {
+    // With its height: a ball on a bridge and one under it are different spots
+    const key = at.join(',')
     const known = bestFrom.get(key)
     if (known) return known
     let shot: Shot = { dir: DIRECTIONS[0], power: POWERS[0] }
@@ -105,7 +106,7 @@ export function testHole(
     for (const dir of DIRECTIONS) {
       for (const power of POWERS) {
         const r = simulateShot3d(hole, physics, at, { dir, power })
-        const s = r.holed ? -1 : field(r.rest)
+        const s = r.holed ? -1 : field(xy(r.rest))
         if (s < score) [shot, score] = [{ dir, power }, s]
       }
     }
@@ -117,7 +118,7 @@ export function testHole(
   let reached = 0
   for (let round = 0; round < opts.rounds; round++) {
     // Out of bounds needs nothing here: simulateShot3d puts the ball back where it was hit, as in the game
-    let at = hole.tee
+    let at: PathPt = hole.tee
     let n = opts.maxStrokes
     for (let stroke = 1; stroke <= opts.maxStrokes; stroke++) {
       const { dir, power } = best(at)

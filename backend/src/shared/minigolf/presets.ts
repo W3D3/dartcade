@@ -8,5 +8,7 @@ export const BUMPER_R = { S: 40, M: 60, L: 80 }
 export const BOUNCE = { soft: 0.6, normal: 0.85, strong: 0.95 }
 /** Wall thickness, mm. */
 export const WALL = { thin: 12, normal: 20 }
+/** A new bridge, mm: wide enough to aim along, high enough to roll under, ramps a firm putt climbs. */
+export const BRIDGE = { width: 160, height: 120, ramp: 400 }
 /** The editor's snap grid, mm. */
 export const GRID = 50

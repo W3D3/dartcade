@@ -6,9 +6,10 @@
 import { G } from '$shared/minigolf/3d/ground'
 import type { ElementRef } from '$shared/minigolf/checks'
 import { distanceToSegment, edgesOf, pointInPolygon } from '$shared/minigolf/geometry'
+import { bridgeCorners } from '$shared/minigolf/3d/items'
 import { DEFAULT_PHYSICS } from '$shared/minigolf/physics'
-import { BOUNCE, BUMPER_R, CUP, GRID, WALL } from '$shared/minigolf/presets'
-import type { Bumper, Hole, Pt, Slope, Terrain, Wall } from '$shared/minigolf/types'
+import { BOUNCE, BRIDGE, BUMPER_R, CUP, GRID, WALL } from '$shared/minigolf/presets'
+import type { Bridge, Bumper, Hole, Item, Pt, Slope, Terrain, Wall } from '$shared/minigolf/types'
 import { addShapeCorner, moveCircle, moveShapeCorner, removeCircle, removeShapeCorner, type ShapeResult } from './shapeOps'
 
 /** Snaps p to the editor's grid and/or to a 45° step in direction from an anchor (distance kept).
@@ -97,6 +98,17 @@ export function addWall(h: Hole, from: Pt, to: Pt, thickness: 'thin' | 'normal')
   return { ...h, walls: [...h.walls, wall] }
 }
 
+// --- Items ---
+
+/** A bridge from `from` to `to`, the preset's size, with rails. */
+export function addBridge(h: Hole, from: Pt, to: Pt): Hole {
+  return { ...h, items: [...(h.items ?? []), { bridge: { from, to, ...BRIDGE, rails: true } }] }
+}
+
+export function updateBridge(h: Hole, i: number, patch: Partial<Bridge>): Hole {
+  return { ...h, items: (h.items ?? []).map((it, k) => (k === i ? { bridge: { ...it.bridge, ...patch } } : it)) }
+}
+
 // --- Terrain shapes ---
 
 /** A radial slope: a hill (heightMm > 0) pushes away from `center` out to `radius`, a dip (< 0) pulls towards it. */
@@ -164,6 +176,10 @@ function movedSlope(s: Slope, shift: (p: Pt) => Pt): Slope {
     : { bump: { ...s.bump, from: shift(s.bump.from), to: shift(s.bump.to) } }
 }
 
+function movedItem({ bridge }: Item, shift: (p: Pt) => Pt): Item {
+  return { bridge: { ...bridge, from: shift(bridge.from), to: shift(bridge.to) } }
+}
+
 function movedTerrain(t: Terrain, shift: (p: Pt) => Pt): Terrain {
   return { mesa: { ...t.mesa, from: shift(t.mesa.from), to: shift(t.mesa.to) } }
 }
@@ -186,6 +202,8 @@ export function moveElement(h: Hole, ref: ElementRef, delta: Pt): Hole {
       return { ...h, slopes: h.slopes.map((s, i) => (i === ref.index ? movedSlope(s, shift) : s)) }
     case 'terrain':
       return { ...h, terrain: (h.terrain ?? []).map((t, i) => (i === ref.index ? movedTerrain(t, shift) : t)) }
+    case 'item':
+      return { ...h, items: (h.items ?? []).map((t, i) => (i === ref.index ? movedItem(t, shift) : t)) }
     case 'circle':
       return h.shape ? orSame(h, moveCircle(h, ref.index, shift(h.shape.circles[ref.index].center))) : h
     case 'edge':
@@ -211,12 +229,14 @@ export function removeElement(h: Hole, ref: ElementRef): Hole {
       return { ...h, slopes: h.slopes.filter((_, i) => i !== ref.index) }
     case 'terrain':
       return { ...h, terrain: (h.terrain ?? []).filter((_, i) => i !== ref.index) }
+    case 'item':
+      return { ...h, items: (h.items ?? []).filter((_, i) => i !== ref.index) }
     case 'circle':
       return h.shape ? orSame(h, removeCircle(h, ref.index)) : h
   }
 }
 
-/** Only bumpers, walls and terrain shapes duplicate; the outline, tee and cup are singular. */
+/** Only bumpers, walls, terrain shapes and items duplicate; the outline, tee and cup are singular. */
 export function duplicateElement(h: Hole, ref: ElementRef, offset: Pt): Hole {
   const shift = shiftBy(offset)
   switch (ref.kind) {
@@ -235,6 +255,10 @@ export function duplicateElement(h: Hole, ref: ElementRef, offset: Pt): Hole {
     case 'terrain': {
       const t = (h.terrain ?? [])[ref.index]
       return { ...h, terrain: [...(h.terrain ?? []), movedTerrain(t, shift)] }
+    }
+    case 'item': {
+      const t = (h.items ?? [])[ref.index]
+      return { ...h, items: [...(h.items ?? []), movedItem(t, shift)] }
     }
     default:
       return h
@@ -286,6 +310,10 @@ export function elementsOf(h: Hole): { ref: ElementRef; label: string; detail: s
     items.push({ ref: { kind: 'terrain', index: i }, label: 'Plateau', detail: `ramp ${RAMP_WORD[rampIndex]}` })
   })
 
+  ;(h.items ?? []).forEach(({ bridge }, i) => {
+    items.push({ ref: { kind: 'item', index: i }, label: 'Bridge', detail: `${bridge.height} mm${bridge.rails ? '' : ' · no rails'}` })
+  })
+
   return items
 }
 
@@ -294,7 +322,7 @@ export function elementsOf(h: Hole): { ref: ElementRef; label: string; detail: s
 /** Half the tee box's side, mm (HoleView draws it 140 mm across). */
 const TEE_HALF = 70
 
-/** The element under p, topmost first: tee, cup, bumpers, walls, circles (by rim or centre), then the ground's shapes.
+/** The element under p, topmost first: tee, cup, bumpers, walls, items, circles (by rim or centre), then the ground's shapes.
  *  `slack` (mm) widens every target so thin things stay clickable; `groundOnly` looks through to
  *  the terrain shapes (Flatten). The outline isn't picked here: its corners have their own handles. */
 export function hitTest(h: Hole, p: Pt, slack = 20, groundOnly = false): ElementRef | null {
@@ -308,6 +336,12 @@ export function hitTest(h: Hole, p: Pt, slack = 20, groundOnly = false): Element
     const half = (w.thickness ?? DEFAULT_PHYSICS.wallThickness) / 2 + slack
     if (edgesOf(w.points, !!w.closed).some(([a, b]) => distanceToSegment(p, a, b) <= half)) return { kind: 'wall', index: i }
     if (w.closed && pointInPolygon(p, w.points)) return { kind: 'wall', index: i }
+  }
+  const items = h.items ?? []
+  for (let i = items.length - 1; i >= 0; i--) {
+    const deck = bridgeCorners(items[i].bridge)
+    if (pointInPolygon(p, deck) || edgesOf(deck, true).some(([a, b]) => distanceToSegment(p, a, b) <= slack))
+      return { kind: 'item', index: i }
   }
   const circles = h.shape?.circles ?? []
   for (let i = circles.length - 1; i >= 0; i--) {

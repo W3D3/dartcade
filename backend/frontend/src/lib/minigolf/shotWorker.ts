@@ -2,13 +2,13 @@
 // animation. Answers each ShotRequest with its ShotReply.
 import { initPhysics3d, simulateShot3d } from '$shared/minigolf/3d/physics3d'
 import type { Physics } from '$shared/minigolf/physics'
-import type { Hole, Pt, Shot, ShotResult } from '$shared/minigolf/types'
+import type { Hole, PathPt, Shot, ShotResult } from '$shared/minigolf/types'
 
 export interface ShotRequest {
   id: number
   hole: Hole
   physics: Physics
-  from: Pt
+  from: PathPt
   shot: Shot
 }
 export type ShotReply = { id: number; result: ShotResult } | { id: number; error: string }

@@ -14850,7 +14850,7 @@
     },
     "MinigolfPt": {
       "title": "MinigolfPt",
-      "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+      "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
       "type": "array",
       "items": {
         "type": "number"
@@ -14922,7 +14922,7 @@
           "type": "array",
           "items": {
             "title": "MinigolfPt",
-            "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
             "type": "array",
             "items": {
               "type": "number"
@@ -14942,7 +14942,7 @@
                 "type": "array",
                 "items": {
                   "title": "MinigolfPt",
-                  "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                   "type": "array",
                   "items": {
                     "type": "number"
@@ -14974,7 +14974,7 @@
             "properties": {
               "at": {
                 "title": "MinigolfPt",
-                "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                 "type": "array",
                 "items": {
                   "type": "number"
@@ -15014,7 +15014,7 @@
                     "properties": {
                       "center": {
                         "title": "MinigolfPt",
-                        "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                         "type": "array",
                         "items": {
                           "type": "number"
@@ -15049,7 +15049,7 @@
                     "properties": {
                       "from": {
                         "title": "MinigolfPt",
-                        "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                         "type": "array",
                         "items": {
                           "type": "number"
@@ -15057,7 +15057,7 @@
                       },
                       "to": {
                         "title": "MinigolfPt",
-                        "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                         "type": "array",
                         "items": {
                           "type": "number"
@@ -15097,7 +15097,7 @@
                 "properties": {
                   "from": {
                     "title": "MinigolfPt",
-                    "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                    "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                     "type": "array",
                     "items": {
                       "type": "number"
@@ -15105,7 +15105,7 @@
                   },
                   "to": {
                     "title": "MinigolfPt",
-                    "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                    "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                     "type": "array",
                     "items": {
                       "type": "number"
@@ -15138,9 +15138,64 @@
             }
           }
         },
+        "items": {
+          "type": "array",
+          "description": "Course pieces on the ground ($shared/minigolf/3d/items.ts)",
+          "items": {
+            "type": "object",
+            "required": [
+              "bridge"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "bridge": {
+                "type": "object",
+                "required": [
+                  "from",
+                  "to",
+                  "width",
+                  "height",
+                  "ramp",
+                  "rails"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "from": {
+                    "title": "MinigolfPt",
+                    "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    }
+                  },
+                  "to": {
+                    "title": "MinigolfPt",
+                    "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    }
+                  },
+                  "width": {
+                    "type": "number"
+                  },
+                  "height": {
+                    "type": "number"
+                  },
+                  "ramp": {
+                    "type": "number"
+                  },
+                  "rails": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
         "tee": {
           "title": "MinigolfPt",
-          "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+          "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
           "type": "array",
           "items": {
             "type": "number"
@@ -15156,7 +15211,7 @@
           "properties": {
             "at": {
               "title": "MinigolfPt",
-              "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+              "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
               "type": "array",
               "items": {
                 "type": "number"
@@ -15420,7 +15475,7 @@
                   "type": "array",
                   "items": {
                     "title": "MinigolfPt",
-                    "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                    "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                     "type": "array",
                     "items": {
                       "type": "number"
@@ -15440,7 +15495,7 @@
                         "type": "array",
                         "items": {
                           "title": "MinigolfPt",
-                          "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                          "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                           "type": "array",
                           "items": {
                             "type": "number"
@@ -15472,7 +15527,7 @@
                     "properties": {
                       "at": {
                         "title": "MinigolfPt",
-                        "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                         "type": "array",
                         "items": {
                           "type": "number"
@@ -15512,7 +15567,7 @@
                             "properties": {
                               "center": {
                                 "title": "MinigolfPt",
-                                "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                 "type": "array",
                                 "items": {
                                   "type": "number"
@@ -15547,7 +15602,7 @@
                             "properties": {
                               "from": {
                                 "title": "MinigolfPt",
-                                "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                 "type": "array",
                                 "items": {
                                   "type": "number"
@@ -15555,7 +15610,7 @@
                               },
                               "to": {
                                 "title": "MinigolfPt",
-                                "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                 "type": "array",
                                 "items": {
                                   "type": "number"
@@ -15595,7 +15650,7 @@
                         "properties": {
                           "from": {
                             "title": "MinigolfPt",
-                            "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                             "type": "array",
                             "items": {
                               "type": "number"
@@ -15603,7 +15658,7 @@
                           },
                           "to": {
                             "title": "MinigolfPt",
-                            "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                             "type": "array",
                             "items": {
                               "type": "number"
@@ -15636,9 +15691,64 @@
                     }
                   }
                 },
+                "items": {
+                  "type": "array",
+                  "description": "Course pieces on the ground ($shared/minigolf/3d/items.ts)",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "bridge"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "bridge": {
+                        "type": "object",
+                        "required": [
+                          "from",
+                          "to",
+                          "width",
+                          "height",
+                          "ramp",
+                          "rails"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "from": {
+                            "title": "MinigolfPt",
+                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                            "type": "array",
+                            "items": {
+                              "type": "number"
+                            }
+                          },
+                          "to": {
+                            "title": "MinigolfPt",
+                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                            "type": "array",
+                            "items": {
+                              "type": "number"
+                            }
+                          },
+                          "width": {
+                            "type": "number"
+                          },
+                          "height": {
+                            "type": "number"
+                          },
+                          "ramp": {
+                            "type": "number"
+                          },
+                          "rails": {
+                            "type": "boolean"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
                 "tee": {
                   "title": "MinigolfPt",
-                  "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                   "type": "array",
                   "items": {
                     "type": "number"
@@ -15654,7 +15764,7 @@
                   "properties": {
                     "at": {
                       "title": "MinigolfPt",
-                      "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                      "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                       "type": "array",
                       "items": {
                         "type": "number"
@@ -15700,7 +15810,7 @@
                 "properties": {
                   "at": {
                     "title": "MinigolfPt",
-                    "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                    "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                     "type": "array",
                     "items": {
                       "type": "number"
@@ -15914,7 +16024,7 @@
                         "properties": {
                           "dir": {
                             "title": "MinigolfPt",
-                            "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                             "type": "array",
                             "items": {
                               "type": "number"
@@ -16040,7 +16150,7 @@
                           "type": "array",
                           "items": {
                             "title": "MinigolfPt",
-                            "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                             "type": "array",
                             "items": {
                               "type": "number"
@@ -16060,7 +16170,7 @@
                                 "type": "array",
                                 "items": {
                                   "title": "MinigolfPt",
-                                  "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                   "type": "array",
                                   "items": {
                                     "type": "number"
@@ -16092,7 +16202,7 @@
                             "properties": {
                               "at": {
                                 "title": "MinigolfPt",
-                                "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                 "type": "array",
                                 "items": {
                                   "type": "number"
@@ -16132,7 +16242,7 @@
                                     "properties": {
                                       "center": {
                                         "title": "MinigolfPt",
-                                        "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                         "type": "array",
                                         "items": {
                                           "type": "number"
@@ -16167,7 +16277,7 @@
                                     "properties": {
                                       "from": {
                                         "title": "MinigolfPt",
-                                        "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                         "type": "array",
                                         "items": {
                                           "type": "number"
@@ -16175,7 +16285,7 @@
                                       },
                                       "to": {
                                         "title": "MinigolfPt",
-                                        "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                         "type": "array",
                                         "items": {
                                           "type": "number"
@@ -16215,7 +16325,7 @@
                                 "properties": {
                                   "from": {
                                     "title": "MinigolfPt",
-                                    "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                    "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                     "type": "array",
                                     "items": {
                                       "type": "number"
@@ -16223,7 +16333,7 @@
                                   },
                                   "to": {
                                     "title": "MinigolfPt",
-                                    "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                    "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                     "type": "array",
                                     "items": {
                                       "type": "number"
@@ -16256,9 +16366,64 @@
                             }
                           }
                         },
+                        "items": {
+                          "type": "array",
+                          "description": "Course pieces on the ground ($shared/minigolf/3d/items.ts)",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "bridge"
+                            ],
+                            "additionalProperties": false,
+                            "properties": {
+                              "bridge": {
+                                "type": "object",
+                                "required": [
+                                  "from",
+                                  "to",
+                                  "width",
+                                  "height",
+                                  "ramp",
+                                  "rails"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                  "from": {
+                                    "title": "MinigolfPt",
+                                    "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                    "type": "array",
+                                    "items": {
+                                      "type": "number"
+                                    }
+                                  },
+                                  "to": {
+                                    "title": "MinigolfPt",
+                                    "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                    "type": "array",
+                                    "items": {
+                                      "type": "number"
+                                    }
+                                  },
+                                  "width": {
+                                    "type": "number"
+                                  },
+                                  "height": {
+                                    "type": "number"
+                                  },
+                                  "ramp": {
+                                    "type": "number"
+                                  },
+                                  "rails": {
+                                    "type": "boolean"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
                         "tee": {
                           "title": "MinigolfPt",
-                          "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                          "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                           "type": "array",
                           "items": {
                             "type": "number"
@@ -16274,7 +16439,7 @@
                           "properties": {
                             "at": {
                               "title": "MinigolfPt",
-                              "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                              "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                               "type": "array",
                               "items": {
                                 "type": "number"
@@ -17317,7 +17482,7 @@
                           "type": "array",
                           "items": {
                             "title": "MinigolfPt",
-                            "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                             "type": "array",
                             "items": {
                               "type": "number"
@@ -17337,7 +17502,7 @@
                                 "type": "array",
                                 "items": {
                                   "title": "MinigolfPt",
-                                  "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                   "type": "array",
                                   "items": {
                                     "type": "number"
@@ -17369,7 +17534,7 @@
                             "properties": {
                               "at": {
                                 "title": "MinigolfPt",
-                                "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                 "type": "array",
                                 "items": {
                                   "type": "number"
@@ -17409,7 +17574,7 @@
                                     "properties": {
                                       "center": {
                                         "title": "MinigolfPt",
-                                        "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                         "type": "array",
                                         "items": {
                                           "type": "number"
@@ -17444,7 +17609,7 @@
                                     "properties": {
                                       "from": {
                                         "title": "MinigolfPt",
-                                        "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                         "type": "array",
                                         "items": {
                                           "type": "number"
@@ -17452,7 +17617,7 @@
                                       },
                                       "to": {
                                         "title": "MinigolfPt",
-                                        "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                         "type": "array",
                                         "items": {
                                           "type": "number"
@@ -17492,7 +17657,7 @@
                                 "properties": {
                                   "from": {
                                     "title": "MinigolfPt",
-                                    "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                    "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                     "type": "array",
                                     "items": {
                                       "type": "number"
@@ -17500,7 +17665,7 @@
                                   },
                                   "to": {
                                     "title": "MinigolfPt",
-                                    "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                    "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                     "type": "array",
                                     "items": {
                                       "type": "number"
@@ -17533,9 +17698,64 @@
                             }
                           }
                         },
+                        "items": {
+                          "type": "array",
+                          "description": "Course pieces on the ground ($shared/minigolf/3d/items.ts)",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "bridge"
+                            ],
+                            "additionalProperties": false,
+                            "properties": {
+                              "bridge": {
+                                "type": "object",
+                                "required": [
+                                  "from",
+                                  "to",
+                                  "width",
+                                  "height",
+                                  "ramp",
+                                  "rails"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                  "from": {
+                                    "title": "MinigolfPt",
+                                    "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                    "type": "array",
+                                    "items": {
+                                      "type": "number"
+                                    }
+                                  },
+                                  "to": {
+                                    "title": "MinigolfPt",
+                                    "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                    "type": "array",
+                                    "items": {
+                                      "type": "number"
+                                    }
+                                  },
+                                  "width": {
+                                    "type": "number"
+                                  },
+                                  "height": {
+                                    "type": "number"
+                                  },
+                                  "ramp": {
+                                    "type": "number"
+                                  },
+                                  "rails": {
+                                    "type": "boolean"
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
                         "tee": {
                           "title": "MinigolfPt",
-                          "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                          "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                           "type": "array",
                           "items": {
                             "type": "number"
@@ -17551,7 +17771,7 @@
                           "properties": {
                             "at": {
                               "title": "MinigolfPt",
-                              "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                              "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                               "type": "array",
                               "items": {
                                 "type": "number"
@@ -17597,7 +17817,7 @@
                         "properties": {
                           "at": {
                             "title": "MinigolfPt",
-                            "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                             "type": "array",
                             "items": {
                               "type": "number"
@@ -17811,7 +18031,7 @@
                                 "properties": {
                                   "dir": {
                                     "title": "MinigolfPt",
-                                    "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                    "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                     "type": "array",
                                     "items": {
                                       "type": "number"
@@ -17937,7 +18157,7 @@
                                   "type": "array",
                                   "items": {
                                     "title": "MinigolfPt",
-                                    "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                    "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                     "type": "array",
                                     "items": {
                                       "type": "number"
@@ -17957,7 +18177,7 @@
                                         "type": "array",
                                         "items": {
                                           "title": "MinigolfPt",
-                                          "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                          "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                           "type": "array",
                                           "items": {
                                             "type": "number"
@@ -17989,7 +18209,7 @@
                                     "properties": {
                                       "at": {
                                         "title": "MinigolfPt",
-                                        "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                         "type": "array",
                                         "items": {
                                           "type": "number"
@@ -18029,7 +18249,7 @@
                                             "properties": {
                                               "center": {
                                                 "title": "MinigolfPt",
-                                                "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                                "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                                 "type": "array",
                                                 "items": {
                                                   "type": "number"
@@ -18064,7 +18284,7 @@
                                             "properties": {
                                               "from": {
                                                 "title": "MinigolfPt",
-                                                "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                                "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                                 "type": "array",
                                                 "items": {
                                                   "type": "number"
@@ -18072,7 +18292,7 @@
                                               },
                                               "to": {
                                                 "title": "MinigolfPt",
-                                                "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                                "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                                 "type": "array",
                                                 "items": {
                                                   "type": "number"
@@ -18112,7 +18332,7 @@
                                         "properties": {
                                           "from": {
                                             "title": "MinigolfPt",
-                                            "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                             "type": "array",
                                             "items": {
                                               "type": "number"
@@ -18120,7 +18340,7 @@
                                           },
                                           "to": {
                                             "title": "MinigolfPt",
-                                            "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                             "type": "array",
                                             "items": {
                                               "type": "number"
@@ -18153,9 +18373,64 @@
                                     }
                                   }
                                 },
+                                "items": {
+                                  "type": "array",
+                                  "description": "Course pieces on the ground ($shared/minigolf/3d/items.ts)",
+                                  "items": {
+                                    "type": "object",
+                                    "required": [
+                                      "bridge"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "bridge": {
+                                        "type": "object",
+                                        "required": [
+                                          "from",
+                                          "to",
+                                          "width",
+                                          "height",
+                                          "ramp",
+                                          "rails"
+                                        ],
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "from": {
+                                            "title": "MinigolfPt",
+                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                            "type": "array",
+                                            "items": {
+                                              "type": "number"
+                                            }
+                                          },
+                                          "to": {
+                                            "title": "MinigolfPt",
+                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                            "type": "array",
+                                            "items": {
+                                              "type": "number"
+                                            }
+                                          },
+                                          "width": {
+                                            "type": "number"
+                                          },
+                                          "height": {
+                                            "type": "number"
+                                          },
+                                          "ramp": {
+                                            "type": "number"
+                                          },
+                                          "rails": {
+                                            "type": "boolean"
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                },
                                 "tee": {
                                   "title": "MinigolfPt",
-                                  "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                   "type": "array",
                                   "items": {
                                     "type": "number"
@@ -18171,7 +18446,7 @@
                                   "properties": {
                                     "at": {
                                       "title": "MinigolfPt",
-                                      "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                      "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                       "type": "array",
                                       "items": {
                                         "type": "number"
@@ -23351,7 +23626,7 @@
                               "type": "array",
                               "items": {
                                 "title": "MinigolfPt",
-                                "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                 "type": "array",
                                 "items": {
                                   "type": "number"
@@ -23371,7 +23646,7 @@
                                     "type": "array",
                                     "items": {
                                       "title": "MinigolfPt",
-                                      "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                      "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                       "type": "array",
                                       "items": {
                                         "type": "number"
@@ -23403,7 +23678,7 @@
                                 "properties": {
                                   "at": {
                                     "title": "MinigolfPt",
-                                    "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                    "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                     "type": "array",
                                     "items": {
                                       "type": "number"
@@ -23443,7 +23718,7 @@
                                         "properties": {
                                           "center": {
                                             "title": "MinigolfPt",
-                                            "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                             "type": "array",
                                             "items": {
                                               "type": "number"
@@ -23478,7 +23753,7 @@
                                         "properties": {
                                           "from": {
                                             "title": "MinigolfPt",
-                                            "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                             "type": "array",
                                             "items": {
                                               "type": "number"
@@ -23486,7 +23761,7 @@
                                           },
                                           "to": {
                                             "title": "MinigolfPt",
-                                            "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                             "type": "array",
                                             "items": {
                                               "type": "number"
@@ -23526,7 +23801,7 @@
                                     "properties": {
                                       "from": {
                                         "title": "MinigolfPt",
-                                        "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                         "type": "array",
                                         "items": {
                                           "type": "number"
@@ -23534,7 +23809,7 @@
                                       },
                                       "to": {
                                         "title": "MinigolfPt",
-                                        "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                         "type": "array",
                                         "items": {
                                           "type": "number"
@@ -23567,9 +23842,64 @@
                                 }
                               }
                             },
+                            "items": {
+                              "type": "array",
+                              "description": "Course pieces on the ground ($shared/minigolf/3d/items.ts)",
+                              "items": {
+                                "type": "object",
+                                "required": [
+                                  "bridge"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                  "bridge": {
+                                    "type": "object",
+                                    "required": [
+                                      "from",
+                                      "to",
+                                      "width",
+                                      "height",
+                                      "ramp",
+                                      "rails"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "from": {
+                                        "title": "MinigolfPt",
+                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                        "type": "array",
+                                        "items": {
+                                          "type": "number"
+                                        }
+                                      },
+                                      "to": {
+                                        "title": "MinigolfPt",
+                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                        "type": "array",
+                                        "items": {
+                                          "type": "number"
+                                        }
+                                      },
+                                      "width": {
+                                        "type": "number"
+                                      },
+                                      "height": {
+                                        "type": "number"
+                                      },
+                                      "ramp": {
+                                        "type": "number"
+                                      },
+                                      "rails": {
+                                        "type": "boolean"
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            },
                             "tee": {
                               "title": "MinigolfPt",
-                              "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                              "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                               "type": "array",
                               "items": {
                                 "type": "number"
@@ -23585,7 +23915,7 @@
                               "properties": {
                                 "at": {
                                   "title": "MinigolfPt",
-                                  "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                   "type": "array",
                                   "items": {
                                     "type": "number"
@@ -23631,7 +23961,7 @@
                             "properties": {
                               "at": {
                                 "title": "MinigolfPt",
-                                "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                 "type": "array",
                                 "items": {
                                   "type": "number"
@@ -23845,7 +24175,7 @@
                                     "properties": {
                                       "dir": {
                                         "title": "MinigolfPt",
-                                        "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                         "type": "array",
                                         "items": {
                                           "type": "number"
@@ -23971,7 +24301,7 @@
                                       "type": "array",
                                       "items": {
                                         "title": "MinigolfPt",
-                                        "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                         "type": "array",
                                         "items": {
                                           "type": "number"
@@ -23991,7 +24321,7 @@
                                             "type": "array",
                                             "items": {
                                               "title": "MinigolfPt",
-                                              "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                              "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                               "type": "array",
                                               "items": {
                                                 "type": "number"
@@ -24023,7 +24353,7 @@
                                         "properties": {
                                           "at": {
                                             "title": "MinigolfPt",
-                                            "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                             "type": "array",
                                             "items": {
                                               "type": "number"
@@ -24063,7 +24393,7 @@
                                                 "properties": {
                                                   "center": {
                                                     "title": "MinigolfPt",
-                                                    "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                                    "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                                     "type": "array",
                                                     "items": {
                                                       "type": "number"
@@ -24098,7 +24428,7 @@
                                                 "properties": {
                                                   "from": {
                                                     "title": "MinigolfPt",
-                                                    "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                                    "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                                     "type": "array",
                                                     "items": {
                                                       "type": "number"
@@ -24106,7 +24436,7 @@
                                                   },
                                                   "to": {
                                                     "title": "MinigolfPt",
-                                                    "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                                    "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                                     "type": "array",
                                                     "items": {
                                                       "type": "number"
@@ -24146,7 +24476,7 @@
                                             "properties": {
                                               "from": {
                                                 "title": "MinigolfPt",
-                                                "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                                "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                                 "type": "array",
                                                 "items": {
                                                   "type": "number"
@@ -24154,7 +24484,7 @@
                                               },
                                               "to": {
                                                 "title": "MinigolfPt",
-                                                "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                                "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                                 "type": "array",
                                                 "items": {
                                                   "type": "number"
@@ -24187,9 +24517,64 @@
                                         }
                                       }
                                     },
+                                    "items": {
+                                      "type": "array",
+                                      "description": "Course pieces on the ground ($shared/minigolf/3d/items.ts)",
+                                      "items": {
+                                        "type": "object",
+                                        "required": [
+                                          "bridge"
+                                        ],
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "bridge": {
+                                            "type": "object",
+                                            "required": [
+                                              "from",
+                                              "to",
+                                              "width",
+                                              "height",
+                                              "ramp",
+                                              "rails"
+                                            ],
+                                            "additionalProperties": false,
+                                            "properties": {
+                                              "from": {
+                                                "title": "MinigolfPt",
+                                                "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "number"
+                                                }
+                                              },
+                                              "to": {
+                                                "title": "MinigolfPt",
+                                                "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                "type": "array",
+                                                "items": {
+                                                  "type": "number"
+                                                }
+                                              },
+                                              "width": {
+                                                "type": "number"
+                                              },
+                                              "height": {
+                                                "type": "number"
+                                              },
+                                              "ramp": {
+                                                "type": "number"
+                                              },
+                                              "rails": {
+                                                "type": "boolean"
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    },
                                     "tee": {
                                       "title": "MinigolfPt",
-                                      "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                      "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                       "type": "array",
                                       "items": {
                                         "type": "number"
@@ -24205,7 +24590,7 @@
                                       "properties": {
                                         "at": {
                                           "title": "MinigolfPt",
-                                          "description": "A point in course space, [x, y]: millimetres, x right, y down.",
+                                          "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
                                           "type": "array",
                                           "items": {
                                             "type": "number"

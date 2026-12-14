@@ -41,6 +41,11 @@ export const holeSchema = z.object({
       mesa: z.object({ from: pt, to: pt, height: z.number(), edges: z.tuple([z.number(), z.number(), z.number(), z.number()]) }),
     }),
   ).optional(),
+  items: many(
+    z.object({
+      bridge: z.object({ from: pt, to: pt, width: z.number(), height: z.number(), ramp: z.number(), rails: z.boolean() }),
+    }),
+  ).optional(),
   tee: pt,
   cup: z.object({ at: pt, r: z.number() }),
 }) satisfies z.ZodType<Hole>

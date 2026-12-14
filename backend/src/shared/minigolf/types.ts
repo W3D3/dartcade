@@ -35,6 +35,22 @@ export type Slope =
  *  cliff. */
 export type Terrain = { mesa: { from: Pt; to: Pt; height: number; edges: [number, number, number, number] } }
 
+/** A raised track the ball rolls over, from `from` to `to`, `width` wide: a ramp `ramp` mm long
+ *  rises from the felt at each end to a flat deck `height` mm above the flat felt, high enough for
+ *  a ball to roll underneath. With `rails`, rails along both sides keep the ball on it; without,
+ *  it can fall off. */
+export interface Bridge {
+  from: Pt
+  to: Pt
+  width: number
+  height: number
+  ramp: number
+  rails: boolean
+}
+
+/** A course piece built on top of the ground ($shared/minigolf/3d/items.ts). */
+export type Item = { bridge: Bridge }
+
 /** A curved outline edge's two control points (a cubic Bézier alongside its corners). */
 export type Curve = { c1: Pt; c2: Pt }
 
@@ -64,6 +80,7 @@ export interface Hole {
   bumpers: Bumper[]
   slopes: Slope[]
   terrain?: Terrain[]
+  items?: Item[]
   tee: Pt
   cup: { at: Pt; r: number }
 }
@@ -83,22 +100,23 @@ export interface Shot {
 /** Another player's ball on the hole, in the way of a putt (ball contact). */
 export interface OtherBall {
   id: number
-  at: Pt
+  at: PathPt
 }
 
 /** Another player's ball a putt moved: its path (same timeline as the putt's), where it stopped. */
 export interface MovedBall {
   id: number
   path: PathPt[]
-  rest: Pt
+  rest: PathPt
   holed: boolean
 }
 
 /** `path` is the ball sampled at 60 Hz for animation, starting at the ball and ending at `rest`.
+ *  On a hole with items `rest` carries the ball centre's height, so a ball on a bridge stays on it.
  *  `others`: the balls it knocked, when other balls were on the hole. */
 export interface ShotResult {
   path: PathPt[]
-  rest: Pt
+  rest: PathPt
   holed: boolean
   others?: MovedBall[]
   /** When the ball knocked into a rail, wall, bumper or ball, in (fractional) path samples. */
