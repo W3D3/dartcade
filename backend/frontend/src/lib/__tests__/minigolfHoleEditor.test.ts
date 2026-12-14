@@ -7,6 +7,7 @@ import ElementList from '$lib/components/minigolf/editor/ElementList.svelte'
 import {
   addBridge,
   addLoop,
+  addTunnel,
   addZone,
   addBumper,
   addRadial,
@@ -164,7 +165,7 @@ describe('setRadialHeight', () => {
 })
 
 describe('ToolRail', () => {
-  it('lists the eleven tools with their keys and marks the active one', () => {
+  it('lists the twelve tools with their keys and marks the active one', () => {
     const { body } = render(ToolRail, { props: { tool: 'wall', ontool: noop } })
     for (const [label, key] of [
       ['Select', 'V'],
@@ -178,6 +179,7 @@ describe('ToolRail', () => {
       ['Bridge', 'G'],
       ['Loop', 'L'],
       ['Zone', 'Z'],
+      ['Tunnel', 'U'],
     ]) {
       expect(body).toContain(`aria-label="${label} (${key})"`)
       expect(body).toContain(`<kbd`)
@@ -352,5 +354,34 @@ describe('zones', () => {
     const list = render(ElementList, { props: { hole: updateZone(zoned, 0, { surface: 'sand' }), selection: null, onselect: noop } }).body
     expect(list).toContain('Sand')
     expect(list).toContain('300 mm wide')
+  })
+})
+
+describe('tunnels', () => {
+  const tunnelled = addTunnel(hole1, [250, 2400], [250, 900])
+  it('adds a tunnel from its mouth to its exit, picked at either end and nowhere between', () => {
+    expect(tunnelled.items).toEqual([{ tunnel: { from: [250, 2400], to: [250, 900] } }])
+    expect(hitTest(tunnelled, [250, 2400])).toEqual({ kind: 'item', index: 0 })
+    expect(hitTest(tunnelled, [250, 900])).toEqual({ kind: 'item', index: 0 })
+    expect(hitTest(tunnelled, [250, 1700])).toBeNull()
+  })
+  it('lists a tunnel with its length, and moves it whole', () => {
+    expect(render(ElementList, { props: { hole: tunnelled, selection: null, onselect: noop } }).body).toContain('1500 mm')
+    const { body } = render(Properties, {
+      props: {
+        hole: tunnelled,
+        tool: 'select' as Tool,
+        selection: { kind: 'item', index: 0 } as ElementRef,
+        options: { ...DEFAULT_OPTIONS },
+        onedit: noop,
+        onshape: noop,
+        oncurve: noop,
+        onduplicate: noop,
+        ondelete: noop,
+      },
+    })
+    expect(body).toContain('Tunnel 1')
+    expect(body).toContain('value="2400"')
+    expect(body).toContain('comes out at 250, 900')
   })
 })

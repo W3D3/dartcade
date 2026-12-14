@@ -127,6 +127,11 @@ export function updateZone(h: Hole, i: number, patch: Partial<Zone>): Hole {
   return { ...h, items: (h.items ?? []).map((it, k) => (k === i && 'zone' in it ? { zone: { ...it.zone, ...patch } } : it)) }
 }
 
+/** A tunnel whose mouth is at `from`, coming out at `to`. */
+export function addTunnel(h: Hole, from: Pt, to: Pt): Hole {
+  return { ...h, items: [...(h.items ?? []), { tunnel: { from, to } }] }
+}
+
 /** What each zone is called in the editor. */
 export const ZONE_NAMES: Record<Zone['surface'], string> = { boost: 'Speed pad', sand: 'Sand', ice: 'Ice' }
 
@@ -201,7 +206,8 @@ function movedSlope(s: Slope, shift: (p: Pt) => Pt): Slope {
 function movedItem(it: Item, shift: (p: Pt) => Pt): Item {
   if ('bridge' in it) return { bridge: { ...it.bridge, from: shift(it.bridge.from), to: shift(it.bridge.to) } }
   if ('loop' in it) return { loop: { ...it.loop, at: shift(it.loop.at) } }
-  return { zone: { ...it.zone, from: shift(it.zone.from), to: shift(it.zone.to) } }
+  if ('zone' in it) return { zone: { ...it.zone, from: shift(it.zone.from), to: shift(it.zone.to) } }
+  return { tunnel: { from: shift(it.tunnel.from), to: shift(it.tunnel.to) } }
 }
 
 function movedTerrain(t: Terrain, shift: (p: Pt) => Pt): Terrain {
@@ -338,7 +344,11 @@ export function elementsOf(h: Hole): { ref: ElementRef; label: string; detail: s
     const ref: ElementRef = { kind: 'item', index: i }
     if ('bridge' in it) items.push({ ref, label: 'Bridge', detail: `${it.bridge.height} mm${it.bridge.rails ? '' : ' · no rails'}` })
     else if ('loop' in it) items.push({ ref, label: 'Loop', detail: `r ${it.loop.radius} mm` })
-    else items.push({ ref, label: ZONE_NAMES[it.zone.surface], detail: `${it.zone.width} mm wide` })
+    else if ('zone' in it) items.push({ ref, label: ZONE_NAMES[it.zone.surface], detail: `${it.zone.width} mm wide` })
+    else {
+      const [dx, dy] = [it.tunnel.to[0] - it.tunnel.from[0], it.tunnel.to[1] - it.tunnel.from[1]]
+      items.push({ ref, label: 'Tunnel', detail: `${Math.round(Math.hypot(dx, dy))} mm` })
+    }
   })
 
   return items
@@ -366,9 +376,8 @@ export function hitTest(h: Hole, p: Pt, slack = 20, groundOnly = false): Element
   }
   const items = h.items ?? []
   for (let i = items.length - 1; i >= 0; i--) {
-    const { footprint } = shapeOf(h, items[i])
-    if (pointInPolygon(p, footprint) || edgesOf(footprint, true).some(([a, b]) => distanceToSegment(p, a, b) <= slack))
-      return { kind: 'item', index: i }
+    const onPart = (part: Pt[]) => pointInPolygon(p, part) || edgesOf(part, true).some(([a, b]) => distanceToSegment(p, a, b) <= slack)
+    if (shapeOf(h, items[i]).footprint.some(onPart)) return { kind: 'item', index: i }
   }
   const circles = h.shape?.circles ?? []
   for (let i = circles.length - 1; i >= 0; i--) {

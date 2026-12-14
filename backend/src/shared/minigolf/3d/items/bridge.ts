@@ -78,8 +78,9 @@ export function bridgeShape(hole: Hole, b: Bridge): ItemShape {
   const tops = ss.map(s => bridgeTop(hole, b, len, s))
   return {
     feel: () => null,
+    warp: () => null,
     top: p => topAt(hole, b, p),
-    footprint: stripCorners(b),
+    footprint: [stripCorners(b)],
     build(pos, indices) {
       const half = b.width / 2
       const base = pos.length / 3

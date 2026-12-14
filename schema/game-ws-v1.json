@@ -3170,6 +3170,19 @@
                     }
                   }
                 }
+              },
+              {
+                "type": "object",
+                "required": ["tunnel"],
+                "additionalProperties": false,
+                "properties": {
+                  "tunnel": {
+                    "type": "object",
+                    "required": ["from", "to"],
+                    "additionalProperties": false,
+                    "properties": { "from": { "$ref": "#/$defs/MinigolfPt" }, "to": { "$ref": "#/$defs/MinigolfPt" } }
+                  }
+                }
               }
             ]
           }

@@ -1,6 +1,7 @@
 // Checks a hole before it's played: readable errors instead of a broken simulation.
 import { pointInPolygon, segmentsIntersect } from './geometry.js'
-import { BALL_R, type Bridge, type Hole, type Loop, type Pt, type Zone } from './types.js'
+import { BALL_R, type Bridge, type Hole, type Item, type Loop, type Pt, type Zone } from './types.js'
+import { TUNNEL_R } from './3d/items/tunnel.js'
 
 /** mm across the outline either way: far above any real hole (the official ones are under 3.5 m),
  *  low enough that the 3D ground stays cheap to build. holeSchema caps the counts. */
@@ -69,6 +70,18 @@ function zoneProblem(zone: Zone, inside: (p: Pt) => boolean): string | null {
   return null
 }
 
+function itemProblem(item: Item, inside: (p: Pt) => boolean): string | null {
+  if ('bridge' in item) return bridgeProblem(item.bridge, inside)
+  if ('loop' in item) return loopProblem(item.loop, inside)
+  if ('zone' in item) return zoneProblem(item.zone, inside)
+  const { from, to } = item.tunnel
+  if (!finite([from, to])) return 'has a non-finite number'
+  if (!inside(from) || !inside(to)) return 'must start and end inside the outline'
+  const [dx, dy] = [to[0] - from[0], to[1] - from[1]]
+  if (dx * dx + dy * dy < (2 * TUNNEL_R) ** 2) return 'must come out away from its mouth'
+  return null
+}
+
 /** Everything wrong with the hole; empty when it can be played. */
 export function validateHole(hole: Hole): string[] {
   const errors: string[] = []
@@ -131,12 +144,7 @@ export function validateHole(hole: Hole): string[] {
   })
   if ((hole.items ?? []).length > MAX_ITEMS) errors.push(`a hole can have at most ${MAX_ITEMS} items`)
   ;(hole.items ?? []).forEach((item, i) => {
-    const problem =
-      'bridge' in item
-        ? bridgeProblem(item.bridge, inside)
-        : 'loop' in item
-          ? loopProblem(item.loop, inside)
-          : zoneProblem(item.zone, inside)
+    const problem = itemProblem(item, inside)
     if (problem) errors.push(`item ${i + 1} ${problem}`)
   })
   return errors

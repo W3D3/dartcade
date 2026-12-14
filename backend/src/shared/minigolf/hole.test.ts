@@ -135,6 +135,7 @@ describe('holeSchema', () => {
       { bridge: { from: [100, 300], to: [100, 500], width: 160, height: 100, ramp: 100, rails: true } },
       { loop: { at: [200, 900], dir: [0, -1], radius: 120, width: 300 } },
       { zone: { from: [300, 300], to: [300, 500], width: 100, surface: 'sand' } },
+      { tunnel: { from: [100, 1000], to: [300, 1000] } },
     ]
     expect(holeSchema.parse({ ...ok, items }).items).toEqual(items)
   })

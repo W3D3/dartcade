@@ -4,6 +4,7 @@
 // Spec: docs/superpowers/specs/2026-10-14-minigolf-course-editor-design.md ("Checks")
 import { seededRng } from '../rng.js'
 import { simulateShot3d } from './3d/physics3d.js'
+import { TUNNEL_R } from './3d/items/tunnel.js'
 import { bounds, distanceToSegment, edgesOf, lineClear, pointInPolygon, xy } from './geometry.js'
 import { DEFAULT_PHYSICS, type Physics } from './physics.js'
 import type { Hole, PathPt, Pt, Shot } from './types.js'
@@ -45,9 +46,25 @@ export function distanceField(hole: Hole, cell = 50): (p: Pt) => number {
     const [i, j] = [k % nx, Math.floor(k / nx)]
     return STEPS.map(([di, dj]) => f && inGrid(i + di, j + dj) && felt[k + dj * nx + di] && clear(centre(i, j), centre(i + di, j + dj)))
   })
+  // A tunnel's mouth is as far from the cup as its exit: the cells under the mouth and the exit's cell
+  const tunnels = (hole.items ?? []).flatMap(it => {
+    if (!('tunnel' in it)) return []
+    const [ei, ej] = cellOf(it.tunnel.to)
+    const mouth = felt.flatMap((f, k) => {
+      const [cx, cy] = centre(k % nx, Math.floor(k / nx))
+      return f && Math.hypot(cx - it.tunnel.from[0], cy - it.tunnel.from[1]) < TUNNEL_R ? [k] : []
+    })
+    return inGrid(ei, ej) ? [{ exit: ej * nx + ei, mouth }] : []
+  })
   // Relax until nothing changes, sweeping forwards and backwards so distances spread both ways
   for (let changed = true, pass = 0; changed; pass++) {
     changed = false
+    for (const { exit, mouth } of tunnels)
+      for (const k of mouth)
+        if (dist[exit] < dist[k]) {
+          dist[k] = dist[exit]
+          changed = true
+        }
     for (let n = 0; n < nx * ny; n++) {
       const k = pass % 2 ? nx * ny - 1 - n : n
       STEPS.forEach(([di, dj], s) => {

@@ -136,7 +136,7 @@
       case 'circle':
         return circle?.center ?? null
       case 'item':
-        return item && 'loop' in item ? item.loop.at : null
+        return item && 'loop' in item ? item.loop.at : item && 'tunnel' in item ? item.tunnel.from : null
       default:
         return radial?.center ?? null
     }
@@ -169,6 +169,7 @@
     if (selection.kind === 'slope') return bump ? 'Ridge' : radial && radial.strength < 0 ? 'Dip' : 'Hill'
     if (item && 'loop' in item) return `Loop ${selection.index + 1}`
     if (item && 'zone' in item) return ZONE_NAMES[item.zone.surface]
+    if (item && 'tunnel' in item) return `Tunnel ${selection.index + 1}`
     const numbered = ['outline', 'edge', 'bumper', 'wall', 'circle', 'item'].includes(selection.kind)
     return numbered ? `${TITLES[selection.kind]} ${selection.index + 1}` : TITLES[selection.kind]
   })
@@ -305,6 +306,11 @@
       {@render field('Width (mm)', zone.width, v => {
         if (positive(v)) onedit(updateZone(hole, i, { width: v }))
       })}
+    {:else if item && 'tunnel' in item}
+      <p class="text-sm text-text-muted">
+        X and Y move the whole tunnel. The ball comes out at {Math.round(item.tunnel.to[0])}, {Math.round(item.tunnel.to[1])} as fast and heading
+        the same way as it went in.
+      </p>
     {:else if item && 'bridge' in item}
       {@const b = item.bridge}
       <div class="grid grid-cols-3 gap-2">
@@ -374,6 +380,11 @@
       on ice it hardly slows. Snaps to a 50 mm grid and 45°.
     </p>
     {@render segmented('Surface', SURFACES, options.zoneSurface, v => (options.zoneSurface = v))}
+  {:else if tool === 'tunnel'}
+    <p class="text-sm text-text-muted">
+      A tunnel under the course. Drag from its mouth to where the ball comes out; a ball rolling onto the mouth comes out there, as fast and
+      heading the same way. Snaps to a 50 mm grid and 45°.
+    </p>
   {:else if tool === 'terrain'}
     <p class="text-[14px] text-text-muted">Shape the ground under the felt.</p>
     {@render segmented('Brush', BRUSHES, options.brush, v => (options.brush = v))}

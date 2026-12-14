@@ -1705,6 +1705,12 @@ export interface MinigolfHole {
           surface: 'boost' | 'sand' | 'ice'
         }
       }
+    | {
+        tunnel: {
+          from: MinigolfPt
+          to: MinigolfPt
+        }
+      }
   )[]
   tee: MinigolfPt
   cup: {
