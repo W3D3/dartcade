@@ -1,12 +1,13 @@
 <script lang="ts">
   // "Lena is typing": three dots in a bubble beside their avatar (still dots with reduced motion).
   import Avatar from '$lib/components/Avatar.svelte'
+  import { enter } from '$lib/chat/motion'
   import type { Face } from '$lib/face'
 
   let { name, face }: { name: string; face: Face | null } = $props()
 </script>
 
-<div class="flex items-end gap-[10px]">
+<div class="flex items-end gap-[10px] {enter('fade')}">
   <Avatar {name} {face} size={32} />
   <div
     aria-label="{name} is typing"

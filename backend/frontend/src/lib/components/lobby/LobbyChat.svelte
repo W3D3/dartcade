@@ -12,6 +12,7 @@
   import MenuItem from './MenuItem.svelte'
   import PopoverMenu from './PopoverMenu.svelte'
   import { pinToBottom } from '$lib/chat/pin'
+  import { Arrivals } from '$lib/chat/arrivals.svelte'
   import { chat } from '$lib/chat/store.svelte'
   import { LOBBY_REPLIES, lobbyTimeline } from '$lib/chat/view'
   import { activityLine, feedTime } from '$lib/lobby/format'
@@ -19,6 +20,7 @@
 
   let { lobby, viewerId }: { lobby: Lobby; viewerId: string | null } = $props()
 
+  const arrivals = new Arrivals()
   let chatId = $state<string | null>(null)
   $effect(() => {
     const id = lobby.id
@@ -31,7 +33,7 @@
     const id = chatId
     if (id === null) return
     chat.show(id)
-    void chat.ensureThread(id).then(() => chat.read(id))
+    void arrivals.follow(id, () => chatId === id)
     return () => {
       chat.hide(id)
     }
@@ -111,7 +113,14 @@
                 >{:else}{part.text}{/if}{/each}{a.kind === 'opened' ? ` · ${feedTime(a.at)}` : ''}
           </p>
         {:else if item.kind === 'message'}
-          <ChatMessageItem message={item.message} mine={item.mine} first={item.first} last={item.last} myId={viewerId ?? ''} />
+          <ChatMessageItem
+            message={item.message}
+            mine={item.mine}
+            first={item.first}
+            last={item.last}
+            fresh={arrivals.fresh(item.message)}
+            myId={viewerId ?? ''}
+          />
         {/if}
       {/each}
       {#if chatId !== null}

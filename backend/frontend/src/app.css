@@ -137,6 +137,37 @@
       opacity: 0.4;
     }
   }
+  /* Chat (lib/chat/motion.ts picks the class, and none under reduced motion): a line slides in from its side, a refused one shakes,
+     small things fade. transform and opacity only, so a long list never reflows. */
+  --animate-chat-in-mine: chat-in-mine 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-chat-in-theirs: chat-in-theirs 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-chat-fade: chat-fade 0.15s ease-out both;
+  --animate-chat-shake: chat-shake 0.24s ease-in-out;
+  @keyframes chat-in-mine {
+    from {
+      opacity: 0;
+      transform: translate(12px, 8px) scale(0.96);
+    }
+  }
+  @keyframes chat-in-theirs {
+    from {
+      opacity: 0;
+      transform: translate(-12px, 8px) scale(0.96);
+    }
+  }
+  @keyframes chat-fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes chat-shake {
+    25% {
+      transform: translateX(-5px);
+    }
+    75% {
+      transform: translateX(5px);
+    }
+  }
   /* The not-your-turn toast's bar runs out with it (6 s, lib/toast.ts) */
   --animate-drain: drain 6s linear forwards;
   @keyframes drain {

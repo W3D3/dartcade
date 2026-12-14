@@ -4,6 +4,7 @@
   // only: Svelte escapes it, new lines are kept by `whitespace-pre-wrap`, nothing is linked.
   import Avatar from '$lib/components/Avatar.svelte'
   import type { ChatMessage } from '$lib/api'
+  import { enter } from '$lib/chat/motion'
   import { systemLine, timeOf } from '$lib/chat/view'
   import InviteCard from './InviteCard.svelte'
   import MatchCard from './MatchCard.svelte'
@@ -18,6 +19,7 @@
     myId,
     peerName = '',
     when = '',
+    fresh = false,
   }: {
     message: ChatMessage
     mine: boolean
@@ -32,17 +34,20 @@
     peerName?: string
     /** The card's day ("Yesterday"). */
     when?: string
+    /** Arrived while the thread was open: it slides in from its side (your own line already did, as the pending one). */
+    fresh?: boolean
   } = $props()
 
   const sender = $derived(message.sender)
   const face = $derived(sender ? { avatar: sender.avatar, userId: sender.id } : null)
+  const entrance = $derived(fresh ? (message.kind === 'system' ? enter('fade') : mine ? '' : enter('theirs')) : '')
   const tail = $derived(mine ? 'rounded-[18px_18px_6px_18px]' : 'rounded-[18px_18px_18px_6px]')
 </script>
 
 {#if message.kind === 'system'}
-  <p class="text-center text-caption text-text-dim">{systemLine(message)}</p>
+  <p class="text-center text-caption text-text-dim {entrance}">{systemLine(message)}</p>
 {:else if message.kind === 'match' || message.kind === 'invite'}
-  <div class="flex flex-col gap-1 {mine ? 'items-end' : 'items-start'}">
+  <div class="flex flex-col gap-1 {mine ? 'items-end' : 'items-start'} {entrance}">
     {#if message.removed}
       <p class="text-small italic text-text-dim">Message removed</p>
     {:else if message.kind === 'match' && message.data?.gameId}
@@ -52,7 +57,7 @@
     {/if}
   </div>
 {:else}
-  <div class="flex items-end gap-[10px] {mine ? 'justify-end' : ''}">
+  <div class="flex items-end gap-[10px] {mine ? 'justify-end' : ''} {entrance}">
     {#if !mine}
       <span class="w-8 shrink-0 flex">
         {#if last && sender}<Avatar name={sender.name} {face} size={32} />{/if}

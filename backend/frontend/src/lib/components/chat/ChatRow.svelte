@@ -1,6 +1,8 @@
 <script lang="ts">
   // One chat in the list (Chat, Chat-Drawer boards): the lobby chat's tile or the friend's avatar
   // with their presence ring, the name, the time, the last line (or typing…) and the unread count.
+  import { fade, scale } from 'svelte/transition'
+  import { ms } from '$lib/chat/motion'
   import { MessagesSquare } from '@lucide/svelte'
   import Avatar from '$lib/components/Avatar.svelte'
   import StatusRing from '$lib/components/friends/StatusRing.svelte'
@@ -38,7 +40,7 @@
   {onclick}
   aria-label={label}
   aria-current={selected ? 'page' : undefined}
-  class="flex items-center gap-[10px] min-h-16 pr-[10px] pl-[6px] rounded-xl text-text no-underline hover:bg-surface-active hover:text-text
+  class="flex items-center gap-[10px] min-h-16 pr-[10px] pl-[6px] rounded-xl text-text no-underline hover:bg-surface-active hover:text-text motion-safe:transition-colors
    {selected ? 'bg-surface-paused' : ''}"
 >
   {#if chat.kind === 'lobby'}
@@ -69,6 +71,8 @@
       {#if unread > 0}
         <span
           aria-hidden="true"
+          in:scale={{ duration: ms(150), start: 0.6 }}
+          out:fade={{ duration: ms(150) }}
           class="min-w-5 h-5 box-border px-[6px] rounded-full bg-live text-white text-caption font-bold flex items-center justify-center"
           >{unread}</span
         >
