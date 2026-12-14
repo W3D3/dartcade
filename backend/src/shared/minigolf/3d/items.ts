@@ -6,6 +6,7 @@ import type { Hole, Item, Pt } from '../types.js'
 import { heightAt, type Mesh } from './ground.js'
 import { bridgeShape } from './items/bridge.js'
 import { loopShape } from './items/loop.js'
+import { tunnelShape } from './items/tunnel.js'
 import { zoneShape } from './items/zone.js'
 
 /** A rail block standing on an item: the segment ab (mm), `thickness` thick, from height lo up to hi. */
@@ -17,16 +18,27 @@ export interface ItemShape {
   /** Appends its triangles (x, y up, z: ground.ts's layout) to `pos` and `indices`. */
   build(pos: number[], indices: number[]): void
   rails: ItemRail[]
-  /** Seen from above: for picking, drawing and the checks. */
-  footprint: Pt[]
+  /** Seen from above, one polygon per part: for picking, the selection and the checks. */
+  footprint: Pt[][]
   /** How the felt under a ball whose centre is at height z feels at p, or null where it's plain felt. */
   feel(p: Pt, z: number): Feel | null
+  /** Where a ball whose centre is at p, height z, is sent on to (a tunnel's exit), or null. */
+  warp(p: Pt, z: number): Pt | null
 }
 
 /** The felt's friction as a share of the usual, and a push along it, mm/s² (null: none). */
 export type Feel = { friction: number; push: Pt | null }
 
 const PLAIN: Feel = { friction: 1, push: null }
+
+/** Where the ball is sent on to from p: the first item that sends it, else null. */
+export function warpAt(hole: Hole, p: Pt, z: number): Pt | null {
+  for (const shape of shapes(hole)) {
+    const to = shape.warp(p, z)
+    if (to) return to
+  }
+  return null
+}
 
 /** How the felt feels under the ball: the first item that changes it, else plain felt. */
 export function feelAt(hole: Hole, p: Pt, z: number): Feel {
@@ -40,7 +52,8 @@ export function feelAt(hole: Hole, p: Pt, z: number): Feel {
 /** The one place that tells the kinds apart. */
 export function shapeOf(hole: Hole, item: Item): ItemShape {
   if ('bridge' in item) return bridgeShape(hole, item.bridge)
-  return 'loop' in item ? loopShape(hole, item.loop) : zoneShape(hole, item.zone)
+  if ('loop' in item) return loopShape(hole, item.loop)
+  return 'zone' in item ? zoneShape(hole, item.zone) : tunnelShape(hole, item.tunnel)
 }
 
 // Built once per hole (holes are values, never changed in place): surfaceAt runs every physics step

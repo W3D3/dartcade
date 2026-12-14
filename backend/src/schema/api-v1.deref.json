@@ -9041,6 +9041,44 @@
                                                   }
                                                 }
                                               }
+                                            },
+                                            {
+                                              "type": "object",
+                                              "required": [
+                                                "tunnel"
+                                              ],
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "tunnel": {
+                                                  "type": "object",
+                                                  "description": "A ball rolling onto the mouth at `from` comes out at `to`, as fast and heading the same way",
+                                                  "required": [
+                                                    "from",
+                                                    "to"
+                                                  ],
+                                                  "additionalProperties": false,
+                                                  "properties": {
+                                                    "from": {
+                                                      "type": "array",
+                                                      "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                      "items": {
+                                                        "type": "number"
+                                                      },
+                                                      "minItems": 2,
+                                                      "maxItems": 2
+                                                    },
+                                                    "to": {
+                                                      "type": "array",
+                                                      "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                      "items": {
+                                                        "type": "number"
+                                                      },
+                                                      "minItems": 2,
+                                                      "maxItems": 2
+                                                    }
+                                                  }
+                                                }
+                                              }
                                             }
                                           ]
                                         }
@@ -37089,6 +37127,44 @@
                                                         "sand",
                                                         "ice"
                                                       ]
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            },
+                                            {
+                                              "type": "object",
+                                              "required": [
+                                                "tunnel"
+                                              ],
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "tunnel": {
+                                                  "type": "object",
+                                                  "description": "A ball rolling onto the mouth at `from` comes out at `to`, as fast and heading the same way",
+                                                  "required": [
+                                                    "from",
+                                                    "to"
+                                                  ],
+                                                  "additionalProperties": false,
+                                                  "properties": {
+                                                    "from": {
+                                                      "type": "array",
+                                                      "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                      "items": {
+                                                        "type": "number"
+                                                      },
+                                                      "minItems": 2,
+                                                      "maxItems": 2
+                                                    },
+                                                    "to": {
+                                                      "type": "array",
+                                                      "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                      "items": {
+                                                        "type": "number"
+                                                      },
+                                                      "minItems": 2,
+                                                      "maxItems": 2
                                                     }
                                                   }
                                                 }
@@ -92415,6 +92491,44 @@
                                               }
                                             }
                                           }
+                                        },
+                                        {
+                                          "type": "object",
+                                          "required": [
+                                            "tunnel"
+                                          ],
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "tunnel": {
+                                              "type": "object",
+                                              "description": "A ball rolling onto the mouth at `from` comes out at `to`, as fast and heading the same way",
+                                              "required": [
+                                                "from",
+                                                "to"
+                                              ],
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "from": {
+                                                  "type": "array",
+                                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                  "items": {
+                                                    "type": "number"
+                                                  },
+                                                  "minItems": 2,
+                                                  "maxItems": 2
+                                                },
+                                                "to": {
+                                                  "type": "array",
+                                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                  "items": {
+                                                    "type": "number"
+                                                  },
+                                                  "minItems": 2,
+                                                  "maxItems": 2
+                                                }
+                                              }
+                                            }
+                                          }
                                         }
                                       ]
                                     }
@@ -93256,6 +93370,44 @@
                                             }
                                           }
                                         }
+                                      },
+                                      {
+                                        "type": "object",
+                                        "required": [
+                                          "tunnel"
+                                        ],
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "tunnel": {
+                                            "type": "object",
+                                            "description": "A ball rolling onto the mouth at `from` comes out at `to`, as fast and heading the same way",
+                                            "required": [
+                                              "from",
+                                              "to"
+                                            ],
+                                            "additionalProperties": false,
+                                            "properties": {
+                                              "from": {
+                                                "type": "array",
+                                                "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                "items": {
+                                                  "type": "number"
+                                                },
+                                                "minItems": 2,
+                                                "maxItems": 2
+                                              },
+                                              "to": {
+                                                "type": "array",
+                                                "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                "items": {
+                                                  "type": "number"
+                                                },
+                                                "minItems": 2,
+                                                "maxItems": 2
+                                              }
+                                            }
+                                          }
+                                        }
                                       }
                                     ]
                                   }
@@ -93838,6 +93990,44 @@
                                             "sand",
                                             "ice"
                                           ]
+                                        }
+                                      }
+                                    }
+                                  }
+                                },
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "tunnel"
+                                  ],
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "tunnel": {
+                                      "type": "object",
+                                      "description": "A ball rolling onto the mouth at `from` comes out at `to`, as fast and heading the same way",
+                                      "required": [
+                                        "from",
+                                        "to"
+                                      ],
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "from": {
+                                          "type": "array",
+                                          "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                          "items": {
+                                            "type": "number"
+                                          },
+                                          "minItems": 2,
+                                          "maxItems": 2
+                                        },
+                                        "to": {
+                                          "type": "array",
+                                          "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                          "items": {
+                                            "type": "number"
+                                          },
+                                          "minItems": 2,
+                                          "maxItems": 2
                                         }
                                       }
                                     }
@@ -95781,6 +95971,44 @@
                                               }
                                             }
                                           }
+                                        },
+                                        {
+                                          "type": "object",
+                                          "required": [
+                                            "tunnel"
+                                          ],
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "tunnel": {
+                                              "type": "object",
+                                              "description": "A ball rolling onto the mouth at `from` comes out at `to`, as fast and heading the same way",
+                                              "required": [
+                                                "from",
+                                                "to"
+                                              ],
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "from": {
+                                                  "type": "array",
+                                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                  "items": {
+                                                    "type": "number"
+                                                  },
+                                                  "minItems": 2,
+                                                  "maxItems": 2
+                                                },
+                                                "to": {
+                                                  "type": "array",
+                                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                  "items": {
+                                                    "type": "number"
+                                                  },
+                                                  "minItems": 2,
+                                                  "maxItems": 2
+                                                }
+                                              }
+                                            }
+                                          }
                                         }
                                       ]
                                     }
@@ -96321,6 +96549,44 @@
                                                     "sand",
                                                     "ice"
                                                   ]
+                                                }
+                                              }
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "type": "object",
+                                          "required": [
+                                            "tunnel"
+                                          ],
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "tunnel": {
+                                              "type": "object",
+                                              "description": "A ball rolling onto the mouth at `from` comes out at `to`, as fast and heading the same way",
+                                              "required": [
+                                                "from",
+                                                "to"
+                                              ],
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "from": {
+                                                  "type": "array",
+                                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                  "items": {
+                                                    "type": "number"
+                                                  },
+                                                  "minItems": 2,
+                                                  "maxItems": 2
+                                                },
+                                                "to": {
+                                                  "type": "array",
+                                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                  "items": {
+                                                    "type": "number"
+                                                  },
+                                                  "minItems": 2,
+                                                  "maxItems": 2
                                                 }
                                               }
                                             }
@@ -97441,6 +97707,44 @@
                                               }
                                             }
                                           }
+                                        },
+                                        {
+                                          "type": "object",
+                                          "required": [
+                                            "tunnel"
+                                          ],
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "tunnel": {
+                                              "type": "object",
+                                              "description": "A ball rolling onto the mouth at `from` comes out at `to`, as fast and heading the same way",
+                                              "required": [
+                                                "from",
+                                                "to"
+                                              ],
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "from": {
+                                                  "type": "array",
+                                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                  "items": {
+                                                    "type": "number"
+                                                  },
+                                                  "minItems": 2,
+                                                  "maxItems": 2
+                                                },
+                                                "to": {
+                                                  "type": "array",
+                                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                  "items": {
+                                                    "type": "number"
+                                                  },
+                                                  "minItems": 2,
+                                                  "maxItems": 2
+                                                }
+                                              }
+                                            }
+                                          }
                                         }
                                       ]
                                     }
@@ -97981,6 +98285,44 @@
                                                     "sand",
                                                     "ice"
                                                   ]
+                                                }
+                                              }
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "type": "object",
+                                          "required": [
+                                            "tunnel"
+                                          ],
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "tunnel": {
+                                              "type": "object",
+                                              "description": "A ball rolling onto the mouth at `from` comes out at `to`, as fast and heading the same way",
+                                              "required": [
+                                                "from",
+                                                "to"
+                                              ],
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "from": {
+                                                  "type": "array",
+                                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                  "items": {
+                                                    "type": "number"
+                                                  },
+                                                  "minItems": 2,
+                                                  "maxItems": 2
+                                                },
+                                                "to": {
+                                                  "type": "array",
+                                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                  "items": {
+                                                    "type": "number"
+                                                  },
+                                                  "minItems": 2,
+                                                  "maxItems": 2
                                                 }
                                               }
                                             }
@@ -110541,6 +110883,44 @@
                                                   }
                                                 }
                                               }
+                                            },
+                                            {
+                                              "type": "object",
+                                              "required": [
+                                                "tunnel"
+                                              ],
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "tunnel": {
+                                                  "type": "object",
+                                                  "description": "A ball rolling onto the mouth at `from` comes out at `to`, as fast and heading the same way",
+                                                  "required": [
+                                                    "from",
+                                                    "to"
+                                                  ],
+                                                  "additionalProperties": false,
+                                                  "properties": {
+                                                    "from": {
+                                                      "type": "array",
+                                                      "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                      "items": {
+                                                        "type": "number"
+                                                      },
+                                                      "minItems": 2,
+                                                      "maxItems": 2
+                                                    },
+                                                    "to": {
+                                                      "type": "array",
+                                                      "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                      "items": {
+                                                        "type": "number"
+                                                      },
+                                                      "minItems": 2,
+                                                      "maxItems": 2
+                                                    }
+                                                  }
+                                                }
+                                              }
                                             }
                                           ]
                                         }
@@ -112879,6 +113259,44 @@
                                               }
                                             }
                                           }
+                                        },
+                                        {
+                                          "type": "object",
+                                          "required": [
+                                            "tunnel"
+                                          ],
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "tunnel": {
+                                              "type": "object",
+                                              "description": "A ball rolling onto the mouth at `from` comes out at `to`, as fast and heading the same way",
+                                              "required": [
+                                                "from",
+                                                "to"
+                                              ],
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "from": {
+                                                  "type": "array",
+                                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                  "items": {
+                                                    "type": "number"
+                                                  },
+                                                  "minItems": 2,
+                                                  "maxItems": 2
+                                                },
+                                                "to": {
+                                                  "type": "array",
+                                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                  "items": {
+                                                    "type": "number"
+                                                  },
+                                                  "minItems": 2,
+                                                  "maxItems": 2
+                                                }
+                                              }
+                                            }
+                                          }
                                         }
                                       ]
                                     }
@@ -113419,6 +113837,44 @@
                                                     "sand",
                                                     "ice"
                                                   ]
+                                                }
+                                              }
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "type": "object",
+                                          "required": [
+                                            "tunnel"
+                                          ],
+                                          "additionalProperties": false,
+                                          "properties": {
+                                            "tunnel": {
+                                              "type": "object",
+                                              "description": "A ball rolling onto the mouth at `from` comes out at `to`, as fast and heading the same way",
+                                              "required": [
+                                                "from",
+                                                "to"
+                                              ],
+                                              "additionalProperties": false,
+                                              "properties": {
+                                                "from": {
+                                                  "type": "array",
+                                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                  "items": {
+                                                    "type": "number"
+                                                  },
+                                                  "minItems": 2,
+                                                  "maxItems": 2
+                                                },
+                                                "to": {
+                                                  "type": "array",
+                                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                                  "items": {
+                                                    "type": "number"
+                                                  },
+                                                  "minItems": 2,
+                                                  "maxItems": 2
                                                 }
                                               }
                                             }
@@ -114142,6 +114598,44 @@
                                       }
                                     }
                                   }
+                                },
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "tunnel"
+                                  ],
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "tunnel": {
+                                      "type": "object",
+                                      "description": "A ball rolling onto the mouth at `from` comes out at `to`, as fast and heading the same way",
+                                      "required": [
+                                        "from",
+                                        "to"
+                                      ],
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "from": {
+                                          "type": "array",
+                                          "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                          "items": {
+                                            "type": "number"
+                                          },
+                                          "minItems": 2,
+                                          "maxItems": 2
+                                        },
+                                        "to": {
+                                          "type": "array",
+                                          "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                          "items": {
+                                            "type": "number"
+                                          },
+                                          "minItems": 2,
+                                          "maxItems": 2
+                                        }
+                                      }
+                                    }
+                                  }
                                 }
                               ]
                             }
@@ -114724,6 +115218,44 @@
                                         }
                                       }
                                     }
+                                  },
+                                  {
+                                    "type": "object",
+                                    "required": [
+                                      "tunnel"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "tunnel": {
+                                        "type": "object",
+                                        "description": "A ball rolling onto the mouth at `from` comes out at `to`, as fast and heading the same way",
+                                        "required": [
+                                          "from",
+                                          "to"
+                                        ],
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "from": {
+                                            "type": "array",
+                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                            "items": {
+                                              "type": "number"
+                                            },
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          },
+                                          "to": {
+                                            "type": "array",
+                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                            "items": {
+                                              "type": "number"
+                                            },
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          }
+                                        }
+                                      }
+                                    }
                                   }
                                 ]
                               }
@@ -115264,6 +115796,44 @@
                                               "sand",
                                               "ice"
                                             ]
+                                          }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "type": "object",
+                                    "required": [
+                                      "tunnel"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "tunnel": {
+                                        "type": "object",
+                                        "description": "A ball rolling onto the mouth at `from` comes out at `to`, as fast and heading the same way",
+                                        "required": [
+                                          "from",
+                                          "to"
+                                        ],
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "from": {
+                                            "type": "array",
+                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                            "items": {
+                                              "type": "number"
+                                            },
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          },
+                                          "to": {
+                                            "type": "array",
+                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                            "items": {
+                                              "type": "number"
+                                            },
+                                            "minItems": 2,
+                                            "maxItems": 2
                                           }
                                         }
                                       }
@@ -116116,6 +116686,44 @@
                                         }
                                       }
                                     }
+                                  },
+                                  {
+                                    "type": "object",
+                                    "required": [
+                                      "tunnel"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "tunnel": {
+                                        "type": "object",
+                                        "description": "A ball rolling onto the mouth at `from` comes out at `to`, as fast and heading the same way",
+                                        "required": [
+                                          "from",
+                                          "to"
+                                        ],
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "from": {
+                                            "type": "array",
+                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                            "items": {
+                                              "type": "number"
+                                            },
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          },
+                                          "to": {
+                                            "type": "array",
+                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                            "items": {
+                                              "type": "number"
+                                            },
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          }
+                                        }
+                                      }
+                                    }
                                   }
                                 ]
                               }
@@ -116656,6 +117264,44 @@
                                               "sand",
                                               "ice"
                                             ]
+                                          }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "type": "object",
+                                    "required": [
+                                      "tunnel"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "tunnel": {
+                                        "type": "object",
+                                        "description": "A ball rolling onto the mouth at `from` comes out at `to`, as fast and heading the same way",
+                                        "required": [
+                                          "from",
+                                          "to"
+                                        ],
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "from": {
+                                            "type": "array",
+                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                            "items": {
+                                              "type": "number"
+                                            },
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          },
+                                          "to": {
+                                            "type": "array",
+                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                            "items": {
+                                              "type": "number"
+                                            },
+                                            "minItems": 2,
+                                            "maxItems": 2
                                           }
                                         }
                                       }
@@ -117406,6 +118052,44 @@
                                   }
                                 }
                               }
+                            },
+                            {
+                              "type": "object",
+                              "required": [
+                                "tunnel"
+                              ],
+                              "additionalProperties": false,
+                              "properties": {
+                                "tunnel": {
+                                  "type": "object",
+                                  "description": "A ball rolling onto the mouth at `from` comes out at `to`, as fast and heading the same way",
+                                  "required": [
+                                    "from",
+                                    "to"
+                                  ],
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "from": {
+                                      "type": "array",
+                                      "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                      "items": {
+                                        "type": "number"
+                                      },
+                                      "minItems": 2,
+                                      "maxItems": 2
+                                    },
+                                    "to": {
+                                      "type": "array",
+                                      "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                      "items": {
+                                        "type": "number"
+                                      },
+                                      "minItems": 2,
+                                      "maxItems": 2
+                                    }
+                                  }
+                                }
+                              }
                             }
                           ]
                         }
@@ -117973,6 +118657,44 @@
                                         }
                                       }
                                     }
+                                  },
+                                  {
+                                    "type": "object",
+                                    "required": [
+                                      "tunnel"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "tunnel": {
+                                        "type": "object",
+                                        "description": "A ball rolling onto the mouth at `from` comes out at `to`, as fast and heading the same way",
+                                        "required": [
+                                          "from",
+                                          "to"
+                                        ],
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "from": {
+                                            "type": "array",
+                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                            "items": {
+                                              "type": "number"
+                                            },
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          },
+                                          "to": {
+                                            "type": "array",
+                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                            "items": {
+                                              "type": "number"
+                                            },
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          }
+                                        }
+                                      }
+                                    }
                                   }
                                 ]
                               }
@@ -118513,6 +119235,44 @@
                                               "sand",
                                               "ice"
                                             ]
+                                          }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "type": "object",
+                                    "required": [
+                                      "tunnel"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "tunnel": {
+                                        "type": "object",
+                                        "description": "A ball rolling onto the mouth at `from` comes out at `to`, as fast and heading the same way",
+                                        "required": [
+                                          "from",
+                                          "to"
+                                        ],
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "from": {
+                                            "type": "array",
+                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                            "items": {
+                                              "type": "number"
+                                            },
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          },
+                                          "to": {
+                                            "type": "array",
+                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                            "items": {
+                                              "type": "number"
+                                            },
+                                            "minItems": 2,
+                                            "maxItems": 2
                                           }
                                         }
                                       }
@@ -136719,6 +137479,44 @@
                                 }
                               }
                             }
+                          },
+                          {
+                            "type": "object",
+                            "required": [
+                              "tunnel"
+                            ],
+                            "additionalProperties": false,
+                            "properties": {
+                              "tunnel": {
+                                "type": "object",
+                                "description": "A ball rolling onto the mouth at `from` comes out at `to`, as fast and heading the same way",
+                                "required": [
+                                  "from",
+                                  "to"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                  "from": {
+                                    "type": "array",
+                                    "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                    "items": {
+                                      "type": "number"
+                                    },
+                                    "minItems": 2,
+                                    "maxItems": 2
+                                  },
+                                  "to": {
+                                    "type": "array",
+                                    "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                    "items": {
+                                      "type": "number"
+                                    },
+                                    "minItems": 2,
+                                    "maxItems": 2
+                                  }
+                                }
+                              }
+                            }
                           }
                         ]
                       }
@@ -150519,6 +151317,44 @@
                                         }
                                       }
                                     }
+                                  },
+                                  {
+                                    "type": "object",
+                                    "required": [
+                                      "tunnel"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "tunnel": {
+                                        "type": "object",
+                                        "description": "A ball rolling onto the mouth at `from` comes out at `to`, as fast and heading the same way",
+                                        "required": [
+                                          "from",
+                                          "to"
+                                        ],
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "from": {
+                                            "type": "array",
+                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                            "items": {
+                                              "type": "number"
+                                            },
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          },
+                                          "to": {
+                                            "type": "array",
+                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                            "items": {
+                                              "type": "number"
+                                            },
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          }
+                                        }
+                                      }
+                                    }
                                   }
                                 ]
                               }
@@ -153834,6 +154670,44 @@
                                               "sand",
                                               "ice"
                                             ]
+                                          }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "type": "object",
+                                    "required": [
+                                      "tunnel"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "tunnel": {
+                                        "type": "object",
+                                        "description": "A ball rolling onto the mouth at `from` comes out at `to`, as fast and heading the same way",
+                                        "required": [
+                                          "from",
+                                          "to"
+                                        ],
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "from": {
+                                            "type": "array",
+                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                            "items": {
+                                              "type": "number"
+                                            },
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          },
+                                          "to": {
+                                            "type": "array",
+                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                            "items": {
+                                              "type": "number"
+                                            },
+                                            "minItems": 2,
+                                            "maxItems": 2
                                           }
                                         }
                                       }
@@ -173075,6 +173949,44 @@
                       }
                     }
                   }
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "tunnel"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "tunnel": {
+                      "type": "object",
+                      "description": "A ball rolling onto the mouth at `from` comes out at `to`, as fast and heading the same way",
+                      "required": [
+                        "from",
+                        "to"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "from": {
+                          "type": "array",
+                          "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                          "items": {
+                            "type": "number"
+                          },
+                          "minItems": 2,
+                          "maxItems": 2
+                        },
+                        "to": {
+                          "type": "array",
+                          "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                          "items": {
+                            "type": "number"
+                          },
+                          "minItems": 2,
+                          "maxItems": 2
+                        }
+                      }
+                    }
+                  }
                 }
               ]
             }
@@ -181184,6 +182096,44 @@
                                     }
                                   }
                                 }
+                              },
+                              {
+                                "type": "object",
+                                "required": [
+                                  "tunnel"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                  "tunnel": {
+                                    "type": "object",
+                                    "description": "A ball rolling onto the mouth at `from` comes out at `to`, as fast and heading the same way",
+                                    "required": [
+                                      "from",
+                                      "to"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "from": {
+                                        "type": "array",
+                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                        "items": {
+                                          "type": "number"
+                                        },
+                                        "minItems": 2,
+                                        "maxItems": 2
+                                      },
+                                      "to": {
+                                        "type": "array",
+                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                        "items": {
+                                          "type": "number"
+                                        },
+                                        "minItems": 2,
+                                        "maxItems": 2
+                                      }
+                                    }
+                                  }
+                                }
                               }
                             ]
                           }
@@ -181724,6 +182674,44 @@
                                           "sand",
                                           "ice"
                                         ]
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "type": "object",
+                                "required": [
+                                  "tunnel"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                  "tunnel": {
+                                    "type": "object",
+                                    "description": "A ball rolling onto the mouth at `from` comes out at `to`, as fast and heading the same way",
+                                    "required": [
+                                      "from",
+                                      "to"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "from": {
+                                        "type": "array",
+                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                        "items": {
+                                          "type": "number"
+                                        },
+                                        "minItems": 2,
+                                        "maxItems": 2
+                                      },
+                                      "to": {
+                                        "type": "array",
+                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                        "items": {
+                                          "type": "number"
+                                        },
+                                        "minItems": 2,
+                                        "maxItems": 2
                                       }
                                     }
                                   }
@@ -182844,6 +183832,44 @@
                                     }
                                   }
                                 }
+                              },
+                              {
+                                "type": "object",
+                                "required": [
+                                  "tunnel"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                  "tunnel": {
+                                    "type": "object",
+                                    "description": "A ball rolling onto the mouth at `from` comes out at `to`, as fast and heading the same way",
+                                    "required": [
+                                      "from",
+                                      "to"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "from": {
+                                        "type": "array",
+                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                        "items": {
+                                          "type": "number"
+                                        },
+                                        "minItems": 2,
+                                        "maxItems": 2
+                                      },
+                                      "to": {
+                                        "type": "array",
+                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                        "items": {
+                                          "type": "number"
+                                        },
+                                        "minItems": 2,
+                                        "maxItems": 2
+                                      }
+                                    }
+                                  }
+                                }
                               }
                             ]
                           }
@@ -183384,6 +184410,44 @@
                                           "sand",
                                           "ice"
                                         ]
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "type": "object",
+                                "required": [
+                                  "tunnel"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                  "tunnel": {
+                                    "type": "object",
+                                    "description": "A ball rolling onto the mouth at `from` comes out at `to`, as fast and heading the same way",
+                                    "required": [
+                                      "from",
+                                      "to"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "from": {
+                                        "type": "array",
+                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                        "items": {
+                                          "type": "number"
+                                        },
+                                        "minItems": 2,
+                                        "maxItems": 2
+                                      },
+                                      "to": {
+                                        "type": "array",
+                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                        "items": {
+                                          "type": "number"
+                                        },
+                                        "minItems": 2,
+                                        "maxItems": 2
                                       }
                                     }
                                   }
@@ -186476,6 +187540,44 @@
                               }
                             }
                           }
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "tunnel"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "tunnel": {
+                              "type": "object",
+                              "description": "A ball rolling onto the mouth at `from` comes out at `to`, as fast and heading the same way",
+                              "required": [
+                                "from",
+                                "to"
+                              ],
+                              "additionalProperties": false,
+                              "properties": {
+                                "from": {
+                                  "type": "array",
+                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                  "items": {
+                                    "type": "number"
+                                  },
+                                  "minItems": 2,
+                                  "maxItems": 2
+                                },
+                                "to": {
+                                  "type": "array",
+                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                  "items": {
+                                    "type": "number"
+                                  },
+                                  "minItems": 2,
+                                  "maxItems": 2
+                                }
+                              }
+                            }
+                          }
                         }
                       ]
                     }
@@ -187154,6 +188256,44 @@
                                           "sand",
                                           "ice"
                                         ]
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "type": "object",
+                                "required": [
+                                  "tunnel"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                  "tunnel": {
+                                    "type": "object",
+                                    "description": "A ball rolling onto the mouth at `from` comes out at `to`, as fast and heading the same way",
+                                    "required": [
+                                      "from",
+                                      "to"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "from": {
+                                        "type": "array",
+                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                        "items": {
+                                          "type": "number"
+                                        },
+                                        "minItems": 2,
+                                        "maxItems": 2
+                                      },
+                                      "to": {
+                                        "type": "array",
+                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                        "items": {
+                                          "type": "number"
+                                        },
+                                        "minItems": 2,
+                                        "maxItems": 2
                                       }
                                     }
                                   }
@@ -187853,6 +188993,44 @@
                                   }
                                 }
                               }
+                            },
+                            {
+                              "type": "object",
+                              "required": [
+                                "tunnel"
+                              ],
+                              "additionalProperties": false,
+                              "properties": {
+                                "tunnel": {
+                                  "type": "object",
+                                  "description": "A ball rolling onto the mouth at `from` comes out at `to`, as fast and heading the same way",
+                                  "required": [
+                                    "from",
+                                    "to"
+                                  ],
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "from": {
+                                      "type": "array",
+                                      "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                      "items": {
+                                        "type": "number"
+                                      },
+                                      "minItems": 2,
+                                      "maxItems": 2
+                                    },
+                                    "to": {
+                                      "type": "array",
+                                      "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                      "items": {
+                                        "type": "number"
+                                      },
+                                      "minItems": 2,
+                                      "maxItems": 2
+                                    }
+                                  }
+                                }
+                              }
                             }
                           ]
                         }
@@ -188435,6 +189613,44 @@
                                   "sand",
                                   "ice"
                                 ]
+                              }
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "object",
+                        "required": [
+                          "tunnel"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "tunnel": {
+                            "type": "object",
+                            "description": "A ball rolling onto the mouth at `from` comes out at `to`, as fast and heading the same way",
+                            "required": [
+                              "from",
+                              "to"
+                            ],
+                            "additionalProperties": false,
+                            "properties": {
+                              "from": {
+                                "type": "array",
+                                "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                "items": {
+                                  "type": "number"
+                                },
+                                "minItems": 2,
+                                "maxItems": 2
+                              },
+                              "to": {
+                                "type": "array",
+                                "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                "items": {
+                                  "type": "number"
+                                },
+                                "minItems": 2,
+                                "maxItems": 2
                               }
                             }
                           }
@@ -189067,6 +190283,44 @@
                                         "sand",
                                         "ice"
                                       ]
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            {
+                              "type": "object",
+                              "required": [
+                                "tunnel"
+                              ],
+                              "additionalProperties": false,
+                              "properties": {
+                                "tunnel": {
+                                  "type": "object",
+                                  "description": "A ball rolling onto the mouth at `from` comes out at `to`, as fast and heading the same way",
+                                  "required": [
+                                    "from",
+                                    "to"
+                                  ],
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "from": {
+                                      "type": "array",
+                                      "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                      "items": {
+                                        "type": "number"
+                                      },
+                                      "minItems": 2,
+                                      "maxItems": 2
+                                    },
+                                    "to": {
+                                      "type": "array",
+                                      "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                      "items": {
+                                        "type": "number"
+                                      },
+                                      "minItems": 2,
+                                      "maxItems": 2
                                     }
                                   }
                                 }
@@ -189788,6 +191042,44 @@
                                         }
                                       }
                                     }
+                                  },
+                                  {
+                                    "type": "object",
+                                    "required": [
+                                      "tunnel"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "tunnel": {
+                                        "type": "object",
+                                        "description": "A ball rolling onto the mouth at `from` comes out at `to`, as fast and heading the same way",
+                                        "required": [
+                                          "from",
+                                          "to"
+                                        ],
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "from": {
+                                            "type": "array",
+                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                            "items": {
+                                              "type": "number"
+                                            },
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          },
+                                          "to": {
+                                            "type": "array",
+                                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                            "items": {
+                                              "type": "number"
+                                            },
+                                            "minItems": 2,
+                                            "maxItems": 2
+                                          }
+                                        }
+                                      }
+                                    }
                                   }
                                 ]
                               }
@@ -190460,6 +191752,44 @@
                               }
                             }
                           }
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "tunnel"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "tunnel": {
+                              "type": "object",
+                              "description": "A ball rolling onto the mouth at `from` comes out at `to`, as fast and heading the same way",
+                              "required": [
+                                "from",
+                                "to"
+                              ],
+                              "additionalProperties": false,
+                              "properties": {
+                                "from": {
+                                  "type": "array",
+                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                  "items": {
+                                    "type": "number"
+                                  },
+                                  "minItems": 2,
+                                  "maxItems": 2
+                                },
+                                "to": {
+                                  "type": "array",
+                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                  "items": {
+                                    "type": "number"
+                                  },
+                                  "minItems": 2,
+                                  "maxItems": 2
+                                }
+                              }
+                            }
+                          }
                         }
                       ]
                     }
@@ -191000,6 +192330,44 @@
                                     "sand",
                                     "ice"
                                   ]
+                                }
+                              }
+                            }
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "tunnel"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "tunnel": {
+                              "type": "object",
+                              "description": "A ball rolling onto the mouth at `from` comes out at `to`, as fast and heading the same way",
+                              "required": [
+                                "from",
+                                "to"
+                              ],
+                              "additionalProperties": false,
+                              "properties": {
+                                "from": {
+                                  "type": "array",
+                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                  "items": {
+                                    "type": "number"
+                                  },
+                                  "minItems": 2,
+                                  "maxItems": 2
+                                },
+                                "to": {
+                                  "type": "array",
+                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                  "items": {
+                                    "type": "number"
+                                  },
+                                  "minItems": 2,
+                                  "maxItems": 2
                                 }
                               }
                             }
@@ -191599,6 +192967,44 @@
                                     }
                                   }
                                 }
+                              },
+                              {
+                                "type": "object",
+                                "required": [
+                                  "tunnel"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                  "tunnel": {
+                                    "type": "object",
+                                    "description": "A ball rolling onto the mouth at `from` comes out at `to`, as fast and heading the same way",
+                                    "required": [
+                                      "from",
+                                      "to"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "from": {
+                                        "type": "array",
+                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                        "items": {
+                                          "type": "number"
+                                        },
+                                        "minItems": 2,
+                                        "maxItems": 2
+                                      },
+                                      "to": {
+                                        "type": "array",
+                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                        "items": {
+                                          "type": "number"
+                                        },
+                                        "minItems": 2,
+                                        "maxItems": 2
+                                      }
+                                    }
+                                  }
+                                }
                               }
                             ]
                           }
@@ -192139,6 +193545,44 @@
                                           "sand",
                                           "ice"
                                         ]
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "type": "object",
+                                "required": [
+                                  "tunnel"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                  "tunnel": {
+                                    "type": "object",
+                                    "description": "A ball rolling onto the mouth at `from` comes out at `to`, as fast and heading the same way",
+                                    "required": [
+                                      "from",
+                                      "to"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "from": {
+                                        "type": "array",
+                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                        "items": {
+                                          "type": "number"
+                                        },
+                                        "minItems": 2,
+                                        "maxItems": 2
+                                      },
+                                      "to": {
+                                        "type": "array",
+                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                        "items": {
+                                          "type": "number"
+                                        },
+                                        "minItems": 2,
+                                        "maxItems": 2
                                       }
                                     }
                                   }
@@ -192719,6 +194163,44 @@
                               }
                             }
                           }
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "tunnel"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "tunnel": {
+                              "type": "object",
+                              "description": "A ball rolling onto the mouth at `from` comes out at `to`, as fast and heading the same way",
+                              "required": [
+                                "from",
+                                "to"
+                              ],
+                              "additionalProperties": false,
+                              "properties": {
+                                "from": {
+                                  "type": "array",
+                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                  "items": {
+                                    "type": "number"
+                                  },
+                                  "minItems": 2,
+                                  "maxItems": 2
+                                },
+                                "to": {
+                                  "type": "array",
+                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                  "items": {
+                                    "type": "number"
+                                  },
+                                  "minItems": 2,
+                                  "maxItems": 2
+                                }
+                              }
+                            }
+                          }
                         }
                       ]
                     }
@@ -193278,6 +194760,44 @@
                                 "sand",
                                 "ice"
                               ]
+                            }
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "tunnel"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "tunnel": {
+                          "type": "object",
+                          "description": "A ball rolling onto the mouth at `from` comes out at `to`, as fast and heading the same way",
+                          "required": [
+                            "from",
+                            "to"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "from": {
+                              "type": "array",
+                              "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                              "items": {
+                                "type": "number"
+                              },
+                              "minItems": 2,
+                              "maxItems": 2
+                            },
+                            "to": {
+                              "type": "array",
+                              "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                              "items": {
+                                "type": "number"
+                              },
+                              "minItems": 2,
+                              "maxItems": 2
                             }
                           }
                         }
@@ -195488,6 +197008,44 @@
                                           "sand",
                                           "ice"
                                         ]
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              {
+                                "type": "object",
+                                "required": [
+                                  "tunnel"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                  "tunnel": {
+                                    "type": "object",
+                                    "description": "A ball rolling onto the mouth at `from` comes out at `to`, as fast and heading the same way",
+                                    "required": [
+                                      "from",
+                                      "to"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "from": {
+                                        "type": "array",
+                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                        "items": {
+                                          "type": "number"
+                                        },
+                                        "minItems": 2,
+                                        "maxItems": 2
+                                      },
+                                      "to": {
+                                        "type": "array",
+                                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
+                                        "items": {
+                                          "type": "number"
+                                        },
+                                        "minItems": 2,
+                                        "maxItems": 2
                                       }
                                     }
                                   }

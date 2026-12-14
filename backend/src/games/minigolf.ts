@@ -131,7 +131,8 @@ const roundHit = (sample: number) => Math.round(sample * 100) / 100
 function itemView(i: Item): NonNullable<MinigolfView['hole']['items']>[number] {
   if ('bridge' in i) return { bridge: { ...i.bridge, from: pt(i.bridge.from), to: pt(i.bridge.to) } }
   if ('loop' in i) return { loop: { ...i.loop, at: pt(i.loop.at), dir: pt(i.loop.dir) } }
-  return { zone: { ...i.zone, from: pt(i.zone.from), to: pt(i.zone.to) } }
+  if ('zone' in i) return { zone: { ...i.zone, from: pt(i.zone.from), to: pt(i.zone.to) } }
+  return { tunnel: { from: pt(i.tunnel.from), to: pt(i.tunnel.to) } }
 }
 
 function holeView(h: Hole): MinigolfView['hole'] {

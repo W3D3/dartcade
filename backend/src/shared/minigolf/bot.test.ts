@@ -74,6 +74,12 @@ describe('testHole', () => {
     expect(r.reached).toBeGreaterThan(0)
   })
 
+  it('reaches a walled-in cup through a tunnel coming out inside the walls', () => {
+    const tunnelled: Hole = { ...walledIn, items: [{ tunnel: { from: [250, 2000], to: [250, 400] } }] }
+    expect(distanceField(tunnelled)([250, 2000])).toBeLessThan(400)
+    expect(testHole(tunnelled, P, { rounds: 3, seed: 1, maxStrokes: 6 }).reached).toBeGreaterThan(0)
+  })
+
   it('never reaches a walled-in cup', () => {
     const r = testHole(walledIn, P, { rounds: 2, seed: 1, maxStrokes: 3 })
     expect(r.reached).toBe(0)

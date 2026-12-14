@@ -17,7 +17,8 @@ export function zoneShape(hole: Hole, zone: Zone): ItemShape {
       : { friction: ZONE_FEEL[zone.surface], push: null }
   return {
     top: () => null,
-    footprint: stripCorners(zone),
+    footprint: [stripCorners(zone)],
+    warp: () => null,
     rails: [],
     build: () => {},
     // On the felt only: not for a ball on a bridge over it

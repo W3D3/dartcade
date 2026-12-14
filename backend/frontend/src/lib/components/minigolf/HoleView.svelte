@@ -16,6 +16,7 @@
   import { bridgeRamps } from '$shared/minigolf/3d/items/bridge'
   import { axis, len0, stripCorners } from '$shared/minigolf/3d/items/strip'
   import { LOOP_WIDTH, funnelSides, loopPlan } from '$shared/minigolf/3d/items/loop'
+  import { TUNNEL_R } from '$shared/minigolf/3d/items/tunnel'
   import { DECK_COLOR, ZONE_COLORS, forceArrows, mesaLook, slopeLook, type SlopeLook } from '$lib/minigolf/terrain'
   import { DEFAULT_PHYSICS } from '$shared/minigolf/physics'
   import { BALL_R, type Hole, type Pt } from '$shared/minigolf/types'
@@ -145,6 +146,8 @@
       'loop' in it ? [{ plan: pts(loopPlan(it.loop)), funnel: funnelSides(it.loop).map(side => pts(side)) }] : [],
     ),
   )
+  /** A tunnel from above: its mouth, its exit and a faint line between them. */
+  const tunnels = $derived((hole.items ?? []).flatMap(it => ('tunnel' in it ? [it.tunnel] : [])))
   /** A zone from above: its strip and, on a speed pad, chevrons pointing the way it pushes. */
   const zones = $derived(
     (hole.items ?? []).flatMap(it => {
@@ -234,6 +237,22 @@
   {#each zones as z, i (i)}
     <polygon points={z.strip} fill={z.color} fill-opacity="0.85" />
     {#each z.chevrons as c, k (k)}<polyline points={c} fill="none" stroke="#7a4a06" stroke-width="16" stroke-linejoin="round" />{/each}
+  {/each}
+  {#each tunnels as t, i (i)}
+    <line
+      x1={t.from[0]}
+      y1={t.from[1]}
+      x2={t.to[0]}
+      y2={t.to[1]}
+      stroke={THEME.boardCream}
+      stroke-opacity="0.25"
+      stroke-width="10"
+      stroke-dasharray="40 40"
+    />
+    {#each [t.from, t.to] as at, k (k)}
+      <circle cx={at[0]} cy={at[1]} r={TUNNEL_R} fill="#050604" stroke={DECK_COLOR} stroke-width="18" />
+    {/each}
+    <circle cx={t.to[0]} cy={t.to[1]} r={TUNNEL_R * 0.4} fill={DECK_COLOR} />
   {/each}
   {#each bridges as b, i (i)}
     <polygon points={b.deck} fill="#050604" opacity="0.4" transform="translate(0 30)" />

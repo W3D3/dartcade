@@ -20,6 +20,7 @@
   import {
     addBridge,
     addLoop,
+    addTunnel,
     addZone,
     addBumper,
     addCorner,
@@ -71,7 +72,7 @@
     | { type: 'control'; index: number; which: 'c1' | 'c2'; grab: Pt; orig: Pt; threshold: number }
     | { type: 'circle' | 'rim'; index: number; grab: Pt; orig: Pt; threshold: number }
     | { type: 'new-circle'; center: Pt; threshold: number }
-    | { type: 'wall' | 'bridge' | 'loop' | 'zone' | 'ridge' | 'plateau'; from: Pt }
+    | { type: 'wall' | 'bridge' | 'loop' | 'zone' | 'tunnel' | 'ridge' | 'plateau'; from: Pt }
 
   /** What a drag would leave, or why it's refused, with the circle or point it's placing (drawn red while refused). */
   type Preview = { result: ShapeResult; circle?: Circle; point?: Pt }
@@ -113,6 +114,7 @@
       if (d.type === 'bridge') return done(addBridge(hole, d.from, to))
       if (d.type === 'loop') return done(addLoop(hole, d.from, to))
       if (d.type === 'zone') return done(addZone(hole, d.from, to, options.zoneSurface))
+      if (d.type === 'tunnel') return done(addTunnel(hole, d.from, to))
       if (d.type === 'ridge') return done(addRidge(hole, d.from, to, options.brushSize, heightOf(options)))
       return done(addPlateau(hole, d.from, to, heightOf(options), options.rampSide))
     }
@@ -223,7 +225,7 @@
     } else if (tool === 'bumper') {
       oncommit(addBumper(hole, sp, options.bumperSize, options.bounce))
       onselect({ kind: 'bumper', index: hole.bumpers.length })
-    } else if (tool === 'wall' || tool === 'bridge' || tool === 'loop' || tool === 'zone') {
+    } else if (tool === 'wall' || tool === 'bridge' || tool === 'loop' || tool === 'zone' || tool === 'tunnel') {
       next = { type: tool, from: sp }
     } else if (options.brush === 'hill' || options.brush === 'dip') {
       oncommit(addRadial(hole, sp, options.brushSize, options.brush === 'dip' ? -heightOf(options) : heightOf(options)))
@@ -252,7 +254,8 @@
     if (!result.ok) return onrefuse(result.reason)
     oncommit(result.hole)
     if (type === 'wall') onselect({ kind: 'wall', index: result.hole.walls.length - 1 })
-    if (type === 'bridge' || type === 'loop' || type === 'zone') onselect({ kind: 'item', index: (result.hole.items ?? []).length - 1 })
+    if (type === 'bridge' || type === 'loop' || type === 'zone' || type === 'tunnel')
+      onselect({ kind: 'item', index: (result.hole.items ?? []).length - 1 })
     if (type === 'new-circle') onselect({ kind: 'circle', index: circlesOf(result.hole).length - 1 })
   }
 
@@ -300,7 +303,7 @@
       }
       case 'item': {
         const { footprint } = shapeOf(shown, (shown.items ?? [])[i])
-        return { type: 'line', points: pts([...footprint, footprint[0]]) }
+        return { type: 'path', d: footprint.map(part => `M ${part.map(p => xy(p)).join(' L ')} Z`).join(' ') }
       }
       case 'circle': {
         const c = circlesOf(shown)[i]
