@@ -488,11 +488,11 @@ export interface MinigolfCoursesTable {
   id: string
   /** null for official courses. */
   owner_user_id: string | null
-  /** official: admin-made. private: a player's draft or unpublished course. public: a player's published course (migration 058 checks it). */
+  /** official: admin-made. private: a player's draft or unpublished course. friends/public: a player's published course, for their friends or everyone (migrations 058, 093 check it). */
   visibility: ColumnType<
-    'official' | 'private' | 'public',
-    'official' | 'private' | 'public' | undefined,
-    'official' | 'private' | 'public'
+    'official' | 'private' | 'friends' | 'public',
+    'official' | 'private' | 'friends' | 'public' | undefined,
+    'official' | 'private' | 'friends' | 'public'
   >
   published: unknown
   draft: unknown

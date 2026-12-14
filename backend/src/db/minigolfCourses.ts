@@ -9,12 +9,15 @@ import { holeSchema } from '../shared/minigolf/holeSchema.js'
 import { greenhornCourse } from '../shared/minigolf/courses/greenhorn.js'
 import { kingfisherCourse } from '../shared/minigolf/courses/kingfisher.js'
 import type { Course, Hole } from '../shared/minigolf/types.js'
+import { COURSE_TEXT_MAX } from '../shared/minigolf/limits.js'
 
 /** official: admin-made. private: a player's draft or unpublished course. public: a player's published course. */
-export type CourseVisibility = 'official' | 'private' | 'public'
+export type CourseVisibility = 'official' | 'private' | 'friends' | 'public'
+/** Who a player's published course is for. */
+export type SharedVisibility = 'friends' | 'public'
 
-/** Who is asking: `userCourses` is minigolf.userCourses.enabled for them (an admin always may). */
-export type CourseViewer = { id: string; admin: boolean; userCourses: boolean }
+/** Who is asking: `userCourses` is minigolf.userCourses.enabled for them (an admin always may); `friendIds` their accepted friends. */
+export type CourseViewer = { id: string; admin: boolean; userCourses: boolean; friendIds: ReadonlySet<string> }
 
 export type CourseContent = { name: string; description: string; difficulty: 1 | 2 | 3; holeIds: string[] }
 export type CourseRow = {
@@ -109,11 +112,16 @@ function toHoleRow(r: DbRow): HoleRow {
   }
 }
 
-/** Whether `v` may read the course. User courses need the flag; their drafts are the owner's. */
-export function canReadCourse(row: Pick<CourseRow, 'ownerUserId' | 'published'>, v: CourseViewer): boolean {
+/**
+ * Whether `v` may read the course. User courses need the flag; their drafts are the owner's; a
+ * published one is everyone's when public, the owner's friends' when friends. The SQL is `listCourses`'.
+ */
+export function canReadCourse(row: Pick<CourseRow, 'ownerUserId' | 'published' | 'visibility'>, v: CourseViewer): boolean {
   if (v.admin) return true
   if (row.ownerUserId === null) return row.published !== null
-  return v.userCourses && (row.ownerUserId === v.id || row.published !== null)
+  if (!v.userCourses) return false
+  if (row.ownerUserId === v.id) return true
+  return row.published !== null && (row.visibility === 'public' || (row.visibility === 'friends' && v.friendIds.has(row.ownerUserId)))
 }
 
 /** Whether `v` may change the course: an admin any, the flag's players their own. */
@@ -148,7 +156,21 @@ export async function listCourses(db: Kysely<Database>, v: CourseViewer): Promis
     q = q.where(eb =>
       eb.or([
         eb.and([eb('c.owner_user_id', 'is', null), eb('c.published', 'is not', null)]),
-        ...(v.userCourses ? [eb('c.owner_user_id', '=', v.id), eb('c.published', 'is not', null)] : []),
+        ...(v.userCourses
+          ? [
+              eb('c.owner_user_id', '=', v.id),
+              eb.and([eb('c.published', 'is not', null), eb('c.visibility', '=', 'public')]),
+              ...(v.friendIds.size > 0
+                ? [
+                    eb.and([
+                      eb('c.published', 'is not', null),
+                      eb('c.visibility', '=', 'friends'),
+                      eb('c.owner_user_id', 'in', [...v.friendIds]),
+                    ]),
+                  ]
+                : []),
+            ]
+          : []),
       ]),
     )
   return (await q.execute()).map(r => visibleTo(toCourseRow(r), v))
@@ -211,6 +233,16 @@ export async function createCourse(db: Kysely<Database>, content: CourseContent,
 }
 
 /** A new hole, draft only (not yet published); the hole's own id is the row id. */
+/** A new draft course of `ownerId`'s (null: official) with a copy of each of `holes`, in one transaction. */
+export async function copyCourse(db: Kysely<Database>, content: CourseContent, holes: Hole[], ownerId: string | null): Promise<CourseRow> {
+  return db.transaction().execute(async trx => {
+    const copies = holes.map(h => ({ ...h, id: ulid() }))
+    for (const h of copies) await createHole(trx, h, ownerId)
+    const name = `${content.name} (copy)`.slice(0, COURSE_TEXT_MAX.name)
+    return createCourse(trx, { ...content, name, holeIds: copies.map(h => h.id) }, ownerId)
+  })
+}
+
 export async function createHole(db: Kysely<Database>, hole: Hole, ownerId: string | null = null): Promise<HoleRow> {
   const row = await db
     .insertInto('minigolf_holes')
@@ -302,6 +334,7 @@ export async function saveHoleDraft(
 export async function publishCourse(
   db: Kysely<Database>,
   id: string,
+  shareWith: SharedVisibility = 'public',
 ): Promise<{ ok: true; course: CourseRow } | { ok: false; problems: { holeId: string; checks: Check[] }[] } | 'missing'> {
   return db.transaction().execute(async trx => {
     const courseRow = await trx.selectFrom('minigolf_courses').selectAll().where('id', '=', id).forUpdate().executeTakeFirst()
@@ -361,7 +394,7 @@ export async function publishCourse(
       .set({
         published: JSON.stringify(content),
         draft: null,
-        visibility: course.ownerUserId === null ? 'official' : 'public',
+        visibility: course.ownerUserId === null ? 'official' : shareWith,
         version: sql<number>`version + 1`,
         published_at: sql<Date>`now()`,
         updated_at: sql<Date>`now()`,

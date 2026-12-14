@@ -3915,7 +3915,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Publish the course's draft: checks it and every hole it uses, and refuses with the failing checks if any blocks (the owner, or an admin). A player's course becomes `public` (a user course, not official); a player may have at most `MINIGOLF_LIMITS.published` public courses */
+        /** Publish the course's draft: checks it and every hole it uses, and refuses with the failing checks if any blocks (the owner, or an admin). A player's course becomes `public` (a user course, not official), or `friends` (only the player's friends see it) with `?visibility=friends`; publishing again changes who sees it. A player may have at most `MINIGOLF_LIMITS.published` published courses */
         post: operations["publishMinigolfCourse"];
         delete?: never;
         options?: never;
@@ -3936,6 +3936,25 @@ export interface paths {
         put?: never;
         /** Clear the course's draft, and the drafts of its holes that no other course uses (in its draft or published) (the owner, or an admin) */
         post: operations["discardMinigolfCourse"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/minigolf/courses/{id}/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["MinigolfCourseId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A copy of a course the user may read, with a copy of each of its holes, as a new draft of theirs (an admin's copy is official). The owner copies the current content, anyone else what is published. Counts against the user's course and hole limits */
+        post: operations["copyMinigolfCourse"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8654,10 +8673,10 @@ export interface components {
             /** @description null for an official course */
             ownerUserId: string | null;
             /**
-             * @description official: admin-made. private: a player's draft or unpublished course (owner only). public: a player's published course (a user course)
+             * @description official: admin-made. private: a player's draft or unpublished course (owner only). friends: a player's published course for their friends. public: a player's published course for everyone (a user course)
              * @enum {string}
              */
-            visibility: "official" | "private" | "public";
+            visibility: "official" | "private" | "friends" | "public";
             /** @description The owner's display name; null for an official course */
             authorName: string | null;
             published: components["schemas"]["MinigolfCourseContent"] | (null);
@@ -15974,7 +15993,10 @@ export interface operations {
     };
     publishMinigolfCourse: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Who sees a player's course */
+                visibility?: "friends" | "public";
+            };
             header?: never;
             path: {
                 id: components["parameters"]["MinigolfCourseId"];
@@ -16024,6 +16046,32 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             429: components["responses"]["TooManyRequests"];
+        };
+    };
+    copyMinigolfCourse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["MinigolfCourseId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The copy */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MinigolfCourse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["MinigolfLimitReached"];
         };
     };
     unpublishMinigolfCourse: {

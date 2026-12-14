@@ -9,10 +9,12 @@ import type { Database } from '../db/schema.js'
 import { isAdmin } from '../auth/admin.js'
 import { requireAuth } from '../auth/middleware.js'
 import { flagEnabled, loadFlagUser } from '../flags/index.js'
+import { friendIdsOf } from '../db/friends.js'
 import {
   listCourses,
   getCourse,
   createCourse,
+  copyCourse,
   saveCourseDraft,
   publishCourse,
   discardCourseDraft,
@@ -72,7 +74,8 @@ type Opts = FastifyPluginOptions & { db: Kysely<Database> }
 export async function viewerOf(db: Kysely<Database>, userId: string): Promise<CourseViewer> {
   const user = await loadFlagUser(db, userId)
   const admin = !!user && isAdmin(user)
-  return { id: userId, admin, userCourses: admin || (await flagEnabled('minigolf.userCourses.enabled', user)) }
+  const [userCourses, friendIds] = await Promise.all([flagEnabled('minigolf.userCourses.enabled', user), friendIdsOf(db, userId)])
+  return { id: userId, admin, userCourses: admin || userCourses, friendIds: new Set(friendIds) }
 }
 
 const forbidden = () => new ApiError(403, { error: 'forbidden' })
@@ -267,10 +270,35 @@ export function minigolfCoursesApiPlugin(app: FastifyInstance, opts: Opts, done:
         (await ownedCounts(db, course.ownerUserId)).published >= MINIGOLF_LIMITS.published
       )
         throw limitReached('published')
-      const result = await publishCourse(db, req.params.id)
+      const result = await publishCourse(db, req.params.id, req.query.visibility)
       if (result === 'missing') throw notFound()
       if (!result.ok) throw new ApiError(422, { error: 'invalid', problems: result.problems })
       return respondCourse(db, req.params.id, v)
+    },
+  )
+
+  app.post<Route<'copyMinigolfCourse'>>(
+    '/api/minigolf/courses/:id/copy',
+    { preValidation: requireAuth, schema: fromSpec('copyMinigolfCourse') },
+    async (req, reply) => {
+      const v = await viewerOf(db, req.userId)
+      if (!v.userCourses) throw forbidden()
+      const source = await getCourse(db, req.params.id)
+      const own = !!source && seesDraft(source.ownerUserId, v)
+      const content = source && canReadCourse(source, v) ? (own ? (source.draft ?? source.published) : source.published) : null
+      if (!content) throw notFound()
+      const holes = (await Promise.all(content.holeIds.map(id => getHole(db, id)))).flatMap(h => {
+        const hole = h && (own ? (h.draft ?? h.published) : h.published)
+        return hole ? [hole] : []
+      })
+      const ownerId = v.admin ? null : v.id
+      if (ownerId) {
+        const counts = await ownedCounts(db, ownerId)
+        if (counts.courses >= MINIGOLF_LIMITS.courses) throw limitReached('courses')
+        if (counts.holes + holes.length > MINIGOLF_LIMITS.holes) throw limitReached('holes')
+      }
+      const copy = await copyCourse(db, content, holes, ownerId)
+      return reply.code(201).send(await respondCourse(db, copy.id, v))
     },
   )
 
