@@ -24,6 +24,7 @@ import { usersApiPlugin } from './api/users.js'
 import { meApiPlugin } from './api/me.js'
 import { lobbiesApiPlugin } from './api/lobbies.js'
 import { voicesApiPlugin } from './api/voices.js'
+import { winSoundsApiPlugin } from './api/winSounds.js'
 import { friendsApiPlugin } from './api/friends.js'
 import { canSpectateSession } from './session/access.js'
 import { seesTournamentOfMatch, tournamentOfMatch } from './db/tournamentRun.js'
@@ -371,6 +372,7 @@ export async function buildApp({
   await app.register(lightsApiPlugin, { db, lights })
   await app.register(pairingApiPlugin, { db })
   await app.register(voicesApiPlugin, { db })
+  await app.register(winSoundsApiPlugin, { db })
   await app.register(friendsApiPlugin, { friends })
   await app.register(rankedApiPlugin, { db })
   await app.register(homeApiPlugin, { db })

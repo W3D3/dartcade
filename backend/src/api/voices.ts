@@ -13,7 +13,7 @@ import {
   clipFor,
   deletePack,
   renamePack,
-  usage,
+  usageParts,
   reserveImport,
   VoiceLimitError,
   VoiceBusyError,
@@ -108,8 +108,8 @@ export function voicesApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: E
   }
 
   app.get<Route<'listVoicePacks'>>('/api/voice-packs', { preValidation: requireAuth, schema: fromSpec('listVoicePacks') }, async req => {
-    const [packs, bytes] = await Promise.all([listPacks(db, req.userId), usage(db, req.userId)])
-    return { packs, usage: { bytes, limitBytes } }
+    const [packs, parts] = await Promise.all([listPacks(db, req.userId), usageParts(db, req.userId)])
+    return { packs, usage: { bytes: parts.voices + parts.winSounds, ...parts, limitBytes } }
   })
 
   // Uploads in a scope of their own that takes zips only (as one Buffer); other bodies get a 415
