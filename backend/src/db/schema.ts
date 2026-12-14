@@ -522,6 +522,8 @@ export interface MissionsTable {
   /** null for an official mission (admins write it). */
   owner_user_id: string | null
   visibility: 'private' | 'friends' | 'public'
+  /** draft: its author's (an official one admins') until saved as a mission (migration 094). */
+  status: ColumnType<'draft' | 'saved', 'draft' | 'saved' | undefined, 'draft' | 'saved'>
   definition: unknown
   hidden_at: ColumnType<Date | null, never, Date | null>
   hidden_reason: ColumnType<string | null, never, string | null>

@@ -334,6 +334,48 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('missions API', { timeout: 30_00
     expect((await call('POST', `/api/missions/${id}/start`, 'owner', { test: true })).statusCode).toBe(201)
   })
 
+  it('keeps a draft its author’s until saved as a mission: unlisted, test runs only, not tested until one', async () => {
+    const created = await call('POST', '/api/missions', 'owner', { mission: mission(), visibility: 'public', draft: true })
+    expect(created.statusCode).toBe(201)
+    const id = created.json().id as string
+    expect(created.json()).toMatchObject({ draft: true, tested: false })
+    const ids = async (who: Who, filter = 'all') =>
+      ((await call('GET', `/api/missions?filter=${filter}`, who)).json().missions as { id: string }[]).map(m => m.id)
+    expect((await call('GET', `/api/missions/${id}`, 'friend')).statusCode).toBe(404)
+    expect(await ids('stranger')).not.toContain(id)
+    expect(await ids('owner', 'mine')).toContain(id)
+    expect((await call('POST', `/api/missions/${id}/start`, 'owner', {})).statusCode).toBe(409)
+    expect((await call('POST', `/api/missions/${id}/start`, 'owner', { test: true })).statusCode).toBe(201)
+    await db
+      .insertInto('game_sessions')
+      .values({ id: 'g-test', game_id: 'mission', config: JSON.stringify({ missionId: id, test: true }), status: 'finished' })
+      .execute()
+    try {
+      expect((await call('GET', `/api/missions/${id}`, 'owner')).json()).toMatchObject({ tested: true })
+      // A change without `draft` keeps it a draft, and it isn't tested any more
+      const kept = await call('PUT', `/api/missions/${id}`, 'owner', { mission: mission({ name: 'Renamed' }), visibility: 'public' })
+      expect(kept.json()).toMatchObject({ draft: true, tested: false })
+      const saved = await call('PUT', `/api/missions/${id}`, 'owner', {
+        mission: mission({ name: 'Renamed' }),
+        visibility: 'public',
+        draft: false,
+      })
+      expect(saved.json()).toMatchObject({ draft: false })
+      expect((await call('GET', `/api/missions/${id}`, 'friend')).statusCode).toBe(200)
+      expect(await ids('stranger')).toContain(id)
+    } finally {
+      await db.deleteFrom('game_sessions').where('id', '=', 'g-test').execute()
+    }
+  })
+
+  it('shows an official draft to admins only', async () => {
+    const id = (
+      await call('POST', '/api/missions', 'admin', { mission: mission(), visibility: 'public', official: true, draft: true })
+    ).json().id
+    expect((await call('GET', `/api/missions/${id}`, 'admin')).statusCode).toBe(200)
+    expect((await call('GET', `/api/missions/${id}`, 'stranger')).statusCode).toBe(404)
+  })
+
   it('starts it for a lobby the user hosts: everyone who plays there takes turns; never a test run', async () => {
     const id = await own('friends')
     const res = await call('POST', `/api/missions/${id}/start`, 'friend', { lobbyId: 'L1' })

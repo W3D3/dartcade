@@ -31,6 +31,7 @@ import {
   type Best,
   type MissionCard,
   type MissionRow,
+  type MissionStatus,
   type MissionViewer,
 } from '../db/missions.js'
 import { MISSION_LIMITS, MissionSchema, type Mission } from '../shared/missions/types.js'
@@ -101,9 +102,14 @@ export const toCard = (c: MissionCard, v: MissionViewer) => ({
   tries: c.tries,
   hidden: c.hiddenAt ? { at: c.hiddenAt.toISOString(), reason: c.hiddenReason ?? '' } : null,
   canEdit: canWrite(c, v),
+  draft: c.status === 'draft',
+  tested: c.tested,
   createdAt: c.createdAt.toISOString(),
   updatedAt: c.updatedAt.toISOString(),
 })
+
+/** The body's `draft`: true a draft, false a mission, absent (on a change) as it is. */
+const statusOf = (draft: boolean | undefined): MissionStatus | undefined => (draft === undefined ? undefined : draft ? 'draft' : 'saved')
 
 function requireReason(reason: string): string {
   const trimmed = reason.trim()
@@ -133,7 +139,13 @@ export function missionsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?:
       const { official } = req.body
       if (official !== undefined && !v.admin) throw new ApiError(403, { error: 'forbidden' })
       if (!official && (await ownedCount(db, v.id)) >= MISSION_LIMITS.perPlayer) throw new ApiError(409, { error: 'limit reached' })
-      const id = await createMission(db, official ? null : v.id, mission, official ? 'public' : req.body.visibility)
+      const id = await createMission(
+        db,
+        official ? null : v.id,
+        mission,
+        official ? 'public' : req.body.visibility,
+        statusOf(req.body.draft),
+      )
       return reply.code(201).send(await card(v, id))
     },
   )
@@ -155,7 +167,14 @@ export function missionsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?:
     if (change?.ownerUserId === null && m.hiddenAt !== null) throw new ApiError(409, { error: 'hidden' })
     if (change?.ownerUserId && (await ownedCount(db, v.id)) >= MISSION_LIMITS.perPlayer) throw new ApiError(409, { error: 'limit reached' })
     // An official mission is everyone's
-    await updateMission(db, m.id, bodyMission(req.body.mission), toOfficial ? 'public' : req.body.visibility, change)
+    await updateMission(
+      db,
+      m.id,
+      bodyMission(req.body.mission),
+      toOfficial ? 'public' : req.body.visibility,
+      change,
+      statusOf(req.body.draft),
+    )
     return card(v, m.id)
   })
 
@@ -202,8 +221,9 @@ export function missionsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?:
       const { test, lobbyId, force } = req.body
       if (test && !canWrite(m, v)) throw new ApiError(403, { error: 'only its author can test a mission' })
       if (test && lobbyId) throw new ApiError(400, { error: 'a test run is played alone' })
-      // A hidden mission can still be tested by its author, not played for times
+      // A hidden mission or a draft can still be tested by its author, not played for times
       if (!test && m.hiddenAt !== null) throw new ApiError(403, { error: 'hidden' })
+      if (!test && m.status === 'draft') throw new ApiError(409, { error: 'draft' })
       const config: MissionConfig = {
         missionId: m.id,
         test,
