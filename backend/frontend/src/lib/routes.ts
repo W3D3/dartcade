@@ -84,6 +84,8 @@ export const hrefs = {
   adminMinigolfCourses: () => at('/admin/minigolf/courses'),
   minigolfBrowse: () => at('/minigolf/browse'),
   minigolfCourses: () => at('/minigolf/courses'),
+  /** A course in the editor; an official one (no owner) in the admins' area. */
+  minigolfCourse: (id: string, official: boolean) => at(`${official ? '/admin/minigolf' : '/minigolf'}/courses/${id}`),
 } as const
 
 /** Pages that moved, old path prefix first: `#/matchmaking/ranks` is `#/play/ranked/ranks` now. */

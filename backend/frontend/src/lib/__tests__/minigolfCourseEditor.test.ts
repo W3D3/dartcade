@@ -73,6 +73,7 @@ describe('course editor helpers', () => {
     // Only a hole of it was edited: the course has no draft of its own
     expect(courseStatus({ ...c, hasChanges: true })).toBe('Draft changes')
     expect(courseStatus({ ...c, published: null })).toBe('Not published')
+    expect(courseStatus({ ...c, visibility: 'friends' })).toBe('Friends only')
   })
   it('words a publish that failed by why it failed', () => {
     expect(publishOutcome('threw', ['a'])).toEqual({ problems: [], error: "Couldn't publish. Try again." })

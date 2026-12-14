@@ -2,6 +2,8 @@
 import { api } from '$lib/api'
 import type { components } from '$lib/api/schema'
 import { plural } from '$lib/fmt'
+import { hrefs } from '$lib/routes'
+import { limitMessage } from './editor/area'
 
 export type BrowseCourse = components['schemas']['MinigolfBrowseCourse']
 export type ReportList = components['schemas']['MinigolfReportList']
@@ -46,4 +48,11 @@ export async function moderate(id: string, action: ModerationAction, reason = ''
           ? await api.POST('/api/admin/minigolf/courses/{id}/allow', { params })
           : await api.POST('/api/admin/minigolf/courses/{id}/dismiss-reports', { params })
   return res.error ? { error: res.error.error } : { ok: true }
+}
+
+/** Copies the course (with copies of its holes) as a new draft of the user's; where its editor is. */
+export async function copyCourse(id: string): Promise<{ href: string } | { error: string }> {
+  const res = await api.POST('/api/minigolf/courses/{id}/copy', { params: { path: { id } } })
+  if (res.data) return { href: hrefs.minigolfCourse(res.data.id, res.data.ownerUserId === null) }
+  return { error: 'limit' in res.error ? limitMessage(res.error.limit, res.error.max) : "Couldn't copy the course." }
 }

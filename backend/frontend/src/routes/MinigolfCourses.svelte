@@ -30,7 +30,17 @@
   import { createReorder } from '$lib/lobby/reorder.svelte'
   import { createCourseStore, isUnsaved, type CourseContent } from '$lib/minigolf/editor/store.svelte'
   import { plural } from '$lib/fmt'
-  import { courseStatus, courseTotals, holeOf, newHole, publishOutcome, type CourseRow, type HoleRow } from '$lib/minigolf/editor/course'
+  import {
+    courseStatus,
+    courseTotals,
+    holeOf,
+    newHole,
+    publishOutcome,
+    shareWithOf,
+    type CourseRow,
+    type HoleRow,
+    type ShareWith,
+  } from '$lib/minigolf/editor/course'
 
   // The router passes null on the list route
   let { params = null, area = ADMIN_AREA }: { params?: { id?: string } | null; area?: Area } = $props()
@@ -165,7 +175,7 @@
     if (!store || !content) return
     busy = true
     const holeIds = content.holeIds
-    const res = await store.publish().catch(() => 'threw' as const)
+    const res = await store.publish(shareWith).catch(() => 'threw' as const)
     busy = false
     ;({ problems, error } = publishOutcome(res, holeIds))
     if (res === null) await loadLists()
@@ -217,6 +227,11 @@
     if (!area.admin && listLoaded && courseId && !listed.some(c => c.id === courseId)) void push(`${area.base}/courses`)
   })
   const selected = $derived(courses.find(c => c.id === courseId) ?? null)
+  // Who a player's course is for: what it has, until picked otherwise for this course
+  let picked = $state<{ courseId: string; shareWith: ShareWith } | null>(null)
+  const shareWith = $derived<ShareWith>(
+    picked && picked.courseId === courseId ? picked.shareWith : selected ? shareWithOf(selected) : 'public',
+  )
   const hasDraft = $derived(!!selected && (!!selected.hasChanges || selected.published === null))
 
   async function newCourse(): Promise<void> {
@@ -267,6 +282,8 @@
         {problems}
         {error}
         {busy}
+        shareWith={area.admin ? null : shareWith}
+        onsharewith={(s: ShareWith) => courseId && (picked = { courseId, shareWith: s })}
         onpublish={() => void publish()}
         ondiscard={() => (confirming = 'discard')}
         onunpublish={() => (confirming = 'unpublish')}
@@ -309,7 +326,8 @@
                   </span>
                   <span
                     class="shrink-0 rounded-full px-2 py-[2px] text-[11px] font-semibold
-                           {chip === 'Published' ? 'bg-accent-tint text-accent' : 'bg-warn-soft text-warn'}">{chip}</span
+                           {chip === 'Published' || chip === 'Friends only' ? 'bg-accent-tint text-accent' : 'bg-warn-soft text-warn'}"
+                    >{chip}</span
                   >
                 </a>
               </li>

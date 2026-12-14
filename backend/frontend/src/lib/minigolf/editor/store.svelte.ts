@@ -4,6 +4,7 @@
 // a 404 means it's gone (missing); another 4xx can't succeed by retrying (rejected: only the next
 // edit tries again); anything else (offline, 5xx) retries with backoff, saving the latest edit.
 import { limitMessage } from './area'
+import type { ShareWith } from './course'
 import { api } from '$lib/api'
 import type { components } from '$lib/api/schema'
 import { holeSchema } from '$shared/minigolf/holeSchema'
@@ -85,8 +86,8 @@ async function apiSaveCourse(id: string, version: number, content: CourseContent
 }
 
 /** Publishes the course's current draft; the failing checks (or null on success). */
-async function apiPublishCourse(id: string): Promise<PublishProblem[] | null> {
-  const res = await api.POST('/api/minigolf/courses/{id}/publish', { params: { path: { id } } })
+async function apiPublishCourse(id: string, visibility: ShareWith): Promise<PublishProblem[] | null> {
+  const res = await api.POST('/api/minigolf/courses/{id}/publish', { params: { path: { id }, query: { visibility } } })
   if (res.error && 'problems' in res.error) return res.error.problems
   // Over the published-courses limit: said like a failed check, on the course itself
   if (res.error && 'limit' in res.error)
@@ -290,11 +291,11 @@ export function createCourseStore(
      *  reloading, when the flush didn't end up `saved` (a conflict, a deletion, or a save that's
      *  still failing) — publishing would otherwise ship the server's stale draft and then
      *  overwrite the admin's unsaved edits. */
-    async publish(): Promise<PublishProblem[] | null | { notSaved: DraftStatus }> {
+    async publish(shareWith: ShareWith = 'public'): Promise<PublishProblem[] | null | { notSaved: DraftStatus }> {
       await store.flush()
       if (store.status !== 'saved') return { notSaved: store.status }
       const sent = store.value
-      const problems = await store.hold(() => publish(id))
+      const problems = await store.hold(() => publish(id, shareWith))
       if (problems) return problems
       const typed = store.value !== sent ? store.value : null
       await store.load()
