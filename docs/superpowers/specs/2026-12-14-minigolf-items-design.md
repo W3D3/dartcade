@@ -125,10 +125,28 @@ fine. Editor: the Zone tool (Z) drags the strip (a speed pad pushes the way it w
 surface picked in Properties, which also changes a selected zone's surface and width. The 2D view draws
 it in its colour with chevrons on a speed pad, the 3D view as a patch on the felt.
 
+## The tunnel
+
+`{ from, to }`: a round mouth (`TUNNEL_R`, 70 mm) at `from` and an exit at `to`. A ball whose centre
+rolls within the mouth (less a ball's radius) on the felt comes out at the exit, as fast and heading
+the same way: `ItemShape.warp` names the exit and the roll moves the body there, velocity kept. A
+tunnel has two parts, so every shape's `footprint` is a list of polygons; picking, the selection and
+the checks go through all of them. The path jumps from the mouth to the exit; the views draw both as
+dark holes in a wooden ring (the exit with a dot in 2D) and a faint line between them in 2D.
+
+The warp waits while another ball lies within a ball's width of the exit (the ball rolls over the mouth
+instead), so it never lands on a resting ball.
+
+Checks: an error for an end off the felt, an exit within two mouths' widths of its own mouth, a cup on
+either end, an exit inside a tunnel mouth (a ball would bounce between them), in a bumper's reach or on
+another item's solid shape (the ball is put down there); warnings for an exit on a wall and the tee on
+either end.
+
 ## Bots
 
 The editor's test bot simulates every putt; each simulation stops after `maxTime`, so it can't hang.
 On a hole with items it also tries a full putt, since a loop needs one.
 The in-game bot never simulates: it plans on a flat map of the felt, where a bridge is plain felt (a
-ball can cross it or pass under it). On a climb it may putt too softly, and the next try of the visit
+ball can cross it or pass under it). A tunnel is a link in that map (`distanceField` in `bot.ts`): the
+cells under its mouth are as far from the cup as its exit, so both bots see a tunnel as a shortcut. On a climb it may putt too softly, and the next try of the visit
 corrects the strength, as it does on slopes.
