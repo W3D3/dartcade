@@ -1,8 +1,10 @@
-// The big screen's sound: the caller's calls and the dart tones, decided from consecutive snapshots by the
-// same code as the match screen (caller/snapshotCaller.ts), minus per-player sound packs.
+// The big screen's sound: the caller's calls, the dart tones and the win sounds, decided from consecutive
+// snapshots by the same code as the match screen (caller/snapshotCaller.ts, caller/winSounds.ts), minus
+// per-player sound packs.
 import { createSnapshotCaller, playDartSound } from '../caller/snapshotCaller.js'
 import { createCaller } from '../caller/player.js'
 import { BUILTIN_PREFIX, voiceClips, type Clips } from '../caller/voices.js'
+import { createWinSounds, fetchWinSounds, type WinSounds } from '../caller/winSounds.js'
 import { snapshotEvent } from '../dartEvents.js'
 import { defaultSettings, parseSettings, type GameSettings } from '../gameSettings.js'
 import { audioAsleep, audioContext, createSounds } from '../sounds.js'
@@ -30,6 +32,8 @@ export interface BigScreenAudioOptions {
   caller?: Parameters<typeof createSnapshotCaller>[0]['caller'] & { stop(): void }
   sounds?: Pick<ReturnType<typeof createSounds>, 'hit' | 'treble' | 'miss' | 'bust' | 'switchPlayer'>
   loadClips?: (voice: string | null) => Promise<Clips>
+  loadWinSounds?: () => Promise<WinSounds | null>
+  winBuiltin?: Pick<ReturnType<typeof createSounds>, 'legWin' | 'matchWin'>
   /** No signed-in user here (a kiosk): custom voice packs cannot be fetched. */
   kiosk?: boolean
 }
@@ -44,10 +48,14 @@ export function createBigScreenAudio(opts: BigScreenAudioOptions) {
   // Loading starts at once so the first "Game on" isn't missed
   const clips: Promise<Clips | null> = settings.callerOn ? load(voice).catch(() => null) : Promise.resolve(null)
   const snapshotCaller = createSnapshotCaller({ settings: () => settings, caller, clips: () => clips })
+  // The kiosk can't fetch the owner's uploads (the same limit as their voice packs): the built-in sounds play
+  const uploads = opts.kiosk ? Promise.resolve(null) : (opts.loadWinSounds ?? fetchWinSounds)().catch(() => null)
+  const winSounds = createWinSounds({ settings: () => settings, uploads, builtin: opts.winBuiltin })
 
   return {
     onSnapshot(prev: Snapshot | null, next: Snapshot) {
       snapshotCaller.onSnapshot(prev, next)
+      winSounds.onSnapshot(prev, next)
       if (!prev || prev.sessionId !== next.sessionId) return
       playDartSound(snapshotEvent(prev, next), settings, sounds)
     },
@@ -58,6 +66,7 @@ export function createBigScreenAudio(opts: BigScreenAudioOptions) {
     },
     destroy() {
       caller.stop()
+      winSounds.stop()
     },
   }
 }

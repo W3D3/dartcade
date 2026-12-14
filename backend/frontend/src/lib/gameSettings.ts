@@ -57,6 +57,10 @@ export interface GameSettings {
   callerCheckouts: boolean
   /** X01: the checkout call is said again while the thrower's score stays the same (after a bust or a no-score visit). */
   callerCheckoutRepeat: boolean
+  /** A sound when a leg or the match is won: the player's own upload, else the built-in one. */
+  winSounds: boolean
+  /** 0–1, the win sounds' volume; per device like the caller's. */
+  winVolume: number
   /** The match screen's board: drawn, or a camera's still of the real board under the marks
    *  (combined: the three cameras blended, each region from the sharpest). */
   boardView: BoardView
@@ -127,6 +131,8 @@ export const defaultSettings: GameSettings = {
   callerVoice: null,
   callerCheckouts: true,
   callerCheckoutRepeat: true,
+  winSounds: true,
+  winVolume: 0.7,
   boardView: 'svg',
   lastCameraView: 'combined',
   x01StartScore: 501,
@@ -195,6 +201,8 @@ const SettingsSchema = z
     callerVoice: z.string().min(1).nullable().catch(null).default(null),
     callerCheckouts: flag(d.callerCheckouts),
     callerCheckoutRepeat: flag(d.callerCheckoutRepeat),
+    winSounds: flag(d.winSounds),
+    winVolume: unit(d.winVolume),
     boardView: z.enum(BOARD_VIEWS).catch(d.boardView).default(d.boardView),
     lastCameraView: z.enum(CAMERA_VIEWS).catch(d.lastCameraView).default(d.lastCameraView),
     x01StartScore: z

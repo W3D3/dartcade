@@ -12,20 +12,22 @@ export interface DrawerRows {
 
 const dartSounds: Key[] = ['soundHit', 'soundTreble', 'soundMiss', 'soundSwitch']
 const withBust: Key[] = ['soundHit', 'soundTreble', 'soundMiss', 'soundSwitch', 'soundBust']
+/** The leg and match win sounds (lib/caller/winSounds.ts): every mode with a winner. */
+const wins = (keys: Key[]): Key[] => [...keys, 'winSounds']
 
 const rows = {
-  x01: { display: ['checkoutSuggestions', 'visitSum', 'chalkboard', 'callout180', 'calloutLeg', 'calloutMatch'], sounds: withBust },
-  atc: { display: ['showMarkers'], sounds: dartSounds },
-  minigolf: { display: ['aimDial', 'slowMotion'], sounds: ['soundHit', 'soundMiss', 'soundSwitch', 'soundBall'] },
-  p121: { display: ['checkoutSuggestions'], sounds: withBust },
-  catch40: { display: ['checkoutSuggestions'], sounds: withBust },
+  x01: { display: ['checkoutSuggestions', 'visitSum', 'chalkboard', 'callout180', 'calloutLeg', 'calloutMatch'], sounds: wins(withBust) },
+  atc: { display: ['showMarkers'], sounds: wins(dartSounds) },
+  minigolf: { display: ['aimDial', 'slowMotion'], sounds: wins(['soundHit', 'soundMiss', 'soundSwitch', 'soundBall']) },
+  p121: { display: ['checkoutSuggestions'], sounds: wins(withBust) },
+  catch40: { display: ['checkoutSuggestions'], sounds: wins(withBust) },
   // A lost life plays the bust sound
-  hilo: { display: [], sounds: withBust },
-  cricket: { display: [], sounds: dartSounds },
+  hilo: { display: [], sounds: wins(withBust) },
+  cricket: { display: [], sounds: wins(dartSounds) },
   mission: { display: [], sounds: dartSounds },
-  shanghai: { display: [], sounds: dartSounds },
-  bobs27: { display: [], sounds: dartSounds },
-  killer: { display: [], sounds: dartSounds },
+  shanghai: { display: [], sounds: wins(dartSounds) },
+  bobs27: { display: [], sounds: wins(dartSounds) },
+  killer: { display: [], sounds: wins(dartSounds) },
   dungeon: { display: [], sounds: dartSounds },
 } satisfies Record<GameId, DrawerRows>
 
