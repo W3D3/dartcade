@@ -125,7 +125,7 @@ for (const [size, view] of SIZES) {
       await r.fulfill({ status: 400, json: { error: 'invalid request', details: [] } })
     })
     await page.getByRole('button', { name: 'Save mission' }).click()
-    await expect.poll(() => sent).toEqual({ mission: GAUNTLET, visibility: 'friends' })
+    await expect.poll(() => sent).toEqual({ mission: GAUNTLET, visibility: 'friends', draft: false })
     await ctx.close()
   })
 }
@@ -171,6 +171,23 @@ test('the add-step sheet, each step type, and the checks', async ({ browser }) =
   await expect(page.getByText('Enter a number')).toBeVisible()
   await expect(page.getByLabel('Name', { exact: true })).toBeFocused()
   await page.screenshot({ path: docPath('missions/builder-errors-desktop.png'), animations: 'disabled', caret: 'hide' })
+  await ctx.close()
+})
+
+test('Save draft keeps the mission to its author, marked as a draft not tested yet', async ({ browser }) => {
+  const { ctx, page } = await open(browser, 'admin', { ...VIEW.wide, height: 1100 })
+  await newBuilder(page)
+  await buildGauntlet(page)
+  await page.getByRole('button', { name: 'Save draft' }).click()
+  await expect(page).toHaveURL(/#\/play\/missions\/mine/)
+  const card = page.getByRole('article', { name: 'Tungsten Gauntlet' })
+  await expect(card.getByText('Not tested yet')).toBeVisible()
+  await page.screenshot({ path: docPath('missions/draft-desktop.png'), animations: 'disabled', caret: 'hide' })
+  // Clean up: the owner deletes it
+  await card.getByRole('button', { name: 'More for Tungsten Gauntlet' }).click()
+  await page.getByRole('menuitem', { name: 'Delete' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click()
+  await expect(card).toHaveCount(0)
   await ctx.close()
 })
 
