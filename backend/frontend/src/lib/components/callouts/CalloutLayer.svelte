@@ -7,6 +7,8 @@
   import type { GameSettings } from '$lib/gameSettings'
   import type { Snapshot } from '$lib/ws'
   import Callout180 from './Callout180.svelte'
+  import CalloutLeg from './CalloutLeg.svelte'
+  import CalloutMatch from './CalloutMatch.svelte'
 
   let {
     snapshot,
@@ -14,7 +16,7 @@
     lite = false,
   }: {
     snapshot: Snapshot
-    settings: Pick<GameSettings, 'callout180'>
+    settings: Pick<GameSettings, 'callout180' | 'calloutLeg' | 'calloutMatch'>
     /** The big screen: no blur behind, fewer particles. */
     lite?: boolean
   } = $props()
@@ -48,7 +50,13 @@
     <!-- Escape ends it for the keyboard; the tap is for everyone else -->
     <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
     <div class="layer" style="--ms:{CALLOUT_MS[playing.callout.kind]}ms" data-callout={playing.callout.kind} onclick={stop}>
-      <Callout180 callout={playing.callout} {lite} />
+      {#if playing.callout.kind === 'max'}
+        <Callout180 callout={playing.callout} {lite} />
+      {:else if playing.callout.kind === 'leg'}
+        <CalloutLeg callout={playing.callout} {lite} />
+      {:else}
+        <CalloutMatch callout={playing.callout} {lite} />
+      {/if}
     </div>
   {/key}
 {/if}

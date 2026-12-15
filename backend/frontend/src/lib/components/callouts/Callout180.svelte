@@ -4,7 +4,7 @@
   import type { Callout } from '$lib/callouts'
   import { ordinal } from '$lib/fmt'
 
-  let { callout, lite = false }: { callout: Callout; lite?: boolean } = $props()
+  let { callout, lite = false }: { callout: Extract<Callout, { kind: 'max' }>; lite?: boolean } = $props()
 
   // `lite` (the big screen, often a Raspberry Pi): fewer sparks
   // svelte-ignore state_referenced_locally

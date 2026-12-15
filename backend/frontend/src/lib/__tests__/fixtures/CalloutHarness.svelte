@@ -11,4 +11,4 @@
   }
 </script>
 
-<CalloutLayer {snapshot} settings={{ callout180 }} />
+<CalloutLayer {snapshot} settings={{ callout180, calloutLeg: true, calloutMatch: true }} />

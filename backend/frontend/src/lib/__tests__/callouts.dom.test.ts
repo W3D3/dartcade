@@ -16,7 +16,62 @@ const two = x01({ scores: [381, 501], currentVisitDarts: [t20, t20], totalDarts:
 const three = x01({ scores: [321, 501], currentVisitDarts: [t20, t20, t20], totalDarts: [3, 0], count180: [1, 0] })
 const takeout = x01({ scores: [321, 501], currentPlayer: 1, currentVisitDarts: [], totalVisits: [1, 0], count180: [2, 0] })
 
+// Alice checks out 81 (T19, D12) for the third leg at 1 – 1; first to 3, so not the match
+const d = (name: string, number: number, multiplier: 1 | 2 | 3) =>
+  ({
+    segment: { name, number, bed: multiplier === 2 ? 'Double' : multiplier === 3 ? 'Triple' : 'Single', multiplier },
+    score: number * multiplier,
+  }) as typeof t20
+const leg = (legs: number[], darts: X01Game['currentVisitDarts'], score: number, locked: boolean) =>
+  x01({
+    legs,
+    scores: [score, 140],
+    visitStartScores: [81, 140],
+    currentVisitDarts: darts,
+    visitLocked: locked,
+    totalDarts: [12 + darts.length, 12],
+    legVisits: [
+      { seat: 0, scored: 100, left: 401, bust: false, darts: 3 },
+      { seat: 1, scored: 60, left: 441, bust: false, darts: 3 },
+      { seat: 0, scored: 140, left: 261, bust: false, darts: 3 },
+      { seat: 0, scored: 180, left: 81, bust: false, darts: 3 },
+    ],
+    pointsScored: [420, 361],
+    dartsThrown: [13, 12],
+    count180: [1, 0],
+  })
+const t19 = d('T19', 19, 3)
+const d12 = d('D12', 12, 2)
+
 describe('calloutFor', () => {
+  it('calls game shot and the leg on the checkout dart, with the route, the darts and the legs', () => {
+    expect(calloutFor(leg([1, 1], [t19], 24, false), leg([1, 1], [t19, d12], 0, true))).toEqual({
+      kind: 'leg',
+      name: 'Alice',
+      leg: 3,
+      checkout: 81,
+      route: ['T19', 'D12'],
+      darts: 11,
+      score: '2 – 1',
+      won: 2,
+      firstTo: 3,
+    })
+  })
+
+  it('calls game shot and the match on the dart that wins it, with the winner’s numbers', () => {
+    expect(calloutFor(leg([2, 1], [t19], 24, false), leg([2, 1], [t19, d12], 0, true))).toEqual({
+      kind: 'match',
+      name: 'Alice',
+      vs: ['Bob'],
+      score: '3 – 1',
+      stats: [
+        { label: 'Avg', value: '100.2' },
+        { label: 'Checkout', value: '81' },
+        { label: '180s', value: '1' },
+      ],
+    })
+  })
+
   it('calls the 180 when its third dart lands, with the thrower, which 180 it is and the scores', () => {
     expect(calloutFor(two, three)).toEqual({ kind: 'max', name: 'Alice', nth: 2, from: 501, to: 321 })
   })
@@ -77,6 +132,19 @@ describe('CalloutLayer', () => {
     ;(shown() as HTMLElement).click()
     flushSync()
     expect(shown()).toBeNull()
+  })
+
+  it('a later callout replaces the one playing: one overlay at a time', () => {
+    const h = start(two)
+    h.push(three)
+    flushSync()
+    h.push(leg([1, 1], [t19], 24, false))
+    flushSync()
+    h.push(leg([1, 1], [t19, d12], 0, true))
+    flushSync()
+    expect(document.querySelectorAll('[data-callout]')).toHaveLength(1)
+    expect(shown()?.getAttribute('data-callout')).toBe('leg')
+    expect(shown()?.textContent).toContain('checks out')
   })
 
   it('plays nothing when the 180 animation is turned off', () => {
