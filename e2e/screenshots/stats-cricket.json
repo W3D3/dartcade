@@ -1,0 +1,168 @@
+{
+  "range": "days30",
+  "games": 9,
+  "wins": 5,
+  "contested": 9,
+  "mpr": 2.4,
+  "bestLeg": {
+    "mpr": 3.6,
+    "gameId": "cricket-3",
+    "finishedAt": "2026-12-02T20:00:00.000Z"
+  },
+  "fivePlus": 14,
+  "legs": [
+    {
+      "mpr": 1.9,
+      "gameId": "cricket-0",
+      "finishedAt": "2026-11-18T20:00:00.000Z"
+    },
+    {
+      "mpr": 2.1,
+      "gameId": "cricket-0",
+      "finishedAt": "2026-11-20T20:00:00.000Z"
+    },
+    {
+      "mpr": 2.0,
+      "gameId": "cricket-1",
+      "finishedAt": "2026-11-22T20:00:00.000Z"
+    },
+    {
+      "mpr": 2.4,
+      "gameId": "cricket-1",
+      "finishedAt": "2026-11-24T20:00:00.000Z"
+    },
+    {
+      "mpr": 2.2,
+      "gameId": "cricket-2",
+      "finishedAt": "2026-11-26T20:00:00.000Z"
+    },
+    {
+      "mpr": 2.6,
+      "gameId": "cricket-2",
+      "finishedAt": "2026-11-28T20:00:00.000Z"
+    },
+    {
+      "mpr": 2.3,
+      "gameId": "cricket-3",
+      "finishedAt": "2026-11-30T20:00:00.000Z"
+    },
+    {
+      "mpr": 2.5,
+      "gameId": "cricket-3",
+      "finishedAt": "2026-12-02T20:00:00.000Z"
+    },
+    {
+      "mpr": 2.8,
+      "gameId": "cricket-4",
+      "finishedAt": "2026-12-05T20:00:00.000Z"
+    },
+    {
+      "mpr": 2.4,
+      "gameId": "cricket-4",
+      "finishedAt": "2026-12-08T20:00:00.000Z"
+    },
+    {
+      "mpr": 2.7,
+      "gameId": "cricket-5",
+      "finishedAt": "2026-12-11T20:00:00.000Z"
+    },
+    {
+      "mpr": 3.0,
+      "gameId": "cricket-5",
+      "finishedAt": "2026-12-14T20:00:00.000Z"
+    }
+  ],
+  "numbers": [
+    {
+      "target": 20,
+      "darts": 50,
+      "marks": 90
+    },
+    {
+      "target": 19,
+      "darts": 50,
+      "marks": 82
+    },
+    {
+      "target": 18,
+      "darts": 50,
+      "marks": 78
+    },
+    {
+      "target": 17,
+      "darts": 50,
+      "marks": 72
+    },
+    {
+      "target": 16,
+      "darts": 50,
+      "marks": 75
+    },
+    {
+      "target": 15,
+      "darts": 50,
+      "marks": 80
+    },
+    {
+      "target": 25,
+      "darts": 50,
+      "marks": 65
+    }
+  ],
+  "closes": [
+    {
+      "target": 20,
+      "round": 2.1,
+      "legs": 9
+    },
+    {
+      "target": 19,
+      "round": 3.4,
+      "legs": 9
+    },
+    {
+      "target": 18,
+      "round": 4.6,
+      "legs": 9
+    },
+    {
+      "target": 17,
+      "round": 5.8,
+      "legs": 9
+    },
+    {
+      "target": 16,
+      "round": 6.5,
+      "legs": 9
+    },
+    {
+      "target": 15,
+      "round": 7.1,
+      "legs": 9
+    },
+    {
+      "target": 25,
+      "round": 9.4,
+      "legs": 7
+    }
+  ],
+  "rounds": [6, 21, 38, 52, 33, 9, 4, 1, 0, 0],
+  "insights": [
+    {
+      "lead": "Bull",
+      "text": "is where your legs drag on: you close it last in 7 of 9 legs."
+    },
+    {
+      "lead": "20",
+      "text": "closes in round 2.1 on average. Your opponents need 3."
+    },
+    {
+      "lead": "+0.6",
+      "text": "MPR since November. Your best month in Cricket so far."
+    },
+    {
+      "lead": "4×",
+      "text": "you led on points going into a leg's last visit, with a number still open, and lost the leg."
+    }
+  ]
+}

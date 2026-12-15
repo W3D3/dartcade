@@ -18,6 +18,17 @@ const EMPTY = {
 
 type Answer = 'filled' | 'empty' | 'error' | 'loading'
 async function mock(page: Page, answer: Answer) {
+  await page.route('**/api/stats/modes*', route =>
+    route.fulfill({
+      json: {
+        range: 'all',
+        modes: [
+          { mode: 'x01', games: answer === 'filled' ? 52 : 0 },
+          { mode: 'cricket', games: 9 },
+        ],
+      },
+    }),
+  )
   await page.route('**/api/stats/x01*', route => {
     if (answer === 'loading') return
     if (answer === 'error') return route.fulfill({ status: 500, json: { error: 'internal' } })
