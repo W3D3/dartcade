@@ -194,11 +194,12 @@ describe('GET /api/stats/modes', () => {
         { mode: 'x01', games: 0 },
         { mode: 'atc', games: 0 },
         { mode: 'cricket', games: 4 },
+        { mode: 'hilo', games: 0 },
         { mode: 'killer', games: 0 },
         { mode: 'p121', games: 0 },
       ],
     })
-    expect(countStatGames).toHaveBeenCalledWith({}, 'user-1', ['x01', 'atc', 'cricket', 'killer', 'p121'], undefined)
+    expect(countStatGames).toHaveBeenCalledWith({}, 'user-1', ['x01', 'atc', 'cricket', 'hilo', 'killer', 'p121'], undefined)
   })
 
   it('counts the last 30 days when no period is asked for', async () => {
@@ -295,8 +296,8 @@ describe('a game mode that is off for the user', () => {
   it('has no tab', async () => {
     vi.mocked(countStatGames).mockResolvedValue(new Map())
     const res = await get('/api/stats/modes')
-    expect(res.json().modes.map((m: { mode: string }) => m.mode)).toEqual(['x01', 'atc', 'cricket', 'p121'])
-    expect(countStatGames).toHaveBeenCalledWith({}, 'user-1', ['x01', 'atc', 'cricket', 'p121'], expect.any(Date))
+    expect(res.json().modes.map((m: { mode: string }) => m.mode)).toEqual(['x01', 'atc', 'cricket', 'hilo', 'p121'])
+    expect(countStatGames).toHaveBeenCalledWith({}, 'user-1', ['x01', 'atc', 'cricket', 'hilo', 'p121'], expect.any(Date))
   })
 
   it('has no stats page', async () => {

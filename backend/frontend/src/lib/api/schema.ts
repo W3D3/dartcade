@@ -347,6 +347,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stats/hilo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in user's Higher Lower stats over a period
+         * @description Read from the stored details of the user's finished Higher Lower games that count; only the user's own seat is counted. 404 while stats.enabled, or Higher Lower itself, is off for the user.
+         */
+        get: operations["getHiloStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stats/killer": {
         parameters: {
             query?: never;
@@ -7155,6 +7175,53 @@ export interface components {
             };
             insights: components["schemas"]["StatsInsight"][];
         };
+        HiloStats: {
+            range: components["schemas"]["StatsPeriod"];
+            games: number;
+            /** @description Games won of the contested ones */
+            wins: number;
+            /** @description Games with someone to beat (two or more seats) */
+            contested: number;
+            averagePlace: number | null;
+            /** @description The fewest and most players in the contested games */
+            seats: {
+                min: number;
+                max: number;
+            } | null;
+            visits: number;
+            /** @description Visits that set a new bar */
+            survived: number;
+            /** @description Visits in a row without losing a life, in one game */
+            longestRun: number;
+            /** @description Lives lost: between the bars by more than 5, a missed dart, or between the bars by 5 or fewer */
+            lives: {
+                between: number;
+                miss: number;
+                near: number;
+            };
+            /** @description Visits by score: 0–19, 20–39, … 160–179, then 180 (10 bins) */
+            scores: number[];
+            /** @description The bins from the lower to the upper quartile of the scores */
+            usual: {
+                from: number;
+                to: number;
+            } | null;
+            /** @description The rounds the user lasted in the last 11 games, oldest first */
+            rounds: {
+                rounds: number;
+                gameId: string;
+                /** Format: date-time */
+                finishedAt: string;
+            }[];
+            /** @description The bars the user set; usual is the median */
+            bars: {
+                highestHigh: number | null;
+                lowestLow: number | null;
+                usualHigh: number | null;
+                usualLow: number | null;
+            };
+            insights: components["schemas"]["StatsInsight"][];
+        };
         /** @description One leg's marks per round, and the game it was in */
         CricketLeg: {
             mpr: number;
@@ -11226,6 +11293,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CricketStats"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getHiloStats: {
+        parameters: {
+            query?: {
+                range?: components["schemas"]["StatsPeriod"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The stats; every count zero and every value null without games in the period */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HiloStats"];
                 };
             };
             400: components["responses"]["BadRequest"];
