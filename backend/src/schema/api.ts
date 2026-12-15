@@ -191,6 +191,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stats/modes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The game modes with a stats page and how many games the signed-in user finished in each over a period
+         * @description The Stats page's mode tabs, in their order. Counts the games that count for stats (finished, placed, not invalidated, no handicap). 404 while stats.enabled is off for the user.
+         */
+        get: operations["getStatsModes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stats/cricket": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in user's Cricket stats over a period
+         * @description Read from the stored details of the user's finished Cricket games that count; only the user's own seat (or side, in a team game) is counted. 404 while stats.enabled is off for the user.
+         */
+        get: operations["getCricketStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/games/{id}": {
         parameters: {
             query?: never;
@@ -6269,6 +6309,68 @@ export interface components {
          * @enum {string}
          */
         StatsKind: "all" | "ranked" | "casual" | "bots" | "solo";
+        /**
+         * @description The game mode pages' period (X01 also takes ranges of legs, StatsRange)
+         * @default days30
+         * @enum {string}
+         */
+        StatsPeriod: "days30" | "days90" | "all";
+        StatsModes: {
+            range: components["schemas"]["StatsPeriod"];
+            modes: {
+                /** @description A game id: x01, cricket, … */
+                mode: string;
+                games: number;
+            }[];
+        };
+        /** @description A "Did you know?" line: a short figure ("Bull", "+0.6") and the sentence that follows it */
+        StatsInsight: {
+            lead: string;
+            text: string;
+        };
+        /** @description One leg's marks per round, and the game it was in */
+        CricketLeg: {
+            mpr: number;
+            gameId: string;
+            /** Format: date-time */
+            finishedAt: string;
+        };
+        CricketStats: {
+            range: components["schemas"]["StatsPeriod"];
+            games: number;
+            /** @description Games won of the contested ones */
+            wins: number;
+            /** @description Games with someone to beat (two or more seats) */
+            contested: number;
+            /** @description Marks per round over every visit */
+            mpr: number | null;
+            /** @description The leg with the most marks per round; null without one */
+            bestLeg: {
+                mpr: number;
+                gameId: string;
+                /** Format: date-time */
+                finishedAt: string;
+            } | null;
+            /** @description Visits of 5 marks or more */
+            fivePlus: number;
+            /** @description The last 12 legs, oldest first */
+            legs: components["schemas"]["CricketLeg"][];
+            /** @description Per target (20 … 15, 25), the darts that landed on it and the marks they made */
+            numbers: {
+                target: number;
+                darts: number;
+                marks: number;
+            }[];
+            /** @description Per target, the average round of the leg the user's side closed it in, over the legs it did */
+            closes: {
+                target: number;
+                round: number | null;
+                legs: number;
+            }[];
+            /** @description How many visits made 0, 1, … 9 marks (index = marks) */
+            rounds: number[];
+            insights: components["schemas"]["StatsInsight"][];
+        };
         StatsSpan: {
             legs: number;
             /**
@@ -9824,6 +9926,58 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["X01Stats"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getStatsModes: {
+        parameters: {
+            query?: {
+                range?: components["schemas"]["StatsPeriod"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One entry per mode with a stats page, zero games included */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatsModes"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getCricketStats: {
+        parameters: {
+            query?: {
+                range?: components["schemas"]["StatsPeriod"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The stats; every count zero and every value null without games in the period */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CricketStats"];
                 };
             };
             400: components["responses"]["BadRequest"];

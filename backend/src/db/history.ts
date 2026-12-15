@@ -295,13 +295,48 @@ const kindOf = sql<Exclude<StatsKind, 'all'>>`CASE
   WHEN EXISTS (SELECT 1 FROM game_players p WHERE p.session_id = gs.id AND p.bot_level IS NOT NULL) THEN 'bots'
   ELSE 'casual' END`
 
-/** The user's X01 games that count for stats (finished, placed, not invalidated). */
-function myX01Games(db: Kysely<Database>, userId: string) {
+/** The user's games that count for stats (finished, placed, not invalidated), of every mode. */
+function myStatGames(db: Kysely<Database>, userId: string) {
   return finishedGames(db)
     .innerJoin('game_players as me', 'me.session_id', 'gs.id')
     .where('me.user_id', '=', userId)
     .where('me.placement', 'is not', null)
-    .where('gs.game_id', '=', 'x01')
+}
+
+const myX01Games = (db: Kysely<Database>, userId: string) => myStatGames(db, userId).where('gs.game_id', '=', 'x01')
+
+/** The user's games of a mode that count for stats, newest first: only those finished since `since`, if given. */
+export async function listStatGames(db: Kysely<Database>, userId: string, mode: string, since?: Date): Promise<HistoryGame[]> {
+  let q = myStatGames(db, userId)
+    .where('gs.game_id', '=', mode)
+    .select('me.seat as my_seat')
+    .orderBy('gs.finished_at', 'desc')
+    .orderBy('gs.id', 'desc')
+  if (since) q = q.where('gs.finished_at', '>=', since)
+  const rows = await q.execute()
+  const seats = await placedSeats(
+    db,
+    rows.map(r => r.id),
+  )
+  return rows.map(r => toGame(r, seats.get(r.id) ?? [], r.my_seat))
+}
+
+/** How many games of each of these modes the user has that count for stats: only those finished since `since`, if given. */
+export async function countStatGames(
+  db: Kysely<Database>,
+  userId: string,
+  modes: readonly string[],
+  since?: Date,
+): Promise<Map<string, number>> {
+  let games = myStatGames(db, userId).where('gs.game_id', 'in', modes)
+  if (since) games = games.where('gs.finished_at', '>=', since)
+  // Grouped over the games as a subquery: finishedGames already picks its columns
+  const rows = await db
+    .selectFrom(games.as('g'))
+    .select(['g.game_id', sql<number>`count(*)::int`.as('games')])
+    .groupBy('g.game_id')
+    .execute()
+  return new Map(rows.map(r => [r.game_id, r.games]))
 }
 
 function filtered(db: Kysely<Database>, userId: string, f: X01StatFilter) {

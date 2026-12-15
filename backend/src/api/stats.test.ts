@@ -6,11 +6,18 @@ import type { StatGameRow } from '../stats/x01Legs.js'
 import type { X01Detail } from '../session/types.js'
 
 vi.mock('../flags/index.js', () => ({ flagEnabled: vi.fn(), loadFlagUser: vi.fn() }))
-vi.mock('../db/history.js', () => ({ x01StatOptions: vi.fn(), listX01StatGames: vi.fn(), countX01StatLegs: vi.fn() }))
+vi.mock('../db/history.js', () => ({
+  x01StatOptions: vi.fn(),
+  listX01StatGames: vi.fn(),
+  countX01StatLegs: vi.fn(),
+  listStatGames: vi.fn(),
+  countStatGames: vi.fn(),
+}))
 vi.mock('../history/detail.js', () => ({ storedDetails: vi.fn() }))
 
 import { flagEnabled, loadFlagUser } from '../flags/index.js'
-import { countX01StatLegs, listX01StatGames, x01StatOptions } from '../db/history.js'
+import { countStatGames, countX01StatLegs, listStatGames, listX01StatGames, x01StatOptions } from '../db/history.js'
+import type { CricketDetail } from '../session/types.js'
 import { storedDetails } from '../history/detail.js'
 
 const DAY_MS = 86_400_000
@@ -172,5 +179,78 @@ describe('GET /api/stats/x01', () => {
 
   it('rejects a range it does not know', async () => {
     expect((await get('/api/stats/x01?range=forever')).statusCode).toBe(400)
+  })
+})
+
+describe('GET /api/stats/modes', () => {
+  it('lists every mode with a page, a mode without games at zero', async () => {
+    vi.mocked(countStatGames).mockResolvedValue(new Map([['cricket', 4]]))
+    const res = await get('/api/stats/modes?range=all')
+    expect(res.statusCode).toBe(200)
+    expect(res.json()).toEqual({
+      range: 'all',
+      modes: [
+        { mode: 'x01', games: 0 },
+        { mode: 'cricket', games: 4 },
+      ],
+    })
+    expect(countStatGames).toHaveBeenCalledWith({}, 'user-1', ['x01', 'cricket'], undefined)
+  })
+
+  it('counts the last 30 days when no period is asked for', async () => {
+    vi.mocked(countStatGames).mockResolvedValue(new Map())
+    const before = Date.now()
+    await get('/api/stats/modes')
+    const since = vi.mocked(countStatGames).mock.calls[0][3]
+    expect(since?.getTime()).toBeGreaterThanOrEqual(before - 30 * DAY_MS)
+    expect(since?.getTime()).toBeLessThanOrEqual(Date.now() - 30 * DAY_MS)
+  })
+
+  it('is not there while stats.enabled is off for the user', async () => {
+    vi.mocked(flagEnabled).mockResolvedValue(false)
+    expect((await get('/api/stats/modes')).statusCode).toBe(404)
+    expect(countStatGames).not.toHaveBeenCalled()
+  })
+})
+
+describe('GET /api/stats/cricket', () => {
+  const cricketGame = { ...game, id: 'c1', game_id: 'cricket', config: { mode: 'standard' } }
+  const cricket: CricketDetail = {
+    mode: 'cricket',
+    targets: [20, 19, 18, 17, 16, 15, 25],
+    legs: [
+      {
+        leg: 0,
+        starter: 0,
+        winner: 0,
+        marks: [],
+        points: [0],
+        visits: [
+          { visit: 0, seat: 0, committedAt: '', darts: [dart('T20', 20, 3), dart('T19', 19, 3), dart('S18', 18, 1)], marks: 7, points: 0 },
+        ],
+      },
+    ],
+  }
+
+  it('reads the period’s Cricket games from their stored details', async () => {
+    vi.mocked(listStatGames).mockResolvedValue([cricketGame])
+    vi.mocked(storedDetails).mockResolvedValue([{ detail: cricket, stats: { rows: [], seats: [] } }])
+    const res = await get('/api/stats/cricket?range=days90')
+    expect(res.statusCode).toBe(200)
+    expect(res.json()).toMatchObject({ range: 'days90', games: 1, mpr: 7, fivePlus: 1, legs: [{ mpr: 7, gameId: 'c1' }] })
+    const [, user, mode, since] = vi.mocked(listStatGames).mock.calls[0]
+    expect([user, mode]).toEqual(['user-1', 'cricket'])
+    expect(since?.getTime()).toBeLessThanOrEqual(Date.now() - 90 * DAY_MS)
+  })
+
+  it('answers with nothing counted for a user without Cricket games', async () => {
+    vi.mocked(listStatGames).mockResolvedValue([])
+    vi.mocked(storedDetails).mockResolvedValue([])
+    const res = await get('/api/stats/cricket')
+    expect(res.json()).toMatchObject({ range: 'days30', games: 0, mpr: null, bestLeg: null, legs: [], insights: [] })
+  })
+
+  it('rejects a range of legs, which only X01 takes', async () => {
+    expect((await get('/api/stats/cricket?range=legs50')).statusCode).toBe(400)
   })
 })

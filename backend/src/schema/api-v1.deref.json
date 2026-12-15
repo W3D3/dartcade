@@ -3469,6 +3469,614 @@
         }
       }
     },
+    "/api/stats/modes": {
+      "get": {
+        "operationId": "getStatsModes",
+        "summary": "The game modes with a stats page and how many games the signed-in user finished in each over a period",
+        "description": "The Stats page's mode tabs, in their order. Counts the games that count for stats (finished, placed, not invalidated, no handicap). 404 while stats.enabled is off for the user.",
+        "tags": [
+          "stats"
+        ],
+        "parameters": [
+          {
+            "name": "range",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "days30",
+                "days90",
+                "all"
+              ],
+              "default": "days30",
+              "description": "The game mode pages' period (X01 also takes ranges of legs, StatsRange)"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One entry per mode with a stats page, zero games included",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "range",
+                    "modes"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "range": {
+                      "type": "string",
+                      "enum": [
+                        "days30",
+                        "days90",
+                        "all"
+                      ],
+                      "default": "days30",
+                      "description": "The game mode pages' period (X01 also takes ranges of legs, StatsRange)"
+                    },
+                    "modes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "mode",
+                          "games"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "mode": {
+                            "type": "string",
+                            "description": "A game id: x01, cricket, …"
+                          },
+                          "games": {
+                            "type": "integer",
+                            "minimum": 0
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request doesn't match the spec",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stats/cricket": {
+      "get": {
+        "operationId": "getCricketStats",
+        "summary": "The signed-in user's Cricket stats over a period",
+        "description": "Read from the stored details of the user's finished Cricket games that count; only the user's own seat (or side, in a team game) is counted. 404 while stats.enabled is off for the user.",
+        "tags": [
+          "stats"
+        ],
+        "parameters": [
+          {
+            "name": "range",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "days30",
+                "days90",
+                "all"
+              ],
+              "default": "days30",
+              "description": "The game mode pages' period (X01 also takes ranges of legs, StatsRange)"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The stats; every count zero and every value null without games in the period",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "range",
+                    "games",
+                    "wins",
+                    "contested",
+                    "mpr",
+                    "bestLeg",
+                    "fivePlus",
+                    "legs",
+                    "numbers",
+                    "closes",
+                    "rounds",
+                    "insights"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "range": {
+                      "type": "string",
+                      "enum": [
+                        "days30",
+                        "days90",
+                        "all"
+                      ],
+                      "default": "days30",
+                      "description": "The game mode pages' period (X01 also takes ranges of legs, StatsRange)"
+                    },
+                    "games": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "wins": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "Games won of the contested ones"
+                    },
+                    "contested": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "Games with someone to beat (two or more seats)"
+                    },
+                    "mpr": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "Marks per round over every visit"
+                    },
+                    "bestLeg": {
+                      "type": "object",
+                      "nullable": true,
+                      "description": "The leg with the most marks per round; null without one",
+                      "required": [
+                        "mpr",
+                        "gameId",
+                        "finishedAt"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "mpr": {
+                          "type": "number"
+                        },
+                        "gameId": {
+                          "type": "string"
+                        },
+                        "finishedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    },
+                    "fivePlus": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "Visits of 5 marks or more"
+                    },
+                    "legs": {
+                      "type": "array",
+                      "description": "The last 12 legs, oldest first",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "mpr",
+                          "gameId",
+                          "finishedAt"
+                        ],
+                        "additionalProperties": false,
+                        "description": "One leg's marks per round, and the game it was in",
+                        "properties": {
+                          "mpr": {
+                            "type": "number"
+                          },
+                          "gameId": {
+                            "type": "string"
+                          },
+                          "finishedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    },
+                    "numbers": {
+                      "type": "array",
+                      "description": "Per target (20 … 15, 25), the darts that landed on it and the marks they made",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "target",
+                          "darts",
+                          "marks"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "target": {
+                            "type": "integer"
+                          },
+                          "darts": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "marks": {
+                            "type": "integer",
+                            "minimum": 0
+                          }
+                        }
+                      }
+                    },
+                    "closes": {
+                      "type": "array",
+                      "description": "Per target, the average round of the leg the user's side closed it in, over the legs it did",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "target",
+                          "round",
+                          "legs"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "target": {
+                            "type": "integer"
+                          },
+                          "round": {
+                            "type": "number",
+                            "nullable": true
+                          },
+                          "legs": {
+                            "type": "integer",
+                            "minimum": 0
+                          }
+                        }
+                      }
+                    },
+                    "rounds": {
+                      "type": "array",
+                      "description": "How many visits made 0, 1, … 9 marks (index = marks)",
+                      "items": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "insights": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "lead",
+                          "text"
+                        ],
+                        "additionalProperties": false,
+                        "description": "A \"Did you know?\" line: a short figure (\"Bull\", \"+0.6\") and the sentence that follows it",
+                        "properties": {
+                          "lead": {
+                            "type": "string"
+                          },
+                          "text": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request doesn't match the spec",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/games/{id}": {
       "parameters": [
         {
@@ -124785,6 +125393,279 @@
           "solo"
         ],
         "description": "ranked: from the queue; casual: against people; bots: against a bot; solo: alone"
+      },
+      "StatsPeriod": {
+        "type": "string",
+        "enum": [
+          "days30",
+          "days90",
+          "all"
+        ],
+        "default": "days30",
+        "description": "The game mode pages' period (X01 also takes ranges of legs, StatsRange)"
+      },
+      "StatsModes": {
+        "type": "object",
+        "required": [
+          "range",
+          "modes"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "range": {
+            "type": "string",
+            "enum": [
+              "days30",
+              "days90",
+              "all"
+            ],
+            "default": "days30",
+            "description": "The game mode pages' period (X01 also takes ranges of legs, StatsRange)"
+          },
+          "modes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "mode",
+                "games"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "mode": {
+                  "type": "string",
+                  "description": "A game id: x01, cricket, …"
+                },
+                "games": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        }
+      },
+      "StatsInsight": {
+        "type": "object",
+        "required": [
+          "lead",
+          "text"
+        ],
+        "additionalProperties": false,
+        "description": "A \"Did you know?\" line: a short figure (\"Bull\", \"+0.6\") and the sentence that follows it",
+        "properties": {
+          "lead": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      },
+      "CricketLeg": {
+        "type": "object",
+        "required": [
+          "mpr",
+          "gameId",
+          "finishedAt"
+        ],
+        "additionalProperties": false,
+        "description": "One leg's marks per round, and the game it was in",
+        "properties": {
+          "mpr": {
+            "type": "number"
+          },
+          "gameId": {
+            "type": "string"
+          },
+          "finishedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CricketStats": {
+        "type": "object",
+        "required": [
+          "range",
+          "games",
+          "wins",
+          "contested",
+          "mpr",
+          "bestLeg",
+          "fivePlus",
+          "legs",
+          "numbers",
+          "closes",
+          "rounds",
+          "insights"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "range": {
+            "type": "string",
+            "enum": [
+              "days30",
+              "days90",
+              "all"
+            ],
+            "default": "days30",
+            "description": "The game mode pages' period (X01 also takes ranges of legs, StatsRange)"
+          },
+          "games": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "wins": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Games won of the contested ones"
+          },
+          "contested": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Games with someone to beat (two or more seats)"
+          },
+          "mpr": {
+            "type": "number",
+            "nullable": true,
+            "description": "Marks per round over every visit"
+          },
+          "bestLeg": {
+            "type": "object",
+            "nullable": true,
+            "description": "The leg with the most marks per round; null without one",
+            "required": [
+              "mpr",
+              "gameId",
+              "finishedAt"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "mpr": {
+                "type": "number"
+              },
+              "gameId": {
+                "type": "string"
+              },
+              "finishedAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          },
+          "fivePlus": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Visits of 5 marks or more"
+          },
+          "legs": {
+            "type": "array",
+            "description": "The last 12 legs, oldest first",
+            "items": {
+              "type": "object",
+              "required": [
+                "mpr",
+                "gameId",
+                "finishedAt"
+              ],
+              "additionalProperties": false,
+              "description": "One leg's marks per round, and the game it was in",
+              "properties": {
+                "mpr": {
+                  "type": "number"
+                },
+                "gameId": {
+                  "type": "string"
+                },
+                "finishedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "numbers": {
+            "type": "array",
+            "description": "Per target (20 … 15, 25), the darts that landed on it and the marks they made",
+            "items": {
+              "type": "object",
+              "required": [
+                "target",
+                "darts",
+                "marks"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "target": {
+                  "type": "integer"
+                },
+                "darts": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "marks": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "closes": {
+            "type": "array",
+            "description": "Per target, the average round of the leg the user's side closed it in, over the legs it did",
+            "items": {
+              "type": "object",
+              "required": [
+                "target",
+                "round",
+                "legs"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "target": {
+                  "type": "integer"
+                },
+                "round": {
+                  "type": "number",
+                  "nullable": true
+                },
+                "legs": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "rounds": {
+            "type": "array",
+            "description": "How many visits made 0, 1, … 9 marks (index = marks)",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "insights": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "lead",
+                "text"
+              ],
+              "additionalProperties": false,
+              "description": "A \"Did you know?\" line: a short figure (\"Bull\", \"+0.6\") and the sentence that follows it",
+              "properties": {
+                "lead": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
       },
       "StatsSpan": {
         "type": "object",
