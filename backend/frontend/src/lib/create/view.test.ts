@@ -102,6 +102,8 @@ describe('creationsOf', () => {
       course('nine', ['lantern', 'keyhole'], { visibility: 'public', published, draft: null, publishedAt: at, hasChanges: false }),
     ],
     coursePlays: { nine: 23 },
+    sharedCourses: [],
+    sharedHoles: [],
   })
   const c = byKey(mine)
 
@@ -143,7 +145,7 @@ describe('creationsOf', () => {
   })
 
   it("names a friend's mission's author and copies it into a new one", () => {
-    expect(shared).toMatchObject([{ key: 'mission:f1', author: 'Lena', copyHref: '#/play/missions/new?from=f1' }])
+    expect(shared).toMatchObject([{ key: 'mission:f1', author: 'Lena', copy: { kind: 'link', href: '#/play/missions/new?from=f1' } }])
   })
 
   it('filters by kind and Drafts, and sorts by name', () => {
@@ -171,6 +173,8 @@ describe('friends-only courses', () => {
         course('open', ['both'], { visibility: 'public', published: pub(['both']), draft: null, hasChanges: false }),
       ],
       coursePlays: {},
+      sharedCourses: [],
+      sharedHoles: [],
     })
     const c = byKey(mine)
     expect(c['course:pals'].status).toBe('friends')
@@ -188,6 +192,8 @@ describe('draft missions', () => {
       holes: [],
       courses: [],
       coursePlays: {},
+      sharedCourses: [],
+      sharedHoles: [],
     })
     const c = byKey(mine)
     expect(c['mission:d']).toMatchObject({
@@ -200,6 +206,27 @@ describe('draft missions', () => {
     expect(c['mission:t']).toMatchObject({ status: 'draft', unfinished: true, progress: '2 steps' })
     expect(continuing(mine).map(x => x.key)).toContain('mission:d')
     expect(mine.filter(x => matches(x, 'drafts'))).toHaveLength(2)
+  })
+})
+
+describe('shared golf', () => {
+  it("shares a friend's course and its holes, each copied by its id, the hole credited to the course's author", () => {
+    const pub = { name: 'Pals', description: '', difficulty: 1 as const, holeIds: ['lane'] }
+    const { shared } = creationsOf({
+      missions: [],
+      sharedMissions: [],
+      holes: [],
+      courses: [],
+      coursePlays: {},
+      sharedCourses: [
+        course('pals', ['lane'], { ownerUserId: 'lena', authorName: 'Lena', visibility: 'friends', published: pub, draft: null }),
+      ],
+      sharedHoles: [hole('lane', { ownerUserId: 'lena', published: lane('lane', 3), draft: null, publishedAt: at })],
+    })
+    expect(shared).toMatchObject([
+      { key: 'course:pals', author: 'Lena', facts: '1 hole · par 3', copy: { kind: 'course', id: 'pals' } },
+      { key: 'hole:lane', author: 'Lena', copy: { kind: 'hole', id: 'lane' } },
+    ])
   })
 })
 
