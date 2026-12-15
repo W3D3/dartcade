@@ -28,6 +28,7 @@
   import type { MissionCard } from '$lib/missions/view'
   import { newHole } from '$lib/minigolf/editor/course'
   import { limitMessage } from '$lib/minigolf/editor/area'
+  import { copyCourse } from '$lib/minigolf/browse'
   import { hrefs } from '$lib/routes'
   import {
     continuing,
@@ -115,10 +116,25 @@
     else notice = 'limit' in res.error ? limitMessage(res.error.limit, res.error.max) : "Couldn't create a course."
   }
 
-  function duplicate(c: Creation): (() => void) | undefined {
+  /** A copy of a course (with copies of its holes), then its editor. */
+  async function makeCourseCopy(id: string): Promise<void> {
+    busy = true
+    const res = await copyCourse(id)
+    busy = false
+    if ('href' in res) open(res.href)
+    else notice = res.error
+  }
+
+  function duplicate(c: Creation): () => void {
     if (c.kind === 'mission') return () => open(hrefs.missionNew(c.id))
     if (c.kind === 'hole') return () => void makeHole({ copyOf: c.id })
-    return undefined
+    return () => void makeCourseCopy(c.id)
+  }
+
+  function copyShared(c: SharedCreation): void {
+    if (c.copy.kind === 'link') open(c.copy.href)
+    else if (c.copy.kind === 'hole') void makeHole({ copyOf: c.copy.id })
+    else void makeCourseCopy(c.copy.id)
   }
 
   async function confirmDelete(c: Creation): Promise<void> {
@@ -167,10 +183,12 @@
     </div>
     <span class="text-body font-semibold">{c.name}</span>
     <span class="-mt-1.5 text-small text-text-muted">{c.facts}</span>
-    <a
-      href={c.copyHref}
-      class="flex h-9 items-center justify-center rounded-key border border-line-chip text-small font-semibold text-text no-underline"
-      >Make a copy to edit</a
+    <button
+      type="button"
+      disabled={busy}
+      onclick={() => copyShared(c)}
+      class="flex h-9 items-center justify-center rounded-key border border-line-chip text-small font-semibold text-text disabled:opacity-50"
+      >Make a copy to edit</button
     >
   </li>
 {/snippet}
@@ -267,7 +285,9 @@
               <ul class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-1">
                 {#each data.shared as c (c.key)}{@render sharedCard(c)}{/each}
               </ul>
-              <p class="text-small text-text-dim">Friends’ creations stay theirs. Copy one to change it; the copy is yours.</p>
+              <p class="text-small text-text-dim">
+                Friends’ creations stay theirs. Copy one to change it; the copy is yours and starts as a draft.
+              </p>
             </aside>
           {/if}
         </div>

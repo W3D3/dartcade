@@ -39,8 +39,8 @@ export type Creation = {
   preview: { kind: 'steps'; steps: string[] } | { kind: 'holes'; holes: Hole[] }
 }
 
-/** A friend's creation under Shared with you: who made it and how to copy it. */
-export type SharedCreation = Creation & { author: string; copyHref: string }
+/** A friend's creation under Shared with you: who made it and how to copy it (a mission in the builder, a course or hole made at once). */
+export type SharedCreation = Creation & { author: string; copy: { kind: 'link'; href: string } | { kind: 'course' | 'hole'; id: string } }
 
 export const KIND_LABEL: Record<CreationKind, string> = { mission: 'Mission', hole: 'Hole', course: 'Course' }
 export const STATUS_LABEL: Record<CreationStatus, string> = {
@@ -72,7 +72,7 @@ export function missionCreation(card: MissionCard): Creation {
 }
 
 export function sharedMission(card: MissionCard): SharedCreation {
-  return { ...missionCreation(card), author: card.author?.name ?? 'a player', copyHref: hrefs.missionNew(card.id) }
+  return { ...missionCreation(card), author: card.author?.name ?? 'a player', copy: { kind: 'link', href: hrefs.missionNew(card.id) } }
 }
 
 /** The row's current content (its draft, else what is published); null if it doesn't parse. */
@@ -147,25 +147,48 @@ export function courseCreation(row: CourseRow, holes: ReadonlyMap<string, Hole>,
   }
 }
 
-/** Everything the user made, newest edit first, and the friends' creations shared with them. */
-export function creationsOf(data: Creations): { mine: Creation[]; shared: SharedCreation[] } {
-  const holes = new Map(
-    data.holes.flatMap(h => {
+const holesById = (rows: HoleRow[]) =>
+  new Map(
+    rows.flatMap(h => {
       const hole = contentOf(h)
       return hole ? [[h.id, hole] as const] : []
     }),
   )
-  // A hole in both a public and a friends course is public
-  const sharedHoles = new Map<string, Shared>()
-  for (const c of data.courses)
+
+/** Who sees each hole through the published courses using it; a hole in both a public and a friends course is public. */
+function sharingOf(courses: CourseRow[]): Map<string, Shared> {
+  const sharing = new Map<string, Shared>()
+  for (const c of courses)
     if (c.visibility === 'public' || c.visibility === 'friends')
-      for (const id of c.published?.holeIds ?? []) if (sharedHoles.get(id) !== 'public') sharedHoles.set(id, c.visibility)
+      for (const id of c.published?.holeIds ?? []) if (sharing.get(id) !== 'public') sharing.set(id, c.visibility)
+  return sharing
+}
+
+/** Everything the user made, newest edit first, and the friends' creations shared with them: missions, courses, then their holes. */
+export function creationsOf(data: Creations): { mine: Creation[]; shared: SharedCreation[] } {
+  const ownHoles = holesById(data.holes)
+  const ownSharing = sharingOf(data.courses)
   const mine = [
     ...data.missions.map(missionCreation),
-    ...data.holes.flatMap(h => holeCreation(h, sharedHoles) ?? []),
-    ...data.courses.flatMap(c => courseCreation(c, holes, data.coursePlays[c.id] ?? 0) ?? []),
+    ...data.holes.flatMap(h => holeCreation(h, ownSharing) ?? []),
+    ...data.courses.flatMap(c => courseCreation(c, ownHoles, data.coursePlays[c.id] ?? 0) ?? []),
   ]
-  return { mine: sortCreations(mine, 'edited'), shared: data.sharedMissions.map(sharedMission) }
+  const theirHoles = holesById(data.sharedHoles)
+  const theirSharing = sharingOf(data.sharedCourses)
+  const authorOf = new Map(data.sharedCourses.flatMap(c => (c.published?.holeIds ?? []).map(id => [id, c.authorName] as const)))
+  const author = (name: string | null | undefined) => name ?? 'a player'
+  const shared: SharedCreation[] = [
+    ...data.sharedMissions.map(sharedMission),
+    ...data.sharedCourses.flatMap(c => {
+      const course = courseCreation(c, theirHoles, 0)
+      return course ? [{ ...course, author: author(c.authorName), copy: { kind: 'course' as const, id: c.id } }] : []
+    }),
+    ...data.sharedHoles.flatMap(h => {
+      const hole = holeCreation(h, theirSharing)
+      return hole ? [{ ...hole, author: author(authorOf.get(h.id)), copy: { kind: 'hole' as const, id: h.id } }] : []
+    }),
+  ]
+  return { mine: sortCreations(mine, 'edited'), shared }
 }
 
 export const FILTERS = ['all', 'mission', 'hole', 'course', 'drafts'] as const

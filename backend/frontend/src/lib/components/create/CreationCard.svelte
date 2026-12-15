@@ -23,8 +23,7 @@
     now: Date
     compact?: boolean
     onplay: () => void
-    /** Absent: the kind has no Duplicate yet. */
-    onduplicate?: () => void
+    onduplicate: () => void
     ondelete: () => void
   } = $props()
 
@@ -70,7 +69,7 @@
             sideOffset={6}
             class="z-60 flex min-w-[180px] flex-col gap-[2px] rounded-xl border border-line-popover bg-surface-hover p-[6px] [box-shadow:0_18px_44px_rgba(0,0,0,0.55)] outline-none"
           >
-            {#if onduplicate}<DropdownMenu.Item class={ITEM} onSelect={onduplicate}>Duplicate</DropdownMenu.Item>{/if}
+            <DropdownMenu.Item class={ITEM} onSelect={onduplicate}>Duplicate</DropdownMenu.Item>
             <DropdownMenu.Item class="{ITEM} text-live" onSelect={ondelete}>Delete</DropdownMenu.Item>
           </DropdownMenu.Content>
         </DropdownMenu.Portal>
