@@ -400,6 +400,27 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
+  /api/stats/atc:
+    get:
+      operationId: getAtcStats
+      summary: The signed-in user's Around the Clock stats over a period
+      description: >-
+        Read from the stored details of the user's finished Around the Clock games that count; only
+        the user's own seat is counted. 404 while stats.enabled is off for the user.
+      tags: [stats]
+      parameters:
+        - { name: range, in: query, required: false, schema: { $ref: '#/components/schemas/StatsPeriod' } }
+      responses:
+        '200':
+          description: The stats; every count zero and every value null without games in the period
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AtcStats' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
   /api/stats/cricket:
     get:
       operationId: getCricketStats
@@ -8687,6 +8708,86 @@ components:
       properties:
         lead: { type: string }
         text: { type: string }
+    AtcFinish:
+      type: object
+      required: [darts, gameId, finishedAt]
+      additionalProperties: false
+      description: A finished game's darts to finish, and the game
+      properties:
+        darts: { type: integer, minimum: 0 }
+        gameId: { type: string }
+        finishedAt: { type: string, format: date-time }
+    AtcStats:
+      type: object
+      required:
+        [range, games, finished, bestFinish, averageFinish, darts, hits, streak, targets, overall, finishes, bestGame, misses, insights]
+      additionalProperties: false
+      description: Targets are 1–20 and 25 for the bull (either bull target)
+      properties:
+        range: { $ref: '#/components/schemas/StatsPeriod' }
+        games: { type: integer, minimum: 0 }
+        finished: { type: integer, minimum: 0, description: Games the user went all the way round in }
+        bestFinish:
+          type: object
+          nullable: true
+          description: The finished game with the fewest darts; null without one
+          required: [darts, gameId, finishedAt]
+          additionalProperties: false
+          properties:
+            darts: { type: integer, minimum: 0 }
+            gameId: { type: string }
+            finishedAt: { type: string, format: date-time }
+        averageFinish: { type: number, nullable: true, description: 'Darts to finish, over the finished games' }
+        darts: { type: integer, minimum: 0, description: Darts thrown }
+        hits: { type: integer, minimum: 0, description: Targets hit with a dart (a multiplier's skipped targets left out) }
+        streak:
+          type: object
+          nullable: true
+          description: The longest run of targets each hit with its first dart, in one game
+          required: [length, from, to]
+          additionalProperties: false
+          properties:
+            length: { type: integer, minimum: 1 }
+            from: { type: integer }
+            to: { type: integer }
+        targets:
+          type: array
+          description: 1–20 then the bull, the darts each took on average when hit
+          items:
+            type: object
+            required: [target, darts, tries]
+            additionalProperties: false
+            properties:
+              target: { type: integer }
+              darts: { type: number, nullable: true }
+              tries: { type: integer, minimum: 0 }
+        overall: { type: number, nullable: true, description: Darts per target over every target hit }
+        finishes:
+          type: array
+          description: The last 6 finished games, oldest first
+          items: { $ref: '#/components/schemas/AtcFinish' }
+        bestGame:
+          type: array
+          description: The best finish's targets in order, with the darts each took (0 when a multiplier skipped it)
+          items:
+            type: object
+            required: [target, darts]
+            additionalProperties: false
+            properties:
+              target: { type: integer }
+              darts: { type: integer, minimum: 0 }
+        misses:
+          type: object
+          required: [left, right, other]
+          additionalProperties: false
+          description: Where the darts that missed a number (1–20) landed
+          properties:
+            left: { type: integer, minimum: 0, description: The number's anticlockwise neighbour }
+            right: { type: integer, minimum: 0, description: The number's clockwise neighbour }
+            other: { type: integer, minimum: 0 }
+        insights:
+          type: array
+          items: { $ref: '#/components/schemas/StatsInsight' }
     CricketLeg:
       type: object
       required: [mpr, gameId, finishedAt]

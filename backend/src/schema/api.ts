@@ -307,6 +307,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stats/atc": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in user's Around the Clock stats over a period
+         * @description Read from the stored details of the user's finished Around the Clock games that count; only the user's own seat is counted. 404 while stats.enabled is off for the user.
+         */
+        get: operations["getAtcStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stats/cricket": {
         parameters: {
             query?: never;
@@ -6881,6 +6901,63 @@ export interface components {
             lead: string;
             text: string;
         };
+        /** @description A finished game's darts to finish, and the game */
+        AtcFinish: {
+            darts: number;
+            gameId: string;
+            /** Format: date-time */
+            finishedAt: string;
+        };
+        /** @description Targets are 1–20 and 25 for the bull (either bull target) */
+        AtcStats: {
+            range: components["schemas"]["StatsPeriod"];
+            games: number;
+            /** @description Games the user went all the way round in */
+            finished: number;
+            /** @description The finished game with the fewest darts; null without one */
+            bestFinish: {
+                darts: number;
+                gameId: string;
+                /** Format: date-time */
+                finishedAt: string;
+            } | null;
+            /** @description Darts to finish, over the finished games */
+            averageFinish: number | null;
+            /** @description Darts thrown */
+            darts: number;
+            /** @description Targets hit with a dart (a multiplier's skipped targets left out) */
+            hits: number;
+            /** @description The longest run of targets each hit with its first dart, in one game */
+            streak: {
+                length: number;
+                from: number;
+                to: number;
+            } | null;
+            /** @description 1–20 then the bull, the darts each took on average when hit */
+            targets: {
+                target: number;
+                darts: number | null;
+                tries: number;
+            }[];
+            /** @description Darts per target over every target hit */
+            overall: number | null;
+            /** @description The last 6 finished games, oldest first */
+            finishes: components["schemas"]["AtcFinish"][];
+            /** @description The best finish's targets in order, with the darts each took (0 when a multiplier skipped it) */
+            bestGame: {
+                target: number;
+                darts: number;
+            }[];
+            /** @description Where the darts that missed a number (1–20) landed */
+            misses: {
+                /** @description The number's anticlockwise neighbour */
+                left: number;
+                /** @description The number's clockwise neighbour */
+                right: number;
+                other: number;
+            };
+            insights: components["schemas"]["StatsInsight"][];
+        };
         /** @description One leg's marks per round, and the game it was in */
         CricketLeg: {
             mpr: number;
@@ -10867,6 +10944,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StatsModes"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getAtcStats: {
+        parameters: {
+            query?: {
+                range?: components["schemas"]["StatsPeriod"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The stats; every count zero and every value null without games in the period */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AtcStats"];
                 };
             };
             400: components["responses"]["BadRequest"];
