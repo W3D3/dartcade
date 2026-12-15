@@ -1,0 +1,190 @@
+{
+  "range": "days30",
+  "games": 14,
+  "tries": 71,
+  "made": 46,
+  "highest": {
+    "target": 139,
+    "gameId": "p121-9",
+    "finishedAt": "2026-11-25T20:00:00.000Z"
+  },
+  "dartsPerCheckout": 6.4,
+  "dartsAllowed": 9,
+  "bestRun": {
+    "length": 9,
+    "from": 121,
+    "to": 129
+  },
+  "sessions": [
+    {
+      "highest": 127,
+      "gameId": "p121-0",
+      "finishedAt": "2026-11-16T20:00:00.000Z"
+    },
+    {
+      "highest": 124,
+      "gameId": "p121-1",
+      "finishedAt": "2026-11-17T20:00:00.000Z"
+    },
+    {
+      "highest": 129,
+      "gameId": "p121-2",
+      "finishedAt": "2026-11-18T20:00:00.000Z"
+    },
+    {
+      "highest": 131,
+      "gameId": "p121-3",
+      "finishedAt": "2026-11-19T20:00:00.000Z"
+    },
+    {
+      "highest": 126,
+      "gameId": "p121-4",
+      "finishedAt": "2026-11-20T20:00:00.000Z"
+    },
+    {
+      "highest": 133,
+      "gameId": "p121-5",
+      "finishedAt": "2026-11-21T20:00:00.000Z"
+    },
+    {
+      "highest": 130,
+      "gameId": "p121-6",
+      "finishedAt": "2026-11-22T20:00:00.000Z"
+    },
+    {
+      "highest": 135,
+      "gameId": "p121-7",
+      "finishedAt": "2026-11-23T20:00:00.000Z"
+    },
+    {
+      "highest": 132,
+      "gameId": "p121-8",
+      "finishedAt": "2026-11-24T20:00:00.000Z"
+    },
+    {
+      "highest": 139,
+      "gameId": "p121-9",
+      "finishedAt": "2026-11-25T20:00:00.000Z"
+    },
+    {
+      "highest": 134,
+      "gameId": "p121-10",
+      "finishedAt": "2026-11-26T20:00:00.000Z"
+    },
+    {
+      "highest": 136,
+      "gameId": "p121-11",
+      "finishedAt": "2026-11-27T20:00:00.000Z"
+    },
+    {
+      "highest": 133,
+      "gameId": "p121-12",
+      "finishedAt": "2026-11-28T20:00:00.000Z"
+    },
+    {
+      "highest": 137,
+      "gameId": "p121-13",
+      "finishedAt": "2026-11-29T20:00:00.000Z"
+    }
+  ],
+  "bands": [
+    {
+      "from": 121,
+      "to": 125,
+      "tries": 50,
+      "made": 43
+    },
+    {
+      "from": 126,
+      "to": 130,
+      "tries": 50,
+      "made": 39
+    },
+    {
+      "from": 131,
+      "to": 135,
+      "tries": 50,
+      "made": 36
+    },
+    {
+      "from": 136,
+      "to": 140,
+      "tries": 50,
+      "made": 29
+    },
+    {
+      "from": 141,
+      "to": 145,
+      "tries": 50,
+      "made": 22
+    },
+    {
+      "from": 146,
+      "to": null,
+      "tries": 50,
+      "made": 15
+    }
+  ],
+  "darts": [
+    {
+      "darts": 3,
+      "count": 9
+    },
+    {
+      "darts": 4,
+      "count": 6
+    },
+    {
+      "darts": 5,
+      "count": 14
+    },
+    {
+      "darts": 6,
+      "count": 8
+    },
+    {
+      "darts": 7,
+      "count": 5
+    },
+    {
+      "darts": 8,
+      "count": 4
+    }
+  ],
+  "doubles": [
+    {
+      "label": "D16",
+      "count": 14
+    },
+    {
+      "label": "D20",
+      "count": 11
+    },
+    {
+      "label": "D8",
+      "count": 7
+    },
+    {
+      "label": "D10",
+      "count": 6
+    },
+    {
+      "label": "Bull",
+      "count": 4
+    }
+  ],
+  "insights": [
+    {
+      "lead": "5",
+      "text": "darts is your most common checkout: 14 of your 46 checkouts."
+    },
+    {
+      "lead": "141–145",
+      "text": "is where it gets hard: you check out 44% of these targets, against 86% at 121–125."
+    },
+    {
+      "lead": "+12",
+      "text": "on your highest target since your first session in November."
+    }
+  ]
+}
