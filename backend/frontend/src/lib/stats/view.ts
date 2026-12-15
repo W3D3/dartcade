@@ -39,6 +39,9 @@ const RANGE_SIZE: Record<Exclude<StatsRange, 'all'>, [number, string]> = {
   days90: [90, 'days'],
 }
 
+/** A row of a bar list (BarList.svelte): the name, a bar filled to `fill` (0–1), the number. `bright` bars are full lime. */
+export type BarItem = { key: string; name: string; fill: number; value: string; detail?: string; bright?: boolean }
+
 /** "the last 50 legs", "the last 30 days", "all time": what the numbers cover. */
 export function rangeNoun(range: StatsRange): string {
   if (range === 'all') return 'all time'

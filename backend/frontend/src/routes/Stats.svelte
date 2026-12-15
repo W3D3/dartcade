@@ -14,6 +14,7 @@
   import StatsOverview from '$lib/components/stats/StatsOverview.svelte'
   import StatsScoring from '$lib/components/stats/StatsScoring.svelte'
   import StatsCheckout from '$lib/components/stats/StatsCheckout.svelte'
+  import StatsModeTabs from '$lib/components/stats/StatsModeTabs.svelte'
   import { api, type StatsRange, type X01Stats } from '$lib/api'
   import type { operations } from '$lib/api/schema'
   import { flag, flagsLoaded } from '$lib/flags'
@@ -84,9 +85,32 @@
       </div>
     {/if}
 
-    {#if !$enabled && !$flagsLoaded}
-      <StatsState kind="loading" />
-    {:else if !$enabled}
+    {#if $enabled}
+      <div class="flex flex-wrap items-end gap-x-5 gap-y-2 border-b border-surface-paused">
+        <StatsModeTabs current="x01" {range} note={stats && !empty ? plural(stats.totalLegs, 'leg') : undefined} />
+        {#if stats && !empty}
+          <div class="flex flex-wrap gap-2 pb-2.5 md:ml-auto">
+            <Select
+              label="Start score"
+              class={CHIP}
+              value={String(stats.applied.start)}
+              options={stats.options.starts.map(s => ({ value: String(s), label: String(s) }))}
+              onchange={pickStart}
+            />
+            <Select label="Matches" class={CHIP} value={stats.applied.kind} options={KINDS} onchange={pickKind} />
+            <Select
+              label="Out rule"
+              class={CHIP}
+              value={stats.applied.out ?? 'double'}
+              options={stats.options.outModes.map(o => ({ value: o, label: OUT_LABELS[o] }))}
+              onchange={pickOut}
+            />
+          </div>
+        {/if}
+      </div>
+    {/if}
+
+    {#if !$enabled}
       <StatsState kind="loading" />
     {:else if error}
       <StatsState kind="error" onretry={retry} />
@@ -97,29 +121,6 @@
         {#snippet action()}<a class="underline" href={hrefs.play()}>Play</a>{/snippet}
       </StatsState>
     {:else}
-      <div class="flex flex-wrap items-end gap-x-5 gap-y-2 border-b border-surface-paused">
-        <span aria-current="page" class="-mb-px border-b-[3px] border-accent px-0.5 pb-2.5 font-display text-[24px] font-bold text-text"
-          >X01 <span class="text-[14px] text-text-muted">{plural(stats.totalLegs, 'leg')}</span></span
-        >
-        <span class="pb-3 font-display text-[20px] font-bold text-pip-dim">More game modes soon</span>
-        <div class="flex flex-wrap gap-2 pb-2.5 md:ml-auto">
-          <Select
-            label="Start score"
-            class={CHIP}
-            value={String(stats.applied.start)}
-            options={stats.options.starts.map(s => ({ value: String(s), label: String(s) }))}
-            onchange={pickStart}
-          />
-          <Select label="Matches" class={CHIP} value={stats.applied.kind} options={KINDS} onchange={pickKind} />
-          <Select
-            label="Out rule"
-            class={CHIP}
-            value={stats.applied.out ?? 'double'}
-            options={stats.options.outModes.map(o => ({ value: o, label: OUT_LABELS[o] }))}
-            onchange={pickOut}
-          />
-        </div>
-      </div>
       <nav aria-label="Sections" class="flex gap-1.5">
         {#each SECTIONS as s (s.id)}<Chip variant="plain" onclick={() => jump(s.id)}>{s.label}</Chip>{/each}
       </nav>
