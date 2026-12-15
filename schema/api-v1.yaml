@@ -442,6 +442,27 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
+  /api/stats/hilo:
+    get:
+      operationId: getHiloStats
+      summary: The signed-in user's Higher Lower stats over a period
+      description: >-
+        Read from the stored details of the user's finished Higher Lower games that count; only the
+        user's own seat is counted. 404 while stats.enabled, or Higher Lower itself, is off for the user.
+      tags: [stats]
+      parameters:
+        - { name: range, in: query, required: false, schema: { $ref: '#/components/schemas/StatsPeriod' } }
+      responses:
+        '200':
+          description: The stats; every count zero and every value null without games in the period
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HiloStats' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
   /api/stats/killer:
     get:
       operationId: getKillerStats
@@ -9046,6 +9067,75 @@ components:
             third: { type: integer, minimum: 0 }
             outFirst: { type: integer, minimum: 0 }
             other: { type: integer, minimum: 0 }
+        insights:
+          type: array
+          items: { $ref: '#/components/schemas/StatsInsight' }
+    HiloStats:
+      type: object
+      required:
+        [range, games, wins, contested, averagePlace, seats, visits, survived, longestRun, lives, scores, usual, rounds, bars, insights]
+      additionalProperties: false
+      properties:
+        range: { $ref: '#/components/schemas/StatsPeriod' }
+        games: { type: integer, minimum: 0 }
+        wins: { type: integer, minimum: 0, description: Games won of the contested ones }
+        contested: { type: integer, minimum: 0, description: Games with someone to beat (two or more seats) }
+        averagePlace: { type: number, nullable: true }
+        seats:
+          type: object
+          nullable: true
+          description: The fewest and most players in the contested games
+          required: [min, max]
+          additionalProperties: false
+          properties:
+            min: { type: integer, minimum: 2 }
+            max: { type: integer, minimum: 2 }
+        visits: { type: integer, minimum: 0 }
+        survived: { type: integer, minimum: 0, description: Visits that set a new bar }
+        longestRun: { type: integer, minimum: 0, description: 'Visits in a row without losing a life, in one game' }
+        lives:
+          type: object
+          required: [between, miss, near]
+          additionalProperties: false
+          description: 'Lives lost: between the bars by more than 5, a missed dart, or between the bars by 5 or fewer'
+          properties:
+            between: { type: integer, minimum: 0 }
+            miss: { type: integer, minimum: 0 }
+            near: { type: integer, minimum: 0 }
+        scores:
+          type: array
+          description: 'Visits by score: 0–19, 20–39, … 160–179, then 180 (10 bins)'
+          items: { type: integer, minimum: 0 }
+        usual:
+          type: object
+          nullable: true
+          description: The bins from the lower to the upper quartile of the scores
+          required: [from, to]
+          additionalProperties: false
+          properties:
+            from: { type: integer, minimum: 0 }
+            to: { type: integer, minimum: 0 }
+        rounds:
+          type: array
+          description: The rounds the user lasted in the last 11 games, oldest first
+          items:
+            type: object
+            required: [rounds, gameId, finishedAt]
+            additionalProperties: false
+            properties:
+              rounds: { type: integer, minimum: 1 }
+              gameId: { type: string }
+              finishedAt: { type: string, format: date-time }
+        bars:
+          type: object
+          required: [highestHigh, lowestLow, usualHigh, usualLow]
+          additionalProperties: false
+          description: The bars the user set; usual is the median
+          properties:
+            highestHigh: { type: integer, nullable: true }
+            lowestLow: { type: integer, nullable: true }
+            usualHigh: { type: integer, nullable: true }
+            usualLow: { type: integer, nullable: true }
         insights:
           type: array
           items: { $ref: '#/components/schemas/StatsInsight' }
