@@ -421,6 +421,7 @@ export const x01Game: GameModule<X01State, X01Config, X01View, 'x01', X01Detail>
       checkoutAttempts: s.checkoutAttempts,
       checkoutHits: s.checkoutHits,
       visitStartScores: s.teamOf.map(t => s.visitOpenedScores[t]),
+      count180: s.count180,
     }
     if (s.cfg.format !== 'teams') return view
     const teams = teamEntries(s.cfg, s.teamOf, t => ({

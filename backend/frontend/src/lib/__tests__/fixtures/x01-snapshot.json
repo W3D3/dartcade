@@ -65,7 +65,8 @@
     "bestLeg": [null, null],
     "checkoutAttempts": [0, 0],
     "checkoutHits": [0, 0],
-    "visitStartScores": [501, 501]
+    "visitStartScores": [501, 501],
+    "count180": [0, 0]
   },
   "bmStatus": null,
   "status": "active",

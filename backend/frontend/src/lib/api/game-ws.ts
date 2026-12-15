@@ -65,6 +65,10 @@ export type X01Game = EngineGameFields & {
    */
   visitStartScores: number[]
   /**
+   * Per seat: the seat's own committed visits that scored 180 (the open visit not yet).
+   */
+  count180: number[]
+  /**
    * Only in a team game: each team with its shared score and legs.
    */
   teams?: {
