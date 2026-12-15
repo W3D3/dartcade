@@ -11,7 +11,8 @@
   import StatsModeTabs from '$lib/components/stats/StatsModeTabs.svelte'
   import CricketStats from '$lib/components/stats/CricketStats.svelte'
   import AtcStats from '$lib/components/stats/AtcStats.svelte'
-  import { api, type AtcStats as AtcData, type CricketStats as CricketData, type StatsPeriod } from '$lib/api'
+  import P121Stats from '$lib/components/stats/P121Stats.svelte'
+  import { api, type AtcStats as AtcData, type CricketStats as CricketData, type P121Stats as P121Data, type StatsPeriod } from '$lib/api'
   import { flag, flagsLoaded } from '$lib/flags'
   import { createRequestGuard } from '$lib/requestGuard'
   import { readParam } from '$lib/urlState'
@@ -21,7 +22,7 @@
 
   // One entry per mode with its own page here: how it loads, so a new mode fails typecheck until it has one
   type PageMode = Exclude<StatsMode, 'x01'>
-  type Loaded = { mode: 'atc'; stats: AtcData } | { mode: 'cricket'; stats: CricketData }
+  type Loaded = { mode: 'atc'; stats: AtcData } | { mode: 'cricket'; stats: CricketData } | { mode: 'p121'; stats: P121Data }
   const LOADERS: { [M in PageMode]: (range: StatsPeriod) => Promise<Extract<Loaded, { mode: M }> | null> } = {
     atc: async range => {
       const { data } = await api.GET('/api/stats/atc', { params: { query: { range } } })
@@ -30,6 +31,10 @@
     cricket: async range => {
       const { data } = await api.GET('/api/stats/cricket', { params: { query: { range } } })
       return data ? { mode: 'cricket', stats: data } : null
+    },
+    p121: async range => {
+      const { data } = await api.GET('/api/stats/p121', { params: { query: { range } } })
+      return data ? { mode: 'p121', stats: data } : null
     },
   }
 
@@ -94,6 +99,8 @@
         >
           {#snippet action()}<a class="underline" href={hrefs.play()}>Play</a>{/snippet}
         </StatsState>
+      {:else if shown.mode === 'p121'}
+        <P121Stats stats={shown.stats} />
       {:else if shown.mode === 'atc'}
         <AtcStats stats={shown.stats} />
       {:else}
