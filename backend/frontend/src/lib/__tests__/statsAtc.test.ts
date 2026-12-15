@@ -51,7 +51,7 @@ describe('targetSeries', () => {
 
 describe('misses', () => {
   it('shares the misses out and says which way they lean', () => {
-    expect(missRows(stats().misses).map(r => Math.round(r.share * 100))).toEqual([41, 33, 26])
+    expect(missRows(stats().misses).map(r => r.value)).toEqual(['41%', '33%', '26%'])
     expect(driftLine(stats().misses)).toMatch(/^You drift anticlockwise/)
     expect(driftLine({ left: 1, right: 4, other: 0 })).toMatch(/^You drift clockwise/)
     expect(driftLine({ left: 0, right: 0, other: 3 })).toBeNull()

@@ -4,6 +4,7 @@
 import type { AtcStats } from '$lib/api'
 import { dayMonth, plural } from '$lib/fmt'
 import type { ModeTile } from './modes'
+import type { BarItem } from './view'
 import { pct } from './trend'
 
 const BULL = 25
@@ -49,15 +50,22 @@ export type ChipTone = 'first' | 'few' | 'many' | 'skipped'
 export const chipTone = (darts: number): ChipTone => (darts === 0 ? 'skipped' : darts === 1 ? 'first' : darts <= 3 ? 'few' : 'many')
 export const chipLabel = (darts: number): string => (darts === 0 ? 'skipped' : plural(darts, 'dart'))
 
-export type MissRow = { key: string; name: string; share: number; count: number }
-export function missRows(m: AtcStats['misses']): MissRow[] {
+export function missRows(m: AtcStats['misses']): BarItem[] {
   const total = m.left + m.right + m.other
   const share = (n: number) => (total ? n / total : 0)
-  return [
-    { key: 'left', name: 'Left neighbour (anticlockwise)', share: share(m.left), count: m.left },
-    { key: 'right', name: 'Right neighbour (clockwise)', share: share(m.right), count: m.right },
-    { key: 'other', name: 'Somewhere else', share: share(m.other), count: m.other },
+  const rows: [string, string, number][] = [
+    ['left', 'Left neighbour (anticlockwise)', m.left],
+    ['right', 'Right neighbour (clockwise)', m.right],
+    ['other', 'Somewhere else', m.other],
   ]
+  return rows.map(([key, name, n], i) => ({
+    key,
+    name,
+    fill: share(n),
+    value: pct(share(n)),
+    detail: `${n} of ${total} misses`,
+    bright: i === 0,
+  }))
 }
 
 /** Which way the misses at a number lean, to its left or right neighbour; null without misses on either. */
