@@ -46,6 +46,9 @@ export interface GameSettings {
   inputView: 'board' | 'entry' | null
   /** X01: the full-screen 180 callout (lib/callouts.ts). Per device: a phone and the board's screen may differ. */
   callout180: boolean
+  /** X01: the game shot callouts, for a leg won and for the match. */
+  calloutLeg: boolean
+  calloutMatch: boolean
   /** X01: the caller says each visit. */
   callerOn: boolean
   /** The caller's voice: one of the user's packs (its id) or `builtin:<id>`; null for the default built-in voice. */
@@ -118,6 +121,8 @@ export const defaultSettings: GameSettings = {
   minigolfQuality: 'auto',
   inputView: null,
   callout180: true,
+  calloutLeg: true,
+  calloutMatch: true,
   callerOn: false,
   callerVoice: null,
   callerCheckouts: true,
@@ -184,6 +189,8 @@ const SettingsSchema = z
       .default(d.minigolfQuality),
     inputView: z.enum(['board', 'entry']).nullable().catch(null).default(null),
     callout180: flag(d.callout180),
+    calloutLeg: flag(d.calloutLeg),
+    calloutMatch: flag(d.calloutMatch),
     callerOn: flag(d.callerOn),
     callerVoice: z.string().min(1).nullable().catch(null).default(null),
     callerCheckouts: flag(d.callerCheckouts),

@@ -14,7 +14,7 @@ const dartSounds: Key[] = ['soundHit', 'soundTreble', 'soundMiss', 'soundSwitch'
 const withBust: Key[] = ['soundHit', 'soundTreble', 'soundMiss', 'soundSwitch', 'soundBust']
 
 const rows = {
-  x01: { display: ['checkoutSuggestions', 'visitSum', 'chalkboard', 'callout180'], sounds: withBust },
+  x01: { display: ['checkoutSuggestions', 'visitSum', 'chalkboard', 'callout180', 'calloutLeg', 'calloutMatch'], sounds: withBust },
   atc: { display: ['showMarkers'], sounds: dartSounds },
   minigolf: { display: ['aimDial', 'slowMotion'], sounds: ['soundHit', 'soundMiss', 'soundSwitch', 'soundBall'] },
   p121: { display: ['checkoutSuggestions'], sounds: withBust },
