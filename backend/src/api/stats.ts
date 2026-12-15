@@ -8,6 +8,7 @@ import { isOutMode, x01Legs } from '../stats/x01Legs.js'
 import { gamesFor, x01Report } from '../stats/x01Stats.js'
 import { atcReport } from '../stats/atc.js'
 import { cricketReport } from '../stats/cricket.js'
+import { p121Report } from '../stats/p121.js'
 import { STATS_MODES } from '../shared/statsModes.js'
 import type { components } from '../schema/api.js'
 import { requireFlag } from './flagGate.js'
@@ -92,6 +93,16 @@ export function statsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: Er
       await requireFlag(db, 'stats.enabled', req.userId)
       const { range = 'days30' } = req.query
       return reply.send({ range, ...cricketReport(await modeGames(req, 'cricket', range)) })
+    },
+  )
+
+  app.get<Route<'getP121Stats'>>(
+    '/api/stats/p121',
+    { preValidation: requireAuth, schema: fromSpec('getP121Stats') },
+    async (req, reply) => {
+      await requireFlag(db, 'stats.enabled', req.userId)
+      const { range = 'days30' } = req.query
+      return reply.send({ range, ...p121Report(await modeGames(req, 'p121', range)) })
     },
   )
 

@@ -193,9 +193,10 @@ describe('GET /api/stats/modes', () => {
         { mode: 'x01', games: 0 },
         { mode: 'atc', games: 0 },
         { mode: 'cricket', games: 4 },
+        { mode: 'p121', games: 0 },
       ],
     })
-    expect(countStatGames).toHaveBeenCalledWith({}, 'user-1', ['x01', 'atc', 'cricket'], undefined)
+    expect(countStatGames).toHaveBeenCalledWith({}, 'user-1', ['x01', 'atc', 'cricket', 'p121'], undefined)
   })
 
   it('counts the last 30 days when no period is asked for', async () => {

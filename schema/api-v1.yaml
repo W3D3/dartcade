@@ -442,6 +442,27 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
+  /api/stats/p121:
+    get:
+      operationId: getP121Stats
+      summary: The signed-in user's 121 Checkout stats over a period
+      description: >-
+        Read from the stored details of the user's finished 121 Checkout games; only the user's own
+        seat is counted. 404 while stats.enabled is off for the user.
+      tags: [stats]
+      parameters:
+        - { name: range, in: query, required: false, schema: { $ref: '#/components/schemas/StatsPeriod' } }
+      responses:
+        '200':
+          description: The stats; every count zero and every value null without games in the period
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/P121Stats' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
   /api/games/{id}:
     parameters:
       - $ref: '#/components/parameters/GameId'
@@ -8785,6 +8806,84 @@ components:
             left: { type: integer, minimum: 0, description: The number's anticlockwise neighbour }
             right: { type: integer, minimum: 0, description: The number's clockwise neighbour }
             other: { type: integer, minimum: 0 }
+        insights:
+          type: array
+          items: { $ref: '#/components/schemas/StatsInsight' }
+    P121Stats:
+      type: object
+      required: [range, games, tries, made, highest, dartsPerCheckout, dartsAllowed, bestRun, sessions, bands, darts, doubles, insights]
+      additionalProperties: false
+      description: A game is a session
+      properties:
+        range: { $ref: '#/components/schemas/StatsPeriod' }
+        games: { type: integer, minimum: 0 }
+        tries: { type: integer, minimum: 0 }
+        made: { type: integer, minimum: 0, description: Tries checked out }
+        highest:
+          type: object
+          nullable: true
+          description: The highest target reached, and the session; null without a try
+          required: [target, gameId, finishedAt]
+          additionalProperties: false
+          properties:
+            target: { type: integer }
+            gameId: { type: string }
+            finishedAt: { type: string, format: date-time }
+        dartsPerCheckout: { type: number, nullable: true, description: Darts per made try }
+        dartsAllowed: { type: integer, nullable: true, description: The darts a try allows in most of the sessions }
+        bestRun:
+          type: object
+          nullable: true
+          description: The longest run of made tries in one session, by target
+          required: [length, from, to]
+          additionalProperties: false
+          properties:
+            length: { type: integer, minimum: 1 }
+            from: { type: integer }
+            to: { type: integer }
+        sessions:
+          type: array
+          description: The last 14 sessions, oldest first, with the highest target each reached
+          items:
+            type: object
+            required: [highest, gameId, finishedAt]
+            additionalProperties: false
+            properties:
+              highest: { type: integer }
+              gameId: { type: string }
+              finishedAt: { type: string, format: date-time }
+        bands:
+          type: array
+          description: 'Tries by band of 5 targets (121–125, …), the last band open-ended (to: null)'
+          items:
+            type: object
+            required: [from, to, tries, made]
+            additionalProperties: false
+            properties:
+              from: { type: integer }
+              to: { type: integer, nullable: true }
+              tries: { type: integer, minimum: 0 }
+              made: { type: integer, minimum: 0 }
+        darts:
+          type: array
+          description: Made tries by the darts they took, ascending
+          items:
+            type: object
+            required: [darts, count]
+            additionalProperties: false
+            properties:
+              darts: { type: integer, minimum: 1 }
+              count: { type: integer, minimum: 1 }
+        doubles:
+          type: array
+          description: The finishing darts the user checked out on most, most first (at most 5)
+          items:
+            type: object
+            required: [label, count]
+            additionalProperties: false
+            properties:
+              label: { type: string }
+              count: { type: integer, minimum: 1 }
         insights:
           type: array
           items: { $ref: '#/components/schemas/StatsInsight' }
