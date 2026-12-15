@@ -6,7 +6,7 @@
   // category's numbers.
   // Low-level `Chart` + `Bars` with seriesLayout 'group', as the BarChart preset does it (the
   // presets recurse under SSR, see RaceChart).
-  import { Bars, Chart, Text, Tooltip } from 'layerchart/svg'
+  import { Bars, Chart, Rule, Text, Tooltip } from 'layerchart/svg'
   import type { ChartState } from 'layerchart'
   import { bandwidth, scaled } from '$lib/stats/chart'
   import { createChartNav } from '$lib/details/chartNav.svelte'
@@ -22,6 +22,7 @@
     format,
     label,
     stacked = false,
+    reference = null,
   }: {
     categories: string[]
     series: ColumnSeries[]
@@ -30,6 +31,8 @@
     /** What the chart shows, for screen readers. */
     label: string
     stacked?: boolean
+    /** A dashed line across the columns at this value (an overall average), labelled at its left end. */
+    reference?: { value: number; label: string } | null
   } = $props()
 
   const rows = $derived(
@@ -99,6 +102,10 @@
       {/each}
     {/snippet}
     {#snippet aboveMarks({ context }: { context: ColumnState })}
+      {#if reference}
+        <Rule y={reference.value} class="stroke-text-muted [stroke-dasharray:4_4]" />
+        <Text x={6} y={scaled(context.yScale, reference.value) - 6} value={reference.label} class="fill-text-muted text-micro" />
+      {/if}
       {@const x1 = context.x1Scale}
       {#if x1 || stacked}
         {#each rows as row (row.category)}
