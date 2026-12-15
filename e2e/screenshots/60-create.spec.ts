@@ -74,6 +74,21 @@ const DOGLEG = hole(
   [1750, 400],
 )
 
+const KEYHOLE = hole(
+  'Keyhole',
+  3,
+  [
+    [0, 0],
+    [900, 0],
+    [900, 1400],
+    [1400, 1400],
+    [1400, 2000],
+    [0, 2000],
+  ],
+  [300, 1750],
+  [1150, 1700],
+)
+
 const row = (h: ReturnType<typeof hole>, o: Record<string, unknown>) => ({
   id: h.id,
   ownerUserId: 'me',
@@ -108,7 +123,7 @@ async function creations(page: Page) {
     mission(name, { author: { id: `u-${author}`, name: author }, canEdit: false, visibility: 'friends' })
   return {
     missions: [
-      mission('Tungsten Gauntlet', { updatedAt: hoursAgo(2) }),
+      mission('Tungsten Gauntlet', { updatedAt: hoursAgo(2), draft: true, tested: false }),
       mission('Ton Machine', { visibility: 'public', plays: 41, updatedAt: '2026-11-28T09:00:00.000Z' }),
       mission('Double Trouble Drill', { updatedAt: '2026-11-14T12:00:00.000Z' }),
     ],
@@ -135,6 +150,22 @@ async function creations(page: Page) {
       },
     ],
     coursePlays: { 'c-friday': 23 },
+    sharedCourses: [
+      {
+        id: 'c-labyrinth',
+        ownerUserId: 'u-lena',
+        authorName: 'Lena',
+        visibility: 'friends',
+        published: { name: 'Lena’s Labyrinth', description: '', difficulty: 2, holeIds: ['Keyhole', 'Dogleg-L'] },
+        version: 1,
+        updatedAt: day(2),
+        publishedAt: day(2),
+      },
+    ],
+    sharedHoles: [
+      row({ ...KEYHOLE }, { ownerUserId: 'u-lena', draft: null }),
+      row({ ...DOGLEG, id: 'Dogleg-L' }, { ownerUserId: 'u-lena', draft: null }),
+    ],
   }
 }
 
@@ -163,7 +194,15 @@ for (const [size, view] of SIZES) {
 for (const [size, view] of [SIZES[0], SIZES[2]] as const) {
   test(`the Create page with nothing made yet, ${size}`, async ({ browser }) => {
     const { ctx, page } = await open(browser, 'admin', view)
-    await openCreate(page, { missions: [], sharedMissions: [], holes: [], courses: [], coursePlays: {} })
+    await openCreate(page, {
+      missions: [],
+      sharedMissions: [],
+      holes: [],
+      courses: [],
+      coursePlays: {},
+      sharedCourses: [],
+      sharedHoles: [],
+    })
     await expect(page.getByText('Nothing here yet.')).toBeVisible()
     await shot(page, `create/empty-${size}.png`)
     await ctx.close()
@@ -174,7 +213,7 @@ test('the Create page filtered to drafts, and a card’s menu', async ({ browser
   const { ctx, page } = await open(browser, 'admin', VIEW.wide)
   await openCreate(page, await creations(page))
   await page.getByRole('button', { name: /^Drafts/ }).click()
-  await expect(page.getByRole('list', { name: 'Your creations' }).getByRole('listitem')).toHaveCount(1)
+  await expect(page.getByRole('list', { name: 'Your creations' }).getByRole('listitem')).toHaveCount(2)
   await page.getByRole('button', { name: 'More for Switchback' }).click()
   await expect(page.getByRole('menuitem', { name: 'Duplicate' })).toBeVisible()
   await shot(page, 'create/drafts-menu-desktop.png')
