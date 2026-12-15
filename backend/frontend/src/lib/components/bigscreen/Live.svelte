@@ -12,6 +12,7 @@
   import type { VisitHistory } from '$lib/visitHistory'
   import type { Snapshot } from '$lib/ws'
   import BigHeader from './BigHeader.svelte'
+  import CalloutLayer from '../callouts/CalloutLayer.svelte'
   import type { BoardState } from '$lib/bigscreen/frame'
 
   let {
@@ -42,3 +43,4 @@
   <BigHeader title={view.title} meta={view.meta(snapshot)} board={sharedBoard(snapshot)} bm={board} />
 {/if}
 <MatchScreen {snapshot} {mv} {layout} settings={shown} {onrolled} {...viewOnlyProps(snapshot)} />
+<CalloutLayer {snapshot} settings={shown} lite />

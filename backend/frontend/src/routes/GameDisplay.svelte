@@ -26,6 +26,7 @@
   import { profileOf } from '$lib/progress/profiles'
   import { legsOf } from '$lib/caller/calls'
   import { createSnapshotCaller, playDartSound } from '$lib/caller/snapshotCaller'
+  import CalloutLayer from '$lib/components/callouts/CalloutLayer.svelte'
   import { createCaller } from '$lib/caller/player'
   import { voiceClips, type Clips } from '$lib/caller/voices'
   import { emptyHistory, trackVisits, type VisitHistory } from '../lib/visitHistory.js'
@@ -697,6 +698,8 @@
     {/if}
   {/if}
 </div>
+
+{#if snapshot}<CalloutLayer {snapshot} {settings} />{/if}
 
 {#if showEndConfirm}
   <ConfirmModal

@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test'
 import { execFileSync } from 'child_process'
 import path from 'path'
 import { fileURLToPath } from 'url'
+import { quietCallouts } from './callouts.js'
 import { E2E_ORIGIN } from './origin.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
@@ -24,6 +25,10 @@ export function makeAdmin(email: string): void {
 export { expect }
 
 export const test = base.extend<{ authedPage: Page; adminPage: Page }>({
+  context: async ({ context }, use) => {
+    await quietCallouts(context)
+    await use(context)
+  },
   authedPage: async ({ page }, use, testInfo) => {
     const ts = Date.now()
     const email = `e2e-${testInfo.workerIndex}-${ts}@test.local`

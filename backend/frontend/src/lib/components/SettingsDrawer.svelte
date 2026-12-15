@@ -39,6 +39,7 @@
     },
     { key: 'visitSum', label: 'Visit sum', sub: undefined },
     { key: 'chalkboard', label: 'Chalkboard', sub: undefined },
+    { key: 'callout180', label: '180 animation', sub: undefined },
     { key: 'showMarkers', label: "Other players' targets", sub: 'Outline their next number on the dartboard' },
     { key: 'aimDial', label: 'Direction wheel', sub: 'Around your ball while you aim' },
     { key: 'slowMotion', label: 'Slow motion', sub: 'When the ball gets close to the cup' },
