@@ -1,0 +1,263 @@
+{
+  "range": "days30",
+  "games": 6,
+  "finished": 6,
+  "bestFinish": {
+    "darts": 52,
+    "gameId": "atc-5",
+    "finishedAt": "2026-12-14T20:00:00.000Z"
+  },
+  "averageFinish": 58,
+  "darts": 348,
+  "hits": 126,
+  "streak": {
+    "length": 4,
+    "from": 13,
+    "to": 16
+  },
+  "targets": [
+    {
+      "target": 1,
+      "darts": 2.4,
+      "tries": 6
+    },
+    {
+      "target": 2,
+      "darts": 2.6,
+      "tries": 6
+    },
+    {
+      "target": 3,
+      "darts": 3.9,
+      "tries": 6
+    },
+    {
+      "target": 4,
+      "darts": 2.3,
+      "tries": 6
+    },
+    {
+      "target": 5,
+      "darts": 2.6,
+      "tries": 6
+    },
+    {
+      "target": 6,
+      "darts": 2.5,
+      "tries": 6
+    },
+    {
+      "target": 7,
+      "darts": 3.1,
+      "tries": 6
+    },
+    {
+      "target": 8,
+      "darts": 2.7,
+      "tries": 6
+    },
+    {
+      "target": 9,
+      "darts": 2.4,
+      "tries": 6
+    },
+    {
+      "target": 10,
+      "darts": 2.4,
+      "tries": 6
+    },
+    {
+      "target": 11,
+      "darts": 3.0,
+      "tries": 6
+    },
+    {
+      "target": 12,
+      "darts": 2.5,
+      "tries": 6
+    },
+    {
+      "target": 13,
+      "darts": 2.4,
+      "tries": 6
+    },
+    {
+      "target": 14,
+      "darts": 2.6,
+      "tries": 6
+    },
+    {
+      "target": 15,
+      "darts": 2.5,
+      "tries": 6
+    },
+    {
+      "target": 16,
+      "darts": 2.7,
+      "tries": 6
+    },
+    {
+      "target": 17,
+      "darts": 3.2,
+      "tries": 6
+    },
+    {
+      "target": 18,
+      "darts": 2.3,
+      "tries": 6
+    },
+    {
+      "target": 19,
+      "darts": 2.5,
+      "tries": 6
+    },
+    {
+      "target": 20,
+      "darts": 1.6,
+      "tries": 6
+    },
+    {
+      "target": 25,
+      "darts": 5.8,
+      "tries": 6
+    }
+  ],
+  "overall": 2.8,
+  "finishes": [
+    {
+      "darts": 63,
+      "gameId": "atc-0",
+      "finishedAt": "2026-11-08T20:00:00.000Z"
+    },
+    {
+      "darts": 60,
+      "gameId": "atc-1",
+      "finishedAt": "2026-11-13T20:00:00.000Z"
+    },
+    {
+      "darts": 58,
+      "gameId": "atc-2",
+      "finishedAt": "2026-11-20T20:00:00.000Z"
+    },
+    {
+      "darts": 61,
+      "gameId": "atc-3",
+      "finishedAt": "2026-11-24T20:00:00.000Z"
+    },
+    {
+      "darts": 54,
+      "gameId": "atc-4",
+      "finishedAt": "2026-11-25T20:00:00.000Z"
+    },
+    {
+      "darts": 52,
+      "gameId": "atc-5",
+      "finishedAt": "2026-12-14T20:00:00.000Z"
+    }
+  ],
+  "bestGame": [
+    {
+      "target": 1,
+      "darts": 2
+    },
+    {
+      "target": 2,
+      "darts": 2
+    },
+    {
+      "target": 3,
+      "darts": 5
+    },
+    {
+      "target": 4,
+      "darts": 2
+    },
+    {
+      "target": 5,
+      "darts": 2
+    },
+    {
+      "target": 6,
+      "darts": 2
+    },
+    {
+      "target": 7,
+      "darts": 4
+    },
+    {
+      "target": 8,
+      "darts": 2
+    },
+    {
+      "target": 9,
+      "darts": 2
+    },
+    {
+      "target": 10,
+      "darts": 1
+    },
+    {
+      "target": 11,
+      "darts": 3
+    },
+    {
+      "target": 12,
+      "darts": 2
+    },
+    {
+      "target": 13,
+      "darts": 2
+    },
+    {
+      "target": 14,
+      "darts": 2
+    },
+    {
+      "target": 15,
+      "darts": 2
+    },
+    {
+      "target": 16,
+      "darts": 2
+    },
+    {
+      "target": 17,
+      "darts": 3
+    },
+    {
+      "target": 18,
+      "darts": 2
+    },
+    {
+      "target": 19,
+      "darts": 2
+    },
+    {
+      "target": 20,
+      "darts": 1
+    },
+    {
+      "target": 25,
+      "darts": 7
+    }
+  ],
+  "misses": {
+    "left": 91,
+    "right": 73,
+    "other": 58
+  },
+  "insights": [
+    {
+      "lead": "Bull",
+      "text": "is your nemesis: 5.8 darts on average, more than double any other."
+    },
+    {
+      "lead": "20",
+      "text": "is your easiest target: 1.6 darts."
+    },
+    {
+      "lead": "−9",
+      "text": "darts from your first finish in November (63) to your latest (54)."
+    }
+  ]
+}
