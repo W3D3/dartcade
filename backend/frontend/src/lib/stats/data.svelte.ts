@@ -1,14 +1,23 @@
 // A Stats page's numbers (GET /api/stats/<mode>), kept per request while the page is open: going back
 // to a mode or range shows its numbers at once, and while new ones load the last ones stay on screen.
 // The latest request wins; one still on the way when another starts is aborted.
-import { api, type AtcStats, type CricketStats, type KillerStats, type P121Stats, type StatsPeriod, type X01Stats } from '$lib/api'
+import {
+  api,
+  type AtcStats,
+  type CricketStats,
+  type HiloStats,
+  type KillerStats,
+  type P121Stats,
+  type StatsPeriod,
+  type X01Stats,
+} from '$lib/api'
 import type { operations } from '$lib/api/schema'
 import type { StatsMode } from '$shared/statsModes'
 import { SvelteMap } from 'svelte/reactivity'
 
 export type X01Query = NonNullable<operations['getX01Stats']['parameters']['query']>
 type Queries = { x01: X01Query } & { [M in Exclude<StatsMode, 'x01'>]: { range: StatsPeriod } }
-type Answers = { x01: X01Stats; atc: AtcStats; cricket: CricketStats; killer: KillerStats; p121: P121Stats }
+type Answers = { x01: X01Stats; atc: AtcStats; cricket: CricketStats; hilo: HiloStats; killer: KillerStats; p121: P121Stats }
 
 export type StatsRequest = { [M in StatsMode]: { mode: M; query: Queries[M] } }[StatsMode]
 export type LoadedStats = { [M in StatsMode]: { mode: M; stats: Answers[M] } }[StatsMode]
@@ -27,6 +36,10 @@ const FETCHERS: { [M in StatsMode]: Fetcher<M> } = {
   cricket: async (query, signal) => {
     const { data } = await api.GET('/api/stats/cricket', { params: { query }, signal })
     return data && { mode: 'cricket', stats: data }
+  },
+  hilo: async (query, signal) => {
+    const { data } = await api.GET('/api/stats/hilo', { params: { query }, signal })
+    return data && { mode: 'hilo', stats: data }
   },
   killer: async (query, signal) => {
     const { data } = await api.GET('/api/stats/killer', { params: { query }, signal })
