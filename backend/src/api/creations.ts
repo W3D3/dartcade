@@ -1,5 +1,6 @@
 // The Create page's list (schema/api-v1.yaml, tag create; Create and Create-Phone artboards): the user's
-// own missions, minigolf holes and courses, and the missions their friends share with them. Behind
+// own missions, minigolf holes and courses, and the missions and courses (with their holes) their
+// friends share with them. Behind
 // create.enabled (404 while it is off); each kind is empty while its own flag is off for the user.
 // Design: docs/superpowers/specs/2026-12-14-create-page.md.
 import type { FastifyInstance, FastifyPluginOptions } from 'fastify'
@@ -8,7 +9,7 @@ import type { Database } from '../db/schema.js'
 import { requireAuth } from '../auth/middleware.js'
 import { flagEnabled, loadFlagUser } from '../flags/index.js'
 import { listMissions } from '../db/missions.js'
-import { draftedHoleIds, listHoles, ownedCourses } from '../db/minigolfCourses.js'
+import { draftedHoleIds, getHole, listCourses, listHoles, ownedCourses } from '../db/minigolfCourses.js'
 import { viewerOf as missionViewerOf, toCard } from './missions.js'
 import { viewerOf as courseViewerOf, serializeCourse, serializeHoleRow } from './minigolfCourses.js'
 import { requireFlag } from './flagGate.js'
@@ -27,13 +28,24 @@ async function missionsOf(db: Kysely<Database>, userId: string) {
 // An admin's new holes and courses are official (owner null), so those are the admin's own
 async function golfOf(db: Kysely<Database>, userId: string) {
   const v = await courseViewerOf(db, userId)
-  if (!v.userCourses) return { holes: [], courses: [], coursePlays: {} }
+  if (!v.userCourses) return { holes: [], courses: [], coursePlays: {}, sharedCourses: [], sharedHoles: [] }
   const ownerId = v.admin ? null : v.id
-  const [holes, courses, drafted] = await Promise.all([listHoles(db, { ownerId }), ownedCourses(db, ownerId), draftedHoleIds(db)])
+  const [holes, courses, drafted, readable] = await Promise.all([
+    listHoles(db, { ownerId }),
+    ownedCourses(db, ownerId),
+    draftedHoleIds(db),
+    listCourses(db, v),
+  ])
+  // The friends' published courses (for friends or everyone) and the holes in them, published content only
+  const shared = readable.filter(c => c.ownerUserId !== null && v.friendIds.has(c.ownerUserId) && c.published !== null)
+  const holeIds = [...new Set(shared.flatMap(c => c.published?.holeIds ?? []))]
+  const sharedHoles = (await Promise.all(holeIds.map(id => getHole(db, id)))).flatMap(h => (h?.published ? [h] : []))
   return {
     holes: holes.map(h => serializeHoleRow(h, v)),
     courses: courses.map(c => serializeCourse(c, v, drafted)),
     coursePlays: Object.fromEntries(courses.map(c => [c.id, c.plays])),
+    sharedCourses: shared.map(c => serializeCourse(c, v, drafted)),
+    sharedHoles: sharedHoles.map(h => serializeHoleRow(h, v)),
   }
 }
 

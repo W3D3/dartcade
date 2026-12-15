@@ -6,7 +6,7 @@ import type { Database } from '../db/schema.js'
 import { openTestSchema } from '../db/testSchema.js'
 import { insertUsers } from '../test/fixtures.js'
 import { createMission } from '../db/missions.js'
-import { createCourse, createHole } from '../db/minigolfCourses.js'
+import { createCourse, createHole, publishCourse } from '../db/minigolfCourses.js'
 import { setupFlags } from '../flags/index.js'
 import { MissionSchema } from '../shared/missions/types.js'
 import type { Hole } from '../shared/minigolf/types.js'
@@ -117,9 +117,31 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('creations API', { timeout: 20_0
     expect(body.courses).toEqual([])
   })
 
+  it("shares a friend's published course and its holes, never a stranger's or a draft", async () => {
+    await setupFlags(new Set(ALL))
+    const lane = await createHole(db, hole('Lane'), 'friend')
+    const theirs = await createCourse(db, { name: 'Pals', description: '', difficulty: 1, holeIds: [lane.id] }, 'friend')
+    await publishCourse(db, theirs.id, 'friends')
+    await createCourse(db, { name: 'Draft', description: '', difficulty: 1, holeIds: [lane.id] }, 'friend')
+    const far = await createHole(db, hole('Far'), 'stranger')
+    const open = await createCourse(db, { name: 'Open', description: '', difficulty: 1, holeIds: [far.id] }, 'stranger')
+    await publishCourse(db, open.id, 'public')
+    const body = (await get('owner')).json()
+    expect(body.sharedCourses).toMatchObject([{ id: theirs.id, visibility: 'friends', authorName: 'Fred', published: { name: 'Pals' } }])
+    expect(body.sharedHoles).toMatchObject([{ id: lane.id, published: { name: 'Lane' }, draft: null }])
+  })
+
   it('leaves out each kind while its own flag is off', async () => {
     await setupFlags(new Set(['create.enabled']))
     await seed()
-    expect((await get('owner')).json()).toEqual({ missions: [], sharedMissions: [], holes: [], courses: [], coursePlays: {} })
+    expect((await get('owner')).json()).toEqual({
+      missions: [],
+      sharedMissions: [],
+      holes: [],
+      courses: [],
+      coursePlays: {},
+      sharedCourses: [],
+      sharedHoles: [],
+    })
   })
 })
