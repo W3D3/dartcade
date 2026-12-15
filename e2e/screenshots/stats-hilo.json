@@ -1,0 +1,101 @@
+{
+  "range": "days30",
+  "games": 11,
+  "wins": 4,
+  "contested": 11,
+  "averagePlace": 2.1,
+  "seats": {
+    "min": 3,
+    "max": 4
+  },
+  "visits": 94,
+  "survived": 60,
+  "longestRun": 9,
+  "lives": {
+    "between": 18,
+    "miss": 5,
+    "near": 7
+  },
+  "scores": [3, 6, 14, 22, 19, 12, 8, 5, 3, 2],
+  "usual": {
+    "from": 2,
+    "to": 4
+  },
+  "rounds": [
+    {
+      "rounds": 4,
+      "gameId": "hilo-0",
+      "finishedAt": "2026-12-02T20:00:00.000Z"
+    },
+    {
+      "rounds": 7,
+      "gameId": "hilo-1",
+      "finishedAt": "2026-12-03T20:00:00.000Z"
+    },
+    {
+      "rounds": 5,
+      "gameId": "hilo-2",
+      "finishedAt": "2026-12-04T20:00:00.000Z"
+    },
+    {
+      "rounds": 9,
+      "gameId": "hilo-3",
+      "finishedAt": "2026-12-05T20:00:00.000Z"
+    },
+    {
+      "rounds": 6,
+      "gameId": "hilo-4",
+      "finishedAt": "2026-12-06T20:00:00.000Z"
+    },
+    {
+      "rounds": 8,
+      "gameId": "hilo-5",
+      "finishedAt": "2026-12-07T20:00:00.000Z"
+    },
+    {
+      "rounds": 7,
+      "gameId": "hilo-6",
+      "finishedAt": "2026-12-08T20:00:00.000Z"
+    },
+    {
+      "rounds": 10,
+      "gameId": "hilo-7",
+      "finishedAt": "2026-12-09T20:00:00.000Z"
+    },
+    {
+      "rounds": 6,
+      "gameId": "hilo-8",
+      "finishedAt": "2026-12-10T20:00:00.000Z"
+    },
+    {
+      "rounds": 9,
+      "gameId": "hilo-9",
+      "finishedAt": "2026-12-11T20:00:00.000Z"
+    },
+    {
+      "rounds": 8,
+      "gameId": "hilo-10",
+      "finishedAt": "2026-12-12T20:00:00.000Z"
+    }
+  ],
+  "bars": {
+    "highestHigh": 140,
+    "lowestLow": 3,
+    "usualHigh": 96,
+    "usualLow": 12
+  },
+  "insights": [
+    {
+      "lead": "60–99",
+      "text": "is your comfort zone: 44% of your visits land there."
+    },
+    {
+      "lead": "3",
+      "text": "is the lowest LOW you set."
+    },
+    {
+      "lead": "Rd 6",
+      "text": "is where you lose most lives: the bars are 38 apart on average when you do."
+    }
+  ]
+}
