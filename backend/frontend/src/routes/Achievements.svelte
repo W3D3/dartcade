@@ -4,6 +4,7 @@
   // clears the "new" dots on the next visit. Behind achievements.enabled.
   // Rules: shared/achievements.ts, backend achievements/.
   import Layout from '$lib/components/Layout.svelte'
+  import PageHeader from '$lib/components/PageHeader.svelte'
   import LoadingBlock from '$lib/components/LoadingBlock.svelte'
   import AchievementSummary from '$lib/components/achievements/AchievementSummary.svelte'
   import AchievementList from '$lib/components/achievements/AchievementList.svelte'
@@ -36,10 +37,7 @@
   <main
     class="flex grow min-h-0 flex-col gap-4 md:gap-6 box-border min-w-0 overflow-y-auto px-4 pt-6 pb-5 md:px-[30px] md:py-7 xl:px-11 xl:py-10"
   >
-    <header>
-      <div class="text-caption label-caps text-text-dim">Your progress</div>
-      <h1 class="mt-1 type-checkout font-bold xl:text-page-title leading-none uppercase tracking-title">Achievements</h1>
-    </header>
+    <PageHeader title="Achievements" sub="Badges you earn in your games. Most have five tiers; show off five on your profile." />
     <ProgressTabs />
 
     {#if !$on}

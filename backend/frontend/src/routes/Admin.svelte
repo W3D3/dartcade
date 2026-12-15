@@ -4,7 +4,7 @@
   import { ChevronRight } from '@lucide/svelte'
   import Layout from '$lib/components/Layout.svelte'
   import PageMain from '$lib/components/PageMain.svelte'
-  import PageTitle from '$lib/components/PageTitle.svelte'
+  import PageHeader from '$lib/components/PageHeader.svelte'
   import { currentUser } from '$lib/auth'
   import { toolGroupsFor } from '$lib/admin/tools'
 
@@ -16,7 +16,7 @@
 
 <Layout title="Admin">
   <PageMain>
-    <PageTitle trail={[{ label: 'Admin' }]} title="Admin" sub="Tools for running this dartcade" />
+    <PageHeader trail={[{ label: 'Admin' }]} title="Admin" sub="Tools for running this dartcade" />
 
     {#each toolGroupsFor($currentUser) as group (group.category)}
       <section class="flex flex-col gap-3">

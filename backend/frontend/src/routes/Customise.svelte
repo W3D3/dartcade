@@ -10,6 +10,7 @@
   import { PartyPopper, Trophy, Volume2, VolumeX } from '@lucide/svelte'
   import { push } from 'svelte-spa-router'
   import Layout from '$lib/components/Layout.svelte'
+  import PageHeader from '$lib/components/PageHeader.svelte'
   import ProfileCardSkeleton from '$lib/components/progress/ProfileCardSkeleton.svelte'
   import { loadingGate } from '$lib/loadingGate.svelte'
   import Avatar from '$lib/components/Avatar.svelte'
@@ -259,13 +260,15 @@
     class="flex grow min-h-0 flex-col gap-4 md:gap-[22px] box-border min-w-0 overflow-y-auto px-4 pt-3 pb-6 md:px-[30px] md:py-7 xl:px-11 xl:pt-8 xl:pb-10"
   >
     <Breadcrumb items={[{ label: 'Profile', href: hrefs.profile() }, { label: 'Customise' }]} />
-    <div class="hidden md:flex items-center gap-4 -mt-3">
-      <h1 class="font-display font-bold text-[40px] leading-none uppercase tracking-title">Customise</h1>
-      <div class="ml-auto flex gap-[10px]">
-        <Button variant="outline" size="md" href={hrefs.profile()} class="px-5 text-[15px] font-semibold">Cancel</Button>
-        {@render saveButton('h-11 px-5 font-semibold')}
-      </div>
-    </div>
+    <PageHeader title="Customise" sub="Your picture, frame, banner, colours, title and sounds. Nothing changes until you save.">
+      {#snippet actions()}
+        <!-- Phones save from their top bar -->
+        <div class="hidden gap-[10px] md:flex">
+          <Button variant="outline" size="md" href={hrefs.profile()} class="px-5 text-[15px] font-semibold">Cancel</Button>
+          {@render saveButton('h-11 px-5 font-semibold')}
+        </div>
+      {/snippet}
+    </PageHeader>
     {#if error}<ErrorText>{error}</ErrorText>{/if}
 
     {#if !$progression}

@@ -8,7 +8,7 @@
   import { Copy, Flag } from '@lucide/svelte'
   import Layout from '$lib/components/Layout.svelte'
   import PageMain from '$lib/components/PageMain.svelte'
-  import PageTitle from '$lib/components/PageTitle.svelte'
+  import PageHeader from '$lib/components/PageHeader.svelte'
   import ErrorText from '$lib/components/ErrorText.svelte'
   import HoleThumb from '$lib/components/minigolf/editor/HoleThumb.svelte'
   import ReasonModal from '$lib/components/admin/ReasonModal.svelte'
@@ -65,7 +65,7 @@
 <Layout title="Player courses">
   <PageMain>
     <header class="flex flex-wrap items-end justify-between gap-3">
-      <PageTitle title="Player courses" sub="Minigolf courses made by other players. Pick one in a Minigolf game under User courses." />
+      <PageHeader title="Player courses" sub="Minigolf courses made by other players. Pick one in a Minigolf game under User courses." />
       <a href={hrefs.minigolfCourses()} class="text-[14px] font-semibold">My courses</a>
     </header>
 

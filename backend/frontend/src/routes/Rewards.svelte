@@ -8,6 +8,7 @@
   import { Progress } from '$lib/components/ui/progress/index.js'
   import { Check, Lock } from '@lucide/svelte'
   import Layout from '$lib/components/Layout.svelte'
+  import PageHeader from '$lib/components/PageHeader.svelte'
   import ProgressTabs from '$lib/components/achievements/ProgressTabs.svelte'
   import LoadingBlock from '$lib/components/LoadingBlock.svelte'
   import PerkPreview from '$lib/components/progress/PerkPreview.svelte'
@@ -66,25 +67,27 @@
   <main
     class="flex grow min-h-0 flex-col gap-4 md:gap-6 box-border min-w-0 overflow-y-auto px-4 pt-6 pb-5 md:px-[30px] md:py-7 xl:px-11 xl:py-10"
   >
-    <header class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-      <div>
-        <a href={hrefs.progress()} class="text-[12px] label-caps text-text-dim no-underline hover:text-text">Progress</a>
-        <h1 class="m-0 mt-1 font-display font-bold text-[40px] xl:text-[48px] leading-none uppercase tracking-title">Rewards</h1>
-      </div>
-      <a
-        href={hrefs.customise()}
-        class="order-last md:order-0 rounded-md border border-accent bg-accent px-4 py-[10px] font-display font-bold text-[16px] uppercase tracking-cta text-accent-fg no-underline hover:bg-accent-hover"
-        >Customise your card</a
-      >
-      <div class="flex flex-wrap items-center gap-x-[18px] gap-y-1 text-[13px] text-text-muted">
-        <span class="flex items-center gap-[6px]"><Check size={14} strokeWidth={3} class="text-accent" aria-hidden="true" />Unlocked</span>
-        <span class="flex items-center gap-[6px]"><Lock size={14} aria-hidden="true" />Locked · hover to see it</span>
-        <span class="flex items-center gap-[6px]"
-          ><span class="size-3 rounded-[3px] border-[1.5px] border-[#6a7d34] bg-accent/12" aria-hidden="true"></span>Every 5th and 10th
-          level: something bigger</span
+    <PageHeader
+      title="Rewards"
+      sub="What every level unlocks for your card: frames, banners, titles and more."
+      trail={[{ label: 'Progress', href: hrefs.progress() }, { label: 'Rewards' }]}
+    >
+      {#snippet actions()}
+        <a
+          href={hrefs.customise()}
+          class="rounded-md border border-accent bg-accent px-4 py-[10px] font-display font-bold text-[16px] uppercase tracking-cta text-accent-fg no-underline hover:bg-accent-hover"
+          >Customise your card</a
         >
-      </div>
-    </header>
+      {/snippet}
+    </PageHeader>
+    <div class="flex flex-wrap items-center gap-x-[18px] gap-y-1 text-[13px] text-text-muted">
+      <span class="flex items-center gap-[6px]"><Check size={14} strokeWidth={3} class="text-accent" aria-hidden="true" />Unlocked</span>
+      <span class="flex items-center gap-[6px]"><Lock size={14} aria-hidden="true" />Locked · hover to see it</span>
+      <span class="flex items-center gap-[6px]"
+        ><span class="size-3 rounded-[3px] border-[1.5px] border-[#6a7d34] bg-accent/12" aria-hidden="true"></span>Every 5th and 10th level:
+        something bigger</span
+      >
+    </div>
     <ProgressTabs />
 
     {#if !$progression}

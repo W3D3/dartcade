@@ -106,16 +106,15 @@
   <main
     class="flex grow min-h-0 flex-col gap-[14px] md:gap-[22px] box-border min-w-0 overflow-y-auto px-4 pt-[14px] pb-5 md:px-[30px] md:py-7 xl:px-10 xl:py-9"
   >
-    <HubTabs hub="play" />
-    <header class="flex items-end justify-between gap-6">
-      <div class="flex flex-col gap-[6px]">
-        <p class="text-[15px] text-text-muted">
-          Ranked X01 against players near your level. Wins and losses move your rating and rank.
-          <a href={hrefs.ranks()} class="whitespace-nowrap font-semibold text-accent no-underline">See all ranks</a>
-        </p>
-      </div>
-      <span class="hidden shrink-0 md:block">{@render boardChip()}</span>
-    </header>
+    <HubTabs hub="play">
+      {#snippet sub()}
+        Ranked X01 against players near your level. Wins and losses move your rating and rank.
+        <a href={hrefs.ranks()} class="whitespace-nowrap font-semibold text-accent no-underline">See all ranks</a>
+      {/snippet}
+      {#snippet actions()}
+        <span class="hidden shrink-0 md:block">{@render boardChip()}</span>
+      {/snippet}
+    </HubTabs>
 
     {#if error}<ErrorText>{error}</ErrorText>{/if}
     <!-- A running search can be cancelled even when the profile did not load -->

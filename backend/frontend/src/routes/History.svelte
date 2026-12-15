@@ -292,9 +292,8 @@
     onscroll={saveScroll}
     class="flex min-h-0 grow flex-col gap-4 md:gap-6 overflow-auto p-4 md:px-8 xl:px-11 md:py-10"
   >
-    <HubTabs hub="stats" />
-    <header class="flex flex-wrap items-end justify-between gap-6">
-      <p class="hidden text-[15px] text-text-muted md:block">Every match you played. Open one to see it leg by leg.</p>
+    <HubTabs hub="stats" sub="Every match you played. Open one to see it leg by leg." />
+    <div class="flex">
       <div
         role="group"
         aria-label="Game mode"
@@ -313,7 +312,7 @@
           </button>
         {/each}
       </div>
-    </header>
+    </div>
 
     {#if tiles.length}
       <!-- 1px gaps over the line colour draw the dividers: a compact row that scrolls sideways on phones, 2x2 on tablets, 4 across on desktops -->

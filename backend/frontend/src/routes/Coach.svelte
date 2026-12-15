@@ -8,6 +8,7 @@
   import { querystring } from 'svelte-spa-router'
   import { ChevronRight, Clock, Sparkles, Target } from '@lucide/svelte'
   import Layout from '$lib/components/Layout.svelte'
+  import PageHeader from '$lib/components/PageHeader.svelte'
   import EmptyState from '$lib/components/lobby/EmptyState.svelte'
   import CountCards from '$lib/components/coach/CountCards.svelte'
   import CoachTargetSelect from '$lib/components/coach/CoachTargetSelect.svelte'
@@ -171,23 +172,21 @@
 
 <Layout title="Coach">
   <main class="flex min-h-0 grow flex-col gap-4 overflow-y-auto p-4 md:gap-[22px] md:px-8 md:py-10 xl:px-11">
-    <header class="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-      <div class="flex flex-col gap-1.5">
-        <h1 class="hidden type-page-title md:block">Coach</h1>
-        <p class="text-[15px] text-text-muted">A second look at any of your last 50 X01 legs.</p>
-      </div>
-      {#if $enabled}
-        <div class="flex flex-col items-start gap-2 md:items-end">
-          <!-- A new target regrades your legs: the list starts over -->
-          <CoachTargetSelect onchanged={() => reload(filter)} />
-          {#if updated}
-            <span class="flex items-center gap-2 text-[13px] text-text-dim"
-              ><Clock size={14} />Updated after your last game · {updated}</span
-            >
-          {/if}
-        </div>
-      {/if}
-    </header>
+    <PageHeader title="Coach" sub="A second look at any of your last 50 X01 legs.">
+      {#snippet actions()}
+        {#if $enabled}
+          <div class="flex flex-col items-start gap-2 md:items-end">
+            <!-- A new target regrades your legs: the list starts over -->
+            <CoachTargetSelect onchanged={() => reload(filter)} />
+            {#if updated}
+              <span class="flex items-center gap-2 text-[13px] text-text-dim"
+                ><Clock size={14} />Updated after your last game · {updated}</span
+              >
+            {/if}
+          </div>
+        {/if}
+      {/snippet}
+    </PageHeader>
 
     {#if !$enabled && !$flagsLoaded}
       <ListSkeleton />

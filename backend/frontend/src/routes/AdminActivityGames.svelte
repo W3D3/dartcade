@@ -7,7 +7,7 @@
   import { Download } from '@lucide/svelte'
   import Layout from '$lib/components/Layout.svelte'
   import PageMain from '$lib/components/PageMain.svelte'
-  import PageTitle from '$lib/components/PageTitle.svelte'
+  import PageHeader from '$lib/components/PageHeader.svelte'
   import ErrorText from '$lib/components/ErrorText.svelte'
   import Flag from '$lib/components/Flag.svelte'
   import PickList from '$lib/components/admin/PickList.svelte'
@@ -112,7 +112,7 @@
   {#if $currentUser?.isAdmin}
     <PageMain>
       <header class="flex flex-wrap items-end justify-between gap-3">
-        <PageTitle
+        <PageHeader
           as="div"
           trail={activityGamesTrail()}
           title="Games played"

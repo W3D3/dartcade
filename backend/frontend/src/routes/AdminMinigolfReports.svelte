@@ -5,7 +5,7 @@
   import { push } from 'svelte-spa-router'
   import Layout from '$lib/components/Layout.svelte'
   import PageMain from '$lib/components/PageMain.svelte'
-  import PageTitle from '$lib/components/PageTitle.svelte'
+  import PageHeader from '$lib/components/PageHeader.svelte'
   import ErrorText from '$lib/components/ErrorText.svelte'
   import ReasonModal from '$lib/components/admin/ReasonModal.svelte'
   import HoleThumb from '$lib/components/minigolf/editor/HoleThumb.svelte'
@@ -47,7 +47,7 @@
 <Layout title="Course reports">
   {#if $currentUser?.isModerator}
     <PageMain>
-      <PageTitle
+      <PageHeader
         as="div"
         trail={minigolfReportsTrail()}
         title="Course reports"

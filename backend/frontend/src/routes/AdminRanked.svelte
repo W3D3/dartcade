@@ -6,7 +6,7 @@
   import { RefreshCw, UserMinus } from '@lucide/svelte'
   import Layout from '$lib/components/Layout.svelte'
   import PageMain from '$lib/components/PageMain.svelte'
-  import PageTitle from '$lib/components/PageTitle.svelte'
+  import PageHeader from '$lib/components/PageHeader.svelte'
   import ErrorText from '$lib/components/ErrorText.svelte'
   import ReasonModal from '$lib/components/admin/ReasonModal.svelte'
   import { Badge } from '$lib/components/ui/badge/index.js'
@@ -68,7 +68,7 @@
   {#if $currentUser?.isModerator}
     <PageMain>
       <header class="flex flex-wrap items-end justify-between gap-3">
-        <PageTitle as="div" trail={rankedTrail()} title="Ranked queue" sub="Everyone searching for a ranked match right now" />
+        <PageHeader as="div" trail={rankedTrail()} title="Ranked queue" sub="Everyone searching for a ranked match right now" />
         <Button variant="outline" size="md" aria-label="Refresh" class="w-11 px-0" onclick={() => void refresh()}>
           <RefreshCw size={16} />
         </Button>

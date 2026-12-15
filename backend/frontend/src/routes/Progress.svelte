@@ -5,6 +5,7 @@
   // Rules: shared/progression.ts, backend progression/.
   import ChallengesSection from '$lib/components/progress/ChallengesSection.svelte'
   import Layout from '$lib/components/Layout.svelte'
+  import PageHeader from '$lib/components/PageHeader.svelte'
   import ProgressTabs from '$lib/components/achievements/ProgressTabs.svelte'
   import LoadingBlock from '$lib/components/LoadingBlock.svelte'
   import LevelCard from '$lib/components/progress/LevelCard.svelte'
@@ -33,10 +34,7 @@
   <main
     class="flex grow min-h-0 flex-col gap-4 md:gap-6 box-border min-w-0 overflow-y-auto px-4 pt-6 pb-5 md:px-[30px] md:py-7 xl:px-11 xl:py-10"
   >
-    <header>
-      <div class="text-[12px] label-caps text-text-dim">Your progress</div>
-      <h1 class="m-0 mt-1 font-display font-bold text-[40px] xl:text-[48px] leading-none uppercase tracking-title">Progress</h1>
-    </header>
+    <PageHeader title="Progress" sub="Your level, the XP you earn from playing, and today’s challenges." />
     <ProgressTabs />
 
     {#if !$progression}

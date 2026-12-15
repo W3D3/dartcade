@@ -6,7 +6,7 @@
   import { Download, RefreshCw } from '@lucide/svelte'
   import Layout from '$lib/components/Layout.svelte'
   import PageMain from '$lib/components/PageMain.svelte'
-  import PageTitle from '$lib/components/PageTitle.svelte'
+  import PageHeader from '$lib/components/PageHeader.svelte'
   import ErrorText from '$lib/components/ErrorText.svelte'
   import { Button } from '$lib/components/ui/button/index.js'
   import { Chip } from '$lib/components/ui/chip/index.js'
@@ -126,7 +126,7 @@
   {#if $currentUser?.isAdmin}
     <PageMain>
       <header class="flex flex-wrap items-end justify-between gap-3">
-        <PageTitle
+        <PageHeader
           as="div"
           trail={dartSamplesTrail()}
           title="Dart samples"

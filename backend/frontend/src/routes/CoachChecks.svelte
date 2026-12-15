@@ -2,6 +2,7 @@
   // "What the coach detects" (Coach-Mistakes): every check this version runs, from lib/coach/checks.ts.
   import { hrefs } from '$lib/routes'
   import Layout from '$lib/components/Layout.svelte'
+  import PageHeader from '$lib/components/PageHeader.svelte'
   import SectionLabel from '$lib/components/SectionLabel.svelte'
   import { flag, flagsLoaded } from '$lib/flags'
   import { CHECK_GROUPS, GRADE_LEGEND, SOURCES, type CheckSource } from '$lib/coach/checks'
@@ -23,16 +24,16 @@
 
 <Layout title="Coach">
   <main class="flex min-h-0 grow flex-col gap-6 overflow-y-auto p-4 md:px-8 md:py-10 xl:px-11">
-    <header class="flex flex-col gap-2">
+    <div class="flex flex-col gap-2">
       <a href={hrefs.coach()} class="text-[12px] font-semibold label-caps no-underline">Coach · Review</a>
-      <h1 class="font-display text-[34px] font-bold uppercase leading-none md:text-[48px]">What the coach can detect</h1>
+      <PageHeader title="What the coach can detect" sub="Every check the coach runs on your X01 legs, and how it judges each dart." />
       <p class="max-w-[900px] text-body/normal text-text-muted md:text-[16px]">
         {total} checks run on every X01 leg with double out. Visit checks put a label and a note on the visit; leg patterns go into the coach's
         take. Each dart is judged on the score left before it, not on the score the visit started on, so one visit can run from scoring into a
         setup, or from a setup into a finish: it carries a tag for each phase it went through, Scoring, Setup, Doubling, never more than two.
         Scoring compares with your own average, so a 45 means more at 40 average than at 90.
       </p>
-    </header>
+    </div>
 
     {#if !$enabled}
       <!-- Until the flags load, nothing: the checks are on the page already, not fetched -->
