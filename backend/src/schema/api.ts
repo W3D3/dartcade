@@ -347,6 +347,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stats/p121": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in user's 121 Checkout stats over a period
+         * @description Read from the stored details of the user's finished 121 Checkout games; only the user's own seat is counted. 404 while stats.enabled is off for the user.
+         */
+        get: operations["getP121Stats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/games/{id}": {
         parameters: {
             query?: never;
@@ -6958,6 +6978,56 @@ export interface components {
             };
             insights: components["schemas"]["StatsInsight"][];
         };
+        /** @description A game is a session */
+        P121Stats: {
+            range: components["schemas"]["StatsPeriod"];
+            games: number;
+            tries: number;
+            /** @description Tries checked out */
+            made: number;
+            /** @description The highest target reached, and the session; null without a try */
+            highest: {
+                target: number;
+                gameId: string;
+                /** Format: date-time */
+                finishedAt: string;
+            } | null;
+            /** @description Darts per made try */
+            dartsPerCheckout: number | null;
+            /** @description The darts a try allows in most of the sessions */
+            dartsAllowed: number | null;
+            /** @description The longest run of made tries in one session, by target */
+            bestRun: {
+                length: number;
+                from: number;
+                to: number;
+            } | null;
+            /** @description The last 14 sessions, oldest first, with the highest target each reached */
+            sessions: {
+                highest: number;
+                gameId: string;
+                /** Format: date-time */
+                finishedAt: string;
+            }[];
+            /** @description Tries by band of 5 targets (121–125, …), the last band open-ended (to: null) */
+            bands: {
+                from: number;
+                to: number | null;
+                tries: number;
+                made: number;
+            }[];
+            /** @description Made tries by the darts they took, ascending */
+            darts: {
+                darts: number;
+                count: number;
+            }[];
+            /** @description The finishing darts the user checked out on most, most first (at most 5) */
+            doubles: {
+                label: string;
+                count: number;
+            }[];
+            insights: components["schemas"]["StatsInsight"][];
+        };
         /** @description One leg's marks per round, and the game it was in */
         CricketLeg: {
             mpr: number;
@@ -10996,6 +11066,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CricketStats"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getP121Stats: {
+        parameters: {
+            query?: {
+                range?: components["schemas"]["StatsPeriod"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The stats; every count zero and every value null without games in the period */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["P121Stats"];
                 };
             };
             400: components["responses"]["BadRequest"];
