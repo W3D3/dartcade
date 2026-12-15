@@ -1,6 +1,7 @@
 // No player card lets its content (the stat row above all) leave the card, at any real viewport width,
 // with real numbers in it (averages, darts, checkout). Runs on the visual stack (scripts/visual.sh).
 import { test, expect } from '@playwright/test'
+import { quietCallouts } from '../fixtures/callouts.js'
 import { E2E_ORIGIN } from '../fixtures/origin.js'
 
 const ACCOUNT = { email: 'visual@test.local', password: 'VisualPass1!' }
@@ -62,6 +63,7 @@ for (const players of [1, 2, 4, 5]) {
   for (const [width, height] of SIZES) {
     test(`${players === 5 ? 'teams' : `${players}p`} ${width}x${height}`, async ({ browser }) => {
       const ctx = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' })
+      await quietCallouts(ctx)
       const page = await ctx.newPage()
       expect((await page.request.post('/api/auth/sign-in/email', { data: ACCOUNT, headers: HEADERS })).ok()).toBeTruthy()
       for (const s of (

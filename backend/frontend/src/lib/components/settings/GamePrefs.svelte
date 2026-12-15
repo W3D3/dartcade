@@ -27,6 +27,7 @@
     },
     { key: 'visitSum', label: 'Visit sum', sub: 'Big total of the current visit' },
     { key: 'chalkboard', label: 'Chalkboard', sub: 'Scored and left for every visit this leg' },
+    { key: 'callout180', label: '180 animation', sub: 'X01: a full-screen “One hundred and eighty!” when someone throws one' },
     { key: 'showMarkers', label: "Other players' targets", sub: 'Around the Clock: their next number on the board' },
   ] as const
 
