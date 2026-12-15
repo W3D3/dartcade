@@ -1,21 +1,45 @@
-import type { FastifyInstance, FastifyPluginOptions } from 'fastify'
+import type { FastifyInstance, FastifyPluginOptions, FastifyRequest } from 'fastify'
 import type { Kysely } from 'kysely'
 import type { Database } from '../db/schema.js'
 import { requireAuth } from '../auth/middleware.js'
-import { countX01StatLegs, listX01StatGames, x01StatOptions } from '../db/history.js'
-import { storedDetails } from '../history/detail.js'
+import { countStatGames, countX01StatLegs, listStatGames, listX01StatGames, x01StatOptions } from '../db/history.js'
+import { storedDetails, type Detail } from '../history/detail.js'
 import { isOutMode, x01Legs } from '../stats/x01Legs.js'
 import { gamesFor, x01Report } from '../stats/x01Stats.js'
+import { cricketReport } from '../stats/cricket.js'
+import { STATS_MODES } from '../shared/statsModes.js'
+import type { components } from '../schema/api.js'
 import { requireFlag } from './flagGate.js'
 import { fromSpec } from './spec.js'
 import type { Route } from './route.js'
 
 type Opts = FastifyPluginOptions & { db: Kysely<Database> }
+type StatsPeriod = components['schemas']['StatsPeriod']
+
+const PERIOD_DAYS: Record<StatsPeriod, number | null> = { days30: 30, days90: 90, all: null }
+const DAY_MS = 24 * 60 * 60 * 1000
+const isMode = <M extends Detail['mode']>(detail: Detail, mode: M): detail is Extract<Detail, { mode: M }> => detail.mode === mode
+
+/** Where a period starts; undefined for all time. */
+function since(period: StatsPeriod, now: Date): Date | undefined {
+  const days = PERIOD_DAYS[period]
+  return days === null ? undefined : new Date(now.getTime() - days * DAY_MS)
+}
 
 /** The Stats page (stats.enabled): the signed-in user's own numbers. The database picks the games
  *  (the filters, and only as many as the range needs); their stored details give the darts. */
 export function statsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: Error) => void): void {
   const { db } = opts
+
+  /** The user's games of a mode over a period, each with its stored detail (a game whose replay failed is left out). */
+  async function modeGames<M extends Detail['mode']>(req: FastifyRequest, mode: M, period: StatsPeriod) {
+    const list = await listStatGames(db, req.userId, mode, since(period, new Date()))
+    const built = await storedDetails(db, list, (message, fields = {}) => req.log.warn(fields, message))
+    return list.flatMap((game, i) => {
+      const detail = built[i]?.detail
+      return detail && isMode(detail, mode) ? [{ game, detail }] : []
+    })
+  }
 
   app.get<Route<'getX01Stats'>>('/api/stats/x01', { preValidation: requireAuth, schema: fromSpec('getX01Stats') }, async (req, reply) => {
     await requireFlag(db, 'stats.enabled', req.userId)
@@ -42,6 +66,27 @@ export function statsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: Er
     })
     return reply.send({ options, applied: { range, start, out, kind }, totalLegs, ...x01Report(legs, range, now) })
   })
+
+  app.get<Route<'getStatsModes'>>(
+    '/api/stats/modes',
+    { preValidation: requireAuth, schema: fromSpec('getStatsModes') },
+    async (req, reply) => {
+      await requireFlag(db, 'stats.enabled', req.userId)
+      const { range = 'days30' } = req.query
+      const counts = await countStatGames(db, req.userId, STATS_MODES, since(range, new Date()))
+      return reply.send({ range, modes: STATS_MODES.map(mode => ({ mode, games: counts.get(mode) ?? 0 })) })
+    },
+  )
+
+  app.get<Route<'getCricketStats'>>(
+    '/api/stats/cricket',
+    { preValidation: requireAuth, schema: fromSpec('getCricketStats') },
+    async (req, reply) => {
+      await requireFlag(db, 'stats.enabled', req.userId)
+      const { range = 'days30' } = req.query
+      return reply.send({ range, ...cricketReport(await modeGames(req, 'cricket', range)) })
+    },
+  )
 
   done()
 }

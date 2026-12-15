@@ -16,7 +16,7 @@ export function emptyMarks(teams: number, targets: readonly number[] = TARGETS):
 }
 
 /** The target a dart hits and its marks; null for a miss or a number that isn't a target. */
-export function marksFor(dart: Dart, targets: readonly number[]): { target: number; marks: number } | null {
+export function marksFor(dart: Pick<Dart, 'segment'>, targets: readonly number[]): { target: number; marks: number } | null {
   const { number, multiplier } = dart.segment
   // The bullseye arrives as 50 (Board Manager, manual entry) with any multiplier, or as a double 25
   if (number === 50) {
