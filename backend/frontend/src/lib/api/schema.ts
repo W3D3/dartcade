@@ -4009,7 +4009,7 @@ export interface paths {
         };
         /**
          * What the user made, for the Create page, and the missions their friends share with them
-         * @description Behind create.enabled (404 while it is off). Missions are empty while missions.enabled is off for the user, holes and courses while minigolf.userCourses.enabled is. An admin's holes and courses are the official ones, as an admin's new ones are official. Each list is newest edit first.
+         * @description Behind create.enabled (404 while it is off). Shared are the friends' missions and their published courses with those courses' holes. Missions are empty while missions.enabled is off for the user, holes and courses while minigolf.userCourses.enabled is. An admin's holes and courses are the official ones, as an admin's new ones are official. Each list is newest edit first.
          */
         get: operations["listCreations"];
         put?: never;
@@ -8786,6 +8786,10 @@ export interface components {
             coursePlays: {
                 [key: string]: number;
             };
+            /** @description The published courses of the user's friends that the user may see (for friends or everyone) */
+            sharedCourses: components["schemas"]["MinigolfCourse"][];
+            /** @description The holes of those courses, their published content */
+            sharedHoles: components["schemas"]["MinigolfHoleRow"][];
         };
         MissionList: {
             missions: components["schemas"]["MissionCard"][];
