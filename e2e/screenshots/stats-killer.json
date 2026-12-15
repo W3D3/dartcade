@@ -1,0 +1,134 @@
+{
+  "range": "days30",
+  "games": 8,
+  "wins": 3,
+  "contested": 8,
+  "livesTaken": 31,
+  "killerDarts": 5.2,
+  "fastestKiller": 2,
+  "ownHits": 4,
+  "ring": "double",
+  "numbers": [
+    {
+      "label": "D7",
+      "darts": 40,
+      "hits": 14,
+      "games": 1
+    },
+    {
+      "label": "D14",
+      "darts": 40,
+      "hits": 15,
+      "games": 1
+    },
+    {
+      "label": "D11",
+      "darts": 40,
+      "hits": 12,
+      "games": 1
+    },
+    {
+      "label": "D20",
+      "darts": 40,
+      "hits": 12,
+      "games": 1
+    },
+    {
+      "label": "D3",
+      "darts": 40,
+      "hits": 16,
+      "games": 1
+    },
+    {
+      "label": "D17",
+      "darts": 40,
+      "hits": 10,
+      "games": 1
+    }
+  ],
+  "victims": [
+    {
+      "name": "Lena",
+      "taken": 11,
+      "lost": 9
+    },
+    {
+      "name": "Max",
+      "taken": 8,
+      "lost": 4
+    },
+    {
+      "name": "Anna",
+      "taken": 7,
+      "lost": 3
+    },
+    {
+      "name": "Ben",
+      "taken": 5,
+      "lost": 2
+    }
+  ],
+  "killerGames": [
+    {
+      "darts": 8,
+      "gameId": "killer-0",
+      "finishedAt": "2026-12-03T20:00:00.000Z"
+    },
+    {
+      "darts": 6,
+      "gameId": "killer-1",
+      "finishedAt": "2026-12-04T20:00:00.000Z"
+    },
+    {
+      "darts": 7,
+      "gameId": "killer-2",
+      "finishedAt": "2026-12-05T20:00:00.000Z"
+    },
+    {
+      "darts": 4,
+      "gameId": "killer-3",
+      "finishedAt": "2026-12-06T20:00:00.000Z"
+    },
+    {
+      "darts": 5,
+      "gameId": "killer-4",
+      "finishedAt": "2026-12-07T20:00:00.000Z"
+    },
+    {
+      "darts": 3,
+      "gameId": "killer-5",
+      "finishedAt": "2026-12-08T20:00:00.000Z"
+    },
+    {
+      "darts": 4,
+      "gameId": "killer-6",
+      "finishedAt": "2026-12-09T20:00:00.000Z"
+    },
+    {
+      "darts": 2,
+      "gameId": "killer-7",
+      "finishedAt": "2026-12-10T20:00:00.000Z"
+    }
+  ],
+  "ends": {
+    "won": 3,
+    "second": 2,
+    "third": 2,
+    "outFirst": 1,
+    "other": 0
+  },
+  "insights": [
+    {
+      "lead": "D3",
+      "text": "is your best double: 40% of your darts hit it while you armed. Hope for 3 when the numbers are dealt."
+    },
+    {
+      "lead": "2",
+      "text": "darts: your fastest killer."
+    },
+    {
+      "lead": "4",
+      "text": "lives lost to your own double as a killer. Your own dart ended 2 games."
+    }
+  ]
+}
