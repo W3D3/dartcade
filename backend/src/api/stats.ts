@@ -8,9 +8,12 @@ import { isOutMode, x01Legs } from '../stats/x01Legs.js'
 import { gamesFor, x01Report } from '../stats/x01Stats.js'
 import { atcReport } from '../stats/atc.js'
 import { cricketReport } from '../stats/cricket.js'
+import { killerReport } from '../stats/killer.js'
 import { p121Report } from '../stats/p121.js'
 import { STATS_MODES } from '../shared/statsModes.js'
 import type { components } from '../schema/api.js'
+import { loadFlagUser, modeAvailable } from '../flags/index.js'
+import { notFound } from './errors.js'
 import { requireFlag } from './flagGate.js'
 import { fromSpec } from './spec.js'
 import type { Route } from './route.js'
@@ -33,8 +36,10 @@ function since(period: StatsPeriod, now: Date): Date | undefined {
 export function statsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: Error) => void): void {
   const { db } = opts
 
-  /** The user's games of a mode over a period, each with its stored detail (a game whose replay failed is left out). */
+  /** The user's games of a mode over a period, each with its stored detail (a game whose replay failed is left out);
+   *  404 for a mode that is off for the user. */
   async function modeGames<M extends Detail['mode']>(req: FastifyRequest, mode: M, period: StatsPeriod) {
+    if (!(await modeAvailable(mode, await loadFlagUser(db, req.userId)))) throw notFound()
     const list = await listStatGames(db, req.userId, mode, since(period, new Date()))
     const built = await storedDetails(db, list, (message, fields = {}) => req.log.warn(fields, message))
     return list.flatMap((game, i) => {
@@ -75,8 +80,12 @@ export function statsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: Er
     async (req, reply) => {
       await requireFlag(db, 'stats.enabled', req.userId)
       const { range = 'days30' } = req.query
-      const counts = await countStatGames(db, req.userId, STATS_MODES, since(range, new Date()))
-      return reply.send({ range, modes: STATS_MODES.map(mode => ({ mode, games: counts.get(mode) ?? 0 })) })
+      // A mode that is off for the user (Killer by default) has no tab
+      const user = await loadFlagUser(db, req.userId)
+      const on = await Promise.all(STATS_MODES.map(mode => modeAvailable(mode, user)))
+      const modes = STATS_MODES.filter((_, i) => on[i])
+      const counts = await countStatGames(db, req.userId, modes, since(range, new Date()))
+      return reply.send({ range, modes: modes.map(mode => ({ mode, games: counts.get(mode) ?? 0 })) })
     },
   )
 
@@ -103,6 +112,16 @@ export function statsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: Er
       await requireFlag(db, 'stats.enabled', req.userId)
       const { range = 'days30' } = req.query
       return reply.send({ range, ...p121Report(await modeGames(req, 'p121', range)) })
+    },
+  )
+
+  app.get<Route<'getKillerStats'>>(
+    '/api/stats/killer',
+    { preValidation: requireAuth, schema: fromSpec('getKillerStats') },
+    async (req, reply) => {
+      await requireFlag(db, 'stats.enabled', req.userId)
+      const { range = 'days30' } = req.query
+      return reply.send({ range, ...killerReport(await modeGames(req, 'killer', range)) })
     },
   )
 

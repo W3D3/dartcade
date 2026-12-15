@@ -347,6 +347,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stats/killer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in user's Killer stats over a period
+         * @description Read from the stored details of the user's finished Killer games that count; only the user's own seat is counted. 404 while stats.enabled, or Killer itself, is off for the user.
+         */
+        get: operations["getKillerStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stats/p121": {
         parameters: {
             query?: never;
@@ -7028,6 +7048,54 @@ export interface components {
             }[];
             insights: components["schemas"]["StatsInsight"][];
         };
+        KillerStats: {
+            range: components["schemas"]["StatsPeriod"];
+            games: number;
+            /** @description Games won of the contested ones */
+            wins: number;
+            /** @description Games with someone to beat (two or more seats) */
+            contested: number;
+            livesTaken: number;
+            /** @description Darts to become a killer, over the games the user became one */
+            killerDarts: number | null;
+            fastestKiller: number | null;
+            /** @description Lives the user lost to their own number */
+            ownHits: number;
+            /**
+             * @description The ring of the latest game, for the labels
+             * @enum {string}
+             */
+            ring: "double" | "treble" | "segment";
+            /** @description Per number the user drew (labelled with its ring: D7), the darts thrown while arming and those that armed; the most drawn first, at most 6 */
+            numbers: {
+                label: string;
+                darts: number;
+                hits: number;
+                games: number;
+            }[];
+            /** @description Opponents by name: lives the user took from them and they took back; most taken first, at most 4 */
+            victims: {
+                name: string;
+                taken: number;
+                lost: number;
+            }[];
+            /** @description The darts to become a killer in the last 8 games the user became one, oldest first */
+            killerGames: {
+                darts: number;
+                gameId: string;
+                /** Format: date-time */
+                finishedAt: string;
+            }[];
+            /** @description How the games ended for the user; outFirst: last of three or more */
+            ends: {
+                won: number;
+                second: number;
+                third: number;
+                outFirst: number;
+                other: number;
+            };
+            insights: components["schemas"]["StatsInsight"][];
+        };
         /** @description One leg's marks per round, and the game it was in */
         CricketLeg: {
             mpr: number;
@@ -11066,6 +11134,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CricketStats"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getKillerStats: {
+        parameters: {
+            query?: {
+                range?: components["schemas"]["StatsPeriod"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The stats; every count zero and every value null without games in the period */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KillerStats"];
                 };
             };
             400: components["responses"]["BadRequest"];

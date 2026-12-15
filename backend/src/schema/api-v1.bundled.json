@@ -924,6 +924,50 @@
         }
       }
     },
+    "/api/stats/killer": {
+      "get": {
+        "operationId": "getKillerStats",
+        "summary": "The signed-in user's Killer stats over a period",
+        "description": "Read from the stored details of the user's finished Killer games that count; only the user's own seat is counted. 404 while stats.enabled, or Killer itself, is off for the user.",
+        "tags": [
+          "stats"
+        ],
+        "parameters": [
+          {
+            "name": "range",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/StatsPeriod"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The stats; every count zero and every value null without games in the period",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KillerStats"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
     "/api/stats/p121": {
       "get": {
         "operationId": "getP121Stats",
@@ -21156,6 +21200,195 @@
                   "type": "integer",
                   "minimum": 1
                 }
+              }
+            }
+          },
+          "insights": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatsInsight"
+            }
+          }
+        }
+      },
+      "KillerStats": {
+        "type": "object",
+        "required": [
+          "range",
+          "games",
+          "wins",
+          "contested",
+          "livesTaken",
+          "killerDarts",
+          "fastestKiller",
+          "ownHits",
+          "ring",
+          "numbers",
+          "victims",
+          "killerGames",
+          "ends",
+          "insights"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "range": {
+            "$ref": "#/components/schemas/StatsPeriod"
+          },
+          "games": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "wins": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Games won of the contested ones"
+          },
+          "contested": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Games with someone to beat (two or more seats)"
+          },
+          "livesTaken": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "killerDarts": {
+            "type": "number",
+            "nullable": true,
+            "description": "Darts to become a killer, over the games the user became one"
+          },
+          "fastestKiller": {
+            "type": "integer",
+            "nullable": true
+          },
+          "ownHits": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Lives the user lost to their own number"
+          },
+          "ring": {
+            "type": "string",
+            "enum": [
+              "double",
+              "treble",
+              "segment"
+            ],
+            "description": "The ring of the latest game, for the labels"
+          },
+          "numbers": {
+            "type": "array",
+            "description": "Per number the user drew (labelled with its ring: D7), the darts thrown while arming and those that armed; the most drawn first, at most 6",
+            "items": {
+              "type": "object",
+              "required": [
+                "label",
+                "darts",
+                "hits",
+                "games"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "darts": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "hits": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "games": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          },
+          "victims": {
+            "type": "array",
+            "description": "Opponents by name: lives the user took from them and they took back; most taken first, at most 4",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "taken",
+                "lost"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "taken": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "lost": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "killerGames": {
+            "type": "array",
+            "description": "The darts to become a killer in the last 8 games the user became one, oldest first",
+            "items": {
+              "type": "object",
+              "required": [
+                "darts",
+                "gameId",
+                "finishedAt"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "darts": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "gameId": {
+                  "type": "string"
+                },
+                "finishedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "ends": {
+            "type": "object",
+            "required": [
+              "won",
+              "second",
+              "third",
+              "outFirst",
+              "other"
+            ],
+            "additionalProperties": false,
+            "description": "How the games ended for the user; outFirst: last of three or more",
+            "properties": {
+              "won": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "second": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "third": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "outFirst": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "other": {
+                "type": "integer",
+                "minimum": 0
               }
             }
           },
