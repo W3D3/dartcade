@@ -1,7 +1,7 @@
 <script lang="ts">
   // A ranked list of horizontal bars (Stats.dc.html: common scores, your 20s, doubles, checkout by
   // range): the name, a bar filled to `fill` (0–1), the number. `bright` bars are full lime.
-  export type BarItem = { key: string; name: string; fill: number; value: string; detail?: string; bright?: boolean }
+  import type { BarItem } from '$lib/stats/view'
 
   let { items, label }: { items: BarItem[]; label: string } = $props()
 </script>

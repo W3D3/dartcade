@@ -146,6 +146,9 @@
   const loadStats = Object.assign(() => import('./routes/Stats.svelte').catch(() => ({ default: RouteLoadFailed })), {
     loading: RouteLoading,
   })
+  const loadStatsMode = Object.assign(() => import('./routes/StatsMode.svelte').catch(() => ({ default: RouteLoadFailed })), {
+    loading: RouteLoading,
+  })
   const loadMinigolfHoleEditor = Object.assign(
     () => import('./routes/MinigolfHoleEditor.svelte').catch(() => ({ default: RouteLoadFailed })),
     { loading: RouteLoading },
@@ -175,6 +178,7 @@
     '/boards': BoardsRedirect,
     '/stats/history/:id': wrap({ asyncComponent: loadGameDetails }),
     '/stats/history': History,
+    '/stats/:mode': wrap({ asyncComponent: loadStatsMode }),
     '/stats': wrap({ asyncComponent: loadStats }),
     // Matchmaking moved into Play, History into Stats; old links still land there
     '/history': Moved,

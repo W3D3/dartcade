@@ -5,6 +5,7 @@ import type { MissionFilter } from './missions/view.js'
 import type { Tab } from './progress/customise.js'
 import type { SettingsSection } from './settings/sections.js'
 import type { TournamentsTab } from './tournaments/tabs.js'
+import type { StatsMode } from '$shared/statsModes'
 
 const at = (path: string, query?: string): string => `#${path}${query ? `?${query}` : ''}`
 
@@ -26,7 +27,8 @@ export const hrefs = {
   legal: (page: 'terms' | 'privacy' | 'imprint') => at(`/${page}`),
   /** Stats' History tab, or a finished game's details page under it (opened on one leg). */
   history: (id?: string, leg?: number) => at(id ? `/stats/history/${id}` : '/stats/history', leg === undefined ? undefined : `leg=${leg}`),
-  stats: () => at('/stats'),
+  /** Stats' Overview: X01's page, or another mode's (`/stats/cricket`). */
+  stats: (mode: StatsMode = 'x01', query?: string) => at(mode === 'x01' ? '/stats' : `/stats/${mode}`, query),
   coach: (query?: string) => at('/coach', query),
   coachChecks: () => at('/coach/checks'),
   coachLeg: (gameId: string, leg: string | number) => at(`/coach/leg/${gameId}/${leg}`),

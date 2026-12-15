@@ -18,7 +18,7 @@ const SAMPLES: Record<keyof typeof hrefs, string[]> = {
   reset: [hrefs.reset()],
   legal: [hrefs.legal('terms'), hrefs.legal('privacy'), hrefs.legal('imprint')],
   history: [hrefs.history(), hrefs.history('g1'), hrefs.history('g1', 2)],
-  stats: [hrefs.stats()],
+  stats: [hrefs.stats(), hrefs.stats('cricket'), hrefs.stats('cricket', 'range=all')],
   coach: [hrefs.coach(), hrefs.coach('filter=lost')],
   coachChecks: [hrefs.coachChecks()],
   coachLeg: [hrefs.coachLeg('g1', 2)],

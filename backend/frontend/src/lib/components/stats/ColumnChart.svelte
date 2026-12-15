@@ -1,7 +1,9 @@
 <script lang="ts">
   // Columns per category, one per series side by side (Stats.dc.html: what your visits score, now
-  // against before). The first series' values are written over its columns. Hover or Left/Right
-  // (with the chart focused) shows a category's numbers.
+  // against before), or `stacked` into one column, which gives each column its series' colour when
+  // only one series has a value there (Stats-Cricket.dc.html: 5+ mark rounds in lime). The first
+  // series' values are written over its columns. Hover or Left/Right (with the chart focused) shows a
+  // category's numbers.
   // Low-level `Chart` + `Bars` with seriesLayout 'group', as the BarChart preset does it (the
   // presets recurse under SSR, see RaceChart).
   import { Bars, Chart, Text, Tooltip } from 'layerchart/svg'
@@ -19,6 +21,7 @@
     series,
     format,
     label,
+    stacked = false,
   }: {
     categories: string[]
     series: ColumnSeries[]
@@ -26,6 +29,7 @@
     format: (value: number) => string
     /** What the chart shows, for screen readers. */
     label: string
+    stacked?: boolean
   } = $props()
 
   const rows = $derived(
@@ -66,7 +70,7 @@
     data={rows}
     x="category"
     series={chartSeries}
-    seriesLayout="group"
+    seriesLayout={stacked ? 'stack' : 'group'}
     valueAxis="y"
     yDomain={[0, null]}
     bandPadding={0.28}
@@ -87,17 +91,21 @@
   >
     {#snippet marks({ context }: { context: ColumnState })}
       {#each context.series.visibleSeries as s (s.key)}
-        <Bars seriesKey={s.key} x1={() => s.key} radius={2} rounded="top" fill={s.color} />
+        {#if stacked}
+          <Bars seriesKey={s.key} radius={2} rounded="top" fill={s.color} />
+        {:else}
+          <Bars seriesKey={s.key} x1={() => s.key} radius={2} rounded="top" fill={s.color} />
+        {/if}
       {/each}
     {/snippet}
     {#snippet aboveMarks({ context }: { context: ColumnState })}
       {@const x1 = context.x1Scale}
-      {#if x1}
+      {#if x1 || stacked}
         {#each rows as row (row.category)}
           {@const v = value(row, lead)}
           {#if v !== null && v > 0}
             <Text
-              x={scaled(context.xScale, row.category) + scaled(x1, lead) + bandwidth(x1) / 2}
+              x={scaled(context.xScale, row.category) + (x1 ? scaled(x1, lead) + bandwidth(x1) / 2 : bandwidth(context.xScale) / 2)}
               y={scaled(context.yScale, v) - 5}
               value={format(v)}
               textAnchor="middle"
