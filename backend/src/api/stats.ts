@@ -6,6 +6,7 @@ import { countStatGames, countX01StatLegs, listStatGames, listX01StatGames, x01S
 import { storedDetails, type Detail } from '../history/detail.js'
 import { isOutMode, x01Legs } from '../stats/x01Legs.js'
 import { gamesFor, x01Report } from '../stats/x01Stats.js'
+import { atcReport } from '../stats/atc.js'
 import { cricketReport } from '../stats/cricket.js'
 import { STATS_MODES } from '../shared/statsModes.js'
 import type { components } from '../schema/api.js'
@@ -77,6 +78,12 @@ export function statsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: Er
       return reply.send({ range, modes: STATS_MODES.map(mode => ({ mode, games: counts.get(mode) ?? 0 })) })
     },
   )
+
+  app.get<Route<'getAtcStats'>>('/api/stats/atc', { preValidation: requireAuth, schema: fromSpec('getAtcStats') }, async (req, reply) => {
+    await requireFlag(db, 'stats.enabled', req.userId)
+    const { range = 'days30' } = req.query
+    return reply.send({ range, ...atcReport(await modeGames(req, 'atc', range)) })
+  })
 
   app.get<Route<'getCricketStats'>>(
     '/api/stats/cricket',

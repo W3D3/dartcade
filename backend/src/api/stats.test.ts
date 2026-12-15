@@ -17,7 +17,7 @@ vi.mock('../history/detail.js', () => ({ storedDetails: vi.fn() }))
 
 import { flagEnabled, loadFlagUser } from '../flags/index.js'
 import { countStatGames, countX01StatLegs, listStatGames, listX01StatGames, x01StatOptions } from '../db/history.js'
-import type { CricketDetail } from '../session/types.js'
+import type { AtcDetail, CricketDetail } from '../session/types.js'
 import { storedDetails } from '../history/detail.js'
 
 const DAY_MS = 86_400_000
@@ -191,10 +191,11 @@ describe('GET /api/stats/modes', () => {
       range: 'all',
       modes: [
         { mode: 'x01', games: 0 },
+        { mode: 'atc', games: 0 },
         { mode: 'cricket', games: 4 },
       ],
     })
-    expect(countStatGames).toHaveBeenCalledWith({}, 'user-1', ['x01', 'cricket'], undefined)
+    expect(countStatGames).toHaveBeenCalledWith({}, 'user-1', ['x01', 'atc', 'cricket'], undefined)
   })
 
   it('counts the last 30 days when no period is asked for', async () => {
@@ -252,5 +253,33 @@ describe('GET /api/stats/cricket', () => {
 
   it('rejects a range of legs, which only X01 takes', async () => {
     expect((await get('/api/stats/cricket?range=legs50')).statusCode).toBe(400)
+  })
+})
+
+describe('GET /api/stats/atc', () => {
+  it('reads the period’s Around the Clock games from their stored details', async () => {
+    const atcGame = { ...game, id: 'a1', game_id: 'atc', config: {} }
+    const atc: AtcDetail = {
+      mode: 'atc',
+      sequence: [1, 2],
+      visits: [
+        { visit: 0, seat: 0, committedAt: '', darts: [dart('S1', 1, 1), dart('S2', 2, 1)], hits: 2, targetBefore: 1, targetAfter: 3 },
+      ],
+      progress: [
+        {
+          seat: 0,
+          steps: [
+            { target: 1, darts: 1, hit: true },
+            { target: 2, darts: 1, hit: true },
+          ],
+        },
+      ],
+    }
+    vi.mocked(listStatGames).mockResolvedValue([atcGame])
+    vi.mocked(storedDetails).mockResolvedValue([{ detail: atc, stats: { rows: [], seats: [] } }])
+    const res = await get('/api/stats/atc?range=all')
+    expect(res.statusCode).toBe(200)
+    expect(res.json()).toMatchObject({ range: 'all', games: 1, finished: 1, bestFinish: { darts: 2, gameId: 'a1' } })
+    expect(vi.mocked(listStatGames).mock.calls[0].slice(1)).toEqual(['user-1', 'atc', undefined])
   })
 })
