@@ -8,7 +8,14 @@
 
   // Which page each mode has: X01's sections of tiles (StatsOverview and its siblings), or the band of
   // numbers over a grid of charts (ModeTiles and the cards under it). A new mode picks one here.
-  const LAYOUTS: Record<StatsMode, 'sections' | 'band'> = { x01: 'sections', atc: 'band', cricket: 'band', killer: 'band', p121: 'band' }
+  const LAYOUTS: Record<StatsMode, 'sections' | 'band'> = {
+    x01: 'sections',
+    atc: 'band',
+    cricket: 'band',
+    hilo: 'band',
+    killer: 'band',
+    p121: 'band',
+  }
 
   const CHART = 'h-[200px] w-full sm:h-auto sm:aspect-440/210'
 </script>
