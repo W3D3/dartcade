@@ -5,7 +5,7 @@
   import { push } from 'svelte-spa-router'
   import Layout from '$lib/components/Layout.svelte'
   import PageMain from '$lib/components/PageMain.svelte'
-  import PageTitle from '$lib/components/PageTitle.svelte'
+  import PageHeader from '$lib/components/PageHeader.svelte'
   import PerkPreview from '$lib/components/progress/PerkPreview.svelte'
   import { Badge } from '$lib/components/ui/badge/index.js'
   import { currentUser } from '$lib/auth'
@@ -25,7 +25,7 @@
 <Layout title="Cosmetics">
   {#if $currentUser?.isAdmin}
     <PageMain>
-      <PageTitle trail={cosmeticsTrail()} title="Cosmetics" sub="Every reward in the game, and how it unlocks" />
+      <PageHeader trail={cosmeticsTrail()} title="Cosmetics" sub="Every reward in the game, and how it unlocks" />
 
       <SearchInput bind:value={q} label="Search by name, id or unlock" class="w-full max-w-[380px]" />
 

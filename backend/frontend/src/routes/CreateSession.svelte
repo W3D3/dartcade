@@ -246,16 +246,14 @@
 
     <!-- Header (phones: the title is in the phone header) -->
     <header class="flex flex-col gap-3 md:gap-[22px] {showPanel ? 'max-md:hidden' : ''}">
-      <HubTabs hub="play" />
-      <p class="text-[14px] md:text-[15px] text-text-muted">
-        {#if !canEditGame}
-          The host picks the game. You play it in the lobby.
-        {:else if showPanel}
-          Set up {shownName}, then choose who plays in the lobby.
-        {:else}
-          Pick a game. Players are chosen in the lobby next.
-        {/if}
-      </p>
+      <HubTabs
+        hub="play"
+        sub={!canEditGame
+          ? 'The host picks the game. You play it in the lobby.'
+          : showPanel
+            ? `Set up ${shownName}, then choose who plays in the lobby.`
+            : 'Pick a game. Players are chosen in the lobby next.'}
+      />
     </header>
 
     <!-- Every game; once one is picked, a list beside its settings from lg (only the settings below) -->

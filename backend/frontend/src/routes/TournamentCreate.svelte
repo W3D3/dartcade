@@ -6,6 +6,7 @@
   import { ChevronLeft } from '@lucide/svelte'
   import { querystring, replace } from 'svelte-spa-router'
   import Layout from '$lib/components/Layout.svelte'
+  import PageHeader from '$lib/components/PageHeader.svelte'
   import LoadingBlock from '$lib/components/LoadingBlock.svelte'
   import SegmentedControl from '$lib/components/SegmentedControl.svelte'
   import GuestOptions from '$lib/components/tournaments/GuestOptions.svelte'
@@ -177,7 +178,12 @@
     <a href={hrefs.tournaments('mine')} class="inline-flex w-fit items-center gap-1.5 text-label font-semibold text-text no-underline">
       <ChevronLeft size={16} />Tournaments
     </a>
-    <h1 class="type-page-title">{editing ? 'Edit tournament' : 'Create tournament'}</h1>
+    <PageHeader
+      title={editing ? 'Edit tournament' : 'Create tournament'}
+      sub={editing
+        ? 'Change the details. Once someone has registered, only the schedule, registration and description can change.'
+        : 'Pick the game, who can join, the format and the schedule. It stays a draft until you publish it.'}
+    />
 
     {#if !$flagsLoaded || (editing && stored === undefined)}
       <LoadingBlock />

@@ -4,6 +4,7 @@
   import { hrefs } from '$lib/routes'
   import { ChevronLeft } from '@lucide/svelte'
   import Layout from '$lib/components/Layout.svelte'
+  import PageHeader from '$lib/components/PageHeader.svelte'
   import ListSkeleton from '$lib/components/coach/ListSkeleton.svelte'
   import LegSkeleton from '$lib/components/coach/LegSkeleton.svelte'
   import { Skeleton } from '$lib/components/ui/skeleton'
@@ -20,10 +21,7 @@
 <Layout title={params.page === 'sandbox' ? 'Coach sandbox' : 'Coach'}>
   <main class="flex min-h-0 grow flex-col gap-4 overflow-y-auto p-4 md:gap-[22px] md:px-8 md:py-10 xl:px-11">
     {#if params.page === 'list'}
-      <header class="flex flex-col gap-1.5">
-        <h1 class="hidden type-page-title md:block">Coach</h1>
-        <p class="text-[15px] text-text-muted">A second look at any of your last 50 X01 legs.</p>
-      </header>
+      <PageHeader title="Coach" sub="A second look at any of your last 50 X01 legs." />
       <ListSkeleton />
     {:else if params.page === 'leg'}
       <LegSkeleton {breadcrumb} />

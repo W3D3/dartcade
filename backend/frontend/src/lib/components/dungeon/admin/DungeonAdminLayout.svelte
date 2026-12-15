@@ -4,7 +4,7 @@
 -->
 <script lang="ts">
   import { push, replace, querystring } from 'svelte-spa-router'
-  import PageTitle from '$lib/components/PageTitle.svelte'
+  import PageHeader from '$lib/components/PageHeader.svelte'
   import * as Tabs from '$lib/components/ui/tabs/index.js'
   import { dungeonTrail } from '$lib/admin/breadcrumbs'
   import { DUNGEON_TABS, findTab, legacyTarget, tabHref } from '$lib/admin/dungeon/tabs'
@@ -32,7 +32,7 @@
   }}
 />
 
-<PageTitle
+<PageHeader
   trail={dungeonTrail()}
   title="Dungeons & Darts"
   sub="Internal tools for the game: content, art, animations, sounds and testing"

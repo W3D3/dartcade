@@ -7,7 +7,7 @@
   import { RefreshCw } from '@lucide/svelte'
   import Layout from '$lib/components/Layout.svelte'
   import PageMain from '$lib/components/PageMain.svelte'
-  import PageTitle from '$lib/components/PageTitle.svelte'
+  import PageHeader from '$lib/components/PageHeader.svelte'
   import ErrorText from '$lib/components/ErrorText.svelte'
   import { Button } from '$lib/components/ui/button/index.js'
   import { currentUser } from '$lib/auth'
@@ -112,7 +112,7 @@
   {#if $currentUser?.isAdmin}
     <PageMain>
       <header class="flex flex-wrap items-end justify-between gap-3">
-        <PageTitle as="div" trail={activityTrail()} title="Activity" sub="Who is on, what is played and what is running" />
+        <PageHeader as="div" trail={activityTrail()} title="Activity" sub="Who is on, what is played and what is running" />
         <div class="flex flex-wrap items-center gap-2">
           <div role="group" aria-label="Range" class="flex rounded-key border border-line-chip overflow-hidden">
             {#each RANGES as r (r)}

@@ -11,7 +11,7 @@
   import { Ban, ChevronRight, CircleSlash, Eye, Trash, Undo2 } from '@lucide/svelte'
   import Layout from '$lib/components/Layout.svelte'
   import PageMain from '$lib/components/PageMain.svelte'
-  import PageTitle from '$lib/components/PageTitle.svelte'
+  import PageHeader from '$lib/components/PageHeader.svelte'
   import ConfirmModal from '$lib/components/ConfirmModal.svelte'
   import ReasonModal from '$lib/components/admin/ReasonModal.svelte'
   import InvalidateGameModal from '$lib/components/admin/InvalidateGameModal.svelte'
@@ -184,7 +184,7 @@
 <Layout title="Games">
   {#if $currentUser?.isModerator}
     <PageMain>
-      <PageTitle trail={gamesTrail()} title="Games" sub="Every game on the platform. Open a finished one to see it leg by leg." />
+      <PageHeader trail={gamesTrail()} title="Games" sub="Every game on the platform. Open a finished one to see it leg by leg." />
 
       <div class="flex flex-wrap items-end gap-3">
         <SearchInput value={filters.player} oninput={onPlayerInput} label="Player name or account id" class="w-full max-w-[300px]" />

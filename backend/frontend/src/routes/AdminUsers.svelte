@@ -10,7 +10,7 @@
   import { createColumnHelper, renderSnippet, type SortingState, type ColumnVisibilityState } from '@tanstack/svelte-table'
   import Layout from '$lib/components/Layout.svelte'
   import PageMain from '$lib/components/PageMain.svelte'
-  import PageTitle from '$lib/components/PageTitle.svelte'
+  import PageHeader from '$lib/components/PageHeader.svelte'
   import { deviceStore } from '$lib/storage'
   import ConfirmModal from '$lib/components/ConfirmModal.svelte'
   import RankedRatingModal from '$lib/components/admin/RankedRatingModal.svelte'
@@ -306,7 +306,7 @@
 <Layout title="Users">
   {#if $currentUser?.isAdmin}
     <PageMain>
-      <PageTitle trail={usersTrail()} title="Users" sub="Search accounts, set their role, ban them" />
+      <PageHeader trail={usersTrail()} title="Users" sub="Search accounts, set their role, ban them" />
 
       <div class="flex flex-wrap items-center gap-3">
         <SearchInput value={q} oninput={onSearchInput} label="Search by name or email" class="w-full max-w-[380px]" />

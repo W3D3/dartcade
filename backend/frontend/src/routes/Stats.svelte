@@ -73,21 +73,16 @@
 
 <Layout title="Stats">
   <main class="flex min-h-0 grow flex-col gap-4 overflow-y-auto p-4 md:px-8 md:py-10 xl:px-11">
-    <HubTabs hub="stats" />
-    <header class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-      <div class="flex flex-col gap-1.5">
-        <p class="text-[15px] text-text-muted">How you’ve been playing, and whether it’s getting better.</p>
-      </div>
-      {#if $enabled}
-        <div class="flex flex-col items-start gap-2 md:items-end">
-          <div class="flex flex-wrap gap-2">
-            <SegmentedControl label="Range by legs" value={range} items={LEG_RANGES.map(r => ({ ...r, href: rangeHref(r.id) }))} />
-            <SegmentedControl label="Range by time" value={range} items={DAY_RANGES.map(r => ({ ...r, href: rangeHref(r.id) }))} />
-          </div>
-          {#if note}<span class="text-[12px] text-text-dim">{note}</span>{/if}
+    <HubTabs hub="stats" sub="How you’ve been playing, and whether it’s getting better." />
+    {#if $enabled}
+      <div class="flex flex-col items-start gap-2">
+        <div class="flex flex-wrap gap-2">
+          <SegmentedControl label="Range by legs" value={range} items={LEG_RANGES.map(r => ({ ...r, href: rangeHref(r.id) }))} />
+          <SegmentedControl label="Range by time" value={range} items={DAY_RANGES.map(r => ({ ...r, href: rangeHref(r.id) }))} />
         </div>
-      {/if}
-    </header>
+        {#if note}<span class="text-[12px] text-text-dim">{note}</span>{/if}
+      </div>
+    {/if}
 
     {#if !$enabled && !$flagsLoaded}
       <StatsState kind="loading" />

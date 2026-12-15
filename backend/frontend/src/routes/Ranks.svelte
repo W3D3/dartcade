@@ -6,6 +6,7 @@
   import { onMount } from 'svelte'
   import { ChevronLeft } from '@lucide/svelte'
   import Layout from '$lib/components/Layout.svelte'
+  import PageHeader from '$lib/components/PageHeader.svelte'
   import ErrorText from '$lib/components/ErrorText.svelte'
   import RankBadge from '$lib/components/ranked/RankBadge.svelte'
   import { api } from '$lib/api'
@@ -45,15 +46,15 @@
   <main
     class="flex grow min-h-0 flex-col gap-[14px] md:gap-[22px] box-border min-w-0 overflow-y-auto px-4 pt-[14px] pb-5 md:px-[30px] md:py-7 xl:px-10 xl:py-9"
   >
-    <header class="flex flex-col gap-[6px]">
+    <div class="flex flex-col gap-[6px]">
       <a href={hrefs.ranked()} class="flex items-center gap-1 text-[14px] font-semibold text-text-muted no-underline"
         ><ChevronLeft size={16} />Ranked</a
       >
-      <h1 class="hidden md:block font-display font-bold text-[42px] xl:text-[48px] leading-none uppercase tracking-title">Ranks</h1>
-      <p class="text-[15px] text-text-muted">
-        Six tiers with five stages each. Your rank follows your rating, and solo 1v1 and duo 2v2 are ranked separately.
-      </p>
-    </header>
+      <PageHeader
+        title="Ranks"
+        sub="Six tiers with five stages each. Your rank follows your rating, and solo 1v1 and duo 2v2 are ranked separately."
+      />
+    </div>
 
     {#if error}<ErrorText>{error}</ErrorText>{/if}
 

@@ -14,7 +14,7 @@
   import { createColumnHelper, renderSnippet, type ColumnVisibilityState, type SortingState } from '@tanstack/svelte-table'
   import Layout from '$lib/components/Layout.svelte'
   import PageMain from '$lib/components/PageMain.svelte'
-  import PageTitle from '$lib/components/PageTitle.svelte'
+  import PageHeader from '$lib/components/PageHeader.svelte'
   import { readFlag, writeFlag } from '$lib/storage'
   import ErrorText from '$lib/components/ErrorText.svelte'
   import ConfirmModal from '$lib/components/ConfirmModal.svelte'
@@ -393,7 +393,7 @@
 <Layout title="Feature flags">
   {#if $currentUser?.isAdmin}
     <PageMain>
-      <PageTitle {trail} title="Feature flags" sub="Turn a flag on or off at runtime, no restart. Open tabs pick it up within 30s." />
+      <PageHeader {trail} title="Feature flags" sub="Turn a flag on or off at runtime, no restart. Open tabs pick it up within 30s." />
 
       <!-- Every flag; once one is open, a column beside its card from lg (only the card below) -->
       <div class="flex flex-col lg:flex-row gap-[14px] md:gap-4 lg:gap-5 xl:gap-6 {openFlag ? 'lg:grow lg:min-h-0' : ''}">

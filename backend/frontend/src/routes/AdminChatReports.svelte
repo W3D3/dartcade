@@ -5,7 +5,7 @@
   import { push } from 'svelte-spa-router'
   import Layout from '$lib/components/Layout.svelte'
   import PageMain from '$lib/components/PageMain.svelte'
-  import PageTitle from '$lib/components/PageTitle.svelte'
+  import PageHeader from '$lib/components/PageHeader.svelte'
   import ErrorText from '$lib/components/ErrorText.svelte'
   import { Button } from '$lib/components/ui/button/index.js'
   import { api, type ChatReport } from '$lib/api'
@@ -39,7 +39,7 @@
 <Layout title="Chat reports">
   {#if $currentUser?.isModerator}
     <PageMain>
-      <PageTitle
+      <PageHeader
         as="div"
         trail={chatReportsTrail()}
         title="Chat reports"

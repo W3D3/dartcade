@@ -1,15 +1,18 @@
 <script lang="ts">
   // The title and tabs of a page with several: Play (New game, Ranked, Missions) and Stats (Overview,
   // History). Each tab is its own route, so a link, a reload and Back keep it; a tab whose flag is off
-  // is left out, and with one tab left there is no tab bar. Phones show the title in the phone header.
+  // is left out, and with one tab left there is no tab bar. The title, the tab's line and its actions
+  // are the shared PageHeader.
+  import type { Snippet } from 'svelte'
   import { location } from 'svelte-spa-router'
+  import PageHeader from './PageHeader.svelte'
   import { ChartColumn, Clock, Goal, Swords, Target } from '@lucide/svelte'
   import { flag } from '$lib/flags'
   import { activeTab, playTabs, statsTabs, type PageTab } from '$lib/nav'
   import { historyHref } from '$lib/urlState'
   import { sessionStore } from '$lib/returnTo'
 
-  let { hub }: { hub: 'play' | 'stats' } = $props()
+  let { hub, sub: line, actions }: { hub: 'play' | 'stats'; sub: string | Snippet; actions?: Snippet } = $props()
 
   const ranked = flag('matchmaking.enabled')
   const missions = flag('missions.enabled')
@@ -27,7 +30,7 @@
 </script>
 
 <div class="flex shrink-0 flex-col gap-3 md:gap-5">
-  <h1 class="hidden type-page-title md:block">{title}</h1>
+  <PageHeader as="div" {title} sub={line} {actions} />
   {#if tabs.length > 1}
     <!-- Scrolls sideways when the tabs outgrow a small phone; bleeds to the page's edges there -->
     <nav

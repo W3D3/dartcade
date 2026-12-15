@@ -6,7 +6,7 @@
   import { Eraser, Undo2 } from '@lucide/svelte'
   import Layout from '$lib/components/Layout.svelte'
   import PageMain from '$lib/components/PageMain.svelte'
-  import PageTitle from '$lib/components/PageTitle.svelte'
+  import PageHeader from '$lib/components/PageHeader.svelte'
   import ErrorText from '$lib/components/ErrorText.svelte'
   import BoardCard from '$lib/components/coach/BoardCard.svelte'
   import GradePill from '$lib/components/coach/GradePill.svelte'
@@ -97,7 +97,7 @@
 <Layout title="Coach sandbox">
   {#if $currentUser?.isAdmin}
     <PageMain>
-      <PageTitle trail={coachTrail()} title="Coach sandbox" sub="Throw a made-up visit and see what the coach says about it" />
+      <PageHeader trail={coachTrail()} title="Coach sandbox" sub="Throw a made-up visit and see what the coach says about it" />
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-5 items-start">
         <section class="card p-4 md:p-5 flex flex-col gap-4" aria-labelledby="sandbox-visit">

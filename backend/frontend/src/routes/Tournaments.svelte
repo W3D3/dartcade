@@ -4,6 +4,7 @@
   // button for those who may create one. Behind tournaments.enabled.
   import { Plus } from '@lucide/svelte'
   import Layout from '$lib/components/Layout.svelte'
+  import PageHeader from '$lib/components/PageHeader.svelte'
   import ErrorText from '$lib/components/ErrorText.svelte'
   import LoadingBlock from '$lib/components/LoadingBlock.svelte'
   import SegmentedControl from '$lib/components/stats/SegmentedControl.svelte'
@@ -51,16 +52,13 @@
 
 <Layout title="Tournaments">
   <main class="flex min-h-0 grow flex-col gap-4 overflow-y-auto p-4 md:gap-[22px] md:px-8 md:py-10 xl:px-11">
-    <header class="flex items-end justify-between gap-6">
-      <div class="hidden flex-col gap-1.5 md:flex">
-        <h1 class="type-page-title">Tournaments</h1>
-        <p class="text-body text-text-muted">
-          {tab === 'teams'
-            ? 'Named teams you can register with again and again. Make one, invite friends, play team tournaments.'
-            : 'Official events from Dartcade and tournaments run by players. Solo or as a team.'}
-        </p>
-      </div>
-      <div class="ml-auto flex gap-2.5">
+    <PageHeader
+      title="Tournaments"
+      sub={tab === 'teams'
+        ? 'Named teams you can register with again and again. Make one, invite friends, play team tournaments.'
+        : 'Official events from Dartcade and tournaments run by players. Solo or as a team.'}
+    >
+      {#snippet actions()}
         {#if $enabled}
           <Button variant="outline" href={hrefs.tournaments('teams')} onclick={() => (creating = true)}><Plus size={16} />New team</Button>
         {/if}
@@ -69,8 +67,8 @@
             ><Plus size={18} />Create tournament</Button
           >
         {/if}
-      </div>
-    </header>
+      {/snippet}
+    </PageHeader>
 
     {#if !$enabled && !$flagsLoaded}
       <LoadingBlock onretry={() => void reloadMine()} />

@@ -9,6 +9,7 @@
   import { Cloud } from '@lucide/svelte'
   import { push, replace } from 'svelte-spa-router'
   import Layout from '$lib/components/Layout.svelte'
+  import PageHeader from '$lib/components/PageHeader.svelte'
   import ErrorText from '$lib/components/ErrorText.svelte'
   import LoadingBlock from '$lib/components/LoadingBlock.svelte'
   import ConfirmModal from '$lib/components/ConfirmModal.svelte'
@@ -166,17 +167,12 @@
 {/snippet}
 
 <Layout title="Create">
-  <main class="flex min-h-0 grow flex-col gap-4 overflow-y-auto p-4 md:gap-[26px] md:px-10 md:py-8">
-    <header class="hidden items-end gap-5 md:flex">
-      <div class="flex flex-col gap-1.5">
-        <h1 class="type-hero leading-[0.9]">Create</h1>
-        <p class="text-body text-text-muted">Make your own missions, minigolf holes and courses, then play them with friends.</p>
-      </div>
-      <span class="ml-auto flex items-center gap-1.5 text-small text-text-dim"
-        ><Cloud size={15} aria-hidden="true" />Drafts save as you go</span
-      >
-    </header>
-    <p class="text-caption text-text-dim md:hidden">Drafts save as you go</p>
+  <main class="flex min-h-0 grow flex-col gap-4 overflow-y-auto p-4 md:gap-[22px] md:px-8 md:py-10 xl:px-11">
+    <PageHeader title="Create" sub="Make your own missions, minigolf holes and courses, then play them with friends.">
+      {#snippet actions()}
+        <span class="flex items-center gap-1.5 text-small text-text-dim"><Cloud size={15} aria-hidden="true" />Drafts save as you go</span>
+      {/snippet}
+    </PageHeader>
 
     {#if !$enabled}
       {#if !$flagsLoaded}<LoadingBlock />{/if}

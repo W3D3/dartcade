@@ -7,7 +7,7 @@
   import { Copy, RefreshCw } from '@lucide/svelte'
   import Layout from '$lib/components/Layout.svelte'
   import PageMain from '$lib/components/PageMain.svelte'
-  import PageTitle from '$lib/components/PageTitle.svelte'
+  import PageHeader from '$lib/components/PageHeader.svelte'
   import ErrorText from '$lib/components/ErrorText.svelte'
   import { Badge } from '$lib/components/ui/badge/index.js'
   import { Button } from '$lib/components/ui/button/index.js'
@@ -80,7 +80,7 @@
   {#if $currentUser?.isAdmin}
     <PageMain>
       <header class="flex flex-wrap items-end justify-between gap-3">
-        <PageTitle as="div" trail={systemTrail()} title="System" sub="What this server runs, and what it's doing right now" />
+        <PageHeader as="div" trail={systemTrail()} title="System" sub="What this server runs, and what it's doing right now" />
         <div class="flex items-center gap-2">
           <Button variant="outline" size="md" aria-label="Refresh" class="w-11 px-0" onclick={() => void refresh()}>
             <RefreshCw size={16} />

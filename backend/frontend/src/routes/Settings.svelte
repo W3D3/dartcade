@@ -9,7 +9,7 @@
   import { ChevronLeft, ChevronRight, Lightbulb, Mic, Monitor, SlidersHorizontal, User, Volume2 } from '@lucide/svelte'
   import Layout from '$lib/components/Layout.svelte'
   import PageMain from '$lib/components/PageMain.svelte'
-  import PageTitle from '$lib/components/PageTitle.svelte'
+  import PageHeader from '$lib/components/PageHeader.svelte'
   import AccountCard from '$lib/components/settings/AccountCard.svelte'
   import PasskeysCard from '$lib/components/settings/PasskeysCard.svelte'
   import FriendsPrivacyCard from '$lib/components/settings/FriendsPrivacyCard.svelte'
@@ -84,7 +84,7 @@
 <Layout {title}>
   <PageMain>
     <header class="hidden md:flex flex-col gap-[18px]">
-      <PageTitle as="div" title="Settings" sub="Account settings follow you to every board and device." />
+      <PageHeader as="div" title="Settings" sub="Account settings follow you to every board and device." />
       <nav aria-label="Settings sections" class="flex gap-1 border-b border-line overflow-x-auto scrollbar-none">
         {#each visible as s (s.id)}
           {@const Icon = ICONS[s.id]}

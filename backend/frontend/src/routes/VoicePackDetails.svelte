@@ -7,7 +7,7 @@
   import { onDestroy, onMount } from 'svelte'
   import Layout from '$lib/components/Layout.svelte'
   import PageMain from '$lib/components/PageMain.svelte'
-  import PageTitle from '$lib/components/PageTitle.svelte'
+  import PageHeader from '$lib/components/PageHeader.svelte'
   import ErrorText from '$lib/components/ErrorText.svelte'
   import PreviewButton from '$lib/components/PreviewButton.svelte'
   import { CATALOGUE, haveOf, otherKeys } from '$lib/caller/catalogue.js'
@@ -74,7 +74,7 @@
 
 <Layout title={name}>
   <PageMain>
-    <PageTitle
+    <PageHeader
       trail={[{ label: 'Settings', href: hrefs.settings() }, { label: 'Caller', href: hrefs.settings('caller') }, { label: name }]}
       title={name}
       sub={clips ? `${have} of ${total} sounds` : 'Every sound the caller can use, and a preview of the ones this voice has'}

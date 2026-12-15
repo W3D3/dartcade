@@ -114,13 +114,11 @@
 
 <Layout title="Play">
   <main class="flex min-h-0 grow flex-col gap-4 overflow-y-auto p-4 md:gap-[22px] md:px-8 md:py-10 xl:px-11">
-    <HubTabs hub="play" />
-    <header class="hidden items-end justify-between gap-6 md:flex">
-      <div class="flex flex-col gap-1.5">
-        <p class="text-body text-text-muted">Practice goals made of steps. Build your own, play your friends’ and beat their best times.</p>
-      </div>
-      <Button variant="accent" href={hrefs.missionNew()} class="h-11"><Plus size={18} />New mission</Button>
-    </header>
+    <HubTabs hub="play" sub="Practice goals made of steps. Build your own, play your friends’ and beat their best times.">
+      {#snippet actions()}
+        <Button variant="accent" href={hrefs.missionNew()} class="hidden h-11 md:inline-flex"><Plus size={18} />New mission</Button>
+      {/snippet}
+    </HubTabs>
 
     {#if !$enabled}
       {#if !$flagsLoaded}<LoadingBlock />{/if}

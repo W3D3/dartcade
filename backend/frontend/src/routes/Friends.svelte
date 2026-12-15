@@ -7,6 +7,7 @@
   import { onMount } from 'svelte'
   import { UsersRound } from '@lucide/svelte'
   import Layout from '$lib/components/Layout.svelte'
+  import PageHeader from '$lib/components/PageHeader.svelte'
   import ErrorText from '$lib/components/ErrorText.svelte'
   import EmptyState from '$lib/components/lobby/EmptyState.svelte'
   import SwitchLobbyConfirm from '$lib/components/lobby/SwitchLobbyConfirm.svelte'
@@ -68,16 +69,16 @@
   >
     <!-- contents: the header's tabs and the panel they control stay the page's own flex children -->
     <Tabs.Root value={tab} onValueChange={pickTab} class="contents">
-      <header class="hidden md:flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-        <div class="flex flex-col gap-[6px]">
-          <h1 class="font-display font-bold text-[42px] xl:text-[48px] leading-none uppercase tracking-title">Friends</h1>
-          <p class="text-[15px] text-text-muted">
+      <!-- Phones list every tab stacked, under the phone header's title -->
+      <div class="hidden md:block">
+        <PageHeader title="Friends">
+          {#snippet sub()}
             <strong class="text-text font-semibold">{counts.online} online</strong> · {counts.all}
             {counts.all === 1 ? 'friend' : 'friends'} <span class="hidden xl:inline">· invite them to your lobby from here.</span>
-          </p>
-        </div>
-        <FriendsTabs {counts} />
-      </header>
+          {/snippet}
+          {#snippet actions()}<FriendsTabs {counts} />{/snippet}
+        </PageHeader>
+      </div>
       {#if invisible}<InvisibleBanner ongoonline={() => void actions.once(() => setInvisible(false))} />{/if}
       {#if actions.error}<ErrorText>{actions.error}</ErrorText>{/if}
 
