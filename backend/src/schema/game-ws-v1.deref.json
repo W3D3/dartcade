@@ -494,7 +494,8 @@
             "bestLeg",
             "checkoutAttempts",
             "checkoutHits",
-            "visitStartScores"
+            "visitStartScores",
+            "count180"
           ],
           "properties": {
             "scores": {
@@ -887,6 +888,14 @@
                 "type": "integer"
               },
               "description": "Per seat: the team's score when its open (or next) visit started."
+            },
+            "count180": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "description": "Per seat: the seat's own committed visits that scored 180 (the open visit not yet)."
             },
             "teams": {
               "type": "array",
@@ -4148,7 +4157,8 @@
                     "bestLeg",
                     "checkoutAttempts",
                     "checkoutHits",
-                    "visitStartScores"
+                    "visitStartScores",
+                    "count180"
                   ],
                   "properties": {
                     "scores": {
@@ -4541,6 +4551,14 @@
                         "type": "integer"
                       },
                       "description": "Per seat: the team's score when its open (or next) visit started."
+                    },
+                    "count180": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "description": "Per seat: the seat's own committed visits that scored 180 (the open visit not yet)."
                     },
                     "teams": {
                       "type": "array",
@@ -19400,7 +19418,8 @@
                         "bestLeg",
                         "checkoutAttempts",
                         "checkoutHits",
-                        "visitStartScores"
+                        "visitStartScores",
+                        "count180"
                       ],
                       "properties": {
                         "scores": {
@@ -19793,6 +19812,14 @@
                             "type": "integer"
                           },
                           "description": "Per seat: the team's score when its open (or next) visit started."
+                        },
+                        "count180": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "description": "Per seat: the seat's own committed visits that scored 180 (the open visit not yet)."
                         },
                         "teams": {
                           "type": "array",
