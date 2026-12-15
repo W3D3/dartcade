@@ -4,13 +4,13 @@
   // land, and "Did you know?".
   import type { AtcStats } from '$lib/api'
   import { dayMonth, plural } from '$lib/fmt'
-  import { pct } from '$lib/stats/trend'
   import { atcTiles, chipLabel, chipTone, driftLine, finishNote, missRows, targetName, targetSeries, type ChipTone } from '$lib/stats/atc'
   import ModeTiles from './ModeTiles.svelte'
   import ChartCard from './ChartCard.svelte'
   import LineChart from './LineChart.svelte'
   import ColumnChart from './ColumnChart.svelte'
   import InsightsCard from './InsightsCard.svelte'
+  import LabelBars from './LabelBars.svelte'
 
   let { stats }: { stats: AtcStats } = $props()
 
@@ -105,19 +105,7 @@
     {#if missed === 0}
       <p class="text-label text-text-muted">No misses at a number yet.</p>
     {:else}
-      <ul class="flex flex-col gap-3">
-        {#each misses as m (m.key)}
-          <li class="flex flex-col gap-1.5" title="{m.count} of {missed} misses">
-            <div class="flex items-baseline justify-between gap-3 text-label">
-              <span class="text-ink-2">{m.name}</span><strong>{pct(m.share)}</strong>
-            </div>
-            <span class="h-2 overflow-hidden rounded-full bg-surface-paused" aria-hidden="true">
-              <span class="block h-full rounded-full bg-accent" style:width="{Math.round(m.share * 100)}%" style:opacity={0.35 + m.share}
-              ></span>
-            </span>
-          </li>
-        {/each}
-      </ul>
+      <LabelBars items={misses} label="Where the darts that missed a number landed" />
       {#if drift}<p class="text-label text-text-muted">{drift}</p>{/if}
     {/if}
   </ChartCard>
