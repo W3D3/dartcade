@@ -799,16 +799,49 @@ gh run watch --exit-status
 gh release edit vX.Y.Z --notes-file notes.md              # rewrite the notes (AGENTS.md, Commits and merging)
 gh release edit vX.Y.Z --draft=false --latest
 
-# The bridge
-git tag bridge-vX.Y.Z origin/main && git push origin bridge-vX.Y.Z
-gh run watch --exit-status
-gh release view bridge-vX.Y.Z --json isDraft,assets       # binaries, bridge-compat.json, SHA256SUMS(.sig)
-gh release edit bridge-vX.Y.Z --notes-file notes.md
-gh release edit bridge-vX.Y.Z --draft=false --latest=false # now servers offer it to the boards
+# The bridge: see Cutting a bridge release below
 ```
 
-Publish a bridge release with `--latest=false`: GitHub otherwise marks a newly published release
-Latest, and the README badge and the app's links mean the app.
+### Cutting a bridge release (stable and early access)
+
+A board is offered bridge releases from its channel (the list in `backend/src/shared/bridgeChannels.ts`,
+`docs/superpowers/specs/2026-12-16-bridge-channels.md`): **Stable** gets the published releases,
+**Early access** (behind `bridge.channels.enabled`) also the ones marked pre-release on GitHub. The
+release side knows only that flag, never a channel or a version suffix: every bridge release is
+a plain `bridge-vX.Y.Z` (the bridges refuse a `-suffix`), built and signed the same way with the one
+`BRIDGE_SIGNING_KEY`. `release-bridge.yml` makes every draft a pre-release, so a release goes to early
+access first and reaches every board only when you promote it:
+
+```bash
+# 1. Cut it, from main or any branch or commit
+git tag bridge-vX.Y.Z <commit> && git push origin bridge-vX.Y.Z
+gh run watch --exit-status
+gh release edit bridge-vX.Y.Z --notes-file notes.md
+scripts/check-bridge-release.sh bridge-vX.Y.Z pre-release --binaries
+
+# 2. Publish to early access: boards on Early access are offered it (within the server's hour of cache)
+gh release edit bridge-vX.Y.Z --draft=false --latest=false
+scripts/check-bridge-release.sh bridge-vX.Y.Z pre-release
+
+# 3. Once it holds up, promote the same files to every board
+gh release edit bridge-vX.Y.Z --prerelease=false --latest=false
+scripts/check-bridge-release.sh bridge-vX.Y.Z release
+```
+
+A release straight to stable runs steps 2 and 3 together (`--draft=false --prerelease=false
+--latest=false`); the workflow's manual run also takes `prerelease: false` to build a draft that is not a
+pre-release. Always pass `--latest=false`: GitHub otherwise marks a newly published release Latest, and
+the README badge and the app's links mean the app.
+
+`check-bridge-release.sh` checks the pre-release flag, a bridge for every platform,
+`bridge-compat.json`, that `SHA256SUMS` verifies against `bridge/internal/update/release.pub` and lists
+only files the release carries; `--binaries` downloads them all and checks their sums.
+
+**A broken early access release** is never promoted. Its version is spent: fix it in `bridge-vX.Y.Z+1`,
+again early access first, and stable skips the broken one. Boards that took it move on with the fix;
+nothing downgrades a bridge, so a board switched back to Stable keeps it until Stable passes it, or its
+owner runs the install command again (newest stable). Testing an early release on a fresh machine:
+`install-bridge.sh --channel early` or `install-bridge.ps1 -Channel early`.
 
 **Version numbers.** The two lines are independent. A bridge release must be newer than every
 earlier bridge, including the last app release that still carried one, because servers compare
