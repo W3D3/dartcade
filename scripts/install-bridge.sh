@@ -19,10 +19,13 @@
 #   --purge               with --uninstall: also delete the config and the pairing
 #   --cameras             also install ffmpeg (apt, dnf, apk, pacman or Homebrew), which scoring from the
 #                         bridge's own cameras needs; Board Manager doesn't
+#   --channel early       install the newest early access bridge (a GitHub pre-release) when it is
+#                         newer than the newest stable one; the default, stable, never installs one
 #
 # Env vars:
 #   DARTCADE_INSTALL_DIR     where to install the binary (default: /usr/local/bin)
 #   DARTCADE_BRIDGE_VERSION  a release tag, e.g. bridge-v0.20.1 or v0.19.1 (default: the newest bridge release)
+#   DARTCADE_BRIDGE_CHANNEL  same as --channel
 #   DARTCADE_BOARD_URL, DARTCADE_BACKEND_URL, DARTCADE_TOKEN, DARTCADE_INSTALL_TOKEN  same as the options above
 set -e
 
@@ -34,6 +37,7 @@ board_url="${DARTCADE_BOARD_URL:-}"
 backend_url="${DARTCADE_BACKEND_URL:-}"
 token="${DARTCADE_TOKEN:-}"
 install_token="${DARTCADE_INSTALL_TOKEN:-}"
+channel="${DARTCADE_BRIDGE_CHANNEL:-stable}"
 service=0
 uninstall=0
 purge=0
@@ -63,10 +67,16 @@ while [ $# -gt 0 ]; do
     --backend-url) need_value "$@"; backend_url="$2"; shift ;;
     --token) need_value "$@"; token="$2"; shift ;;
     --install-token) need_value "$@"; install_token="$2"; shift ;;
+    --channel) need_value "$@"; channel="$2"; shift ;;
     *) die "unknown option '$1' (options are listed at the top of the script)" ;;
   esac
   shift
 done
+
+case "$channel" in
+  stable | early) ;;
+  *) die "--channel must be stable or early" ;;
+esac
 
 # Commands that write outside the user's home run through sudo unless we're root already.
 sudo_cmd=""
@@ -110,10 +120,11 @@ esac
 if [ "$version" = "latest" ]; then
   # The bridge has its own releases (bridge-vX.Y.Z); "latest" on GitHub is the app's. Drafts are
   # hidden from this API. Early access releases are marked pre-release: a release's "prerelease"
-  # follows its "tag_name" with no nested object between, so each tag is kept only when it is false.
+  # follows its "tag_name" with no nested object between, so on stable each tag is kept only when it
+  # is false.
   # shortcut: reads only the first 100 releases, enough while bridge and app releases alternate
   version="$(curl -fsSL "https://api.github.com/repos/${repo}/releases?per_page=100" | tr ',' '\n' |
-    awk -F'"' '$2 == "tag_name" { tag = $4 } $2 == "prerelease" && /false/ { print tag }' |
+    awk -F'"' -v early="$([ "$channel" = early ] && echo 1)" '$2 == "tag_name" { tag = $4 } $2 == "prerelease" && (early || /false/) { print tag }' |
     grep -E '^bridge-v[0-9]+\.[0-9]+\.[0-9]+$' | sed 's/^bridge-v//' |
     sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1)"
   if [ -n "$version" ]; then version="bridge-v${version}"; fi
