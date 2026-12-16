@@ -109,10 +109,12 @@ esac
 
 if [ "$version" = "latest" ]; then
   # The bridge has its own releases (bridge-vX.Y.Z); "latest" on GitHub is the app's. Drafts are
-  # hidden from this API, and the pattern leaves out a prerelease's -suffix.
+  # hidden from this API. Early access releases are marked pre-release: a release's "prerelease"
+  # follows its "tag_name" with no nested object between, so each tag is kept only when it is false.
   # shortcut: reads only the first 100 releases, enough while bridge and app releases alternate
-  version="$(curl -fsSL "https://api.github.com/repos/${repo}/releases?per_page=100" |
-    grep -o '"tag_name": *"bridge-v[0-9]*\.[0-9]*\.[0-9]*"' | grep -o '[0-9]*\.[0-9]*\.[0-9]*' |
+  version="$(curl -fsSL "https://api.github.com/repos/${repo}/releases?per_page=100" | tr ',' '\n' |
+    awk -F'"' '$2 == "tag_name" { tag = $4 } $2 == "prerelease" && /false/ { print tag }' |
+    grep -E '^bridge-v[0-9]+\.[0-9]+\.[0-9]+$' | sed 's/^bridge-v//' |
     sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1)"
   if [ -n "$version" ]; then version="bridge-v${version}"; fi
 fi
