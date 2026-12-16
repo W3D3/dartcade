@@ -9,12 +9,15 @@
 # -BackendUrl    dartcade server (default: the hosted one)
 # -BoardUrl      Board Manager address (default: http://localhost:3180)
 # -Version       a release tag, e.g. bridge-v0.20.1 or v0.19.1 (default: the newest bridge release)
+# -Channel       early installs the newest early access bridge (a GitHub pre-release) when it is newer
+#                than the newest stable one; the default, stable, never installs one
 # -Uninstall     remove the service (keeps its config and pairing); add -Purge to delete those too
 param(
   [string]$InstallToken = '',
   [string]$BackendUrl = '',
   [string]$BoardUrl = 'http://localhost:3180',
   [string]$Version = 'latest',
+  [ValidateSet('stable', 'early')][string]$Channel = 'stable',
   [switch]$Uninstall,
   [switch]$Purge
 )
@@ -49,9 +52,10 @@ $asset = 'dartcade-bridge_windows_amd64.exe'
 if ($Version -eq 'latest') {
   # The bridge has its own releases (bridge-vX.Y.Z); "latest" on GitHub is the app's. Drafts are
   # hidden from this API; before the first bridge release the latest app release still carries it.
+  # Early access releases are pre-releases, installed only with -Channel early.
   $newest = Invoke-RestMethod -UseBasicParsing -Uri 'https://api.github.com/repos/W3D3/dartcade/releases?per_page=100' |
     ForEach-Object { $_ } |
-    Where-Object { -not $_.prerelease -and $_.tag_name -match '^bridge-v(\d+\.\d+\.\d+)$' } |
+    Where-Object { ($Channel -eq 'early' -or -not $_.prerelease) -and $_.tag_name -match '^bridge-v(\d+\.\d+\.\d+)$' } |
     Sort-Object { [version]($_.tag_name -replace '^bridge-v', '') } |
     Select-Object -Last 1
   if ($newest) { $Version = $newest.tag_name }
