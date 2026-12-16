@@ -9,8 +9,16 @@
     justPairedId,
     onselect,
     onpair,
-  }: { boards: Board[]; selectedId: string | null; justPairedId: string | null; onselect: (id: string) => void; onpair: () => void } =
-    $props()
+    installHref = null,
+  }: {
+    boards: Board[]
+    selectedId: string | null
+    justPairedId: string | null
+    onselect: (id: string) => void
+    onpair: () => void
+    /** With Dartcade Vision on, adding a board goes through the Install the bridge page, where the detection is chosen. */
+    installHref?: string | null
+  } = $props()
 
   const chip =
     'h-12 px-4 inline-flex items-center gap-[10px] rounded-lg text-text text-[15px] font-semibold cursor-pointer transition-colors'
@@ -40,8 +48,14 @@
         </span>
       </button>
     {/each}
-    <button type="button" onclick={onpair} class="{chip} gap-2 border-[1.5px] border-dashed border-line-dashed hover:bg-surface-active">
-      <Plus size={16} strokeWidth={2.4} />Pair board
-    </button>
+    {#if installHref}
+      <a href={installHref} class="{chip} gap-2 border-[1.5px] border-dashed border-line-dashed no-underline hover:bg-surface-active">
+        <Plus size={16} strokeWidth={2.4} />Add a board
+      </a>
+    {:else}
+      <button type="button" onclick={onpair} class="{chip} gap-2 border-[1.5px] border-dashed border-line-dashed hover:bg-surface-active">
+        <Plus size={16} strokeWidth={2.4} />Pair board
+      </button>
+    {/if}
   </div>
 </div>

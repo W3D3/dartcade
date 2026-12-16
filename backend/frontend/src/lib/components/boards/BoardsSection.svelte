@@ -30,6 +30,7 @@
   import CameraHealthLine from './CameraHealthLine.svelte'
   import DetectionCard from './DetectionCard.svelte'
   import SourceCard from './SourceCard.svelte'
+  import VisionHint from './VisionHint.svelte'
   import CameraSettingsCard from './CameraSettingsCard.svelte'
   import DiagnosticsCard from './DiagnosticsCard.svelte'
   import BigScreenSetup from './BigScreenSetup.svelte'
@@ -450,6 +451,7 @@
       {boards}
       {selectedId}
       {justPairedId}
+      installHref={$visionOn ? hrefs.settings('boards', 'install') : null}
       onselect={(id: string) => (selectedId = id)}
       onpair={() => {
         pairOpen = true
@@ -567,6 +569,10 @@
               {/if}
             {/if}
           </div>
+        {/if}
+
+        {#if $visionOn && selected.online && selected.detectionSource === 'board-manager' && !selected.canSwitchSource}
+          <VisionHint updateAvailable={updateView.kind === 'available'} />
         {/if}
 
         <!-- The board's own controls (not on the canvas; kept on the owner's call); a camera board's Calibrate opens its Calibration tab, behind boards.vision.enabled -->
