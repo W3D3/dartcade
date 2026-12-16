@@ -5,7 +5,7 @@ import { boardsApiPlugin } from './boards.js'
 import { CameraStills } from '../camera/store.js'
 import type { Session } from '../session/types.js'
 import { BridgeUpdates } from '../boards/bridgeUpdate.js'
-import type { BridgeOffers } from '../boards/bridgeRelease.js'
+import { NO_OFFERS, type BridgeOffers } from '../boards/bridgeRelease.js'
 import { hashBoardToken } from '../boards/token.js'
 import { BigScreenState } from '../boards/bigScreenState.js'
 import { MotionState } from '../boards/motionState.js'
@@ -33,6 +33,7 @@ vi.mock('../db/queries.js', () => ({
   deleteBoard: vi.fn().mockResolvedValue(undefined),
   renameBoard: vi.fn().mockResolvedValue(undefined),
   setBigScreenMode: vi.fn().mockResolvedValue(undefined),
+  setBridgeChannel: vi.fn().mockResolvedValue(undefined),
   claimBigScreenToken: vi.fn().mockResolvedValue(true),
   clearBigScreenToken: vi.fn().mockResolvedValue(undefined),
   hasActiveSessionOnBoard: vi.fn().mockResolvedValue(false),
@@ -48,7 +49,10 @@ import * as queries from '../db/queries.js'
 import * as connections from '../bridge-gw/connections.js'
 import * as middleware from '../auth/middleware.js'
 
-beforeEach(() => vi.clearAllMocks())
+beforeEach(() => {
+  vi.clearAllMocks()
+  vi.mocked(flags.flagEnabled).mockResolvedValue(true)
+})
 afterEach(() => vi.unstubAllGlobals())
 
 function makeApp(
@@ -90,6 +94,7 @@ describe('GET /api/boards', () => {
     diagnostics: null,
     diagnostics_at: null,
     telemetry_enabled: true,
+    bridge_channel: 'stable' as const,
   }
 
   it('returns empty array when user has no boards', async () => {
@@ -260,6 +265,7 @@ describe('GET /api/boards - bridgeVersion', () => {
         diagnostics: null,
         diagnostics_at: null,
         telemetry_enabled: true,
+        bridge_channel: 'stable' as const,
       },
     ])
     vi.mocked(connections.bridgeConnections).isOnline.mockReturnValue(true)
@@ -303,6 +309,7 @@ describe('GET /api/boards - bridgeVersion', () => {
         diagnostics: null,
         diagnostics_at: null,
         telemetry_enabled: true,
+        bridge_channel: 'stable' as const,
       },
     ])
     vi.mocked(connections.bridgeConnections).get.mockReturnValue({ bmVersion: '1.0.7', bmUrl: 'http://192.168.0.109:3180' } as any)
@@ -334,6 +341,7 @@ describe('GET /api/boards - bridgeVersion', () => {
         diagnostics: null,
         diagnostics_at: null,
         telemetry_enabled: true,
+        bridge_channel: 'stable' as const,
       },
     ])
     vi.mocked(connections.bridgeConnections).get.mockReturnValue(undefined)
@@ -572,6 +580,7 @@ describe('PATCH /api/boards/:id', () => {
     diagnostics: null,
     diagnostics_at: null,
     telemetry_enabled: true,
+    bridge_channel: 'stable' as const,
   }
 
   it('renames an owned board', async () => {
@@ -617,6 +626,7 @@ describe('PATCH /api/boards/:id/big-screen', () => {
     diagnostics: null,
     diagnostics_at: null,
     telemetry_enabled: true,
+    bridge_channel: 'stable' as const,
   }
   const patch = (app: ReturnType<typeof makeApp>, payload: unknown) =>
     app.inject({ method: 'PATCH', url: '/api/boards/b1/big-screen', payload: payload as any })
@@ -808,6 +818,7 @@ describe('GET /api/boards/:id/events', () => {
     diagnostics: null,
     diagnostics_at: null,
     telemetry_enabled: true,
+    bridge_channel: 'stable' as const,
   }
 
   it('returns the recent event feed', async () => {
@@ -859,6 +870,7 @@ describe('GET /api/boards/:id/diagnostics', () => {
     diagnostics: null,
     diagnostics_at: null,
     telemetry_enabled: true,
+    bridge_channel: 'stable' as const,
   } as any
   const get = () => makeApp().inject({ method: 'GET', url: '/api/boards/board-1/diagnostics' })
 
@@ -920,6 +932,7 @@ describe('boards: spec enforcement', () => {
     diagnostics: null,
     diagnostics_at: null,
     telemetry_enabled: true,
+    bridge_channel: 'stable' as const,
   }
 
   it('checks auth before the body: signed-out + invalid body is 401, not 400', async () => {
@@ -948,8 +961,30 @@ describe('boards: spec enforcement', () => {
   })
 })
 
+describe('PATCH /api/boards/:id/bridge-channel', () => {
+  const patch = (channel: string) => makeApp().inject({ method: 'PATCH', url: '/api/boards/board-1/bridge-channel', payload: { channel } })
+
+  it("sets the owner's board's channel", async () => {
+    vi.mocked(queries.getBoardById).mockResolvedValue({ id: 'board-1', owner_user_id: 'user-1' } as any)
+    const res = await patch('early')
+    expect(res.statusCode).toBe(200)
+    expect(JSON.parse(res.body)).toEqual({ channel: 'early' })
+    expect(queries.setBridgeChannel).toHaveBeenCalledWith(expect.anything(), 'board-1', 'early')
+  })
+
+  it('refuses an unknown channel, a board of someone else, and a user without the flag', async () => {
+    vi.mocked(queries.getBoardById).mockResolvedValue({ id: 'board-1', owner_user_id: 'someone-else' } as any)
+    expect((await patch('nightly')).statusCode).toBe(400)
+    expect((await patch('early')).statusCode).toBe(403)
+    vi.mocked(queries.getBoardById).mockResolvedValue({ id: 'board-1', owner_user_id: 'user-1' } as any)
+    vi.mocked(flags.flagEnabled).mockResolvedValue(false)
+    expect((await patch('early')).statusCode).toBe(404)
+    expect(queries.setBridgeChannel).not.toHaveBeenCalled()
+  })
+})
+
 describe('POST /api/boards/:id/bridge-update', () => {
-  const ownBoard = () =>
+  const ownBoard = (channel: 'stable' | 'early' = 'stable') =>
     vi.mocked(queries.getBoardById).mockResolvedValue({
       id: 'board-1',
       name: 'Board',
@@ -969,11 +1004,19 @@ describe('POST /api/boards/:id/bridge-update', () => {
       diagnostics: null,
       diagnostics_at: null,
       telemetry_enabled: true,
+      bridge_channel: channel,
     })
   const bridge = (conn: object) =>
     vi.mocked(connections.bridgeConnections).get.mockReturnValue({ helloReceived: true, bridgeUpdatable: true, ...conn } as any)
   const post = (app: ReturnType<typeof makeApp>) => app.inject({ method: 'POST', url: '/api/boards/board-1/bridge-update' })
-  const offering = (v: string | null) => ({ offers: () => ({ level1: v ? { version: v, tag: v } : null, level2: null }) })
+  const offering = (v: string | null) => ({
+    offers: () => ({ ...NO_OFFERS, level1: v ? { version: v, tag: v } : null }),
+  })
+  const channels = {
+    level1: null,
+    level2: { stable: { version: 'v0.20.3', tag: 'bridge-v0.20.3' }, early: { version: 'v0.21.0', tag: 'bridge-v0.21.0' } },
+    early: new Set(['v0.21.0']),
+  }
 
   it('sends the bridge the offered version and reports the update in the list', async () => {
     ownBoard()
@@ -983,7 +1026,8 @@ describe('POST /api/boards/:id/bridge-update', () => {
     const app = makeApp({ bridgeReleases: offering('v0.9.2'), bridgeUpdates: updates })
 
     const list = JSON.parse((await app.inject({ method: 'GET', url: '/api/boards' })).body)
-    expect(list.boards[0].bridgeUpdate).toEqual({ available: 'v0.9.2', updatable: true })
+    expect(list.boards[0].bridgeUpdate).toEqual({ available: 'v0.9.2', updatable: true, earlyAccess: false })
+    expect(list.boards[0].bridgeChannel).toBe('stable')
 
     const res = await post(app)
     expect(res.statusCode).toBe(202)
@@ -999,10 +1043,41 @@ describe('POST /api/boards/:id/bridge-update', () => {
   it('sends a level 2 bridge the bridge release and its tag', async () => {
     ownBoard()
     bridge({ bridgeVersion: 'v0.20.0', bridgeLevel: 2 })
-    const offers = { level1: { version: 'v0.20.0', tag: 'v0.20.0' }, level2: { version: 'v0.20.3', tag: 'bridge-v0.20.3' } }
+    const offers = { ...channels, level1: { version: 'v0.20.0', tag: 'v0.20.0' } }
     const res = await post(makeApp({ bridgeReleases: { offers: () => offers }, bridgeUpdates: new BridgeUpdates() }))
     expect(res.statusCode).toBe(202)
     expect(send).toHaveBeenCalledWith('board-1', { kind: 'bridge.update', data: { version: 'v0.20.3', tag: 'bridge-v0.20.3' } })
+  })
+
+  it("sends an early access board the channel's release", async () => {
+    ownBoard('early')
+    bridge({ bridgeVersion: 'v0.20.0', bridgeLevel: 2 })
+    const res = await post(makeApp({ bridgeReleases: { offers: () => channels }, bridgeUpdates: new BridgeUpdates() }))
+    expect(res.statusCode).toBe(202)
+    expect(send).toHaveBeenCalledWith('board-1', { kind: 'bridge.update', data: { version: 'v0.21.0', tag: 'bridge-v0.21.0' } })
+  })
+
+  it('offers an early access board stable once its owner lost bridge.channels.enabled', async () => {
+    ownBoard('early')
+    vi.mocked(flags.flagEnabled).mockResolvedValue(false)
+    bridge({ bridgeVersion: 'v0.20.0', bridgeLevel: 2 })
+    vi.mocked(queries.getBoardsByOwner).mockResolvedValue([(await queries.getBoardById({} as any, 'board-1'))!])
+    const app = makeApp({ bridgeReleases: { offers: () => channels }, bridgeUpdates: new BridgeUpdates() })
+    const list = JSON.parse((await app.inject({ method: 'GET', url: '/api/boards' })).body)
+    expect(list.boards[0].bridgeChannel).toBe('stable')
+    expect(list.boards[0].bridgeUpdate.available).toBe('v0.20.3')
+    expect((await post(app)).statusCode).toBe(202)
+    expect(send).toHaveBeenCalledWith('board-1', { kind: 'bridge.update', data: { version: 'v0.20.3', tag: 'bridge-v0.20.3' } })
+  })
+
+  it('never offers a stable board on an early access build an older release', async () => {
+    ownBoard('stable')
+    bridge({ bridgeVersion: 'v0.21.0', bridgeLevel: 2 })
+    vi.mocked(queries.getBoardsByOwner).mockResolvedValue([(await queries.getBoardById({} as any, 'board-1'))!])
+    const app = makeApp({ bridgeReleases: { offers: () => channels }, bridgeUpdates: new BridgeUpdates() })
+    const list = JSON.parse((await app.inject({ method: 'GET', url: '/api/boards' })).body)
+    expect(list.boards[0].bridgeUpdate).toMatchObject({ available: null, earlyAccess: true })
+    expect((await post(app)).statusCode).toBe(409)
   })
 
   it('refuses when there is nothing to update to', async () => {

@@ -63,6 +63,15 @@ export function bridgeUpdateView(b: Board): BridgeUpdateView {
   return { kind: 'available', version: available, canUpdate: b.online && updatable, error }
 }
 
+export const EARLY_ACCESS_NOTE =
+  'Early access versions may break dart detection. You can switch back to Stable at any time: your bridge then keeps its version until Stable catches up, or run the install command again for the newest Stable now.'
+
+/** The Bridge cell: version, an early access build marked, and whether it is connected. */
+export function bridgeLine(b: Board): string {
+  const version = b.bridgeVersion ? `${fmtVersion(b.bridgeVersion)}${b.bridgeUpdate.earlyAccess ? ' early access' : ''} · ` : ''
+  return `${version}${b.online ? 'connected' : 'offline'}`
+}
+
 export const BIG_SCREEN_HINT = 'Re-run the install command on this machine to enable big screen'
 
 /** The board controls' big-screen button: hidden (action null) when the setting is off or the flag is. */

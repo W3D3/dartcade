@@ -29,6 +29,7 @@
   import GameCard from './GameCard.svelte'
   import CameraHealthLine from './CameraHealthLine.svelte'
   import DetectionCard from './DetectionCard.svelte'
+  import BridgeChannelCard from './BridgeChannelCard.svelte'
   import SourceCard from './SourceCard.svelte'
   import VisionHint from './VisionHint.svelte'
   import CameraSettingsCard from './CameraSettingsCard.svelte'
@@ -38,7 +39,7 @@
   import BridgeInstall from './BridgeInstall.svelte'
   import BoardChips from './BoardChips.svelte'
   import SectionCard from './SectionCard.svelte'
-  import { applyBoardStatus, bmHost, bridgeUpdateView, fmtDate, fmtVersion } from '$lib/boards'
+  import { applyBoardStatus, bmHost, bridgeLine, bridgeUpdateView, fmtDate, fmtVersion } from '$lib/boards'
   import { me } from '$lib/lobby/sockets'
   import { DOT_TEXT, bmDotColor, boardStatusOf } from '$lib/boardStatus'
   import { createToast } from '$lib/toast'
@@ -67,6 +68,7 @@
   const bigScreenOn = flag('bigscreen.enabled')
   const detectionOn = flag('detection.collect.enabled')
   const visionOn = flag('boards.vision.enabled')
+  const channelsOn = flag('bridge.channels.enabled')
   // A camera board's Overview · Calibration tabs (Boards-Calibration board); SourceCard's Calibrate opens
   // the Calibrate page for every camera
   let tab = $state<'overview' | 'calibration'>('overview')
@@ -422,7 +424,7 @@
   {:else}—{/if}
 {/snippet}
 {#snippet bridgeCell()}
-  {#if selected}{selected.bridgeVersion ? `${fmtVersion(selected.bridgeVersion)} · ` : ''}{selected.online ? 'connected' : 'offline'}{/if}
+  {#if selected}{bridgeLine(selected)}{/if}
 {/snippet}
 {#snippet latencyCell()}<Badge variant="soon">Soon</Badge>{/snippet}
 {#snippet gamesCell()}{selected?.games ?? '—'}{/snippet}
@@ -754,6 +756,9 @@
             {/if}
             {#if $detectionOn}
               <DetectionCard board={selected} onchanged={refetchBoards} class="max-md:order-6" />
+            {/if}
+            {#if $channelsOn}
+              <BridgeChannelCard board={selected} onchanged={refetchBoards} class="max-md:order-7" />
             {/if}
             <DiagnosticsCard board={selected} class="max-md:order-7" />
             <SectionCard title="Pairing" icon={Link2} class="max-md:order-8">

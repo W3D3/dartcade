@@ -190,6 +190,12 @@ export const FLAG_META = {
       "Boards scored by the bridge's own cameras: the board's source (Board Manager or cameras), calibrating the cameras in the board's settings, and the cameras' health under the camera tiles. Checked on every source and calibration route.",
     defaultRule: 'admins',
   },
+  'bridge.channels.enabled': {
+    kind: 'boolean',
+    description:
+      "Bridge release channels: a board's owner picks Stable or Early access (also GitHub pre-releases) for its Update bridge. Without the flag every board is offered Stable, whatever it picked.",
+    defaultRule: 'admins',
+  },
   'watch.enabled': {
     kind: 'boolean',
     description: "Watch: friends can watch each other's running games, view only, from the Friends page or Home.",

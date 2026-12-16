@@ -591,6 +591,25 @@ export interface paths {
         patch: operations["setBoardTelemetry"];
         trace?: never;
     };
+    "/api/boards/{id}/bridge-channel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["BoardId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Set which bridge releases the board is offered (owner only; 404 without bridge.channels.enabled) */
+        patch: operations["setBoardBridgeChannel"];
+        trace?: never;
+    };
     "/api/boards/{id}/events": {
         parameters: {
             query?: never;
@@ -6619,6 +6638,7 @@ export interface components {
             /** @description Board Manager origin incl. port, e.g. http://192.168.0.109:3180 */
             bmUrl: string | null;
             bridgeUpdate: components["schemas"]["BridgeUpdate"];
+            bridgeChannel: components["schemas"]["BridgeChannel"];
             bigScreen: components["schemas"]["BoardBigScreen"];
             /** @description A lobby game starts the board's stopped Board Manager session */
             autoStart: boolean;
@@ -6684,6 +6704,14 @@ export interface components {
         };
         BoardResetOnNextRequest: {
             resetOnNext: boolean;
+        };
+        /**
+         * @description Which bridge releases the board is offered: stable ones, or early access (GitHub pre-releases) too. Stable whenever the owner hasn't bridge.channels.enabled
+         * @enum {string}
+         */
+        BridgeChannel: "stable" | "early";
+        BoardBridgeChannelRequest: {
+            channel: components["schemas"]["BridgeChannel"];
         };
         BoardTelemetryRequest: {
             telemetry: boolean;
@@ -6817,10 +6845,12 @@ export interface components {
             mode: components["schemas"]["BigScreenMode"];
         };
         BridgeUpdate: {
-            /** @description The release this server offers when it is newer than the bridge, e.g. v0.9.2 (never a major above the server's own; a 0.x server also keeps the minor) */
+            /** @description The release of the board's channel this server offers when it is newer than the bridge and fits the server's adbridge level, e.g. v0.9.2 */
             available: string | null;
             /** @description The bridge can update itself: it runs as an installed service */
             updatable: boolean;
+            /** @description The bridge runs a release still marked pre-release (early access) */
+            earlyAccess: boolean;
             status?: components["schemas"]["BridgeUpdateStatus"];
         };
         /** @description The last update asked for since the server started (absent when none) */
@@ -10567,6 +10597,36 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BoardTelemetryRequest"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    setBoardBridgeChannel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["BoardId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BoardBridgeChannelRequest"];
+            };
+        };
+        responses: {
+            /** @description The new setting */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardBridgeChannelRequest"];
                 };
             };
             400: components["responses"]["BadRequest"];

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { applyBoardStatus, bmHost, bridgeUpdateView, fmtDate, fmtVersion } from '../boards.js'
+import { applyBoardStatus, bmHost, bridgeLine, bridgeUpdateView, fmtDate, fmtVersion } from '../boards.js'
 import type { Board } from '../api'
 
 const board = (over: Partial<Board> = {}): Board => ({
@@ -15,7 +15,8 @@ const board = (over: Partial<Board> = {}): Board => ({
   createdAt: '2026-08-12T10:00:00.000Z',
   ip: '192.168.1.42',
   bmUrl: 'http://192.168.1.42:3180',
-  bridgeUpdate: { available: null, updatable: true },
+  bridgeUpdate: { available: null, updatable: true, earlyAccess: false },
+  bridgeChannel: 'stable',
   bigScreen: { mode: 'off', running: false, helper: false },
   autoStart: true,
   resetOnNext: true,
@@ -50,9 +51,19 @@ describe('a board.status push', () => {
   })
 })
 
+describe('bridgeLine', () => {
+  it('marks an early access build', () => {
+    expect(bridgeLine(board())).toBe('v0.4.2 · connected')
+    expect(bridgeLine(board({ bridgeUpdate: { available: null, updatable: true, earlyAccess: true } }))).toBe(
+      'v0.4.2 early access · connected',
+    )
+    expect(bridgeLine(board({ bridgeVersion: null, online: false }))).toBe('offline')
+  })
+})
+
 describe('bridgeUpdateView', () => {
   const update = (u: Partial<Board['bridgeUpdate']>, over: Partial<Board> = {}) =>
-    bridgeUpdateView(board({ bridgeUpdate: { available: null, updatable: true, ...u }, ...over }))
+    bridgeUpdateView(board({ bridgeUpdate: { available: null, updatable: true, earlyAccess: false, ...u }, ...over }))
 
   it('offers the button only for an online bridge that can update itself', () => {
     expect(update({})).toEqual({ kind: 'none' })

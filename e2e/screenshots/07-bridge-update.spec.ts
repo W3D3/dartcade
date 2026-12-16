@@ -15,7 +15,8 @@ test('update bridge', async ({ browser }) => {
             online: true,
             bridgeVersion: 'v0.9.0',
             bmVersion: '0.27.3',
-            bridgeUpdate: { available: 'v0.9.1', updatable: true },
+            bridgeUpdate: { available: 'v0.9.1', updatable: true, earlyAccess: false },
+            bridgeChannel: 'stable',
           }
         : b,
     )
