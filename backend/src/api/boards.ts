@@ -20,8 +20,10 @@ import {
   setAutoStart,
   setResetOnNext,
   setBigScreenMode,
+  setBridgeChannel,
   hasActiveSessionOnBoard,
 } from '../db/queries.js'
+import { flagEnabled, loadFlagUser } from '../flags/index.js'
 import { bigScreenState as defaultBigScreenState, type BigScreenState } from '../boards/bigScreenState.js'
 import { motionState as defaultMotionState, type MotionState } from '../boards/motionState.js'
 import { cameraHealth as defaultCameraHealth, type CameraHealthStore } from '../boards/cameraHealth.js'
@@ -36,7 +38,7 @@ import { cameraStills, type CameraStills } from '../camera/store.js'
 import { canWatchSession, noLobbies, type IsLobbyMember } from '../session/access.js'
 import type { Session } from '../session/types.js'
 import type { Route } from './route.js'
-import { bridgeUpdateFor, type BridgeReleases } from '../boards/bridgeRelease.js'
+import { bridgeUpdateFor, NO_OFFERS, type BridgeChannel, type BridgeReleases } from '../boards/bridgeRelease.js'
 import { bridgeUpdates as defaultBridgeUpdates, type BridgeUpdates } from '../boards/bridgeUpdate.js'
 import type { SampleCollector } from '../detection/collector.js'
 
@@ -87,7 +89,7 @@ export function boardsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: E
     isLobbyMember = noLobbies,
     stills = cameraStills,
     liveCameraTimeoutMs = 5000,
-    bridgeReleases = { offers: () => ({ level1: null, level2: null }) },
+    bridgeReleases = { offers: () => NO_OFFERS },
     bridgeUpdates = defaultBridgeUpdates,
     bigScreen,
     bigScreenState = defaultBigScreenState,
@@ -103,6 +105,12 @@ export function boardsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: E
     if (own.problem === 'not_found') reply.code(404).send({ error: 'not found' })
     else reply.code(403).send({ error: 'forbidden' })
     return null
+  }
+
+  /** The channel a board is offered: its own while its owner has bridge.channels.enabled, else stable. */
+  async function channelFor(userId: string): Promise<(stored: BridgeChannel) => BridgeChannel> {
+    const on = await flagEnabled('bridge.channels.enabled', await loadFlagUser(db, userId))
+    return stored => (on ? stored : 'stable')
   }
 
   /** Has the board's bridge make a Board Manager call; on failure sends 503/502 and returns null. */
@@ -127,6 +135,7 @@ export function boardsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: E
       rows.map(b => b.id),
     )
     const offers = bridgeReleases.offers()
+    const channel = await channelFor(req.userId)
     return {
       boards: rows.map(b => {
         const conn = bridgeConnections.get(b.id)
@@ -161,10 +170,12 @@ export function boardsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: E
           cameraHealth: cameraHealth.get(b.id),
           bigScreen: { mode: b.big_screen_mode, running: screen.running, helper: screen.helper },
           bridgeUpdate: {
-            available: bridgeUpdateFor(conn, offers)?.version ?? null,
+            available: bridgeUpdateFor(conn, offers, channel(b.bridge_channel))?.version ?? null,
             updatable: conn?.bridgeUpdatable ?? false,
+            earlyAccess: !!conn?.bridgeVersion && offers.early.has(conn.bridgeVersion),
             status: bridgeUpdates.get(b.id) ?? undefined,
           },
+          bridgeChannel: channel(b.bridge_channel),
         }
       }),
     }
@@ -408,6 +419,19 @@ export function boardsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: E
     },
   )
 
+  app.patch<Route<'setBoardBridgeChannel'>>(
+    '/api/boards/:id/bridge-channel',
+    { preValidation: requireAuth, schema: fromSpec('setBoardBridgeChannel') },
+    async (req, reply) => {
+      const { id } = req.params
+      const { channel } = req.body
+      await requireFlag(db, 'bridge.channels.enabled', req.userId)
+      if (!(await ownBoard(id, req.userId, reply))) return reply
+      await setBridgeChannel(db, id, channel)
+      return reply.send({ channel })
+    },
+  )
+
   // Per-board BM actions
   for (const [operationId, action] of ACTIONS) {
     app.post<Route<typeof operationId>>(
@@ -431,10 +455,12 @@ export function boardsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: E
     { preValidation: requireAuth, schema: fromSpec('updateBridge') },
     async (req, reply) => {
       const { id } = req.params
-      if (!(await ownBoard(id, req.userId, reply))) return reply
+      const board = await ownBoard(id, req.userId, reply)
+      if (!board) return reply
       const conn = bridgeConnections.get(id)
       if (!conn?.helloReceived) return reply.code(503).send({ error: 'board offline' })
-      const update = bridgeUpdateFor(conn, bridgeReleases.offers())
+      const channel = await channelFor(req.userId)
+      const update = bridgeUpdateFor(conn, bridgeReleases.offers(), channel(board.bridge_channel))
       if (!update) return reply.code(409).send({ error: 'the bridge is up to date' })
       if (!conn.bridgeUpdatable) return reply.code(409).send({ error: 'this bridge cannot update itself: run its install command again' })
       if (bridgeUpdates.inFlight(id)) return reply.code(409).send({ error: 'an update is already running' })

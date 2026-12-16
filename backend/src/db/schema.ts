@@ -12,6 +12,7 @@ import type { RankedRules } from '../session/rankedClock.js'
 import type { RankedEntry } from '../session/types.js'
 
 type BigScreenMode = components['schemas']['BigScreenMode']
+type BridgeChannel = components['schemas']['BridgeChannel']
 type BridgeDiagnostics = components['schemas']['BridgeDiagnostics']
 
 // Column names match better-auth's camelCase schema
@@ -92,6 +93,8 @@ export interface BoardsTable {
   diagnostics_at: ColumnType<Date | null, never, Date>
   /** Keep its bridge's bridge.telemetry (migration 083). */
   telemetry_enabled: ColumnType<boolean, boolean | undefined, boolean>
+  /** Which bridge releases it is offered (migration 095). */
+  bridge_channel: ColumnType<BridgeChannel, BridgeChannel | undefined, BridgeChannel>
 }
 
 export interface BridgeInstallTokensTable {
