@@ -572,7 +572,7 @@
         {/if}
 
         {#if $visionOn && selected.online && selected.detectionSource === 'board-manager' && !selected.canSwitchSource}
-          <VisionHint updateAvailable={updateView.kind === 'available'} />
+          <VisionHint updateAvailable={updateView.kind === 'available' && updateView.canUpdate} />
         {/if}
 
         <!-- The board's own controls (not on the canvas; kept on the owner's call); a camera board's Calibrate opens its Calibration tab, behind boards.vision.enabled -->
