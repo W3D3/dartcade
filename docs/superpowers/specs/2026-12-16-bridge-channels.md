@@ -94,9 +94,10 @@ can switch after pairing. The install scripts get `--channel early` for testers 
 
 After the first bridge release is published (worker dartcade-271):
 
-- `release-bridge.yml` gains a `workflow_dispatch` input `channel: stable | early` (default stable) and
-  writes `--prerelease` on `gh release create` for early. A tag push stays stable. The release stays a
-  draft as today. Publishing it, `gh release edit … --draft=false --latest=false`, keeps the flag.
+- `release-bridge.yml` creates every draft as a pre-release: a pushed tag can't carry an input, and a
+  forgotten flag should reach early access testers, never every board. A manual run takes `channel:
+  early | stable` (default early). Publishing, `gh release edit … --draft=false --latest=false`, keeps
+  the flag; `--prerelease=false` promotes it.
 - One signing key, `BRIDGE_SIGNING_KEY`, for both channels. The binaries are the same kind.
 - `DEVELOPMENT.md`, a section "Cutting a bridge release (stable and early access)": tag a commit on any
   branch (`git tag bridge-vX.Y.Z <sha> && git push origin bridge-vX.Y.Z`), run the workflow with
