@@ -180,6 +180,12 @@ func runServiceCommand(action string, argv []string) error {
 			if err := setConfigKey(cfgPath, key, val); err != nil {
 				return fmt.Errorf("save %s: %w", key, err)
 			}
+			// A new token isn't the one token_backend_url was recorded for (empty: unknown, trust it)
+			if key == "token" {
+				if err := setConfigKey(cfgPath, "token_backend_url", ""); err != nil {
+					return fmt.Errorf("save token_backend_url: %w", err)
+				}
+			}
 		}
 		// A reinstall finds the state dir owned by the service's dynamic user
 		if err := chownLike(cfgPath, *stateDir); err != nil && !os.IsNotExist(err) {
