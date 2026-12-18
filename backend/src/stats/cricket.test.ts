@@ -196,6 +196,19 @@ describe('cricketReport', () => {
       expect(r.insights.map(i => i.lead)).not.toContain('20')
     })
 
+    it('calls the latest month the best of the period only when it beats every other month', () => {
+      const visits = (labels: string[]) => leg(Array.from({ length: 10 }, (): [number, string[]] => [0, labels]))
+      const months = (oct: string[]) =>
+        cricketReport([
+          game([visits(['T20', 'S19', 'M'])], { id: 'dec', finished: '2026-12-05T20:00:00Z' }),
+          game([visits(['S20', 'S19', 'M'])], { id: 'nov', finished: '2026-11-05T20:00:00Z' }),
+          game([visits(oct)], { id: 'oct', finished: '2026-10-05T20:00:00Z' }),
+        ]).insights.find(i => i.text.startsWith('MPR'))
+      expect(months(['S20', 'M', 'M'])?.text).toBe('MPR in December against November. Your best month of the period.')
+      // October as good as December: no best month
+      expect(months(['T20', 'S19', 'M'])?.text).toBe('MPR in December against November.')
+    })
+
     describe('leading on points and losing the leg', () => {
       const LINE = "you led on points going into a leg's last visit, with a number still open, and lost the leg."
       const ahead = (r: ReturnType<typeof cricketReport>) => r.insights.find(i => i.text === LINE)
@@ -257,7 +270,7 @@ describe('cricketReport', () => {
         game([visits(['T20', 'S19', 'M'])], { id: 'dec', finished: '2026-12-05T20:00:00Z' }),
         game([visits(['S20', 'S19', 'M'])], { id: 'nov', finished: '2026-11-05T20:00:00Z' }),
       ])
-      expect(r.insights).toContainEqual({ lead: '+2', text: 'MPR since November.' })
+      expect(r.insights).toContainEqual({ lead: '+2', text: 'MPR in December against November.' })
     })
   })
 })
