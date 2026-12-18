@@ -6043,7 +6043,6 @@ export interface components {
             /** Format: date-time */
             finishedAt: string;
             opponents: string[];
-            context: string;
             won: boolean;
             darts: number;
             average: number | null;
@@ -6051,12 +6050,36 @@ export interface components {
             badSetups: number;
             missedDoubles: number;
             clean: boolean;
+            /** @description The leg's skill letters, as its review graded them; null where the leg had nothing to grade */
+            grades: {
+                /** @enum {string|null} */
+                scoring: "A" | "B" | "C" | "D" | null;
+                /** @enum {string|null} */
+                setup: "A" | "B" | "C" | "D" | null;
+                /** @enum {string|null} */
+                doubling: "A" | "B" | "C" | "D" | null;
+            };
+            /** @description The game's config, for its rules line */
+            config: {
+                [key: string]: unknown;
+            };
+            ranked: boolean;
+            /** @description The game's lobby's name */
+            lobby: string | null;
+            /** @description Whether the user won the game; null without a place */
+            gameWon: boolean | null;
+            /** @description Legs of the game the user won, whatever the filter */
+            legsWon: number;
+            /** @description Legs of the game the user threw in, whatever the filter */
+            legsPlayed: number;
         };
         CoachLegCounts: {
             legs: number;
             lowVisits: number;
             badSetups: number;
-            missedDoubles: number;
+            /** @description Darts thrown with a one-dart finish left */
+            dartsAtDouble: number;
+            checkouts: number;
             cleanLegs: number;
         };
         CoachLegPage: {

@@ -1,12 +1,13 @@
 <script lang="ts">
-  import { dec1 } from '$lib/fmt'
+  import { plural } from '$lib/fmt'
   import { Spinner } from '$lib/components/ui/spinner'
-  // The Coach page's Review tab (Coach-Review): counts over your last 50 legs, then every coached leg,
-  // filtered server-side, each opening its leg review. The filter lives in the querystring
-  // (#/coach?filter=lost) so back and forward step through it.
+  // The Coach page (Coach-Review): counts over your last 50 legs, then every coached leg grouped by
+  // its game, filtered server-side, each opening its leg review. The filter lives in the querystring
+  // (#/coach?filter=lost) so back and forward step through it. The canvas's Recommendations tab
+  // isn't built, so there is no tab strip.
   import { hrefs } from '$lib/routes'
   import { querystring } from 'svelte-spa-router'
-  import { ChevronRight, Clock, Sparkles, Target } from '@lucide/svelte'
+  import { ChevronRight, Clock, Target } from '@lucide/svelte'
   import Layout from '$lib/components/Layout.svelte'
   import PageHeader from '$lib/components/PageHeader.svelte'
   import EmptyState from '$lib/components/lobby/EmptyState.svelte'
@@ -15,20 +16,18 @@
   import { Button } from '$lib/components/ui/button'
   import { api, type CoachLegCounts, type CoachLegPage, type CoachLegRow } from '$lib/api'
   import { flag, flagsLoaded } from '$lib/flags'
-  import Pill from '$lib/components/coach/Pill.svelte'
   import ErrorText from '$lib/components/ErrorText.svelte'
   import LegRowsSkeleton from '$lib/components/coach/LegRowsSkeleton.svelte'
+  import CoachGame from '$lib/components/coach/CoachGame.svelte'
   import ListSkeleton from '$lib/components/coach/ListSkeleton.svelte'
   import { Chip } from '$lib/components/ui/chip'
   import {
     COACH_FILTERS,
     COACH_FILTER_IDS,
     LEG_COLUMNS as COLUMNS,
-    coachFound,
+    groupByGame,
     needsAnotherPage,
     shouldRefresh,
-    legWhen,
-    vsLine,
     type CoachFilter,
   } from '$lib/coach/list'
   import { readParam } from '$lib/urlState'
@@ -54,7 +53,7 @@
   let refreshing = $state(false)
   const now = new Date()
 
-  const when = (iso: string) => legWhen(iso, now)
+  const games = $derived(groupByGame(legs))
   const updated = $derived.by(() => {
     if (!updatedAt) return null
     const w = formatWhen(updatedAt, now)
@@ -151,25 +150,6 @@
   }
 </script>
 
-{#snippet resultPill(won: boolean)}<Pill label={won ? 'Won' : 'Lost'} tone={won ? 'lime' : 'bad'} />{/snippet}
-
-{#snippet found(row: CoachLegRow)}
-  <span class="flex flex-wrap gap-1.5">
-    {#each coachFound(row) as p (p.label)}<Pill {...p} />{/each}
-  </span>
-{/snippet}
-
-{#snippet review(row: CoachLegRow, first: boolean)}
-  <Button
-    href={hrefs.coachLeg(row.gameId, row.leg)}
-    variant={first ? 'accent' : 'outline'}
-    class="h-[38px] gap-1.5 text-[15px] font-semibold"
-    aria-label="Review {vsLine(row.opponents)}, {row.context}"
-  >
-    <Sparkles size={16} />Review
-  </Button>
-{/snippet}
-
 <Layout title="Coach">
   <main class="flex min-h-0 grow flex-col gap-4 overflow-y-auto p-4 md:gap-[22px] md:px-8 md:py-10 xl:px-11">
     <PageHeader title="Coach" sub="A second look at any of your last 50 X01 legs.">
@@ -193,20 +173,6 @@
     {:else if !$enabled}
       <p class="text-[15px] text-text-muted">The coach isn't available yet.</p>
     {:else}
-      <nav aria-label="Coach" class="flex gap-[30px] border-b border-surface-paused">
-        <a
-          href={hrefs.coach()}
-          aria-current="page"
-          class="-mb-px flex items-center gap-3 border-b-[3px] border-accent px-1.5 pb-3.5 text-text no-underline hover:text-text"
-        >
-          <Sparkles size={22} class="text-accent" />
-          <span class="font-display text-[28px] font-bold uppercase leading-none tracking-title md:text-[34px]">Review</span>
-          {#if counts}
-            <Pill label="{counts.legs} {counts.legs === 1 ? 'leg' : 'legs'}" tone="plain" />
-          {/if}
-        </a>
-      </nav>
-
       {#if pending > 0 && !loading}
         <p role="status" class="flex items-center gap-2 text-[14px] text-text-muted">
           <Spinner />Reviewing your latest games… {pending} to go
@@ -229,7 +195,7 @@
               >
             {/each}
             <span class="ml-auto flex flex-wrap items-center gap-x-3.5 gap-y-1">
-              {#if counts}<span class="text-[13px] text-text-muted">X01 · double out · last {counts.legs} legs</span>{/if}
+              {#if counts}<span class="text-[13px] text-text-muted">X01 · double out · last {plural(counts.legs, 'leg')}</span>{/if}
               <a href={hrefs.coachChecks()} class="inline-flex items-center text-[13px] font-semibold no-underline"
                 >What the coach detects <ChevronRight size={14} /></a
               >
@@ -251,50 +217,14 @@
           {:else if legs.length === 0}
             <p class="py-8 text-[15px] text-text-muted">No legs match this filter.</p>
           {:else}
-            <div
-              aria-hidden="true"
-              class="hidden gap-3.5 px-3.5 pb-2.5 text-[12px] font-semibold label-caps text-text-dim lg:grid {COLUMNS}"
-            >
-              <span>When</span><span>Leg</span><span class="text-right">Result</span><span class="text-right">Darts</span><span
-                class="text-right">Avg</span
-              ><span>Coach found</span><span></span>
+            <div aria-hidden="true" class="hidden gap-3.5 px-3.5 pb-1 text-[12px] font-semibold label-caps text-text-dim lg:grid {COLUMNS}">
+              <span>Leg</span><span class="text-right">Result</span><span class="text-right">Darts</span><span class="text-right">Avg</span
+              ><span>Grades</span><span>Coach found</span><span></span>
             </div>
-            <ul class="flex flex-col">
-              {#each legs as row, i (`${row.gameId}/${row.leg}`)}
-                {@const title = vsLine(row.opponents)}
-                {@const avg = dec1(row.average)}
-                <li class="border-t border-surface-inset first:border-transparent {i === 0 ? 'rounded-lg bg-surface-drop' : ''}">
-                  <!-- Desktop: one grid row per leg -->
-                  <div class="hidden items-center gap-3.5 px-3.5 py-3 lg:grid {COLUMNS}">
-                    <span class="text-[13px] text-text-muted">{when(row.finishedAt)}</span>
-                    <span class="flex min-w-0 flex-col gap-0.5">
-                      <span class="truncate text-[15px] font-semibold">{title}</span>
-                      <span class="truncate text-[12.5px] text-text-dim">{row.context}</span>
-                    </span>
-                    <span class="justify-self-end">{@render resultPill(row.won)}</span>
-                    <span class="text-right font-display text-[22px] font-bold"><span class="sr-only">Darts </span>{row.darts}</span>
-                    <span class="text-right font-display text-[22px] font-bold"><span class="sr-only">Average </span>{avg}</span>
-                    {@render found(row)}
-                    <span class="justify-self-end">{@render review(row, i === 0)}</span>
-                  </div>
-                  <!-- Phones and tablets: the same fields, stacked -->
-                  <div class="flex flex-col gap-2 p-3 lg:hidden">
-                    <div class="flex items-start justify-between gap-3">
-                      <span class="flex min-w-0 flex-col gap-0.5">
-                        <span class="truncate text-[15px] font-semibold">{title}</span>
-                        <span class="truncate text-[12.5px] text-text-dim">{row.context} · {when(row.finishedAt)}</span>
-                      </span>
-                      {@render resultPill(row.won)}
-                    </div>
-                    <div class="flex items-baseline gap-4 text-[13px] text-text-muted">
-                      <span><span class="font-display text-[20px] font-bold text-text">{row.darts}</span> darts</span>
-                      <span><span class="font-display text-[20px] font-bold text-text">{avg}</span> avg</span>
-                    </div>
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                      {@render found(row)}
-                      {@render review(row, i === 0)}
-                    </div>
-                  </div>
+            <ul class="flex flex-col gap-3">
+              {#each games as game, gi (game.gameId)}
+                <li>
+                  <CoachGame {game} {now} first={gi === 0} />
                 </li>
               {/each}
             </ul>

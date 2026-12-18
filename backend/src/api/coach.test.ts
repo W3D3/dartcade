@@ -57,7 +57,7 @@ beforeEach(() => {
 describe('GET /api/coach/legs', () => {
   it("builds the user's missing reviews, then returns counts, legs and the cursor", async () => {
     vi.mocked(coachLegsSummary).mockResolvedValue({
-      counts: { legs: 5, lowVisits: 1, badSetups: 2, missedDoubles: 3, cleanLegs: 2 },
+      counts: { legs: 5, lowVisits: 1, badSetups: 2, dartsAtDouble: 7, checkouts: 4, cleanLegs: 2 },
       updatedAt: new Date('2026-10-02T00:00:00Z'),
     })
     vi.mocked(coachLegsPage).mockResolvedValue({
@@ -67,7 +67,6 @@ describe('GET /api/coach/legs', () => {
           leg: 0,
           finishedAt: new Date('2026-10-02T00:00:00Z'),
           opponents: ['Bob'],
-          context: '501 · leg 1',
           won: true,
           darts: 9,
           average: 60,
@@ -75,6 +74,13 @@ describe('GET /api/coach/legs', () => {
           badSetups: 0,
           missedDoubles: 0,
           clean: true,
+          grades: { scoring: 'A', setup: null, doubling: 'B' },
+          config: { startScore: 501 },
+          ranked: false,
+          lobby: null,
+          gameWon: true,
+          legsWon: 2,
+          legsPlayed: 3,
         },
       ],
       next: { finishedAt: new Date('2026-10-01T00:00:00Z'), gameId: 'g0', leg: 0 },
@@ -84,7 +90,7 @@ describe('GET /api/coach/legs', () => {
     expect(ensureCoachLegs).toHaveBeenCalledWith(expect.anything(), 'ann', expect.any(Function))
     expect(coachLegsPage).toHaveBeenCalledWith(expect.anything(), 'ann', 'all', null)
     const body = JSON.parse(res.body)
-    expect(body.counts).toEqual({ legs: 5, lowVisits: 1, badSetups: 2, missedDoubles: 3, cleanLegs: 2 })
+    expect(body.counts).toEqual({ legs: 5, lowVisits: 1, badSetups: 2, dartsAtDouble: 7, checkouts: 4, cleanLegs: 2 })
     expect(body.updatedAt).toBe('2026-10-02T00:00:00.000Z')
     expect(body.legs).toEqual([
       {
@@ -92,7 +98,6 @@ describe('GET /api/coach/legs', () => {
         leg: 0,
         finishedAt: '2026-10-02T00:00:00.000Z',
         opponents: ['Bob'],
-        context: '501 · leg 1',
         won: true,
         darts: 9,
         average: 60,
@@ -100,6 +105,13 @@ describe('GET /api/coach/legs', () => {
         badSetups: 0,
         missedDoubles: 0,
         clean: true,
+        grades: { scoring: 'A', setup: null, doubling: 'B' },
+        config: { startScore: 501 },
+        ranked: false,
+        lobby: null,
+        gameWon: true,
+        legsWon: 2,
+        legsPlayed: 3,
       },
     ])
     expect(typeof body.nextCursor).toBe('string')
@@ -108,7 +120,7 @@ describe('GET /api/coach/legs', () => {
 
   it('says how many recent games still wait for a review', async () => {
     vi.mocked(coachLegsSummary).mockResolvedValue({
-      counts: { legs: 0, lowVisits: 0, badSetups: 0, missedDoubles: 0, cleanLegs: 0 },
+      counts: { legs: 0, lowVisits: 0, badSetups: 0, dartsAtDouble: 0, checkouts: 0, cleanLegs: 0 },
       updatedAt: null,
     })
     vi.mocked(coachLegsPage).mockResolvedValue({ rows: [], next: null })
@@ -119,7 +131,7 @@ describe('GET /api/coach/legs', () => {
 
   it('passes the filter through, defaulting to all', async () => {
     vi.mocked(coachLegsSummary).mockResolvedValue({
-      counts: { legs: 0, lowVisits: 0, badSetups: 0, missedDoubles: 0, cleanLegs: 0 },
+      counts: { legs: 0, lowVisits: 0, badSetups: 0, dartsAtDouble: 0, checkouts: 0, cleanLegs: 0 },
       updatedAt: null,
     })
     vi.mocked(coachLegsPage).mockResolvedValue({ rows: [], next: null })

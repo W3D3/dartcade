@@ -1,9 +1,12 @@
-// The Coach page's leg list (Coach-Review): its filters, each leg's title, when it finished and what
-// the coach found in it.
-import type { CoachLegRow } from '$lib/api'
+// The Coach page's leg list (Coach-Review): its filters, the legs grouped by game, each game's
+// title, when it finished and what the coach found in each leg.
+import type { CoachLegCounts, CoachLegRow } from '$lib/api'
 import { calendarDaysAgo, plural, weekday } from '$lib/fmt'
 import { formatWhen } from '$lib/history'
-import type { PillView } from './tone'
+import { rulesOf } from '$lib/gameViews/rules'
+import { doublingLetter } from '$shared/coach'
+import type { SkillGrade } from '$shared/coach'
+import { SKILL_TONE, type PillView } from './tone'
 
 /** A leg's title: "vs Lena", "vs Max, Sophie", or "Solo" without an opponent. */
 export const vsLine = (opponents: readonly string[]): string => (opponents.length ? `vs ${opponents.join(', ')}` : 'Solo')
@@ -21,8 +24,64 @@ export type CoachFilter = (typeof COACH_FILTERS)[number]['id']
 /** The filters' ids, for readParam (`filter=lost`) */
 export const COACH_FILTER_IDS: readonly CoachFilter[] = COACH_FILTERS.map(f => f.id)
 
-/** The leg list's desktop grid: When, Leg, Result, Darts, Avg, Coach found, Review */
-export const LEG_COLUMNS = 'lg:grid-cols-[110px_minmax(0,1.4fr)_70px_70px_64px_minmax(0,1.4fr)_150px]'
+/** The leg list's desktop grid: Leg, Result, Darts, Avg, Grades, Coach found, Review */
+export const LEG_COLUMNS = 'lg:grid-cols-[64px_70px_60px_64px_172px_minmax(0,1fr)_150px]'
+
+/** A game of the list with its legs, newest first as the API sends them */
+export type CoachGame = Pick<
+  CoachLegRow,
+  'gameId' | 'finishedAt' | 'opponents' | 'config' | 'ranked' | 'lobby' | 'gameWon' | 'legsWon' | 'legsPlayed'
+> & { legs: CoachLegRow[] }
+
+/** The legs grouped by game, in the order the games first appear: a game whose legs span two pages
+ *  stays one group once both are loaded. */
+export function groupByGame(rows: readonly CoachLegRow[]): CoachGame[] {
+  const games = new Map<string, CoachGame>()
+  for (const row of rows) {
+    const game = games.get(row.gameId)
+    if (game) game.legs.push(row)
+    else {
+      const { gameId, finishedAt, opponents, config, ranked, lobby, gameWon, legsWon, legsPlayed } = row
+      games.set(gameId, { gameId, finishedAt, opponents, config, ranked, lobby, gameWon, legsWon, legsPlayed, legs: [row] })
+    }
+  }
+  return [...games.values()]
+}
+
+/** A game's line under its title: ranked or its lobby, its rules, when it finished.
+ *  "Friday darts · 501 · Double out · First to 2 · Today 21:14" */
+export function gameLine(game: CoachGame, now: Date): string {
+  const rules = rulesOf('x01', game.config, game.opponents.length + 1)
+  return [game.ranked ? 'Ranked' : game.lobby, rules, legWhen(game.finishedAt, now)].filter(Boolean).join(' · ')
+}
+
+/** "1 of 3 legs won": the legs of the game you threw in, whatever the filter shows */
+export const legsLine = (game: Pick<CoachGame, 'legsWon' | 'legsPlayed'>): string =>
+  `${game.legsWon} of ${plural(game.legsPlayed, 'leg')} won`
+
+/** A leg's three skill letters, as the leg review names them */
+export const legGrades = (row: Pick<CoachLegRow, 'grades'>): { name: string; grade: SkillGrade['grade'] }[] => [
+  { name: 'Scoring', grade: row.grades.scoring },
+  { name: 'Setup', grade: row.grades.setup },
+  { name: 'Doubling', grade: row.grades.doubling },
+]
+
+/** The Checkout rate card over your last 50 legs: checkouts out of the darts thrown with a one-dart
+ *  finish on (an even 40 or less, or 50; the aim isn't recorded, so the score is what counts), in the
+ *  Doubling skill's letter's tone; a dash before any such dart. */
+export function checkoutRate(counts: Pick<CoachLegCounts, 'dartsAtDouble' | 'checkouts'>): {
+  value: string
+  sub: string
+  tone: PillView['tone']
+} {
+  const { dartsAtDouble: darts, checkouts } = counts
+  if (darts === 0) return { value: '–', sub: 'no darts with a one-dart finish on yet', tone: 'plain' }
+  return {
+    value: `${Math.round((checkouts / darts) * 100)}%`,
+    sub: `${plural(checkouts, 'checkout')} from ${plural(darts, 'dart')} with a one-dart finish on`,
+    tone: SKILL_TONE[doublingLetter(checkouts, darts) ?? 'none'],
+  }
+}
 
 /** Whether the Coach list asks the server again for reviews it is still building: only while some
  *  are pending and no request (the first load, Show more, the last ask) is still running. */
