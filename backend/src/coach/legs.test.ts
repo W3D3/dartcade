@@ -81,6 +81,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('coach legs reads', () => {
     context: string
     winnerName: string | null
     winnerDarts: number | null
+    skills: LegReview['skills']
   }>
 
   async function addLeg(gameId: string, leg: number, userId: string, seat: number, finishedAt: Date, f: LegFields = {}) {
@@ -108,7 +109,16 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('coach legs reads', () => {
         clean,
         opponents: JSON.stringify(opponents),
         context: f.context ?? `501 · leg ${leg + 1}`,
-        review: JSON.stringify(review({ leg, seat, won, darts: f.darts ?? 9, counts: { lowVisits, badSetups, missedDoubles, clean } })),
+        review: JSON.stringify(
+          review({
+            leg,
+            seat,
+            won,
+            darts: f.darts ?? 9,
+            counts: { lowVisits, badSetups, missedDoubles, clean },
+            ...(f.skills && { skills: f.skills }),
+          }),
+        ),
         winner_name: f.winnerName ?? null,
         winner_darts: f.winnerDarts ?? null,
         target: 'auto',
@@ -116,20 +126,22 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('coach legs reads', () => {
       .execute()
   }
 
-  it("counts legs, lowVisits, badSetups, missedDoubles and cleanLegs over the user's rows, and reports the newest finished_at", async () => {
+  it("counts legs, lowVisits, badSetups, darts at a double, checkouts and cleanLegs over the user's rows, and reports the newest finished_at", async () => {
     const g1 = await makeGame(new Date('2026-10-01T00:00:00Z'))
     const g2 = await makeGame(new Date('2026-10-02T00:00:00Z'))
     await addLeg(g1, 0, 'ann', 0, new Date('2026-10-01T00:00:00Z'), { lowVisits: 1, badSetups: 2, clean: false })
-    await addLeg(g2, 0, 'ann', 0, new Date('2026-10-02T00:00:00Z'), { missedDoubles: 3, clean: true })
+    // Lost after 3 missed darts at a double, then won with 1 more miss before the checkout
+    await addLeg(g2, 0, 'ann', 0, new Date('2026-10-02T00:00:00Z'), { won: false, missedDoubles: 3, clean: true })
+    await addLeg(g2, 1, 'ann', 0, new Date('2026-10-02T00:00:00Z'), { missedDoubles: 1, clean: true })
     expect(await coachLegsSummary(db, 'ann')).toEqual({
-      counts: { legs: 2, lowVisits: 1, badSetups: 2, missedDoubles: 3, cleanLegs: 1 },
+      counts: { legs: 3, lowVisits: 1, badSetups: 2, dartsAtDouble: 1 + 3 + 2, checkouts: 2, cleanLegs: 2 },
       updatedAt: new Date('2026-10-02T00:00:00Z'),
     })
   })
 
   it('reports no counts and a null updatedAt for a user with no stored legs', async () => {
     expect(await coachLegsSummary(db, 'ann')).toEqual({
-      counts: { legs: 0, lowVisits: 0, badSetups: 0, missedDoubles: 0, cleanLegs: 0 },
+      counts: { legs: 0, lowVisits: 0, badSetups: 0, dartsAtDouble: 0, checkouts: 0, cleanLegs: 0 },
       updatedAt: null,
     })
   })
@@ -150,7 +162,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('coach legs reads', () => {
     await addLeg(g1, 0, 'ann', 0, new Date('2026-10-01T00:00:00Z'), { lowVisits: 5 })
     await invalidateGame(db, g1, 'ann', null)
     expect(await coachLegsSummary(db, 'ann')).toEqual({
-      counts: { legs: 0, lowVisits: 0, badSetups: 0, missedDoubles: 0, cleanLegs: 0 },
+      counts: { legs: 0, lowVisits: 0, badSetups: 0, dartsAtDouble: 0, checkouts: 0, cleanLegs: 0 },
       updatedAt: null,
     })
   })
@@ -182,6 +194,30 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('coach legs reads', () => {
     // The filter never changes the counts strip
     const { counts } = await coachLegsSummary(db, 'ann')
     expect(counts.legs).toBe(6)
+  })
+
+  it("gives each leg its grades, and its game's result and legs won whatever the filter", async () => {
+    const g = await makeGame(new Date('2026-10-01T00:00:00Z'))
+    const at = new Date('2026-10-01T00:00:00Z')
+    const skills = {
+      scoring: { grade: 'B', line: '' },
+      setup: { grade: null, line: '–' },
+      doubling: { grade: 'D', line: '' },
+    } satisfies LegReview['skills']
+    await addLeg(g, 0, 'ann', 0, at, { won: false, skills })
+    await addLeg(g, 1, 'ann', 0, at)
+    await addLeg(g, 2, 'ann', 0, at)
+    const [row] = (await coachLegsPage(db, 'ann', 'lost', null)).rows
+    expect(row).toMatchObject({
+      leg: 0,
+      grades: { scoring: 'B', setup: null, doubling: 'D' },
+      config: {},
+      ranked: false,
+      lobby: null,
+      gameWon: true,
+      legsWon: 2,
+      legsPlayed: 3,
+    })
   })
 
   it('pages by 40 with a stable newest-first cursor, and excludes an invalidated game', async () => {

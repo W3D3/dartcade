@@ -8562,7 +8562,8 @@
                         "legs",
                         "lowVisits",
                         "badSetups",
-                        "missedDoubles",
+                        "dartsAtDouble",
+                        "checkouts",
                         "cleanLegs"
                       ],
                       "additionalProperties": false,
@@ -8579,7 +8580,12 @@
                           "type": "integer",
                           "minimum": 0
                         },
-                        "missedDoubles": {
+                        "dartsAtDouble": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "description": "Darts thrown with a one-dart finish left"
+                        },
+                        "checkouts": {
                           "type": "integer",
                           "minimum": 0
                         },
@@ -8603,14 +8609,20 @@
                           "leg",
                           "finishedAt",
                           "opponents",
-                          "context",
                           "won",
                           "darts",
                           "average",
                           "lowVisits",
                           "badSetups",
                           "missedDoubles",
-                          "clean"
+                          "clean",
+                          "grades",
+                          "config",
+                          "ranked",
+                          "lobby",
+                          "gameWon",
+                          "legsWon",
+                          "legsPlayed"
                         ],
                         "additionalProperties": false,
                         "properties": {
@@ -8630,9 +8642,6 @@
                             "items": {
                               "type": "string"
                             }
-                          },
-                          "context": {
-                            "type": "string"
                           },
                           "won": {
                             "type": "boolean"
@@ -8659,6 +8668,79 @@
                           },
                           "clean": {
                             "type": "boolean"
+                          },
+                          "grades": {
+                            "type": "object",
+                            "description": "The leg's skill letters, as its review graded them; null where the leg had nothing to grade",
+                            "required": [
+                              "scoring",
+                              "setup",
+                              "doubling"
+                            ],
+                            "additionalProperties": false,
+                            "properties": {
+                              "scoring": {
+                                "type": "string",
+                                "nullable": true,
+                                "enum": [
+                                  "A",
+                                  "B",
+                                  "C",
+                                  "D",
+                                  null
+                                ]
+                              },
+                              "setup": {
+                                "type": "string",
+                                "nullable": true,
+                                "enum": [
+                                  "A",
+                                  "B",
+                                  "C",
+                                  "D",
+                                  null
+                                ]
+                              },
+                              "doubling": {
+                                "type": "string",
+                                "nullable": true,
+                                "enum": [
+                                  "A",
+                                  "B",
+                                  "C",
+                                  "D",
+                                  null
+                                ]
+                              }
+                            }
+                          },
+                          "config": {
+                            "type": "object",
+                            "additionalProperties": true,
+                            "description": "The game's config, for its rules line"
+                          },
+                          "ranked": {
+                            "type": "boolean"
+                          },
+                          "lobby": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "The game's lobby's name"
+                          },
+                          "gameWon": {
+                            "type": "boolean",
+                            "nullable": true,
+                            "description": "Whether the user won the game; null without a place"
+                          },
+                          "legsWon": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "description": "Legs of the game the user won, whatever the filter"
+                          },
+                          "legsPlayed": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "description": "Legs of the game the user threw in, whatever the filter"
                           }
                         }
                       }
@@ -122755,14 +122837,20 @@
           "leg",
           "finishedAt",
           "opponents",
-          "context",
           "won",
           "darts",
           "average",
           "lowVisits",
           "badSetups",
           "missedDoubles",
-          "clean"
+          "clean",
+          "grades",
+          "config",
+          "ranked",
+          "lobby",
+          "gameWon",
+          "legsWon",
+          "legsPlayed"
         ],
         "additionalProperties": false,
         "properties": {
@@ -122782,9 +122870,6 @@
             "items": {
               "type": "string"
             }
-          },
-          "context": {
-            "type": "string"
           },
           "won": {
             "type": "boolean"
@@ -122811,6 +122896,79 @@
           },
           "clean": {
             "type": "boolean"
+          },
+          "grades": {
+            "type": "object",
+            "description": "The leg's skill letters, as its review graded them; null where the leg had nothing to grade",
+            "required": [
+              "scoring",
+              "setup",
+              "doubling"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "scoring": {
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                  "A",
+                  "B",
+                  "C",
+                  "D",
+                  null
+                ]
+              },
+              "setup": {
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                  "A",
+                  "B",
+                  "C",
+                  "D",
+                  null
+                ]
+              },
+              "doubling": {
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                  "A",
+                  "B",
+                  "C",
+                  "D",
+                  null
+                ]
+              }
+            }
+          },
+          "config": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "The game's config, for its rules line"
+          },
+          "ranked": {
+            "type": "boolean"
+          },
+          "lobby": {
+            "type": "string",
+            "nullable": true,
+            "description": "The game's lobby's name"
+          },
+          "gameWon": {
+            "type": "boolean",
+            "nullable": true,
+            "description": "Whether the user won the game; null without a place"
+          },
+          "legsWon": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Legs of the game the user won, whatever the filter"
+          },
+          "legsPlayed": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Legs of the game the user threw in, whatever the filter"
           }
         }
       },
@@ -122820,7 +122978,8 @@
           "legs",
           "lowVisits",
           "badSetups",
-          "missedDoubles",
+          "dartsAtDouble",
+          "checkouts",
           "cleanLegs"
         ],
         "additionalProperties": false,
@@ -122837,7 +122996,12 @@
             "type": "integer",
             "minimum": 0
           },
-          "missedDoubles": {
+          "dartsAtDouble": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Darts thrown with a one-dart finish left"
+          },
+          "checkouts": {
             "type": "integer",
             "minimum": 0
           },
@@ -122864,7 +123028,8 @@
               "legs",
               "lowVisits",
               "badSetups",
-              "missedDoubles",
+              "dartsAtDouble",
+              "checkouts",
               "cleanLegs"
             ],
             "additionalProperties": false,
@@ -122881,7 +123046,12 @@
                 "type": "integer",
                 "minimum": 0
               },
-              "missedDoubles": {
+              "dartsAtDouble": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Darts thrown with a one-dart finish left"
+              },
+              "checkouts": {
                 "type": "integer",
                 "minimum": 0
               },
@@ -122905,14 +123075,20 @@
                 "leg",
                 "finishedAt",
                 "opponents",
-                "context",
                 "won",
                 "darts",
                 "average",
                 "lowVisits",
                 "badSetups",
                 "missedDoubles",
-                "clean"
+                "clean",
+                "grades",
+                "config",
+                "ranked",
+                "lobby",
+                "gameWon",
+                "legsWon",
+                "legsPlayed"
               ],
               "additionalProperties": false,
               "properties": {
@@ -122932,9 +123108,6 @@
                   "items": {
                     "type": "string"
                   }
-                },
-                "context": {
-                  "type": "string"
                 },
                 "won": {
                   "type": "boolean"
@@ -122961,6 +123134,79 @@
                 },
                 "clean": {
                   "type": "boolean"
+                },
+                "grades": {
+                  "type": "object",
+                  "description": "The leg's skill letters, as its review graded them; null where the leg had nothing to grade",
+                  "required": [
+                    "scoring",
+                    "setup",
+                    "doubling"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "scoring": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        "A",
+                        "B",
+                        "C",
+                        "D",
+                        null
+                      ]
+                    },
+                    "setup": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        "A",
+                        "B",
+                        "C",
+                        "D",
+                        null
+                      ]
+                    },
+                    "doubling": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        "A",
+                        "B",
+                        "C",
+                        "D",
+                        null
+                      ]
+                    }
+                  }
+                },
+                "config": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "description": "The game's config, for its rules line"
+                },
+                "ranked": {
+                  "type": "boolean"
+                },
+                "lobby": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "The game's lobby's name"
+                },
+                "gameWon": {
+                  "type": "boolean",
+                  "nullable": true,
+                  "description": "Whether the user won the game; null without a place"
+                },
+                "legsWon": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Legs of the game the user won, whatever the filter"
+                },
+                "legsPlayed": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "description": "Legs of the game the user threw in, whatever the filter"
                 }
               }
             }

@@ -40,7 +40,7 @@ export type HistoryGame = {
 
 // JSONB written by this backend; read defensively
 const StatsSchema = z.record(z.string(), z.number()).catch({})
-const ConfigSchema = z.record(z.string(), z.unknown()).catch({})
+export const ConfigSchema = z.record(z.string(), z.unknown()).catch({})
 
 /** Placed seats (finished games only have those) of these games, in seat order. */
 async function placedSeats(db: Kysely<Database>, ids: string[]): Promise<Map<string, HistorySeat[]>> {

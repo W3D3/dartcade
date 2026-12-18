@@ -1,9 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import { loadModel } from './model.js'
 import { suggestedTier } from './tiers.js'
-import { reviewLeg, scoringLetter, type LegReview } from './review.js'
+import { doublingLetter, legDoubles, reviewLeg, scoringLetter, type LegReview } from './review.js'
+import { executionStats } from './stats.js'
+import { coachable } from './coachable.js'
 import { dart, leg, visit, REF, REFS } from './testLegs.js'
-import { coachDart, type CoachLeg, type CoachVisit } from './walk.js'
+import { coachDart, throwsOf, type CoachLeg, type CoachVisit } from './walk.js'
 import { NOT_COUNTED, type DartClass, type DartKind } from './dartClass.js'
 
 const names = ['Admin', 'Gerwyn']
@@ -574,5 +576,59 @@ describe('reviewLeg with a leave dart', () => {
     expect(r?.visits[0]).toMatchObject({ grade: 'bad', tags: ['scoring', 'setup'] })
     expect(r?.counts).toMatchObject({ badSetups: 1, lowVisits: 0, clean: false })
     expect(r?.skills.scoring.line).toContain('no low visits')
+  })
+})
+
+describe('legDoubles', () => {
+  // The Coach page's Checkout rate card adds these up from the stored counts. A dart "at a double" is
+  // one thrown with a one-dart finish on (an even 40 or less, or 50): the aim isn't recorded, so the
+  // score before the dart decides. They must be the darts and checkouts the review's own walk
+  // counts, however the leg went
+  const cases: [string, number, CoachLeg, { darts: number; checkouts: number }][] = [
+    ['won after a missed double', 501, wonLeg(), { darts: 2, checkouts: 1 }],
+    [
+      'lost while on a finish',
+      101,
+      leg([
+        visit(0, 101, ['S19', 'S2', 'D20']),
+        visit(1, 101, ['S1', 'S1', 'S1']),
+        visit(0, 40, ['S20', 'S10', 'Miss']),
+        visit(1, 98, ['T20', 'D19']),
+      ]),
+      { darts: 3, checkouts: 0 },
+    ],
+    ['checked out on the bull', 101, leg([visit(0, 101, ['T17', 'Bull'])]), { darts: 1, checkouts: 1 }],
+    ['bust on a double', 40, leg([visit(0, 40, ['S20', 'S20']), visit(1, 40, ['D20'])]), { darts: 2, checkouts: 0 }],
+    [
+      // The S20 from 22 counts too: 22 is D11, a one-dart finish, whatever the player aimed at
+      'missed, then D1 from 2',
+      101,
+      leg([visit(0, 101, ['S19', 'T20', 'S20']), visit(1, 101, ['S1', 'S1', 'S1']), visit(0, 2, ['Miss', 'D1'])]),
+      { darts: 3, checkouts: 1 },
+    ],
+    // From 40 an S20 scores but doesn't check out: counted, not a checkout; so is the S10 from 20
+    ['scored without checking out', 40, leg([visit(0, 40, ['S20', 'S10']), visit(1, 40, ['D20'])]), { darts: 2, checkouts: 0 }],
+    // 41 and 51 are no one-dart finish: the darts from them don't count
+    [
+      'setup darts from odd scores',
+      101,
+      leg([visit(0, 101, ['S20', 'S20', 'S20']), visit(1, 101, ['S1']), visit(0, 41, ['S1', 'D20'])]),
+      { darts: 1, checkouts: 1 },
+    ],
+    ['never on a double', 101, leg([visit(0, 101, ['S1', 'S1', 'S1']), visit(1, 101, ['T17', 'Bull'])]), { darts: 0, checkouts: 0 }],
+  ]
+  it.each(cases)('%s', (_, start, l, expected) => {
+    const r = reviewLeg([l], 0, 0, ctx(start))!
+    const stats = executionStats(throwsOf([l], 0, start, REF))
+    expect(legDoubles(r.counts, r.won)).toEqual({ darts: stats.dartsAtDouble, checkouts: stats.checkouts })
+    expect(legDoubles(r.counts, r.won)).toEqual(expected)
+  })
+
+  it('never meets a double-in game: the coach reviews straight-in only', () => {
+    expect(coachable('x01', { inMode: 'double', outMode: 'double' })).toBe(false)
+  })
+
+  it('grades the hit rate as the Doubling skill does', () => {
+    expect([doublingLetter(4, 10), doublingLetter(1, 4), doublingLetter(1, 10), doublingLetter(0, 3)]).toEqual(['A', 'B', 'C', 'D'])
   })
 })
