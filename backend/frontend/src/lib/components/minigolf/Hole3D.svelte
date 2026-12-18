@@ -18,7 +18,7 @@
   import { HALF, SEGS, segAngle } from '$shared/board'
   import { flagBase } from '$shared/minigolf/geometry'
   import { CUP_DEPTH, groundMesh, heightAt } from '$shared/minigolf/3d/ground'
-  import { BRIDGE_RAIL_THICKNESS, itemMesh, itemRails } from '$shared/minigolf/3d/items'
+  import { itemMesh, itemRails } from '$shared/minigolf/3d/items'
   import { DECK_COLOR } from '$lib/minigolf/terrain'
   import { BALL_R, type Hole, type PathPt, type Pt } from '$shared/minigolf/types'
   import {
@@ -270,13 +270,14 @@
       deck.setAttribute('position', new THREE.BufferAttribute(pos, 3))
       deck.setIndex(new THREE.BufferAttribute(items.indices, 1))
       deck.computeVertexNormals()
-      const pieces = itemRails(h).map(({ a, b, lo, hi }) => {
+      const pieces = itemRails(h).map(({ a, b, lo, hi, thickness }) => {
         const mid: Pt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
-        return new THREE.BoxGeometry(Math.hypot(b[0] - a[0], b[1] - a[1]) + BRIDGE_RAIL_THICKNESS, hi - lo, BRIDGE_RAIL_THICKNESS)
+        return new THREE.BoxGeometry(Math.hypot(b[0] - a[0], b[1] - a[1]) + thickness, hi - lo, thickness)
           .rotateY(-Math.atan2(b[1] - a[1], b[0] - a[0]))
           .translate(mid[0], lift(mid[0], (hi + lo) / 2, mid[1]), mid[1])
       })
-      g.add(merged([deck], toon(DECK_COLOR)))
+      // Double-sided: a loop's track is one sheet, seen from inside and out
+      g.add(merged([deck], toon(DECK_COLOR, THREE.DoubleSide)))
       if (pieces.length) g.add(merged(pieces, toon(RAIL)))
     }
 
