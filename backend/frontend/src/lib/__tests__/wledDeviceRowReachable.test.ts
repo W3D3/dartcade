@@ -12,6 +12,7 @@ const device = (reachable: boolean | null) => ({
   segments: 1,
   segmentMode: 'whole' as const,
   maxBri: 178,
+  role: 'board' as const,
   reachable,
 })
 
@@ -34,5 +35,11 @@ describe('WledDeviceRow reachable dot', () => {
     expect(out).toMatch(/title="Not checked yet"/)
     expect(out).not.toMatch(/title="Not checked yet"[^>]*class="[^"]*bg-accent/)
     expect(out).not.toMatch(/title="Not checked yet"[^>]*class="[^"]*bg-live/)
+  })
+})
+
+describe('WledDeviceRow role', () => {
+  it('names what the device lights before its segments', () => {
+    expect(row(true)).toContain('Board light · Whole strip')
   })
 })

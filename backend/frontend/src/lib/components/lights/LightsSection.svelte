@@ -12,6 +12,7 @@
   import WledDeviceRow from './WledDeviceRow.svelte'
   import FoundDevices from './FoundDevices.svelte'
   import LightProfileCard from './LightProfileCard.svelte'
+  import BoardLightNote from './BoardLightNote.svelte'
   import PairWledDialog from './PairWledDialog.svelte'
   import ImportResultDialog from './ImportResultDialog.svelte'
   import DeleteProfileDialog from './DeleteProfileDialog.svelte'
@@ -496,6 +497,7 @@
           {#if seatColorError}<ErrorText>{seatColorError}</ErrorText>{/if}
           {#if profileError}<ErrorText>{profileError}</ErrorText>{/if}
           {#if effectError}<ErrorText>{effectError}</ErrorText>{/if}
+          <BoardLightNote devices={lights.devices} />
           <LightProfileCard
             profile={lights.profile}
             profiles={lights.profiles}
