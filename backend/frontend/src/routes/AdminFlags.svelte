@@ -1,5 +1,5 @@
 <!-- Admin feature flags (`#/admin/flags`): turn a flag on or off at runtime, no restart. A
-     DataTable (search, feature chips, grouped by feature or flat and sortable); a row opens its
+     DataTable (search, two rows of feature chips, grouped by feature or flat and sortable); a row opens its
      details card, laid out like the Play page: from lg the table narrows to a column beside the
      card, below lg the card takes the page. The open flag is in the URL (?flag=<key>). -->
 <script lang="ts">
@@ -40,15 +40,15 @@
     defaultLabel,
     draftFromFlag,
     featureColor,
-    featureDepth,
     featureOf,
-    featureTree,
     flagName,
     flagSourceText,
     flagStateText,
     flagUsers,
     flagValueText,
-    inFeature,
+    flagsHref,
+    groupFlags,
+    inGroup,
     isDirty,
     isValid,
     listFlags,
@@ -89,7 +89,8 @@
       if (linked) openPanel(linked)
     }
   }
-  let linkedKey: string | null = new URLSearchParams(get(querystring) ?? '').get('flag')
+  const initial = new URLSearchParams(get(querystring) ?? '')
+  let linkedKey: string | null = initial.get('flag')
 
   $effect(() => {
     if ($currentUser?.isAdmin) untrack(() => void load())
@@ -102,16 +103,32 @@
     if (!err) await load()
   }
 
-  // The table: a client-side filter on key/description and one feature (a parent takes its
-  // sub-features), sortable columns, a click (or Enter on the keyboard-reachable row) opens the
+  // The table: a client-side filter on key/description and a feature group (with its part),
+  // sortable columns, a click (or Enter on the keyboard-reachable row) opens the
   // details card.
   let query = $state('')
-  let feature = $state<string | null>(null)
-  const features = $derived(featureTree(flags.map(f => f.key)))
+  // Two filter levels: a broad feature, and only once one is chosen its sub-features. Both live
+  // in the URL (?group=chat&sub=friends); a name the list doesn't have is ignored.
+  let groupName = $state<string | null>(initial.get('group'))
+  let subName = $state<string | null>(initial.get('sub'))
+  const groups = $derived(groupFlags(flags.map(f => f.key)))
+  const group = $derived(groups.find(g => g.name === groupName) ?? null)
+  const sub = $derived(group?.subs.find(s => s.name === subName)?.name ?? null)
   const filtered = $derived.by(() => {
     const q = query.trim().toLowerCase()
-    return flags.filter(f => (feature === null || inFeature(f.key, feature)) && `${f.key} ${f.description}`.toLowerCase().includes(q))
+    return flags.filter(f => inGroup(f.key, group?.name ?? null, sub) && `${f.key} ${f.description}`.toLowerCase().includes(q))
   })
+  const href = (flag: string | null): string => flagsHref({ group: group?.name ?? null, sub, flag })
+  // Picking another group (or All) resets the sub-feature; the open flag stays open
+  function pickGroup(name: string | null): void {
+    groupName = name
+    subName = null
+    void replace(href(openKey))
+  }
+  function pickSub(name: string | null): void {
+    subName = name
+    void replace(href(openKey))
+  }
   let sorting = $state<SortingState>([{ id: 'flag', desc: false }])
 
   // Group by feature: a header row per feature, remembered per device (storage may be blocked)
@@ -183,12 +200,12 @@
     pickerQuery = ''
     pickerResults = []
     pickerOpen = false
-    void replace(`/admin/flags?flag=${encodeURIComponent(f.key)}`)
+    void replace(href(f.key))
   }
 
   function closePanel(): void {
     openKey = null
-    void replace('/admin/flags')
+    void replace(href(null))
   }
 
   // Blocked while a save is in flight, not just dirty: that also keeps openKey from moving under
@@ -387,7 +404,10 @@
 {/snippet}
 
 {#snippet stateCell(f: AdminFlag)}
-  <Badge variant="pending">{flagStateText(f)}</Badge>
+  <span class="inline-flex flex-wrap items-center gap-2">
+    <Badge variant="pending">{flagStateText(f)}</Badge>
+    {#if f.override}<span class="text-[12px] text-accent">Changed</span>{/if}
+  </span>
 {/snippet}
 
 <Layout title="Feature flags">
@@ -419,22 +439,39 @@
             </Button>
           </div>
 
-          {#if features.length > 0}
-            <!-- One feature at a time (a parent takes its sub-features); wraps at every width -->
-            <div role="group" aria-label="Filter by feature" class="flex flex-wrap gap-2">
-              <Chip selected={feature === null} onclick={() => (feature = null)}>All</Chip>
-              {#each features as ft (ft)}
-                {@const depth = featureDepth(ft)}
-                <Chip selected={feature === ft} onclick={() => (feature = ft)}>
+          {#if groups.length > 0}
+            <!-- Broad features only, one row that scrolls sideways on a phone; the second row
+                 appears once a feature with sub-features is chosen -->
+            <div
+              role="group"
+              aria-label="Filter by feature"
+              class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0 scrollbar-themed"
+            >
+              <Chip selected={group === null} onclick={() => pickGroup(null)}>All</Chip>
+              {#each groups as g (g.name)}
+                <Chip selected={group?.name === g.name} onclick={() => pickGroup(g.name)}>
                   <span class="inline-flex items-center gap-[6px] whitespace-nowrap">
-                    <span aria-hidden="true" class="size-2 shrink-0 rounded-full" style:background={featureColor(ft)}></span>
-                    {#if depth > 0}<span class="opacity-50">{ft.slice(0, ft.lastIndexOf('.') + 1)}</span>{/if}{ft.slice(
-                      ft.lastIndexOf('.') + 1,
-                    )}
+                    <span aria-hidden="true" class="size-2 shrink-0 rounded-full" style:background={featureColor(g.name)}></span>
+                    {g.name}
+                    <span class="opacity-60">{g.count}</span>
                   </span>
                 </Chip>
               {/each}
             </div>
+            {#if group && group.subs.length > 0}
+              <div
+                role="group"
+                aria-label="Filter {group.name} by part"
+                class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:px-0 scrollbar-themed"
+              >
+                <Chip variant="plain" selected={sub === null} onclick={() => pickSub(null)}>All {group.name}</Chip>
+                {#each group.subs as s (s.name)}
+                  <Chip variant="plain" selected={sub === s.name} onclick={() => pickSub(s.name)}>
+                    <span class="whitespace-nowrap">{s.name} <span class="opacity-60">{s.count}</span></span>
+                  </Chip>
+                {/each}
+              </div>
+            {/if}
           {/if}
 
           {#if listError}<ErrorText>{listError}</ErrorText>{/if}
@@ -452,7 +489,7 @@
           >
             {#snippet emptyState()}
               {#if !loading && !listError}
-                {query || feature ? 'No flags match.' : 'No flags defined.'}
+                {query || group ? 'No flags match.' : 'No flags defined.'}
               {/if}
             {/snippet}
           </DataTable>
