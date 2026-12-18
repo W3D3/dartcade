@@ -22,11 +22,11 @@
 
 <SectionCard title="Bridge updates" icon={FlaskConical} class={className}>
   <div class="flex flex-col gap-2">
-    <span aria-hidden="true" class="text-[15px] text-text">Release channel</span>
+    <span aria-hidden="true" class="text-body text-text">Release channel</span>
     <Select label="Release channel" {options} value={picked.id} onchange={set} class="w-full sm:w-[240px]" />
-    <span class="text-[13px] text-text-dim">{picked.description}</span>
+    <span class="text-small text-text-dim">{picked.description}</span>
   </div>
   {#if warning}
-    <p class="text-[13.5px] leading-[1.45] text-text-muted" role="note">{warning}</p>
+    <p class="text-small leading-[1.45] text-text-muted" role="note">{warning}</p>
   {/if}
 </SectionCard>
