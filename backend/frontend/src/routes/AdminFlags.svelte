@@ -404,10 +404,7 @@
 {/snippet}
 
 {#snippet stateCell(f: AdminFlag)}
-  <span class="inline-flex flex-wrap items-center gap-2">
-    <Badge variant="pending">{flagStateText(f)}</Badge>
-    {#if f.override}<span class="text-[12px] text-accent">Changed</span>{/if}
-  </span>
+  <Badge variant="pending">{flagStateText(f)}</Badge>
 {/snippet}
 
 <Layout title="Feature flags">
