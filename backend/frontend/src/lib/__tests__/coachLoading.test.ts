@@ -14,7 +14,7 @@ describe('coach loading states', () => {
     expect(out).not.toContain('Loading the game')
     expect(out).toContain('aria-busy="true"')
     expect(out).toContain('Loading your coach reviews…')
-    expect(out).toContain('Missed doubles') // the count cards, with placeholders for the numbers
+    expect(out).toContain('Checkout rate') // the count cards, with placeholders for the numbers
   })
 
   it("shows the leg review's skeleton under the breadcrumb back to the list", () => {
@@ -27,8 +27,12 @@ describe('coach loading states', () => {
     const loading = render(CountCards, { props: { counts: null } }).body
     expect(loading).toContain('Clean legs')
     expect(loading).toContain('animate-skeleton')
-    const loaded = render(CountCards, { props: { counts: { legs: 3, lowVisits: 1, badSetups: 0, missedDoubles: 2, cleanLegs: 1 } } }).body
+    const loaded = render(CountCards, {
+      props: { counts: { legs: 3, lowVisits: 1, badSetups: 0, dartsAtDouble: 8, checkouts: 2, cleanLegs: 1 } },
+    }).body
     expect(loaded).not.toContain('animate-skeleton')
+    expect(loaded).toContain('25%')
+    expect(loaded).toContain('2 checkouts from 8 darts with a one-dart finish on')
   })
 
   it("holds the live coach's place on the match screen while it loads", () => {

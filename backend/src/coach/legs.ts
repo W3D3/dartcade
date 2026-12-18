@@ -1,9 +1,10 @@
 // Reads over coach_legs for the coach page: the counts strip, the filtered/paged leg list and one
 // leg's stored review. A game a moderator invalidated after its rows were built stays out of both
 // (coach_legs isn't cleaned up on invalidation, so every read joins game_sessions to check).
-import type { Kysely } from 'kysely'
+import { sql, type Kysely } from 'kysely'
 import type { Database } from '../db/schema.js'
-import type { LegReview } from '../shared/coach/review.js'
+import { ConfigSchema } from '../db/history.js'
+import { legDoubles, type LegReview, type SkillGrade } from '../shared/coach/review.js'
 import { type CoachCursor } from './cursor.js'
 import { COACH_VERSION, currentTarget } from './store.js'
 
@@ -13,7 +14,6 @@ export type CoachLegRow = {
   leg: number
   finishedAt: Date
   opponents: string[]
-  context: string
   won: boolean
   darts: number
   average: number | null
@@ -21,8 +21,26 @@ export type CoachLegRow = {
   badSetups: number
   missedDoubles: number
   clean: boolean
+  /** The leg's skill letters, as its review graded them */
+  grades: { scoring: SkillGrade['grade']; setup: SkillGrade['grade']; doubling: SkillGrade['grade'] }
+  /** The game's: its config (for its rules line), whether the user won it (null without a place),
+   *  whether it was ranked, its lobby's name, and the legs of it the user threw in and won,
+   *  whatever the filter */
+  config: Record<string, unknown>
+  ranked: boolean
+  lobby: string | null
+  gameWon: boolean | null
+  legsWon: number
+  legsPlayed: number
 }
-export type CoachLegCounts = { legs: number; lowVisits: number; badSetups: number; missedDoubles: number; cleanLegs: number }
+export type CoachLegCounts = {
+  legs: number
+  lowVisits: number
+  badSetups: number
+  dartsAtDouble: number
+  checkouts: number
+  cleanLegs: number
+}
 
 /** Legs over the last 50 stored legs, not invalidated. */
 const COUNTS_WINDOW = 50
@@ -46,18 +64,20 @@ function base(db: Kysely<Database>, userId: string) {
  *  them finished; null counts and updatedAt when the user has none. */
 export async function coachLegsSummary(db: Kysely<Database>, userId: string): Promise<{ counts: CoachLegCounts; updatedAt: Date | null }> {
   const rows = await base(db, userId)
-    .select(['cl.finished_at', 'cl.low_visits', 'cl.bad_setups', 'cl.missed_doubles', 'cl.clean'])
+    .select(['cl.finished_at', 'cl.low_visits', 'cl.bad_setups', 'cl.missed_doubles', 'cl.won', 'cl.clean'])
     .orderBy('cl.finished_at', 'desc')
     .orderBy('cl.game_id', 'desc')
     .orderBy('cl.leg', 'desc')
     .limit(COUNTS_WINDOW)
     .execute()
+  const doubles = rows.map(r => legDoubles({ missedDoubles: r.missed_doubles }, r.won))
   return {
     counts: {
       legs: rows.length,
       lowVisits: rows.reduce((s, r) => s + r.low_visits, 0),
       badSetups: rows.reduce((s, r) => s + r.bad_setups, 0),
-      missedDoubles: rows.reduce((s, r) => s + r.missed_doubles, 0),
+      dartsAtDouble: doubles.reduce((s, d) => s + d.darts, 0),
+      checkouts: doubles.reduce((s, d) => s + d.checkouts, 0),
       cleanLegs: rows.filter(r => r.clean).length,
     },
     updatedAt: rows[0]?.finished_at ?? null,
@@ -72,20 +92,46 @@ export async function coachLegsPage(
   filter: CoachLegFilter,
   after: CoachCursor | null,
 ): Promise<{ rows: CoachLegRow[]; next: CoachCursor | null }> {
-  let q = base(db, userId).select([
-    'cl.game_id',
-    'cl.leg',
-    'cl.finished_at',
-    'cl.opponents',
-    'cl.context',
-    'cl.won',
-    'cl.darts',
-    'cl.average',
-    'cl.low_visits',
-    'cl.bad_setups',
-    'cl.missed_doubles',
-    'cl.clean',
-  ])
+  const grade = (skill: keyof LegReview['skills']) => sql<SkillGrade['grade']>`cl.review #>> ${`{skills,${skill},grade}`}`
+  let q = base(db, userId)
+    .leftJoin('lobbies as l', 'l.id', 'gs.lobby_id')
+    .select(eb => {
+      // The user's legs of this leg's game, whatever the filter
+      const gameLegs = () =>
+        eb.selectFrom('coach_legs as g').whereRef('g.game_id', '=', 'cl.game_id').whereRef('g.user_id', '=', 'cl.user_id')
+      return [
+        'gs.config',
+        'cl.ranked',
+        'l.name as lobby',
+        grade('scoring').as('scoring'),
+        grade('setup').as('setup'),
+        grade('doubling').as('doubling'),
+        eb
+          .selectFrom('game_players as gp')
+          .select('gp.placement')
+          .whereRef('gp.session_id', '=', 'cl.game_id')
+          .whereRef('gp.seat', '=', 'cl.seat')
+          .as('placement'),
+        gameLegs()
+          .select(e => e.fn.countAll<string>().as('n'))
+          .as('legs_played'),
+        gameLegs()
+          .where('g.won', '=', true)
+          .select(e => e.fn.countAll<string>().as('n'))
+          .as('legs_won'),
+        'cl.game_id',
+        'cl.leg',
+        'cl.finished_at',
+        'cl.opponents',
+        'cl.won',
+        'cl.darts',
+        'cl.average',
+        'cl.low_visits',
+        'cl.bad_setups',
+        'cl.missed_doubles',
+        'cl.clean',
+      ]
+    })
   if (filter === 'lost') q = q.where('cl.won', '=', false)
   else if (filter === 'ranked') q = q.where('cl.ranked', '=', true)
   else if (filter === 'missedDoubles') q = q.where('cl.missed_doubles', '>', 0)
@@ -115,7 +161,6 @@ export async function coachLegsPage(
       leg: r.leg,
       finishedAt: r.finished_at,
       opponents: r.opponents,
-      context: r.context,
       won: r.won,
       darts: r.darts,
       average: r.average,
@@ -123,6 +168,13 @@ export async function coachLegsPage(
       badSetups: r.bad_setups,
       missedDoubles: r.missed_doubles,
       clean: r.clean,
+      grades: { scoring: r.scoring, setup: r.setup, doubling: r.doubling },
+      config: ConfigSchema.parse(r.config),
+      ranked: r.ranked,
+      lobby: r.lobby,
+      gameWon: r.placement === null ? null : r.placement === 1,
+      legsWon: Number(r.legs_won),
+      legsPlayed: Number(r.legs_played),
     })),
     next: rows.length > PAGE_SIZE && last ? { finishedAt: last.finished_at, gameId: last.game_id, leg: last.leg } : null,
   }

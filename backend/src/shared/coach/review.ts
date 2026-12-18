@@ -105,6 +105,16 @@ const letter = (v: number, a: number, b: number, c: number): SkillGrade['grade']
 /** By the leg's average against yours: A at +10 or more, B within ±10, C below −10 down to −25, D below */
 export const scoringLetter = (d: number): SkillGrade['grade'] => (d >= 10 ? 'A' : d >= -10 ? 'B' : d >= -25 ? 'C' : 'D')
 
+/** By the share of darts at a double that checked out: A at 40% or more, B 25%, C 10%, D below */
+export const doublingLetter = (checkouts: number, darts: number): SkillGrade['grade'] => letter(checkouts / darts, 0.4, 0.25, 0.1)
+
+/** A leg's darts at a double (thrown with a one-dart finish left) and its checkouts, from its stored
+ *  counts: a won leg is exactly one checkout, and that dart was thrown at a double too. */
+export const legDoubles = (counts: Pick<LegCounts, 'missedDoubles'>, won: boolean): { darts: number; checkouts: number } => ({
+  darts: counts.missedDoubles + (won ? 1 : 0),
+  checkouts: won ? 1 : 0,
+})
+
 /** The seat's 3-dart average over the whole game; busts score 0. */
 function gameAverage(legs: readonly CoachLeg[], seat: number): number {
   const visits = legs.flatMap(l => l.visits.filter(v => v.seat === seat))
@@ -238,7 +248,7 @@ export function reviewLeg(legs: readonly CoachLeg[], leg: number, seat: number, 
       : NONE,
     doubling: stats.dartsAtDouble
       ? {
-          grade: letter(stats.checkouts / stats.dartsAtDouble, 0.4, 0.25, 0.1),
+          grade: doublingLetter(stats.checkouts, stats.dartsAtDouble),
           line: `${stats.checkouts} of ${plural(stats.dartsAtDouble, 'dart')} at a double`,
         }
       : NONE,

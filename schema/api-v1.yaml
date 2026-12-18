@@ -7630,14 +7630,33 @@ components:
             finishedAt: { type: string, format: date-time }
     CoachLegRow:
       type: object
-      required: [gameId, leg, finishedAt, opponents, context, won, darts, average, lowVisits, badSetups, missedDoubles, clean]
+      required:
+        [
+          gameId,
+          leg,
+          finishedAt,
+          opponents,
+          won,
+          darts,
+          average,
+          lowVisits,
+          badSetups,
+          missedDoubles,
+          clean,
+          grades,
+          config,
+          ranked,
+          lobby,
+          gameWon,
+          legsWon,
+          legsPlayed,
+        ]
       additionalProperties: false
       properties:
         gameId: { type: string }
         leg: { type: integer, minimum: 0 }
         finishedAt: { type: string, format: date-time }
         opponents: { type: array, items: { type: string } }
-        context: { type: string }
         won: { type: boolean }
         darts: { type: integer, minimum: 0 }
         average: { type: number, nullable: true }
@@ -7645,15 +7664,31 @@ components:
         badSetups: { type: integer, minimum: 0 }
         missedDoubles: { type: integer, minimum: 0 }
         clean: { type: boolean }
+        grades:
+          type: object
+          description: "The leg's skill letters, as its review graded them; null where the leg had nothing to grade"
+          required: [scoring, setup, doubling]
+          additionalProperties: false
+          properties:
+            scoring: { type: string, nullable: true, enum: [A, B, C, D, null] }
+            setup: { type: string, nullable: true, enum: [A, B, C, D, null] }
+            doubling: { type: string, nullable: true, enum: [A, B, C, D, null] }
+        config: { type: object, additionalProperties: true, description: "The game's config, for its rules line" }
+        ranked: { type: boolean }
+        lobby: { type: string, nullable: true, description: "The game's lobby's name" }
+        gameWon: { type: boolean, nullable: true, description: 'Whether the user won the game; null without a place' }
+        legsWon: { type: integer, minimum: 0, description: 'Legs of the game the user won, whatever the filter' }
+        legsPlayed: { type: integer, minimum: 0, description: 'Legs of the game the user threw in, whatever the filter' }
     CoachLegCounts:
       type: object
-      required: [legs, lowVisits, badSetups, missedDoubles, cleanLegs]
+      required: [legs, lowVisits, badSetups, dartsAtDouble, checkouts, cleanLegs]
       additionalProperties: false
       properties:
         legs: { type: integer, minimum: 0 }
         lowVisits: { type: integer, minimum: 0 }
         badSetups: { type: integer, minimum: 0 }
-        missedDoubles: { type: integer, minimum: 0 }
+        dartsAtDouble: { type: integer, minimum: 0, description: 'Darts thrown with a one-dart finish left' }
+        checkouts: { type: integer, minimum: 0 }
         cleanLegs: { type: integer, minimum: 0 }
     CoachLegPage:
       type: object

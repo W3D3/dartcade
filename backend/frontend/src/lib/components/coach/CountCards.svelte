@@ -1,17 +1,25 @@
 <script lang="ts">
-  // The Coach page's four counts over your last 50 legs (Coach-Review): 2×2 on phones, 4 across above.
-  // `counts` null: still loading, the same cards with a placeholder for each number.
+  // The Coach page's four cards over your last 50 legs (Coach-Review; Checkout rate is the Doubling
+  // tile of Coach-Recommendations): 2×2 on phones, 4 across above. `counts` null: still loading, the
+  // same cards with a placeholder for each number.
   import type { CoachLegCounts } from '$lib/api'
+  import { checkoutRate } from '$lib/coach/list'
   import { TONE_TEXT } from '$lib/coach/tone'
   import { Skeleton } from '$lib/components/ui/skeleton'
   import SectionLabel from '$lib/components/SectionLabel.svelte'
 
   let { counts }: { counts: CoachLegCounts | null } = $props()
 
+  const rate = $derived(counts && checkoutRate(counts))
   const cards = $derived([
     { label: 'Low visits', value: counts?.lowVisits, cls: TONE_TEXT.weak, sub: 'below your level, not on a finish' },
     { label: 'Bad setups', value: counts?.badSetups, cls: TONE_TEXT.bad, sub: 'setup visits graded Bad' },
-    { label: 'Missed doubles', value: counts?.missedDoubles, cls: TONE_TEXT.bad, sub: 'darts at a double that missed' },
+    {
+      label: 'Checkout rate',
+      value: rate?.value,
+      cls: TONE_TEXT[rate?.tone ?? 'plain'],
+      sub: rate?.sub ?? 'checkouts from darts with a one-dart finish on',
+    },
     { label: 'Clean legs', value: counts?.cleanLegs, cls: TONE_TEXT.lime, sub: 'nothing flagged' },
   ])
 </script>
