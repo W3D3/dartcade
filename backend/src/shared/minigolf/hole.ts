@@ -1,6 +1,7 @@
 // Checks a hole before it's played: readable errors instead of a broken simulation.
 import { pointInPolygon, segmentsIntersect } from './geometry.js'
-import { BALL_R, type Hole, type Pt } from './types.js'
+import { BALL_R, type Bridge, type Hole, type Item, type Loop, type Pt, type Zone } from './types.js'
+import { TUNNEL_R } from './3d/items/tunnel.js'
 
 /** mm across the outline either way: far above any real hole (the official ones are under 3.5 m),
  *  low enough that the 3D ground stays cheap to build. holeSchema caps the counts. */
@@ -13,6 +14,9 @@ export const MAX_ITEM_WIDTH = 1000
 export const MAX_RAMP = 1500
 /** Items on one hole, at most. */
 export const MAX_ITEMS = 24
+/** mm: a loop a full putt can still get round (needs v² ≥ 5 g (radius − ball) at its foot), and
+ *  one wide enough for the ball to ride. */
+export const LOOP_RADIUS = { min: 80, max: 200 }
 
 const finite = (pts: readonly Pt[]) => pts.every(([x, y]) => Number.isFinite(x) && Number.isFinite(y))
 
@@ -31,6 +35,47 @@ function checkPolygon(errors: string[], label: string, poly: readonly Pt[]): voi
   if (poly.length < 3) errors.push(`${label} needs at least 3 points`)
   else if (!finite(poly)) errors.push(`${label} has a non-finite number`)
   else if (crossesItself(poly)) errors.push(`${label} crosses itself`)
+}
+
+function bridgeProblem(b: Bridge, inside: (p: Pt) => boolean): string | null {
+  if (!finite([b.from, b.to, [b.width, b.height], [b.ramp, 0]])) return 'has a non-finite number'
+  if (b.from[0] === b.to[0] && b.from[1] === b.to[1]) return 'needs two different ends'
+  // Its length, and the ramps within it, bounded by the outline
+  if (!inside(b.from) || !inside(b.to)) return 'must start and end inside the outline'
+  if (!(b.width >= BALL_R * 3 && b.width <= MAX_ITEM_WIDTH))
+    return `width must be between ${Math.ceil(BALL_R * 3)} and ${MAX_ITEM_WIDTH} mm`
+  if (!(b.height > 0 && b.height <= MAX_BRIDGE)) return `height must be between 0 and ${MAX_BRIDGE} mm`
+  if (!(b.ramp > 0 && b.ramp <= MAX_RAMP)) return `ramps must be between 0 and ${MAX_RAMP} mm long`
+  return null
+}
+
+function loopProblem(l: Loop, inside: (p: Pt) => boolean): string | null {
+  if (!finite([l.at, l.dir, [l.radius, 0]])) return 'has a non-finite number'
+  if (l.dir[0] === 0 && l.dir[1] === 0) return 'needs a direction'
+  if (!inside(l.at)) return 'must stand inside the outline'
+  if (!(l.radius >= LOOP_RADIUS.min && l.radius <= LOOP_RADIUS.max))
+    return `radius must be between ${LOOP_RADIUS.min} and ${LOOP_RADIUS.max} mm`
+  return null
+}
+
+function zoneProblem(zone: Zone, inside: (p: Pt) => boolean): string | null {
+  if (!finite([zone.from, zone.to, [zone.width, 0]])) return 'has a non-finite number'
+  if (zone.from[0] === zone.to[0] && zone.from[1] === zone.to[1]) return 'needs two different ends'
+  if (!inside(zone.from) || !inside(zone.to)) return 'must start and end inside the outline'
+  if (!(zone.width > 0 && zone.width <= MAX_ITEM_WIDTH)) return `width must be between 0 and ${MAX_ITEM_WIDTH} mm`
+  return null
+}
+
+function itemProblem(item: Item, inside: (p: Pt) => boolean): string | null {
+  if ('bridge' in item) return bridgeProblem(item.bridge, inside)
+  if ('loop' in item) return loopProblem(item.loop, inside)
+  if ('zone' in item) return zoneProblem(item.zone, inside)
+  const { from, to } = item.tunnel
+  if (!finite([from, to])) return 'has a non-finite number'
+  if (!inside(from) || !inside(to)) return 'must start and end inside the outline'
+  const [dx, dy] = [to[0] - from[0], to[1] - from[1]]
+  if (dx * dx + dy * dy < (2 * TUNNEL_R) ** 2) return 'must come out away from its mouth'
+  return null
 }
 
 /** Everything wrong with the hole; empty when it can be played. */
@@ -94,15 +139,9 @@ export function validateHole(hole: Hole): string[] {
     else if (!mesa.edges.every(e => e > 0)) errors.push(`${name} edges must be positive`)
   })
   if ((hole.items ?? []).length > MAX_ITEMS) errors.push(`a hole can have at most ${MAX_ITEMS} items`)
-  ;(hole.items ?? []).forEach(({ bridge: b }, i) => {
-    const name = `item ${i + 1}`
-    if (!finite([b.from, b.to, [b.width, b.height], [b.ramp, 0]])) errors.push(`${name} has a non-finite number`)
-    else if (b.from[0] === b.to[0] && b.from[1] === b.to[1]) errors.push(`${name} needs two different ends`)
-    else if (!inside(b.from) || !inside(b.to)) errors.push(`${name} must start and end inside the outline`)
-    else if (!(b.width >= BALL_R * 3 && b.width <= MAX_ITEM_WIDTH))
-      errors.push(`${name} width must be between ${Math.ceil(BALL_R * 3)} and ${MAX_ITEM_WIDTH} mm`)
-    else if (!(b.height > 0 && b.height <= MAX_BRIDGE)) errors.push(`${name} height must be between 0 and ${MAX_BRIDGE} mm`)
-    else if (!(b.ramp > 0 && b.ramp <= MAX_RAMP)) errors.push(`${name} ramps must be between 0 and ${MAX_RAMP} mm long`)
+  ;(hole.items ?? []).forEach((item, i) => {
+    const problem = itemProblem(item, inside)
+    if (problem) errors.push(`item ${i + 1} ${problem}`)
   })
   return errors
 }

@@ -48,8 +48,33 @@ export interface Bridge {
   rails: boolean
 }
 
+/** A loop-the-loop whose foot is at `at`, the ball running in along `dir`: the track rises off the
+ *  felt round a vertical circle of `radius` mm and comes down one lane to the right, carrying on
+ *  the way it went in. Too slow, the ball falls off the top or rolls back out. */
+export interface Loop {
+  at: Pt
+  dir: Pt
+  radius: number
+}
+
+/** A strip of different felt from `from` to `to`, `width` wide: a speed pad (`boost`) pushes the
+ *  ball along it, from `from` towards `to`; `sand` slows it hard, `ice` hardly at all. */
+export interface Zone {
+  from: Pt
+  to: Pt
+  width: number
+  surface: 'boost' | 'sand' | 'ice'
+}
+
+/** A tunnel: a ball rolling onto its mouth at `from` comes out at `to`, as fast and heading the
+ *  same way as it went in. */
+export interface Tunnel {
+  from: Pt
+  to: Pt
+}
+
 /** A course piece built on top of the ground ($shared/minigolf/3d/items.ts). */
-export type Item = { bridge: Bridge }
+export type Item = { bridge: Bridge } | { loop: Loop } | { zone: Zone } | { tunnel: Tunnel }
 
 /** A curved outline edge's two control points (a cubic Bézier alongside its corners). */
 export type Curve = { c1: Pt; c2: Pt }

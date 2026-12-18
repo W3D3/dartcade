@@ -68,6 +68,18 @@ describe('testHole', () => {
     expect(testHole(bridged, P, { rounds: 4, seed: 1, maxStrokes: 6 })).toEqual(r)
   })
 
+  it('gets round a loop on the way, with a full putt', () => {
+    const looped: Hole = { ...straight, items: [{ loop: { at: [250, 2000], dir: [0, -1], radius: 100 } }] }
+    const r = testHole(looped, P, { rounds: 3, seed: 1, maxStrokes: 6 })
+    expect(r.reached).toBeGreaterThan(0)
+  })
+
+  it('reaches a walled-in cup through a tunnel coming out inside the walls', () => {
+    const tunnelled: Hole = { ...walledIn, items: [{ tunnel: { from: [250, 2000], to: [250, 400] } }] }
+    expect(distanceField(tunnelled)([250, 2000])).toBeLessThan(400)
+    expect(testHole(tunnelled, P, { rounds: 3, seed: 1, maxStrokes: 6 }).reached).toBeGreaterThan(0)
+  })
+
   it('never reaches a walled-in cup', () => {
     const r = testHole(walledIn, P, { rounds: 2, seed: 1, maxStrokes: 3 })
     expect(r.reached).toBe(0)

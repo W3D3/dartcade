@@ -13,8 +13,11 @@
   import type { Snippet } from 'svelte'
   import { HALF, SEGS, segAngle } from '$shared/board'
   import { bounds, flagBase } from '$shared/minigolf/geometry'
-  import { bridgeCorners, bridgeRamps } from '$shared/minigolf/3d/items'
-  import { DECK_COLOR, forceArrows, mesaLook, slopeLook, type SlopeLook } from '$lib/minigolf/terrain'
+  import { bridgeRamps } from '$shared/minigolf/3d/items/bridge'
+  import { axis, len0, stripCorners } from '$shared/minigolf/3d/items/strip'
+  import { LOOP_WIDTH, loopPlan } from '$shared/minigolf/3d/items/loop'
+  import { TUNNEL_R } from '$shared/minigolf/3d/items/tunnel'
+  import { DECK_COLOR, ZONE_COLORS, forceArrows, mesaLook, slopeLook, type SlopeLook } from '$lib/minigolf/terrain'
   import { DEFAULT_PHYSICS } from '$shared/minigolf/physics'
   import { BALL_R, type Hole, type Pt } from '$shared/minigolf/types'
 
@@ -131,13 +134,32 @@
   const pts = (p: readonly Pt[]) => p.map(([x, y]) => `${x},${y}`).join(' ')
   /** A bridge from above: its deck, its two ramps (shaded) and its rails along the sides. */
   const bridges = $derived(
-    (hole.items ?? []).map(({ bridge: b }) => {
-      const [a, c, d, e] = bridgeCorners(b)
-      return {
-        deck: pts([a, c, d, e]),
-        ramps: bridgeRamps(b).map(pts),
-        rails: b.rails ? [pts([a, c]), pts([e, d])] : [],
-      }
+    (hole.items ?? []).flatMap(it => {
+      if (!('bridge' in it)) return []
+      const [a, c, d, e] = stripCorners(it.bridge)
+      return [{ deck: pts([a, c, d, e]), ramps: bridgeRamps(it.bridge).map(pts), rails: it.bridge.rails ? [pts([a, c]), pts([e, d])] : [] }]
+    }),
+  )
+  /** A loop from above: its track's band, swinging over a lane from foot to foot. */
+  const loops = $derived((hole.items ?? []).flatMap(it => ('loop' in it ? [pts(loopPlan(it.loop))] : [])))
+  /** A tunnel from above: its mouth, its exit and a faint line between them. */
+  const tunnels = $derived((hole.items ?? []).flatMap(it => ('tunnel' in it ? [it.tunnel] : [])))
+  /** A zone from above: its strip and, on a speed pad, chevrons pointing the way it pushes. */
+  const zones = $derived(
+    (hole.items ?? []).flatMap(it => {
+      if (!('zone' in it)) return []
+      const z = it.zone
+      const { len, ux, uy } = len0(axis(z))
+      const at = (s: number, d: number): Pt => [z.from[0] + ux * s - uy * d, z.from[1] + uy * s + ux * d]
+      const half = z.width / 3
+      const chevrons =
+        z.surface === 'boost'
+          ? // At most 200: a hole in the editor isn't validated yet
+            Array.from({ length: Math.min(200, Math.floor(len / 150)) }, (_, k) => 150 * k + 75).map(s =>
+              pts([at(s - 40, half), at(s + 20, 0), at(s - 40, -half)]),
+            )
+          : []
+      return [{ strip: pts(stripCorners(z)), color: ZONE_COLORS[z.surface], chevrons }]
     }),
   )
   const looks = $derived(hole.slopes.map(slopeLook))
@@ -208,11 +230,36 @@
       />
     {/if}
   {/each}
+  {#each zones as z, i (i)}
+    <polygon points={z.strip} fill={z.color} fill-opacity="0.85" />
+    {#each z.chevrons as c, k (k)}<polyline points={c} fill="none" stroke="#7a4a06" stroke-width="16" stroke-linejoin="round" />{/each}
+  {/each}
+  {#each tunnels as t, i (i)}
+    <line
+      x1={t.from[0]}
+      y1={t.from[1]}
+      x2={t.to[0]}
+      y2={t.to[1]}
+      stroke={THEME.boardCream}
+      stroke-opacity="0.25"
+      stroke-width="10"
+      stroke-dasharray="40 40"
+    />
+    {#each [t.from, t.to] as at, k (k)}
+      <circle cx={at[0]} cy={at[1]} r={TUNNEL_R} fill="#050604" stroke={DECK_COLOR} stroke-width="18" />
+    {/each}
+    <circle cx={t.to[0]} cy={t.to[1]} r={TUNNEL_R * 0.4} fill={DECK_COLOR} />
+  {/each}
   {#each bridges as b, i (i)}
     <polygon points={b.deck} fill="#050604" opacity="0.4" transform="translate(0 30)" />
     <polygon points={b.deck} fill={DECK_COLOR} />
     {#each b.ramps as r, k (k)}<polygon points={r} fill="#000000" fill-opacity="0.18" />{/each}
     {#each b.rails as r, k (k)}<polyline points={r} fill="none" stroke={THEME.boardCream} stroke-width="12" />{/each}
+  {/each}
+  {#each loops as plan, i (i)}
+    <polyline points={plan} fill="none" stroke="#050604" stroke-opacity="0.4" stroke-width={LOOP_WIDTH} transform="translate(0 30)" />
+    <polyline points={plan} fill="none" stroke={DECK_COLOR} stroke-width={LOOP_WIDTH} stroke-linejoin="round" />
+    <polyline points={plan} fill="none" stroke={THEME.boardCream} stroke-width="10" stroke-dasharray="30 30" />
   {/each}
   {#each hole.bumpers as b, i (i)}
     <circle cx={b.at[0]} cy={b.at[1] + b.r * 0.15} r={b.r * 1.1} fill="#050604" opacity="0.5" />

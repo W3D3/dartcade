@@ -11278,22 +11278,62 @@ components:
           type: array
           description: Course pieces on the ground ($shared/minigolf/3d/items.ts)
           items:
-            type: object
-            required: [bridge]
-            additionalProperties: false
-            properties:
-              bridge:
-                type: object
-                description: A raised track from `from` to `to` with a ramp at each end; a ball can roll under its deck
-                required: [from, to, width, height, ramp, rails]
+            anyOf:
+              - type: object
+                required: [bridge]
                 additionalProperties: false
                 properties:
-                  from: { $ref: '#/components/schemas/MinigolfPt' }
-                  to: { $ref: '#/components/schemas/MinigolfPt' }
-                  width: { type: number }
-                  height: { type: number, description: "The deck's height above the flat felt, mm" }
-                  ramp: { type: number, description: "Each ramp's length, mm" }
-                  rails: { type: boolean }
+                  bridge:
+                    type: object
+                    description: A raised track from `from` to `to` with a ramp at each end; a ball can roll under its deck
+                    required: [from, to, width, height, ramp, rails]
+                    additionalProperties: false
+                    properties:
+                      from: { $ref: '#/components/schemas/MinigolfPt' }
+                      to: { $ref: '#/components/schemas/MinigolfPt' }
+                      width: { type: number }
+                      height: { type: number, description: "The deck's height above the flat felt, mm" }
+                      ramp: { type: number, description: "Each ramp's length, mm" }
+                      rails: { type: boolean }
+              - type: object
+                required: [loop]
+                additionalProperties: false
+                properties:
+                  loop:
+                    type: object
+                    description: A loop-the-loop whose foot is at `at`, the ball running in along `dir`; it comes out one lane to the right
+                    required: [at, dir, radius]
+                    additionalProperties: false
+                    properties:
+                      at: { $ref: '#/components/schemas/MinigolfPt' }
+                      dir: { $ref: '#/components/schemas/MinigolfPt' }
+                      radius: { type: number, description: 'The track circle, mm' }
+              - type: object
+                required: [zone]
+                additionalProperties: false
+                properties:
+                  zone:
+                    type: object
+                    description: A strip of different felt from `from` to `to`; a speed pad pushes from `from` towards `to`
+                    required: [from, to, width, surface]
+                    additionalProperties: false
+                    properties:
+                      from: { $ref: '#/components/schemas/MinigolfPt' }
+                      to: { $ref: '#/components/schemas/MinigolfPt' }
+                      width: { type: number }
+                      surface: { type: string, enum: [boost, sand, ice] }
+              - type: object
+                required: [tunnel]
+                additionalProperties: false
+                properties:
+                  tunnel:
+                    type: object
+                    description: A ball rolling onto the mouth at `from` comes out at `to`, as fast and heading the same way
+                    required: [from, to]
+                    additionalProperties: false
+                    properties:
+                      from: { $ref: '#/components/schemas/MinigolfPt' }
+                      to: { $ref: '#/components/schemas/MinigolfPt' }
         shape:
           type: object
           description: "The outline's editable source (corners, curved edges, circles); baked into `outline`."

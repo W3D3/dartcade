@@ -6,6 +6,9 @@ import CheckList from '$lib/components/minigolf/editor/CheckList.svelte'
 import ElementList from '$lib/components/minigolf/editor/ElementList.svelte'
 import {
   addBridge,
+  addLoop,
+  addTunnel,
+  addZone,
   addBumper,
   addRadial,
   addPlateau,
@@ -14,6 +17,8 @@ import {
   hitTest,
   setRadialHeight,
   updateBridge,
+  updateLoop,
+  updateZone,
   updateBumper,
   updateSlope,
   updateTerrain,
@@ -71,10 +76,8 @@ describe('bridges', () => {
   const bridged = addBridge(hole1, [250, 2400], [250, 1800])
   it('adds a bridge of the preset size with rails, and changes it by index', () => {
     expect(bridged.items).toEqual([{ bridge: { from: [250, 2400], to: [250, 1800], width: 160, height: 120, ramp: 400, rails: true } }])
-    expect(updateBridge(bridged, 0, { rails: false, height: 150 }).items?.[0].bridge).toMatchObject({
-      rails: false,
-      height: 150,
-      width: 160,
+    expect(updateBridge(bridged, 0, { rails: false, height: 150 }).items?.[0]).toMatchObject({
+      bridge: { rails: false, height: 150, width: 160 },
     })
     expect(holeChecks(bridged).filter(c => c.element?.kind === 'item')).toEqual([])
   })
@@ -162,7 +165,7 @@ describe('setRadialHeight', () => {
 })
 
 describe('ToolRail', () => {
-  it('lists the nine tools with their keys and marks the active one', () => {
+  it('lists the twelve tools with their keys and marks the active one', () => {
     const { body } = render(ToolRail, { props: { tool: 'wall', ontool: noop } })
     for (const [label, key] of [
       ['Select', 'V'],
@@ -174,6 +177,9 @@ describe('ToolRail', () => {
       ['Wall', 'W'],
       ['Terrain', 'R'],
       ['Bridge', 'G'],
+      ['Loop', 'L'],
+      ['Zone', 'Z'],
+      ['Tunnel', 'U'],
     ]) {
       expect(body).toContain(`aria-label="${label} (${key})"`)
       expect(body).toContain(`<kbd`)
@@ -281,5 +287,96 @@ describe('CheckList and ElementList', () => {
     expect(body).toContain('Tee')
     expect(body).toContain('Cup')
     expect(body).toContain('Bumper 1')
+  })
+})
+
+describe('loops', () => {
+  const looped = addLoop(hole1, [250, 1500], [250, 1300])
+  it('adds a loop running towards the drag, the preset radius, and changes it by index', () => {
+    expect(looped.items).toEqual([{ loop: { at: [250, 1500], dir: [0, -200], radius: 120 } }])
+    expect(updateLoop(looped, 0, { radius: 150 }).items?.[0]).toEqual({ loop: { at: [250, 1500], dir: [0, -200], radius: 150 } })
+    expect(updateBridge(looped, 0, { height: 50 })).toEqual(looped)
+    expect(hitTest(looped, [260, 1500])).toEqual({ kind: 'item', index: 0 })
+  })
+  it("shows a selected loop's foot and radius", () => {
+    const { body } = render(Properties, {
+      props: {
+        hole: looped,
+        tool: 'select' as Tool,
+        selection: { kind: 'item', index: 0 } as ElementRef,
+        options: { ...DEFAULT_OPTIONS },
+        onedit: noop,
+        onshape: noop,
+        oncurve: noop,
+        onduplicate: noop,
+        ondelete: noop,
+      },
+    })
+    expect(body).toContain('Loop 1')
+    expect(body).toContain('Radius (mm)')
+    expect(body).toContain('value="120"')
+    expect(body).toContain('value="1500"')
+  })
+  it('lists a loop with its radius', () => {
+    const { body } = render(ElementList, { props: { hole: looped, selection: null, onselect: noop } })
+    expect(body).toContain('r 120 mm')
+  })
+})
+
+describe('zones', () => {
+  const zoned = addZone(hole1, [250, 2400], [250, 1800], 'boost')
+  it('adds a speed pad pushing the way it was dragged, and changes its surface by index', () => {
+    expect(zoned.items).toEqual([{ zone: { from: [250, 2400], to: [250, 1800], width: 300, surface: 'boost' } }])
+    expect(updateZone(zoned, 0, { surface: 'ice' }).items?.[0]).toMatchObject({ zone: { surface: 'ice' } })
+    expect(hitTest(zoned, [250, 2100])).toEqual({ kind: 'item', index: 0 })
+  })
+  it("shows a selected zone's surface and width, and lists it by its surface", () => {
+    const { body } = render(Properties, {
+      props: {
+        hole: zoned,
+        tool: 'select' as Tool,
+        selection: { kind: 'item', index: 0 } as ElementRef,
+        options: { ...DEFAULT_OPTIONS },
+        onedit: noop,
+        onshape: noop,
+        oncurve: noop,
+        onduplicate: noop,
+        ondelete: noop,
+      },
+    })
+    expect(body).toContain('Width (mm)')
+    expect(body).toMatch(/aria-checked="true"[^>]*>(?:<!--[^>]*-->)*Speed pad/)
+    const list = render(ElementList, { props: { hole: updateZone(zoned, 0, { surface: 'sand' }), selection: null, onselect: noop } }).body
+    expect(list).toContain('Sand')
+    expect(list).toContain('300 mm wide')
+  })
+})
+
+describe('tunnels', () => {
+  const tunnelled = addTunnel(hole1, [250, 2400], [250, 900])
+  it('adds a tunnel from its mouth to its exit, picked at either end and nowhere between', () => {
+    expect(tunnelled.items).toEqual([{ tunnel: { from: [250, 2400], to: [250, 900] } }])
+    expect(hitTest(tunnelled, [250, 2400])).toEqual({ kind: 'item', index: 0 })
+    expect(hitTest(tunnelled, [250, 900])).toEqual({ kind: 'item', index: 0 })
+    expect(hitTest(tunnelled, [250, 1700])).toBeNull()
+  })
+  it('lists a tunnel with its length, and moves it whole', () => {
+    expect(render(ElementList, { props: { hole: tunnelled, selection: null, onselect: noop } }).body).toContain('1500 mm')
+    const { body } = render(Properties, {
+      props: {
+        hole: tunnelled,
+        tool: 'select' as Tool,
+        selection: { kind: 'item', index: 0 } as ElementRef,
+        options: { ...DEFAULT_OPTIONS },
+        onedit: noop,
+        onshape: noop,
+        oncurve: noop,
+        onduplicate: noop,
+        ondelete: noop,
+      },
+    })
+    expect(body).toContain('Tunnel 1')
+    expect(body).toContain('value="2400"')
+    expect(body).toContain('comes out at 250, 900')
   })
 })
