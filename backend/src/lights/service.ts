@@ -9,6 +9,7 @@ import {
   CALIBRATED_HOLD_MS,
   match,
   patchFor,
+  resetDelay,
   type BoardTrigger,
   type GameId,
   type LightDevice,
@@ -18,6 +19,7 @@ import {
   type Trigger,
   type TriggerKind,
 } from '../shared/lights/index.js'
+import type { BoardResetter } from './reset.js'
 import { triggersFor } from './triggers/index.js'
 import { supportsLights } from './version.js'
 
@@ -36,6 +38,8 @@ export type LightsDeps = {
   inLobby: (boardId: string) => Promise<boolean>
   /** Runs `fn` after `ms` (setTimeout in production, a manual clock in tests). */
   later: (ms: number, fn: () => void) => void
+  /** Resets the board after an effect that asks for it (`lights/reset.ts`). */
+  resets: Pick<BoardResetter, 'schedule' | 'onBoardEvent'>
   warn: Warn
 }
 
@@ -186,6 +190,7 @@ export class LightsService {
   }
 
   async onBoardEvent(boardId: string, kind: string, data?: unknown): Promise<void> {
+    this.deps.resets.onBoardEvent(boardId, kind)
     if (kind === 'takeout.started') {
       return this.enqueue(boardId, () => this.fire(boardId, { kind: 'takeout.started', local: true }, null, { seatCount: 1 }))
     }
@@ -405,6 +410,8 @@ export class LightsService {
       }
       for (const device of devices)
         this.send(board, device, rule, t, layout, profile.seatColors, rule.type === 'flash' ? rule.holdMs : undefined)
+      const resetIn = resetDelay(rule)
+      if (resetIn !== null) this.deps.resets.schedule(board, resetIn, t.kind)
       if (remember) this.scene.set(board, { t, game, layout })
       return 'sent'
     } catch (err) {

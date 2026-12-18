@@ -2341,7 +2341,7 @@
       },
       "put": {
         "operationId": "setBoardLights",
-        "summary": "Turn the board's lights on or off (devices and rules are kept)",
+        "summary": "Turn the board's lights on or off (devices and rules are kept), or its reset after light effects",
         "tags": [
           "lights"
         ],
@@ -2351,13 +2351,15 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "enabled"
-                ],
+                "minProperties": 1,
                 "additionalProperties": false,
                 "properties": {
                   "enabled": {
                     "type": "boolean"
+                  },
+                  "resetBoard": {
+                    "type": "boolean",
+                    "description": "Reset the board after the effects that ask for it (each effect's resetAfterMs)"
                   }
                 }
               }
@@ -2700,7 +2702,7 @@
       ],
       "put": {
         "operationId": "setBoardLightEffect",
-        "summary": "Switch one effect of the board's light profile on or off",
+        "summary": "Switch one effect of the board's light profile on or off, or set its reset",
         "description": "A switched-off effect never lights the strip. For the built-in profile this is kept on the board; for a profile of the player's own, in the profile.",
         "tags": [
           "lights"
@@ -2711,13 +2713,18 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "enabled"
-                ],
+                "minProperties": 1,
                 "additionalProperties": false,
                 "properties": {
                   "enabled": {
                     "type": "boolean"
+                  },
+                  "resetAfterMs": {
+                    "type": "integer",
+                    "nullable": true,
+                    "minimum": 500,
+                    "maximum": 5000,
+                    "description": "Reset the board this long after the light settled; null for no reset"
                   }
                 }
               }
@@ -2739,6 +2746,9 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
@@ -21297,6 +21307,10 @@
           },
           "holdMs": {
             "type": "integer"
+          },
+          "resetAfterMs": {
+            "type": "integer",
+            "description": "The board resets this long after the light settled (only for an effect that plays on a clear board)"
           }
         }
       },
@@ -21442,6 +21456,7 @@
         "type": "object",
         "required": [
           "enabled",
+          "resetBoard",
           "bridgeOnline",
           "bridgeOutdated",
           "devices",
@@ -21463,6 +21478,10 @@
           },
           "enabled": {
             "type": "boolean"
+          },
+          "resetBoard": {
+            "type": "boolean",
+            "description": "Whether the board resets after the effects that ask for it"
           },
           "bridgeOnline": {
             "type": "boolean"

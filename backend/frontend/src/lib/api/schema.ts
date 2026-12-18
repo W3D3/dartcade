@@ -917,7 +917,7 @@ export interface paths {
         };
         /** The board's WLED devices, what its bridge found, and the light profile */
         get: operations["getBoardLights"];
-        /** Turn the board's lights on or off (devices and rules are kept) */
+        /** Turn the board's lights on or off (devices and rules are kept), or its reset after light effects */
         put: operations["setBoardLights"];
         post?: never;
         delete?: never;
@@ -1048,7 +1048,7 @@ export interface paths {
         };
         get?: never;
         /**
-         * Switch one effect of the board's light profile on or off
+         * Switch one effect of the board's light profile on or off, or set its reset
          * @description A switched-off effect never lights the strip. For the built-in profile this is kept on the board; for a profile of the player's own, in the profile.
          */
         put: operations["setBoardLightEffect"];
@@ -6913,6 +6913,8 @@ export interface components {
                 };
             };
             holdMs?: number;
+            /** @description The board resets this long after the light settled (only for an effect that plays on a clear board) */
+            resetAfterMs?: number;
         };
         /** @description One colour per seat from seat 1. A seat past the end wraps around to the first. */
         LightSeatColors: string[];
@@ -6955,6 +6957,8 @@ export interface components {
             /** @description The built-in profile, then the player's own */
             profiles: components["schemas"]["LightProfileSummary"][];
             enabled: boolean;
+            /** @description Whether the board resets after the effects that ask for it */
+            resetBoard: boolean;
             bridgeOnline: boolean;
             bridgeOutdated: boolean;
             devices: components["schemas"]["WledDevice"][];
@@ -10926,7 +10930,9 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    enabled: boolean;
+                    enabled?: boolean;
+                    /** @description Reset the board after the effects that ask for it (each effect's resetAfterMs) */
+                    resetBoard?: boolean;
                 };
             };
         };
@@ -11145,7 +11151,9 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    enabled: boolean;
+                    enabled?: boolean;
+                    /** @description Reset the board this long after the light settled; null for no reset */
+                    resetAfterMs?: number | null;
                 };
             };
         };
@@ -11161,6 +11169,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             429: components["responses"]["TooManyRequests"];
         };
     };

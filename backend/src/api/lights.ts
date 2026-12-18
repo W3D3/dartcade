@@ -18,7 +18,9 @@ import {
   insertLightProfile,
   listLightProfiles,
   setBoardProfile,
-  setEffectEnabled,
+  setEffect,
+  getLightReset,
+  setLightReset,
   updateLightProfile,
   boardsUsingProfile,
   setLightsEnabled,
@@ -161,8 +163,9 @@ export function lightsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: E
       const board = await ownBoard(id, req.userId, reply)
       if (!board) return reply
 
-      const [enabled, profile, own, devices, otherBoards] = await Promise.all([
+      const [enabled, resetBoard, profile, own, devices, otherBoards] = await Promise.all([
         getLightsEnabled(db, id),
+        getLightReset(db, id),
         getBoardProfile(db, id),
         listLightProfiles(db, req.userId),
         listWledDevices(db, id),
@@ -179,6 +182,7 @@ export function lightsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: E
 
       return reply.send({
         enabled,
+        resetBoard,
         bridgeOnline: isOnline(id),
         bridgeOutdated: isOnline(id) && !supportsLights(version),
         devices: devices.map(d => deviceView(d, store)),
@@ -235,7 +239,10 @@ export function lightsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: E
       const { id } = req.params
       const board = await ownBoard(id, req.userId, reply)
       if (!board) return reply
-      await setLightsEnabled(db, id, req.body.enabled)
+      const { enabled, resetBoard } = req.body
+      if (resetBoard !== undefined) await setLightReset(db, id, resetBoard)
+      if (enabled === undefined) return reply.code(204).send()
+      await setLightsEnabled(db, id, enabled)
       notifyChanged(id, req.log)
       return reply.code(204).send()
     },
@@ -356,7 +363,9 @@ export function lightsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: E
       const { id, index } = req.params
       const board = await ownBoard(id, req.userId, reply)
       if (!board) return reply
-      if (!(await setEffectEnabled(db, id, index, req.body.enabled))) return reply.code(404).send({ error: 'not found' })
+      const result = await setEffect(db, id, index, req.body)
+      if (result === 'not found') return reply.code(404).send({ error: 'not found' })
+      if (result === 'cannot reset') return reply.code(409).send({ error: 'this effect plays while the board is not clear' })
       notifyChanged(id, req.log)
       return reply.code(204).send()
     },

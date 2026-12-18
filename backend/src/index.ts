@@ -20,20 +20,21 @@ import { discordConfig, mailConfig } from './auth/index.js'
 import { setAccountCleanup, cleanUpAccount } from './auth/cleanup.js'
 import { buildApp } from './app.js'
 import { log, warn } from './log.js'
-import { gamesFinished, gamesStarted, registerGauges } from './telemetry/metrics.js'
+import { gamesFinished, gamesStarted, lightsBoardResets, registerGauges } from './telemetry/metrics.js'
 import { withSpan } from './telemetry/trace.js'
 import { every } from './periodic.js'
 import { recordOnline, rollUpOnline, SAMPLE_EVERY_MS } from './db/onlineSamples.js'
 import { LobbyHub } from './lobby/hub.js'
 import { LobbyService } from './lobby/service.js'
 import { bridgeConnections } from './bridge-gw/connections.js'
-import { boardOwner, getBoardProfile, getLightsEnabled, listWledDevices } from './db/lights.js'
+import { boardOwner, getBoardProfile, getLightReset, getLightsEnabled, listWledDevices } from './db/lights.js'
 import { boardInOpenLobby } from './db/lobbies.js'
 import { handOverTournamentsOf, withdrawEntriesOf } from './db/tournamentAccount.js'
 import { releaseTeamsOf } from './db/teams.js'
 import { LightsService } from './lights/service.js'
+import { BoardResetter } from './lights/reset.js'
 import { BigScreenService } from './bigscreen/service.js'
-import { boardStatus } from './boards/bmState.js'
+import { askBoard, BM_TIMEOUT_MS, boardStatus } from './boards/bmState.js'
 import { autoStartBoards } from './boards/autoStart.js'
 import { resetBoardOnNext } from './boards/resetOnNext.js'
 import { getBoardWithOwnerPrefs } from './db/queries.js'
@@ -126,6 +127,24 @@ const achievements = new AchievementsService({
   warn,
 })
 // Lights (#135): reads engine lazily, the same way the push closure below does
+const lightsOn = async (b: string) => {
+  const owner = await boardOwner(db, b)
+  if (!owner || !(await flagEnabled('lights.enabled', await loadFlagUser(db, owner)))) return false
+  return getLightsEnabled(db, b)
+}
+const boardResets = new BoardResetter({
+  enabled: async b => (await lightsOn(b)) && (await getLightReset(db, b)),
+  online: b => bridgeConnections.isOnline(b),
+  dartsOpen: b => (engine.getSessionByBoard(b)?.openDarts.length ?? 0) > 0,
+  reset: async b => {
+    const answer = await askBoard(b, { op: 'reset' }, BM_TIMEOUT_MS)
+    return answer.ok ? { ok: true } : { ok: false, error: answer.error }
+  },
+  later: (ms, fn) => void setTimeout(fn, ms),
+  info: (message, fields) => log.info(fields, message),
+  warn,
+  count: outcome => lightsBoardResets.add(1, { outcome }),
+})
 const lights: LightsService = new LightsService({
   send: (b, m) => bridgeConnections.send(b, m),
   bridgeVersion: b => bridgeConnections.get(b)?.bridgeVersion,
@@ -133,16 +152,13 @@ const lights: LightsService = new LightsService({
   profile: b => getBoardProfile(db, b),
   // The lights.enabled flag is checked for the board's owner (like the API), so turning the flag
   // off stops sends and darkens the strips, not only hides the UI
-  enabled: async b => {
-    const owner = await boardOwner(db, b)
-    if (!owner || !(await flagEnabled('lights.enabled', await loadFlagUser(db, owner)))) return false
-    return getLightsEnabled(db, b)
-  },
+  enabled: lightsOn,
   getSession: id => engine.getSession(id),
   getSnapshot: id => engine.getSnapshot(id),
   sessionOnBoard: b => engine.getSessionByBoard(b)?.id ?? null,
   inLobby: b => boardInOpenLobby(db, b),
   later: (ms, fn) => void setTimeout(fn, ms),
+  resets: boardResets,
   warn,
 })
 // Big screen: follows boards for /ws/board; reads the engine lazily like lights
