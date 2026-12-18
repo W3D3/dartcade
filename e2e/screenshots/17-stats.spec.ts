@@ -1,6 +1,7 @@
 import fs from 'fs'
 import { test, expect, type Page } from '@playwright/test'
 import { VIEW, docPath, open, shot } from './helpers.js'
+import { mockStatsModes } from './statsModes.js'
 
 // The Stats page as Admin sees it (stats.enabled is on for admins), its numbers mocked: a real
 // answer of GET /api/stats/x01 (stats-x01.json, from the preview seed plus 40 more X01 games), an
@@ -18,17 +19,7 @@ const EMPTY = {
 
 type Answer = 'filled' | 'empty' | 'error' | 'loading'
 async function mock(page: Page, answer: Answer) {
-  await page.route('**/api/stats/modes*', route =>
-    route.fulfill({
-      json: {
-        range: 'all',
-        modes: [
-          { mode: 'x01', games: answer === 'filled' ? 52 : 0 },
-          { mode: 'cricket', games: 9 },
-        ],
-      },
-    }),
-  )
+  await mockStatsModes(page, { x01: answer === 'filled' ? 52 : 0 })
   await page.route('**/api/stats/x01*', route => {
     if (answer === 'loading') return
     if (answer === 'error') return route.fulfill({ status: 500, json: { error: 'internal' } })

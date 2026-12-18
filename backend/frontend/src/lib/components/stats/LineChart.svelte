@@ -19,6 +19,7 @@
     format,
     label,
     stepLabel = (n: number) => String(n),
+    tickLabel = (n: number) => String(n),
     band,
   }: {
     /** The x positions, in order ("1" to "7"). */
@@ -28,6 +29,8 @@
     label: string
     /** A step as the tooltip names it ("Visit 2"). */
     stepLabel?: (step: number) => string
+    /** A step as its tick under the chart says it ("2 Sep"); its number by default. */
+    tickLabel?: (step: number) => string
     band?: { from: number; to: number; label: string }
   } = $props()
 
@@ -83,7 +86,7 @@
     highlight={{ points: { r: 4, class: 'stroke-bg', strokeWidth: 2 }, lines: false }}
     tooltipContext={{ mode: 'quadtree' }}
     props={{
-      xAxis: { ticks: steps, format: (n: number) => String(n), tickMarks: false, classes: { tickLabel: 'fill-text-dim text-[10px]' } },
+      xAxis: { ticks: steps, format: tickLabel, tickMarks: false, classes: { tickLabel: 'fill-text-dim text-[10px]' } },
       yAxis: { ticks: 4, tickMarks: false, classes: { tickLabel: 'fill-text-dim text-[10px]' } },
     }}
   >

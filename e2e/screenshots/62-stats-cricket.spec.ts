@@ -1,22 +1,16 @@
 import fs from 'fs'
 import { test, expect, type Page } from '@playwright/test'
 import { VIEW, open, shot } from './helpers.js'
+import { mockStatsModes } from './statsModes.js'
 
 // Stats' Cricket page (Stats-Cricket.dc.html) as Admin sees it (stats.enabled is on for admins), its
 // numbers mocked with the artboard's (stats-cricket.json), and with nothing played in the period.
 
 const FILLED = JSON.parse(fs.readFileSync(new URL('./stats-cricket.json', import.meta.url), 'utf8')) as Record<string, unknown>
 const EMPTY = { ...FILLED, games: 0, wins: 0, contested: 0, mpr: null, bestLeg: null, fivePlus: 0, legs: [], rounds: [], insights: [] }
-const modes = (cricket: number) => ({
-  range: 'days30',
-  modes: [
-    { mode: 'x01', games: 12 },
-    { mode: 'cricket', games: cricket },
-  ],
-})
 
 async function mock(page: Page, answer: 'filled' | 'empty') {
-  await page.route('**/api/stats/modes*', route => route.fulfill({ json: modes(answer === 'filled' ? 9 : 0) }))
+  await mockStatsModes(page, { cricket: answer === 'filled' ? 9 : 0 })
   await page.route('**/api/stats/cricket*', route => route.fulfill({ json: answer === 'filled' ? FILLED : EMPTY }))
 }
 
