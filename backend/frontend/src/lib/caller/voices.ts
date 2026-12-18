@@ -28,7 +28,7 @@ export type VoiceLibrary = {
 
 export const voiceLibrary = writable<VoiceLibrary>({
   packs: [],
-  usage: { bytes: 0, limitBytes: 0 },
+  usage: { bytes: 0, voices: 0, winSounds: 0, limitBytes: 0 },
   builtins: [],
   loaded: false,
   error: null,
@@ -254,7 +254,7 @@ export function formatMB(bytes: number): string {
 }
 
 /** The storage bar: used, limit and what's left in MB, and the bar's fill (a sliver for anything stored). */
-export function storageUse(u: VoicePackList['usage']) {
+export function storageUse(u: Pick<VoicePackList['usage'], 'bytes' | 'limitBytes'>) {
   const percent = u.limitBytes > 0 ? Math.min(100, (u.bytes / u.limitBytes) * 100) : 0
   return {
     used: formatMB(u.bytes),

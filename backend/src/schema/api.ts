@@ -2553,6 +2553,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/win-sounds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in user's own leg and match win sounds
+         * @description Each one plays only on this user's own screens, never for anyone else.
+         */
+        get: operations["listWinSounds"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/win-sounds/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Which win the sound plays for */
+                kind: "leg" | "match";
+            };
+            cookie?: never;
+        };
+        /**
+         * The signed-in user's own win sound of this kind, as uploaded
+         * @description Add `?v=<updatedAt>` to the address; each upload gets a new one, so a response may be cached for good.
+         */
+        get: operations["getWinSound"];
+        /**
+         * Upload the signed-in user's own win sound of this kind, replacing the one they had
+         * @description An MP3 (MPEG-1 Layer III, read from its bytes) of at most 1 MB and 10 seconds. It counts toward the same storage limit as the user's voice packs.
+         */
+        put: operations["uploadWinSound"];
+        post?: never;
+        /** Remove the signed-in user's own win sound of this kind (the built-in one plays again) */
+        delete: operations["deleteWinSound"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ranked/me": {
         parameters: {
             query?: never;
@@ -7524,6 +7572,8 @@ export interface components {
             callerCheckouts?: boolean;
             /** @description The checkout call is said again while the score stays the same */
             callerCheckoutRepeat?: boolean;
+            /** @description A sound plays when a leg or the match is won (yours if you uploaded one) */
+            winSounds?: boolean;
             /**
              * @description New game defaults: X01 start score
              * @enum {integer}
@@ -8582,11 +8632,27 @@ export interface components {
         VoicePackList: {
             packs: components["schemas"]["VoicePackSummary"][];
             usage: {
-                /** @description Every file of the user's packs at full size, shared with others or not */
+                /** @description Everything counted against the limit: voices plus winSounds */
                 bytes: number;
+                /** @description Every file of the user's packs at full size, shared with others or not */
+                voices: number;
+                /** @description The user's own leg and match win sounds */
+                winSounds: number;
                 /** @description The user's limit; 0 means imports are turned off */
                 limitBytes: number;
             };
+        };
+        WinSound: {
+            /** @description Its size; counts against the user's limit */
+            bytes: number;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        WinSounds: {
+            /** @description Plays when a leg is won; null: the built-in sound */
+            leg: components["schemas"]["WinSound"] | (null);
+            /** @description Plays when the match is won; null: the built-in sound */
+            match: components["schemas"]["WinSound"] | (null);
         };
         VoicePackManifest: {
             id: string;
@@ -9387,7 +9453,7 @@ export interface components {
                 "application/json": components["schemas"]["LobbyConflict"];
             };
         };
-        /** @description The pack doesn't fit the user's voice storage limit, imports are turned off, or the upload is too large */
+        /** @description The pack or sound doesn't fit the user's storage limit, uploads are turned off, or the upload is too large */
         VoiceLimit: {
             headers: {
                 [name: string]: unknown;
@@ -9395,7 +9461,7 @@ export interface components {
             content: {
                 /**
                  * @example {
-                 *       "error": "Voice storage limit reached: 10.0 of 50 MB used, this pack needs 45.2 MB"
+                 *       "error": "Storage limit reached: 10.0 of 50 MB used, this pack needs 45.2 MB"
                  *     }
                  */
                 "application/json": components["schemas"]["ErrorResponse"];
@@ -13829,6 +13895,114 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listWinSounds: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Each kind's sound, null for the built-in one */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WinSounds"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getWinSound: {
+        parameters: {
+            query?: {
+                /** @description The sound's `updatedAt`, for the cache */
+                v?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Which win the sound plays for */
+                kind: "leg" | "match";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The MP3 */
+            200: {
+                headers: {
+                    "Cache-Control"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "audio/mpeg": string;
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    uploadWinSound: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Which win the sound plays for */
+                kind: "leg" | "match";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "audio/mpeg": string;
+            };
+        };
+        responses: {
+            /** @description The sound now in use */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WinSound"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            413: components["responses"]["VoiceLimit"];
+            415: components["responses"]["UnsupportedMediaType"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    deleteWinSound: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Which win the sound plays for */
+                kind: "leg" | "match";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
             429: components["responses"]["TooManyRequests"];

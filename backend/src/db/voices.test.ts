@@ -135,7 +135,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('voice packs', () => {
         used: 800,
         limit: 1024,
         needed: 300,
-        message: 'Voice storage limit reached: 0.8 of 1 KB used, this pack needs 0.3 KB',
+        message: 'Storage limit reached: 0.8 of 1 KB used, this pack needs 0.3 KB',
       })
       expect(await listPacks(db, 'a')).toHaveLength(2)
     })
@@ -143,7 +143,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('voice packs', () => {
     it('refuses every import when the limit is 0', async () => {
       const err = await importPack(db, 'a', small('x'), 0).catch((e: unknown) => e)
       expect(err).toBeInstanceOf(VoiceLimitError)
-      expect(err).toMatchObject({ message: 'Voice imports are turned off' })
+      expect(err).toMatchObject({ message: 'Uploads are turned off' })
       expect(await clipCount()).toBe(0)
     })
   })

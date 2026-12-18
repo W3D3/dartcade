@@ -17,6 +17,7 @@
   import CallerDefaults from '$lib/components/settings/CallerDefaults.svelte'
   import CallerVoices from '$lib/components/settings/CallerVoices.svelte'
   import SoundEffects from '$lib/components/settings/SoundEffects.svelte'
+  import WinSounds from '$lib/components/settings/WinSounds.svelte'
   import GamePrefs from '$lib/components/settings/GamePrefs.svelte'
   import NameCard from '$lib/components/settings/NameCard.svelte'
   import YourCard from '$lib/components/settings/YourCard.svelte'
@@ -62,7 +63,7 @@
     boards: 'Pair and manage your Autodarts boards',
     lights: 'Board lights that react to your game',
     caller: 'Voices and the caller in X01',
-    sounds: 'Hits, misses, busts and sound packs',
+    sounds: 'Hits, misses, busts, sound packs and win sounds',
   })
 
   // The game settings: the account's (once loaded) over this device's; changes go to both
@@ -155,10 +156,23 @@
           <CallerVoices current={settings.callerVoice} volume={settings.volume} />
           <div class="flex flex-col gap-4 md:gap-5">
             <CallerDefaults bind:settings />
+            <a
+              href={hrefs.settings('sounds')}
+              class="flex items-center gap-[14px] p-4 card no-underline text-text! hover:bg-surface-active"
+            >
+              <span class="flex flex-col gap-[2px] flex-1 min-w-0">
+                <span class="text-body font-semibold">Win sounds</span>
+                <span class="text-small text-text-dim">The leg and match win sounds and their uploads are under Sounds</span>
+              </span>
+              <ChevronRight size={18} class="text-text-muted shrink-0" />
+            </a>
           </div>
         </div>
       {:else if shown === 'sounds'}
-        <SoundEffects bind:settings packs={$progression} />
+        <div class="flex flex-col gap-4 md:gap-5 max-w-[720px]">
+          <SoundEffects bind:settings packs={$progression} />
+          <WinSounds bind:settings />
+        </div>
       {/if}
     </div>
 

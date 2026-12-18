@@ -7059,6 +7059,169 @@
         }
       }
     },
+    "/api/me/win-sounds": {
+      "get": {
+        "operationId": "listWinSounds",
+        "summary": "The signed-in user's own leg and match win sounds",
+        "description": "Each one plays only on this user's own screens, never for anyone else.",
+        "tags": [
+          "voices"
+        ],
+        "responses": {
+          "200": {
+            "description": "Each kind's sound, null for the built-in one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WinSounds"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/api/me/win-sounds/{kind}": {
+      "parameters": [
+        {
+          "name": "kind",
+          "in": "path",
+          "required": true,
+          "description": "Which win the sound plays for",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "leg",
+              "match"
+            ]
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getWinSound",
+        "summary": "The signed-in user's own win sound of this kind, as uploaded",
+        "description": "Add `?v=<updatedAt>` to the address; each upload gets a new one, so a response may be cached for good.",
+        "tags": [
+          "voices"
+        ],
+        "parameters": [
+          {
+            "name": "v",
+            "in": "query",
+            "required": false,
+            "description": "The sound's `updatedAt`, for the cache",
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The MP3",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string",
+                  "example": "private, max-age=31536000, immutable"
+                }
+              }
+            },
+            "content": {
+              "audio/mpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      },
+      "put": {
+        "operationId": "uploadWinSound",
+        "summary": "Upload the signed-in user's own win sound of this kind, replacing the one they had",
+        "description": "An MP3 (MPEG-1 Layer III, read from its bytes) of at most 1 MB and 10 seconds. It counts toward the same storage limit as the user's voice packs.\n",
+        "tags": [
+          "voices"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "audio/mpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary",
+                "description": "At most 1 MB"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The sound now in use",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WinSound"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "413": {
+            "$ref": "#/components/responses/VoiceLimit"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteWinSound",
+        "summary": "Remove the signed-in user's own win sound of this kind (the built-in one plays again)",
+        "tags": [
+          "voices"
+        ],
+        "responses": {
+          "204": {
+            "description": "Removed"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
     "/api/ranked/me": {
       "get": {
         "operationId": "getMyRanked",
@@ -13102,14 +13265,14 @@
         }
       },
       "VoiceLimit": {
-        "description": "The pack doesn't fit the user's voice storage limit, imports are turned off, or the upload is too large",
+        "description": "The pack or sound doesn't fit the user's storage limit, uploads are turned off, or the upload is too large",
         "content": {
           "application/json": {
             "schema": {
               "$ref": "#/components/schemas/ErrorResponse"
             },
             "example": {
-              "error": "Voice storage limit reached: 10.0 of 50 MB used, this pack needs 45.2 MB"
+              "error": "Storage limit reached: 10.0 of 50 MB used, this pack needs 45.2 MB"
             }
           }
         }
@@ -23433,6 +23596,10 @@
             "type": "boolean",
             "description": "The checkout call is said again while the score stays the same"
           },
+          "winSounds": {
+            "type": "boolean",
+            "description": "A sound plays when a leg or the match is won (yours if you uploaded one)"
+          },
           "x01StartScore": {
             "type": "integer",
             "enum": [
@@ -27100,6 +27267,8 @@
             "type": "object",
             "required": [
               "bytes",
+              "voices",
+              "winSounds",
               "limitBytes"
             ],
             "additionalProperties": false,
@@ -27107,7 +27276,17 @@
               "bytes": {
                 "type": "integer",
                 "minimum": 0,
+                "description": "Everything counted against the limit: voices plus winSounds"
+              },
+              "voices": {
+                "type": "integer",
+                "minimum": 0,
                 "description": "Every file of the user's packs at full size, shared with others or not"
+              },
+              "winSounds": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "The user's own leg and match win sounds"
               },
               "limitBytes": {
                 "type": "integer",
@@ -27115,6 +27294,65 @@
                 "description": "The user's limit; 0 means imports are turned off"
               }
             }
+          }
+        }
+      },
+      "WinSound": {
+        "type": "object",
+        "required": [
+          "bytes",
+          "updatedAt"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Its size; counts against the user's limit"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "WinSounds": {
+        "type": "object",
+        "required": [
+          "leg",
+          "match"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "leg": {
+            "description": "Plays when a leg is won; null: the built-in sound",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WinSound"
+              },
+              {
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
+              }
+            ]
+          },
+          "match": {
+            "description": "Plays when the match is won; null: the built-in sound",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WinSound"
+              },
+              {
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
+              }
+            ]
           }
         }
       },

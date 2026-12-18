@@ -14,7 +14,7 @@ describe('settings drawer rows follow the game', () => {
   it('Around the Clock: only other players’ targets, no bust', () => {
     const html = drawer('atc')
     expect(switches(html)).toEqual(['showMarkers', 'boardView', 'lensZoom'])
-    expect(sounds(html)).toEqual(['Hit', 'Treble', 'Miss', 'Player switch'])
+    expect(sounds(html)).toEqual(['Hit', 'Treble', 'Miss', 'Player switch', 'Wins'])
   })
 
   it('X01: checkout, visit sum, chalkboard, score left, bust and the caller', () => {
@@ -23,14 +23,14 @@ describe('settings drawer rows follow the game', () => {
       expect.arrayContaining(['checkoutSuggestions', 'visitSum', 'chalkboard', 'boardView', 'scoreUpdates', 'lensZoom', 'callerOn']),
     )
     expect(switches(html)).not.toContain('showMarkers')
-    expect(sounds(html)).toEqual(['Hit', 'Treble', 'Miss', 'Player switch', 'Bust'])
+    expect(sounds(html)).toEqual(['Hit', 'Treble', 'Miss', 'Player switch', 'Bust', 'Wins'])
   })
 
   // Every game thrown on the board has the correction lens's magnification; minigolf has no corrections
   it('Minigolf: its own display rows, the 3D quality and the ball sound', () => {
     const html = drawer('minigolf')
     expect(switches(html)).toEqual(['aimDial', 'slowMotion', 'boardView', 'minigolfQuality'])
-    expect(sounds(html)).toEqual(['Hit', 'Miss', 'Player switch', 'Ball'])
+    expect(sounds(html)).toEqual(['Hit', 'Miss', 'Player switch', 'Ball', 'Wins'])
   })
 
   it('121: checkout suggestions, bust and the caller, no X01 board rows', () => {
