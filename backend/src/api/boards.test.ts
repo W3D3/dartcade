@@ -6,6 +6,7 @@ import { CameraStills } from '../camera/store.js'
 import type { Session } from '../session/types.js'
 import { BridgeUpdates } from '../boards/bridgeUpdate.js'
 import { NO_OFFERS, type BridgeOffers } from '../boards/bridgeRelease.js'
+import { BRIDGE_CHANNELS } from '../shared/bridgeChannels.js'
 import { hashBoardToken } from '../boards/token.js'
 import { BigScreenState } from '../boards/bigScreenState.js'
 import { MotionState } from '../boards/motionState.js'
@@ -964,12 +965,12 @@ describe('boards: spec enforcement', () => {
 describe('PATCH /api/boards/:id/bridge-channel', () => {
   const patch = (channel: string) => makeApp().inject({ method: 'PATCH', url: '/api/boards/board-1/bridge-channel', payload: { channel } })
 
-  it("sets the owner's board's channel", async () => {
+  it.each(BRIDGE_CHANNELS.map(c => c.id))("sets the owner's board's channel to %s", async id => {
     vi.mocked(queries.getBoardById).mockResolvedValue({ id: 'board-1', owner_user_id: 'user-1' } as any)
-    const res = await patch('early')
+    const res = await patch(id)
     expect(res.statusCode).toBe(200)
-    expect(JSON.parse(res.body)).toEqual({ channel: 'early' })
-    expect(queries.setBridgeChannel).toHaveBeenCalledWith(expect.anything(), 'board-1', 'early')
+    expect(JSON.parse(res.body)).toEqual({ channel: id })
+    expect(queries.setBridgeChannel).toHaveBeenCalledWith(expect.anything(), 'board-1', id)
   })
 
   it('refuses an unknown channel, a board of someone else, and a user without the flag', async () => {
@@ -984,7 +985,7 @@ describe('PATCH /api/boards/:id/bridge-channel', () => {
 })
 
 describe('POST /api/boards/:id/bridge-update', () => {
-  const ownBoard = (channel: 'stable' | 'early' = 'stable') =>
+  const ownBoard = (channel = 'stable') =>
     vi.mocked(queries.getBoardById).mockResolvedValue({
       id: 'board-1',
       name: 'Board',
@@ -1012,10 +1013,13 @@ describe('POST /api/boards/:id/bridge-update', () => {
   const offering = (v: string | null) => ({
     offers: () => ({ ...NO_OFFERS, level1: v ? { version: v, tag: v } : null }),
   })
-  const channels = {
+  const channels: BridgeOffers = {
     level1: null,
     level2: { stable: { version: 'v0.20.3', tag: 'bridge-v0.20.3' }, early: { version: 'v0.21.0', tag: 'bridge-v0.21.0' } },
-    early: new Set(['v0.21.0']),
+    channelOf: new Map([
+      ['v0.20.3', 'stable'],
+      ['v0.21.0', 'early'],
+    ]),
   }
 
   it('sends the bridge the offered version and reports the update in the list', async () => {
@@ -1026,7 +1030,7 @@ describe('POST /api/boards/:id/bridge-update', () => {
     const app = makeApp({ bridgeReleases: offering('v0.9.2'), bridgeUpdates: updates })
 
     const list = JSON.parse((await app.inject({ method: 'GET', url: '/api/boards' })).body)
-    expect(list.boards[0].bridgeUpdate).toEqual({ available: 'v0.9.2', updatable: true, earlyAccess: false })
+    expect(list.boards[0].bridgeUpdate).toEqual({ available: 'v0.9.2', updatable: true, channel: null })
     expect(list.boards[0].bridgeChannel).toBe('stable')
 
     const res = await post(app)
@@ -1057,6 +1061,15 @@ describe('POST /api/boards/:id/bridge-update', () => {
     expect(send).toHaveBeenCalledWith('board-1', { kind: 'bridge.update', data: { version: 'v0.21.0', tag: 'bridge-v0.21.0' } })
   })
 
+  it('offers a board whose stored channel is no longer in the list the default one', async () => {
+    ownBoard('retired')
+    bridge({ bridgeVersion: 'v0.20.0', bridgeLevel: 2 })
+    vi.mocked(queries.getBoardsByOwner).mockResolvedValue([(await queries.getBoardById({} as any, 'board-1'))!])
+    const app = makeApp({ bridgeReleases: { offers: () => channels }, bridgeUpdates: new BridgeUpdates() })
+    const list = JSON.parse((await app.inject({ method: 'GET', url: '/api/boards' })).body)
+    expect(list.boards[0]).toMatchObject({ bridgeChannel: 'stable', bridgeUpdate: { available: 'v0.20.3' } })
+  })
+
   it('offers an early access board stable once its owner lost bridge.channels.enabled', async () => {
     ownBoard('early')
     vi.mocked(flags.flagEnabled).mockResolvedValue(false)
@@ -1076,7 +1089,7 @@ describe('POST /api/boards/:id/bridge-update', () => {
     vi.mocked(queries.getBoardsByOwner).mockResolvedValue([(await queries.getBoardById({} as any, 'board-1'))!])
     const app = makeApp({ bridgeReleases: { offers: () => channels }, bridgeUpdates: new BridgeUpdates() })
     const list = JSON.parse((await app.inject({ method: 'GET', url: '/api/boards' })).body)
-    expect(list.boards[0].bridgeUpdate).toMatchObject({ available: null, earlyAccess: true })
+    expect(list.boards[0].bridgeUpdate).toMatchObject({ available: null, channel: 'early' })
     expect((await post(app)).statusCode).toBe(409)
   })
 

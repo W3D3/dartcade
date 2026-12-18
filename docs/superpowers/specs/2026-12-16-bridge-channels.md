@@ -10,7 +10,7 @@ what it sees today.
 
 ### 1. Channels and naming
 
-There are two channels.
+There are two channels today (the list in section 2 makes more cheap to add).
 
 - **Stable**, the default. It offers what the server offers today: published bridge releases that
   are not marked pre-release.
@@ -37,21 +37,34 @@ early access releases are cheap to cut (section 4). Add one only if early access
 
 ### 2. What each board is offered
 
-`pickBridgeReleases` returns offers per channel:
+**One list.** The channels are data, in `backend/src/shared/bridgeChannels.ts` (shared with the SPA):
+an ordered list, most cautious first, whose first entry is the default. Each channel has an `id`, a
+`label`, a one-line `description`, an optional `warning`, and its rule over GitHub's releases,
+`prereleases` (whether it also offers releases marked pre-release). Everything else reads the list:
+
+- the picker (`pickBridgeReleases`) offers each channel the newest signed, compatible release its rule
+  takes;
+- the API checks a channel against it (a zod enum of the ids);
+- the Boards page's dropdown shows its labels, the description and the warning;
+- the install scripts carry a small channel table, held to the list by `bridgeChannels.test.ts`;
+- a running build is shown with the label of the first channel that offers it.
+
+Adding a channel is one list entry, plus a row in the two script tables, which the test flags when it
+is missing. A channel that needs more than the pre-release bit (say nightly builds) widens the rule
+type.
 
 ```ts
-type BridgeChannel = 'stable' | 'early'
 type BridgeOffers = {
-  level1: BridgeOffer | null                       // unchanged: legacy vX.Y.Z app releases, never pre-release
-  level2: Record<BridgeChannel, BridgeOffer | null>
-  early: ReadonlySet<string>                       // versions that are still pre-release, for the UI
+  level1: BridgeOffer | null                          // unchanged: legacy vX.Y.Z app releases, never pre-release
+  level2: Record<BridgeChannel, BridgeOffer | null>   // one entry per channel of the list
+  channelOf: ReadonlyMap<string, BridgeChannel>       // each bridge version's channel, for the UI
 }
 ```
 
 - Stable: the newest signed, compatible release that is neither a draft nor a pre-release (today's rule).
-- Early access: the newest signed, compatible release of stable plus the `bridge-v*` pre-releases. Only
-  `bridge-v*` tags count as pre-releases. An app release marked pre-release is never offered.
-- The protocol level check (`bridge-compat.json` against `ADBRIDGE_LEVEL`) applies to both, unchanged.
+- Early access: the same, plus the `bridge-v*` pre-releases. An app release marked pre-release is never
+  offered.
+- The protocol level check (`bridge-compat.json` against `ADBRIDGE_LEVEL`) applies to every channel.
 - Level 1 bridges have no channel. They get `level1` as today.
 
 `bridgeUpdateFor(bridge, offers, channel)` picks `offers.level2[channel]` and offers it only when it is
@@ -64,13 +77,15 @@ install command, which fetches the newest stable release.
 
 ### 3. Per board
 
-- Migration `095_bridge_channel.sql`: `boards.bridge_channel TEXT NOT NULL DEFAULT 'stable' CHECK
-  (bridge_channel IN ('stable', 'early'))`. Existing boards are stable.
+- Migration `095_bridge_channel.sql`: `boards.bridge_channel TEXT NOT NULL DEFAULT 'stable'`, with no
+  CHECK. The list in code is the check (the API refuses any other id), so a new channel needs no
+  migration. A stored id that has left the list reads as the default (`bridgeChannel(id)`). Existing
+  boards are stable.
 - `PATCH /api/boards/{id}/bridge-channel` `{ channel }`, owner only, like the other per-board switches
   (`share-training-images`, `telemetry`). Each switch has its own route today; `PATCH /api/boards/{id}`
   renames.
 - `Board.bridgeChannel` in `GET /api/boards` (`schema/api-v1.yaml`, `npm run gen:api`), and
-  `bridgeUpdate` gains `earlyAccess: boolean`: the running version is a release still marked pre-release.
+  `bridgeUpdate` gains `channel`: the channel the running version is out on, or null for a dev build.
 - `POST /api/boards/{id}/bridge-update` and the board list's `available` use the board's effective channel.
 
 **Flag.** A new flag `bridge.channels.enabled`, admins by default. Not `boards.vision.enabled`: channels
@@ -78,14 +93,10 @@ matter as much to Autodarts boards. The board's effective channel is its stored 
 the flag, else stable. Turning the flag off moves every board back to stable offers at once, without
 touching stored rows. Opening it to everyone is one override at `#/admin/flags`.
 
-**UI** (Boards page, bridge row, behind the flag): a Stable / Early access choice beside Update bridge.
-The Update button keeps showing the offered version. Early access shows one line of copy:
-
-> Early access gets new bridge versions before everybody else. They may break dart detection. You can
-> switch back to Stable at any time; your bridge then stays on its version until Stable catches up, or
-> reinstall the bridge to get the newest Stable at once.
-
-A bridge running an early access build shows "Early access build" next to its version.
+**UI** (Boards page, behind the flag): a Bridge updates card with a Release channel dropdown (the shared
+`ui/select`, bits-ui) listing the channels. Under it are the picked channel's description and, when it
+has one, its warning. A board switched back keeps the warning of the build it still runs. The Bridge cell
+names a build that is not out on the default channel by its channel's label ("v0.22.0 early access").
 
 The Install page does not get a channel choice. A new board has no channel yet: it starts on stable and
 can switch after pairing. The install scripts get `--channel early` for testers (section 4).
@@ -95,14 +106,15 @@ can switch after pairing. The install scripts get `--channel early` for testers 
 After the first bridge release is published (worker dartcade-271):
 
 - `release-bridge.yml` creates every draft as a pre-release: a pushed tag can't carry an input, and a
-  forgotten flag should reach early access testers, never every board. A manual run takes `channel:
-  early | stable` (default early). Publishing, `gh release edit … --draft=false --latest=false`, keeps
-  the flag; `--prerelease=false` promotes it.
+  forgotten flag should reach early access testers, never every board. It names no channel: a GitHub
+  release has only the pre-release bit, and the channels are the server's reading of it. A manual run
+  takes `prerelease` (default true). Publishing, `gh release edit … --draft=false --latest=false`,
+  keeps the flag; `--prerelease=false` promotes it.
 - One signing key, `BRIDGE_SIGNING_KEY`, for both channels. The binaries are the same kind.
 - `DEVELOPMENT.md`, a section "Cutting a bridge release (stable and early access)": tag a commit on any
-  branch (`git tag bridge-vX.Y.Z <sha> && git push origin bridge-vX.Y.Z`), run the workflow with
-  `channel=early`, publish as pre-release, check it, promote with `--prerelease=false`.
-- `scripts/check-bridge-release.sh <tag>`: verifies a published release has every platform asset,
+  branch (`git tag bridge-vX.Y.Z <sha> && git push origin bridge-vX.Y.Z`), publish as pre-release,
+  check it, promote with `--prerelease=false`.
+- `scripts/check-bridge-release.sh <tag> pre-release|release`: verifies a published release has every platform asset,
   `bridge-compat.json`, a `SHA256SUMS` whose signature checks against `bridge/internal/update/release.pub`,
   and the pre-release flag the operator expects.
 - `install-bridge.sh` and `.ps1`: today's "newest bridge release" must skip pre-releases (the `.sh` greps
@@ -119,13 +131,17 @@ because the install command fetches the script from `main`.
   early build gets nothing).
 - API: the update route and the board list follow the channel and the flag; the PATCH route is owner only
   and validates the value; the migration's default.
-- Frontend DOM: the channel choice, the warning copy, the early access marker.
+- `bridgeChannels.test.ts`: the default comes first, a retired id reads as the default, and the install
+  scripts' tables equal the list.
+- Frontend DOM: the dropdown for every channel of the list (label, description, warning), picking one by
+  keyboard, its width on a phone, a retired id.
 - Bridge: no Go change; its update tests stay green.
 - Screenshots `docs/bridge-channels/`.
 
 ## Delivery
 
-1. PR 1, app side: migration, picker, routes, flag, UI, tests, screenshots, and the install scripts'
-   pre-release skip (so no early release can reach a fresh install by accident).
-2. PR 2, after the first bridge release is published: workflow input, `--channel early` in the install
-   scripts, check script, docs.
+1. PR 1, app side: the channel list, migration, picker, routes, flag, UI, tests, screenshots, and the
+   install scripts (the pre-release skip, so no early release reaches a fresh install by accident, and
+   `--channel`).
+2. PR 2, after the first bridge release is published: the workflow's pre-release drafts, the check
+   script, the release docs.

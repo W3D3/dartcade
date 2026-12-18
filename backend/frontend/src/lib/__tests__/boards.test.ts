@@ -15,7 +15,7 @@ const board = (over: Partial<Board> = {}): Board => ({
   createdAt: '2026-08-12T10:00:00.000Z',
   ip: '192.168.1.42',
   bmUrl: 'http://192.168.1.42:3180',
-  bridgeUpdate: { available: null, updatable: true, earlyAccess: false },
+  bridgeUpdate: { available: null, updatable: true, channel: null },
   bridgeChannel: 'stable',
   bigScreen: { mode: 'off', running: false, helper: false },
   autoStart: true,
@@ -54,7 +54,7 @@ describe('a board.status push', () => {
 describe('bridgeLine', () => {
   it('marks an early access build', () => {
     expect(bridgeLine(board())).toBe('v0.4.2 · connected')
-    expect(bridgeLine(board({ bridgeUpdate: { available: null, updatable: true, earlyAccess: true } }))).toBe(
+    expect(bridgeLine(board({ bridgeUpdate: { available: null, updatable: true, channel: 'early' } }))).toBe(
       'v0.4.2 early access · connected',
     )
     expect(bridgeLine(board({ bridgeVersion: null, online: false }))).toBe('offline')
@@ -63,7 +63,7 @@ describe('bridgeLine', () => {
 
 describe('bridgeUpdateView', () => {
   const update = (u: Partial<Board['bridgeUpdate']>, over: Partial<Board> = {}) =>
-    bridgeUpdateView(board({ bridgeUpdate: { available: null, updatable: true, earlyAccess: false, ...u }, ...over }))
+    bridgeUpdateView(board({ bridgeUpdate: { available: null, updatable: true, channel: null, ...u }, ...over }))
 
   it('offers the button only for an online bridge that can update itself', () => {
     expect(update({})).toEqual({ kind: 'none' })

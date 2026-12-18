@@ -21,7 +21,7 @@ test('a long live events log scrolls inside its card', async ({ authedPage: page
     createdAt: '2026-10-01T18:00:00.000Z',
     ip: '192.168.0.109',
     bmUrl: 'http://192.168.0.109:3180',
-    bridgeUpdate: { available: null, updatable: true, earlyAccess: false },
+    bridgeUpdate: { available: null, updatable: true, channel: null },
     bridgeChannel: 'stable',
     autoStart: true,
     resetOnNext: true,

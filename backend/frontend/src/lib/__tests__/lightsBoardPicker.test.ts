@@ -16,7 +16,7 @@ const board = (id: string, online = true): Board => ({
   createdAt: '2026-01-01T00:00:00Z',
   ip: null,
   bmUrl: null,
-  bridgeUpdate: { available: null, updatable: false, earlyAccess: false },
+  bridgeUpdate: { available: null, updatable: false, channel: null },
   bridgeChannel: 'stable',
   bigScreen: { mode: 'off', running: false, helper: false },
   autoStart: true,

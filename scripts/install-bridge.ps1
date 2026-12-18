@@ -17,11 +17,17 @@ param(
   [string]$BackendUrl = '',
   [string]$BoardUrl = 'http://localhost:3180',
   [string]$Version = 'latest',
-  [ValidateSet('stable', 'early')][string]$Channel = 'stable',
+  [string]$Channel = 'stable',
   [switch]$Uninstall,
   [switch]$Purge
 )
 $ErrorActionPreference = 'Stop'
+
+# The channels of backend/src/shared/bridgeChannels.ts and whether each takes GitHub pre-releases
+# (bridgeChannels.test.ts holds this table to that list)
+$channels = @{ stable = $false; early = $true }
+if (-not $channels.ContainsKey($Channel)) { throw "-Channel must be one of: $($channels.Keys -join ', ')" }
+$prereleases = $channels[$Channel]
 
 $principal = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
 if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
@@ -55,7 +61,7 @@ if ($Version -eq 'latest') {
   # Early access releases are pre-releases, installed only with -Channel early.
   $newest = Invoke-RestMethod -UseBasicParsing -Uri 'https://api.github.com/repos/W3D3/dartcade/releases?per_page=100' |
     ForEach-Object { $_ } |
-    Where-Object { ($Channel -eq 'early' -or -not $_.prerelease) -and $_.tag_name -match '^bridge-v(\d+\.\d+\.\d+)$' } |
+    Where-Object { ($prereleases -or -not $_.prerelease) -and $_.tag_name -match '^bridge-v(\d+\.\d+\.\d+)$' } |
     Sort-Object { [version]($_.tag_name -replace '^bridge-v', '') } |
     Select-Object -Last 1
   if ($newest) { $Version = $newest.tag_name }

@@ -3,7 +3,7 @@
 import { warn } from '../log.js'
 import semver from 'semver'
 import { z } from 'zod'
-import type { components } from '../schema/api.js'
+import { BRIDGE_CHANNELS, channelOfRelease, type BridgeChannel, type BridgeChannelInfo } from '../shared/bridgeChannels.js'
 
 /** The adbridge level this server implements: x-adbridge-level in schema/adbridge-v1.json (pinned by a test). */
 export const ADBRIDGE_LEVEL = 4
@@ -37,37 +37,39 @@ const CompatSchema = z.object({ min_server_level: z.number().int().min(1) })
 export type BridgeOffer = { version: string; tag: string }
 
 /**
- * Which releases a board is offered. Early access also gets the bridge releases marked pre-release
- * on GitHub; promoting one to stable is unmarking it, so the version never changes
- * (docs/superpowers/specs/2026-12-16-bridge-channels.md).
- */
-export type BridgeChannel = components['schemas']['BridgeChannel']
-
-/**
  * What the boards are offered, by the adbridge level of their bridge. A level 1 bridge downloads
  * only from vX.Y.Z tags, so it gets the newest app release that carried the bridge (that one is
  * level 2), never a pre-release. A level 2 bridge gets the newest release of either kind that
- * works with this server, per channel. `early` holds the versions still marked pre-release.
+ * works with this server, per channel (shared/bridgeChannels.ts). `channelOf` says which channel
+ * each bridge version is out on, for the Boards page.
  */
 export type BridgeOffers = {
   level1: BridgeOffer | null
-  level2: Record<BridgeChannel, BridgeOffer | null>
-  early: ReadonlySet<string>
+  /** A channel without an entry has nothing to offer. */
+  level2: Partial<Record<BridgeChannel, BridgeOffer>>
+  channelOf: ReadonlyMap<string, BridgeChannel>
 }
 
-export const NO_OFFERS: BridgeOffers = { level1: null, level2: { stable: null, early: null }, early: new Set() }
+export const NO_OFFERS: BridgeOffers = {
+  level1: null,
+  level2: {},
+  channelOf: new Map(),
+}
 
-/** The signed, published releases whose tag matches, newest first; early access adds the bridge pre-releases. */
+/**
+ * The signed, published releases whose tag matches and that `offers` takes, newest first. Only
+ * bridge releases are ever offered as a pre-release.
+ */
 function candidates(
   releases: readonly Release[],
   tag: RegExp,
-  channel: BridgeChannel = 'stable',
+  offers: (release: Release) => boolean = release => !release.prerelease,
 ): { offer: BridgeOffer; release: Release }[] {
   return releases
     .flatMap(release => {
       const version = tag.exec(release.tag_name)?.[1]
-      if (!version || release.draft) return []
-      if (release.prerelease && (channel === 'stable' || !BRIDGE_TAG.test(release.tag_name))) return []
+      if (!version || release.draft || !offers(release)) return []
+      if (release.prerelease && !BRIDGE_TAG.test(release.tag_name)) return []
       if (!SIGNED_ASSETS.every(name => release.assets.some(a => a.name === name))) return []
       return [{ offer: { version: `v${version}`, tag: release.tag_name }, release }]
     })
@@ -91,7 +93,7 @@ export async function pickBridgeReleases(
   releases: readonly Release[],
   fetchJson: (url: string) => Promise<unknown>,
 ): Promise<BridgeOffers> {
-  // Both channels ask about the same newest releases: one fetch each
+  // The channels ask about the same newest releases: one fetch each
   const fits = new Map<Release, Promise<boolean>>()
   function fitting(release: Release): Promise<boolean> {
     const known = fits.get(release)
@@ -100,18 +102,22 @@ export async function pickBridgeReleases(
     fits.set(release, fit)
     return fit
   }
-  async function newest(channel: BridgeChannel): Promise<BridgeOffer | null> {
-    for (const { offer, release } of candidates(releases, ANY_TAG, channel)) {
+  async function newest(channel: BridgeChannelInfo): Promise<BridgeOffer | null> {
+    for (const { offer, release } of candidates(releases, ANY_TAG, r => channel.prereleases || !r.prerelease)) {
       // An app release's bridge predates the compat files and works with every server
       if (LEGACY_TAG.test(offer.tag) || (await fitting(release))) return offer
     }
     return null
   }
-  const early = candidates(releases, BRIDGE_TAG, 'early').filter(c => c.release.prerelease)
+  const level2: BridgeOffers['level2'] = {}
+  for (const channel of BRIDGE_CHANNELS) {
+    const offer = await newest(channel)
+    if (offer) level2[channel.id] = offer
+  }
   return {
     level1: candidates(releases, LEGACY_TAG).at(0)?.offer ?? null,
-    level2: { stable: await newest('stable'), early: await newest('early') },
-    early: new Set(early.map(c => c.offer.version)),
+    level2,
+    channelOf: new Map(candidates(releases, BRIDGE_TAG, () => true).map(c => [c.offer.version, channelOfRelease(c.release)])),
   }
 }
 

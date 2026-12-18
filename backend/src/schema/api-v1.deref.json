@@ -9628,7 +9628,7 @@
                             "required": [
                               "available",
                               "updatable",
-                              "earlyAccess"
+                              "channel"
                             ],
                             "additionalProperties": false,
                             "properties": {
@@ -9641,9 +9641,10 @@
                                 "type": "boolean",
                                 "description": "The bridge can update itself: it runs as an installed service"
                               },
-                              "earlyAccess": {
-                                "type": "boolean",
-                                "description": "The bridge runs a release still marked pre-release (early access)"
+                              "channel": {
+                                "type": "string",
+                                "nullable": true,
+                                "description": "The channel the bridge's running version is out on (backend/src/shared/bridgeChannels.ts), the most cautious one that offers it; null for a dev build or a version that isn't a bridge release"
                               },
                               "status": {
                                 "description": "The last update asked for since the server started (absent when none)",
@@ -9681,11 +9682,7 @@
                           },
                           "bridgeChannel": {
                             "type": "string",
-                            "enum": [
-                              "stable",
-                              "early"
-                            ],
-                            "description": "Which bridge releases the board is offered: stable ones, or early access (GitHub pre-releases) too. Stable whenever the owner hasn't bridge.channels.enabled"
+                            "description": "Which bridge releases the board is offered: a channel id of backend/src/shared/bridgeChannels.ts (stable, early), checked by the server against that list. The default (stable) whenever the owner hasn't bridge.channels.enabled"
                           },
                           "bigScreen": {
                             "type": "object",
@@ -13080,11 +13077,7 @@
                 "properties": {
                   "channel": {
                     "type": "string",
-                    "enum": [
-                      "stable",
-                      "early"
-                    ],
-                    "description": "Which bridge releases the board is offered: stable ones, or early access (GitHub pre-releases) too. Stable whenever the owner hasn't bridge.channels.enabled"
+                    "description": "Which bridge releases the board is offered: a channel id of backend/src/shared/bridgeChannels.ts (stable, early), checked by the server against that list. The default (stable) whenever the owner hasn't bridge.channels.enabled"
                   }
                 }
               }
@@ -13105,11 +13098,7 @@
                   "properties": {
                     "channel": {
                       "type": "string",
-                      "enum": [
-                        "stable",
-                        "early"
-                      ],
-                      "description": "Which bridge releases the board is offered: stable ones, or early access (GitHub pre-releases) too. Stable whenever the owner hasn't bridge.channels.enabled"
+                      "description": "Which bridge releases the board is offered: a channel id of backend/src/shared/bridgeChannels.ts (stable, early), checked by the server against that list. The default (stable) whenever the owner hasn't bridge.channels.enabled"
                     }
                   }
                 }
@@ -134269,7 +134258,7 @@
             "required": [
               "available",
               "updatable",
-              "earlyAccess"
+              "channel"
             ],
             "additionalProperties": false,
             "properties": {
@@ -134282,9 +134271,10 @@
                 "type": "boolean",
                 "description": "The bridge can update itself: it runs as an installed service"
               },
-              "earlyAccess": {
-                "type": "boolean",
-                "description": "The bridge runs a release still marked pre-release (early access)"
+              "channel": {
+                "type": "string",
+                "nullable": true,
+                "description": "The channel the bridge's running version is out on (backend/src/shared/bridgeChannels.ts), the most cautious one that offers it; null for a dev build or a version that isn't a bridge release"
               },
               "status": {
                 "description": "The last update asked for since the server started (absent when none)",
@@ -134322,11 +134312,7 @@
           },
           "bridgeChannel": {
             "type": "string",
-            "enum": [
-              "stable",
-              "early"
-            ],
-            "description": "Which bridge releases the board is offered: stable ones, or early access (GitHub pre-releases) too. Stable whenever the owner hasn't bridge.channels.enabled"
+            "description": "Which bridge releases the board is offered: a channel id of backend/src/shared/bridgeChannels.ts (stable, early), checked by the server against that list. The default (stable) whenever the owner hasn't bridge.channels.enabled"
           },
           "bigScreen": {
             "type": "object",
@@ -134632,11 +134618,7 @@
       },
       "BridgeChannel": {
         "type": "string",
-        "enum": [
-          "stable",
-          "early"
-        ],
-        "description": "Which bridge releases the board is offered: stable ones, or early access (GitHub pre-releases) too. Stable whenever the owner hasn't bridge.channels.enabled"
+        "description": "Which bridge releases the board is offered: a channel id of backend/src/shared/bridgeChannels.ts (stable, early), checked by the server against that list. The default (stable) whenever the owner hasn't bridge.channels.enabled"
       },
       "BoardBridgeChannelRequest": {
         "type": "object",
@@ -134647,11 +134629,7 @@
         "properties": {
           "channel": {
             "type": "string",
-            "enum": [
-              "stable",
-              "early"
-            ],
-            "description": "Which bridge releases the board is offered: stable ones, or early access (GitHub pre-releases) too. Stable whenever the owner hasn't bridge.channels.enabled"
+            "description": "Which bridge releases the board is offered: a channel id of backend/src/shared/bridgeChannels.ts (stable, early), checked by the server against that list. The default (stable) whenever the owner hasn't bridge.channels.enabled"
           }
         }
       },
@@ -135424,7 +135402,7 @@
         "required": [
           "available",
           "updatable",
-          "earlyAccess"
+          "channel"
         ],
         "additionalProperties": false,
         "properties": {
@@ -135437,9 +135415,10 @@
             "type": "boolean",
             "description": "The bridge can update itself: it runs as an installed service"
           },
-          "earlyAccess": {
-            "type": "boolean",
-            "description": "The bridge runs a release still marked pre-release (early access)"
+          "channel": {
+            "type": "string",
+            "nullable": true,
+            "description": "The channel the bridge's running version is out on (backend/src/shared/bridgeChannels.ts), the most cautious one that offers it; null for a dev build or a version that isn't a bridge release"
           },
           "status": {
             "description": "The last update asked for since the server started (absent when none)",
@@ -135608,7 +135587,7 @@
                   "required": [
                     "available",
                     "updatable",
-                    "earlyAccess"
+                    "channel"
                   ],
                   "additionalProperties": false,
                   "properties": {
@@ -135621,9 +135600,10 @@
                       "type": "boolean",
                       "description": "The bridge can update itself: it runs as an installed service"
                     },
-                    "earlyAccess": {
-                      "type": "boolean",
-                      "description": "The bridge runs a release still marked pre-release (early access)"
+                    "channel": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "The channel the bridge's running version is out on (backend/src/shared/bridgeChannels.ts), the most cautious one that offers it; null for a dev build or a version that isn't a bridge release"
                     },
                     "status": {
                       "description": "The last update asked for since the server started (absent when none)",
@@ -135661,11 +135641,7 @@
                 },
                 "bridgeChannel": {
                   "type": "string",
-                  "enum": [
-                    "stable",
-                    "early"
-                  ],
-                  "description": "Which bridge releases the board is offered: stable ones, or early access (GitHub pre-releases) too. Stable whenever the owner hasn't bridge.channels.enabled"
+                  "description": "Which bridge releases the board is offered: a channel id of backend/src/shared/bridgeChannels.ts (stable, early), checked by the server against that list. The default (stable) whenever the owner hasn't bridge.channels.enabled"
                 },
                 "bigScreen": {
                   "type": "object",
