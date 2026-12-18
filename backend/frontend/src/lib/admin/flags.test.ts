@@ -4,11 +4,11 @@ import {
   changedCellText,
   compareFeatures,
   featureColor,
-  featureDepth,
   featureOf,
-  featureTree,
+  flagsHref,
+  groupFlags,
   flagName,
-  inFeature,
+  inGroup,
   topFeature,
   defaultLabel,
   draftFromFlag,
@@ -364,25 +364,34 @@ describe('features from flag keys', () => {
     expect(topFeature('beta')).toBe('beta')
   })
 
-  it('featureTree adds every parent once and sorts parents right before their children', () => {
+  it('groupFlags counts per first segment and lists second segments under it, biggest first', () => {
     const keys = [
-      'matchmaking.visitSeconds',
       'gamemode.minigolf.enabled',
-      'gamemode.minigolf.flat',
-      'gamemode-x.enabled',
-      'caller.autodartsImport',
       'gamemode.hilo.enabled',
-      'matchmaking.enabled',
+      'gamemode.minigolf.flat',
+      'gamemode.enabled',
+      'chat.friends.enabled',
+      'lights.enabled',
       'beta',
     ]
-    expect(featureTree(keys)).toEqual(['beta', 'caller', 'gamemode', 'gamemode.hilo', 'gamemode.minigolf', 'gamemode-x', 'matchmaking'])
-    expect(featureTree([])).toEqual([])
+    expect(groupFlags(keys)).toEqual([
+      {
+        name: 'gamemode',
+        count: 4,
+        subs: [
+          { name: 'hilo', count: 1 },
+          { name: 'minigolf', count: 2 },
+        ],
+      },
+      { name: 'beta', count: 1, subs: [] },
+      { name: 'chat', count: 1, subs: [{ name: 'friends', count: 1 }] },
+      { name: 'lights', count: 1, subs: [] },
+    ])
+    expect(groupFlags([])).toEqual([])
   })
 
-  it('featureTree includes intermediate parents that hold no flag of their own', () => {
-    expect(featureTree(['a.b.c.d'])).toEqual(['a', 'a.b', 'a.b.c'])
-    expect(featureDepth('a')).toBe(0)
-    expect(featureDepth('a.b.c')).toBe(2)
+  it('groupFlags nests deeper keys under their second segment', () => {
+    expect(groupFlags(['a.b.c.d'])).toEqual([{ name: 'a', count: 1, subs: [{ name: 'b', count: 1 }] }])
   })
 
   it('compareFeatures orders by segment, a parent before its children', () => {
@@ -391,15 +400,21 @@ describe('features from flag keys', () => {
     expect(compareFeatures('caller', 'caller')).toBe(0)
   })
 
-  it('inFeature matches the feature and its sub-features on dot boundaries only', () => {
-    expect(inFeature('gamemode.minigolf.enabled', 'gamemode')).toBe(true)
-    expect(inFeature('gamemode.minigolf.enabled', 'gamemode.minigolf')).toBe(true)
-    expect(inFeature('gamemode.minigolf.enabled', 'game')).toBe(false)
-    expect(inFeature('gamemode.minigolf.enabled', 'gamemode.mini')).toBe(false)
-    expect(inFeature('gamemode.hilo.enabled', 'gamemode.minigolf')).toBe(false)
-    // The flag's own last segment isn't a feature
-    expect(inFeature('gamemode.minigolf.enabled', 'gamemode.minigolf.enabled')).toBe(false)
-    expect(inFeature('beta', 'beta')).toBe(true)
+  it('inGroup filters by group, then by sub-feature on whole segments', () => {
+    expect(inGroup('gamemode.minigolf.enabled', null, null)).toBe(true)
+    expect(inGroup('gamemode.minigolf.enabled', 'gamemode', null)).toBe(true)
+    expect(inGroup('gamemode.minigolf.enabled', 'gamemode', 'minigolf')).toBe(true)
+    expect(inGroup('gamemode.minigolf.enabled', 'gamemode', 'mini')).toBe(false)
+    expect(inGroup('gamemode.hilo.enabled', 'gamemode', 'minigolf')).toBe(false)
+    expect(inGroup('gamemode.minigolf.enabled', 'game', null)).toBe(false)
+    expect(inGroup('beta', 'beta', null)).toBe(true)
+  })
+
+  it('flagsHref keeps group, sub and flag, and drops a sub without a group', () => {
+    expect(flagsHref({ group: null, sub: null, flag: null })).toBe('/admin/flags')
+    expect(flagsHref({ group: 'chat', sub: 'friends', flag: null })).toBe('/admin/flags?group=chat&sub=friends')
+    expect(flagsHref({ group: 'chat', sub: null, flag: 'chat.friends.enabled' })).toBe('/admin/flags?group=chat&flag=chat.friends.enabled')
+    expect(flagsHref({ group: null, sub: 'friends', flag: null })).toBe('/admin/flags')
   })
 
   it('featureColor is a palette colour, the same for every feature under one top-level feature', () => {
