@@ -592,12 +592,11 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('DB integration', () => {
     })
   })
 
-  it('starts a board on the stable bridge channel and refuses an unknown one', async () => {
+  it('starts a board on the stable bridge channel', async () => {
     await insertBoard(db, { id: 'ch-1', owner_user_id: 'u-test-1', name: 'Hall', token_hash: 'ch-1-hash' })
     expect((await getBoardById(db, 'ch-1'))?.bridge_channel).toBe('stable')
     await setBridgeChannel(db, 'ch-1', 'early')
     expect((await getBoardById(db, 'ch-1'))?.bridge_channel).toBe('early')
-    await expect(setBridgeChannel(db, 'ch-1', 'nightly' as never)).rejects.toThrow()
     await deleteBoard(db, 'ch-1')
   })
 })

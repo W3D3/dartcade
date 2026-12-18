@@ -8,6 +8,7 @@ import type { Kysely } from 'kysely'
 import type { Database } from './schema.js'
 import type { BotSpeed } from '../shared/botLevels.js'
 import type { components } from '../schema/api.js'
+import type { BridgeChannel } from '../shared/bridgeChannels.js'
 import type { RankedGame } from '../session/types.js'
 import { normalizeName } from '../shared/names.js'
 import { PairingCodeClaimedError } from './errors.js'
@@ -466,7 +467,7 @@ export async function setResetOnNext(db: Kysely<Database>, id: string, resetOnNe
   await db.updateTable('boards').set({ reset_on_next: resetOnNext }).where('id', '=', id).execute()
 }
 
-export async function setBridgeChannel(db: Kysely<Database>, id: string, channel: components['schemas']['BridgeChannel']): Promise<void> {
+export async function setBridgeChannel(db: Kysely<Database>, id: string, channel: BridgeChannel): Promise<void> {
   await db.updateTable('boards').set({ bridge_channel: channel }).where('id', '=', id).execute()
 }
 

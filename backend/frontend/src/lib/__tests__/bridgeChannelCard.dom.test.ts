@@ -1,14 +1,15 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { flushSync, mount, tick, unmount } from 'svelte'
 import type { Board } from '$lib/api'
+import { BRIDGE_CHANNELS } from '$shared/bridgeChannels'
 
 const PATCH = vi.fn()
 vi.mock('$lib/api', () => ({ api: { PATCH } }))
 
 const Card = (await import('$lib/components/boards/BridgeChannelCard.svelte')).default
 
-const board = (bridgeChannel: Board['bridgeChannel'], earlyAccess = false) =>
-  ({ id: 'board-1', bridgeChannel, bridgeUpdate: { available: null, updatable: true, earlyAccess } }) as Board
+const board = (bridgeChannel: string, running: string | null = null) =>
+  ({ id: 'board-1', bridgeChannel, bridgeUpdate: { available: null, updatable: true, channel: running } }) as Board
 
 let app: ReturnType<typeof mount> | undefined
 afterEach(() => {
@@ -17,19 +18,43 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-const toggle = () => document.querySelector('[aria-labelledby="board-bridge-channel"]') as HTMLButtonElement
-const note = () => document.querySelector('[role="note"]')?.textContent ?? null
+async function settle() {
+  for (let i = 0; i < 5; i++) await tick()
+  flushSync()
+}
 
-it('shows a stable board unticked and without the warning, and switches it to early access', async () => {
+const trigger = () => document.querySelector<HTMLElement>('[aria-label="Release channel"]')!
+const note = () => document.querySelector('[role="note"]')?.textContent ?? null
+const key = (el: Element, k: string) => el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }))
+
+it.each(BRIDGE_CHANNELS)('shows $label with its description and warning', async channel => {
+  app = mount(Card, { target: document.body, props: { board: board(channel.id), onchanged: vi.fn() } })
+  await settle()
+  expect(trigger().textContent.trim()).toBe(channel.label)
+  expect(document.body.textContent).toContain(channel.description)
+  expect(note()).toBe(channel.warning)
+})
+
+it('picks another channel with the keyboard and saves it', async () => {
   PATCH.mockResolvedValue({ data: { channel: 'early' } })
   const onchanged = vi.fn()
   app = mount(Card, { target: document.body, props: { board: board('stable'), onchanged } })
-  flushSync()
-  expect(toggle().getAttribute('aria-checked')).toBe('false')
-  expect(note()).toBeNull()
+  await settle()
 
-  toggle().click()
-  for (let i = 0; i < 3; i++) await tick()
+  trigger().focus()
+  key(trigger(), 'ArrowDown')
+  await settle()
+  const options = [...document.querySelectorAll('[role="option"]')].map(o => o.textContent.trim())
+  expect(options).toEqual(BRIDGE_CHANNELS.map(c => c.label))
+
+  // bits-ui keeps the focus on the trigger and moves the highlight from there
+  expect(document.activeElement).toBe(trigger())
+  key(trigger(), 'ArrowDown')
+  await settle()
+  const highlighted = document.querySelector('[role="option"][data-highlighted]')?.textContent.trim()
+  expect(highlighted).toBe(BRIDGE_CHANNELS[1].label)
+  key(trigger(), 'Enter')
+  await settle()
   expect(PATCH).toHaveBeenCalledWith('/api/boards/{id}/bridge-channel', {
     params: { path: { id: 'board-1' } },
     body: { channel: 'early' },
@@ -37,16 +62,16 @@ it('shows a stable board unticked and without the warning, and switches it to ea
   expect(onchanged).toHaveBeenCalled()
 })
 
-it('warns an early access board in plain words, and tells it how to get back', () => {
-  app = mount(Card, { target: document.body, props: { board: board('early'), onchanged: vi.fn() } })
-  flushSync()
-  expect(toggle().getAttribute('aria-checked')).toBe('true')
-  expect(note()).toContain('may break dart detection')
-  expect(note()).toContain('switch back to Stable')
+it('fills the card width on a phone', async () => {
+  app = mount(Card, { target: document.body, props: { board: board('stable'), onchanged: vi.fn() } })
+  await settle()
+  expect(trigger().classList).toContain('w-full')
+  expect(trigger().classList).toContain('sm:w-[240px]')
 })
 
-it('keeps the warning on a stable board still running an early access build', () => {
-  app = mount(Card, { target: document.body, props: { board: board('stable', true), onchanged: vi.fn() } })
-  flushSync()
-  expect(note()).toContain('keeps its version until Stable catches up')
+it('keeps the warning of the build a board switched back from, and reads a channel no longer listed as the default', async () => {
+  app = mount(Card, { target: document.body, props: { board: board('retired', 'early'), onchanged: vi.fn() } })
+  await settle()
+  expect(trigger().textContent.trim()).toBe(BRIDGE_CHANNELS[0].label)
+  expect(note()).toBe(BRIDGE_CHANNELS.find(c => c.id === 'early')?.warning)
 })

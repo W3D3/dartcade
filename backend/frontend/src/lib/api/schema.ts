@@ -6705,11 +6705,8 @@ export interface components {
         BoardResetOnNextRequest: {
             resetOnNext: boolean;
         };
-        /**
-         * @description Which bridge releases the board is offered: stable ones, or early access (GitHub pre-releases) too. Stable whenever the owner hasn't bridge.channels.enabled
-         * @enum {string}
-         */
-        BridgeChannel: "stable" | "early";
+        /** @description Which bridge releases the board is offered: a channel id of backend/src/shared/bridgeChannels.ts (stable, early), checked by the server against that list. The default (stable) whenever the owner hasn't bridge.channels.enabled */
+        BridgeChannel: string;
         BoardBridgeChannelRequest: {
             channel: components["schemas"]["BridgeChannel"];
         };
@@ -6849,8 +6846,8 @@ export interface components {
             available: string | null;
             /** @description The bridge can update itself: it runs as an installed service */
             updatable: boolean;
-            /** @description The bridge runs a release still marked pre-release (early access) */
-            earlyAccess: boolean;
+            /** @description The channel the bridge's running version is out on (backend/src/shared/bridgeChannels.ts), the most cautious one that offers it; null for a dev build or a version that isn't a bridge release */
+            channel: string | null;
             status?: components["schemas"]["BridgeUpdateStatus"];
         };
         /** @description The last update asked for since the server started (absent when none) */

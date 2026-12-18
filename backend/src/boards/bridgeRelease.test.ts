@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { BRIDGE_CHANNELS } from '../shared/bridgeChannels.js'
 import { describe, expect, it, vi } from 'vitest'
 import {
   ADBRIDGE_LEVEL,
@@ -98,6 +99,14 @@ describe('pickBridgeReleases', () => {
 })
 
 describe('pickBridgeReleases by channel', () => {
+  it('offers every channel of the list, each by its own rule', async () => {
+    const releases = [signed('bridge-v0.20.0'), signed('bridge-v0.21.0', { prerelease: true })]
+    const offers = await pickBridgeReleases(releases, compat({ 'bridge-v0.20.0': 2, 'bridge-v0.21.0': 2 }))
+    for (const channel of BRIDGE_CHANNELS) {
+      expect(offers.level2[channel.id]?.version).toBe(channel.prereleases ? 'v0.21.0' : 'v0.20.0')
+    }
+  })
+
   const pick = (releases: Release[], levels: Record<string, number> = {}) =>
     pickBridgeReleases(releases, compat({ ...Object.fromEntries(releases.map(r => [r.tag_name, 2])), ...levels }))
 
@@ -107,7 +116,12 @@ describe('pickBridgeReleases by channel', () => {
       stable: { version: 'v0.20.0', tag: 'bridge-v0.20.0' },
       early: { version: 'v0.21.0', tag: 'bridge-v0.21.0' },
     })
-    expect(offers.early).toEqual(new Set(['v0.21.0']))
+    expect(offers.channelOf).toEqual(
+      new Map([
+        ['v0.20.0', 'stable'],
+        ['v0.21.0', 'early'],
+      ]),
+    )
   })
 
   it('offers early access a stable release newer than every pre-release', async () => {
@@ -135,7 +149,7 @@ describe('pickBridgeReleases by channel', () => {
   it('stops calling a release early access once it is promoted', async () => {
     const offers = await pick([signed('bridge-v0.21.0')])
     expect(offers.level2.stable).toEqual(offers.level2.early)
-    expect(offers.early.size).toBe(0)
+    expect(offers.channelOf.get('v0.21.0')).toBe('stable')
   })
 })
 
@@ -143,7 +157,10 @@ describe('bridgeUpdateFor', () => {
   const offers: BridgeOffers = {
     level1: { version: 'v0.20.0', tag: 'v0.20.0' },
     level2: { stable: { version: 'v0.20.3', tag: 'bridge-v0.20.3' }, early: { version: 'v0.21.0', tag: 'bridge-v0.21.0' } },
-    early: new Set(['v0.21.0']),
+    channelOf: new Map([
+      ['v0.20.3', 'stable'],
+      ['v0.21.0', 'early'],
+    ]),
   }
 
   it('gives a level 1 bridge its offer without a tag it would not understand, whatever its channel', () => {

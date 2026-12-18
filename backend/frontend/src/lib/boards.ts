@@ -2,6 +2,7 @@
 import type { Board } from './api'
 import type { BoardStatusMessage } from './api/lobby-ws'
 import { dayMonth } from './fmt.js'
+import { bridgeChannel, DEFAULT_BRIDGE_CHANNEL } from '$shared/bridgeChannels'
 
 /** "0.4.2" / "v0.4.2" → "v0.4.2"; non-semver builds (e.g. "dev") as-is. */
 export function fmtVersion(v?: string | null): string | null {
@@ -63,12 +64,10 @@ export function bridgeUpdateView(b: Board): BridgeUpdateView {
   return { kind: 'available', version: available, canUpdate: b.online && updatable, error }
 }
 
-export const EARLY_ACCESS_NOTE =
-  'Early access versions may break dart detection. You can switch back to Stable at any time: your bridge then keeps its version until Stable catches up, or run the install command again for the newest Stable now.'
-
-/** The Bridge cell: version, an early access build marked, and whether it is connected. */
+/** The Bridge cell: version, the channel of a build not out on the default one, and whether it is connected. */
 export function bridgeLine(b: Board): string {
-  const version = b.bridgeVersion ? `${fmtVersion(b.bridgeVersion)}${b.bridgeUpdate.earlyAccess ? ' early access' : ''} · ` : ''
+  const channel = b.bridgeUpdate.channel && b.bridgeUpdate.channel !== DEFAULT_BRIDGE_CHANNEL ? bridgeChannel(b.bridgeUpdate.channel) : null
+  const version = b.bridgeVersion ? `${fmtVersion(b.bridgeVersion)}${channel ? ` ${channel.label.toLowerCase()}` : ''} · ` : ''
   return `${version}${b.online ? 'connected' : 'offline'}`
 }
 

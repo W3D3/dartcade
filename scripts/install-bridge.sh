@@ -73,8 +73,11 @@ while [ $# -gt 0 ]; do
   shift
 done
 
+# The channels of backend/src/shared/bridgeChannels.ts and whether each takes GitHub pre-releases
+# (bridgeChannels.test.ts holds this table to that list)
 case "$channel" in
-  stable | early) ;;
+  stable) prereleases=0 ;;
+  early) prereleases=1 ;;
   *) die "--channel must be stable or early" ;;
 esac
 
@@ -124,7 +127,7 @@ if [ "$version" = "latest" ]; then
   # is false.
   # shortcut: reads only the first 100 releases, enough while bridge and app releases alternate
   version="$(curl -fsSL "https://api.github.com/repos/${repo}/releases?per_page=100" | tr ',' '\n' |
-    awk -F'"' -v early="$([ "$channel" = early ] && echo 1)" '$2 == "tag_name" { tag = $4 } $2 == "prerelease" && (early || /false/) { print tag }' |
+    awk -F'"' -v pre="$prereleases" '$2 == "tag_name" { tag = $4 } $2 == "prerelease" && (pre || /false/) { print tag }' |
     grep -E '^bridge-v[0-9]+\.[0-9]+\.[0-9]+$' | sed 's/^bridge-v//' |
     sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1)"
   if [ -n "$version" ]; then version="bridge-v${version}"; fi

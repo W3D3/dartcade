@@ -24,6 +24,7 @@ import {
   hasActiveSessionOnBoard,
 } from '../db/queries.js'
 import { flagEnabled, loadFlagUser } from '../flags/index.js'
+import { z } from 'zod'
 import { bigScreenState as defaultBigScreenState, type BigScreenState } from '../boards/bigScreenState.js'
 import { motionState as defaultMotionState, type MotionState } from '../boards/motionState.js'
 import { cameraHealth as defaultCameraHealth, type CameraHealthStore } from '../boards/cameraHealth.js'
@@ -38,7 +39,8 @@ import { cameraStills, type CameraStills } from '../camera/store.js'
 import { canWatchSession, noLobbies, type IsLobbyMember } from '../session/access.js'
 import type { Session } from '../session/types.js'
 import type { Route } from './route.js'
-import { bridgeUpdateFor, NO_OFFERS, type BridgeChannel, type BridgeReleases } from '../boards/bridgeRelease.js'
+import { bridgeUpdateFor, NO_OFFERS, type BridgeReleases } from '../boards/bridgeRelease.js'
+import { BRIDGE_CHANNEL_IDS, bridgeChannel, DEFAULT_BRIDGE_CHANNEL, type BridgeChannel } from '../shared/bridgeChannels.js'
 import { bridgeUpdates as defaultBridgeUpdates, type BridgeUpdates } from '../boards/bridgeUpdate.js'
 import type { SampleCollector } from '../detection/collector.js'
 
@@ -69,6 +71,8 @@ type Opts = FastifyPluginOptions & {
   /** The camera sources' reports (tests pass their own). */
   cameraStatus?: CameraStatus
 }
+
+const ChannelSchema = z.enum(BRIDGE_CHANNEL_IDS)
 
 // A still asked for by its current version never changes
 const CACHE_FOR_GOOD = 'private, max-age=31536000, immutable'
@@ -107,10 +111,10 @@ export function boardsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: E
     return null
   }
 
-  /** The channel a board is offered: its own while its owner has bridge.channels.enabled, else stable. */
-  async function channelFor(userId: string): Promise<(stored: BridgeChannel) => BridgeChannel> {
+  /** The channel a board is offered: its own while its owner has bridge.channels.enabled, else the default. */
+  async function channelFor(userId: string): Promise<(stored: string) => BridgeChannel> {
     const on = await flagEnabled('bridge.channels.enabled', await loadFlagUser(db, userId))
-    return stored => (on ? stored : 'stable')
+    return stored => (on ? bridgeChannel(stored).id : DEFAULT_BRIDGE_CHANNEL)
   }
 
   /** Has the board's bridge make a Board Manager call; on failure sends 503/502 and returns null. */
@@ -172,7 +176,7 @@ export function boardsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: E
           bridgeUpdate: {
             available: bridgeUpdateFor(conn, offers, channel(b.bridge_channel))?.version ?? null,
             updatable: conn?.bridgeUpdatable ?? false,
-            earlyAccess: !!conn?.bridgeVersion && offers.early.has(conn.bridgeVersion),
+            channel: (conn?.bridgeVersion && offers.channelOf.get(conn.bridgeVersion)) ?? null,
             status: bridgeUpdates.get(b.id) ?? undefined,
           },
           bridgeChannel: channel(b.bridge_channel),
@@ -424,11 +428,12 @@ export function boardsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: E
     { preValidation: requireAuth, schema: fromSpec('setBoardBridgeChannel') },
     async (req, reply) => {
       const { id } = req.params
-      const { channel } = req.body
       await requireFlag(db, 'bridge.channels.enabled', req.userId)
+      const channel = ChannelSchema.safeParse(req.body.channel)
+      if (!channel.success) return reply.code(400).send({ error: 'unknown channel' })
       if (!(await ownBoard(id, req.userId, reply))) return reply
-      await setBridgeChannel(db, id, channel)
-      return reply.send({ channel })
+      await setBridgeChannel(db, id, channel.data)
+      return reply.send({ channel: channel.data })
     },
   )
 
