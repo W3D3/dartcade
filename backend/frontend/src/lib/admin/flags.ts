@@ -212,26 +212,48 @@ export function compareFeatures(a: string, b: string): number {
   return as.length - bs.length
 }
 
-/** Every feature of these keys plus all its parents, each once, parents before their children. */
-export function featureTree(keys: readonly string[]): string[] {
-  const all = new Set<string>()
+/** The key's second segment when the feature has one ("gamemode.killer.enabled" -> "killer"). */
+function subOf(key: string): string | null {
+  return featureOf(key).split('.')[1] ?? null
+}
+
+/** The filter's two levels: a broad feature (the first key segment) with its flag count, and
+ *  the sub-features under it (the second segment) with theirs. Broadest first, then by name. */
+export type FeatureGroup = { name: string; count: number; subs: { name: string; count: number }[] }
+
+export function groupFlags(keys: readonly string[]): FeatureGroup[] {
+  type Tally = { count: number; subs: Map<string, number> }
+  const tops = new Map<string, Tally>()
   for (const key of keys) {
-    const parts = featureOf(key).split('.')
-    for (let i = 1; i <= parts.length; i++) all.add(parts.slice(0, i).join('.'))
+    const top: Tally = tops.get(topFeature(key)) ?? { count: 0, subs: new Map<string, number>() }
+    top.count++
+    const sub = subOf(key)
+    if (sub) top.subs.set(sub, (top.subs.get(sub) ?? 0) + 1)
+    tops.set(topFeature(key), top)
   }
-  return [...all].sort(compareFeatures)
+  return [...tops]
+    .map(([name, t]) => ({
+      name,
+      count: t.count,
+      subs: [...t.subs].map(([n, count]) => ({ name: n, count })).sort((x, y) => x.name.localeCompare(y.name)),
+    }))
+    .sort((x, y) => y.count - x.count || x.name.localeCompare(y.name))
 }
 
-/** How deep a feature sits in the tree (0 for a top-level one). */
-export function featureDepth(feature: string): number {
-  return feature.split('.').length - 1
+/** Whether a flag is in the chosen group, and sub-feature when one is chosen (null: no filter). */
+export function inGroup(key: string, group: string | null, sub: string | null): boolean {
+  if (group === null) return true
+  return topFeature(key) === group && (sub === null || subOf(key) === sub)
 }
 
-/** Whether a flag belongs to a feature or one of its sub-features ("gamemode" takes
- *  "gamemode.minigolf.enabled"; "game" doesn't take "gamemode.*"). */
-export function inFeature(key: string, feature: string): boolean {
-  const own = featureOf(key)
-  return own === feature || own.startsWith(`${feature}.`)
+/** The page's address: the chosen group, sub-feature and open flag as a hash query. */
+export function flagsHref(view: { group: string | null; sub: string | null; flag: string | null }): string {
+  const q = new URLSearchParams()
+  if (view.group) q.set('group', view.group)
+  if (view.group && view.sub) q.set('sub', view.sub)
+  if (view.flag) q.set('flag', view.flag)
+  const text = q.toString()
+  return text ? `/admin/flags?${text}` : '/admin/flags'
 }
 
 /** A feature's colour: picked from the chart palette by its top-level feature, so every flag of
