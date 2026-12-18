@@ -2497,36 +2497,90 @@
           "type": "array",
           "description": "Course pieces on the ground ($shared/minigolf/3d/items.ts)",
           "items": {
-            "type": "object",
-            "required": ["bridge"],
-            "additionalProperties": false,
-            "properties": {
-              "bridge": {
+            "anyOf": [
+              {
                 "type": "object",
-                "required": ["from", "to", "width", "height", "ramp", "rails"],
+                "required": ["bridge"],
                 "additionalProperties": false,
                 "properties": {
-                  "from": {
-                    "$ref": "#/$defs/MinigolfPt"
-                  },
-                  "to": {
-                    "$ref": "#/$defs/MinigolfPt"
-                  },
-                  "width": {
-                    "type": "number"
-                  },
-                  "height": {
-                    "type": "number"
-                  },
-                  "ramp": {
-                    "type": "number"
-                  },
-                  "rails": {
-                    "type": "boolean"
+                  "bridge": {
+                    "type": "object",
+                    "required": ["from", "to", "width", "height", "ramp", "rails"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "from": {
+                        "$ref": "#/$defs/MinigolfPt"
+                      },
+                      "to": {
+                        "$ref": "#/$defs/MinigolfPt"
+                      },
+                      "width": {
+                        "type": "number"
+                      },
+                      "height": {
+                        "type": "number"
+                      },
+                      "ramp": {
+                        "type": "number"
+                      },
+                      "rails": {
+                        "type": "boolean"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["loop"],
+                "additionalProperties": false,
+                "properties": {
+                  "loop": {
+                    "type": "object",
+                    "required": ["at", "dir", "radius"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "at": {
+                        "$ref": "#/$defs/MinigolfPt"
+                      },
+                      "dir": {
+                        "$ref": "#/$defs/MinigolfPt"
+                      },
+                      "radius": {
+                        "type": "number"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["zone"],
+                "additionalProperties": false,
+                "properties": {
+                  "zone": {
+                    "type": "object",
+                    "required": ["from", "to", "width", "surface"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "from": {
+                        "$ref": "#/$defs/MinigolfPt"
+                      },
+                      "to": {
+                        "$ref": "#/$defs/MinigolfPt"
+                      },
+                      "width": {
+                        "type": "number"
+                      },
+                      "surface": {
+                        "type": "string",
+                        "enum": ["boost", "sand", "ice"]
+                      }
+                    }
                   }
                 }
               }
-            }
+            ]
           }
         },
         "tee": {
