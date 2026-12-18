@@ -119,7 +119,7 @@ function fastestInsight(closes: Map<number, { mine: number[]; theirs: number[] }
   return { lead: targetName(best.target), text: `closes in round ${best.mine} on average. Your opponents need ${best.theirs}.` }
 }
 
-/** The latest month's marks per round against the month before it. */
+/** The latest month's marks per round against the month before it with enough rounds; best only when it beats every other month in the period. */
 function monthInsight(legs: LegFacts[]): Insight | null {
   const months = new Map<string, number[]>()
   for (const l of legs) {
@@ -134,8 +134,8 @@ function monthInsight(legs: LegFacts[]): Insight | null {
   const last = mpr.at(-1)
   if (!prev || !last || last.mpr === prev.mpr) return null
   const diff = round1(last.mpr - prev.mpr)
-  const best = mpr.length >= 3 && mpr.every(m => m.mpr <= last.mpr) ? ' Your best month in Cricket so far.' : ''
-  return { lead: `${diff > 0 ? '+' : '−'}${Math.abs(diff)}`, text: `MPR since ${monthName(prev.key)}.${best}` }
+  const best = mpr.length >= 3 && mpr.every(m => m === last || m.mpr < last.mpr) ? ' Your best month of the period.' : ''
+  return { lead: `${diff > 0 ? '+' : '−'}${Math.abs(diff)}`, text: `MPR in ${monthName(last.key)} against ${monthName(prev.key)}.${best}` }
 }
 
 function aheadInsight(legs: LegFacts[]): Insight | null {
