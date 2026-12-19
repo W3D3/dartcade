@@ -5800,6 +5800,18 @@ export interface components {
             contactEmail: string | null;
             /** @description The community's Discord invite (DISCORD_INVITE_URL: an https URL; null when not set or not https) */
             discordInviteUrl: string | null;
+            /** @description The Support page's providers (the SUPPORT_*_URL variables; each an https URL, in the server's list order); null when none is set, which hides the feature */
+            support: {
+                providers: {
+                    id: string;
+                    /** @description The provider's name */
+                    label: string;
+                    /** @description One short line on what giving there is like */
+                    description: string;
+                    /** @description The donation page (https) */
+                    url: string;
+                }[];
+            } | null;
         };
         FeedbackReport: {
             /** @enum {string} */

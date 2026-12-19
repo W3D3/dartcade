@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyPluginOptions } from 'fastify'
 import { fromSpec } from './spec.js'
 import type { Route } from './route.js'
+import type { SupportInfo } from '../support/config.js'
 
 /** DISCORD_INVITE_URL when it is an https URL, else null (never the Discord sign-in's DISCORD_CLIENT_ID/SECRET). */
 export function discordInviteUrl(env: Record<string, string | undefined>): string | null {
@@ -22,6 +23,7 @@ export function authInfoApiPlugin(
     feedback: boolean
     discord: boolean
     discordInviteUrl: string | null
+    support: SupportInfo | null
   },
   done: (err?: Error) => void,
 ): void {
@@ -32,6 +34,7 @@ export function authInfoApiPlugin(
     feedback: opts.feedback,
     discord: opts.discord,
     discordInviteUrl: opts.discordInviteUrl,
+    support: opts.support,
   }))
   done()
 }
