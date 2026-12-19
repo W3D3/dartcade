@@ -37,14 +37,25 @@ async function connectBridge(token: string): Promise<WebSocket> {
   return ws
 }
 
+/** The backend counts a board online once it handled the bridge's hello, a moment after the socket opens. */
+async function waitOnline(page: Page, name: string): Promise<void> {
+  await expect
+    .poll(async () => {
+      const res = await page.request.get(`${E2E_ORIGIN}/api/boards`)
+      return ((await res.json()) as { boards: { name: string; online: boolean }[] }).boards.find(b => b.name === name)?.online
+    })
+    .toBe(true)
+}
+
 const boardChip = (page: Page, name: string) => page.getByRole('button', { name: new RegExp(`^Board for ${name}: `) })
 
 test('joining by the QR code puts the guest on the host board, and both sides can pick it', async ({ browser }) => {
   const host = await signedIn(browser, 'host')
   const guest = await signedIn(browser, 'guest')
   const bridge = await connectBridge(await pairBoard(host.page, 'Clubhouse'))
-  // The guest owns a board too, at home (offline): joining by link would put them there
-  await pairBoard(guest.page, 'Home board')
+  // The guest owns a board too, at home: joining by link would put them there. It is online, as an offline board can't be picked
+  const homeBridge = await connectBridge(await pairBoard(guest.page, 'Home board'))
+  await waitOnline(guest.page, 'Home board')
 
   const created = await host.page.request.post(`${E2E_ORIGIN}/api/lobbies`, { headers })
   expect(created.ok()).toBeTruthy()
@@ -86,4 +97,5 @@ test('joining by the QR code puts the guest on the host board, and both sides ca
   await expect(boardChip(guest.page, guest.name)).toContainText('Clubhouse')
 
   bridge.close()
+  homeBridge.close()
 })
