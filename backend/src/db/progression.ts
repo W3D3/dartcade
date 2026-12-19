@@ -4,7 +4,17 @@ import { sql, type Kysely, type NotNull } from 'kysely'
 import { z } from 'zod'
 import type { Database } from './schema.js'
 import { reachedPerks, type Award, type DayTally } from '../progression/rules.js'
-import { PERKS, levelOf, levelPerks, localDate, perk, streakPerks, type StreakState } from '../shared/progression.js'
+import {
+  DEFAULT_EQUIPPED,
+  PERKS,
+  SUPPORTER_PERK,
+  levelOf,
+  levelPerks,
+  localDate,
+  perk,
+  streakPerks,
+  type StreakState,
+} from '../shared/progression.js'
 
 const StatsSchema = z.record(z.string(), z.number()).catch({})
 
@@ -451,6 +461,52 @@ export async function grantXp(
       })
       .execute()
     return { xp: after, level, unlocked }
+  })
+}
+
+/**
+ * Gives an account the Supporter badge (`source`: who or what gave it, 'admin:<id>' or a donation),
+ * idempotent. True when it was new.
+ */
+export async function grantSupporter(db: Kysely<Database>, userId: string, source: string, at: Date): Promise<boolean> {
+  return (await unlock(db, userId, [{ id: SUPPORTER_PERK, source }], at)).length > 0
+}
+
+/** Takes the Supporter badge back and off the card (the profile shows the stored look as is). True when it held it. */
+export async function revokeSupporter(trx: Kysely<Database>, userId: string): Promise<boolean> {
+  const gone = await trx.deleteFrom('user_unlocks').where('user_id', '=', userId).where('perk_id', '=', SUPPORTER_PERK).executeTakeFirst()
+  await trx
+    .updateTable('user')
+    .set({ preferences: sql`jsonb_set(preferences, '{equipped,badge}', ${JSON.stringify(DEFAULT_EQUIPPED.badge)}::jsonb)` })
+    .where('id', '=', userId)
+    .where(sql<boolean>`preferences->'equipped'->>'badge' = ${SUPPORTER_PERK}`)
+    .execute()
+  return gone.numDeletedRows > 0n
+}
+
+/** An admin gives the Supporter badge or takes it back, with an audit row when that changed something. */
+export async function setSupporter(
+  db: Kysely<Database>,
+  adminId: string,
+  userId: string,
+  supporter: boolean,
+  note: string,
+): Promise<'ok' | 'not-found'> {
+  return db.transaction().execute(async trx => {
+    if (!(await trx.selectFrom('user').select('id').where('id', '=', userId).forUpdate().executeTakeFirst())) return 'not-found'
+    const changed = supporter ? await grantSupporter(trx, userId, `admin:${adminId}`, new Date()) : await revokeSupporter(trx, userId)
+    if (changed) {
+      await trx
+        .insertInto('admin_audit')
+        .values({
+          admin_user_id: adminId,
+          action: supporter ? 'user.supporter.grant' : 'user.supporter.remove',
+          target: userId,
+          detail: JSON.stringify({ note: note.trim() || null }),
+        })
+        .execute()
+    }
+    return 'ok'
   })
 }
 

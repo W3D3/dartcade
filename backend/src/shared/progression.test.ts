@@ -15,6 +15,7 @@ import {
   CARD_COLORS,
   DEFAULT_EQUIPPED,
   PERKS,
+  SUPPORTER_PERK,
   isBig,
   listed,
   obtainable,
@@ -62,10 +63,11 @@ describe('perks', () => {
     expect(AVATAR_FINISHES.filter(f => f.basic).map(f => pictureFor(f.id))).toEqual(free)
   })
 
-  it('can earn every reward but the challenge pictures, and lists those only to whoever holds one', () => {
-    expect(PERKS.filter(p => !obtainable(p)).map(p => p.id)).toEqual(
-      ['frost', 'carbon', 'holo', 'marble', 'lava', 'electric', 'galaxy', 'toxic', 'walnut', 'glitch'].map(pictureFor),
-    )
+  it('can earn every reward but the challenge pictures and the Supporter badge, and lists those only to whoever holds one', () => {
+    expect(PERKS.filter(p => !obtainable(p)).map(p => p.id)).toEqual([
+      ...['frost', 'carbon', 'holo', 'marble', 'lava', 'electric', 'galaxy', 'toxic', 'walnut', 'glitch'].map(pictureFor),
+      SUPPORTER_PERK,
+    ])
     const frost = perk('picture.frost')!
     expect(listed(frost, [])).toBe(false)
     expect(listed(frost, ['picture.frost'])).toBe(true)
@@ -90,6 +92,7 @@ describe('perks', () => {
       'name.plain',
       'sound.none',
       'celebration.standard',
+      'badge.none',
     ])
     expect(levelPerks(2).map(p => p.id)).toContain('title.oche-regular')
     expect(streakPerks(7).map(p => p.id)).toEqual(['picture.hot-streak'])
@@ -103,6 +106,18 @@ describe('perks', () => {
     expect(unlockText({ event: 'rankedWins' })).toBe('Win 10 ranked games')
     expect(unlockText({ challenge: 'Throw a 180' })).toBe('Throw a 180')
     expect(unlockText(perk('picture.frost')!.unlock)).toBe('Check out 100+')
+  })
+
+  it('never lets play earn the Supporter badge: only a grant gives it, and only its holder lists it', () => {
+    const supporter = perk(SUPPORTER_PERK)!
+    expect(supporter.unlock).toEqual({ grant: 'supporter' })
+    expect(obtainable(supporter)).toBe(false)
+    expect(listed(supporter, [])).toBe(false)
+    expect(listed(supporter, [SUPPORTER_PERK])).toBe(true)
+    expect(levelPerks(1000).map(p => p.id)).not.toContain(SUPPORTER_PERK)
+    expect(streakPerks(10_000).map(p => p.id)).not.toContain(SUPPORTER_PERK)
+    expect(unlockText(supporter.unlock)).toBe('Donated to Dartcade')
+    expect(equippedOf({ badge: SUPPORTER_PERK }).badge).toBe(SUPPORTER_PERK)
   })
 
   it('wears the level 1 perks by default, one of each kind', () => {
@@ -130,6 +145,7 @@ describe('perks', () => {
       name: 'name.plain',
       sound: 'sound.none',
       celebration: 'celebration.standard',
+      badge: 'badge.none',
     })
     expect(
       equippedOf({ title: 'banner.gold', banner: 'banner.gold', colors: 'colors.night', frame: 'frame.gold', sound: 'sound.nope' }),

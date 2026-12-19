@@ -1,5 +1,15 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { equipChanges, gridItems, loadHideLocked, pictureChanged, saveHideLocked, tabOf, unlockedCount } from '../progress/customise.js'
+import {
+  equipChanges,
+  gridItems,
+  loadHideLocked,
+  offeredPerks,
+  pictureChanged,
+  saveHideLocked,
+  shownTabs,
+  tabOf,
+  unlockedCount,
+} from '../progress/customise.js'
 import { DEFAULT_EQUIPPED } from '$shared/progression.js'
 
 describe('customise', () => {
@@ -9,6 +19,15 @@ describe('customise', () => {
     expect(tabOf(undefined)).toBe('picture')
     expect(tabOf('nonsense')).toBe('picture')
     expect(tabOf('frame')).toBe('frame')
+  })
+
+  it('offers the Supporter badge, and its tab, only to a holder while support.badge.enabled is on', () => {
+    const held = ['title.rookie', 'badge.supporter']
+    expect(offeredPerks(false, held)).toEqual(['title.rookie'])
+    expect(offeredPerks(true, held)).toEqual(held)
+    expect(shownTabs(offeredPerks(true, ['title.rookie']))).not.toContain('badge')
+    expect(shownTabs(offeredPerks(false, held))).not.toContain('badge')
+    expect(shownTabs(offeredPerks(true, held)).at(-1)).toBe('badge')
   })
 
   it('saves only the kinds the draft changed', () => {

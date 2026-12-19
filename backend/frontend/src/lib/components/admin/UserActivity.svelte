@@ -32,6 +32,7 @@
     onrole,
     onverified,
     onxp,
+    onsupporter,
     onban,
     onunban,
     onrating,
@@ -42,6 +43,7 @@
     onrole: (role: Role) => void
     onverified: () => void
     onxp: () => void
+    onsupporter: () => void
     onban: () => void
     onunban: () => void
     onrating: (mode: RankedMode, kind: 'set' | 'reset', rating: number) => void
@@ -179,6 +181,13 @@
         <dd class="flex flex-wrap items-center gap-2">
           {activity ? `Level ${levelOf(activity.account.xp).level} · ${n(activity.account.xp)} XP` : '—'}
           <Button variant="outline" size="sm" disabled={busy} onclick={onxp}>Give XP</Button>
+        </dd>
+        <dt class="text-text-muted">Supporter</dt>
+        <dd class="flex flex-wrap items-center gap-2">
+          {user.supporter ? 'has the badge' : 'no'}
+          <Button variant="outline" size="sm" disabled={busy} onclick={onsupporter}>
+            {user.supporter ? 'Take back badge' : 'Give supporter badge'}
+          </Button>
         </dd>
         <dt class="text-text-muted">Email</dt>
         <dd class="flex flex-wrap items-center gap-2">

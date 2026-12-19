@@ -18,10 +18,12 @@
   import { fmtXp } from '$lib/progress/view'
   import { TOP_LEVEL, TRACK, levelTier, nextBigLevel, offTrack, type OffTrack, type TrackLevel } from '$lib/progress/track'
   import { levelOf, type Perk } from '$shared/progression.js'
+  import { offeredPerks } from '$lib/progress/customise'
 
   let { params = {} }: { params?: { level?: string } } = $props()
 
   const progression = flag('progression.enabled')
+  const badgeFlag = flag('support.badge.enabled')
   const level = $derived($progress?.level ?? 1)
   const toGo = $derived($progress ? levelOf($progress.xp).toGo : 0)
   const colors = $derived($progress?.perks.equipped.colors ?? 'colors.dartcade')
@@ -199,7 +201,7 @@
           <span class="text-[13px] text-text-muted">Earned with your day streak and in ranked, not by level</span>
         </div>
         <ul class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-2">
-          {#each offTrack(unlocked) as o (o.when)}
+          {#each offTrack(offeredPerks($badgeFlag, unlocked)) as o (o.when)}
             {@const got = o.perks.every(p => unlocked.includes(p.id))}
             <li class="min-w-0">
               <button

@@ -122,6 +122,12 @@ export const FLAG_META = {
       'Chat in a lobby and during a match: the lobby chat and the match Chat button. Each person needs it to read or write there; it works without chat.friends.enabled. Blocking, reports and moderation work whenever either chat flag is on.',
     defaultRule: 'admins',
   },
+  'support.badge.enabled': {
+    kind: 'boolean',
+    description:
+      'The Supporter badge, a thank-you for a donation (no price, nothing in a game): the Badge tab on Customise for those who hold it, and wearing it. Off, nobody can put it on; one already worn still shows. Admins give and take it back on the Users page either way.',
+    defaultRule: 'admins',
+  },
   'lobby.handicap.enabled': {
     kind: 'boolean',
     description:

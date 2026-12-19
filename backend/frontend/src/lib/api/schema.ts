@@ -1887,6 +1887,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/users/{id}/supporter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["AdminUserId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Give an account the Supporter badge, or take it back after a refund (admin)
+         * @description A thank-you for a donation made elsewhere. Given, the account may wear it (nothing shows until it does); taken back, it comes off the card too. Setting what is already so changes nothing. Audited as user.supporter.grant or user.supporter.remove.
+         */
+        put: operations["setUserSupporter"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/users/{id}/audit": {
         parameters: {
             query?: never;
@@ -7204,6 +7226,8 @@ export interface components {
                 /** @description The admin's own note: admins only, never on the profile or at sign-in */
                 note: string | null;
             } | null;
+            /** @description Holds the Supporter badge (a donation, or given by an admin) */
+            supporter: boolean;
         };
         /**
          * @description The ban's public category; its line is BAN_CATEGORIES in backend/src/shared/bans.ts
@@ -7248,6 +7272,11 @@ export interface components {
         GrantUserXpRequest: {
             /** @description XP to add */
             amount: number;
+        };
+        SetSupporterRequest: {
+            supporter: boolean;
+            /** @description The admin's note for the audit log (where the donation was, a refund); may be empty */
+            note: string;
         };
         GrantUserXpResult: {
             /** @description The account's XP total now */
@@ -7702,6 +7731,7 @@ export interface components {
                 name?: string;
                 sound?: string;
                 celebration?: string;
+                badge?: string;
             };
         };
         /** @enum {string} */
@@ -8370,6 +8400,8 @@ export interface components {
             sound: string;
             /** @description What plays on the win screen when you win */
             celebration: string;
+            /** @description The badge next to the name (Supporter), badge.none for none */
+            badge: string;
         };
         Perks: {
             /** @description Perk ids unlocked, the level 1 ones included */
@@ -8384,6 +8416,7 @@ export interface components {
             name?: string;
             sound?: string;
             celebration?: string;
+            badge?: string;
         };
         PlayerProfile: {
             id: string;
@@ -12699,6 +12732,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GrantUserXpResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    setUserSupporter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["AdminUserId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetSupporterRequest"];
+            };
+        };
+        responses: {
+            /** @description The account */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUser"];
                 };
             };
             400: components["responses"]["BadRequest"];
