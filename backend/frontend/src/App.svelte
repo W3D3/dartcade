@@ -18,6 +18,7 @@
   import Forgot from './routes/Forgot.svelte'
   import Reset from './routes/Reset.svelte'
   import Legal from './routes/Legal.svelte'
+  import Support from './routes/Support.svelte'
   import BoardsRedirect from './routes/BoardsRedirect.svelte'
   import RouteLoading from './routes/RouteLoading.svelte'
   import BootLoader from '$lib/components/BootLoader.svelte'
@@ -196,6 +197,7 @@
     '/settings/:section': Settings,
     '/voice-packs/:id': VoicePackDetails,
     '/friends': Friends,
+    '/support': Support,
     '/chat/:id?': Chat,
     // Before /tournaments/:tab?, which would read "join" as a tab
     '/tournaments/join/:code': Tournaments,

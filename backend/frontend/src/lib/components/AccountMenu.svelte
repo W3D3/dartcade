@@ -9,8 +9,9 @@
   // typeahead move through the items, and Escape closes only the menu (the Friends drawer under
   // it is a lower layer and stays open).
   import { hrefs } from '$lib/routes'
+  import { authInfo } from '$lib/authInfo'
   import { DropdownMenu } from 'bits-ui'
-  import { ChevronUp, LogOut, Settings, TrendingUp, UsersRound } from '@lucide/svelte'
+  import { ChevronUp, Heart, LogOut, Settings, TrendingUp, UsersRound } from '@lucide/svelte'
   import { currentUser, signOut } from '$lib/auth'
   import { me } from '$lib/lobby/sockets'
   import { friendsEntry } from '$lib/nav'
@@ -222,6 +223,13 @@
               <a {...props} href={hrefs.settings()} class={ITEM}><Settings size={18} strokeWidth={1.8} />Settings</a>
             {/snippet}
           </DropdownMenu.Item>
+          {#if $authInfo.support}
+            <DropdownMenu.Item textValue="Support Dartcade">
+              {#snippet child({ props })}
+                <a {...props} href={hrefs.support()} class={ITEM}><Heart size={18} strokeWidth={1.8} />Support Dartcade</a>
+              {/snippet}
+            </DropdownMenu.Item>
+          {/if}
         {:else}
           <DropdownMenu.Item textValue="Friends" onSelect={() => friendsDrawerOpen.set(true)} class={ITEM}
             >{@render friendsRow()}</DropdownMenu.Item

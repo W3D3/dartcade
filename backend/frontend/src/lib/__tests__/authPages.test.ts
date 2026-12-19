@@ -6,7 +6,7 @@ import { authInfo } from '../authInfo.js'
 import { discordSignIn } from '../discord.js'
 
 describe('Continue with Discord', () => {
-  const info = { mail: true, verification: true, contactEmail: null, feedback: false, discordInviteUrl: null }
+  const info = { mail: true, verification: true, contactEmail: null, feedback: false, discordInviteUrl: null, support: null }
   afterEach(() => authInfo.set({ ...info, discord: false }))
 
   it('shows nothing when the deployment has no Discord sign-in', () => {

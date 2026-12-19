@@ -98,6 +98,10 @@ answer is stored with your account, so it applies on your other devices too.
   data is kept is set by the operator's observability service. The operator's own privacy text
   should name that service. If no endpoint is configured, nothing is sent.
 
+- **A donation provider**, only if the operator has set up a Support page. It links to an external
+  provider (for example Ko-fi or Liberapay). We do not receive your payment data. The provider's own
+  privacy policy applies once you open its page.
+
 Nobody else receives your data. It isn't sold, rented or used for advertising.
 
 ## 6. How long
