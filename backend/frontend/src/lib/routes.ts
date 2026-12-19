@@ -38,6 +38,8 @@ export const hrefs = {
   settings: (section?: SettingsSection, query?: string) => at(section ? `/settings/${section}` : '/settings', query),
   voicePack: (id: string) => at(`/voice-packs/${id}`),
   friends: () => at('/friends'),
+  /** Support Dartcade: the donation links (only when a SUPPORT_*_URL provider is set, SUPPORT_PROVIDERS). */
+  support: () => at('/support'),
   /** The Chats page, with this chat open. */
   chat: (id?: string) => at(id ? `/chat/${id}` : '/chat'),
   /** Play's Ranked tab: the queue, your ratings and recent ranked games. */

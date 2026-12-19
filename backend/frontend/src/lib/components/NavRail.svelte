@@ -17,6 +17,7 @@
   import BrandMark from './BrandMark.svelte'
   import AlphaBadge from './feedback/AlphaBadge.svelte'
   import DiscordButton from './DiscordButton.svelte'
+  import SupportButton from './SupportButton.svelte'
   import ReportBugButton from './feedback/ReportBugButton.svelte'
   import PreviewBadge from './PreviewBadge.svelte'
   import FriendsNavItem from './friends/FriendsNavItem.svelte'
@@ -115,6 +116,7 @@
         <span class="max-w-full truncate">{lobbyLink.label}</span>
       </a>
     {/if}
+    <SupportButton variant="small" />
     <DiscordButton variant="small" />
     <ReportBugButton variant="small" />
     <FriendsNavItem />
