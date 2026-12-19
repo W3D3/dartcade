@@ -66,6 +66,7 @@ import { envFlagValues, envFlagsOn, flagEnabled, loadFlagUser, setupFlags } from
 import { ofrepApiPlugin } from './api/ofrep.js'
 import { parsePreview, previewApiPlugin } from './api/preview.js'
 import { authInfoApiPlugin, discordInviteUrl } from './api/authInfo.js'
+import { supportInfo } from './support/config.js'
 import { feedbackAddress, feedbackApiPlugin } from './api/feedback.js'
 import { legalApiPlugin } from './api/legal.js'
 import { loadLegal, legalValues } from './legal/load.js'
@@ -341,6 +342,7 @@ export async function buildApp({
     feedback: mailer !== null && feedbackTo !== null,
     discord: discordConfig !== null,
     discordInviteUrl: discordInviteUrl(process.env),
+    support: supportInfo(process.env),
   })
   await app.register(feedbackApiPlugin, { db, mailer, to: feedbackTo })
   await app.register(legalApiPlugin, { docs: legalDocs })

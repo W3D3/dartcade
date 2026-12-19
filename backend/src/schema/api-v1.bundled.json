@@ -17129,7 +17129,8 @@
           "contactEmail",
           "feedback",
           "discord",
-          "discordInviteUrl"
+          "discordInviteUrl",
+          "support"
         ],
         "additionalProperties": false,
         "properties": {
@@ -17158,6 +17159,47 @@
             "type": "string",
             "nullable": true,
             "description": "The community's Discord invite (DISCORD_INVITE_URL: an https URL; null when not set or not https)"
+          },
+          "support": {
+            "type": "object",
+            "nullable": true,
+            "description": "The Support page's providers (the SUPPORT_*_URL variables; each an https URL, in the server's list order); null when none is set, which hides the feature",
+            "required": [
+              "providers"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "providers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "label",
+                    "description",
+                    "url"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string",
+                      "description": "The provider's name"
+                    },
+                    "description": {
+                      "type": "string",
+                      "description": "One short line on what giving there is like"
+                    },
+                    "url": {
+                      "type": "string",
+                      "description": "The donation page (https)"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       },

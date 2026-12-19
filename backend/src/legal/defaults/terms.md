@@ -12,6 +12,10 @@ friends and a local dart club. It isn't a commercial service.
 Dartcade is free to use. It's offered as-is, run on the operator's own hardware, with no
 guaranteed availability, support response time or uptime. Features may change or disappear.
 
+If the operator has set up a Support page, it links to an external provider for optional
+donations that help cover hosting. Donations unlock nothing and are not a purchase. We do not
+receive your payment data.
+
 ## 3. Your account
 
 - You must be at least 14 years old to create an account.
