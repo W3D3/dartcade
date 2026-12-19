@@ -16,4 +16,6 @@ export const RATE = {
   lightTest: { max: 60, timeWindow: '1 minute', hook: 'preHandler', keyGenerator: (req: { userId: string }) => req.userId },
   /** A bug report mail to the operator: few per signed-in user, whatever the IP. */
   feedback: { max: 5, timeWindow: '1 hour', hook: 'preHandler', keyGenerator: (req: { userId: string }) => req.userId },
+  /** Mails a claim link to an address a signed-in user typed: few per user, whatever the IP. */
+  supporterClaim: { max: 5, timeWindow: '1 hour', hook: 'preHandler', keyGenerator: (req: { userId: string }) => req.userId },
 } as const

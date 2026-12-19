@@ -14,6 +14,7 @@ describe('cosmeticGroups', () => {
       'Name styles',
       'Sound packs',
       'Celebrations',
+      'Name badges',
     ])
     expect(groups.flatMap(g => g.perks)).toHaveLength(PERKS.length)
     expect(groups.every(g => g.perks.every(p => p.kind === g.kind))).toBe(true)
@@ -36,5 +37,6 @@ describe('sourceOf', () => {
     expect(sourceOf(perk('title.fortnight')!)).toBe('Streak')
     expect(sourceOf(perk('colors.oche-red')!)).toBe('Ranked')
     expect(sourceOf(perk('picture.frost')!)).toBe('Not unlockable yet')
+    expect(sourceOf(perk('badge.supporter')!)).toBe('Donation')
   })
 })

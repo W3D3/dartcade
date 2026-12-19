@@ -129,6 +129,10 @@
       "description": "WLED devices paired to a board, and the light profile that drives them as games change"
     },
     {
+      "name": "supporters",
+      "description": "The Supporter badge for donations (behind support.badge.enabled); Ko-fi's webhook"
+    },
+    {
       "name": "feedback",
       "description": "Bug reports and feedback, mailed to the operator (FEEDBACK_EMAIL)"
     },
@@ -429,6 +433,1056 @@
                       "type": "string",
                       "nullable": true,
                       "description": "The community's Discord invite (DISCORD_INVITE_URL: an https URL; null when not set or not https)"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/webhooks/kofi": {
+      "post": {
+        "operationId": "receiveKofiWebhook",
+        "summary": "Ko-fi tells the server about a payment (Ko-fi's webhook)",
+        "description": "Not for the app: Ko-fi calls it. Off (404) while KOFI_WEBHOOK_TOKEN is unset. The event's verification_token must be that token (401 otherwise, without detail). Every payment counts once (keyed by kofi_transaction_id, so a redelivery changes nothing); when its email is a verified account's, that account gets the Supporter badge, else it waits 12 months to be claimed.",
+        "tags": [
+          "supporters"
+        ],
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "data"
+                ],
+                "properties": {
+                  "data": {
+                    "type": "string",
+                    "description": "The event as JSON: Ko-fi's verification_token, kofi_transaction_id, type, email, amount, currency, …"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Received"
+          },
+          "400": {
+            "description": "The request doesn't match the spec",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/me/supporter/claim": {
+      "post": {
+        "operationId": "requestSupporterClaim",
+        "summary": "Claim the Supporter badge for a donation made with another email",
+        "description": "Mails a one-time link to `email` when a donation no account has yet was made with it; the answer is the same either way, so it tells nobody whether that address donated. Behind support.badge.enabled (404 off). A few per hour.",
+        "tags": [
+          "supporters"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "email"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 320,
+                    "description": "The email the donation was made with"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Done; a link was mailed if that address donated"
+          },
+          "400": {
+            "description": "The request doesn't match the spec",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Mail is not set up on this server, so no link can be sent"
+          }
+        }
+      }
+    },
+    "/api/me/supporter/claim/confirm": {
+      "post": {
+        "operationId": "confirmSupporterClaim",
+        "summary": "Open a claim link; the signed-in account that asked for it gets the donation and the badge",
+        "tags": [
+          "supporters"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "token"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "The badge is yours"
+          },
+          "400": {
+            "description": "The request doesn't match the spec",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/donations": {
+      "get": {
+        "operationId": "listUnmatchedDonations",
+        "summary": "Donations no account has yet, with the email masked (admin)",
+        "tags": [
+          "admin",
+          "supporters"
+        ],
+        "responses": {
+          "200": {
+            "description": "How many there are, and the newest 200",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "total",
+                    "donations"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "total": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "donations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "provider",
+                          "kind",
+                          "email",
+                          "receivedAt"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "provider": {
+                            "type": "string",
+                            "description": "kofi"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "donation",
+                              "subscription",
+                              "shop_order",
+                              "commission"
+                            ]
+                          },
+                          "email": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Masked (a***@g***.com); null when the provider sent none"
+                          },
+                          "receivedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The resource belongs to another user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/donations/{id}/assign": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[0-9]{1,18}$"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "assignDonation",
+        "summary": "Hand an unmatched donation to an account, which gets the Supporter badge (admin)",
+        "description": "Audited as user.supporter.assign.",
+        "tags": [
+          "admin",
+          "supporters"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "userId"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "userId": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Assigned"
+          },
+          "400": {
+            "description": "The request doesn't match the spec",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The resource belongs to another user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
                     }
                   }
                 }
@@ -35180,7 +36234,8 @@
                           "lastLoginAt",
                           "avatar",
                           "bridges",
-                          "ban"
+                          "ban",
+                          "supporter"
                         ],
                         "additionalProperties": false,
                         "properties": {
@@ -35333,6 +36388,10 @@
                                 "description": "The admin's own note: admins only, never on the profile or at sign-in"
                               }
                             }
+                          },
+                          "supporter": {
+                            "type": "boolean",
+                            "description": "Holds the Supporter badge (a donation, or given by an admin)"
                           }
                         }
                       }
@@ -35523,7 +36582,8 @@
                     "lastLoginAt",
                     "avatar",
                     "bridges",
-                    "ban"
+                    "ban",
+                    "supporter"
                   ],
                   "additionalProperties": false,
                   "properties": {
@@ -35676,6 +36736,10 @@
                           "description": "The admin's own note: admins only, never on the profile or at sign-in"
                         }
                       }
+                    },
+                    "supporter": {
+                      "type": "boolean",
+                      "description": "Holds the Supporter badge (a donation, or given by an admin)"
                     }
                   }
                 }
@@ -35977,7 +37041,8 @@
                     "lastLoginAt",
                     "avatar",
                     "bridges",
-                    "ban"
+                    "ban",
+                    "supporter"
                   ],
                   "additionalProperties": false,
                   "properties": {
@@ -36130,6 +37195,10 @@
                           "description": "The admin's own note: admins only, never on the profile or at sign-in"
                         }
                       }
+                    },
+                    "supporter": {
+                      "type": "boolean",
+                      "description": "Holds the Supporter badge (a donation, or given by an admin)"
                     }
                   }
                 }
@@ -36401,6 +37470,429 @@
                         "type": "string"
                       },
                       "description": "Perk ids this grant unlocked"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request doesn't match the spec",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The resource belongs to another user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/users/{id}/supporter": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ],
+      "put": {
+        "operationId": "setUserSupporter",
+        "summary": "Give an account the Supporter badge, or take it back after a refund (admin)",
+        "description": "A thank-you for a donation made elsewhere. Given, the account may wear it (nothing shows until it does); taken back, it comes off the card too. Setting what is already so changes nothing. Audited as user.supporter.grant or user.supporter.remove.",
+        "tags": [
+          "admin"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "supporter",
+                  "note"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "supporter": {
+                    "type": "boolean"
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "description": "The admin's note for the audit log (where the donation was, a refund); may be empty"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "name",
+                    "email",
+                    "emailVerified",
+                    "role",
+                    "createdAt",
+                    "lastLoginAt",
+                    "avatar",
+                    "bridges",
+                    "ban",
+                    "supporter"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "email": {
+                      "type": "string"
+                    },
+                    "emailVerified": {
+                      "type": "boolean"
+                    },
+                    "role": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        "admin",
+                        "moderator",
+                        null
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "When the account was made"
+                    },
+                    "lastLoginAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true,
+                      "description": "Last sign-in; null if never"
+                    },
+                    "avatar": {
+                      "title": "Avatar",
+                      "description": "A profile picture: none (initials), a built-in preset (the Dartcade mark in one finish on a disc in another), or an uploaded photo",
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "kind"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "none"
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "kind",
+                            "foreground",
+                            "background"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "preset"
+                              ]
+                            },
+                            "foreground": {
+                              "type": "string",
+                              "description": "The finish of the mark in front"
+                            },
+                            "background": {
+                              "type": "string",
+                              "description": "The finish of the disc behind it"
+                            }
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "kind",
+                            "version"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "upload"
+                              ]
+                            },
+                            "version": {
+                              "type": "integer",
+                              "description": "Cache-busts GET /api/users/{id}/avatar?v="
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "bridges": {
+                      "type": "object",
+                      "required": [
+                        "connected",
+                        "total"
+                      ],
+                      "additionalProperties": false,
+                      "description": "The bridges of the boards they own, connected right now (live) out of all paired",
+                      "properties": {
+                        "connected": {
+                          "type": "integer"
+                        },
+                        "total": {
+                          "type": "integer"
+                        }
+                      }
+                    },
+                    "ban": {
+                      "description": "The ban in force, with the admin-only note; null if none",
+                      "type": "object",
+                      "nullable": true,
+                      "required": [
+                        "category",
+                        "until",
+                        "note"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "category": {
+                          "type": "string",
+                          "enum": [
+                            "cheating",
+                            "trolling",
+                            "spamming",
+                            "harassment",
+                            "other"
+                          ],
+                          "description": "The ban's public category; its line is BAN_CATEGORIES in backend/src/shared/bans.ts"
+                        },
+                        "until": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true,
+                          "description": "When it ends; null for good"
+                        },
+                        "note": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "The admin's own note: admins only, never on the profile or at sign-in"
+                        }
+                      }
+                    },
+                    "supporter": {
+                      "type": "boolean",
+                      "description": "Holds the Supporter badge (a donation, or given by an admin)"
                     }
                   }
                 }
@@ -37901,7 +39393,8 @@
                     "lastLoginAt",
                     "avatar",
                     "bridges",
-                    "ban"
+                    "ban",
+                    "supporter"
                   ],
                   "additionalProperties": false,
                   "properties": {
@@ -38054,6 +39547,10 @@
                           "description": "The admin's own note: admins only, never on the profile or at sign-in"
                         }
                       }
+                    },
+                    "supporter": {
+                      "type": "boolean",
+                      "description": "Holds the Supporter badge (a donation, or given by an admin)"
                     }
                   }
                 }
@@ -38319,7 +39816,8 @@
                     "lastLoginAt",
                     "avatar",
                     "bridges",
-                    "ban"
+                    "ban",
+                    "supporter"
                   ],
                   "additionalProperties": false,
                   "properties": {
@@ -38472,6 +39970,10 @@
                           "description": "The admin's own note: admins only, never on the profile or at sign-in"
                         }
                       }
+                    },
+                    "supporter": {
+                      "type": "boolean",
+                      "description": "Holds the Supporter badge (a donation, or given by an admin)"
                     }
                   }
                 }
@@ -43150,6 +44652,9 @@
                         },
                         "celebration": {
                           "type": "string"
+                        },
+                        "badge": {
+                          "type": "string"
                         }
                       }
                     }
@@ -43436,6 +44941,9 @@
                       },
                       "celebration": {
                         "type": "string"
+                      },
+                      "badge": {
+                        "type": "string"
                       }
                     }
                   }
@@ -43636,6 +45144,9 @@
                           "type": "string"
                         },
                         "celebration": {
+                          "type": "string"
+                        },
+                        "badge": {
                           "type": "string"
                         }
                       }
@@ -51579,7 +53090,8 @@
                             "frame",
                             "name",
                             "sound",
-                            "celebration"
+                            "celebration",
+                            "badge"
                           ],
                           "additionalProperties": false,
                           "properties": {
@@ -51607,6 +53119,10 @@
                             "celebration": {
                               "type": "string",
                               "description": "What plays on the win screen when you win"
+                            },
+                            "badge": {
+                              "type": "string",
+                              "description": "The badge next to the name (Supporter), badge.none for none"
                             }
                           }
                         }
@@ -51988,6 +53504,10 @@
                   "celebration": {
                     "type": "string",
                     "maxLength": 64
+                  },
+                  "badge": {
+                    "type": "string",
+                    "maxLength": 64
                   }
                 }
               }
@@ -52024,7 +53544,8 @@
                         "frame",
                         "name",
                         "sound",
-                        "celebration"
+                        "celebration",
+                        "badge"
                       ],
                       "additionalProperties": false,
                       "properties": {
@@ -52052,6 +53573,10 @@
                         "celebration": {
                           "type": "string",
                           "description": "What plays on the win screen when you win"
+                        },
+                        "badge": {
+                          "type": "string",
+                          "description": "The badge next to the name (Supporter), badge.none for none"
                         }
                       }
                     }
@@ -52586,7 +54111,8 @@
                         "frame",
                         "name",
                         "sound",
-                        "celebration"
+                        "celebration",
+                        "badge"
                       ],
                       "additionalProperties": false,
                       "properties": {
@@ -52614,6 +54140,10 @@
                         "celebration": {
                           "type": "string",
                           "description": "What plays on the win screen when you win"
+                        },
+                        "badge": {
+                          "type": "string",
+                          "description": "The badge next to the name (Supporter), badge.none for none"
                         }
                       }
                     },
@@ -109527,6 +111057,15 @@
           "minLength": 1
         }
       },
+      "DonationId": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "pattern": "^[0-9]{1,18}$"
+        }
+      },
       "AdminUserId": {
         "name": "id",
         "in": "path",
@@ -139055,7 +140594,8 @@
           "lastLoginAt",
           "avatar",
           "bridges",
-          "ban"
+          "ban",
+          "supporter"
         ],
         "additionalProperties": false,
         "properties": {
@@ -139208,6 +140748,10 @@
                 "description": "The admin's own note: admins only, never on the profile or at sign-in"
               }
             }
+          },
+          "supporter": {
+            "type": "boolean",
+            "description": "Holds the Supporter badge (a donation, or given by an admin)"
           }
         }
       },
@@ -139315,7 +140859,8 @@
                 "lastLoginAt",
                 "avatar",
                 "bridges",
-                "ban"
+                "ban",
+                "supporter"
               ],
               "additionalProperties": false,
               "properties": {
@@ -139468,6 +141013,10 @@
                       "description": "The admin's own note: admins only, never on the profile or at sign-in"
                     }
                   }
+                },
+                "supporter": {
+                  "type": "boolean",
+                  "description": "Holds the Supporter badge (a donation, or given by an admin)"
                 }
               }
             }
@@ -139518,6 +141067,121 @@
             "minimum": 1,
             "maximum": 100000,
             "description": "XP to add"
+          }
+        }
+      },
+      "SupporterClaimRequest": {
+        "type": "object",
+        "required": [
+          "email"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 320,
+            "description": "The email the donation was made with"
+          }
+        }
+      },
+      "SupporterClaimConfirm": {
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        }
+      },
+      "UnmatchedDonations": {
+        "type": "object",
+        "required": [
+          "total",
+          "donations"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "donations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "provider",
+                "kind",
+                "email",
+                "receivedAt"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "provider": {
+                  "type": "string",
+                  "description": "kofi"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "donation",
+                    "subscription",
+                    "shop_order",
+                    "commission"
+                  ]
+                },
+                "email": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Masked (a***@g***.com); null when the provider sent none"
+                },
+                "receivedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          }
+        }
+      },
+      "AssignDonationRequest": {
+        "type": "object",
+        "required": [
+          "userId"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "userId": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "SetSupporterRequest": {
+        "type": "object",
+        "required": [
+          "supporter",
+          "note"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "supporter": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "The admin's note for the audit log (where the donation was, a refund); may be empty"
           }
         }
       },
@@ -142307,6 +143971,9 @@
                 "type": "string"
               },
               "celebration": {
+                "type": "string"
+              },
+              "badge": {
                 "type": "string"
               }
             }
@@ -147815,7 +149482,8 @@
                   "frame",
                   "name",
                   "sound",
-                  "celebration"
+                  "celebration",
+                  "badge"
                 ],
                 "additionalProperties": false,
                 "properties": {
@@ -147843,6 +149511,10 @@
                   "celebration": {
                     "type": "string",
                     "description": "What plays on the win screen when you win"
+                  },
+                  "badge": {
+                    "type": "string",
+                    "description": "The badge next to the name (Supporter), badge.none for none"
                   }
                 }
               }
@@ -147860,7 +149532,8 @@
           "frame",
           "name",
           "sound",
-          "celebration"
+          "celebration",
+          "badge"
         ],
         "additionalProperties": false,
         "properties": {
@@ -147888,6 +149561,10 @@
           "celebration": {
             "type": "string",
             "description": "What plays on the win screen when you win"
+          },
+          "badge": {
+            "type": "string",
+            "description": "The badge next to the name (Supporter), badge.none for none"
           }
         }
       },
@@ -147916,7 +149593,8 @@
               "frame",
               "name",
               "sound",
-              "celebration"
+              "celebration",
+              "badge"
             ],
             "additionalProperties": false,
             "properties": {
@@ -147944,6 +149622,10 @@
               "celebration": {
                 "type": "string",
                 "description": "What plays on the win screen when you win"
+              },
+              "badge": {
+                "type": "string",
+                "description": "The badge next to the name (Supporter), badge.none for none"
               }
             }
           }
@@ -147978,6 +149660,10 @@
             "maxLength": 64
           },
           "celebration": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "badge": {
             "type": "string",
             "maxLength": 64
           }
@@ -148101,7 +149787,8 @@
               "frame",
               "name",
               "sound",
-              "celebration"
+              "celebration",
+              "badge"
             ],
             "additionalProperties": false,
             "properties": {
@@ -148129,6 +149816,10 @@
               "celebration": {
                 "type": "string",
                 "description": "What plays on the win screen when you win"
+              },
+              "badge": {
+                "type": "string",
+                "description": "The badge next to the name (Supporter), badge.none for none"
               }
             }
           },

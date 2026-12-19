@@ -14,6 +14,7 @@
   import type { PlayerProfile } from '$lib/progress/profiles'
   import { CARD_SURFACE, accentOf, bannerClass, bannerStyle, cardColors, colorsClass, nameClass, titleName } from '$lib/progress/look'
   import CardFrame from './CardFrame.svelte'
+  import NameBadge from './NameBadge.svelte'
   import { rank } from '$shared/ranked.js'
   import type { Equipped } from '$shared/progression.js'
   import { getGameView } from '$lib/gameViews'
@@ -62,6 +63,7 @@
       >
       <Flag code={profile.country} />
       <AvgBadge average={profile.average} size="sm" />
+      <NameBadge badge={look.badge} accent={accentOf(colors)} />
     </div>
     <div class="mt-[10px] mb-[14px] font-display font-bold text-[19px] uppercase tracking-[0.14em] text-ink-2">{titleName(look)}</div>
     <div class="flex flex-wrap gap-2 text-[13px] font-medium text-ink-2">

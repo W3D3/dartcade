@@ -15,6 +15,7 @@
   import ConfirmModal from '$lib/components/ConfirmModal.svelte'
   import RankedRatingModal from '$lib/components/admin/RankedRatingModal.svelte'
   import GrantXpModal from '$lib/components/admin/GrantXpModal.svelte'
+  import ReasonModal from '$lib/components/admin/ReasonModal.svelte'
   import { reloadProgress } from '$lib/progress/store'
   import UserActivity from '$lib/components/admin/UserActivity.svelte'
   import UserAuditModal from '$lib/components/admin/UserAuditModal.svelte'
@@ -40,6 +41,7 @@
     roleChange,
     setUserRole,
     setVerified,
+    setSupporter,
     banUser,
     unbanUser,
     type AdminUser,
@@ -90,6 +92,21 @@
   >(null)
   let busyId = $state<string | null>(null)
   let xpUser = $state<AdminUser | null>(null)
+  let supporterUser = $state<AdminUser | null>(null)
+  async function confirmSupporter(note: string): Promise<void> {
+    const user = supporterUser
+    if (!user) return
+    supporterUser = null
+    busyId = user.id
+    const result = await setSupporter(user.id, !user.supporter, note)
+    busyId = null
+    if ('error' in result) {
+      rowError = { id: user.id, text: result.error }
+      return
+    }
+    users = users.map(u => (u.id === user.id ? result.user : u))
+    activityReload++
+  }
   let ratingChange = $state<{ user: AdminUser; mode: RankedMode; kind: 'set' | 'reset'; rating: number } | null>(null)
   let rowError = $state<{ id: string; text: string } | null>(null)
 
@@ -255,6 +272,7 @@
       onrole={(role: Role) => askRole(user, role)}
       onverified={() => askVerified(user)}
       onxp={() => ((rowError = null), (xpUser = user))}
+      onsupporter={() => ((rowError = null), (supporterUser = user))}
       onrating={(mode: RankedMode, kind: 'set' | 'reset', rating: number) => (
         (rowError = null),
         (ratingChange = { user, mode, kind, rating })
@@ -368,6 +386,20 @@
             void currentUser.refresh()
           }
         }}
+      />
+    {/if}
+    {#if supporterUser}
+      {@const give = !supporterUser.supporter}
+      <ReasonModal
+        title={give ? `Give ${supporterUser.name} the Supporter badge?` : `Take back ${supporterUser.name}'s Supporter badge?`}
+        subtitle={give
+          ? 'A thank-you for a donation made elsewhere. They can wear it on Customise; nothing shows until they do.'
+          : 'It comes off their card at once. Ko-fi sends no refunds, so this is the way to undo one.'}
+        confirmLabel={give ? 'Give badge' : 'Take back'}
+        danger={!give}
+        placeholder="Where they donated, or why it was refunded. Only admins see this."
+        onconfirm={(note: string) => void confirmSupporter(note)}
+        oncancel={() => (supporterUser = null)}
       />
     {/if}
     {#if ratingChange}

@@ -10,6 +10,7 @@ import type { TournamentPlay, TournamentVisibility } from '../shared/tournaments
 import type { TeamColor } from '../shared/teams.js'
 import type { RankedRules } from '../session/rankedClock.js'
 import type { RankedEntry } from '../session/types.js'
+import type { Donation } from '../supporters/provider.js'
 
 type BigScreenMode = components['schemas']['BigScreenMode']
 type BridgeDiagnostics = components['schemas']['BridgeDiagnostics']
@@ -652,6 +653,27 @@ export interface UserUnlocksTable {
   unlocked_at: ColumnType<Date, Date | undefined, never>
 }
 
+export interface SupporterDonationsTable {
+  id: Generated<string>
+  provider: string
+  external_id: string
+  kind: Donation['kind']
+  email: string | null
+  amount_cents: number
+  currency: string
+  received_at: ColumnType<Date, Date | undefined, never>
+  matched_user_id: string | null
+  matched_at: Date | null
+}
+
+export interface SupporterClaimsTable {
+  token_hash: string
+  user_id: string
+  email: string
+  expires_at: Date
+  created_at: ColumnType<Date, Date | undefined, never>
+}
+
 export interface UserAchievementsTable {
   user_id: string
   achievement_id: string
@@ -922,6 +944,8 @@ export interface Database {
   progression_backfill: ProgressionBackfillTable
   user_challenges: UserChallengesTable
   user_unlocks: UserUnlocksTable
+  supporter_donations: SupporterDonationsTable
+  supporter_claims: SupporterClaimsTable
   user_achievements: UserAchievementsTable
   achievement_games: AchievementGamesTable
   ranked_matches: RankedMatchesTable

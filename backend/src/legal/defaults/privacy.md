@@ -24,6 +24,7 @@ The controller for data processed by Dartcade is {{operator.name}}, {{address}},
 | Server logs (IP address, request, time)                                             | Keeping the service running and secure                                                | Art. 6(1)(f) — legitimate interest |
 | Operational logs, metrics and traces, only if the operator sets this up (see 5.)    | Finding faults and watching how the service runs                                      | Art. 6(1)(f) — legitimate interest |
 | Board diagnostics and troubleshooting data from your bridge (see below)             | Finding and fixing faults with your board                                             | Art. 6(1)(f) — legitimate interest |
+| Donations: the email, amount and date (see below)                                   | Thanking supporters with a badge                                                      | Art. 6(1)(f) — legitimate interest |
 
 Your games are visible to your friends. A friend can see that you are in a running game and watch it
 live: the score, the darts thrown and the result, as the players see them. Camera stills are not
@@ -48,6 +49,17 @@ it into a bug report, and a bug report you send includes it. The per-minute data
 server's logs and monitoring like the server's own (see 5.) and is not kept with your board. You can turn
 the per-minute data off any time (Settings → Boards → Diagnostics, or `DARTCADE_BRIDGE_TELEMETRY=off`
 on the bridge).
+
+If you donate to Dartcade through Ko-fi, Ko-fi tells our server the email you gave it, the
+amount, the currency and the payment's id. A donation is a thank-you, not a purchase: it buys
+nothing and changes nothing in a game. We use the email only to find your account and give it the
+Supporter badge, which nobody sees until you choose to wear it. When the email is that of a
+verified account, the badge is given at once and the email is deleted from the donation. When it
+matches no account, we keep it for 12 months so you can still claim the badge (Settings → Profile:
+we mail a one-time link to that address), then delete the donation. The amount is kept for our
+own bookkeeping, is seen only by the operator's admins and is never shown to other players.
+Deleting your account deletes the donations given to it. Ko-fi's own privacy policy covers what
+Ko-fi stores.
 
 Chat messages are seen by the people in that chat: you and your friend, everyone in the lobby, or
 the players of the match (for a lobby game, everyone in the lobby). Messages between friends are
