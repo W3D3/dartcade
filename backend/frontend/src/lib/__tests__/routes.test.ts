@@ -28,6 +28,7 @@ const SAMPLES: Record<keyof typeof hrefs, string[]> = {
   settings: [hrefs.settings(), hrefs.settings('boards', 'pair')],
   voicePack: [hrefs.voicePack('p1')],
   friends: [hrefs.friends()],
+  support: [hrefs.support()],
   chat: [hrefs.chat(), hrefs.chat('c1')],
   ranked: [hrefs.ranked()],
   tournaments: [hrefs.tournaments(), hrefs.tournaments('teams')],

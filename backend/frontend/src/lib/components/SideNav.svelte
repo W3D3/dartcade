@@ -7,6 +7,7 @@
   import LobbyIndicator from './LobbyIndicator.svelte'
   import NavBadge from './NavBadge.svelte'
   import DiscordButton from './DiscordButton.svelte'
+  import SupportButton from './SupportButton.svelte'
   import ReportBugButton from './feedback/ReportBugButton.svelte'
   import NavLink from './NavLink.svelte'
   import SearchTimer from './SearchTimer.svelte'
@@ -58,6 +59,7 @@
 
   <div class="mt-auto flex flex-col gap-3">
     <ConnectBoardCard />
+    <SupportButton />
     <DiscordButton />
     <ReportBugButton variant="row" />
     <LobbyIndicator />
