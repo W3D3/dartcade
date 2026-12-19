@@ -203,6 +203,20 @@ describe('/api/progress', () => {
     expect((await put({ celebration: 'frame.bronze' })).statusCode).toBe(409)
   })
 
+  it('wears the Supporter badge only when held and support.badge.enabled is on; taking it off needs neither', async () => {
+    const put = (body: object) => app().inject({ method: 'PUT', url: '/api/progress/equip', payload: body })
+    expect((await put({ badge: 'badge.supporter' })).statusCode).toBe(409)
+    vi.mocked(unlockedPerks).mockResolvedValue([...levelPerks(1).map(p => p.id), 'badge.supporter'])
+    vi.mocked(flagEnabled).mockImplementation(key => Promise.resolve(key !== 'support.badge.enabled'))
+    expect((await put({ badge: 'badge.supporter' })).statusCode).toBe(404)
+    expect((await put({ badge: 'badge.none' })).statusCode).toBe(200)
+    vi.mocked(flagEnabled).mockResolvedValue(true)
+    expect((await put({ badge: 'badge.supporter' })).statusCode).toBe(200)
+    expect(vi.mocked(updatePreferences)).toHaveBeenLastCalledWith(expect.anything(), 'chris', {
+      equipped: { ...DEFAULT_EQUIPPED, title: 'title.oche-regular', badge: 'badge.supporter' },
+    })
+  })
+
   it("shows a stranger's profile without their streak or XP", async () => {
     const res = await app().inject({ method: 'GET', url: '/api/users/anna/profile' })
     expect(res.statusCode).toBe(200)

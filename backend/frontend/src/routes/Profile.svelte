@@ -28,6 +28,7 @@
   import { profileFailed, profileOf, refreshProfile, statusOf } from '$lib/progress/profiles'
   import { CARD_SURFACE, accentOf, bannerClass, bannerStyle, cardColors, colorsClass, nameClass, titleName } from '$lib/progress/look'
   import CardFrame from '$lib/components/progress/CardFrame.svelte'
+  import NameBadge from '$lib/components/progress/NameBadge.svelte'
   import BanNotice from '$lib/components/BanNotice.svelte'
   import { fetchBan, type Ban } from '$lib/bans'
 
@@ -157,6 +158,7 @@
                 <span class="text-[15px] opacity-70">@{p.name}</span>
                 <Flag code={p.country} size="lg" />
                 <AvgBadge average={p.average} />
+                <NameBadge badge={p.look.badge} accent={accentOf(colors)} size="md" />
               </div>
               <div class="font-display font-bold text-[20px] uppercase tracking-[0.14em] text-ink-2">{titleName(p.look)}</div>
               <div class="flex flex-wrap items-center gap-2 text-[13px] text-ink-2">

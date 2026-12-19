@@ -22,6 +22,7 @@
   import { CARD_SURFACE, accentOf, bannerClass, bannerStyle, cardColors, colorsClass, nameClass, titleName } from '$lib/progress/look'
   import AvgBadge from './AvgBadge.svelte'
   import CardFrame from './progress/CardFrame.svelte'
+  import NameBadge from './progress/NameBadge.svelte'
   import Flag from './Flag.svelte'
   import Avatar from './Avatar.svelte'
   import DevUserSwitch from './DevUserSwitch.svelte'
@@ -162,6 +163,7 @@
                       >
                       <Flag code={p.country} />
                       <AvgBadge average={p.average} size="sm" />
+                      <NameBadge badge={p.look.badge} accent={accentOf(colors)} />
                     </span>
                     <span class="truncate font-display text-[13px] font-bold uppercase tracking-[0.14em] text-ink-2"
                       >{titleName(p.look)} · Level {p.level}</span

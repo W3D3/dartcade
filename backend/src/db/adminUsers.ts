@@ -6,6 +6,7 @@ import { counts } from './ranked.js'
 import { getProgress } from './progression.js'
 import { activeBan, type BanCategory, type PublicBan } from '../shared/bans.js'
 import { DAY_MS } from '../shared/time.js'
+import { SUPPORTER_PERK } from '../shared/progression.js'
 
 export type AdminUserRow = {
   id: string
@@ -18,6 +19,7 @@ export type AdminUserRow = {
   avatar: Avatar
   /** The ban in force, with the admin-only note from its audit row */
   ban: (PublicBan & { note: string | null }) | null
+  supporter: boolean
 }
 
 const COLUMNS = [
@@ -39,6 +41,7 @@ const COLUMNS = [
   sql<
     string | null
   >`(SELECT detail->>'note' FROM admin_audit WHERE action = 'user.ban' AND target = "user".id ORDER BY id DESC LIMIT 1)`.as('ban_note'),
+  sql<boolean>`EXISTS (SELECT 1 FROM user_unlocks WHERE user_id = "user".id AND perk_id = ${SUPPORTER_PERK})`.as('supporter'),
 ] as const
 
 const toRow = (r: {
@@ -57,6 +60,7 @@ const toRow = (r: {
   banReason: string | null
   banExpires: Date | null
   ban_note: string | null
+  supporter: boolean
 }): AdminUserRow => {
   const ban = activeBan(r)
   return {
@@ -69,6 +73,7 @@ const toRow = (r: {
     lastLoginAt: r.last_login_at,
     avatar: toAvatar(r),
     ban: ban && { ...ban, note: r.ban_note },
+    supporter: r.supporter,
   }
 }
 

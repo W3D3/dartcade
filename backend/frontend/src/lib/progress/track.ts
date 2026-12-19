@@ -9,11 +9,11 @@ type Avatar = components['schemas']['Avatar']
 
 // The level 1 "nothing" picks (no frame, plain name, no sounds, the standard win screen) aren't rewards,
 // nor are the basic pictures past Classic: the starter set shows the one you start with
-const NOTHING = new Set(['frame.none', 'name.plain', 'sound.none', 'celebration.standard'])
+const NOTHING = new Set(['frame.none', 'name.plain', 'sound.none', 'celebration.standard', 'badge.none'])
 const offTrackPerk = (p: Perk): boolean =>
   NOTHING.has(p.id) || (p.kind === 'picture' && p.id !== `picture.${DEFAULT_AVATAR_FINISH}` && isBasicFinish(p.id.slice('picture.'.length)))
 // A level's rewards in the order the track names them: the showiest first, titles last
-const ORDER: readonly PerkKind[] = ['name', 'celebration', 'banner', 'frame', 'picture', 'sound', 'colors', 'title']
+const ORDER: readonly PerkKind[] = ['name', 'celebration', 'banner', 'frame', 'picture', 'sound', 'colors', 'title', 'badge']
 
 export type TrackLevel = {
   level: number

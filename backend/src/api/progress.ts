@@ -9,7 +9,7 @@ import { getRatings, x01AverageSince } from '../db/ranked.js'
 import { PROFILE_AVERAGE_DAYS } from '../shared/avgClass.js'
 import { areFriends } from '../db/friends.js'
 import { getPreferences, updatePreferences } from '../db/users.js'
-import { EQUIP_KINDS, equippedOf, perk, streakNow, type Equipped } from '../shared/progression.js'
+import { DEFAULT_EQUIPPED, EQUIP_KINDS, equippedOf, perk, streakNow, type Equipped } from '../shared/progression.js'
 import { RANKED_MODES } from '../shared/ranked.js'
 import { xpLine } from '../progression/service.js'
 import { addDays, levelOf, localDate } from '../shared/progression.js'
@@ -74,6 +74,7 @@ export function progressApiPlugin(app: FastifyInstance, opts: Opts, done: (err?:
       const id = req.body[kind]
       if (id === undefined) continue
       if (perk(id)?.kind !== kind || !unlocked.includes(id)) throw new ApiError(409, { error: `${kind} is not unlocked` })
+      if (kind === 'badge' && id !== DEFAULT_EQUIPPED.badge) await requireFlag(db, 'support.badge.enabled', req.userId)
       next[kind] = id
     }
     await updatePreferences(db, req.userId, { equipped: next })

@@ -12,6 +12,7 @@
     cancelLabel = 'Cancel',
     required = false,
     placeholder = 'Kept in the audit trail',
+    danger = true,
     onconfirm,
     oncancel,
   }: {
@@ -22,6 +23,8 @@
     /** The confirm button waits for a reason. */
     required?: boolean
     placeholder?: string
+    /** The confirm button is red (it takes something away); false for a giving one. */
+    danger?: boolean
     onconfirm: (reason: string) => void
     oncancel: () => void
   } = $props()
@@ -41,8 +44,12 @@
   </FieldLabel>
   {#snippet footer()}
     <Button variant="outline" size="lg" class="flex-1 text-[15px]" onclick={oncancel}>{cancelLabel}</Button>
-    <Button variant="danger" size="lg" class="flex-1" disabled={required && !reason.trim()} onclick={() => onconfirm(reason)}
-      >{confirmLabel}</Button
+    <Button
+      variant={danger ? 'danger' : 'accent'}
+      size="lg"
+      class="flex-1"
+      disabled={required && !reason.trim()}
+      onclick={() => onconfirm(reason)}>{confirmLabel}</Button
     >
   {/snippet}
 </Modal>

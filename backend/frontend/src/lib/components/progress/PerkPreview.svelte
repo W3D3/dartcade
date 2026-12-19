@@ -1,8 +1,8 @@
 <script lang="ts">
   // A reward small, as the rewards track shows it (Rewards board): a title chip, a banner strip, a
-  // card colour's "Aa", the picture, a frame's ring, a sound pack, a celebration, the name style.
+  // card colour's "Aa", the picture, a frame's ring, a sound pack, a celebration, the name style, a badge.
   // Banners are drawn in your card's colours, so it's the real thing; a picture is its finish on both layers.
-  import { PartyPopper, Volume2 } from '@lucide/svelte'
+  import { Heart, PartyPopper, Volume2 } from '@lucide/svelte'
   import Avatar from '../Avatar.svelte'
   import { bannerClass, bannerStyle, cardColors, colorsClass, frameOf, nameClass } from '$lib/progress/look'
   import { finishAvatar } from '$lib/progress/pictures'
@@ -49,6 +49,8 @@
   <span class={ICON_BOX}><Volume2 size={18} aria-hidden="true" /></span>
 {:else if perk.kind === 'celebration'}
   <span class={ICON_BOX}><PartyPopper size={18} aria-hidden="true" /></span>
+{:else if perk.kind === 'badge'}
+  <span class={ICON_BOX}><Heart size={18} fill="currentColor" aria-hidden="true" /></span>
 {:else if perk.kind === 'name'}
   <span class="font-display font-bold text-[22px] {nameClass(perk.id)}" style="color: var(--color-gold)">Aa</span>
 {/if}

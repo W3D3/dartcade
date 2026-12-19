@@ -27,6 +27,7 @@ function user(id: string): AdminUser {
     avatar: { kind: 'none' },
     bridges: { connected: 0, total: 0 },
     ban: null,
+    supporter: false,
   }
 }
 
