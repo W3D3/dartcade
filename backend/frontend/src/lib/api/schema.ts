@@ -69,6 +69,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/webhooks/kofi": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ko-fi tells the server about a payment (Ko-fi's webhook)
+         * @description Not for the app: Ko-fi calls it. Off (404) while KOFI_WEBHOOK_TOKEN is unset. The event's verification_token must be that token (401 otherwise, without detail). Every payment counts once (keyed by kofi_transaction_id, so a redelivery changes nothing); when its email is a verified account's, that account gets the Supporter badge, else it waits 12 months to be claimed.
+         */
+        post: operations["receiveKofiWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/supporter/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Claim the Supporter badge for a donation made with another email
+         * @description Mails a one-time link to `email` when a donation no account has yet was made with it; the answer is the same either way, so it tells nobody whether that address donated. Behind support.badge.enabled (404 off). A few per hour.
+         */
+        post: operations["requestSupporterClaim"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/me/supporter/claim/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open a claim link; the signed-in account that asked for it gets the donation and the badge */
+        post: operations["confirmSupporterClaim"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/donations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Donations no account has yet, with the email masked (admin) */
+        get: operations["listUnmatchedDonations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/donations/{id}/assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["DonationId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hand an unmatched donation to an account, which gets the Supporter badge (admin)
+         * @description Audited as user.supporter.assign.
+         */
+        post: operations["assignDonation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/feedback": {
         parameters: {
             query?: never;
@@ -7273,6 +7369,30 @@ export interface components {
             /** @description XP to add */
             amount: number;
         };
+        SupporterClaimRequest: {
+            /** @description The email the donation was made with */
+            email: string;
+        };
+        SupporterClaimConfirm: {
+            token: string;
+        };
+        UnmatchedDonations: {
+            total: number;
+            donations: {
+                id: string;
+                /** @description kofi */
+                provider: string;
+                /** @enum {string} */
+                kind: "donation" | "subscription" | "shop_order" | "commission";
+                /** @description Masked (a***@g***.com); null when the provider sent none */
+                email: string | null;
+                /** Format: date-time */
+                receivedAt: string;
+            }[];
+        };
+        AssignDonationRequest: {
+            userId: string;
+        };
         SetSupporterRequest: {
             supporter: boolean;
             /** @description The admin's note for the audit log (where the donation was, a refund); may be empty */
@@ -9704,6 +9824,7 @@ export interface components {
         FriendUserId: string;
         MinigolfCourseId: string;
         MinigolfHoleId: string;
+        DonationId: string;
         AdminUserId: string;
         FlagKey: string;
     };
@@ -9794,6 +9915,147 @@ export interface operations {
                     "application/json": components["schemas"]["AuthInfo"];
                 };
             };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    receiveKofiWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/x-www-form-urlencoded": {
+                    /** @description The event as JSON: Ko-fi's verification_token, kofi_transaction_id, type, email, amount, currency, … */
+                    data: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Received */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    requestSupporterClaim: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupporterClaimRequest"];
+            };
+        };
+        responses: {
+            /** @description Done; a link was mailed if that address donated */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+            /** @description Mail is not set up on this server, so no link can be sent */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    confirmSupporterClaim: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupporterClaimConfirm"];
+            };
+        };
+        responses: {
+            /** @description The badge is yours */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listUnmatchedDonations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description How many there are, and the newest 200 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnmatchedDonations"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    assignDonation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["DonationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignDonationRequest"];
+            };
+        };
+        responses: {
+            /** @description Assigned */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             429: components["responses"]["TooManyRequests"];
         };
     };

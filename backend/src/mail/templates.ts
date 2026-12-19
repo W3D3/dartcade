@@ -89,6 +89,19 @@ export const resetMail = (to: string, name: string, url: string): Mail =>
     url,
     "If you didn't ask for this, ignore this mail; your password stays as it is.",
   )
+export const supporterClaimMail = (to: string, url: string): Mail =>
+  mail(
+    to,
+    'Your Supporter badge on Dartcade',
+    'there',
+    'Thanks for supporting Dartcade',
+    'One click and the badge is yours.',
+    'Someone signed in to Dartcade said they donated with this address. Open this link in the browser where you are signed in to Dartcade to add the Supporter badge to your account. It is valid for an hour:',
+    'Add the badge',
+    'lime',
+    url,
+    "If you didn't ask for this, ignore this mail; nothing changes.",
+  )
 export const deleteMail = (to: string, name: string, url: string): Mail =>
   mail(
     to,

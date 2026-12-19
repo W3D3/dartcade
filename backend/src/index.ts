@@ -7,6 +7,7 @@ import { db, takeInstanceLock, url as dbUrl } from './db/index.js'
 import { deletePairingCodesExpiredBefore, runMigrations } from './db/queries.js'
 import { pruneActivity } from './db/activity.js'
 import { pruneChats } from './db/chat.js'
+import { pruneSupporters } from './db/supporters.js'
 import { listOfficialCourses, publishedCourse, publishedOfficialHoles, seedOfficialCourses } from './db/minigolfCourses.js'
 import { setCourseSource } from './games/minigolfCourseSource.js'
 import { setDungeonContent } from './games/dungeonContent.js'
@@ -336,6 +337,8 @@ const sweeps: [what: string, run: () => Promise<unknown>][] = [
   ['friend activity', () => pruneActivity(db, new Date(Date.now() - 30 * 24 * HOUR_MS))],
   // DMs 90 days, match chats 7, a closed lobby's chat an hour (shared/chat.ts)
   ['chat', () => pruneChats(db, new Date())],
+  // Unmatched donations a year, claim links an hour (db/supporters.ts)
+  ['supporter donation', () => pruneSupporters(db)],
 ]
 // Camera darts kept as training data for the dart detection model, on boards that share, while the
 // flag is on for the board's owner (and, for a camera board's own frames, the vision flag);
