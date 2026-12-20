@@ -25,7 +25,7 @@
   let open = $state(false)
 </script>
 
-<div class="relative flex flex-col gap-2 w-full" class:up={motion.levelUp}>
+<div class="relative flex flex-col gap-2 w-full" class:up={motion.levelUp} data-account-progress>
   {#if open}
     <!-- Floats above the chip so the result keeps its place -->
     <div
