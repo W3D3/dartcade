@@ -107,6 +107,22 @@ describe('details page helpers', () => {
     expect(headline(d, detailSides(d))).toEqual({ big: '3–1', caption: 'Legs · first to 3', scores: ['3', '1'] })
   })
 
+  it("writes a Bob's 27 score below zero with a minus sign, apart from the dash", () => {
+    const players = [seat(0, 'A', 1), seat(1, 'B', 2)]
+    const d = cricketDetail(players, {
+      game: { ...cricketDetail(players).game, mode: 'bobs27', config: { bull: true, belowZero: 'out' } },
+      detail: { mode: 'bobs27', targets: [1], visits: [], seats: [] },
+      stats: {
+        rows: [],
+        seats: [
+          { index: 0, values: { total: 493 } },
+          { index: 1, values: { total: -3 } },
+        ],
+      },
+    })
+    expect(headline(d, detailSides(d))).toEqual({ big: '493 – −3', caption: 'Points', scores: ['493', '−3'] })
+  })
+
   it('writes the meta line', () => {
     const d = x01([seat(0, 'A', 1), seat(1, 'B', 2)])
     expect(metaLine(d)).toMatch(/^501 · Double out · First to 3 legs · 26 Sep 2026, \d\d:\d\d · Living room$/)

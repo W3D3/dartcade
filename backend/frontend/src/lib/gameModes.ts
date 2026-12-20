@@ -143,13 +143,15 @@ export const GAME_MODES: GameMode[] = [
     flag: 'gamemode.p121.enabled',
   },
   {
-    id: 'bobs',
+    id: 'bobs27',
     ink: [0.525, 0.058, 0.985, 0.918],
     name: "Bob's 27",
-    desc: 'Doubles 1 to 20. Hits add, misses cost.',
+    glyph: 'B27',
+    desc: 'Doubles 1 to 20, then the bull. Hits add, misses cost.',
     cat: 'practice',
     img: bobsImg,
-    available: false,
+    available: true,
+    flag: 'gamemode.bobs27.enabled',
   },
   {
     id: 'soccer',

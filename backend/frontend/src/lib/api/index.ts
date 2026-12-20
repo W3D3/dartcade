@@ -90,6 +90,7 @@ export type {
   MinigolfHole,
   HiloGame,
   ShanghaiGame,
+  Bobs27Game,
   KillerGame,
   KillerDart,
   KillerEffect,

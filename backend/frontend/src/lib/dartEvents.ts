@@ -3,6 +3,7 @@
 // and the thrower's sound pack) play from it.
 import type { Dart, Snapshot } from '$lib/api/game-ws'
 import { hitsTarget } from './shanghai/view.js'
+import { isHit, targetOf } from './bobs27/view.js'
 
 export type DartSound = 'hit' | 'double' | 'treble' | 'miss' | 'bust'
 /** `number` is the segment of a treble, which decides whether it gets the treble sound. */
@@ -36,6 +37,9 @@ function eventGame(s: Snapshot): EventGame {
     // A dart scores only on the round's number
     case 'shanghai':
       return { ...s.game, currentVisitHits: s.game.currentVisitDarts.map(d => hitsTarget(d, s.game.target)) }
+    // A hit is a dart on the round's double
+    case 'bobs27':
+      return { ...s.game, currentVisitHits: s.game.currentVisitDarts.map(d => isHit(d, targetOf(s.game))) }
     // A hit is a dart that did something: a step towards killer, a life taken or healed
     case 'killer':
       return { ...s.game, currentVisitHits: s.game.darts.map(d => d.effect.kind !== 'none') }

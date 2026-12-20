@@ -10,6 +10,7 @@ import MissionScreen from '$lib/components/match/screens/MissionScreen.svelte'
 import Catch40Screen from '$lib/components/match/screens/Catch40Screen.svelte'
 import ShanghaiScreen from '$lib/components/match/screens/ShanghaiScreen.svelte'
 import KillerScreen from '$lib/components/match/screens/KillerScreen.svelte'
+import Bobs27Screen from '$lib/components/match/screens/Bobs27Screen.svelte'
 import P121Screen from '$lib/components/match/screens/P121Screen.svelte'
 import type { MatchProps } from '$lib/components/match/types'
 
@@ -26,4 +27,5 @@ export const MATCH_SCREENS: Record<GameId, Component<MatchProps>> = {
   shanghai: ShanghaiScreen,
   killer: KillerScreen,
   dungeon: DungeonScene,
+  bobs27: Bobs27Screen,
 }

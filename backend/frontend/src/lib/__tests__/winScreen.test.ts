@@ -734,6 +734,63 @@ describe('cricketWin', () => {
   })
 })
 
+describe('bobs27Win', () => {
+  const visit = (round: number, hits: number, delta: number) => ({ round, hits, delta })
+  const bobsSnap = (seats: { score: number; out: number | null; visits: ReturnType<typeof visit>[] }[], places: number[]) =>
+    ({
+      type: 'snapshot',
+      sessionId: 's1',
+      gameId: 'bobs27',
+      boardId: 'b1',
+      lobbyId: null,
+      lobbyName: null,
+      players: [{ name: 'Ann' }, { name: 'Ben' }],
+      game: {
+        cfg: { bull: true, belowZero: 'out' },
+        phase: 'finished',
+        round: 21,
+        targets: [...Array.from({ length: 20 }, (_, i) => i + 1), 25],
+        currentPlayer: 0,
+        nextPlayer: null,
+        winner: places.indexOf(1),
+        hits: 0,
+        seats: seats.map(s => ({ ...s, place: null })),
+        bullOff: null,
+        currentVisitDarts: [],
+        totalDarts: [6, 6],
+        totalVisits: [2, 2],
+      },
+      bmStatus: null,
+      status: 'finished',
+      results: places.map(placement => ({ placement, forfeited: false })),
+      finishPending: false,
+      canUndoVisit: false,
+      ownerUserId: 'u1',
+      hasHost: true,
+      seats: [seat({ userId: 'u1' }), seat({ userId: 'u2' })],
+      mySeats: [0],
+    }) as unknown as Snapshot
+
+  it('ranks by score, names where an out player stopped and the best round', () => {
+    const v = winView(
+      bobsSnap(
+        [
+          { score: -3, out: 5, visits: [visit(1, 0, -2), visit(5, 0, -10)] },
+          { score: 87, out: null, visits: [visit(1, 1, 2), visit(20, 2, 80)] },
+        ],
+        [2, 1],
+      ),
+      null,
+    )!
+    expect(v.mode).toBe('bobs27')
+    expect(v.competitors.map(c => [c.name, c.score, c.sub, c.cells])).toEqual([
+      ['Ben', 87, '87 points', ['87', '3', 'Every round']],
+      ['Ann', -3, 'Out on D5', ['-3', '0', 'Out on D5']],
+    ])
+    expect(v.highlights).toEqual([expect.objectContaining({ name: 'Ben', label: 'Best round', text: '+80 on D20: 2 doubles of three.' })])
+  })
+})
+
 describe('shanghaiWin', () => {
   const visit = (round: number, target: number, score: number, shanghai = false) => ({ round, target, score, shanghai })
   const shanghaiSnap = (winner: number | null, shanghai: number | null, scores: [number, number], visits: ReturnType<typeof visit>[][]) =>

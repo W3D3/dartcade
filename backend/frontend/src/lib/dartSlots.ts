@@ -6,6 +6,7 @@ import { dartMarks } from './cricket/view.js'
 import { plural } from './fmt.js'
 import { signed } from './missions/view.js'
 import { DARTS_PER_VISIT } from '$shared/darts.js'
+import { isHit, targetLabel, valueOf } from '$shared/bobs27.js'
 
 export type SlotKind = 'thrown' | 'miss' | 'suggested-next' | 'suggested-later' | 'empty-next' | 'empty-later'
 /**
@@ -149,6 +150,21 @@ export function shanghaiSlots(o: { darts: ThrownDart[]; hits: boolean[]; target:
   const left = DARTS_PER_VISIT - done.length
   const fits = o.suggest.length > 0 && o.suggest.length <= left
   return [...done, ...openSlots(done.length, fits ? o.suggest.map(label => ({ label, foot: 'for a Shanghai' })) : [])]
+}
+
+/** Bob's 27: each thrown dart as a hit on the round's double (what it added) or a miss, then the double for the darts left. */
+export function bobs27Slots(o: { darts: ThrownDart[]; target: number }): Slot[] {
+  const done = o.darts.slice(0, DARTS_PER_VISIT).map((d, i) => {
+    const hit = isHit({ segment: { number: d.segment?.number ?? 0, multiplier: d.segment?.multiplier ?? 0 } }, o.target)
+    return thrownSlot(d, i, hit, hit ? `+${valueOf(o.target)}` : '0')
+  })
+  return [
+    ...done,
+    ...openSlots(
+      done.length,
+      Array.from({ length: DARTS_PER_VISIT }, () => ({ label: targetLabel(o.target), foot: '' })),
+    ),
+  ]
 }
 
 /** Killer: each thrown dart with what it did ("Christoph −1", "Killer!", "No effect"), then the dart

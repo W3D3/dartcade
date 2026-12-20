@@ -126,9 +126,35 @@
   const setStart = (n: number) => set('start', clamp(n, 1, num(config.end, 7)))
   const setEnd = (n: number) => set('end', clamp(n, num(config.start, 1), 20))
 
+  // Bob's 27's choices in display order (bullOff comes from withBullOff)
+  const BOBS27_TOGGLE_ORDER = ['bull', 'belowZero', 'bullOff'] as const
   // Killer's choices in display order (bullOff comes from withBullOff); lives and the hits to become a killer are Steppers
   const KILLER_TOGGLE_ORDER = ['numbers', 'ring', 'ownHit', 'bullOff'] as const
 </script>
+
+<!-- A segmented control per option, in the given order -->
+{#snippet toggles(keys: readonly string[])}
+  {#each keys as fieldKey (fieldKey)}
+    {@const field = meta[fieldKey]}
+    {#if field?.options}
+      <fieldset class="border-0 flex flex-col gap-2">
+        <legend class="flex items-center gap-2 field-label mb-2">
+          {field.label}
+          {#if field.tooltip}
+            <Tooltip text={field.tooltip} />
+          {/if}
+        </legend>
+        <SegmentedControl
+          options={field.options}
+          value={config[fieldKey]}
+          defaultValue={defaults[fieldKey]}
+          disabled={readonly}
+          onchange={(v: unknown) => set(fieldKey, v)}
+        />
+      </fieldset>
+    {/if}
+  {/each}
+{/snippet}
 
 {#if gameId === 'x01'}
   <div class={root}>
@@ -306,26 +332,7 @@
       />
     </div>
 
-    {#each HILO_TOGGLE_ORDER as fieldKey (fieldKey)}
-      {@const field = meta[fieldKey]}
-      {#if field?.options}
-        <fieldset class="border-0 flex flex-col gap-2">
-          <legend class="flex items-center gap-2 field-label mb-2">
-            {field.label}
-            {#if field.tooltip}
-              <Tooltip text={field.tooltip} />
-            {/if}
-          </legend>
-          <SegmentedControl
-            options={field.options}
-            value={config[fieldKey]}
-            defaultValue={defaults[fieldKey]}
-            disabled={readonly}
-            onchange={(v: unknown) => set(fieldKey, v)}
-          />
-        </fieldset>
-      {/if}
-    {/each}
+    {@render toggles(HILO_TOGGLE_ORDER)}
   </div>
 {:else if gameId === 'shanghai'}
   <div class={root}>
@@ -370,26 +377,11 @@
       </div>
     {/if}
 
-    {#each SHANGHAI_TOGGLE_ORDER as fieldKey (fieldKey)}
-      {@const field = meta[fieldKey]}
-      {#if field?.options}
-        <fieldset class="border-0 flex flex-col gap-2">
-          <legend class="flex items-center gap-2 field-label mb-2">
-            {field.label}
-            {#if field.tooltip}
-              <Tooltip text={field.tooltip} />
-            {/if}
-          </legend>
-          <SegmentedControl
-            options={field.options}
-            value={config[fieldKey]}
-            defaultValue={defaults[fieldKey]}
-            disabled={readonly}
-            onchange={(v: unknown) => set(fieldKey, v)}
-          />
-        </fieldset>
-      {/if}
-    {/each}
+    {@render toggles(SHANGHAI_TOGGLE_ORDER)}
+  </div>
+{:else if gameId === 'bobs27'}
+  <div class={root}>
+    {@render toggles(BOBS27_TOGGLE_ORDER)}
   </div>
 {:else if gameId === 'killer'}
   <div class={root}>
@@ -411,26 +403,7 @@
       </div>
     {/each}
 
-    {#each KILLER_TOGGLE_ORDER as fieldKey (fieldKey)}
-      {@const field = meta[fieldKey]}
-      {#if field?.options}
-        <fieldset class="border-0 flex flex-col gap-2">
-          <legend class="flex items-center gap-2 field-label mb-2">
-            {field.label}
-            {#if field.tooltip}
-              <Tooltip text={field.tooltip} />
-            {/if}
-          </legend>
-          <SegmentedControl
-            options={field.options}
-            value={config[fieldKey]}
-            defaultValue={defaults[fieldKey]}
-            disabled={readonly}
-            onchange={(v: unknown) => set(fieldKey, v)}
-          />
-        </fieldset>
-      {/if}
-    {/each}
+    {@render toggles(KILLER_TOGGLE_ORDER)}
   </div>
 {:else if gameId === 'cricket'}
   <div class={root}>

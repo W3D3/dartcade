@@ -9,6 +9,7 @@ import type {
   KillerGame,
   MinigolfGame,
   ShanghaiGame,
+  Bobs27Game,
   Snapshot,
   StatRow as DetailRow,
   X01Game,
@@ -22,6 +23,7 @@ import { teamsLabel } from './teams.js'
 import { fmtToPar } from './minigolf/match.js'
 import { outcomeText } from './hilo/view.js'
 import { targetLabel } from './shanghai/view.js'
+import { deltaText, outLabel, targetLabel as bobsTarget } from './bobs27/view.js'
 import { placingLine, winnerLine } from './killer/view.js'
 import { cricketMpr, cricketSides, type CricketSide } from './cricket/view.js'
 import { plural } from './fmt.js'
@@ -49,7 +51,7 @@ export type WinLeg = { n: number; name: string; face: Face | null; byWinner: boo
 export type StatRow = { label: string; values: [string, string]; share: number }
 
 export type WinView = {
-  mode: 'x01' | 'atc' | 'minigolf' | 'hilo' | 'cricket' | 'shanghai' | 'killer'
+  mode: 'x01' | 'atc' | 'minigolf' | 'hilo' | 'cricket' | 'shanghai' | 'killer' | 'bobs27'
   layout: 'duel' | 'party'
   /** By placement: the winner first. */
   competitors: Competitor[]
@@ -442,6 +444,69 @@ export function shanghaiWin(snapshot: Snapshot & { game: ShanghaiGame }): WinVie
   }
 }
 
+const doublesHit = (g: Bobs27Game, seat: number) => g.seats[seat].visits.reduce((n, v) => n + v.hits, 0)
+const bestDelta = (g: Bobs27Game, seat: number) => Math.max(0, ...g.seats[seat].visits.map(v => v.delta))
+
+/** Bob's 27: the highest score after the last round; players who went out rank by how far they got. */
+export function bobs27Win(snapshot: Snapshot & { game: Bobs27Game }): WinView {
+  const g = snapshot.game
+  const places = placesOf(snapshot)
+  const forfeited = snapshot.seats.map(s => s.forfeited)
+  const reached = (seat: number) => {
+    const out = g.seats[seat].out
+    return out === null ? 'Every round' : outLabel(out, g.targets)
+  }
+  const competitors = byPlacement(
+    g.seats.map((s, i) =>
+      soloCompetitor(snapshot, i, places, {
+        score: s.score,
+        sub: forfeited[i] ? 'Forfeited' : s.out !== null ? reached(i) : plural(s.score, 'point'),
+        cells: [String(s.score), String(doublesHit(g, i)), reached(i)],
+      }),
+    ),
+  )
+  const w = competitors[0].seats[0]
+  const r = competitors.at(1)?.seats[0]
+  // The duel's rows: the winner against the runner-up
+  const rows: [string, (seat: number) => number][] = [
+    ['Points', i => g.seats[i].score],
+    ['Doubles hit', i => doublesHit(g, i)],
+    ['Best round', i => bestDelta(g, i)],
+  ]
+  const stats: StatRow[] =
+    r === undefined ? [] : rows.map(([label, of]) => ({ label, values: pair(String(of(w)), String(of(r))), share: share(of(w), of(r)) }))
+  const best = g.seats
+    .flatMap((s, seat) => s.visits.map(v => ({ seat, ...v })))
+    .reduce<{ seat: number; round: number; delta: number; hits: number } | null>(
+      (acc, v) => (acc === null || v.delta > acc.delta ? v : acc),
+      null,
+    )
+  const last = bobsTarget(g.targets.at(-1) ?? 20)
+  return {
+    mode: 'bobs27',
+    layout: snapshot.players.length > 2 ? 'party' : 'duel',
+    competitors,
+    kicker: 'Game over',
+    scoreLabel: 'Points',
+    note: `Highest score after ${last}; anyone who went below zero ranks by how far they got`,
+    checkout: null,
+    legs: [],
+    stats,
+    columns: ['Points', 'Doubles hit', 'Reached'],
+    highlights:
+      best === null || best.delta <= 0
+        ? []
+        : [
+            {
+              name: snapshot.players[best.seat].name,
+              face: whoOf(snapshot)[best.seat].face,
+              label: 'Best round',
+              text: `${deltaText(best.delta)} on ${bobsTarget(g.targets[best.round - 1])}: ${plural(best.hits, 'double')} of three.`,
+            },
+          ],
+  }
+}
+
 function minigolfWin(snapshot: Snapshot & { game: MinigolfGame }): WinView {
   const g = snapshot.game
   const aces = (seat: number) => g.scores.filter(row => row[seat] === 1).length
@@ -575,6 +640,8 @@ export function winView(snapshot: Snapshot | null, detail: GameDetail | null): W
       return cricketWin(snapshot)
     case 'shanghai':
       return shanghaiWin(snapshot)
+    case 'bobs27':
+      return bobs27Win(snapshot)
     default: {
       // A new game id fails to compile here until it says how it wins
       const _unknown: never = snapshot
