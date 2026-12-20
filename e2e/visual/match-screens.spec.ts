@@ -18,7 +18,7 @@ const VIEW = {
 type View = keyof typeof VIEW
 type Scene = { mode: string; players: number; view: View; keypad?: boolean; config?: object; name?: string; play?: string[] }
 
-const MODES = ['x01', 'atc', 'p121', 'catch40', 'hilo', 'shanghai', 'minigolf']
+const MODES = ['x01', 'atc', 'p121', 'catch40', 'hilo', 'shanghai', 'bobs27', 'minigolf']
 const SCENES: Scene[] = [
   ...MODES.flatMap((mode): Scene[] => [
     { mode, players: 2, view: 'desktop' },
@@ -28,7 +28,7 @@ const SCENES: Scene[] = [
   ]),
   // Minigolf has no keypad: it putts by aiming
   ...MODES.filter(m => m !== 'minigolf').map((mode): Scene => ({ mode, players: 2, view: 'desktop', keypad: true })),
-  ...['x01', 'atc', 'p121', 'catch40'].map((mode): Scene => ({ mode, players: 1, view: 'desktop' })),
+  ...['x01', 'atc', 'p121', 'catch40', 'bobs27'].map((mode): Scene => ({ mode, players: 1, view: 'desktop' })),
   // A checked-out target (T19 + D2 on 61) and a second player part-way through a target, for docs/catch40
   { mode: 'catch40', players: 1, view: 'desktop', name: 'catch40-1p-desktop-made', play: ['Treble 19', 'Double 2'] },
   { mode: 'catch40', players: 2, view: 'phone', name: 'catch40-2p-phone-played', play: ['Single 20'] },
@@ -51,6 +51,44 @@ const SCENES: Scene[] = [
   },
   { mode: 'x01', players: 4, view: 'desktop', config: { format: 'teams', teams: [0, 1, 0, 1] }, name: 'x01-teams-desktop' },
 ]
+// Bob's 27: Anna misses D1 to D4 (27 down to 7), so a miss of D5 would put her out; Ben hits some
+const BOBS27_DANGER = [
+  'next',
+  'Double 1',
+  'next',
+  'next',
+  'Double 2',
+  'Double 2',
+  'next',
+  'next',
+  'Double 3',
+  'next',
+  'next',
+  'Double 4',
+  'next',
+  'Single 5',
+]
+// Both go out: Anna on D5 (-3), Ben on D6 (-11) after one hit on D1, so Ben, out later, wins
+const BOBS27_RESULT = [
+  ...['next', 'Double 1', 'next', 'next', 'next', 'next', 'next', 'next', 'next', 'next', 'next'],
+  ...['Single 1', 'Single 1', 'Single 1', 'finish'],
+]
+SCENES.push(
+  ...(['desktop', 'phone'] as const).map((view): Scene => ({
+    mode: 'bobs27',
+    players: 2,
+    view,
+    name: `bobs27-2p-${view}-danger`,
+    play: BOBS27_DANGER,
+  })),
+  ...(['desktop', 'phone'] as const).map((view): Scene => ({
+    mode: 'bobs27',
+    players: 2,
+    view,
+    name: `bobs27-2p-${view}-result`,
+    play: BOBS27_RESULT,
+  })),
+)
 // Killer deals its numbers from a fresh seed each game: the scenes throw for them instead (7, 14, 11, 20), then start
 const KILLER = { numbers: 'throw' }
 const killerDraw = (players: number) => [
