@@ -5393,6 +5393,34 @@ export interface components {
                 shanghai: boolean;
             }[];
         };
+        Bobs27Detail: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            mode: "bobs27";
+            /** @description The numbers whose doubles the rounds aim at, in order (25 is the bull, worth 50) */
+            targets: number[];
+            /** @description Every round of every seat, in the order thrown */
+            visits: {
+                seat: number;
+                round: number;
+                target: number;
+                darts: number;
+                hits: number;
+                /** @description The hits times the double, or minus the double for a round without a hit */
+                delta: number;
+                /** @description The seat's score after the round */
+                score: number;
+            }[];
+            /** @description One per seat, in seat order */
+            seats: {
+                place: number;
+                total: number;
+                /** @description The round the seat went below zero in; null when it played every round */
+                out: number | null;
+            }[];
+        };
         DungeonDetail: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -6550,7 +6578,7 @@ export interface components {
         };
         GameDetail: {
             game: components["schemas"]["GameSummary"];
-            detail: components["schemas"]["X01Detail"] | components["schemas"]["AtcDetail"] | components["schemas"]["MinigolfDetail"] | components["schemas"]["P121Detail"] | components["schemas"]["Catch40Detail"] | components["schemas"]["HiloDetail"] | components["schemas"]["CricketDetail"] | components["schemas"]["MissionDetail"] | components["schemas"]["ShanghaiDetail"] | components["schemas"]["KillerDetail"] | components["schemas"]["DungeonDetail"];
+            detail: components["schemas"]["X01Detail"] | components["schemas"]["AtcDetail"] | components["schemas"]["MinigolfDetail"] | components["schemas"]["P121Detail"] | components["schemas"]["Catch40Detail"] | components["schemas"]["HiloDetail"] | components["schemas"]["CricketDetail"] | components["schemas"]["MissionDetail"] | components["schemas"]["ShanghaiDetail"] | components["schemas"]["KillerDetail"] | components["schemas"]["DungeonDetail"] | components["schemas"]["Bobs27Detail"];
             stats: components["schemas"]["MatchStats"];
         };
         AdminGameDetail: {

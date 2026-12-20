@@ -8,6 +8,7 @@ import { missionModule } from './mission.js'
 import { shotWork } from './minigolfInputWork.js'
 import { shanghaiModule } from './shanghai.js'
 import { killerModule } from './killer.js'
+import { bobs27Module } from './bobs27.js'
 import { p121Module } from './p121.js'
 import { x01Module } from './x01.js'
 import type { AnyGameModule } from '../session/types.js'
@@ -28,6 +29,7 @@ export const gameList: AnyGameModule[] = [
   missionModule,
   shanghaiModule,
   killerModule,
+  bobs27Module,
 ]
 
 /** Games by id; a lookup of an unknown id gives undefined. */

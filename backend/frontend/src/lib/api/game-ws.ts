@@ -390,6 +390,68 @@ export type ShanghaiSnapshot = SnapshotBase & {
   game: ShanghaiGame
 }
 /**
+ * Bob's 27 view plus the engine's per-session fields and the bull off.
+ *
+ * This interface was referenced by `GameWs`'s JSON-Schema
+ * via the `definition` "Bobs27Game".
+ */
+export type Bobs27Game = EngineGameFields & {
+  cfg: {
+    bull: boolean
+    belowZero: 'out' | 'continue'
+  }
+  phase: 'bulloff' | 'game' | 'finished'
+  /**
+   * 1-based: the round aims at the double of `targets[round - 1]`.
+   */
+  round: number
+  /**
+   * The numbers whose doubles the rounds aim at, in order; 25 is the bull (50).
+   */
+  targets: number[]
+  currentPlayer: number
+  /**
+   * The seat that throws after the open visit, by the same rotation as the engine; null once the game is over, and when this visit ends it.
+   */
+  nextPlayer: number | null
+  winner: number | null
+  /**
+   * Hits of the open visit; they already count in the seat's score.
+   */
+  hits: number
+  seats: {
+    /**
+     * Below zero only when the game keeps going.
+     */
+    score: number
+    /**
+     * The round the seat went below zero in; null while it plays.
+     */
+    out: number | null
+    /**
+     * Null until the game is finished.
+     */
+    place: number | null
+    visits: {
+      round: number
+      hits: number
+      /**
+       * What the round did to the score: the hits times the double, or minus the double.
+       */
+      delta: number
+    }[]
+  }[]
+  bullOff: BullOffView | null
+}
+/**
+ * This interface was referenced by `GameWs`'s JSON-Schema
+ * via the `definition` "Bobs27Snapshot".
+ */
+export type Bobs27Snapshot = SnapshotBase & {
+  gameId: 'bobs27'
+  game: Bobs27Game
+}
+/**
  * What one dart did: nothing, a step towards becoming a killer, lives taken from a seat (the thrower itself for its own number), or lives healed.
  *
  * This interface was referenced by `GameWs`'s JSON-Schema
@@ -761,6 +823,7 @@ export type Snapshot =
   | ShanghaiSnapshot
   | KillerSnapshot
   | DungeonSnapshot
+  | Bobs27Snapshot
 /**
  * This interface was referenced by `GameWs`'s JSON-Schema
  * via the `definition` "MissionSnapshot".

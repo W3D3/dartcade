@@ -53,6 +53,7 @@ export const GAMES: SampleGame[] = [
   { game: 'cricket', players: ['luke', 'gerwyn'] },
   { game: 'shanghai', players: ['admin', 'phil'] },
   { game: 'killer', players: ['admin', 'phil', 'michael', 'luke'] },
+  { game: 'bobs27', players: ['admin', 'phil'] },
   { game: 'cricket', config: { mode: 'cutthroat' }, players: ['admin', 'phil', 'michael'] },
   ...COACH_GAMES.map(({ players, config, script }): SampleGame => ({ game: 'x01', config, players, script })),
   { game: 'x01', config: { startScore: 501, firstTo: 1 }, players: ['admin', 'luke', 'gerwyn', 'phil'] },
@@ -89,7 +90,8 @@ function aim(session: Session, up: number, thrown: number): Point | UserAction {
     case 'catch40':
     case 'hilo':
     case 'shanghai':
-    case 'killer': {
+    case 'killer':
+    case 'bobs27': {
       const target = m.botTarget?.(session.currentState, up, thrown)
       return !target || target === 'takeout' ? TAKEOUT : target
     }

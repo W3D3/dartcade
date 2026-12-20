@@ -5,6 +5,7 @@ import { p121Game } from './p121.js'
 import { catch40Game } from './catch40.js'
 import { hiloGame } from './hilo.js'
 import { shanghaiGame } from './shanghai.js'
+import { bobs27Game } from './bobs27.js'
 import { supportsBots } from './index.js'
 import { playBotGame, winRate, type BotModule } from '../test/botGames.js'
 import { seededRng } from '../session/rng.js'
@@ -19,6 +20,7 @@ const MODES: { name: string; module: BotModule; config: object }[] = [
   { name: 'Catch 40', module: catch40Game, config: catch40Game.defaultConfig },
   { name: 'Higher Lower', module: hiloGame, config: hiloGame.defaultConfig },
   { name: 'Shanghai', module: shanghaiGame, config: { ...shanghaiGame.defaultConfig, end: 5 } },
+  { name: "Bob's 27", module: bobs27Game, config: bobs27Game.defaultConfig },
 ]
 
 describe.each(MODES)('$name bots', ({ module, config }) => {
