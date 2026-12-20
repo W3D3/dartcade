@@ -43,6 +43,7 @@ export type Snapshot =
   | ShanghaiSnapshot
   | KillerSnapshot
   | DungeonSnapshot
+  | Bobs27Snapshot
 export type X01Snapshot = SnapshotBase & {
   gameId: 'x01'
   game: X01Game
@@ -1002,6 +1003,61 @@ export type DungeonSpot =
       ring: 'single' | 'double' | 'treble' | 'bull' | 'bullseye'
     }
 export type DungeonRing = 'single' | 'double' | 'treble' | 'bull' | 'bullseye' | 'miss'
+export type Bobs27Snapshot = SnapshotBase & {
+  gameId: 'bobs27'
+  game: Bobs27Game
+}
+/**
+ * Bob's 27 view plus the engine's per-session fields and the bull off.
+ */
+export type Bobs27Game = EngineGameFields & {
+  cfg: {
+    bull: boolean
+    belowZero: 'out' | 'continue'
+  }
+  phase: 'bulloff' | 'game' | 'finished'
+  /**
+   * 1-based: the round aims at the double of `targets[round - 1]`.
+   */
+  round: number
+  /**
+   * The numbers whose doubles the rounds aim at, in order; 25 is the bull (50).
+   */
+  targets: number[]
+  currentPlayer: number
+  /**
+   * The seat that throws after the open visit, by the same rotation as the engine; null once the game is over, and when this visit ends it.
+   */
+  nextPlayer: number | null
+  winner: number | null
+  /**
+   * Hits of the open visit; they already count in the seat's score.
+   */
+  hits: number
+  seats: {
+    /**
+     * Below zero only when the game keeps going.
+     */
+    score: number
+    /**
+     * The round the seat went below zero in; null while it plays.
+     */
+    out: number | null
+    /**
+     * Null until the game is finished.
+     */
+    place: number | null
+    visits: {
+      round: number
+      hits: number
+      /**
+       * What the round did to the score: the hits times the double, or minus the double.
+       */
+      delta: number
+    }[]
+  }[]
+  bullOff: BullOffView | null
+}
 
 /**
  * Messages the backend pushes on the big-screen WebSocket (/ws/board?boardId=…). It only pushes; the owner's session cookie opens it, or a kiosk sends {type:'auth', token} as its first message. The server closes it with a WsCloseCode from game-ws-v1.json.

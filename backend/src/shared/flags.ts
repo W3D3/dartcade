@@ -64,6 +64,12 @@ export const FLAG_META = {
     description: 'Shows Shanghai on the Play page.',
     defaultRule: 'admins',
   },
+  'gamemode.bobs27.enabled': {
+    kind: 'boolean',
+    description:
+      "Shows Bob's 27 on the Play page: the doubles routine from 27 points, D1 to D20 and the bull. Off, no Bob's 27 game can start.",
+    defaultRule: 'admins',
+  },
   'gamemode.killer.enabled': {
     kind: 'boolean',
     description:

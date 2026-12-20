@@ -1632,6 +1632,98 @@
       ],
       "unevaluatedProperties": false
     },
+    "Bobs27Game": {
+      "title": "Bobs27Game",
+      "description": "Bob's 27 view plus the engine's per-session fields and the bull off.",
+      "allOf": [
+        { "$ref": "#/$defs/EngineGameFields" },
+        {
+          "type": "object",
+          "required": ["cfg", "phase", "round", "targets", "currentPlayer", "nextPlayer", "winner", "hits", "seats", "bullOff"],
+          "properties": {
+            "cfg": {
+              "type": "object",
+              "required": ["bull", "belowZero"],
+              "additionalProperties": false,
+              "properties": {
+                "bull": { "type": "boolean" },
+                "belowZero": { "type": "string", "enum": ["out", "continue"] }
+              }
+            },
+            "phase": { "type": "string", "enum": ["bulloff", "game", "finished"] },
+            "round": { "type": "integer", "minimum": 1, "description": "1-based: the round aims at the double of `targets[round - 1]`." },
+            "targets": {
+              "type": "array",
+              "items": { "type": "integer", "minimum": 1, "maximum": 25 },
+              "description": "The numbers whose doubles the rounds aim at, in order; 25 is the bull (50)."
+            },
+            "currentPlayer": { "type": "integer", "minimum": 0 },
+            "nextPlayer": {
+              "type": ["integer", "null"],
+              "minimum": 0,
+              "description": "The seat that throws after the open visit, by the same rotation as the engine; null once the game is over, and when this visit ends it."
+            },
+            "winner": { "type": ["integer", "null"] },
+            "hits": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 3,
+              "description": "Hits of the open visit; they already count in the seat's score."
+            },
+            "seats": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["score", "out", "place", "visits"],
+                "additionalProperties": false,
+                "properties": {
+                  "score": { "type": "integer", "description": "Below zero only when the game keeps going." },
+                  "out": {
+                    "type": ["integer", "null"],
+                    "minimum": 1,
+                    "description": "The round the seat went below zero in; null while it plays."
+                  },
+                  "place": { "type": ["integer", "null"], "minimum": 1, "description": "Null until the game is finished." },
+                  "visits": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": ["round", "hits", "delta"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "round": { "type": "integer", "minimum": 1 },
+                        "hits": { "type": "integer", "minimum": 0, "maximum": 3 },
+                        "delta": {
+                          "type": "integer",
+                          "description": "What the round did to the score: the hits times the double, or minus the double."
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "bullOff": { "anyOf": [{ "$ref": "#/$defs/BullOffView" }, { "type": "null" }] }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "Bobs27Snapshot": {
+      "title": "Bobs27Snapshot",
+      "allOf": [
+        { "$ref": "#/$defs/SnapshotBase" },
+        {
+          "type": "object",
+          "required": ["gameId", "game"],
+          "properties": {
+            "gameId": { "const": "bobs27" },
+            "game": { "$ref": "#/$defs/Bobs27Game" }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
     "KillerEffect": {
       "title": "KillerEffect",
       "description": "What one dart did: nothing, a step towards becoming a killer, lives taken from a seat (the thrower itself for its own number), or lives healed.",
@@ -2982,6 +3074,9 @@
         },
         {
           "$ref": "#/$defs/DungeonSnapshot"
+        },
+        {
+          "$ref": "#/$defs/Bobs27Snapshot"
         }
       ]
     },
