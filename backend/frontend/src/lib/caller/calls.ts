@@ -4,6 +4,7 @@
 import type { Snapshot, X01Game } from '$lib/api/game-ws'
 import { finishRoute } from '$shared/checkout.js'
 import { sum } from '$shared/math.js'
+import { targetOf, valueOf } from '$lib/bobs27/view'
 import { committed, isOver, legsPlayed, visitEnd, visitOutcome, type VisitOutcome } from '$shared/visitOutcome.js'
 
 export { legsOf } from '$shared/visitOutcome.js'
@@ -14,7 +15,7 @@ type VisitGame = Pick<X01Game, 'currentPlayer' | 'phase' | 'bustThisVisit' | 'vi
 type CountdownGame = VisitGame &
   Pick<X01Game, 'scores' | 'visitStartScores'> &
   Partial<Pick<X01Game, 'opened'>> & { config: Pick<X01Game['config'], 'outMode'> & Partial<X01Game['config']> }
-/** A visit total counting up (Higher Lower, Shanghai): no checkout to call. */
+/** A visit total counting up (Higher Lower, Shanghai, Bob's 27): no checkout to call. */
 type TallyGame = VisitGame & { visitTotal: number; shanghai?: boolean }
 /** What the caller reads of a game: X01's own fields; other score-based modes are read into them by callGame. */
 export type CallGame = CountdownGame | TallyGame
@@ -47,6 +48,11 @@ export function callGame(s: Snapshot): CallGame | null {
         visitLocked: s.game.shanghai !== null,
         shanghai: s.game.shanghai !== null,
       }
+    // The round's points (0 is "no score"); a clip voice can't say which double is next
+    case 'bobs27': {
+      const g = s.game
+      return { ...g, visitTotal: g.hits * valueOf(targetOf(g)), bustThisVisit: false, visitLocked: false }
+    }
     case 'atc':
     case 'minigolf':
     case 'cricket':

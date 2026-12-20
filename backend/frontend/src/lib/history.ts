@@ -93,6 +93,7 @@ const LIST_STAT = {
     return done === undefined ? null : { value: `${done}/${stat(me, 'steps') ?? done}`, label: ms ? `steps · ${fmtClock(ms)}` : 'steps' }
   },
   shanghai: me => value(stat(me, 'total'), 'points'),
+  bobs27: me => value(stat(me, 'total'), 'points'),
   killer: me => value(stat(me, 'livesTaken'), 'lives taken'),
   // "4 rooms · victory"
   dungeon: me => {
@@ -199,6 +200,11 @@ const MODE_TILES = {
       plain('Best round', strokes ? String(strokes.min) : NONE, strokes ? 'strokes' : null),
       plain('Holes in one', aces ? String(aces.sum) : NONE),
     ]
+  },
+  bobs27: s => {
+    const total = modeStat(s, 'bobs27', 'total')
+    const hits = modeStat(s, 'bobs27', 'hits')
+    return [plain('Best score', total ? String(total.max) : NONE), plain('Doubles hit', hits ? String(hits.sum) : NONE)]
   },
   shanghai: s => {
     const best = modeStat(s, 'shanghai', 'bestRound')

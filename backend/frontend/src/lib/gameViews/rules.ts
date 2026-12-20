@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { isGameId, type GameId } from '$shared/gameNames'
 import { COURSES } from '$shared/minigolf/courses/index'
 import { killerRules } from '../killer/view.js'
+import { bobs27Rules } from '../bobs27/view.js'
 import { atcRules, catch40Rules, cricketRules, hiloRules, minigolfRules, p121Rules, shanghaiRules, x01Rules } from './meta.js'
 
 const int = z.number().int()
@@ -26,6 +27,7 @@ const AtcConfigSchema = z.object({
 const P121ConfigSchema = z.object({ startTarget: int, tries: int, dartsPerTry: int, outMode: ModeSchema.catch('double') })
 const HiloConfigSchema = z.object({ startHigh: int, startLow: int, lives: int })
 const ShanghaiConfigSchema = z.object({ start: int, end: int, bullRound: z.boolean().catch(false), shanghaiWins: z.boolean().catch(true) })
+const Bobs27ConfigSchema = z.object({ bull: z.boolean(), belowZero: z.enum(['out', 'continue']) })
 const KillerConfigSchema = z.object({ lives: int, ring: z.enum(['double', 'treble', 'segment']) })
 const CricketConfigSchema = z.object({ mode: z.enum(['standard', 'cutthroat']), firstTo: int })
 const DungeonConfigSchema = z.object({ difficulty: z.enum(['easy', 'medium', 'hard', 'expert']), floors: int })
@@ -101,6 +103,11 @@ const RULES = {
   shanghai: config => {
     const c = ShanghaiConfigSchema.safeParse(config)
     return c.success ? shanghaiRules(c.data) : ''
+  },
+  // "D1–D20 + Bull"
+  bobs27: config => {
+    const c = Bobs27ConfigSchema.safeParse(config)
+    return c.success ? bobs27Rules(c.data) : ''
   },
   // "3 lives · doubles"
   killer: config => {

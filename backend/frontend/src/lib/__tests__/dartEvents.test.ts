@@ -50,6 +50,14 @@ describe('snapshotEvent: Shanghai', () => {
   })
 })
 
+describe("snapshotEvent: Bob's 27", () => {
+  const bobs = (o: Record<string, unknown>) => snap('bobs27', { round: 3, targets: [1, 2, 3], ...o })
+  it("sounds a dart on the round's double, and any other as a miss", () => {
+    expect(snapshotEvent(bobs({}), bobs({ currentVisitDarts: [dart(3, 2)] }))).toEqual({ kind: 'double', seat: 0 })
+    expect(snapshotEvent(bobs({}), bobs({ currentVisitDarts: [dart(3, 3)] }))).toEqual({ kind: 'miss', seat: 0 })
+  })
+})
+
 describe('snapshotEvent', () => {
   it('sounds the darts of every game mode, not only X01 and Around the Clock', () => {
     const thrown = { currentVisitDarts: [dart(20, 3)] }

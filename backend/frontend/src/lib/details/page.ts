@@ -122,6 +122,12 @@ const HEADLINE = {
     const totals = sides.map(s => (Object.hasOwn(s.values, 'total') ? s.values.total : 0))
     return scored(totals, d.detail.seats.some(s => s.shanghai) ? 'Points · ended with a Shanghai' : 'Points')
   },
+  bobs27: (d, sides) => {
+    if (d.detail.mode !== 'bobs27') return NO_HEADLINE
+    // A score can be negative: a real minus, and spaces round the dash so "493 – −3" doesn't read as "493--3"
+    const totals = sides.map(s => (Object.hasOwn(s.values, 'total') ? s.values.total : 0)).map(t => (t < 0 ? `−${-t}` : String(t)))
+    return { big: totals.join(' – '), caption: 'Points', scores: totals }
+  },
 } satisfies Record<GameId, (d: GameDetail, sides: DetailSide[]) => Headline>
 
 export function headline(d: GameDetail, sides: DetailSide[]): Headline {
