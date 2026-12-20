@@ -52,11 +52,11 @@ export const numberProblems = () =>
       return out
     })
 
-for (const mode of ['x01', 'cricket', 'atc', 'p121', 'hilo', 'shanghai', 'killer', 'catch40', 'dungeon', 'minigolf']) {
+for (const mode of ['x01', 'cricket', 'atc', 'p121', 'hilo', 'shanghai', 'bobs27', 'killer', 'catch40', 'dungeon', 'minigolf']) {
   for (const players of [2, 8]) {
     for (const [width, height] of SIZES) {
-      // 8 players on a landscape phone: ATC and Shanghai still squeeze their cards (a follow-up); the portrait widths are covered
-      if (players === 8 && width > height && ['atc', 'shanghai'].includes(mode)) continue
+      // 8 players on a landscape phone: ATC, Shanghai and Bob's 27 still squeeze their cards (a follow-up); the portrait widths are covered
+      if (players === 8 && width > height && ['atc', 'shanghai', 'bobs27'].includes(mode)) continue
       test(`${mode} ${players}p ${width}x${height}`, async ({ browser }) => {
         const ctx = await browser.newContext({ viewport: { width, height }, reducedMotion: 'reduce' })
         const page = await ctx.newPage()
