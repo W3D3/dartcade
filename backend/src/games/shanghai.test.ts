@@ -181,6 +181,16 @@ describe('the end', () => {
     expect(shanghaiGame.view(s, []).target).toBe(25)
     expect(shanghaiGame.view(s, []).rounds).toBe(3)
   })
+  // The inner bull as manual entry sends it (50) and as Board Manager may (a double 25, issue #45)
+  const INNER_BULLS: D[] = [
+    [50, 1],
+    [25, 2],
+  ]
+  it.each(INNER_BULLS)('the bull round scores the inner bull %i x%i as the double, 50', (n, m) => {
+    expect(dartResult({ segment: { number: n, multiplier: m } }, 25)).toEqual({ score: 50, kind: 'double' })
+    const s = play(short({ bullRound: true }), [MISS], [MISS], [MISS], [MISS], [[n, m]])
+    expect(s.scores).toEqual([50, 0])
+  })
   it('a tie plays bull rounds between the tied seats only', () => {
     const three = shanghaiGame.init({ ...cfg, start: 1, end: 1 }, [{ name: 'A' }, { name: 'B' }, { name: 'C' }])
     let s = play(three, [[1, 1]], [[1, 1]], [MISS])
