@@ -119,6 +119,7 @@
     {#if inMatch}
       <div
         role="status"
+        data-account-progress
         aria-live="polite"
         class="toast pill fixed z-50 top-4 left-1/2 -translate-x-1/2 box-border flex items-center gap-3 rounded-full border bg-surface-2 py-2 pl-[10px] pr-2 shadow-[0_12px_30px_-10px_rgba(0,0,0,0.7)] {TONE[
           t.kind
@@ -144,6 +145,7 @@
     {:else}
       <div
         role="status"
+        data-account-progress
         aria-live="polite"
         class:milestone={t.kind === 'milestone'}
         class="toast fixed z-50 top-4 inset-x-4 md:left-auto md:right-5 md:top-5 md:w-[380px] box-border flex flex-col gap-[14px] rounded-popover border bg-surface-2 px-[18px] py-4

@@ -168,6 +168,8 @@ for (const scene of SCENES) {
         .or(page.getByRole('tab', { name: view, exact: true }))
         .first()
       if (scene.view !== 'phone' && (await toggle.isVisible())) await toggle.click()
+      // The account's progress (the day's first-game bonus, its challenges) depends on what it played before, not on this screen
+      await page.addStyleTag({ content: '[data-account-progress] { display: none !important }' })
       await page.evaluate(() => document.fonts.ready)
       await expect(page).toHaveScreenshot(`${sceneName(scene)}.png`)
     } finally {
