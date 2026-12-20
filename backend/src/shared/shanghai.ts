@@ -1,4 +1,6 @@
 // Shanghai's rounds, shared by the game and the SPA: round n aims at roundTargets(cfg)[n - 1].
+import { isInnerBull } from './board.js'
+
 export const BULL = 25
 
 /** The numbers of the regular rounds, in order: start..end, then the bull. */
@@ -28,7 +30,7 @@ export function dartResult(
   const { number, multiplier } = dart.segment
   if (multiplier === 0) return { score: 0, kind: null }
   if (target === BULL) {
-    if (number === 50) return { score: 50, kind: 'double' }
+    if (isInnerBull(dart.segment)) return { score: 50, kind: 'double' }
     return number === BULL ? { score: 25, kind: 'single' } : { score: 0, kind: null }
   }
   if (number !== target) return { score: 0, kind: null }
