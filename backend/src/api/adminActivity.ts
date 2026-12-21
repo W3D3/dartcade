@@ -15,6 +15,7 @@ import {
 import { MAX_ONLINE_BUCKETS, onlineBucketCount, onlineSeries } from '../db/onlineSamples.js'
 import type { components } from '../schema/api.js'
 import { fromSpec } from './spec.js'
+import { ttlCache } from './ttlCache.js'
 import type { Route } from './route.js'
 
 type Drill = components['schemas']['AdminActivityDrill']
@@ -95,17 +96,7 @@ const MAX_DRILL_SPAN_MS = 40 * 86_400_000
 
 export function adminActivityApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: Error) => void): void {
   const { db, live, now = Date.now } = opts
-  const cache = new Map<number, { at: number; stats: Promise<Awaited<ReturnType<typeof activityStats>>> }>()
-
-  function stats(days: number) {
-    const hit = cache.get(days)
-    if (hit && now() - hit.at < CACHE_MS) return hit.stats
-    const entry = { at: now(), stats: activityStats(db, days, now()) }
-    cache.set(days, entry)
-    // A failed query is not kept
-    entry.stats.catch(() => cache.delete(days))
-    return entry.stats
-  }
+  const stats = ttlCache(CACHE_MS, now, (days: number) => activityStats(db, days, now()))
 
   app.get<Route<'getAdminActivity'>>(
     '/api/admin/activity',

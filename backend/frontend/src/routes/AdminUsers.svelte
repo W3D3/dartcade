@@ -1,4 +1,4 @@
-<!-- Admin user management (`#/admin/users`): search accounts, set their role (admin, moderator, none), give them XP, ban and unban them. -->
+<!-- Admin user management (`#/admin/users`): how many accounts there are and how the number grew, search accounts, set their role (admin, moderator, none), give them XP, ban and unban them. -->
 <script lang="ts">
   import { hrefs } from '$lib/routes'
   import { debounced, SEARCH_DEBOUNCE_MS } from '$lib/utils'
@@ -17,6 +17,7 @@
   import GrantXpModal from '$lib/components/admin/GrantXpModal.svelte'
   import { reloadProgress } from '$lib/progress/store'
   import UserActivity from '$lib/components/admin/UserActivity.svelte'
+  import UserStats from '$lib/components/admin/UserStats.svelte'
   import UserAuditModal from '$lib/components/admin/UserAuditModal.svelte'
   import BanUserModal from '$lib/components/admin/BanUserModal.svelte'
   import ErrorText from '$lib/components/ErrorText.svelte'
@@ -306,7 +307,12 @@
 <Layout title="Users">
   {#if $currentUser?.isAdmin}
     <PageMain>
-      <PageHeader trail={usersTrail()} title="Users" sub="Search accounts, set their role, ban them" />
+      <PageHeader
+        trail={usersTrail()}
+        title="Users"
+        sub="How many accounts there are and how they grew; search them, set their role, ban them"
+      />
+      <UserStats />
 
       <div class="flex flex-wrap items-center gap-3">
         <SearchInput value={q} oninput={onSearchInput} label="Search by name or email" class="w-full max-w-[380px]" />

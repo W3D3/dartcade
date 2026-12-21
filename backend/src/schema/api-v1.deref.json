@@ -36593,6 +36593,303 @@
         }
       }
     },
+    "/api/admin/users/stats": {
+      "get": {
+        "operationId": "getAdminUserStats",
+        "summary": "How many accounts there are and how the number grew, cached for a minute (admin)",
+        "tags": [
+          "admin"
+        ],
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "required": false,
+            "description": "Days the growth chart covers, default 90; 0 is all of it, back to the first signup (at most three years)",
+            "schema": {
+              "type": "integer",
+              "enum": [
+                0,
+                30,
+                90,
+                365
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The account numbers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "generatedAt",
+                    "days",
+                    "total",
+                    "verified",
+                    "signups",
+                    "active",
+                    "growth"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "generatedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "days": {
+                      "type": "integer",
+                      "description": "UTC days `growth.perDay` covers"
+                    },
+                    "total": {
+                      "type": "integer",
+                      "description": "Every account"
+                    },
+                    "verified": {
+                      "type": "integer",
+                      "description": "Accounts with a verified email"
+                    },
+                    "signups": {
+                      "type": "object",
+                      "description": "Accounts made in the last 24 hours, 7 and 30 days, and in the same span before that",
+                      "required": [
+                        "last24h",
+                        "previous24h",
+                        "last7d",
+                        "previous7d",
+                        "last30d",
+                        "previous30d"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "last24h": {
+                          "type": "integer"
+                        },
+                        "previous24h": {
+                          "type": "integer"
+                        },
+                        "last7d": {
+                          "type": "integer"
+                        },
+                        "previous7d": {
+                          "type": "integer"
+                        },
+                        "last30d": {
+                          "type": "integer"
+                        },
+                        "previous30d": {
+                          "type": "integer"
+                        }
+                      }
+                    },
+                    "active": {
+                      "type": "object",
+                      "description": "Accounts that signed in or had the app open in the last 24 hours, 7 and 30 days (an account online right now since longer counts from when it signed in)",
+                      "required": [
+                        "last24h",
+                        "last7d",
+                        "last30d"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "last24h": {
+                          "type": "integer"
+                        },
+                        "last7d": {
+                          "type": "integer"
+                        },
+                        "last30d": {
+                          "type": "integer"
+                        }
+                      }
+                    },
+                    "growth": {
+                      "type": "object",
+                      "required": [
+                        "before",
+                        "perDay"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "before": {
+                          "type": "integer",
+                          "description": "Accounts made before the first day of `perDay`"
+                        },
+                        "perDay": {
+                          "type": "array",
+                          "description": "Accounts made per UTC day, oldest first, ending today",
+                          "items": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request doesn't match the spec",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The resource belongs to another user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/users/{id}/role": {
       "parameters": [
         {
@@ -142054,6 +142351,112 @@
                 "format": "date-time",
                 "nullable": true,
                 "description": "When it ends; null for good"
+              }
+            }
+          }
+        }
+      },
+      "AdminUserStats": {
+        "type": "object",
+        "required": [
+          "generatedAt",
+          "days",
+          "total",
+          "verified",
+          "signups",
+          "active",
+          "growth"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "days": {
+            "type": "integer",
+            "description": "UTC days `growth.perDay` covers"
+          },
+          "total": {
+            "type": "integer",
+            "description": "Every account"
+          },
+          "verified": {
+            "type": "integer",
+            "description": "Accounts with a verified email"
+          },
+          "signups": {
+            "type": "object",
+            "description": "Accounts made in the last 24 hours, 7 and 30 days, and in the same span before that",
+            "required": [
+              "last24h",
+              "previous24h",
+              "last7d",
+              "previous7d",
+              "last30d",
+              "previous30d"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "last24h": {
+                "type": "integer"
+              },
+              "previous24h": {
+                "type": "integer"
+              },
+              "last7d": {
+                "type": "integer"
+              },
+              "previous7d": {
+                "type": "integer"
+              },
+              "last30d": {
+                "type": "integer"
+              },
+              "previous30d": {
+                "type": "integer"
+              }
+            }
+          },
+          "active": {
+            "type": "object",
+            "description": "Accounts that signed in or had the app open in the last 24 hours, 7 and 30 days (an account online right now since longer counts from when it signed in)",
+            "required": [
+              "last24h",
+              "last7d",
+              "last30d"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "last24h": {
+                "type": "integer"
+              },
+              "last7d": {
+                "type": "integer"
+              },
+              "last30d": {
+                "type": "integer"
+              }
+            }
+          },
+          "growth": {
+            "type": "object",
+            "required": [
+              "before",
+              "perDay"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "before": {
+                "type": "integer",
+                "description": "Accounts made before the first day of `perDay`"
+              },
+              "perDay": {
+                "type": "array",
+                "description": "Accounts made per UTC day, oldest first, ending today",
+                "items": {
+                  "type": "integer"
+                }
               }
             }
           }

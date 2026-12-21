@@ -6,6 +6,8 @@ import { counts } from './ranked.js'
 import { getProgress } from './progression.js'
 import { activeBan, type BanCategory, type PublicBan } from '../shared/bans.js'
 import { DAY_MS } from '../shared/time.js'
+import type { components } from '../schema/api.js'
+import { signupsPerDay, spanOf } from './adminActivity.js'
 
 export type AdminUserRow = {
   id: string
@@ -293,4 +295,52 @@ export async function boardIdsByOwner(db: Kysely<Database>, userIds: string[]): 
   const rows = await db.selectFrom('boards').select(['id', 'owner_user_id']).where('owner_user_id', 'in', userIds).execute()
   for (const r of rows) out.set(r.owner_user_id, [...(out.get(r.owner_user_id) ?? []), r.id])
   return out
+}
+
+export type UserStats = components['schemas']['AdminUserStats']
+
+/** The admin users page's header: totals, signups and active accounts in rolling windows, and signups per UTC day over `asked` days (0: since the first). */
+export async function userStats(db: Kysely<Database>, asked: number, now: number): Promise<UserStats> {
+  const days = await spanOf(db, asked, now)
+  const ago = (ms: number) => new Date(now - ms)
+  const made = (from: number, to = 0) => sql<string>`count(*) filter (where "createdAt" >= ${ago(from)} and "createdAt" < ${ago(to)})`
+  const seen = (ms: number) => sql<string>`count(*) filter (where greatest(last_seen_at, last_login_at) >= ${ago(ms)})`
+  const [row, perDay] = await Promise.all([
+    db
+      .selectFrom('user')
+      .select([
+        sql<string>`count(*)`.as('total'),
+        sql<string>`count(*) filter (where "emailVerified")`.as('verified'),
+        made(DAY_MS).as('d1'),
+        made(2 * DAY_MS, DAY_MS).as('d1p'),
+        made(7 * DAY_MS).as('d7'),
+        made(14 * DAY_MS, 7 * DAY_MS).as('d7p'),
+        made(30 * DAY_MS).as('d30'),
+        made(60 * DAY_MS, 30 * DAY_MS).as('d30p'),
+        seen(DAY_MS).as('a1'),
+        seen(7 * DAY_MS).as('a7'),
+        seen(30 * DAY_MS).as('a30'),
+      ])
+      .executeTakeFirstOrThrow(),
+    signupsPerDay(db, days, now),
+  ])
+
+  const n = (v: string) => Number(v)
+  return {
+    generatedAt: new Date(now).toISOString(),
+    days,
+    total: n(row.total),
+    verified: n(row.verified),
+    signups: {
+      last24h: n(row.d1),
+      previous24h: n(row.d1p),
+      last7d: n(row.d7),
+      previous7d: n(row.d7p),
+      last30d: n(row.d30),
+      previous30d: n(row.d30p),
+    },
+    active: { last24h: n(row.a1), last7d: n(row.a7), last30d: n(row.a30) },
+    // From the total, so the line ends on the Accounts tile's number
+    growth: { before: n(row.total) - perDay.reduce((x, y) => x + y, 0), perDay },
+  }
 }
