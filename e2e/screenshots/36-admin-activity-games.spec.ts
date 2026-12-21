@@ -61,16 +61,21 @@ const rows: [string, string, boolean, Seat[]][] = [
     ],
   ],
 ]
-const games = rows.map(([mode, status, ranked, p], i) => ({
-  id: `g${i}`,
-  mode,
-  status,
-  createdAt: new Date(Date.UTC(2026, 10, 15, 19 - i, 12)).toISOString(),
-  finishedAt: status === 'finished' ? new Date(Date.UTC(2026, 10, 15, 19 - i, 40)).toISOString() : null,
-  ranked,
-  invalidated: false,
-  players: seats(p),
-}))
+const gamesOf = (n: number) =>
+  Array.from({ length: n }, (_, i) => {
+    const [mode, status, ranked, p] = rows[i % rows.length]
+    return {
+      id: `g${i}`,
+      mode,
+      status,
+      createdAt: new Date(Date.UTC(2026, 10, 15, 19, 12) - i * 3_600_000).toISOString(),
+      finishedAt: status === 'finished' ? new Date(Date.UTC(2026, 10, 15, 19, 40) - i * 3_600_000).toISOString() : null,
+      ranked,
+      invalidated: false,
+      players: seats(p),
+    }
+  })
+const games = gamesOf(rows.length)
 const body = {
   total: 4210,
   page: 1,
@@ -95,4 +100,40 @@ for (const [name, view] of [
     await shot(page, `admin-activity/games-${name}.png`)
     await ctx.close()
   })
+}
+
+// At a real viewport the page scrolls inside PageMain's flex column, which once squeezed the list card to a sliver
+for (const [name, view] of [
+  ['desktop', VIEW.wide],
+  ['phone', VIEW.phone],
+] as const) {
+  for (const [count, total] of [
+    [25, 97],
+    [2, 2],
+    [0, 0],
+  ] as const) {
+    test(`the games played list with ${count} games, ${name}`, async ({ browser }) => {
+      const { ctx, page } = await open(browser, 'admin', view)
+      await page.route('**/api/admin/activity/games?**', r =>
+        r.fulfill({ json: { ...body, total, perDay: total ? perDay : [], games: gamesOf(count), users: [] } }),
+      )
+      await page.goto('/#/admin/activity/games')
+      await expect(page.getByText(`${total} ${total === 1 ? 'game' : 'games'}`, { exact: true })).toBeVisible()
+      const list = page.getByRole('region', { name: 'Matching games' })
+      if (count === 0) {
+        await expect(list.getByText('No games match these filters.')).toBeVisible()
+      } else {
+        await expect(list.getByRole('listitem')).toHaveCount(count)
+        await list.getByRole('listitem').last().scrollIntoViewIfNeeded()
+        await expect(list.getByRole('listitem').last()).toBeInViewport()
+        await expect(list.getByText(`Page 1 of ${Math.ceil(total / 25)}`)).toBeInViewport()
+      }
+      const box = (await list.boundingBox())!
+      const rows = await list.getByRole('listitem').evaluateAll(els => els.reduce((h, el) => h + el.getBoundingClientRect().height, 0))
+      expect(box.height, 'the list card is as tall as its rows').toBeGreaterThan(rows + 40)
+      await list.scrollIntoViewIfNeeded()
+      await shot(page, `admin-activity/games-list-${count}-${name}.png`)
+      await ctx.close()
+    })
+  }
 }
