@@ -20,7 +20,7 @@ const dayKey = (d: Date): string => d.toISOString().slice(0, 10)
 export const ALL_DAYS_MAX = 1095
 
 /** `days` as asked (0: since the first signup) turned into a number of UTC days ending today. */
-async function spanOf(db: Kysely<Database>, asked: number, now: number): Promise<number> {
+export async function spanOf(db: Kysely<Database>, asked: number, now: number): Promise<number> {
   if (asked > 0) return asked
   const first = await db
     .selectFrom('user')
@@ -28,6 +28,18 @@ async function spanOf(db: Kysely<Database>, asked: number, now: number): Promise
     .executeTakeFirstOrThrow()
   const back = first.at ? Math.floor((dayStart(now, 0).getTime() - dayStart(first.at.getTime(), 0).getTime()) / DAY_MS) + 1 : 1
   return Math.min(ALL_DAYS_MAX, Math.max(1, back))
+}
+
+/** Accounts made per UTC day over the `days` days ending on `now`'s, oldest first. */
+export async function signupsPerDay(db: Kysely<Database>, days: number, now: number): Promise<number[]> {
+  const rows = await db
+    .selectFrom('user')
+    .select([sql<string>`to_char("createdAt" at time zone 'UTC', 'YYYY-MM-DD')`.as('day'), sql<string>`count(*)`.as('n')])
+    .where('createdAt', '>=', dayStart(now, days - 1))
+    .groupBy('day')
+    .execute()
+  const byDay = new Map(rows.map(r => [r.day, Number(r.n)]))
+  return Array.from({ length: days }, (_, i) => byDay.get(dayKey(dayStart(now, days - 1 - i))) ?? 0)
 }
 
 export async function activityStats(db: Kysely<Database>, asked: number, now: number): Promise<ActivityStats> {
@@ -41,12 +53,7 @@ export async function activityStats(db: Kysely<Database>, asked: number, now: nu
   const count = sql<string>`count(*)`
 
   const [signups, finished, hours, games24, players24, newUsers, ones, achievements, teams, darts, tournaments] = await Promise.all([
-    db
-      .selectFrom('user')
-      .select([utcDay('createdAt').as('day'), count.as('n')])
-      .where('createdAt', '>=', since)
-      .groupBy('day')
-      .execute(),
+    signupsPerDay(db, days, now),
     db
       .selectFrom('game_sessions')
       .select([utcDay('created_at').as('day'), 'game_id', count.as('n')])
@@ -126,7 +133,6 @@ export async function activityStats(db: Kysely<Database>, asked: number, now: nu
   ])
 
   const dayKeys = Array.from({ length: days }, (_, i) => dayKey(dayStart(now, days - 1 - i)))
-  const signupsBy = new Map(signups.map(r => [r.day, Number(r.n)]))
   const perDay: Record<string, number>[] = dayKeys.map(() => ({}))
   const totals = new Map<string, number>()
   for (const r of finished) {
@@ -143,7 +149,7 @@ export async function activityStats(db: Kysely<Database>, asked: number, now: nu
     days,
     last24h: { players: Number(players24.n), games: Number(games24.n), oneEighties: Number(ones.n) },
     newUsers: { last7d: Number(newUsers.last7d), previous7d: Number(newUsers.previous7d) },
-    newUsersPerDay: dayKeys.map(k => signupsBy.get(k) ?? 0),
+    newUsersPerDay: signups,
     gamesPerDay: { modes: [...totals.keys()].sort((a, b) => (totals.get(b) ?? 0) - (totals.get(a) ?? 0)), perDay },
     busiest,
     busiestWindow: { from: month.toISOString(), to: new Date(now).toISOString() },

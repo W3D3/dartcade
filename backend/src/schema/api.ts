@@ -1850,6 +1850,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/users/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How many accounts there are and how the number grew, cached for a minute (admin) */
+        get: operations["getAdminUserStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/users/{id}/role": {
         parameters: {
             query?: never;
@@ -7412,6 +7429,37 @@ export interface components {
                 until: string | null;
             } | null;
         };
+        AdminUserStats: {
+            /** Format: date-time */
+            generatedAt: string;
+            /** @description UTC days `growth.perDay` covers */
+            days: number;
+            /** @description Every account */
+            total: number;
+            /** @description Accounts with a verified email */
+            verified: number;
+            /** @description Accounts made in the last 24 hours, 7 and 30 days, and in the same span before that */
+            signups: {
+                last24h: number;
+                previous24h: number;
+                last7d: number;
+                previous7d: number;
+                last30d: number;
+                previous30d: number;
+            };
+            /** @description Accounts that signed in or had the app open in the last 24 hours, 7 and 30 days (an account online right now since longer counts from when it signed in) */
+            active: {
+                last24h: number;
+                last7d: number;
+                last30d: number;
+            };
+            growth: {
+                /** @description Accounts made before the first day of `perDay` */
+                before: number;
+                /** @description Accounts made per UTC day, oldest first, ending today */
+                perDay: number[];
+            };
+        };
         AdminUserList: {
             users: components["schemas"]["AdminUser"][];
         };
@@ -12813,6 +12861,33 @@ export interface operations {
                     "application/json": components["schemas"]["AdminUserList"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getAdminUserStats: {
+        parameters: {
+            query?: {
+                /** @description Days the growth chart covers, default 90; 0 is all of it, back to the first signup (at most three years) */
+                days?: 0 | 30 | 90 | 365;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The account numbers */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserStats"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             429: components["responses"]["TooManyRequests"];

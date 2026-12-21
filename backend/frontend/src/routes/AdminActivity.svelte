@@ -19,6 +19,7 @@
   import ActivityDrill from '$lib/components/admin/ActivityDrill.svelte'
   import ActivityHeatmap from '$lib/components/admin/ActivityHeatmap.svelte'
   import UsersOnline from '$lib/components/admin/UsersOnline.svelte'
+  import StatCard from '$lib/components/admin/StatCard.svelte'
   import {
     GRANULARITIES,
     RANGES,
@@ -93,14 +94,6 @@
   const clock = (iso: string) => new Date(iso).toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' })
 </script>
 
-{#snippet stat(label: string, value: string, note?: string, up?: boolean)}
-  <div class="card p-4 flex flex-col gap-1">
-    <div class="text-small text-text-muted">{label}</div>
-    <div class="text-section-title font-bold leading-none">{value}</div>
-    {#if note}<div class="text-small {up === undefined ? 'text-text-muted' : up ? 'text-accent' : 'text-danger-text'}">{note}</div>{/if}
-  </div>
-{/snippet}
-
 {#snippet panel(id: string, title: string, sub: string | null)}
   <div class="flex flex-col gap-0.5">
     <h2 {id} class="text-body-lg font-semibold">{title}</h2>
@@ -173,16 +166,16 @@
         <p class="text-small text-text-muted">Updated {clock(a.generatedAt)} · refreshes every 20 seconds</p>
 
         <section class="grid grid-cols-2 lg:grid-cols-5 gap-3 md:gap-4" aria-label="Right now">
-          {@render stat('Online now', formatCount(a.live.online), `${formatCount(a.live.runningGames)} live matches`)}
-          {@render stat(
-            'New users · 7 d',
-            formatCount(a.newUsers.last7d),
-            signups ? `${signups.label} vs the week before` : undefined,
-            signups?.up,
-          )}
-          {@render stat('Players · 24 h', formatCount(a.last24h.players))}
-          {@render stat('Games · 24 h', formatCount(a.last24h.games))}
-          {@render stat('180s · 24 h', formatCount(a.last24h.oneEighties))}
+          <StatCard label="Online now" value={formatCount(a.live.online)} note="{formatCount(a.live.runningGames)} live matches" />
+          <StatCard
+            label="New users · 7 d"
+            value={formatCount(a.newUsers.last7d)}
+            note={signups ? `${signups.label} vs the week before` : undefined}
+            up={signups?.up}
+          />
+          <StatCard label="Players · 24 h" value={formatCount(a.last24h.players)} />
+          <StatCard label="Games · 24 h" value={formatCount(a.last24h.games)} />
+          <StatCard label="180s · 24 h" value={formatCount(a.last24h.oneEighties)} />
         </section>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-5 items-start">

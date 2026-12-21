@@ -14,6 +14,7 @@ import {
   listUserAudit,
   banUser,
   unbanUser,
+  userStats,
   type AdminUserRow,
 } from '../db/adminUsers.js'
 import { bridgeConnections as liveBridges, type BridgeConnections } from '../bridge-gw/connections.js'
@@ -21,6 +22,7 @@ import { adjustRating } from '../db/ranked.js'
 import { grantXp } from '../db/progression.js'
 import { ApiError, notFound } from './errors.js'
 import { fromSpec } from './spec.js'
+import { ttlCache } from './ttlCache.js'
 import type { Route } from './route.js'
 
 type Opts = FastifyPluginOptions & {
@@ -29,7 +31,11 @@ type Opts = FastifyPluginOptions & {
   onBanned?: (userId: string) => Promise<void>
   /** The live bridge connections (default: the app's) */
   bridges?: BridgeConnections
+  now?: () => number
 }
+
+/** The header's counts scan the user table: one answer per range is reused for this long. */
+export const STATS_CACHE_MS = 60_000
 
 function serialize(row: AdminUserRow, bridges: { connected: number; total: number }) {
   return {
@@ -51,6 +57,8 @@ export function adminUsersApiPlugin(app: FastifyInstance, opts: Opts, done: (err
   const { db } = opts
   const adminOnly = [requireAuth, requireAdmin]
   const live = opts.bridges ?? liveBridges
+  const now = opts.now ?? Date.now
+  const stats = ttlCache(STATS_CACHE_MS, now, (days: number) => userStats(db, days, now()))
 
   /** The rows as the API shows them: with how many of the owner's bridges are connected right now */
   async function present(rows: AdminUserRow[]) {
@@ -64,6 +72,10 @@ export function adminUsersApiPlugin(app: FastifyInstance, opts: Opts, done: (err
     })
   }
   const presentOne = async (row: AdminUserRow) => (await present([row]))[0]
+
+  app.get<Route<'getAdminUserStats'>>('/api/admin/users/stats', { preValidation: adminOnly, schema: fromSpec('getAdminUserStats') }, req =>
+    stats(req.query.days ?? 90),
+  )
 
   app.get<Route<'listAdminUsers'>>('/api/admin/users', { preValidation: adminOnly, schema: fromSpec('listAdminUsers') }, async req => ({
     users: await present(await listUsers(db, req.query.q)),
