@@ -22872,6 +22872,9 @@
           "createdAt",
           "lastLoginAt",
           "avatar",
+          "equipped",
+          "country",
+          "average",
           "bridges",
           "ban"
         ],
@@ -22911,6 +22914,19 @@
           },
           "avatar": {
             "$ref": "#/components/schemas/Avatar"
+          },
+          "equipped": {
+            "$ref": "#/components/schemas/Equipped"
+          },
+          "country": {
+            "type": "string",
+            "nullable": true,
+            "description": "ISO 3166-1 alpha-2, as on the profile"
+          },
+          "average": {
+            "type": "number",
+            "nullable": true,
+            "description": "X01 3-dart average over the profile's window (PROFILE_AVERAGE_DAYS); null without a leg"
           },
           "bridges": {
             "type": "object",

@@ -7,13 +7,13 @@
   import { fmtAvg } from '$lib/playerStats'
   import { Flame } from '@lucide/svelte'
   import StatusRing from '../friends/StatusRing.svelte'
-  import Avatar from '../Avatar.svelte'
   import AvgBadge from '../AvgBadge.svelte'
   import Flag from '../Flag.svelte'
   import type { DotKind } from '$lib/friends/view'
   import type { PlayerProfile } from '$lib/progress/profiles'
-  import { CARD_SURFACE, accentOf, bannerClass, bannerStyle, cardColors, colorsClass, nameClass, titleName } from '$lib/progress/look'
-  import CardFrame from './CardFrame.svelte'
+  import { CARD_SURFACE, bannerClass, bannerStyle, cardColors, colorsClass, titleName } from '$lib/progress/look'
+  import FramedAvatar from './FramedAvatar.svelte'
+  import StyledName from './StyledName.svelte'
   import { rank } from '$shared/ranked.js'
   import type { Equipped } from '$shared/progression.js'
   import { getGameView } from '$lib/gameViews'
@@ -51,15 +51,17 @@
 >
   <div class="h-[88px] {bannerClass(look.banner)}" style={bannerStyle(look.banner, colors)}></div>
   <div class="mt-[-34px] flex flex-col px-[22px] pb-[22px]">
-    <span class="relative flex size-[68px] rounded-full" style="box-shadow: 0 0 0 4px {CARD_SURFACE}">
-      <Avatar name={profile.name} face={{ avatar: avatar, userId: profile.id }} size={68} />
-      <CardFrame frame={look.frame} />
+    <FramedAvatar
+      name={profile.name}
+      face={{ avatar: avatar, userId: profile.id }}
+      size={68}
+      frame={look.frame}
+      style="box-shadow: 0 0 0 4px {CARD_SURFACE}"
+    >
       {#if status}<StatusRing kind={status} />{/if}
-    </span>
+    </FramedAvatar>
     <div class="mt-4 flex min-w-0 items-center gap-2">
-      <span class="min-w-0 truncate text-[24px] font-semibold leading-[1.1] {nameClass(look.name)}" style="color: {accentOf(colors)}"
-        >{profile.name}</span
-      >
+      <StyledName name={profile.name} {look} class="text-[24px] leading-[1.1]" />
       <Flag code={profile.country} />
       <AvgBadge average={profile.average} size="sm" />
     </div>

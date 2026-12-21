@@ -131,6 +131,42 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('admin users API', { timeout: 20
     expect(byId.player).toMatchObject({ emailVerified: false, lastLoginAt: null })
   })
 
+  it("lists each account's country, look and the profile's X01 average, null without a game", async () => {
+    await insertUsers(db, [
+      { id: 'lookA', name: 'LookA' },
+      { id: 'lookB', name: 'LookB' },
+    ])
+    await db
+      .updateTable('user')
+      .set({ country: 'AT', preferences: sql`'{"equipped":{"name":"name.gold","frame":"nope"}}'::jsonb` })
+      .where('id', '=', 'lookA')
+      .execute()
+    await insertGameSession(db, {
+      id: 'avgA',
+      owner_user_id: 'lookA',
+      board_db_id: null,
+      game_id: 'x01',
+      game_version: 1,
+      rng_seed: 0,
+      config: {},
+      players: [{ name: 'LookA', user_id: 'lookA', controller_user_id: 'lookA', board_db_id: null, bot_level: null, bot_speed: null }],
+    })
+    await finishGameSession(db, 'avgA', new Date(), [
+      { placement: 1, stats: { dartsThrown: 30, average: 61.2 }, throwPosition: 0, forfeited: false },
+    ])
+
+    const users = (await app().inject({ method: 'GET', url: '/api/admin/users?q=look', headers: asAdmin })).json().users
+    const a = users.find((u: { id: string }) => u.id === 'lookA')
+    expect(a).toMatchObject({ country: 'AT', average: 61.2 })
+    // An unknown perk falls back to the default, as on the profile
+    expect(a.equipped).toMatchObject({ frame: 'frame.none' })
+    expect(users.find((u: { id: string }) => u.id === 'lookB')).toMatchObject({
+      country: null,
+      average: null,
+      equipped: { name: 'name.plain' },
+    })
+  })
+
   it('caps the list at 200, newest first', async () => {
     const rows = Array.from({ length: 199 }, (_, i) => ({
       id: `bulk${i}`,

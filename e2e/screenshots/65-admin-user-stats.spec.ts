@@ -34,13 +34,53 @@ const stats = (url: string) => {
   }
 }
 
+// The list: a few players as the profile shows them (picture frame, name style, flag, average) and each label
+const look = (colors: string, frame: string, nameStyle = 'name.plain') => ({
+  title: 'title.rookie',
+  banner: 'banner.plain',
+  colors,
+  frame,
+  name: nameStyle,
+  sound: 'sound.none',
+  celebration: 'celebration.standard',
+})
+const person = (i: number, name: string, extra: Record<string, unknown>) => ({
+  id: `u${i}`,
+  name,
+  email: `${name.toLowerCase()}@example.test`,
+  emailVerified: true,
+  role: null,
+  createdAt: new Date(Date.UTC(2026, 11, 21, 18) - i * 5 * 86_400_000).toISOString(),
+  lastLoginAt: new Date(Date.UTC(2026, 11, 21, 19) - i * 3_600_000).toISOString(),
+  avatar: {
+    kind: 'preset',
+    foreground: ['amber', 'chrome', 'bronze', 'circuit', 'chalk', 'carbon'][i % 6],
+    background: ['carbon', 'blueprint', 'arcade', 'carbon', 'blueprint', 'arcade'][i % 6],
+  },
+  equipped: look('colors.dartcade', 'frame.none'),
+  country: null,
+  average: null,
+  bridges: { connected: 0, total: 0 },
+  ban: null,
+  ...extra,
+})
+const USERS = [
+  person(0, 'Lena', { country: 'AT', average: 78.4, role: 'admin', equipped: look('colors.aurora', 'frame.legend', 'name.gold') }),
+  person(1, 'Marco', { country: 'IT', average: 64.1, role: 'moderator', equipped: look('colors.ember', 'frame.gold') }),
+  person(2, 'Priya', { country: 'GB', average: 91.7, equipped: look('colors.ice', 'frame.platinum') }),
+  person(3, 'Tom', { country: 'DE', average: 41.3, bridges: { connected: 1, total: 1 } }),
+  person(4, 'Sofia', { country: 'ES', average: null, emailVerified: false }),
+  person(5, 'Rex', { country: 'US', average: 55.0, ban: { category: 'cheating', until: null, note: 'manual darts in ranked' } }),
+]
+
 for (const [name, view] of [
-  ['desktop', { ...VIEW.wide, height: 1500 }],
+  ['desktop', { ...VIEW.wide, height: 1800 }],
   ['phone', { ...VIEW.phone, height: 2000 }],
 ] as const) {
   test(`the users page's numbers, ${name}`, async ({ browser }) => {
     const { ctx, page } = await open(browser, 'admin', view)
     await page.route('**/api/admin/users/stats?*', r => r.fulfill({ json: stats(r.request().url()) }))
+    if (!before) await page.route(/\/api\/admin\/users(\?|$)/, r => r.fulfill({ json: { users: USERS } }))
     await page.goto('/#/admin/users')
     if (before) {
       await expect(page.getByText('admin@dartcade.local')).toBeVisible()
@@ -48,6 +88,7 @@ for (const [name, view] of [
       return ctx.close()
     }
     await expect(page.getByText('Accounts over time')).toBeVisible()
+    await expect(page.getByText('manual darts in ranked')).toBeVisible()
     await shot(page, `admin-stats/users-${name}.png`)
     await page.getByRole('group', { name: 'Range' }).getByRole('button', { name: 'All time' }).click()
     await expect(page.getByText('New users per month')).toBeVisible()

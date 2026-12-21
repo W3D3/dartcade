@@ -6,6 +6,7 @@ import { LOCALE, plural } from '$lib/fmt'
 import { isBanCategory } from '$shared/bans.js'
 import { createRequestGuard } from '$lib/requestGuard'
 import { xpForLevel } from '$shared/progression.js'
+import type { BadgeVariant } from '$lib/components/ui/badge/index.js'
 
 export type { AdminUser, AdminUserActivity }
 
@@ -38,6 +39,30 @@ export function createUserSearch(
 }
 
 export type Role = AdminUser['role']
+
+/** The small labels next to a name in the list: role, ban and an unverified email, in that order. */
+type Label = { label: string; variant: NonNullable<BadgeVariant> }
+export function userLabels(user: Pick<AdminUser, 'role' | 'ban' | 'emailVerified'>): Label[] {
+  const out: Label[] = []
+  if (user.role === 'admin') out.push({ label: 'Admin', variant: 'host' })
+  if (user.role === 'moderator') out.push({ label: 'Moderator', variant: 'alpha' })
+  if (user.ban) out.push({ label: 'Banned', variant: 'banned' })
+  if (!user.emailVerified) out.push({ label: 'Unverified', variant: 'bot' })
+  return out
+}
+
+/** Which accounts the list shows: the filter above it. */
+export const USER_FILTERS = [
+  { id: 'all', label: 'All' },
+  { id: 'admin', label: 'Admins' },
+  { id: 'moderator', label: 'Moderators' },
+  { id: 'banned', label: 'Banned' },
+  { id: 'unverified', label: 'Unverified' },
+] as const
+export type UserFilter = (typeof USER_FILTERS)[number]['id']
+
+export const matchesFilter = (user: Pick<AdminUser, 'role' | 'ban' | 'emailVerified'>, f: UserFilter): boolean =>
+  f === 'all' ? true : f === 'banned' ? user.ban !== null : f === 'unverified' ? !user.emailVerified : user.role === f
 
 /** Set a role (null: none). On a refusal (the last admin, or a 404 if they were just removed), the message to show inline. */
 export async function setUserRole(id: string, role: Role): Promise<{ user: AdminUser } | { error: string }> {

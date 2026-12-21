@@ -7386,6 +7386,11 @@ export interface components {
              */
             lastLoginAt: string | null;
             avatar: components["schemas"]["Avatar"];
+            equipped: components["schemas"]["Equipped"];
+            /** @description ISO 3166-1 alpha-2, as on the profile */
+            country: string | null;
+            /** @description X01 3-dart average over the profile's window (PROFILE_AVERAGE_DAYS); null without a leg */
+            average: number | null;
             /** @description The bridges of the boards they own, connected right now (live) out of all paired */
             bridges: {
                 connected: number;

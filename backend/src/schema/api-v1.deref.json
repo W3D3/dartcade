@@ -36310,6 +36310,9 @@
                           "createdAt",
                           "lastLoginAt",
                           "avatar",
+                          "equipped",
+                          "country",
+                          "average",
                           "bridges",
                           "ban"
                         ],
@@ -36412,6 +36415,57 @@
                                 }
                               }
                             ]
+                          },
+                          "equipped": {
+                            "type": "object",
+                            "description": "The card's perk of each kind (shared/progression.ts PERKS ids); the picture is the avatar",
+                            "required": [
+                              "title",
+                              "banner",
+                              "colors",
+                              "frame",
+                              "name",
+                              "sound",
+                              "celebration"
+                            ],
+                            "additionalProperties": false,
+                            "properties": {
+                              "title": {
+                                "type": "string"
+                              },
+                              "banner": {
+                                "type": "string"
+                              },
+                              "colors": {
+                                "type": "string"
+                              },
+                              "frame": {
+                                "type": "string",
+                                "description": "The frame round the picture"
+                              },
+                              "name": {
+                                "type": "string",
+                                "description": "The name's style"
+                              },
+                              "sound": {
+                                "type": "string",
+                                "description": "The sound pack your darts play on the match screen"
+                              },
+                              "celebration": {
+                                "type": "string",
+                                "description": "What plays on the win screen when you win"
+                              }
+                            }
+                          },
+                          "country": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "ISO 3166-1 alpha-2, as on the profile"
+                          },
+                          "average": {
+                            "type": "number",
+                            "nullable": true,
+                            "description": "X01 3-dart average over the profile's window (PROFILE_AVERAGE_DAYS); null without a leg"
                           },
                           "bridges": {
                             "type": "object",
@@ -36950,6 +37004,9 @@
                     "createdAt",
                     "lastLoginAt",
                     "avatar",
+                    "equipped",
+                    "country",
+                    "average",
                     "bridges",
                     "ban"
                   ],
@@ -37052,6 +37109,57 @@
                           }
                         }
                       ]
+                    },
+                    "equipped": {
+                      "type": "object",
+                      "description": "The card's perk of each kind (shared/progression.ts PERKS ids); the picture is the avatar",
+                      "required": [
+                        "title",
+                        "banner",
+                        "colors",
+                        "frame",
+                        "name",
+                        "sound",
+                        "celebration"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "title": {
+                          "type": "string"
+                        },
+                        "banner": {
+                          "type": "string"
+                        },
+                        "colors": {
+                          "type": "string"
+                        },
+                        "frame": {
+                          "type": "string",
+                          "description": "The frame round the picture"
+                        },
+                        "name": {
+                          "type": "string",
+                          "description": "The name's style"
+                        },
+                        "sound": {
+                          "type": "string",
+                          "description": "The sound pack your darts play on the match screen"
+                        },
+                        "celebration": {
+                          "type": "string",
+                          "description": "What plays on the win screen when you win"
+                        }
+                      }
+                    },
+                    "country": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "ISO 3166-1 alpha-2, as on the profile"
+                    },
+                    "average": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "X01 3-dart average over the profile's window (PROFILE_AVERAGE_DAYS); null without a leg"
                     },
                     "bridges": {
                       "type": "object",
@@ -37404,6 +37512,9 @@
                     "createdAt",
                     "lastLoginAt",
                     "avatar",
+                    "equipped",
+                    "country",
+                    "average",
                     "bridges",
                     "ban"
                   ],
@@ -37506,6 +37617,57 @@
                           }
                         }
                       ]
+                    },
+                    "equipped": {
+                      "type": "object",
+                      "description": "The card's perk of each kind (shared/progression.ts PERKS ids); the picture is the avatar",
+                      "required": [
+                        "title",
+                        "banner",
+                        "colors",
+                        "frame",
+                        "name",
+                        "sound",
+                        "celebration"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "title": {
+                          "type": "string"
+                        },
+                        "banner": {
+                          "type": "string"
+                        },
+                        "colors": {
+                          "type": "string"
+                        },
+                        "frame": {
+                          "type": "string",
+                          "description": "The frame round the picture"
+                        },
+                        "name": {
+                          "type": "string",
+                          "description": "The name's style"
+                        },
+                        "sound": {
+                          "type": "string",
+                          "description": "The sound pack your darts play on the match screen"
+                        },
+                        "celebration": {
+                          "type": "string",
+                          "description": "What plays on the win screen when you win"
+                        }
+                      }
+                    },
+                    "country": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "ISO 3166-1 alpha-2, as on the profile"
+                    },
+                    "average": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "X01 3-dart average over the profile's window (PROFILE_AVERAGE_DAYS); null without a leg"
                     },
                     "bridges": {
                       "type": "object",
@@ -39328,6 +39490,9 @@
                     "createdAt",
                     "lastLoginAt",
                     "avatar",
+                    "equipped",
+                    "country",
+                    "average",
                     "bridges",
                     "ban"
                   ],
@@ -39430,6 +39595,57 @@
                           }
                         }
                       ]
+                    },
+                    "equipped": {
+                      "type": "object",
+                      "description": "The card's perk of each kind (shared/progression.ts PERKS ids); the picture is the avatar",
+                      "required": [
+                        "title",
+                        "banner",
+                        "colors",
+                        "frame",
+                        "name",
+                        "sound",
+                        "celebration"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "title": {
+                          "type": "string"
+                        },
+                        "banner": {
+                          "type": "string"
+                        },
+                        "colors": {
+                          "type": "string"
+                        },
+                        "frame": {
+                          "type": "string",
+                          "description": "The frame round the picture"
+                        },
+                        "name": {
+                          "type": "string",
+                          "description": "The name's style"
+                        },
+                        "sound": {
+                          "type": "string",
+                          "description": "The sound pack your darts play on the match screen"
+                        },
+                        "celebration": {
+                          "type": "string",
+                          "description": "What plays on the win screen when you win"
+                        }
+                      }
+                    },
+                    "country": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "ISO 3166-1 alpha-2, as on the profile"
+                    },
+                    "average": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "X01 3-dart average over the profile's window (PROFILE_AVERAGE_DAYS); null without a leg"
                     },
                     "bridges": {
                       "type": "object",
@@ -39746,6 +39962,9 @@
                     "createdAt",
                     "lastLoginAt",
                     "avatar",
+                    "equipped",
+                    "country",
+                    "average",
                     "bridges",
                     "ban"
                   ],
@@ -39848,6 +40067,57 @@
                           }
                         }
                       ]
+                    },
+                    "equipped": {
+                      "type": "object",
+                      "description": "The card's perk of each kind (shared/progression.ts PERKS ids); the picture is the avatar",
+                      "required": [
+                        "title",
+                        "banner",
+                        "colors",
+                        "frame",
+                        "name",
+                        "sound",
+                        "celebration"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "title": {
+                          "type": "string"
+                        },
+                        "banner": {
+                          "type": "string"
+                        },
+                        "colors": {
+                          "type": "string"
+                        },
+                        "frame": {
+                          "type": "string",
+                          "description": "The frame round the picture"
+                        },
+                        "name": {
+                          "type": "string",
+                          "description": "The name's style"
+                        },
+                        "sound": {
+                          "type": "string",
+                          "description": "The sound pack your darts play on the match screen"
+                        },
+                        "celebration": {
+                          "type": "string",
+                          "description": "What plays on the win screen when you win"
+                        }
+                      }
+                    },
+                    "country": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "ISO 3166-1 alpha-2, as on the profile"
+                    },
+                    "average": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "X01 3-dart average over the profile's window (PROFILE_AVERAGE_DAYS); null without a leg"
                     },
                     "bridges": {
                       "type": "object",
@@ -142116,6 +142386,9 @@
           "createdAt",
           "lastLoginAt",
           "avatar",
+          "equipped",
+          "country",
+          "average",
           "bridges",
           "ban"
         ],
@@ -142218,6 +142491,57 @@
                 }
               }
             ]
+          },
+          "equipped": {
+            "type": "object",
+            "description": "The card's perk of each kind (shared/progression.ts PERKS ids); the picture is the avatar",
+            "required": [
+              "title",
+              "banner",
+              "colors",
+              "frame",
+              "name",
+              "sound",
+              "celebration"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "banner": {
+                "type": "string"
+              },
+              "colors": {
+                "type": "string"
+              },
+              "frame": {
+                "type": "string",
+                "description": "The frame round the picture"
+              },
+              "name": {
+                "type": "string",
+                "description": "The name's style"
+              },
+              "sound": {
+                "type": "string",
+                "description": "The sound pack your darts play on the match screen"
+              },
+              "celebration": {
+                "type": "string",
+                "description": "What plays on the win screen when you win"
+              }
+            }
+          },
+          "country": {
+            "type": "string",
+            "nullable": true,
+            "description": "ISO 3166-1 alpha-2, as on the profile"
+          },
+          "average": {
+            "type": "number",
+            "nullable": true,
+            "description": "X01 3-dart average over the profile's window (PROFILE_AVERAGE_DAYS); null without a leg"
           },
           "bridges": {
             "type": "object",
@@ -142482,6 +142806,9 @@
                 "createdAt",
                 "lastLoginAt",
                 "avatar",
+                "equipped",
+                "country",
+                "average",
                 "bridges",
                 "ban"
               ],
@@ -142584,6 +142911,57 @@
                       }
                     }
                   ]
+                },
+                "equipped": {
+                  "type": "object",
+                  "description": "The card's perk of each kind (shared/progression.ts PERKS ids); the picture is the avatar",
+                  "required": [
+                    "title",
+                    "banner",
+                    "colors",
+                    "frame",
+                    "name",
+                    "sound",
+                    "celebration"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "title": {
+                      "type": "string"
+                    },
+                    "banner": {
+                      "type": "string"
+                    },
+                    "colors": {
+                      "type": "string"
+                    },
+                    "frame": {
+                      "type": "string",
+                      "description": "The frame round the picture"
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "The name's style"
+                    },
+                    "sound": {
+                      "type": "string",
+                      "description": "The sound pack your darts play on the match screen"
+                    },
+                    "celebration": {
+                      "type": "string",
+                      "description": "What plays on the win screen when you win"
+                    }
+                  }
+                },
+                "country": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "ISO 3166-1 alpha-2, as on the profile"
+                },
+                "average": {
+                  "type": "number",
+                  "nullable": true,
+                  "description": "X01 3-dart average over the profile's window (PROFILE_AVERAGE_DAYS); null without a leg"
                 },
                 "bridges": {
                   "type": "object",

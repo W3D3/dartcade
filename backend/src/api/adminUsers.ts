@@ -18,7 +18,8 @@ import {
   type AdminUserRow,
 } from '../db/adminUsers.js'
 import { bridgeConnections as liveBridges, type BridgeConnections } from '../bridge-gw/connections.js'
-import { adjustRating } from '../db/ranked.js'
+import { adjustRating, x01AveragesSince } from '../db/ranked.js'
+import { PROFILE_AVERAGE_DAYS } from '../shared/avgClass.js'
 import { grantXp } from '../db/progression.js'
 import { ApiError, notFound } from './errors.js'
 import { fromSpec } from './spec.js'
@@ -37,7 +38,7 @@ type Opts = FastifyPluginOptions & {
 /** The header's counts scan the user table: one answer per range is reused for this long. */
 export const STATS_CACHE_MS = 60_000
 
-function serialize(row: AdminUserRow, bridges: { connected: number; total: number }) {
+function serialize(row: AdminUserRow, bridges: { connected: number; total: number }, average: number | null) {
   return {
     id: row.id,
     name: row.name,
@@ -47,6 +48,9 @@ function serialize(row: AdminUserRow, bridges: { connected: number; total: numbe
     createdAt: row.createdAt.toISOString(),
     lastLoginAt: row.lastLoginAt?.toISOString() ?? null,
     avatar: row.avatar,
+    equipped: row.equipped,
+    country: row.country,
+    average,
     bridges,
     ban: row.ban && { category: row.ban.category, until: row.ban.until?.toISOString() ?? null, note: row.ban.note },
   }
@@ -60,15 +64,13 @@ export function adminUsersApiPlugin(app: FastifyInstance, opts: Opts, done: (err
   const now = opts.now ?? Date.now
   const stats = ttlCache(STATS_CACHE_MS, now, (days: number) => userStats(db, days, now()))
 
-  /** The rows as the API shows them: with how many of the owner's bridges are connected right now */
+  /** The rows as the API shows them: with how many of the owner's bridges are connected right now, and the profile's average */
   async function present(rows: AdminUserRow[]) {
-    const boards = await boardIdsByOwner(
-      db,
-      rows.map(r => r.id),
-    )
+    const ids = rows.map(r => r.id)
+    const [boards, averages] = await Promise.all([boardIdsByOwner(db, ids), x01AveragesSince(db, ids, PROFILE_AVERAGE_DAYS)])
     return rows.map(r => {
-      const ids = boards.get(r.id) ?? []
-      return serialize(r, { connected: live.connectedFor(ids).length, total: ids.length })
+      const owned = boards.get(r.id) ?? []
+      return serialize(r, { connected: live.connectedFor(owned).length, total: owned.length }, averages.get(r.id) ?? null)
     })
   }
   const presentOne = async (row: AdminUserRow) => (await present([row]))[0]
