@@ -1,12 +1,10 @@
 <!-- Admin user management (`#/admin/users`): how many accounts there are and how the number grew, search accounts, set their role (admin, moderator, none), give them XP, ban and unban them. -->
 <script lang="ts">
-  import { hrefs } from '$lib/routes'
   import { debounced, SEARCH_DEBOUNCE_MS } from '$lib/utils'
   import { SearchInput } from '$lib/components/ui/input/index.js'
   import { untrack } from 'svelte'
   import { SvelteSet } from 'svelte/reactivity'
   import { push } from 'svelte-spa-router'
-  import { Check, ChevronDown, ChevronRight } from '@lucide/svelte'
   import { createColumnHelper, renderSnippet, type SortingState, type ColumnVisibilityState } from '@tanstack/svelte-table'
   import Layout from '$lib/components/Layout.svelte'
   import PageMain from '$lib/components/PageMain.svelte'
@@ -18,17 +16,17 @@
   import { reloadProgress } from '$lib/progress/store'
   import UserActivity from '$lib/components/admin/UserActivity.svelte'
   import UserStats from '$lib/components/admin/UserStats.svelte'
+  import AdminUserCell from '$lib/components/admin/AdminUserCell.svelte'
   import UserAuditModal from '$lib/components/admin/UserAuditModal.svelte'
   import BanUserModal from '$lib/components/admin/BanUserModal.svelte'
   import ErrorText from '$lib/components/ErrorText.svelte'
-  import Avatar from '$lib/components/Avatar.svelte'
-  import { Badge } from '$lib/components/ui/badge/index.js'
+  import SegmentedControl from '$lib/components/stats/SegmentedControl.svelte'
+  import { fmtAvg } from '$lib/playerStats'
   import { usersTrail } from '$lib/admin/breadcrumbs'
   import { Button } from '$lib/components/ui/button/index.js'
   import { DataTable, ColumnToggle, type Features } from '$lib/components/ui/data-table/index.js'
   import { currentUser } from '$lib/auth'
   import { viewAs } from '$lib/admin/impersonate'
-  import { banLine } from '$lib/bans'
   import type { BanCategory } from '$shared/bans.js'
   import {
     createUserSearch,
@@ -39,6 +37,9 @@
     loadColumnVisibility,
     saveColumnVisibility,
     roleChange,
+    matchesFilter,
+    USER_FILTERS,
+    type UserFilter,
     setUserRole,
     setVerified,
     banUser,
@@ -167,15 +168,17 @@
     { id: 'lastLogin', label: 'Last login' },
     { id: 'bridges', label: 'Bridges' },
     { id: 'email', label: 'Email' },
-    { id: 'verified', label: 'Verified' },
-    { id: 'role', label: 'Role' },
-    { id: 'ban', label: 'Ban' },
+    { id: 'average', label: 'Average' },
+    { id: 'country', label: 'Country' },
   ]
+
+  let filter = $state<UserFilter>('all')
+  const shown = $derived(users.filter(u => matchesFilter(u, filter)))
 
   let sorting = $state<SortingState>([{ id: 'joined', desc: true }])
   const storage = deviceStore()
-  // Verified is visible by default; a stored choice (including hiding it) wins over that
-  let columnVisibility = $state<ColumnVisibilityState>(loadColumnVisibility(storage))
+  // Average and country show in the name cell, so their sortable columns start hidden; a stored choice wins
+  let columnVisibility = $state<ColumnVisibilityState>({ average: false, country: false, ...loadColumnVisibility(storage) })
   $effect(() => saveColumnVisibility(storage, columnVisibility))
 
   // Rows opened for their activity; the detail loads when a row opens and is dropped when it closes
@@ -195,19 +198,16 @@
       cell: info => renderSnippet(userCell, info.row.original),
     }),
     helper.accessor('email', { header: 'Email' }),
-    helper.accessor('emailVerified', {
-      id: 'verified',
-      header: 'Verified',
-      cell: info => renderSnippet(verifiedCell, info.getValue()),
+    // No average sorts below every average, either way round
+    helper.accessor(row => row.average ?? -1, {
+      id: 'average',
+      header: 'Average',
+      cell: info => fmtAvg(info.row.original.average),
     }),
-    helper.accessor('role', {
-      header: 'Role',
-      cell: info => renderSnippet(roleCell, info.getValue()),
-    }),
-    helper.accessor('ban', {
-      header: 'Ban',
-      enableSorting: false,
-      cell: info => renderSnippet(banCell, info.row.original),
+    helper.accessor(row => row.country ?? '', {
+      id: 'country',
+      header: 'Country',
+      cell: info => info.row.original.country ?? '—',
     }),
     helper.accessor('createdAt', {
       id: 'joined',
@@ -229,21 +229,7 @@
 </script>
 
 {#snippet userCell(user: AdminUser)}
-  <div class="flex min-w-0 items-center gap-2">
-    <button
-      type="button"
-      class="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-[4px] text-text-muted outline-none hover:text-text focus-visible:[outline:2px_solid_var(--color-accent)]"
-      aria-expanded={expanded.has(user.id)}
-      aria-label="Activity of {user.name}"
-      onclick={() => toggleRow(user.id)}
-    >
-      {#if expanded.has(user.id)}<ChevronDown size={16} aria-hidden="true" />{:else}<ChevronRight size={16} aria-hidden="true" />{/if}
-    </button>
-    <a href={hrefs.profile(user.id)} class="flex min-w-0 items-center gap-3 no-underline hover:underline">
-      <Avatar name={user.name} face={{ avatar: user.avatar, userId: user.id }} size={32} />
-      <span class="truncate text-[14px] font-semibold text-text">{user.name}</span>
-    </a>
-  </div>
+  <AdminUserCell {user} expanded={expanded.has(user.id)} ontoggle={() => toggleRow(user.id)} />
 {/snippet}
 
 {#snippet rowDetail(user: AdminUser)}
@@ -267,28 +253,6 @@
       }}
     />
   {/key}
-{/snippet}
-
-{#snippet verifiedCell(verified: boolean)}
-  {#if verified}
-    <Badge variant="ready"><Check size={14} aria-hidden="true" />Verified</Badge>
-  {:else}
-    <Badge variant="pending">Unverified</Badge>
-  {/if}
-{/snippet}
-
-{#snippet roleCell(role: Role)}
-  {#if role === 'admin'}<Badge variant="paired">Admin</Badge>{:else if role === 'moderator'}<Badge variant="pending">Moderator</Badge>{/if}
-{/snippet}
-
-{#snippet banCell(user: AdminUser)}
-  {#if user.ban}
-    <div class="flex max-w-[280px] flex-col items-start gap-1">
-      <Badge variant="live">Banned</Badge>
-      <span class="text-[13px] text-text">{banLine(user.ban)}</span>
-      {#if user.ban.note}<span class="text-[13px] text-text-muted">{user.ban.note}</span>{/if}
-    </div>
-  {/if}
 {/snippet}
 
 {#snippet actionsCell(user: AdminUser)}
@@ -317,14 +281,15 @@
       <div class="flex flex-wrap items-center gap-3">
         <SearchInput value={q} oninput={onSearchInput} label="Search by name or email" class="w-full max-w-[380px]" />
         <ColumnToggle columns={COLUMN_TOGGLES} bind:visibility={columnVisibility} />
+        <SegmentedControl label="Show" size="sm" items={[...USER_FILTERS]} value={filter} onchange={(f: UserFilter) => (filter = f)} />
       </div>
 
       {#if listError}<ErrorText>{listError}</ErrorText>{/if}
 
-      <DataTable data={users} {columns} bind:sorting bind:columnVisibility {rowDetail} isExpanded={(u: AdminUser) => expanded.has(u.id)}>
+      <DataTable data={shown} {columns} bind:sorting bind:columnVisibility {rowDetail} isExpanded={(u: AdminUser) => expanded.has(u.id)}>
         {#snippet emptyState()}
           {#if !loading && !listError}
-            {q ? `No accounts match "${q}".` : 'No accounts yet.'}
+            {q ? `No accounts match "${q}".` : filter !== 'all' ? 'No accounts here.' : 'No accounts yet.'}
           {/if}
         {/snippet}
       </DataTable>

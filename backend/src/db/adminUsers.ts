@@ -6,6 +6,7 @@ import { counts } from './ranked.js'
 import { getProgress } from './progression.js'
 import { activeBan, type BanCategory, type PublicBan } from '../shared/bans.js'
 import { DAY_MS } from '../shared/time.js'
+import { equippedOf, type Equipped } from '../shared/progression.js'
 import type { components } from '../schema/api.js'
 import { signupsPerDay, spanOf } from './adminActivity.js'
 
@@ -18,6 +19,8 @@ export type AdminUserRow = {
   createdAt: Date
   lastLoginAt: Date | null
   avatar: Avatar
+  equipped: Equipped
+  country: string | null
   /** The ban in force, with the admin-only note from its audit row */
   ban: (PublicBan & { note: string | null }) | null
 }
@@ -34,6 +37,8 @@ const COLUMNS = [
   'avatar_preset',
   'avatar_background',
   'avatar_version',
+  'country',
+  sql<Record<string, unknown> | null>`preferences->'equipped'`.as('equipped'),
   'banned',
   'banReason',
   'banExpires',
@@ -55,6 +60,8 @@ const toRow = (r: {
   avatar_preset: string | null
   avatar_background: string | null
   avatar_version: number
+  country: string | null
+  equipped: Record<string, unknown> | null
   banned: boolean | null
   banReason: string | null
   banExpires: Date | null
@@ -70,6 +77,8 @@ const toRow = (r: {
     createdAt: r.createdAt,
     lastLoginAt: r.last_login_at,
     avatar: toAvatar(r),
+    equipped: equippedOf(r.equipped),
+    country: r.country,
     ban: ban && { ...ban, note: r.ban_note },
   }
 }

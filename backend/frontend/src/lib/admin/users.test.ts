@@ -12,8 +12,11 @@ import {
   grantSummary,
   bridgesText,
   manualShare,
+  userLabels,
+  matchesFilter,
   type AdminUser,
 } from './users'
+import { DEFAULT_EQUIPPED } from '$shared/progression.js'
 
 function user(id: string): AdminUser {
   return {
@@ -25,6 +28,9 @@ function user(id: string): AdminUser {
     createdAt: '2026-01-01T00:00:00.000Z',
     lastLoginAt: null,
     avatar: { kind: 'none' },
+    equipped: DEFAULT_EQUIPPED,
+    country: null,
+    average: null,
     bridges: { connected: 0, total: 0 },
     ban: null,
   }
@@ -225,5 +231,27 @@ describe('auditDetail', () => {
     expect(auditDetail('user.impersonate', {})).toBeNull()
     expect(auditDetail('user.ban', null)).toBeNull()
     expect(auditDetail('game.invalidate', { reason: null })).toBeNull()
+  })
+})
+
+describe('labels and the filter', () => {
+  const banned = { ...user('b'), emailVerified: true, ban: { category: 'cheating' as const, until: null, note: null } }
+  const admin = { ...user('a'), emailVerified: true, role: 'admin' as const }
+  const mod = { ...user('m'), role: 'moderator' as const }
+
+  it('names the role, a ban and an unverified email, in that order', () => {
+    expect(userLabels(admin).map(l => l.label)).toEqual(['Admin'])
+    expect(userLabels(mod).map(l => l.label)).toEqual(['Moderator', 'Unverified'])
+    expect(userLabels(banned)).toEqual([{ label: 'Banned', variant: 'banned' }])
+    expect(userLabels({ ...user('ok'), emailVerified: true })).toEqual([])
+  })
+
+  it('keeps the accounts a filter is for', () => {
+    const all = [banned, admin, mod]
+    expect(all.filter(u => matchesFilter(u, 'all'))).toHaveLength(3)
+    expect(all.filter(u => matchesFilter(u, 'admin'))).toEqual([admin])
+    expect(all.filter(u => matchesFilter(u, 'moderator'))).toEqual([mod])
+    expect(all.filter(u => matchesFilter(u, 'banned'))).toEqual([banned])
+    expect(all.filter(u => matchesFilter(u, 'unverified'))).toEqual([mod])
   })
 })
