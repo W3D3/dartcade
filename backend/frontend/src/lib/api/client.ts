@@ -30,3 +30,7 @@ export const api = createApi()
 
 /** For callers that handle a 401 themselves ("signed out" is an answer there, not a reason to open the sign-in page). */
 export const quietApi = createApi({ onUnauthorized: () => undefined })
+
+/** A read that failed, with the server's request id when it answered (to find its log line). */
+export type LoadFailure = { requestId: string | null }
+export const loadFailure = (response: Response | undefined): LoadFailure => ({ requestId: response?.headers.get('x-request-id') ?? null })

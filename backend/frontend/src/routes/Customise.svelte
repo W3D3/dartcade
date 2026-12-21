@@ -44,8 +44,8 @@
   import { equip } from '$lib/progress/equip'
   import { accentOf, bannerClass, bannerStyle, cardColors, colorsClass, nameClass, titleName } from '$lib/progress/look'
   import { pictureUnlock, shownFinishes, splitBasics, wearPicture } from '$lib/progress/pictures'
-  import { profileOf, refreshProfile, statusOf } from '$lib/progress/profiles'
-  import { progress } from '$lib/progress/store'
+  import { profileError, profileOf, refreshProfile, statusOf } from '$lib/progress/profiles'
+  import { progress, progressError, reloadProgress } from '$lib/progress/store'
   import { AVATAR_FINISHES, DEFAULT_AVATAR_FINISH } from '$shared/avatarFinishes.js'
   import { PERKS, listed, unlockText, type Equipped, type PerkKind } from '$shared/progression.js'
 
@@ -58,7 +58,7 @@
   const userId = $derived($currentUser?.id ?? null)
   let profile = $derived(userId ? profileOf(userId) : null)
   let status = $derived(userId ? statusOf(userId) : null)
-  const gate = loadingGate(() => $progression && (!look || !$profile))
+  let profileFailure = $derived(userId ? profileError(userId) : null)
   $effect(() => {
     if (userId) refreshProfile(userId)
   })
@@ -75,6 +75,9 @@
     look = { ...$progress.perks.equipped }
     layers = wornLayers
   })
+  // A read that failed shows an error with Retry: the skeleton would wait for good
+  const failure = $derived((!look && $progressError) || (!$profile && profileFailure && $profileFailure) || null)
+  const gate = loadingGate(() => $progression && !failure && (!look || !$profile))
   const avatar = $derived(layers ? { kind: 'preset' as const, ...layers } : ($profile?.avatar ?? null))
   const colors = $derived(cardColors(look?.colors ?? ''))
   const accent = $derived(accentOf(colors))
@@ -118,6 +121,11 @@
     look = { ...look, [kind]: id }
     if (kind === 'sound') packs.preview(id)
     if (kind === 'celebration') party = { id, run: (party?.run ?? 0) + 1 }
+  }
+
+  function retry() {
+    reloadProgress()
+    if (userId) refreshProfile(userId)
   }
 
   function toggleHide() {
@@ -250,6 +258,14 @@
   >
 {/snippet}
 
+{#snippet loadError(text: string, requestId: string | null, onretry: () => void)}
+  <div role="alert" class="flex flex-col items-start gap-3 rounded-panel border border-line-2 bg-surface-panel px-5 py-4">
+    <p class="text-body text-text">{text}</p>
+    {#if requestId}<p class="type-mono-sm text-text-dim">Error id {requestId}</p>{/if}
+    <Button variant="outline" size="sm" onclick={onretry}>Retry</Button>
+  </div>
+{/snippet}
+
 {#snippet saveButton(cls: string)}
   <Button variant="accent" size="sm" class={cls} disabled={busy || !look} onclick={() => void save()}>Save</Button>
 {/snippet}
@@ -273,6 +289,8 @@
 
     {#if !$progression}
       <p class="text-[15px] text-text-muted">Profiles aren't on for your account yet.</p>
+    {:else if failure}
+      {@render loadError("Couldn't load your card.", failure.requestId, retry)}
     {:else if !look || !$profile || gate.holding}
       <div class="flex justify-center">
         <ProfileCardSkeleton revealed={gate.revealed} />
@@ -341,65 +359,73 @@
         </aside>
 
         <div class="flex flex-col gap-4 lg:gap-7 flex-1 min-w-0">
-          {#if tab === 'picture'}
-            <SegmentedControl
-              class="lg:hidden bg-surface-panel border border-line-2"
-              options={[
-                { value: 'foreground', label: 'Foreground' },
-                { value: 'background', label: 'Background' },
-              ]}
-              bind:value={layer}
-            />
-            <section class="{layer === 'foreground' ? 'flex' : 'hidden lg:flex'} flex-col gap-3">
-              {@render gridHead('Foreground', 'the mark in the middle', finishes)}
-              {@render basicsRow(layers?.foreground, id => pickLayer('foreground', id), basicPreview)}
-              {@render grid(
-                rows.finishes,
-                'grid-cols-4 sm:grid-cols-5 xl:grid-cols-7',
-                layers?.foreground,
-                id => pickLayer('foreground', id),
-                finishPreview,
-              )}
-            </section>
-            <section class="{layer === 'background' ? 'flex' : 'hidden lg:flex'} flex-col gap-3">
-              {@render gridHead('Background', 'the disc behind it', finishes)}
-              {@render basicsRow(layers?.background, id => pickLayer('background', id), basicDiscPreview)}
-              {@render grid(
-                rows.finishes,
-                'grid-cols-4 sm:grid-cols-5 xl:grid-cols-7',
-                layers?.background,
-                id => pickLayer('background', id),
-                discPreview,
-              )}
-            </section>
-          {:else}
-            {@const kind = perkKind}
-            {@const items = perksOf(kind)}
-            <section class="flex flex-col gap-3">
-              {@render gridHead(meta.label, meta.sub, items)}
-              {#if tab === 'frame'}
-                {@render grid(items, 'grid-cols-3 sm:grid-cols-6', look.frame, id => pickPerk(kind, id), framePreview)}
-              {:else if tab === 'banner'}
-                {@render grid(items, 'grid-cols-2 sm:grid-cols-4', look.banner, id => pickPerk(kind, id), bannerPreview, 'wide')}
-              {:else if tab === 'colours'}
-                {@render grid(items, 'grid-cols-2 sm:grid-cols-4', look.colors, id => pickPerk(kind, id), coloursPreview, 'wide')}
-              {:else if tab === 'title'}
-                {@render grid(items, 'grid-cols-1 sm:grid-cols-2', look.title, id => pickPerk(kind, id), titlePreview, 'row')}
-              {:else if tab === 'sounds'}
-                {@render grid(items, 'grid-cols-3 sm:grid-cols-5', look.sound, id => pickPerk(kind, id), soundPreview)}
+          <!-- One tab that fails to draw shows an error there; the card and the other tabs stay -->
+          {#key tab}
+            <svelte:boundary onerror={(e: unknown) => console.error('customise tab failed', tab, e)}>
+              {#if tab === 'picture'}
+                <SegmentedControl
+                  class="lg:hidden bg-surface-panel border border-line-2"
+                  options={[
+                    { value: 'foreground', label: 'Foreground' },
+                    { value: 'background', label: 'Background' },
+                  ]}
+                  bind:value={layer}
+                />
+                <section class="{layer === 'foreground' ? 'flex' : 'hidden lg:flex'} flex-col gap-3">
+                  {@render gridHead('Foreground', 'the mark in the middle', finishes)}
+                  {@render basicsRow(layers?.foreground, id => pickLayer('foreground', id), basicPreview)}
+                  {@render grid(
+                    rows.finishes,
+                    'grid-cols-4 sm:grid-cols-5 xl:grid-cols-7',
+                    layers?.foreground,
+                    id => pickLayer('foreground', id),
+                    finishPreview,
+                  )}
+                </section>
+                <section class="{layer === 'background' ? 'flex' : 'hidden lg:flex'} flex-col gap-3">
+                  {@render gridHead('Background', 'the disc behind it', finishes)}
+                  {@render basicsRow(layers?.background, id => pickLayer('background', id), basicDiscPreview)}
+                  {@render grid(
+                    rows.finishes,
+                    'grid-cols-4 sm:grid-cols-5 xl:grid-cols-7',
+                    layers?.background,
+                    id => pickLayer('background', id),
+                    discPreview,
+                  )}
+                </section>
               {:else}
-                {@render grid(items, 'grid-cols-3 sm:grid-cols-5', look.celebration, id => pickPerk(kind, id), celebrationPreview)}
+                {@const kind = perkKind}
+                {@const items = perksOf(kind)}
+                <section class="flex flex-col gap-3">
+                  {@render gridHead(meta.label, meta.sub, items)}
+                  {#if tab === 'frame'}
+                    {@render grid(items, 'grid-cols-3 sm:grid-cols-6', look.frame, id => pickPerk(kind, id), framePreview)}
+                  {:else if tab === 'banner'}
+                    {@render grid(items, 'grid-cols-2 sm:grid-cols-4', look.banner, id => pickPerk(kind, id), bannerPreview, 'wide')}
+                  {:else if tab === 'colours'}
+                    {@render grid(items, 'grid-cols-2 sm:grid-cols-4', look.colors, id => pickPerk(kind, id), coloursPreview, 'wide')}
+                  {:else if tab === 'title'}
+                    {@render grid(items, 'grid-cols-1 sm:grid-cols-2', look.title, id => pickPerk(kind, id), titlePreview, 'row')}
+                  {:else if tab === 'sounds'}
+                    {@render grid(items, 'grid-cols-3 sm:grid-cols-5', look.sound, id => pickPerk(kind, id), soundPreview)}
+                  {:else}
+                    {@render grid(items, 'grid-cols-3 sm:grid-cols-5', look.celebration, id => pickPerk(kind, id), celebrationPreview)}
+                  {/if}
+                </section>
+                {#if tab === 'colours'}
+                  {@const names = perksOf('name')}
+                  <!-- The Gold name is drawn over your colour, whichever it is; Plain undoes it -->
+                  <section class="flex flex-col gap-3">
+                    {@render gridHead('Name style', 'over your colour', names)}
+                    {@render grid(names, 'grid-cols-2 sm:grid-cols-4', look.name, id => pickPerk('name', id), namePreview, 'wide')}
+                  </section>
+                {/if}
               {/if}
-            </section>
-            {#if tab === 'colours'}
-              {@const names = perksOf('name')}
-              <!-- The Gold name is drawn over your colour, whichever it is; Plain undoes it -->
-              <section class="flex flex-col gap-3">
-                {@render gridHead('Name style', 'over your colour', names)}
-                {@render grid(names, 'grid-cols-2 sm:grid-cols-4', look.name, id => pickPerk('name', id), namePreview, 'wide')}
-              </section>
-            {/if}
-          {/if}
+              {#snippet failed(_e: unknown, reset: () => void)}
+                {@render loadError(`Couldn't show ${meta.label}.`, null, reset)}
+              {/snippet}
+            </svelte:boundary>
+          {/key}
         </div>
       </div>
     {/if}

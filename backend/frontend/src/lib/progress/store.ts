@@ -1,8 +1,8 @@
 // Your progress while a page shows it: read from GET /api/progress/me, and read again after every
 // xp.gained on /ws/me (its XP shows at once). What one game paid comes from that push too, or from
 // the API after a reload.
-import { derived, readable, type Readable } from 'svelte/store'
-import { api } from '$lib/api/client'
+import { derived, readable, writable, type Readable } from 'svelte/store'
+import { api, loadFailure, type LoadFailure } from '$lib/api/client'
 import { me } from '$lib/lobby/sockets'
 import { flag } from '$lib/flags'
 import type { XpGainedMessage, XpLine } from '$lib/api/lobby-ws'
@@ -51,8 +51,13 @@ export function createProgress(source: Source = me, fetchProgress = defaultFetch
   })
 }
 
+const failure = writable<LoadFailure | null>(null)
+/** Why reading your progress failed; null while none has failed since the last good read. */
+export const progressError: Readable<LoadFailure | null> = { subscribe: failure.subscribe }
+
 async function defaultFetchProgress(): Promise<Progress | null> {
-  const { data } = await api.GET('/api/progress/me')
+  const { data, response } = await api.GET('/api/progress/me').catch(() => ({ data: undefined, response: undefined }))
+  failure.set(data ? null : loadFailure(response))
   return data ?? null
 }
 

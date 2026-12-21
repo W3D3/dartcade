@@ -2,7 +2,7 @@
 // popup, your card and the profile page share them. Your own is read again whenever you
 // earn XP or change your look.
 import { derived, writable, type Readable } from 'svelte/store'
-import { api } from '$lib/api/client'
+import { api, loadFailure, type LoadFailure } from '$lib/api/client'
 import { me } from '$lib/lobby/sockets'
 import { currentUser } from '$lib/auth'
 import type { components } from '$lib/api/schema'
@@ -13,18 +13,27 @@ export type PlayerProfile = components['schemas']['PlayerProfile']
 const cache = new Map<string, ReturnType<typeof writable<PlayerProfile | null>>>()
 
 // Players whose last read failed: their card stops loading (a skeleton would wait for good)
-const failed = writable<ReadonlySet<string>>(new Set())
-const setFailed = (userId: string, on: boolean) =>
-  failed.update(s => (s.has(userId) === on ? s : new Set(on ? [...s, userId] : [...s].filter(id => id !== userId))))
-
-async function load(userId: string): Promise<void> {
-  const { data } = await api.GET('/api/users/{id}/profile', { params: { path: { id: userId } } }).catch(() => ({ data: undefined }))
-  if (data) cache.get(userId)?.set(data)
-  setFailed(userId, !data)
+const failed = writable<ReadonlyMap<string, LoadFailure>>(new Map())
+function setFailed(userId: string, failure: LoadFailure | null): void {
+  failed.update(m => {
+    if (!failure && !m.has(userId)) return m
+    const next = new Map(m)
+    if (failure) next.set(userId, failure)
+    else next.delete(userId)
+    return next
+  })
 }
 
-/** True once reading a player's profile has failed and none has loaded since. */
-export const profileFailed = (userId: string): Readable<boolean> => derived(failed, s => s.has(userId))
+async function load(userId: string): Promise<void> {
+  const { data, response } = await api
+    .GET('/api/users/{id}/profile', { params: { path: { id: userId } } })
+    .catch(() => ({ data: undefined, response: undefined }))
+  if (data) cache.get(userId)?.set(data)
+  setFailed(userId, data ? null : loadFailure(response))
+}
+
+/** Why reading a player's profile failed; null while none has failed since the last good read. */
+export const profileError = (userId: string): Readable<LoadFailure | null> => derived(failed, m => m.get(userId) ?? null)
 
 /**
  * A player's profile; null until it has loaded (or for good while progression is off). Fetched
