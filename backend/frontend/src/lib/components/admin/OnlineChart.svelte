@@ -6,6 +6,7 @@
   import type { AnyScale, ChartState } from 'layerchart'
   import { createChartNav } from '$lib/details/chartNav.svelte'
   import { chartGrid, integerTicks } from '$lib/charts/grid'
+  import { HOVER_POINTS, type HoverSeries } from '$lib/charts/hover'
   import { bucketName, bucketTick, formatCount, type Granularity } from '$lib/admin/activity'
   import { onlineSummary, type OnlineBucket } from '$lib/admin/activityOnline'
 
@@ -25,6 +26,7 @@
       label: 'Online',
       field: 'onlineMax',
       swatch: 'bg-text-muted',
+      color: 'var(--color-text-muted)',
       props: { style: 'stroke: var(--color-text-muted)', strokeWidth: 2 },
     },
     {
@@ -32,6 +34,7 @@
       label: 'Playing',
       field: 'inGameMax',
       swatch: 'bg-accent',
+      color: 'var(--color-accent)',
       props: { style: 'stroke: var(--color-accent)', strokeWidth: 2.5 },
     },
   ] as const
@@ -47,7 +50,7 @@
   let width = $state(0)
   // About 64 px per label keeps the dates apart on a phone
   const xTicks = $derived(integerTicks(0, Math.max(0, rows.length - 1), Math.max(2, Math.floor(width / 64))))
-  const series = $derived(shown.map(({ key, label, props }) => ({ key, label, props })))
+  const series = $derived(shown.map(({ key, label, color, props }): HoverSeries => ({ key, label, color, props })))
 
   const describe = (r: Row): string => `${bucketName(r, granularity)}: ${onlineSummary(r.bucket)}`
   let context = $state<LineState | undefined>()
@@ -103,7 +106,7 @@
       axis
       grid={chartGrid(xTicks, { class: 'stroke-surface-paused', strokeWidth: 1, yTicks })}
       rule={false}
-      highlight={{ points: { r: 4, class: 'stroke-bg', strokeWidth: 2 }, lines: false }}
+      highlight={HOVER_POINTS}
       tooltipContext={{ mode: 'quadtree', onclick: (_e: MouseEvent, { data }: { data: Row }) => onpick(data.bucket) }}
       props={{
         xAxis: {

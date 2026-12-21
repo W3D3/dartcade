@@ -16,6 +16,7 @@
   import { createChartNav, flattenByX } from '$lib/details/chartNav.svelte'
   import { otherColor } from '$lib/details/chartColors'
   import { chartGrid, xPositions } from '$lib/charts/grid'
+  import { HOVER_POINTS, type HoverSeries } from '$lib/charts/hover'
 
   /** Tagged with its seat: the tooltip names the player from the point it's on. `hit`: a target
    * done (the line's last point may only carry it on to the darts thrown). */
@@ -65,7 +66,7 @@
   // One LayerChart series per player, carrying its own points; `props` lands on the rendered
   // <path> (see Spline).
   const chartSeries = $derived(
-    series.map(s => ({
+    series.map((s): HoverSeries<RacePoint> => ({
       key: String(s.seat),
       data: s.points,
       color: colorOf(s.seat),
@@ -150,7 +151,7 @@
           axis
           grid={chartGrid(rules, { class: 'stroke-line', strokeWidth: 1, yTicks })}
           rule={false}
-          highlight={{ points: { r: 4, class: 'stroke-surface-panel', strokeWidth: 2 }, lines: false }}
+          highlight={HOVER_POINTS}
           tooltipContext={{ mode: 'quadtree' }}
           props={{
             xAxis: { ticks: xTicks, tickMarks: false, classes: { tickLabel } },
