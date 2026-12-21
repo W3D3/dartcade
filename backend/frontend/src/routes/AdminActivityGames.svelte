@@ -255,7 +255,7 @@
         {/if}
       </section>
 
-      <section class="card flex flex-col overflow-hidden" aria-label="Matching games" aria-busy={loading}>
+      <section class="card flex shrink-0 flex-col overflow-hidden" aria-label="Matching games" aria-busy={loading}>
         {#if data && data.games.length === 0 && !loading}
           <p class="px-5 py-10 text-body text-text-muted">No games match these filters.</p>
         {:else if data}
