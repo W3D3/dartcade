@@ -11,6 +11,7 @@
   import { remainingTicks, type Side } from '$lib/details/x01'
   import { createChartNav, flattenByX } from '$lib/details/chartNav.svelte'
   import { chartGrid, integerTicks } from '$lib/charts/grid'
+  import { HOVER_POINTS, type HoverSeries } from '$lib/charts/hover'
   import { otherColor } from '$lib/details/chartColors'
   import StarterDot from './StarterDot.svelte'
 
@@ -50,7 +51,7 @@
   // One LayerChart series per side, carrying its own points; `props` lands on the rendered
   // <path> (see Spline).
   const chartSeries = $derived(
-    tagged.map(s => ({
+    tagged.map((s): HoverSeries<Point> => ({
       key: String(s.key),
       data: s.points,
       color: colorOf(s.key),
@@ -111,7 +112,7 @@
     axis
     grid={chartGrid(rules, { class: 'stroke-line', strokeWidth: 1, yTicks: ticks })}
     rule={false}
-    highlight={{ points: { r: 4, class: 'stroke-bg', strokeWidth: 2 }, lines: false }}
+    highlight={HOVER_POINTS}
     tooltipContext={{ mode: 'quadtree' }}
     props={{
       xAxis: { ticks: visitTicks, format: String, tickMarks: false, classes: { tickLabel: 'fill-text-dim text-[11px]' } },

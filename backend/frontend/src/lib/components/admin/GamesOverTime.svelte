@@ -4,6 +4,7 @@
   import { Chart, Spline, Tooltip } from 'layerchart/svg'
   import type { AnyScale, ChartState } from 'layerchart'
   import { chartGrid, integerTicks } from '$lib/charts/grid'
+  import { HOVER_POINTS, type HoverSeries } from '$lib/charts/hover'
   import { dayLabel } from '$lib/admin/activityGames'
 
   type Row = { i: number; day: string; count: number }
@@ -14,6 +15,7 @@
   const rows = $derived(perDay.map((d, i): Row => ({ i, ...d })))
   const peak = $derived(Math.max(1, ...perDay.map(d => d.count)))
   const xTicks = $derived(integerTicks(0, Math.max(0, perDay.length - 1), 8))
+  const series: HoverSeries[] = [{ key: 'count', color: 'var(--color-accent)' }]
   const total = $derived(perDay.reduce((s, d) => s + d.count, 0))
 </script>
 
@@ -27,14 +29,14 @@
       aria-label="Games started per day, {perDay.length} days, {total} in total"
       data={rows}
       x="i"
-      y="count"
+      {series}
       xDomain={[0, Math.max(1, perDay.length - 1)]}
       yDomain={[0, peak * 1.1]}
       padding={{ left: 36, right: 14, top: 12, bottom: 24 }}
       axis
       grid={chartGrid(xTicks, { class: 'stroke-surface-paused', strokeWidth: 1 })}
       rule={false}
-      highlight={{ points: { r: 4, class: 'stroke-bg', strokeWidth: 2 }, lines: false }}
+      highlight={HOVER_POINTS}
       tooltipContext={{ mode: 'quadtree' }}
       props={{
         xAxis: {

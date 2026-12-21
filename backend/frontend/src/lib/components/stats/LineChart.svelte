@@ -7,6 +7,7 @@
   import { createChartNav } from '$lib/details/chartNav.svelte'
   import { scaled } from '$lib/stats/chart'
   import { chartGrid } from '$lib/charts/grid'
+  import { HOVER_POINTS, type HoverSeries } from '$lib/charts/hover'
   import { TONE_FILL, TONE_VAR, type Tone } from '$lib/stats/tones'
 
   export type LineSeries = { key: string; label: string; tone: Tone; values: (number | null)[] }
@@ -37,7 +38,7 @@
   const lo = $derived(Math.min(...values))
   const hi = $derived(Math.max(lo + 1, ...values))
   const chartSeries = $derived(
-    series.map((s, i) => ({
+    series.map((s, i): HoverSeries => ({
       key: s.key,
       label: s.label,
       color: TONE_VAR[s.tone],
@@ -80,7 +81,7 @@
     axis
     grid={chartGrid(steps, { class: 'stroke-surface-paused', strokeWidth: 1 })}
     rule={false}
-    highlight={{ points: { r: 4, class: 'stroke-bg', strokeWidth: 2 }, lines: false }}
+    highlight={HOVER_POINTS}
     tooltipContext={{ mode: 'quadtree' }}
     props={{
       xAxis: { ticks: steps, format: (n: number) => String(n), tickMarks: false, classes: { tickLabel: 'fill-text-dim text-[10px]' } },
