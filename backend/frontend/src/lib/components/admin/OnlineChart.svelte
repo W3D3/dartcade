@@ -7,19 +7,24 @@
   import { createChartNav } from '$lib/details/chartNav.svelte'
   import { chartGrid, integerTicks } from '$lib/charts/grid'
   import { HOVER_POINTS, type HoverSeries } from '$lib/charts/hover'
-  import { bucketName, bucketTick, formatCount, type Granularity } from '$lib/admin/activity'
-  import { onlineSummary, type OnlineBucket } from '$lib/admin/activityOnline'
+  import { formatCount } from '$lib/admin/activity'
+  import { onlineName, onlineSummary, onlineTick, type OnlineBucket, type OnlineGranularity } from '$lib/admin/activityOnline'
 
   type Row = { i: number; bucket: OnlineBucket; start: Date; online: number; playing: number }
   type LineState = ChartState<Row, AnyScale<number, number>, AnyScale<number, number>>
 
-  let { buckets, granularity, onpick }: { buckets: OnlineBucket[]; granularity: Granularity; onpick: (bucket: OnlineBucket) => void } =
-    $props()
+  let {
+    buckets,
+    granularity,
+    onpick,
+  }: { buckets: OnlineBucket[]; granularity: OnlineGranularity; onpick: (bucket: OnlineBucket) => void } = $props()
 
   const rows = $derived(
     buckets.map((bucket, i): Row => ({ i, bucket, start: new Date(bucket.at), online: bucket.onlineMax, playing: bucket.inGameMax })),
   )
-  const xTitle = $derived({ day: 'Day (UTC)', week: 'Week (UTC, from Monday)', month: 'Month (UTC)' }[granularity])
+  const xTitle = $derived(
+    { hour: 'Hour (your time)', day: 'Day (UTC)', week: 'Week (UTC, from Monday)', month: 'Month (UTC)' }[granularity],
+  )
   const LINES = [
     {
       key: 'online',
@@ -48,11 +53,13 @@
   const yMax = $derived(Math.max(1, yTicks.at(-1) ?? 1))
 
   let width = $state(0)
-  // About 64 px per label keeps the dates apart on a phone
-  const xTicks = $derived(integerTicks(0, Math.max(0, rows.length - 1), Math.max(2, Math.floor(width / 64))))
+  // About 64 px per date label keeps them apart on a phone; an hour's label is longer
+  const xTicks = $derived(
+    integerTicks(0, Math.max(0, rows.length - 1), Math.max(2, Math.floor(width / (granularity === 'hour' ? 96 : 64)))),
+  )
   const series = $derived(shown.map(({ key, label, color, props }): HoverSeries => ({ key, label, color, props })))
 
-  const describe = (r: Row): string => `${bucketName(r, granularity)}: ${onlineSummary(r.bucket)}`
+  const describe = (r: Row): string => `${onlineName(r.start, granularity)}: ${onlineSummary(r.bucket)}`
   let context = $state<LineState | undefined>()
   const nav = createChartNav(
     () => rows.map(point => ({ seriesKey: null, point })),
@@ -111,7 +118,7 @@
       props={{
         xAxis: {
           ticks: xTicks,
-          format: (i: number) => (rows[i] ? bucketTick(rows[i], granularity) : ''),
+          format: (i: number) => (rows[i] ? onlineTick(rows[i].start, granularity) : ''),
           label: xTitle,
           labelPlacement: 'middle',
           tickMarks: false,

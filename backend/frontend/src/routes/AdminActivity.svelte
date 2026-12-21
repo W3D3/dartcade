@@ -147,7 +147,7 @@
         </div>
       </header>
 
-      <UsersOnline {days} {granularity} />
+      <UsersOnline {days} />
 
       {#if loadError}<ErrorText>{loadError}</ErrorText>{/if}
       {#if !activity && !loadError}<LoadingBlock rows={4} label="Loading the activity" onretry={() => void refresh()} />{/if}
