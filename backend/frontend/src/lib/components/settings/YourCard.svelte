@@ -9,13 +9,13 @@
   import ProfileCardGate from '$lib/components/progress/ProfileCardGate.svelte'
   import { currentUser } from '$lib/auth'
   import { flag } from '$lib/flags'
-  import { profileFailed, profileOf, statusOf } from '$lib/progress/profiles'
+  import { profileError, profileOf, statusOf } from '$lib/progress/profiles'
 
   const progression = flag('progression.enabled')
   const user = $derived($currentUser)
   const profile = $derived(user && $progression ? profileOf(user.id) : null)
   const status = $derived(user ? statusOf(user.id) : null)
-  const failed = $derived(user ? profileFailed(user.id) : null)
+  const failed = $derived(user ? profileError(user.id) : null)
 </script>
 
 {#if user}

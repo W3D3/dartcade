@@ -10,7 +10,7 @@
   import ProfileCard from './ProfileCard.svelte'
   import ProfileCardGate from './ProfileCardGate.svelte'
   import { flag } from '$lib/flags'
-  import { profileFailed, profileOf, refreshProfile, statusOf } from '$lib/progress/profiles'
+  import { profileError, profileOf, refreshProfile, statusOf } from '$lib/progress/profiles'
 
   let {
     userId,
@@ -25,7 +25,7 @@
   // svelte-ignore state_referenced_locally
   const status = userId ? statusOf(userId) : null
   // svelte-ignore state_referenced_locally
-  const failed = userId ? profileFailed(userId) : null
+  const failed = userId ? profileError(userId) : null
 </script>
 
 {#if userId && $progression && profile}

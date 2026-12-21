@@ -25,7 +25,7 @@
   import { currentUser } from '$lib/auth'
   import { flag } from '$lib/flags'
   import { LOCALE } from '$lib/fmt'
-  import { profileFailed, profileOf, refreshProfile, statusOf } from '$lib/progress/profiles'
+  import { profileError, profileOf, refreshProfile, statusOf } from '$lib/progress/profiles'
   import { CARD_SURFACE, accentOf, bannerClass, bannerStyle, cardColors, colorsClass, nameClass, titleName } from '$lib/progress/look'
   import CardFrame from '$lib/components/progress/CardFrame.svelte'
   import BanNotice from '$lib/components/BanNotice.svelte'
@@ -42,7 +42,7 @@
   // One store per player shown; read again when the page opens
   let profile = $derived(userId ? profileOf(userId) : null)
   let status = $derived(userId ? statusOf(userId) : null)
-  const failedStore = $derived(userId ? profileFailed(userId) : null)
+  const failedStore = $derived(userId ? profileError(userId) : null)
   const failed = $derived(failedStore ? $failedStore : false)
   // The hero card's skeleton: after a short wait, and held for a moment once shown
   const gate = loadingGate(() => $progression && !!userId && !failed && !($profile ?? null))
