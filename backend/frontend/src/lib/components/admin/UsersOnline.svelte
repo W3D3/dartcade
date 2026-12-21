@@ -1,17 +1,34 @@
 <script lang="ts">
   // The Activity page's Users online card: the number online now, the range's peak and when it was, the
   // average and peak per bucket as a line chart, and under it the numbers behind a clicked point. Reads
-  // its own data for the page's range and granularity, again every 30 s while the tab is visible.
+  // its own data for the page's range, again every 30 s while the tab is visible. Picks its own
+  // granularity, as it alone can go by the hour.
   import { onMount } from 'svelte'
   import ErrorText from '$lib/components/ErrorText.svelte'
   import LoadingBlock from '$lib/components/LoadingBlock.svelte'
   import OnlineChart from '$lib/components/admin/OnlineChart.svelte'
   import { X } from '@lucide/svelte'
   import { pollWhileVisible } from '$lib/pollWhileVisible'
-  import { bucketName, formatCount, rangeLabel, type Granularity, type Range } from '$lib/admin/activity'
-  import { avgText, loadOnline, peakInGameLine, peakLine, type AdminActivityOnline, type OnlineBucket } from '$lib/admin/activityOnline'
+  import SegmentedControl from '$lib/components/stats/SegmentedControl.svelte'
+  import { formatCount, rangeLabel, type Range } from '$lib/admin/activity'
+  import {
+    avgText,
+    defaultOnlineGranularity,
+    loadOnline,
+    onlineGranularities,
+    onlineName,
+    peakInGameLine,
+    peakLine,
+    type AdminActivityOnline,
+    type OnlineBucket,
+    type OnlineGranularity,
+  } from '$lib/admin/activityOnline'
 
-  let { days, granularity }: { days: Range; granularity: Granularity } = $props()
+  let { days }: { days: Range } = $props()
+
+  // A pick holds for the range it was made in; a new range opens with its own default
+  let chosen = $state<{ days: Range; granularity: OnlineGranularity } | null>(null)
+  const granularity = $derived(chosen?.days === days ? chosen.granularity : defaultOnlineGranularity(days))
 
   let data = $state<AdminActivityOnline | null>(null)
   let error = $state('')
@@ -40,11 +57,20 @@
 
 <section class="card p-4 md:p-5 flex flex-col gap-4" aria-labelledby="act-online">
   <div class="flex flex-wrap items-start justify-between gap-3">
-    <div class="flex flex-col gap-0.5">
-      <h2 id="act-online" class="text-body-lg font-semibold">Users online</h2>
-      <p class="text-small text-text-muted">
-        accounts with the app open, and those in a running game, per {granularity} · {rangeLabel(days).toLowerCase()}
-      </p>
+    <div class="flex flex-col gap-2">
+      <div class="flex flex-col gap-0.5">
+        <h2 id="act-online" class="text-body-lg font-semibold">Users online</h2>
+        <p class="text-small text-text-muted">
+          accounts with the app open, and those in a running game, per {granularity} · {rangeLabel(days).toLowerCase()}
+        </p>
+      </div>
+      <SegmentedControl
+        label="Users online per"
+        size="sm"
+        items={onlineGranularities(days).map(g => ({ id: g, label: g[0].toUpperCase() + g.slice(1) }))}
+        value={granularity}
+        onchange={(g: OnlineGranularity) => (chosen = { days, granularity: g })}
+      />
     </div>
     {#if data}
       <div class="flex flex-col gap-0.5 sm:items-end sm:text-right">
@@ -67,7 +93,7 @@
     {:else}
       <OnlineChart buckets={data.buckets} {granularity} onpick={(b: OnlineBucket) => (picked = b)} />
       {#if picked}
-        {@const title = bucketName({ start: new Date(picked.at) }, granularity)}
+        {@const title = onlineName(new Date(picked.at), granularity)}
         <div
           class="rounded-card border border-line bg-surface-inset p-3 md:p-4 flex flex-col gap-2"
           role="region"

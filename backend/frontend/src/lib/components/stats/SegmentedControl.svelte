@@ -1,7 +1,10 @@
-<script lang="ts">
+<script module lang="ts">
+  export type Segment<T extends string> = { id: T; label: string; href?: string }
+</script>
+
+<script lang="ts" generics="T extends string">
   // A row of choices where one is on (Stats.dc.html .seg): links when each has an `href` (the
   // choice lives in the URL), else buttons that call `onchange`.
-  export type Segment<T extends string> = { id: T; label: string; href?: string }
 
   let {
     label,
@@ -12,9 +15,9 @@
     fill = false,
   }: {
     label: string
-    items: Segment<string>[]
-    value: string
-    onchange?: (id: string) => void
+    items: Segment<T>[]
+    value: T
+    onchange?: (id: T) => void
     size?: 'md' | 'sm'
     /** Spread over the full width, the choices sharing it equally (a phone's tabs). */
     fill?: boolean

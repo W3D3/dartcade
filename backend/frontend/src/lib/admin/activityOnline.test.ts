@@ -1,6 +1,15 @@
 import { describe, it, expect } from 'vitest'
 import { formatCount } from './activity'
-import { avgText, onlineSummary, peakInGameLine, peakLine } from './activityOnline'
+import {
+  avgText,
+  defaultOnlineGranularity,
+  onlineGranularities,
+  onlineName,
+  onlineSummary,
+  onlineTick,
+  peakInGameLine,
+  peakLine,
+} from './activityOnline'
 
 describe('peakLine', () => {
   it('names the peak and when it was, in UTC', () => {
@@ -29,5 +38,25 @@ describe('peakInGameLine', () => {
   it('names the most playing and when', () => {
     expect(peakInGameLine({ inGame: 41, at: '2026-11-14T20:41:00.000Z' })).toBe('Most playing 41 · Sat 14 Nov, 20:41 UTC')
     expect(peakInGameLine(null)).toBeNull()
+  })
+})
+
+describe('hourly buckets', () => {
+  it('are offered, and the default, up to 30 days', () => {
+    expect(onlineGranularities(7)).toEqual(['hour', 'day', 'week', 'month'])
+    expect(onlineGranularities(30)[0]).toBe('hour')
+    expect(onlineGranularities(90)).toEqual(['day', 'week', 'month'])
+    expect(onlineGranularities(0)).toEqual(['day', 'week', 'month'])
+    expect([7, 30, 90, 0].map(r => defaultOnlineGranularity(r as 7))).toEqual(['hour', 'hour', 'week', 'month'])
+  })
+  it("read in the viewer's own time", () => {
+    const start = new Date(2026, 10, 5, 14) // 14:00 local, whatever the test machine's zone
+    expect(onlineTick(start, 'hour')).toBe('5 Nov, 14:00')
+    expect(onlineName(start, 'hour')).toBe('Thu 5 Nov, 14:00–15:00')
+  })
+  it('read days, weeks and months as the page does', () => {
+    const day = new Date('2026-11-18T00:00:00Z')
+    expect(onlineTick(day, 'day')).toBe('Nov 18')
+    expect(onlineName(day, 'day')).toBe('Wednesday, Nov 18')
   })
 })

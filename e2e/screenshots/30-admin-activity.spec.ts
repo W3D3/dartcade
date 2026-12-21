@@ -40,29 +40,37 @@ const activity = {
   highlights: { achievementsUnlocked24h: 2140, teamsCreated7d: 8 },
 }
 
-// the daily online counts the card draws: busier at the weekend, a peak a bit above the average
-const online = (empty = false) => ({
-  now: 128,
-  nowInGame: 41,
-  generatedAt: '2026-11-15T19:42:10.000Z',
-  peak: empty ? null : { online: 231, at: '2026-11-14T20:41:00.000Z' },
-  peakInGame: empty ? null : { inGame: 88, at: '2026-11-14T20:41:00.000Z' },
-  buckets: empty
-    ? []
-    : Array.from({ length: DAYS }, (_, i) => {
-        const avg = wave(70, i)
-        const at = new Date(Date.UTC(2026, 10, 15) - (DAYS - 1 - i) * 86_400_000).toISOString()
-        return {
-          at,
-          samples: 1440,
-          onlineMin: Math.round(avg * 0.2),
-          onlineAvg: avg,
-          onlineMax: Math.round(avg * 1.9),
-          inGameAvg: Math.round(avg * 0.3),
-          inGameMax: Math.round(avg * 0.8),
-        }
-      }),
-})
+// the online counts the card draws, per day or (the default for 30 days) per hour: busier in the
+// evening and at the weekend, a peak a bit above the average
+const online = (url: string, empty = false) => {
+  const hourly = new URL(url).searchParams.get('granularity') === 'hour'
+  const step = hourly ? 3_600_000 : 86_400_000
+  const n = hourly ? DAYS * 24 : DAYS
+  const end = hourly ? Date.UTC(2026, 10, 15, 19) : Date.UTC(2026, 10, 15)
+  return {
+    now: 128,
+    nowInGame: 41,
+    generatedAt: '2026-11-15T19:42:10.000Z',
+    peak: empty ? null : { online: 231, at: '2026-11-14T20:41:00.000Z' },
+    peakInGame: empty ? null : { inGame: 88, at: '2026-11-14T20:41:00.000Z' },
+    buckets: empty
+      ? []
+      : Array.from({ length: n }, (_, i) => {
+          const day = hourly ? Math.floor(i / 24) : i
+          const evening = hourly ? 0.15 + Math.exp(-(((((i + 20) % 24) - 20.5) / 3) ** 2)) : 1
+          const avg = Math.round(wave(70, day) * evening)
+          return {
+            at: new Date(end - (n - 1 - i) * step).toISOString(),
+            samples: hourly ? 60 : 1440,
+            onlineMin: Math.round(avg * 0.6),
+            onlineAvg: avg,
+            onlineMax: Math.round(avg * (hourly ? 1.3 : 1.9)),
+            inGameAvg: Math.round(avg * 0.3),
+            inGameMax: Math.round(avg * 0.8),
+          }
+        }),
+  }
+}
 
 const drill = (metric: 'signups' | 'games') => ({
   metric,
@@ -89,7 +97,7 @@ for (const [name, view] of [
   test(`the activity page, ${name}`, async ({ browser }) => {
     const { ctx, page } = await open(browser, 'admin', view)
     await page.route('**/api/admin/activity?*', r => r.fulfill({ json: activity }))
-    await page.route('**/api/admin/activity/online?*', r => r.fulfill({ json: online() }))
+    await page.route('**/api/admin/activity/online?*', r => r.fulfill({ json: online(r.request().url()) }))
     await page.route('**/api/admin/activity/drill?*', r =>
       r.fulfill({ json: drill(new URL(r.request().url()).searchParams.get('metric') as 'games') }),
     )
@@ -113,12 +121,12 @@ for (const [name, view] of [
   test(`the users online card, ${name}`, async ({ browser }) => {
     const { ctx, page } = await open(browser, 'admin', view)
     await page.route('**/api/admin/activity?*', r => r.fulfill({ json: activity }))
-    await page.route('**/api/admin/activity/online?*', r => r.fulfill({ json: online() }))
+    await page.route('**/api/admin/activity/online?*', r => r.fulfill({ json: online(r.request().url()) }))
     await page.goto('/#/admin/activity')
     const card = page.getByRole('region', { name: 'Users online' })
     await expect(card.getByText('playing now')).toBeVisible()
     // a click on a point opens the numbers behind it under the chart
-    await card.getByRole('img', { name: /^Users online and playing per day/ }).click({ position: { x: 200, y: 100 } })
+    await card.getByRole('img', { name: /^Users online and playing per hour/ }).click({ position: { x: 200, y: 100 } })
     await expect(card.getByRole('region', { name: /^Drill-down/ })).toBeVisible()
     await shot(page, `admin-activity/online-${name}.png`)
     await ctx.close()
@@ -127,7 +135,7 @@ for (const [name, view] of [
   test(`the users online card before any sample, ${name}`, async ({ browser }) => {
     const { ctx, page } = await open(browser, 'admin', view)
     await page.route('**/api/admin/activity?*', r => r.fulfill({ json: activity }))
-    await page.route('**/api/admin/activity/online?*', r => r.fulfill({ json: online(true) }))
+    await page.route('**/api/admin/activity/online?*', r => r.fulfill({ json: online(r.request().url(), true) }))
     await page.goto('/#/admin/activity')
     const card = page.getByRole('region', { name: 'Users online' })
     await expect(card.getByText('Collecting data')).toBeVisible()
