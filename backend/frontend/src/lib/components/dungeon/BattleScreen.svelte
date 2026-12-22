@@ -155,8 +155,11 @@
           {#if boss}<Tip entry={termEntry('boss')} class="rounded-md bg-dg-hp px-2 font-display text-sm font-bold text-dg-text uppercase"
               >Boss</Tip
             >{/if}
+          <!-- One span per wording, spaces inside: the Tip is a flex box, which drops a child's edge spaces -->
           <Tip entry={termEntry('floor', { value: game.floor, floors: game.floors })} class="text-dg-muted portrait:text-sm"
-            >Floor {game.floor}<span class="portrait:hidden"> of </span><span class="hidden portrait:inline">/</span>{game.floors}</Tip
+            ><span class="portrait:hidden">Floor {game.floor} of {game.floors}</span><span class="hidden portrait:inline"
+              >Floor {game.floor}/{game.floors}</span
+            ></Tip
           >
           <Tip
             entry={termEntry('round')}
