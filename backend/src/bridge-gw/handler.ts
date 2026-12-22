@@ -356,7 +356,7 @@ export function handleBridgeConnection(
           conn.bridgeUpdatable = hello.updatable
           conn.bridgeLevel = hello.level
           conn.bmUp = hello.bmUp
-          reports.hello(hello)
+          reports.hello(boardDbId, hello)
           bridgeUpdates.hello(boardDbId, hello.bridgeVersion)
           log.info(
             {
@@ -553,6 +553,7 @@ export function handleBridgeConnection(
     const boardDbId = conn.boardDbId
     bridgeConnections.remove(conn)
     if (!boardDbId) return
+    if (conn.helloReceived) reports.seen(boardDbId)
     log.info(
       { boardId: boardDbId, code, connectedMs: Date.now() - conn.connectedAt.getTime(), replaced: bridgeConnections.isOnline(boardDbId) },
       'bridge disconnected',

@@ -55,6 +55,7 @@ import { adminFlagsApiPlugin } from './api/adminFlags.js'
 import { adminDungeonApiPlugin } from './api/adminDungeon.js'
 import { systemApiPlugin } from './api/system.js'
 import { adminActivityApiPlugin } from './api/adminActivity.js'
+import { adminBridgesApiPlugin } from './api/adminBridges.js'
 import { adminDartSamplesApiPlugin } from './api/adminDartSamples.js'
 import { adminDungeonArtApiPlugin } from './api/adminDungeonArt.js'
 import { bridgeConnections } from './bridge-gw/connections.js'
@@ -436,6 +437,7 @@ export async function buildApp({
       }
     },
   })
+  await app.register(adminBridgesApiPlugin, { db, bridgeReleases: releases })
   await app.register(adminActivityApiPlugin, {
     db,
     live: async () => {

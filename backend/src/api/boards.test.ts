@@ -96,6 +96,9 @@ describe('GET /api/boards', () => {
     diagnostics_at: null,
     telemetry_enabled: true,
     bridge_channel: 'stable' as const,
+    bridge_source: null,
+    bridge_level: null,
+    bridge_seen_at: null,
   }
 
   it('returns empty array when user has no boards', async () => {
@@ -267,6 +270,9 @@ describe('GET /api/boards - bridgeVersion', () => {
         diagnostics_at: null,
         telemetry_enabled: true,
         bridge_channel: 'stable' as const,
+        bridge_source: null,
+        bridge_level: null,
+        bridge_seen_at: null,
       },
     ])
     vi.mocked(connections.bridgeConnections).isOnline.mockReturnValue(true)
@@ -311,6 +317,9 @@ describe('GET /api/boards - bridgeVersion', () => {
         diagnostics_at: null,
         telemetry_enabled: true,
         bridge_channel: 'stable' as const,
+        bridge_source: null,
+        bridge_level: null,
+        bridge_seen_at: null,
       },
     ])
     vi.mocked(connections.bridgeConnections).get.mockReturnValue({ bmVersion: '1.0.7', bmUrl: 'http://192.168.0.109:3180' } as any)
@@ -343,6 +352,9 @@ describe('GET /api/boards - bridgeVersion', () => {
         diagnostics_at: null,
         telemetry_enabled: true,
         bridge_channel: 'stable' as const,
+        bridge_source: null,
+        bridge_level: null,
+        bridge_seen_at: null,
       },
     ])
     vi.mocked(connections.bridgeConnections).get.mockReturnValue(undefined)
@@ -582,6 +594,9 @@ describe('PATCH /api/boards/:id', () => {
     diagnostics_at: null,
     telemetry_enabled: true,
     bridge_channel: 'stable' as const,
+    bridge_source: null,
+    bridge_level: null,
+    bridge_seen_at: null,
   }
 
   it('renames an owned board', async () => {
@@ -628,6 +643,9 @@ describe('PATCH /api/boards/:id/big-screen', () => {
     diagnostics_at: null,
     telemetry_enabled: true,
     bridge_channel: 'stable' as const,
+    bridge_source: null,
+    bridge_level: null,
+    bridge_seen_at: null,
   }
   const patch = (app: ReturnType<typeof makeApp>, payload: unknown) =>
     app.inject({ method: 'PATCH', url: '/api/boards/b1/big-screen', payload: payload as any })
@@ -820,6 +838,9 @@ describe('GET /api/boards/:id/events', () => {
     diagnostics_at: null,
     telemetry_enabled: true,
     bridge_channel: 'stable' as const,
+    bridge_source: null,
+    bridge_level: null,
+    bridge_seen_at: null,
   }
 
   it('returns the recent event feed', async () => {
@@ -872,6 +893,9 @@ describe('GET /api/boards/:id/diagnostics', () => {
     diagnostics_at: null,
     telemetry_enabled: true,
     bridge_channel: 'stable' as const,
+    bridge_source: null,
+    bridge_level: null,
+    bridge_seen_at: null,
   } as any
   const get = () => makeApp().inject({ method: 'GET', url: '/api/boards/board-1/diagnostics' })
 
@@ -934,6 +958,9 @@ describe('boards: spec enforcement', () => {
     diagnostics_at: null,
     telemetry_enabled: true,
     bridge_channel: 'stable' as const,
+    bridge_source: null,
+    bridge_level: null,
+    bridge_seen_at: null,
   }
 
   it('checks auth before the body: signed-out + invalid body is 401, not 400', async () => {
@@ -1006,6 +1033,9 @@ describe('POST /api/boards/:id/bridge-update', () => {
       diagnostics_at: null,
       telemetry_enabled: true,
       bridge_channel: channel,
+      bridge_source: null,
+      bridge_level: null,
+      bridge_seen_at: null,
     })
   const bridge = (conn: object) =>
     vi.mocked(connections.bridgeConnections).get.mockReturnValue({ helloReceived: true, bridgeUpdatable: true, ...conn } as any)

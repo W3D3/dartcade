@@ -1462,6 +1462,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/bridges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every board's bridge, with counts by version, OS, detection and channel (admin)
+         * @description Backs the admin Bridges page. Live state (online, version, detection, camera health, update) comes from the connected bridges, the rest from each board's last bridge.diagnostics and hello. No addresses, URLs or tokens. Cached 30 s.
+         */
+        get: operations["getAdminBridges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/activity": {
         parameters: {
             query?: never;
@@ -5741,6 +5761,104 @@ export interface components {
                 achievementsUnlocked24h: number;
                 teamsCreated7d: number;
             };
+        };
+        AdminBridgeCount: {
+            key: string;
+            count: number;
+        };
+        AdminBridgeVersionCount: {
+            /** @description The bridge version, or unknown */
+            key: string;
+            count: number;
+            /**
+             * @description Against `latest`: the same, newer (early access or a dev build), older, or no version or no release to compare with
+             * @enum {string}
+             */
+            state: "latest" | "ahead" | "outdated" | "unknown";
+        };
+        AdminBridges: {
+            /** @description The newest stable bridge release offered; null when none is known (a dev server) */
+            latest: string | null;
+            totals: {
+                /** @description Every board (each has its own bridge) */
+                total: number;
+                online: number;
+                /** @description Offline for more than 7 days, or never connected */
+                stale: number;
+                /** @description Running `latest` or newer; null without `latest` */
+                onLatest: number | null;
+                /** @description On the early access channel */
+                early: number;
+                /** @description Scoring with their own cameras (Dartcade Vision), as last seen */
+                cameras: number;
+            };
+            /** @description Bridges per version, newest first, unknown last */
+            versions: components["schemas"]["AdminBridgeVersionCount"][];
+            /** @description Per os/arch (linux/arm64), most first; unknown when no diagnostics came */
+            os: components["schemas"]["AdminBridgeCount"][];
+            /** @description Per detection source (board-manager, cameras, unknown), most first */
+            sources: components["schemas"]["AdminBridgeCount"][];
+            /** @description Board Manager versions of the Board Manager bridges, most first */
+            bmVersions: components["schemas"]["AdminBridgeCount"][];
+            /** @description Per adbridge level (1, 2, …), lowest first; unknown before a hello was kept */
+            levels: components["schemas"]["AdminBridgeCount"][];
+            /** @description Per release channel, in the channels' order */
+            channels: components["schemas"]["AdminBridgeCount"][];
+            /** @description How long ago each bridge was connected: online, day, week, month, older, never; in that order */
+            lastSeen: components["schemas"]["AdminBridgeCount"][];
+            /** @description The most bridges connected in each hour of the last 7 days, oldest first */
+            onlineHourly: {
+                /** Format: date-time */
+                at: string;
+                bridges: number;
+            }[];
+            /** @description Every board, online first, then by last seen */
+            bridges: components["schemas"]["AdminBridge"][];
+        };
+        AdminBridge: {
+            id: string;
+            name: string;
+            owner: {
+                id: string;
+                name: string;
+            };
+            /** Format: date-time */
+            createdAt: string;
+            online: boolean;
+            /**
+             * Format: date-time
+             * @description Last connected (now while online); null: never
+             */
+            seenAt: string | null;
+            version: string | null;
+            /** @description The release its channel offers it, when newer than what it runs */
+            update: string | null;
+            os: string | null;
+            arch: string | null;
+            /** @enum {string|null} */
+            runMode: "service" | "foreground" | null;
+            container: boolean | null;
+            /** @enum {string|null} */
+            source: "board-manager" | "cameras" | null;
+            bmVersion: string | null;
+            /** @enum {string|null} */
+            bmFlavour: "headless" | "desktop" | "unknown" | null;
+            /** @description Its release channel (shared/bridgeChannels.ts) */
+            channel: string;
+            level: number | null;
+            /** @description Its clock minus the server's at its last diagnostics, in seconds */
+            clockSkewS: number | null;
+            /**
+             * @description The worst camera verdict of a connected camera-source bridge
+             * @enum {string|null}
+             */
+            camera: "stopped" | "moved" | "behind" | "ok" | null;
+            /** @description It can update itself (connected bridges only) */
+            updatable: boolean;
+            updateStatus: components["schemas"]["BridgeUpdateStatus"] | (null);
+            diagnostics: components["schemas"]["BridgeDiagnosticsData"] | (null);
+            /** Format: date-time */
+            diagnosticsAt: string | null;
         };
         AdminSystem: {
             /** @description The boards whose bridge reported in the last 30 days, counted by bridge version, Board Manager version and flavour, and OS; most boards first */
@@ -12061,6 +12179,29 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getAdminBridges: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The bridges and their counts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminBridges"];
+                };
+            };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             429: components["responses"]["TooManyRequests"];

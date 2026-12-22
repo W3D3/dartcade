@@ -8,6 +8,7 @@ import type { MatchOutcome, MatchStatus, TournamentStatus } from '../shared/tour
 import type { Prize } from '../shared/tournaments/prizes.js'
 import type { TournamentPlay, TournamentVisibility } from '../shared/tournaments/setup.js'
 import type { TeamColor } from '../shared/teams.js'
+import type { BridgeHelloData } from '../schema/types.js'
 import type { RankedRules } from '../session/rankedClock.js'
 import type { RankedEntry } from '../session/types.js'
 
@@ -94,6 +95,11 @@ export interface BoardsTable {
   telemetry_enabled: ColumnType<boolean, boolean | undefined, boolean>
   /** Which bridge releases it is offered, an id of shared/bridgeChannels.ts (migration 095). */
   bridge_channel: ColumnType<string, string | undefined, string>
+  /** From its bridge's last hello (migration 099): where its darts come from, its adbridge level; null before one. */
+  bridge_source: ColumnType<NonNullable<BridgeHelloData['source']> | null, never, NonNullable<BridgeHelloData['source']>>
+  bridge_level: ColumnType<number | null, never, number>
+  /** When its bridge last said hello or disconnected (migration 099). */
+  bridge_seen_at: ColumnType<Date | null, never, Date>
 }
 
 export interface BridgeInstallTokensTable {
@@ -357,6 +363,8 @@ export interface OnlineSamplesTable {
   sampled_at: Date
   online: number
   in_game: number
+  /** Bridges connected (migration 099); null before it. */
+  bridges: number | null
 }
 
 /** Dungeon content an admin edits: a part's saved document (migration 080). */

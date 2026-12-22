@@ -23,7 +23,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('online samples', { timeout: 20_
     await db.deleteFrom('online_hourly').execute()
   })
 
-  const counts = (online: number, inGame = 0) => ({ online, inGame })
+  const counts = (online: number, inGame = 0, bridges = 0) => ({ online, inGame, bridges })
 
   it('keeps one sample per minute', async () => {
     await recordOnline(db, counts(3), NOW)

@@ -3,7 +3,7 @@
 // holding what the two need between messages.
 import type { Kysely } from 'kysely'
 import type { Database } from '../db/schema.js'
-import { saveDiagnostics, telemetryEnabled, type BridgeDiagnostics } from '../db/boardDiagnostics.js'
+import { saveBridgeSeen, saveDiagnostics, telemetryEnabled, type BridgeDiagnostics, type KeptHello } from '../db/boardDiagnostics.js'
 import { log, warn } from '../log.js'
 import { BridgeDiagnosticsMessageSchema, BridgeTelemetryMessageSchema } from '../schema/zod.js'
 import { clockSkewS, CLOCK_SKEW_WARN_S } from '../shared/boardDiagnostics.js'
@@ -28,8 +28,17 @@ export class BridgeReports {
 
   constructor(private readonly db: Kysely<Database>) {}
 
-  hello(h: { bridgeVersion: string | null; bmVersion: string | null; os: string | null }): void {
+  /** Keeps the hello for the telemetry, and its source and level for the admin Bridges page. */
+  hello(boardId: string, h: { bridgeVersion: string | null; bmVersion: string | null; os: string | null } & KeptHello): void {
     ;({ bridgeVersion: this.bridgeVersion, bmVersion: this.bmVersion, os: this.os } = h)
+    this.seen(boardId, { source: h.source, level: h.level })
+  }
+
+  /** The bridge said hello or went: when it was last connected, for the admin Bridges page. */
+  seen(boardId: string, hello?: KeptHello): void {
+    saveBridgeSeen(this.db, boardId, new Date(), hello).catch((err: unknown) =>
+      log.error({ boardId, err }, 'saving bridge last seen failed'),
+    )
   }
 
   /** Keeps the report for the owner's Boards page and bug reports; the first of a connection is logged. */

@@ -24,9 +24,10 @@ vi.mock('../db/queries.js', () => ({
 import * as queries from '../db/queries.js'
 vi.mock('../db/boardDiagnostics.js', () => ({
   saveDiagnostics: vi.fn().mockResolvedValue(undefined),
+  saveBridgeSeen: vi.fn().mockResolvedValue(undefined),
   telemetryEnabled: vi.fn().mockResolvedValue(true),
 }))
-import { saveDiagnostics, telemetryEnabled } from '../db/boardDiagnostics.js'
+import { saveBridgeSeen, saveDiagnostics, telemetryEnabled } from '../db/boardDiagnostics.js'
 vi.mock('./telemetry.js', () => ({ emitTelemetry: vi.fn() }))
 import { emitTelemetry } from './telemetry.js'
 import { sampleDiagnostics } from '../test/diagnostics.js'
@@ -1388,6 +1389,30 @@ describe('bridge.diagnostics', () => {
     expect(info).toHaveBeenCalledWith(expect.objectContaining({ boardId: 'board-diag', os: 'windows', arch: 'amd64' }), 'bridge connected')
     expect(info).toHaveBeenCalledWith(expect.objectContaining({ bmFlavour: 'desktop', bmFlavourFrom: 'process' }), 'bridge diagnostics')
     info.mockRestore()
+  })
+})
+
+describe('last seen', () => {
+  it("keeps the hello's source and level, and when the bridge went", async () => {
+    vi.mocked(queries.getBoardByTokenHash).mockResolvedValue({ id: 'board-seen', hardware_id: null, owner_user_id: 'u-s' } as any)
+    vi.mocked(saveBridgeSeen).mockClear()
+    const socket = new FakeSocket()
+    handleBridgeConnection(
+      socket as any,
+      { token: 'tok' },
+      { db: {} as any, engine: { onBridgeEvent: vi.fn(), onBoardPresence: vi.fn() } as any },
+    )
+    socket.emit(
+      'message',
+      Buffer.from(JSON.stringify({ kind: 'bridge.hello', data: { os: 'linux', arch: 'arm64', source: 'cameras', level: 4 } })),
+    )
+    await flush()
+    socket.emit('close')
+    await flush()
+    expect(vi.mocked(saveBridgeSeen).mock.calls.map(c => [c[1], c[3]])).toEqual([
+      ['board-seen', { source: 'cameras', level: 4 }],
+      ['board-seen', undefined],
+    ])
   })
 })
 
