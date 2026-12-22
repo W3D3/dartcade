@@ -90,7 +90,6 @@ await initPhysics3d()
 warmPool()
 await runMigrations(db)
 await seedOfficialCourses(db)
-const missions = new MissionService({ db, warn })
 setCourseSource({
   course: id => publishedCourse(db, id),
   officialHoles: () => publishedOfficialHoles(db),
@@ -116,6 +115,10 @@ const progression = new ProgressionService({
   manualDarts: async userId => flagEnabled('progression.manualDarts', await loadFlagUser(db, userId)),
 })
 const dungeonXp = new DungeonXpService(xpDeps)
+const missions = new MissionService({
+  ...xpDeps,
+  setsEnabled: async (userId: string) => flagEnabled('missions.sets.enabled', await loadFlagUser(db, userId)),
+})
 const achievements = new AchievementsService({
   db,
   enabled: async userId => flagEnabled('achievements.enabled', await loadFlagUser(db, userId)),

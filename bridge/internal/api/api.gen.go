@@ -21,6 +21,19 @@ const (
 	SessionScopes = "session.Scopes"
 )
 
+// Defines values for MissionSetDifficulty.
+const (
+	Easy   MissionSetDifficulty = "easy"
+	Hard   MissionSetDifficulty = "hard"
+	Medium MissionSetDifficulty = "medium"
+)
+
+// Defines values for MissionSetPeriod.
+const (
+	Daily  MissionSetPeriod = "daily"
+	Weekly MissionSetPeriod = "weekly"
+)
+
 // Defines values for PairingTokenStatusStatus.
 const (
 	Claimed  PairingTokenStatusStatus = "claimed"
@@ -43,6 +56,12 @@ type ErrorResponse struct {
 	} `json:"details,omitempty"`
 	Error string `json:"error"`
 }
+
+// MissionSetDifficulty defines model for MissionSetDifficulty.
+type MissionSetDifficulty string
+
+// MissionSetPeriod defines model for MissionSetPeriod.
+type MissionSetPeriod string
 
 // PairingCode defines model for PairingCode.
 type PairingCode struct {

@@ -88,6 +88,12 @@ export const FLAG_META = {
       'Turns on missions: practice goals made of steps that players build, share and race each other on. Off, the missions API answers 404 and no mission game can start.',
     defaultRule: 'admins',
   },
+  'missions.sets.enabled': {
+    kind: 'boolean',
+    description:
+      'Shows the daily and weekly mission sets on the Missions page (needs Missions on): an Easy, Medium and Hard mission every day and every week, scheduled by admins at Admin › Daily & weekly. Off, the account’s games clear no slot and pay no set XP.',
+    defaultRule: 'admins',
+  },
   'create.enabled': {
     kind: 'boolean',
     description:

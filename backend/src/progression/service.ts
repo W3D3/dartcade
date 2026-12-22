@@ -29,7 +29,7 @@ export type ProgressionDeps = {
   warn: Warn
 }
 
-const LINE_KINDS = ['game', 'win', 'ranked', 'daily', 'challenge', 'milestone', 'dungeon'] as const
+const LINE_KINDS = ['game', 'win', 'ranked', 'daily', 'challenge', 'milestone', 'dungeon', 'missionSet', 'missionSetBonus'] as const
 
 /** A ledger row as a line of the breakdown. */
 export function xpLine(r: LedgerLine): XpLine {
@@ -45,7 +45,8 @@ export function xpLine(r: LedgerLine): XpLine {
       if (r.kind === 'daily') return { kind: 'daily', amount: r.amount, ...count('streak') }
   }
   if (r.kind === 'dart') return { kind: 'dart', amount: r.amount, ...count('darts') }
-  if (r.kind === 'challenge' && typeof r.meta.title === 'string') return { kind: 'challenge', amount: r.amount, title: r.meta.title }
+  if ((r.kind === 'challenge' || r.kind === 'missionSet') && typeof r.meta.title === 'string')
+    return { kind: r.kind, amount: r.amount, title: r.meta.title }
   return { kind: LINE_KINDS.find(k => k === r.kind) ?? 'game', amount: r.amount }
 }
 

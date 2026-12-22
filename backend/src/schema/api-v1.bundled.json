@@ -11575,6 +11575,404 @@
         }
       }
     },
+    "/api/missions/sets": {
+      "get": {
+        "operationId": "getMissionSets",
+        "summary": "The daily and weekly mission sets live for the user now, their clears and the daily streak",
+        "description": "Behind missions.sets.enabled (404 while it is off). A slot shows only while its mission is everyone's.",
+        "tags": [
+          "missions"
+        ],
+        "responses": {
+          "200": {
+            "description": "The sets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissionSets"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/api/admin/mission-sets": {
+      "get": {
+        "operationId": "getAdminMissionSets",
+        "summary": "The schedule of daily and weekly missions between two dates, with each slot's results, and the reward defaults",
+        "tags": [
+          "missions",
+          "admin"
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The schedule",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminMissionSets"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/api/admin/mission-sets/slots/{period}/{difficulty}/{startsOn}": {
+      "parameters": [
+        {
+          "name": "period",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/MissionSetPeriod"
+          }
+        },
+        {
+          "name": "difficulty",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "$ref": "#/components/schemas/MissionSetDifficulty"
+          }
+        },
+        {
+          "name": "startsOn",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      ],
+      "put": {
+        "operationId": "setMissionSlot",
+        "summary": "Put a mission into a slot that hasn't gone live yet",
+        "description": "409 `not a start` (a weekly slot starts on a Monday), `started` (live somewhere already), `not in pool` (not everyone's, a draft or hidden), `difficulty` (the mission's isn't the slot's) or `too recent` (another slot of it within 30 days).",
+        "tags": [
+          "missions",
+          "admin"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MissionSlotChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Set"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeMissionSlot",
+        "summary": "Empty a slot that hasn't gone live yet (409 `started`)",
+        "tags": [
+          "missions",
+          "admin"
+        ],
+        "responses": {
+          "204": {
+            "description": "Emptied"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/admin/mission-sets/swap": {
+      "post": {
+        "operationId": "swapMissionSlots",
+        "summary": "Swap two slots' missions (either may be empty); each keeps its XP and start. 409 as for a slot.",
+        "tags": [
+          "missions",
+          "admin"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "a",
+                  "b"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "a": {
+                    "$ref": "#/components/schemas/MissionSlotKey"
+                  },
+                  "b": {
+                    "$ref": "#/components/schemas/MissionSlotKey"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Swapped"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/admin/mission-sets/auto-fill": {
+      "post": {
+        "operationId": "autoFillMissionSlots",
+        "summary": "Fill the empty slots between two dates that haven't gone live, from the pool (the slot's difficulty, never within 30 days, most played first)",
+        "tags": [
+          "missions",
+          "admin"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "from",
+                  "to"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "from": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "to": {
+                    "type": "string",
+                    "format": "date"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The slots it filled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "filled"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "filled": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/MissionSlotKey"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/api/admin/mission-sets/rewards": {
+      "put": {
+        "operationId": "setMissionSetRewards",
+        "summary": "The XP a clear pays by default (a slot can override it) and each period's set bonus",
+        "tags": [
+          "missions",
+          "admin"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MissionSetRewardDefaults"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Saved"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/api/admin/mission-sets/pool": {
+      "get": {
+        "operationId": "getMissionPool",
+        "summary": "The missions the schedule may use (everyone's, saved, not hidden), with how they went and when they are scheduled",
+        "tags": [
+          "missions",
+          "admin"
+        ],
+        "responses": {
+          "200": {
+            "description": "The pool",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "missions"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "missions": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/MissionPoolEntry"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/api/admin/mission-sets/audit": {
+      "get": {
+        "operationId": "getMissionSetAudit",
+        "summary": "The schedule's audit log, newest first (200 at most)",
+        "tags": [
+          "missions",
+          "admin"
+        ],
+        "responses": {
+          "200": {
+            "description": "The log",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "entries"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "entries": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/MissionSetAuditEntry"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
     "/api/minigolf/courses/{id}/report": {
       "parameters": [
         {
@@ -27611,7 +28009,9 @@
               "daily",
               "challenge",
               "milestone",
-              "dungeon"
+              "dungeon",
+              "missionSet",
+              "missionSetBonus"
             ]
           },
           "amount": {
@@ -28905,6 +29305,424 @@
             "type": "string",
             "format": "date-time"
           }
+        }
+      },
+      "MissionSetPeriod": {
+        "type": "string",
+        "enum": [
+          "daily",
+          "weekly"
+        ]
+      },
+      "MissionSetDifficulty": {
+        "type": "string",
+        "enum": [
+          "easy",
+          "medium",
+          "hard"
+        ]
+      },
+      "MissionSlotKey": {
+        "type": "object",
+        "required": [
+          "period",
+          "difficulty",
+          "startsOn"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/MissionSetPeriod"
+          },
+          "difficulty": {
+            "$ref": "#/components/schemas/MissionSetDifficulty"
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date",
+            "description": "The day, or a weekly slot's Monday"
+          }
+        }
+      },
+      "MissionSetClear": {
+        "type": "object",
+        "description": "The user's clear of a slot",
+        "required": [
+          "at",
+          "timeMs",
+          "darts",
+          "xp"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "timeMs": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "darts": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "xp": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "MissionSetSlot": {
+        "type": "object",
+        "required": [
+          "difficulty",
+          "startsOn",
+          "xp",
+          "mission",
+          "clear"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "difficulty": {
+            "$ref": "#/components/schemas/MissionSetDifficulty"
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "xp": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "What a clear pays"
+          },
+          "mission": {
+            "$ref": "#/components/schemas/MissionCard"
+          },
+          "clear": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MissionSetClear"
+              },
+              {
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "MissionSet": {
+        "type": "object",
+        "required": [
+          "period",
+          "endsAt",
+          "bonus",
+          "bonusEarned",
+          "slots"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/MissionSetPeriod"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the user's day or week ends"
+          },
+          "bonus": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The XP for clearing all three"
+          },
+          "bonusEarned": {
+            "type": "boolean"
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MissionSetSlot"
+            },
+            "description": "Easy, medium, hard; an empty slot is left out"
+          }
+        }
+      },
+      "MissionSets": {
+        "type": "object",
+        "required": [
+          "daily",
+          "weekly",
+          "streak"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "daily": {
+            "$ref": "#/components/schemas/MissionSet"
+          },
+          "weekly": {
+            "$ref": "#/components/schemas/MissionSet"
+          },
+          "streak": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Days in a row (ending today or yesterday) with a daily clear"
+          }
+        }
+      },
+      "MissionSetRewards": {
+        "type": "object",
+        "required": [
+          "easy",
+          "medium",
+          "hard",
+          "bonus"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "easy": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "medium": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "hard": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "bonus": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          }
+        }
+      },
+      "MissionSetRewardDefaults": {
+        "type": "object",
+        "required": [
+          "daily",
+          "weekly"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "daily": {
+            "$ref": "#/components/schemas/MissionSetRewards"
+          },
+          "weekly": {
+            "$ref": "#/components/schemas/MissionSetRewards"
+          }
+        }
+      },
+      "MissionSlotChange": {
+        "type": "object",
+        "required": [
+          "missionId",
+          "xp",
+          "liveAt"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "missionId": {
+            "type": "string"
+          },
+          "xp": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 10000,
+            "description": "null: the period default"
+          },
+          "liveAt": {
+            "type": "string",
+            "enum": [
+              "local",
+              "utc"
+            ],
+            "description": "local: from the player's own midnight; utc: from midnight UTC"
+          }
+        }
+      },
+      "AdminMissionSlot": {
+        "type": "object",
+        "required": [
+          "period",
+          "difficulty",
+          "startsOn",
+          "liveAt",
+          "xp",
+          "mission",
+          "started",
+          "players",
+          "clears",
+          "avgTimeMs"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/MissionSetPeriod"
+          },
+          "difficulty": {
+            "$ref": "#/components/schemas/MissionSetDifficulty"
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "liveAt": {
+            "type": "string",
+            "enum": [
+              "local",
+              "utc"
+            ]
+          },
+          "xp": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "description": "The override; null: the period default"
+          },
+          "mission": {
+            "type": "object",
+            "nullable": true,
+            "description": "null once the mission was deleted",
+            "required": [
+              "id",
+              "mission"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "mission": {
+                "$ref": "#/components/schemas/Mission"
+              }
+            }
+          },
+          "started": {
+            "type": "boolean",
+            "description": "Live somewhere already, so it can't change"
+          },
+          "players": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Who played it while it was theirs"
+          },
+          "clears": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "avgTimeMs": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "description": "The clears' average time"
+          }
+        }
+      },
+      "AdminMissionSets": {
+        "type": "object",
+        "required": [
+          "today",
+          "slots",
+          "rewards"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "today": {
+            "type": "string",
+            "format": "date",
+            "description": "The server's date (UTC)"
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminMissionSlot"
+            },
+            "description": "The scheduled slots only"
+          },
+          "rewards": {
+            "$ref": "#/components/schemas/MissionSetRewardDefaults"
+          }
+        }
+      },
+      "MissionPoolEntry": {
+        "type": "object",
+        "required": [
+          "card",
+          "games",
+          "clearRate",
+          "avgTimeMs",
+          "dates"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "card": {
+            "$ref": "#/components/schemas/MissionCard"
+          },
+          "games": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Seats of its finished games (test runs left out)"
+          },
+          "clearRate": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 1
+          },
+          "avgTimeMs": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0
+          },
+          "dates": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Its slots' start dates, oldest first"
+          }
+        }
+      },
+      "MissionSetAuditEntry": {
+        "type": "object",
+        "required": [
+          "at",
+          "admin",
+          "action",
+          "target",
+          "detail"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "admin": {
+            "type": "string",
+            "nullable": true,
+            "description": "The admin's name; null once the account is gone"
+          },
+          "action": {
+            "type": "string",
+            "description": "missions.slot.set, .remove, .swap, .autofill or missions.rewards"
+          },
+          "target": {
+            "type": "string",
+            "description": "period:difficulty:startsOn, or rewards"
+          },
+          "detail": {}
         }
       },
       "MissionCard": {

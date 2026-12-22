@@ -34,7 +34,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('mission game end: bests and XP'
       { id: 'author', name: 'Ann' },
       { id: 'player', name: 'Pat' },
     ])
-    service = new MissionService({ db, warn: () => undefined })
+    service = new MissionService({ db, setsEnabled: () => Promise.resolve(false), push: () => undefined, warn: () => undefined })
   })
   afterAll(() => close())
   afterEach(async () => {

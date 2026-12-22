@@ -647,13 +647,15 @@ export interface XpLine {
     | 'challenge'
     | 'milestone'
     | 'dungeon'
+    | 'missionSet'
+    | 'missionSetBonus'
   amount: number
   /**
    * Darts thrown, 180s hit, the streak day of a daily bonus.
    */
   count?: number
   /**
-   * A challenge's title.
+   * A challenge's title, or the mission a daily or weekly slot cleared.
    */
   title?: string
 }

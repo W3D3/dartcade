@@ -45,6 +45,7 @@ import { statsApiPlugin } from './api/stats.js'
 import { minigolfCoursesApiPlugin } from './api/minigolfCourses.js'
 import { minigolfModerationApiPlugin } from './api/minigolfModeration.js'
 import { missionsApiPlugin } from './api/missions.js'
+import { missionSetsApiPlugin } from './api/missionSets.js'
 import { creationsApiPlugin } from './api/creations.js'
 import { adminUsersApiPlugin } from './api/adminUsers.js'
 import { applyBan } from './auth/ban.js'
@@ -392,6 +393,7 @@ export async function buildApp({
   await app.register(minigolfCoursesApiPlugin, { db })
   await app.register(minigolfModerationApiPlugin, { db })
   await app.register(missionsApiPlugin, { db, engine, lobbies })
+  await app.register(missionSetsApiPlugin, { db })
   await app.register(creationsApiPlugin, { db })
   await app.register(adminUsersApiPlugin, {
     db,

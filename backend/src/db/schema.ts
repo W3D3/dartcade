@@ -551,6 +551,44 @@ export interface MissionBestsTable {
   achieved_at: ColumnType<Date, Date | undefined, Date>
 }
 
+/** A scheduled daily or weekly mission (migration 100); keyed by period, difficulty and start date. */
+export interface MissionSlotsTable {
+  period: 'daily' | 'weekly'
+  difficulty: 'easy' | 'medium' | 'hard'
+  /** YYYY-MM-DD: the day, or a weekly slot's Monday. */
+  starts_on: ColumnType<string, string, string>
+  /** null once the mission was deleted. */
+  mission_id: string | null
+  /** null: the period's default (mission_set_rewards). */
+  xp: number | null
+  live_at: ColumnType<'local' | 'utc', 'local' | 'utc' | undefined, 'local' | 'utc'>
+  updated_by: string | null
+  updated_at: ColumnType<Date, Date | undefined, Date>
+}
+
+/** A player who played a slot's mission while it was theirs, and their clear (migration 100). */
+export interface MissionSlotPlaysTable {
+  period: 'daily' | 'weekly'
+  difficulty: 'easy' | 'medium' | 'hard'
+  starts_on: ColumnType<string, string, string>
+  user_id: string
+  played_at: ColumnType<Date, Date | undefined, Date>
+  cleared_at: Date | null
+  session_id: string | null
+  time_ms: number | null
+  darts: number | null
+  xp: number | null
+}
+
+/** The XP a period's clears pay by default, and its set bonus (migration 100). */
+export interface MissionSetRewardsTable {
+  period: 'daily' | 'weekly'
+  easy: number
+  medium: number
+  hard: number
+  bonus: number
+}
+
 export interface MissionReportsTable {
   id: string
   mission_id: string
@@ -924,6 +962,9 @@ export interface Database {
   minigolf_courses: MinigolfCoursesTable
   minigolf_course_reports: MinigolfCourseReportsTable
   missions: MissionsTable
+  mission_slots: MissionSlotsTable
+  mission_slot_plays: MissionSlotPlaysTable
+  mission_set_rewards: MissionSetRewardsTable
   mission_bests: MissionBestsTable
   mission_reports: MissionReportsTable
   feature_flag_overrides: FeatureFlagOverridesTable

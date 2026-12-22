@@ -4292,6 +4292,153 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/missions/sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The daily and weekly mission sets live for the user now, their clears and the daily streak
+         * @description Behind missions.sets.enabled (404 while it is off). A slot shows only while its mission is everyone's.
+         */
+        get: operations["getMissionSets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/mission-sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The schedule of daily and weekly missions between two dates, with each slot's results, and the reward defaults */
+        get: operations["getAdminMissionSets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/mission-sets/slots/{period}/{difficulty}/{startsOn}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                period: components["schemas"]["MissionSetPeriod"];
+                difficulty: components["schemas"]["MissionSetDifficulty"];
+                startsOn: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put a mission into a slot that hasn't gone live yet
+         * @description 409 `not a start` (a weekly slot starts on a Monday), `started` (live somewhere already), `not in pool` (not everyone's, a draft or hidden), `difficulty` (the mission's isn't the slot's) or `too recent` (another slot of it within 30 days).
+         */
+        put: operations["setMissionSlot"];
+        post?: never;
+        /** Empty a slot that hasn't gone live yet (409 `started`) */
+        delete: operations["removeMissionSlot"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/mission-sets/swap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Swap two slots' missions (either may be empty); each keeps its XP and start. 409 as for a slot. */
+        post: operations["swapMissionSlots"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/mission-sets/auto-fill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Fill the empty slots between two dates that haven't gone live, from the pool (the slot's difficulty, never within 30 days, most played first) */
+        post: operations["autoFillMissionSlots"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/mission-sets/rewards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** The XP a clear pays by default (a slot can override it) and each period's set bonus */
+        put: operations["setMissionSetRewards"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/mission-sets/pool": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The missions the schedule may use (everyone's, saved, not hidden), with how they went and when they are scheduled */
+        get: operations["getMissionPool"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/mission-sets/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The schedule's audit log, newest first (200 at most) */
+        get: operations["getMissionSetAudit"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/minigolf/courses/{id}/report": {
         parameters: {
             query?: never;
@@ -8752,7 +8899,7 @@ export interface components {
         };
         XpLine: {
             /** @enum {string} */
-            kind: "dart" | "game" | "win" | "ranked" | "oneEighty" | "checkout" | "personalBest" | "daily" | "challenge" | "milestone" | "dungeon";
+            kind: "dart" | "game" | "win" | "ranked" | "oneEighty" | "checkout" | "personalBest" | "daily" | "challenge" | "milestone" | "dungeon" | "missionSet" | "missionSetBonus";
             amount: number;
             /** @description Darts thrown, 180s hit, the streak day of a daily bonus */
             count?: number;
@@ -9101,6 +9248,127 @@ export interface components {
             darts: number;
             /** Format: date-time */
             achievedAt: string;
+        };
+        /** @enum {string} */
+        MissionSetPeriod: "daily" | "weekly";
+        /** @enum {string} */
+        MissionSetDifficulty: "easy" | "medium" | "hard";
+        MissionSlotKey: {
+            period: components["schemas"]["MissionSetPeriod"];
+            difficulty: components["schemas"]["MissionSetDifficulty"];
+            /**
+             * Format: date
+             * @description The day, or a weekly slot's Monday
+             */
+            startsOn: string;
+        };
+        /** @description The user's clear of a slot */
+        MissionSetClear: {
+            /** Format: date-time */
+            at: string;
+            timeMs: number;
+            darts: number;
+            xp: number;
+        };
+        MissionSetSlot: {
+            difficulty: components["schemas"]["MissionSetDifficulty"];
+            /** Format: date */
+            startsOn: string;
+            /** @description What a clear pays */
+            xp: number;
+            mission: components["schemas"]["MissionCard"];
+            clear: components["schemas"]["MissionSetClear"] | (null);
+        };
+        MissionSet: {
+            period: components["schemas"]["MissionSetPeriod"];
+            /**
+             * Format: date-time
+             * @description When the user's day or week ends
+             */
+            endsAt: string;
+            /** @description The XP for clearing all three */
+            bonus: number;
+            bonusEarned: boolean;
+            /** @description Easy, medium, hard; an empty slot is left out */
+            slots: components["schemas"]["MissionSetSlot"][];
+        };
+        MissionSets: {
+            daily: components["schemas"]["MissionSet"];
+            weekly: components["schemas"]["MissionSet"];
+            /** @description Days in a row (ending today or yesterday) with a daily clear */
+            streak: number;
+        };
+        MissionSetRewards: {
+            easy: number;
+            medium: number;
+            hard: number;
+            bonus: number;
+        };
+        MissionSetRewardDefaults: {
+            daily: components["schemas"]["MissionSetRewards"];
+            weekly: components["schemas"]["MissionSetRewards"];
+        };
+        MissionSlotChange: {
+            missionId: string;
+            /** @description null: the period default */
+            xp: number | null;
+            /**
+             * @description local: from the player's own midnight; utc: from midnight UTC
+             * @enum {string}
+             */
+            liveAt: "local" | "utc";
+        };
+        AdminMissionSlot: {
+            period: components["schemas"]["MissionSetPeriod"];
+            difficulty: components["schemas"]["MissionSetDifficulty"];
+            /** Format: date */
+            startsOn: string;
+            /** @enum {string} */
+            liveAt: "local" | "utc";
+            /** @description The override; null: the period default */
+            xp: number | null;
+            /** @description null once the mission was deleted */
+            mission: {
+                id: string;
+                mission: components["schemas"]["Mission"];
+            } | null;
+            /** @description Live somewhere already, so it can't change */
+            started: boolean;
+            /** @description Who played it while it was theirs */
+            players: number;
+            clears: number;
+            /** @description The clears' average time */
+            avgTimeMs: number | null;
+        };
+        AdminMissionSets: {
+            /**
+             * Format: date
+             * @description The server's date (UTC)
+             */
+            today: string;
+            /** @description The scheduled slots only */
+            slots: components["schemas"]["AdminMissionSlot"][];
+            rewards: components["schemas"]["MissionSetRewardDefaults"];
+        };
+        MissionPoolEntry: {
+            card: components["schemas"]["MissionCard"];
+            /** @description Seats of its finished games (test runs left out) */
+            games: number;
+            clearRate: number | null;
+            avgTimeMs: number | null;
+            /** @description Its slots' start dates, oldest first */
+            dates: string[];
+        };
+        MissionSetAuditEntry: {
+            /** Format: date-time */
+            at: string;
+            /** @description The admin's name; null once the account is gone */
+            admin: string | null;
+            /** @description missions.slot.set, .remove, .swap, .autofill or missions.rewards */
+            action: string;
+            /** @description period:difficulty:startsOn, or rewards */
+            target: string;
+            detail: unknown;
         };
         MissionCard: {
             id: string;
@@ -17033,6 +17301,245 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    getMissionSets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The sets */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissionSets"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getAdminMissionSets: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The schedule */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminMissionSets"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    setMissionSlot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                period: components["schemas"]["MissionSetPeriod"];
+                difficulty: components["schemas"]["MissionSetDifficulty"];
+                startsOn: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MissionSlotChange"];
+            };
+        };
+        responses: {
+            /** @description Set */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    removeMissionSlot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                period: components["schemas"]["MissionSetPeriod"];
+                difficulty: components["schemas"]["MissionSetDifficulty"];
+                startsOn: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Emptied */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    swapMissionSlots: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    a: components["schemas"]["MissionSlotKey"];
+                    b: components["schemas"]["MissionSlotKey"];
+                };
+            };
+        };
+        responses: {
+            /** @description Swapped */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    autoFillMissionSlots: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: date */
+                    from: string;
+                    /** Format: date */
+                    to: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The slots it filled */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        filled: components["schemas"]["MissionSlotKey"][];
+                    };
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    setMissionSetRewards: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MissionSetRewardDefaults"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getMissionPool: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The pool */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        missions: components["schemas"]["MissionPoolEntry"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getMissionSetAudit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The log */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        entries: components["schemas"]["MissionSetAuditEntry"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
     reportMinigolfCourse: {

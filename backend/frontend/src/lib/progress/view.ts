@@ -44,6 +44,8 @@ const LABELS: Record<XpLine['kind'], string> = {
   challenge: 'Challenge',
   milestone: 'Streak milestone',
   dungeon: 'Dungeon run',
+  missionSet: 'Daily or weekly mission',
+  missionSetBonus: 'Mission set bonus',
 }
 
 /** 'Darts thrown · 42', '180 × 2', 'Win' */
