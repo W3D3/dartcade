@@ -31,12 +31,21 @@
   import TurnOrder from './TurnOrder.svelte'
   import VisitRows from './VisitRows.svelte'
 
+  const SETTLE_MS = 900
+
   let {
     game,
     battle,
     names,
+    onsettled = null,
     ...controls
-  }: MatchControls & { game: DungeonGame; battle: NonNullable<DungeonGame['battle']>; names: string[] } = $props()
+  }: MatchControls & {
+    game: DungeonGame
+    battle: NonNullable<DungeonGame['battle']>
+    names: string[]
+    /** The fight is already over (the boss fell): called once its last darts and effects have played out. */
+    onsettled?: (() => void) | null
+  } = $props()
 
   const boss = $derived(battle.room === 'boss')
   const compact = $derived(controls.layout === 'phone' || controls.layout === 'portrait')
@@ -88,6 +97,13 @@
   })
   // The enemies' turn plays when the round goes up: each enemy acts, then Burn ticks
   const turn = new TurnPlayer(() => ({ round: battle.round, log: battle.lastEnemyTurn, heroes: game.heroes }), fire)
+  // A finished fight lingers on its last beat long enough for the death effect, then lets go
+  $effect(() => {
+    if (!onsettled || running || turn.running) return
+    const done = onsettled
+    const t = setTimeout(done, SETTLE_MS)
+    return () => clearTimeout(t)
+  })
   // No tooltip opens over a dart's pop or the enemies' turn
   $effect(() => {
     tipGate.paused = running || turn.running
