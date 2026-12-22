@@ -9,6 +9,8 @@ import type { EnemyEntry } from '$shared/dungeon/content/types'
 import { onSpot, type Hit, type Spot } from '$shared/dungeon/hit'
 import { contentName, dartName, type ItemNames } from './battle'
 import type { FxCue } from './fx/effects'
+import { DEFENCE_TERM, EFFECT_TERM, artifactEntry, termEntry, type Entry } from './glossary'
+import { artifactInfo } from './artifactInfo.svelte'
 
 type Dart = DungeonTrace['darts'][number]
 
@@ -243,6 +245,37 @@ export function chipOf(step: DungeonTraceStep, dart: Pick<Dart, 'number' | 'ring
     damage: `+${num(step.value)}`,
   }[step.effect]
   return { change, name, ...LOOK[step.effect], artifact }
+}
+
+const DEFENCE_MARK = { weakness: 'weak', resist: 'resist', immune: 'immune' } as const
+
+/**
+ * A chip's tooltip: why it fired, never a restatement of its number. An artifact's chip is the artifact
+ * itself, a defence's the enemy's rule for the spot the dart hit, a segment item's the number it sits on.
+ */
+export function chipEntry(step: DungeonTraceStep, dart: Pick<Dart, 'number' | 'ring'> | null, items: ItemNames = {}): Entry {
+  const c = chipOf(step, dart, items)
+  const id = step.id ?? ''
+  switch (step.source) {
+    case 'artifact':
+    case 'afterVisit':
+      if (artifactInfo(id)) return artifactEntry(id)
+      break
+    case 'weakness':
+    case 'resist':
+    case 'immune': {
+      const mark = DEFENCE_MARK[step.source]
+      const spots = dart ? spotWord(id, { number: dart.number, ring: dart.ring, score: 0 }, mark) : ''
+      return { ...termEntry(DEFENCE_TERM[mark], { spots }), title: c.name }
+    }
+    case 'segment':
+      return {
+        title: c.name,
+        kicker: 'Segment item',
+        text: `${dart ? `It sits on ${dart.number}, and this dart hit ${dart.number}. ` : ''}It fires for every hero who hits its number, for the rest of the run.`,
+      }
+  }
+  return { ...termEntry(EFFECT_TERM[step.effect], { value: step.value }), title: c.name }
 }
 
 /** Whether a chip changes the number (it drops in) or only acts beside it (it floats away; Burn stays on the enemy). */
