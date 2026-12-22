@@ -113,6 +113,7 @@ export const KIND_LABEL: Record<PerkKind, { one: string; many: string }> = {
   name: { one: 'Name', many: 'Name styles' },
   sound: { one: 'Sounds', many: 'Sound packs' },
   celebration: { one: 'Celebration', many: 'Celebrations' },
+  badge: { one: 'Badge', many: 'Name badges' },
 }
 
 /** 'Oche Regular' */

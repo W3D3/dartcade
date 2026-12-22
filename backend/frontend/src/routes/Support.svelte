@@ -5,8 +5,10 @@
   import PageHeader from '$lib/components/PageHeader.svelte'
   import SupportLinks from '$lib/components/support/SupportLinks.svelte'
   import { authInfo } from '$lib/authInfo'
+  import { flag } from '$lib/flags'
 
   const info = $derived($authInfo.support)
+  const badge = flag('support.badge.enabled')
 </script>
 
 <Layout title="Support">
@@ -18,6 +20,11 @@
           Dartcade is free. Nothing is behind a paywall. If you like it and want to chip in for hosting, here are a few ways. It is optional
           and changes nothing in the app.
         </p>
+        {#if $badge}
+          <p class="text-body text-text">
+            As a thank-you, supporters get a Supporter badge they can wear next to their name, if they like.
+          </p>
+        {/if}
         <SupportLinks providers={info.providers} />
         <p class="text-small text-text-muted">
           The links open an external provider in a new tab. We do not receive your payment details. Thank you for playing, and for chipping

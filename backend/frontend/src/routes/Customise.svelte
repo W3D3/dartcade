@@ -18,6 +18,7 @@
   import FinishPicture from '$lib/components/FinishPicture.svelte'
   import SegmentedControl from '$lib/components/SegmentedControl.svelte'
   import CardFrame from '$lib/components/progress/CardFrame.svelte'
+  import NameBadge from '$lib/components/progress/NameBadge.svelte'
   import Celebration from '$lib/components/progress/Celebration.svelte'
   import CustomiseTile from '$lib/components/progress/CustomiseTile.svelte'
   import ProfileCard from '$lib/components/progress/ProfileCard.svelte'
@@ -29,14 +30,15 @@
   import { loadSettings } from '$lib/gameSettings'
   import { createSoundPacks } from '$lib/soundPacks'
   import {
-    TABS,
     TAB_KIND,
     TAB_META,
     equipChanges,
     gridItems,
     loadHideLocked,
+    offeredPerks,
     pictureChanged,
     saveHideLocked,
+    shownTabs,
     tabOf,
     unlockedCount,
     type Layers,
@@ -47,11 +49,13 @@
   import { profileError, profileOf, refreshProfile, statusOf } from '$lib/progress/profiles'
   import { progress, progressError, reloadProgress } from '$lib/progress/store'
   import { AVATAR_FINISHES, DEFAULT_AVATAR_FINISH } from '$shared/avatarFinishes.js'
-  import { PERKS, listed, unlockText, type Equipped, type PerkKind } from '$shared/progression.js'
+  import { PERKS, SUPPORTER_PERK, listed, unlockText, type Equipped, type PerkKind } from '$shared/progression.js'
 
   let { params = {} }: { params?: { tab?: string } } = $props()
 
   const progression = flag('progression.enabled')
+  const badgeFlag = flag('support.badge.enabled')
+  const tabs = $derived(shownTabs(offeredPerks($badgeFlag, $progress?.perks.unlocked ?? [])))
   const tab = $derived(tabOf(params.tab))
   const meta = $derived(TAB_META[tab])
   const perkKind = $derived<PerkKind>(tab === 'picture' ? 'picture' : TAB_KIND[tab])
@@ -251,6 +255,15 @@
     ><Icon size={22} aria-hidden="true" /></span
   >
 {/snippet}
+{#snippet badgePreview(it: Item)}
+  <span class="flex items-center justify-center gap-2 w-full box-border h-[46px] px-[10px] rounded-sm bg-surface-inset">
+    {#if it.id === SUPPORTER_PERK}
+      <NameBadge badge={it.id} {accent} size="md" />
+    {:else}
+      <span class="text-label text-text-muted">No badge</span>
+    {/if}
+  </span>
+{/snippet}
 {#snippet celebrationPreview(it: Item)}
   {@const Icon = it.id === 'celebration.standard' ? Trophy : PartyPopper}
   <span class="size-12 rounded-full border border-line-2 bg-surface-inset flex items-center justify-center text-accent"
@@ -298,7 +311,7 @@
     {:else}
       <div class="flex items-center gap-4 min-w-0">
         <nav aria-label="Customise" class="flex gap-1 lg:gap-[6px] min-w-0 overflow-x-auto scrollbar-none">
-          {#each TABS as t (t)}
+          {#each tabs as t (t)}
             <a
               href={hrefs.customise(t)}
               aria-current={t === tab ? 'page' : undefined}
@@ -350,7 +363,10 @@
                 ><Avatar name={$profile.name} face={avatar ? { avatar, userId } : null} size={30} /><CardFrame frame={look.frame} /></span
               >
               <span class="flex flex-col flex-1 min-w-0">
-                <span class="truncate text-[14px] font-semibold {nameClass(look.name)}" style="color: {accent}">{$profile.name}</span>
+                <span class="flex min-w-0 items-center gap-2"
+                  ><span class="truncate text-[14px] font-semibold {nameClass(look.name)}" style="color: {accent}">{$profile.name}</span
+                  ><NameBadge badge={look.badge} {accent} /></span
+                >
                 <span class="truncate text-[11px] uppercase tracking-cta text-text-muted">{titleName(look)}</span>
               </span>
               <span class="text-[12px] text-text-muted">Lobby</span>
@@ -406,6 +422,8 @@
                     {@render grid(items, 'grid-cols-2 sm:grid-cols-4', look.colors, id => pickPerk(kind, id), coloursPreview, 'wide')}
                   {:else if tab === 'title'}
                     {@render grid(items, 'grid-cols-1 sm:grid-cols-2', look.title, id => pickPerk(kind, id), titlePreview, 'row')}
+                  {:else if tab === 'badge'}
+                    {@render grid(items, 'grid-cols-2 sm:grid-cols-4', look.badge, id => pickPerk(kind, id), badgePreview, 'wide')}
                   {:else if tab === 'sounds'}
                     {@render grid(items, 'grid-cols-3 sm:grid-cols-5', look.sound, id => pickPerk(kind, id), soundPreview)}
                   {:else}

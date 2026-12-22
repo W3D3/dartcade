@@ -128,6 +128,12 @@ export async function grantXp(id: string, amount: number): Promise<{ grant: XpGr
   return res.data ? { grant: res.data } : { error: res.error.error }
 }
 
+/** Give the Supporter badge (`supporter`) or take it back, with the admin's note for the audit log. */
+export async function setSupporter(id: string, supporter: boolean, note: string): Promise<{ user: AdminUser } | { error: string }> {
+  const res = await api.PUT('/api/admin/users/{id}/supporter', { params: { path: { id } }, body: { supporter, note } })
+  return res.data ? { user: res.data } : { error: res.error.error }
+}
+
 export type AuditEntry = UserAuditEntry
 
 /** What admins did to an account or its games, newest first. Null: the request failed. */
@@ -140,6 +146,8 @@ const AUDIT_LABELS: Record<string, string> = {
   'user.ban': 'Banned',
   'user.unban': 'Unbanned',
   'user.grantXp': 'Gave XP',
+  'user.supporter.grant': 'Gave the Supporter badge',
+  'user.supporter.remove': 'Took back the Supporter badge',
   'user.impersonate': 'Viewed as them',
   'ranked.void': 'Voided a ranked game',
   'ranked.dequeue': 'Removed from the ranked queue',
@@ -176,6 +184,9 @@ export function auditDetail(action: string, detail: unknown): string | null {
       return d.was ? `Was: ${banDetail(rec(d.was)) ?? 'banned'}` : null
     case 'user.grantXp':
       return typeof d.amount === 'number' ? `+${d.amount.toLocaleString('en-US')} XP` : null
+    case 'user.supporter.grant':
+    case 'user.supporter.remove':
+      return str(d.note)
     case 'ranked.void':
     case 'ranked.dequeue':
       return str(d.reason) && `Reason: ${str(d.reason)}`

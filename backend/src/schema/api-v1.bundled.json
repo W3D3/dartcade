@@ -5346,6 +5346,58 @@
         }
       }
     },
+    "/api/admin/users/{id}/supporter": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/AdminUserId"
+        }
+      ],
+      "put": {
+        "operationId": "setUserSupporter",
+        "summary": "Give an account the Supporter badge, or take it back after a refund (admin)",
+        "description": "A thank-you for a donation made elsewhere. Given, the account may wear it (nothing shows until it does); taken back, it comes off the card too. Setting what is already so changes nothing. Audited as user.supporter.grant or user.supporter.remove.",
+        "tags": [
+          "admin"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetSupporterRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUser"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
     "/api/admin/users/{id}/audit": {
       "parameters": [
         {
@@ -23274,7 +23326,8 @@
           "country",
           "average",
           "bridges",
-          "ban"
+          "ban",
+          "supporter"
         ],
         "additionalProperties": false,
         "properties": {
@@ -23369,6 +23422,10 @@
                 "description": "The admin's own note: admins only, never on the profile or at sign-in"
               }
             }
+          },
+          "supporter": {
+            "type": "boolean",
+            "description": "Holds the Supporter badge (a donation, or given by an admin)"
           }
         }
       },
@@ -23604,6 +23661,24 @@
             "minimum": 1,
             "maximum": 100000,
             "description": "XP to add"
+          }
+        }
+      },
+      "SetSupporterRequest": {
+        "type": "object",
+        "required": [
+          "supporter",
+          "note"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "supporter": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "The admin's note for the audit log (where the donation was, a refund); may be empty"
           }
         }
       },
@@ -25149,6 +25224,9 @@
                 "type": "string"
               },
               "celebration": {
+                "type": "string"
+              },
+              "badge": {
                 "type": "string"
               }
             }
@@ -27409,7 +27487,8 @@
           "frame",
           "name",
           "sound",
-          "celebration"
+          "celebration",
+          "badge"
         ],
         "additionalProperties": false,
         "properties": {
@@ -27437,6 +27516,10 @@
           "celebration": {
             "type": "string",
             "description": "What plays on the win screen when you win"
+          },
+          "badge": {
+            "type": "string",
+            "description": "The badge next to the name (Supporter), badge.none for none"
           }
         }
       },
@@ -27489,6 +27572,10 @@
             "maxLength": 64
           },
           "celebration": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "badge": {
             "type": "string",
             "maxLength": 64
           }

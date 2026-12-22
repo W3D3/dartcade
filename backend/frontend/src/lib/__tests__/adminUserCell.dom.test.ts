@@ -25,6 +25,7 @@ const base: AdminUser = {
   average: 61.2,
   bridges: { connected: 0, total: 0 },
   ban: null,
+  supporter: false,
 }
 
 function render(user: AdminUser) {
