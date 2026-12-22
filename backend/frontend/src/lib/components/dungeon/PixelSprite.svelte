@@ -43,6 +43,7 @@
   style:height={scale === 'fluid' ? `calc(${height} * var(--u))` : undefined}
   viewBox="0 0 {sprite.w} {height}"
   shape-rendering="crispEdges"
+  overflow={outline ? 'visible' : undefined}
   class="block shrink-0 {className}"
   role={label ? 'img' : undefined}
   aria-label={label ?? undefined}

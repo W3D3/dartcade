@@ -26,6 +26,11 @@
     return px < art.width * 0.75 ? art.width / 2 : art.width * Math.max(1, Math.round(px / art.width))
   })
 
+  // The rarity outline follows the picture's silhouette: its alpha moved one art pixel each way (never diagonally), filled with the colour
+  const px = $derived(art ? Math.max(1, Math.round(size / art.width)) : 1)
+  const uid = $props.id()
+  const filterId = `art-outline-${uid}`
+
   let shown = $state<{ src: string; ring: boolean } | null>(null)
   let play: OnePlay | null = null
   let seen = 0
@@ -61,6 +66,19 @@
 </script>
 
 {#if art && shown}
+  {#if outline && !shown.ring}
+    <svg width="0" height="0" class="absolute" aria-hidden="true">
+      <filter id={filterId} x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+        {#each [[px, 0], [-px, 0], [0, px], [0, -px]] as [dx, dy], i (i)}
+          <feOffset in="SourceAlpha" {dx} {dy} result="o{i}" />
+        {/each}
+        <feMerge result="grown"><feMergeNode in="o0" /><feMergeNode in="o1" /><feMergeNode in="o2" /><feMergeNode in="o3" /></feMerge>
+        <feFlood flood-color={outline} />
+        <feComposite in2="grown" operator="in" result="line" />
+        <feMerge><feMergeNode in="line" /><feMergeNode in="SourceGraphic" /></feMerge>
+      </filter>
+    </svg>
+  {/if}
   <img
     src={shown.src}
     alt=""
@@ -68,8 +86,10 @@
     height={(size * art.height) / art.width}
     data-testid="artifact-art"
     data-ring={shown.ring || undefined}
+    data-outline={(outline && !shown.ring) || undefined}
     class="block rounded-sm [image-rendering:pixelated]"
-    style:box-shadow={shown.ring ? '0 0 0 3px var(--color-dg-gold, #f2c14e)' : outline ? `0 0 0 2px ${outline}` : null}
+    style:box-shadow={shown.ring ? '0 0 0 3px var(--color-dg-gold, #f2c14e)' : null}
+    style:filter={outline && !shown.ring ? `url(#${filterId})` : null}
   />
 {:else}
   <PixelSprite id={sprite} {scale} {outline} />

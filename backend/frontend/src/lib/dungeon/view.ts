@@ -65,24 +65,26 @@ export type Rect = { x: number; y: number; w: number; h: number; fill: string }
 
 /**
  * The sprite as rectangles, one per run of equal pixels in a row. With `outline`, every empty pixel
- * that touches the sprite (diagonals too) is drawn in that colour first: the rarity outline.
+ * beside the sprite (left, right, above, below: a clean one-pixel line) is drawn in that colour first:
+ * the rarity outline. It may lie one pixel outside the sprite's box (x or y of -1, or w / h).
  */
 export function spriteRects(sprite: Sprite, outline: string | null = null): Rect[] {
   const at = (x: number, y: number) => (sprite.rows[y]?.[x] ?? '.') !== '.'
   const colour = (x: number, y: number): string | null => {
-    const c = sprite.rows[y][x]
-    if (c !== '.') return sprite.palette[parseInt(c, 36)] ?? sprite.palette[36 + c.charCodeAt(0) - 65]
-    if (!outline) return null
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (at(x + dx, y + dy)) return outline
-    return null
+    if (at(x, y)) {
+      const c = sprite.rows[y][x]
+      return sprite.palette[parseInt(c, 36)] ?? sprite.palette[36 + c.charCodeAt(0) - 65]
+    }
+    return outline && (at(x - 1, y) || at(x + 1, y) || at(x, y - 1) || at(x, y + 1)) ? outline : null
   }
+  const pad = outline ? 1 : 0
   const out: Rect[] = []
-  for (let y = 0; y < sprite.h; y++) {
-    let x = 0
-    while (x < sprite.w) {
+  for (let y = -pad; y < sprite.h + pad; y++) {
+    let x = -pad
+    while (x < sprite.w + pad) {
       const fill = colour(x, y)
       let end = x + 1
-      while (end < sprite.w && colour(end, y) === fill) end++
+      while (end < sprite.w + pad && colour(end, y) === fill) end++
       if (fill) out.push({ x, y, w: end - x, h: 1, fill })
       x = end
     }

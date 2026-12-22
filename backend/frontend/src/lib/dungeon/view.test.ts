@@ -24,10 +24,11 @@ describe('spriteRects', () => {
       { x: 2, y: 1, w: 1, h: 1, fill: '#222222' },
     ])
   })
-  it('draws the outline on every empty pixel touching the sprite, diagonals too', () => {
-    const rects = spriteRects(dot, '#ff0000')
-    const outline = rects.filter(r => r.fill === '#ff0000').reduce((n, r) => n + r.w, 0)
-    expect(outline).toBe(7) // the 3x3 frame around a 2x1 sprite, minus nothing: 9 - 2 inside
+  it('outlines the silhouette one pixel wide, past the edge of the sprite too, never on a diagonal', () => {
+    const spots = spriteRects(dot, '#ff0000')
+      .filter(r => r.fill === '#ff0000')
+      .flatMap(r => Array.from({ length: r.w }, (_, i) => `${r.x + i},${r.y}`))
+    expect(spots.sort()).toEqual(['0,1', '1,0', '1,2', '2,0', '2,2', '3,1'])
   })
   it('every sprite reads only colours of its palette', () => {
     for (const s of Object.values(SPRITES)) {
