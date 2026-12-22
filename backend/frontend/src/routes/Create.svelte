@@ -106,14 +106,14 @@
     busy = true
     const res = await api.POST('/api/minigolf/holes', { body })
     busy = false
-    if (res.data) open(hrefs.minigolfHole(res.data.id, res.data.ownerUserId === null))
+    if (res.data) open(hrefs.minigolfHole(res.data.id))
     else notice = 'limit' in res.error ? limitMessage(res.error.limit, res.error.max) : "Couldn't create the hole."
   }
   async function newCourse(): Promise<void> {
     busy = true
     const res = await api.POST('/api/minigolf/courses', { body: { name: 'New course', description: '', difficulty: 1, holeIds: [] } })
     busy = false
-    if (res.data) open(hrefs.minigolfCourse(res.data.id, res.data.ownerUserId === null))
+    if (res.data) open(hrefs.minigolfCourse(res.data.id))
     else notice = 'limit' in res.error ? limitMessage(res.error.limit, res.error.max) : "Couldn't create a course."
   }
 

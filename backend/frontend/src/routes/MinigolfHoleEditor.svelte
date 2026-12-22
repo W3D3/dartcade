@@ -1,5 +1,5 @@
 <!--
-  Hole editor (#/admin/minigolf/holes/:id?course=:courseId, or #/minigolf/holes/:id for players): the tool rail, a 2D top-down
+  Hole editor (#/admin/minigolf/holes/:id?course=:courseId, or #/create/minigolf/holes/:id for players): the tool rail, a 2D top-down
   canvas, and the Properties panel with the Elements, the live Checks and a small 3D view. Every
   edit is one undo step and goes to the hole's draft (autosaved, lib/minigolf/editor/store.svelte.ts).
   With `course`, the header pages through that course's holes and a strip shows them all.
@@ -246,6 +246,12 @@
       void api.GET('/api/minigolf/holes').then(res => (rows = res.data?.holes ?? []))
     })
   })
+  // An admin outside the admin area sees which holes are official
+  $effect(() => {
+    if (!allowed || area.admin || !$currentUser?.isAdmin || courseId) return
+    untrack(() => void api.GET('/api/minigolf/holes').then(res => (rows = res.data?.holes ?? [])))
+  })
+  const official = $derived(!area.admin && rows.find(r => r.id === holeId)?.ownerUserId === null)
   const holeIds = $derived(course?.holeIds ?? [])
   const at = $derived(holeIds.indexOf(holeId))
   const rowHole = (id: string): Hole | null => {
@@ -322,6 +328,13 @@
               onclick={() => commit({ ...hole, par: hole.par + 1 })}><Plus size={16} /></Button
             >
           </div>
+        {/if}
+        {#if official}
+          <span
+            title="Only admins can edit official holes"
+            class="inline-flex h-6 items-center rounded-chip border border-warn-line bg-warn-soft px-2 text-[11px] font-bold label-caps text-warn"
+            >Official hole (admin)</span
+          >
         {/if}
         {#if area.admin}
           <span

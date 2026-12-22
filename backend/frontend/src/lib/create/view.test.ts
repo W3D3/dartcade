@@ -138,8 +138,10 @@ describe('creationsOf', () => {
 
   it('plays a mission in its dialog, a hole on Test putt, a published course on the Play page, an unpublished one not at all', () => {
     expect(c['mission:m1'].play).toMatchObject({ kind: 'mission' })
-    expect(c['hole:lantern'].play).toEqual({ kind: 'link', href: '#/minigolf/holes/lantern?putt=1' })
-    expect(c['hole:official'].editHref).toBe('#/admin/minigolf/holes/official')
+    expect(c['hole:lantern'].play).toEqual({ kind: 'link', href: '#/create/minigolf/holes/lantern?putt=1' })
+    // an admin's official hole opens in Create's editor too, never under /admin
+    expect(c['hole:official'].editHref).toBe('#/create/minigolf/holes/official')
+    expect(Object.values(c).every(x => !x.editHref.includes('/admin'))).toBe(true)
     expect(c['course:nine'].play).toEqual({ kind: 'link', href: '#/play?course=nine' })
     expect(c['course:new'].play).toBeNull()
   })

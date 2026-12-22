@@ -20,6 +20,7 @@
     hasDraft,
     published,
     builtIn = false,
+    official = false,
     loaded,
     problems,
     error = null,
@@ -44,6 +45,8 @@
     published: boolean
     /** Shipped with the code: it can be unpublished, not deleted. */
     builtIn?: boolean
+    /** An official course (no owner), opened by an admin outside the admin area. */
+    official?: boolean
     /** The course's content arrived (a failed first load isn't retried: nothing to save or publish). */
     loaded: boolean
     /** Why the last publish was refused, one line each. */
@@ -82,6 +85,13 @@
   <Breadcrumb items={minigolfCoursesTrail(courseId ? courseName : null, area)} />
   <div class="flex flex-wrap items-center gap-3">
     <h1 class="font-display font-bold text-[24px] uppercase tracking-section">Course editor</h1>
+    {#if !area.admin && official}
+      <span
+        title="Only admins can edit official courses"
+        class="inline-flex h-6 items-center rounded-chip border border-warn-line bg-warn-soft px-2 text-[11px] font-bold label-caps text-warn"
+        >Official course (admin)</span
+      >
+    {/if}
     {#if area.admin}
       <span
         title="You can edit official courses"

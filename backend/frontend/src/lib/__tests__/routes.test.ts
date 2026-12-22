@@ -70,8 +70,8 @@ const SAMPLES: Record<keyof typeof hrefs, string[]> = {
   minigolfBrowse: [hrefs.minigolfBrowse()],
   minigolfCourses: [hrefs.minigolfCourses()],
   create: [hrefs.create()],
-  minigolfHole: [hrefs.minigolfHole('h1', false, 'putt=1'), hrefs.minigolfHole('h1', true)],
-  minigolfCourse: [hrefs.minigolfCourse('c1', false), hrefs.minigolfCourse('c1', true)],
+  minigolfHole: [hrefs.minigolfHole('h1', 'putt=1'), hrefs.minigolfHole('h1')],
+  minigolfCourse: [hrefs.minigolfCourse('c1')],
 }
 
 // The router table's keys: '/stats/history/:id', '/profile/customise/:tab?'.
@@ -96,6 +96,10 @@ describe('hrefs', () => {
 
 describe('movedTo', () => {
   it('sends Matchmaking into Play and History into Stats, pages under them included', () => {
+    expect(movedTo('/minigolf/courses/c1')).toBe('/create/minigolf/courses/c1')
+    expect(movedTo('/minigolf/holes/h1')).toBe('/create/minigolf/holes/h1')
+    expect(hrefs.minigolfHole('h1')).toBe('#/create/minigolf/holes/h1')
+    expect(movedTo('/minigolf/browse')).toBe('/play/minigolf/courses')
     expect(movedTo('/matchmaking')).toBe('/play/ranked')
     expect(movedTo('/matchmaking/ranks')).toBe('/play/ranked/ranks')
     expect(movedTo('/history')).toBe('/stats/history')

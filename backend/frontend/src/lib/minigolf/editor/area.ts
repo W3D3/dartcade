@@ -1,12 +1,12 @@
-// The two places the course editor lives: admins edit every course at #/admin/minigolf, players
-// their own at #/minigolf (behind the minigolf.userCourses.enabled flag). The pages and components
-// are the same; an Area is what differs.
+// The two places the course editor lives: the admin tools at #/admin/minigolf, and Create's own at
+// #/create/minigolf (behind the minigolf.userCourses.enabled flag; admins reach it too, and edit
+// official courses there with a marker). The pages and components are the same; an Area is what differs.
 import type { CourseRow } from './course'
 
 export type Area = { base: string; admin: boolean }
 
 export const ADMIN_AREA: Area = { base: '/admin/minigolf', admin: true }
-export const PLAYER_AREA: Area = { base: '/minigolf', admin: false }
+export const PLAYER_AREA: Area = { base: '/create/minigolf', admin: false }
 
 /** Admins use either area; everyone else needs the flag, and only the player area. */
 export function mayEdit(area: Area, user: { isAdmin: boolean }, userCoursesOn: boolean): boolean {

@@ -251,8 +251,8 @@
 
 <Layout title={editing ? 'Edit mission' : 'New mission'}>
   <main class="flex min-h-0 grow flex-col gap-4 overflow-y-auto p-4 md:gap-[22px] md:px-8 md:py-10 xl:px-11">
-    <a href={hrefs.missions()} class="inline-flex w-fit items-center gap-1.5 text-label font-semibold text-text no-underline">
-      <ChevronLeft size={16} />Missions
+    <a href={hrefs.create()} class="inline-flex w-fit items-center gap-1.5 text-label font-semibold text-text no-underline">
+      <ChevronLeft size={16} />Create
     </a>
     <h1 class="type-page-title">{editing ? 'Edit mission' : 'New mission'}</h1>
 

@@ -1,5 +1,5 @@
 <!--
-  Course editor (#/admin/minigolf/courses for admins, #/minigolf/courses for players with the
+  Course editor (#/admin/minigolf/courses for admins, #/create/minigolf/courses for everyone with the
   minigolf.userCourses.enabled flag; /courses/:id on both): the courses on the left, the
   picked course's details and holes in the centre, the hole library on the right. Edits go to the
   course's draft (autosaved, lib/minigolf/editor/store.svelte.ts) until Publish changes.
@@ -224,9 +224,10 @@
   }
 
   const listed = $derived(listedCourses(area, courses, $currentUser?.id ?? ''))
-  // A course that isn't the player's own (an official one, by its link) can't be edited here
+  // A course that isn't the player's own (an official one, by its link) can't be edited here, except by an admin
   $effect(() => {
-    if (!area.admin && listLoaded && courseId && !listed.some(c => c.id === courseId)) void push(`${area.base}/courses`)
+    if (!area.admin && !$currentUser?.isAdmin && listLoaded && courseId && !listed.some(c => c.id === courseId))
+      void push(`${area.base}/courses`)
   })
   const selected = $derived(courses.find(c => c.id === courseId) ?? null)
   // Who a player's course is for: what it has, until picked otherwise for this course
@@ -280,6 +281,7 @@
         {hasDraft}
         published={!!selected?.published}
         builtIn={!!selected?.builtIn}
+        official={!!selected && selected.ownerUserId === null}
         loaded={content !== null}
         {problems}
         {error}

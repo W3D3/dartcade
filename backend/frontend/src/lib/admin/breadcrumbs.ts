@@ -45,11 +45,11 @@ export const donationsTrail = (): BreadcrumbItem[] => [ADMIN, { label: 'Donation
 export const flagsTrail = (flagKey?: string | null): BreadcrumbItem[] =>
   flagKey ? [ADMIN, { label: 'Feature flags', href: hrefs.adminFlags() }, { label: flagKey }] : [ADMIN, { label: 'Feature flags' }]
 
-const PLAY: BreadcrumbItem = { label: 'Play', href: hrefs.play() }
+const CREATE: BreadcrumbItem = { label: 'Create', href: hrefs.create() }
 
 /** `courseName` set: a course is open, so the courses crumb becomes a link back to the list. */
 export const minigolfCoursesTrail = (courseName: string | null | undefined, area: Area = ADMIN_AREA): BreadcrumbItem[] => {
-  const root = area.admin ? ADMIN : PLAY
+  const root = area.admin ? ADMIN : CREATE
   const label = area.admin ? 'Minigolf courses' : 'My courses'
   return courseName ? [root, { label, href: `#${area.base}/courses` }, { label: courseName }] : [root, { label }]
 }
@@ -60,7 +60,7 @@ export const minigolfHoleTrail = (
   holeName: string,
   area: Area = ADMIN_AREA,
 ): BreadcrumbItem[] => [
-  area.admin ? ADMIN : PLAY,
+  area.admin ? ADMIN : CREATE,
   { label: area.admin ? 'Minigolf courses' : 'My courses', href: `#${area.base}/courses` },
   { label: courseName ?? 'Courses', href: courseHref },
   { label: holeName },
