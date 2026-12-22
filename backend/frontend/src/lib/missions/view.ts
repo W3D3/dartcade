@@ -172,8 +172,9 @@ export const stepRule = (step: MissionStep): string => (streaky(step) ? 'A miss 
 /** "+1", "0", "−40". */
 export const signed = (n: number): string => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0')
 
-/** The board's lime target: a hit step on one number (its whole wedge), or a bull. */
+/** The board's lime target: a hit step on one number (its whole wedge), or a bull; a Shanghai's number. */
 export function boardTarget(step: MissionStep): number | null {
+  if (step.type === 'shanghai') return step.number === 'any' ? null : step.number
   if (step.type !== 'hit' || step.targets.length !== 1) return null
   const t = step.targets[0]
   if (t === 'B') return 25

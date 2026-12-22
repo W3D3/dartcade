@@ -52,9 +52,9 @@ describe('new steps and presets', () => {
   })
 
   it('every preset is a valid step and reads as its label says', () => {
-    for (const p of [...PRESETS.hit, ...PRESETS.marks, ...PRESETS.visits]) expect(StepSchema.safeParse(p.step).success, p.label).toBe(true)
+    for (const p of [...PRESETS.hit, ...PRESETS.marks, ...PRESETS.visits, ...PRESETS.shanghai])
+      expect(StepSchema.safeParse(p.step).success, p.label).toBe(true)
     expect(PRESETS.hit.map(p => stepTitle(p.step))).toEqual([
-      'S20, D20, T20 in one visit',
       'Hit 5 bulls',
       'Hit every double once',
       '1–20 + Bull',
@@ -64,6 +64,12 @@ describe('new steps and presets', () => {
       '5 marks on 20 in 4 darts',
       'Close 15–20 + Bull',
       '9 marks on 20 in 3 darts',
+    ])
+    expect(stepTitle(PRESETS.visits[4].step)).toBe('Score 60+ in 3 of 5 visits')
+    expect(PRESETS.shanghai.map(p => stepTitle(p.step))).toEqual([
+      'Shanghai on 20 in 1 visit',
+      'Shanghai on 20 in 2 of 5 visits',
+      'Shanghai on any number in 1 of 3 visits',
     ])
   })
 })
@@ -148,6 +154,9 @@ describe('words', () => {
       'A wrong dart in between doesn’t reset, but every dart counts toward the limit. Bull = outer or inner bull.',
     )
     expect(stepHelp(newStep('visits'))).toBe('A visit is 3 darts; a bust counts as 0. In a row: one visit below 41 resets the count.')
+    expect(stepHelp(newStep('shanghai'))).toBe(
+      'A Shanghai is a single, a double and a treble of 20 in one visit, in any order. Out of: the attempt fails once 1 can no longer fit in its 3 visits.',
+    )
   })
 
   it('sums up what completes the mission', () => {

@@ -589,6 +589,7 @@ export type MissionStep =
   | MissionHitStep
   | MissionMarksStep
   | MissionVisitsStep
+  | MissionShanghaiStep
   | MissionScoreStep
   | MissionAverageStep
   | MissionLegStep
@@ -1563,7 +1564,7 @@ export interface MissionMarksStep {
   within?: number
 }
 /**
- * Every visit at least, at most, exactly or never `points`, for `visits` visits.
+ * Every visit at least, at most, exactly or never `points`, for `visits` visits: any, in a row, or out of a window.
  */
 export interface MissionVisitsStep {
   type: 'visits'
@@ -1571,6 +1572,23 @@ export interface MissionVisitsStep {
   points: number
   visits: number
   inARow: boolean
+  /**
+   * Left out: no window; else `visits` good visits of the attempt's first `outOf` (not with `inARow`).
+   */
+  outOf?: number
+}
+/**
+ * A single, a double and a treble of `number` in one visit (any order; `any`: of one number), for `visits` visits, like a visits step.
+ */
+export interface MissionShanghaiStep {
+  type: 'shanghai'
+  number: number | 'any'
+  visits: number
+  inARow: boolean
+  /**
+   * Left out: no window; else `visits` Shanghais in the attempt's first `outOf` visits (not with `inARow`).
+   */
+  outOf?: number
 }
 /**
  * Score `points` or more within `within` darts.
@@ -1660,6 +1678,13 @@ export interface MissionStepRun {
      * Average: the 3-dart average so far.
      */
     average?: number | null
+    /**
+     * A visit step with a window: the visits played of it.
+     */
+    window?: {
+      played: number
+      of: number
+    }
   }
 }
 /**

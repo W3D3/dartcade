@@ -8,8 +8,11 @@ import type { MissionDart, Step, StepOf, StepType, Target } from './types.js'
  */
 export type Outcome = 'go' | 'done' | 'fail' | 'visit_over'
 
-/** How far the attempt is: `value` of `of`, plus the score left (checkout, leg) or the average so far. */
-export type Progress = { value: number; of: number; left?: number; average?: number | null }
+/**
+ * How far the attempt is: `value` of `of`, plus the score left (checkout, leg), the average so far, or
+ * the visits played of a visit window.
+ */
+export type Progress = { value: number; of: number; left?: number; average?: number | null; window?: { played: number; of: number } }
 
 type Rule<P extends Step, R> = {
   /** Attempts are counted in whole visits: one starts only at a visit's first dart. */
@@ -99,8 +102,6 @@ const marks: Rule<StepOf<'marks'>, MarksRun> = {
         },
 }
 
-type VisitsRun = { count: number; visitScore: number }
-
 /** Whether a visit's score meets the step. */
 export function visitMeets(step: StepOf<'visits'>, score: number): boolean {
   switch (step.compare) {
@@ -115,17 +116,33 @@ export function visitMeets(step: StepOf<'visits'>, score: number): boolean {
   }
 }
 
-const visits: Rule<StepOf<'visits'>, VisitsRun> = {
-  perVisit: () => true,
-  init: () => ({ count: 0, visitScore: 0 }),
-  dart: (_step, run, dart) => go({ ...run, visitScore: run.visitScore + dart.score }),
-  visitEnd(step, run) {
-    const met = visitMeets(step, run.visitScore)
-    const after = { count: met ? run.count + 1 : run.count, visitScore: 0 }
-    if (after.count >= step.visits) return { run: after, outcome: 'done' }
-    return { run: after, outcome: !met && step.inARow ? 'fail' : 'go' }
-  },
-  progress: (step, run) => ({ value: run.count, of: step.visits }),
+/** Whether a visit's darts hold a single, a double and a treble of `number` (any order); `any`: of one number 1–20. */
+export function isShanghai(number: number | 'any', darts: MissionDart[]): boolean {
+  const on = (n: number) => [1, 2, 3].every(m => darts.some(d => d.number === n && d.multiplier === m))
+  return number === 'any' ? darts.some(d => d.number >= 1 && d.number <= 20 && on(d.number)) : on(number)
+}
+
+type WindowRun = { count: number; played: number; darts: MissionDart[] }
+
+/** A step judged a visit at a time: `visits` good ones, any, in a row, or of the first `outOf` (types.ts). */
+function windowRule<P extends StepOf<'visits'> | StepOf<'shanghai'>>(good: (step: P, darts: MissionDart[]) => boolean): Rule<P, WindowRun> {
+  return {
+    perVisit: () => true,
+    init: () => ({ count: 0, played: 0, darts: [] }),
+    dart: (_step, run, dart) => go({ ...run, darts: [...run.darts, dart] }),
+    visitEnd(step, run) {
+      const met = good(step, run.darts)
+      const after = { count: met ? run.count + 1 : run.count, played: run.played + 1, darts: [] }
+      if (after.count >= step.visits) return { run: after, outcome: 'done' }
+      const lost = step.outOf === undefined ? !met && step.inARow : step.visits - after.count > step.outOf - after.played
+      return { run: after, outcome: lost ? 'fail' : 'go' }
+    },
+    progress: (step, run) => ({
+      value: run.count,
+      of: step.visits,
+      ...(step.outOf === undefined ? {} : { window: { played: run.played, of: step.outOf } }),
+    }),
+  }
 }
 
 type ScoreRun = { total: number; darts: number }
@@ -197,7 +214,13 @@ const RULES = {
   checkout: legRule<StepOf<'checkout'>>(s => ({ maxDarts: s.maxDarts, bustFails: true })),
   hit,
   marks,
-  visits,
+  visits: windowRule<StepOf<'visits'>>((step, darts) =>
+    visitMeets(
+      step,
+      darts.reduce((a, d) => a + d.score, 0),
+    ),
+  ),
+  shanghai: windowRule<StepOf<'shanghai'>>((step, darts) => isShanghai(step.number, darts)),
   score,
   average,
   leg: legRule<StepOf<'leg'>>(s => ({ maxDarts: s.within, bustFails: false })),

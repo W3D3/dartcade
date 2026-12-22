@@ -167,6 +167,8 @@ describe('the play screen', () => {
   it('the board target', () => {
     expect(boardTarget(mission.steps[1])).toBe(20)
     expect(boardTarget(mission.steps[2])).toBeNull()
+    expect(boardTarget({ type: 'shanghai', number: 19, visits: 1, inARow: false })).toBe(19)
+    expect(boardTarget({ type: 'shanghai', number: 'any', visits: 1, inARow: false })).toBeNull()
   })
 
   it('the clock runs only while it is the run’s turn and stops when paused', () => {

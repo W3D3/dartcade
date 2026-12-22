@@ -98,7 +98,8 @@ export const STEP_TYPES: readonly { type: StepType; label: string; line: string 
   { type: 'checkout', label: 'Checkout', line: 'Finish a score within N darts' },
   { type: 'hit', label: 'Hit targets', line: 'One or more targets: count, streak, order, darts or one visit' },
   { type: 'marks', label: 'Marks', line: 'Collect marks on targets (double = 2, treble = 3)' },
-  { type: 'visits', label: 'Visits', line: 'Every visit above/below a score, N visits' },
+  { type: 'visits', label: 'Visits', line: 'Every visit above/below a score: N visits, in a row or N of M' },
+  { type: 'shanghai', label: 'Shanghai', line: 'Single, double and treble of a number in one visit, N of M visits' },
   { type: 'score', label: 'Score', line: 'Score X+ within N darts' },
   { type: 'average', label: 'Average', line: 'Keep a 3-dart average over N visits' },
   { type: 'leg', label: 'Fast leg', line: 'Win a 501 leg within N darts' },
@@ -116,6 +117,8 @@ export function newStep(type: StepType): Step {
       return { type, targets: [20], marks: 5, per: 'each', within: 4 }
     case 'visits':
       return { type, compare: 'at_least', points: 41, visits: 5, inARow: true }
+    case 'shanghai':
+      return { type, number: 20, visits: 1, inARow: false, outOf: 3 }
     case 'score':
       return { type, points: 300, within: 9 }
     case 'average':
@@ -128,9 +131,8 @@ export function newStep(type: StepType): Step {
 const ring = (r: 'S' | 'D' | 'T'): Target[] => Array.from({ length: 20 }, (_, i) => `${r}${i + 1}`)
 
 export type Preset<K extends StepType> = { label: string; step: StepOf<K> }
-export const PRESETS: { hit: Preset<'hit'>[]; marks: Preset<'marks'>[]; visits: Preset<'visits'>[] } = {
+export const PRESETS: { hit: Preset<'hit'>[]; marks: Preset<'marks'>[]; visits: Preset<'visits'>[]; shanghai: Preset<'shanghai'>[] } = {
   hit: [
-    { label: 'Shanghai 20', step: { type: 'hit', targets: ['S20', 'D20', 'T20'], hits: 1, inARow: false, order: 'any', within: 'visit' } },
     { label: 'Bull ×5', step: { type: 'hit', targets: ['B'], hits: 5, inARow: false, order: 'any' } },
     { label: 'Every double once', step: { type: 'hit', targets: ring('D'), hits: 1, inARow: false, order: 'any' } },
     {
@@ -149,6 +151,12 @@ export const PRESETS: { hit: Preset<'hit'>[]; marks: Preset<'marks'>[]; visits: 
     { label: '60+ for 10 visits', step: { type: 'visits', compare: 'at_least', points: 60, visits: 10, inARow: true } },
     { label: '100+ three times', step: { type: 'visits', compare: 'at_least', points: 100, visits: 3, inARow: false } },
     { label: 'Never 26', step: { type: 'visits', compare: 'not', points: 26, visits: 10, inARow: true } },
+    { label: '60+ in 3 of 5', step: { type: 'visits', compare: 'at_least', points: 60, visits: 3, inARow: false, outOf: 5 } },
+  ],
+  shanghai: [
+    { label: 'Shanghai 20', step: { type: 'shanghai', number: 20, visits: 1, inARow: false } },
+    { label: '20 in 2 of 5', step: { type: 'shanghai', number: 20, visits: 2, inARow: false, outOf: 5 } },
+    { label: 'Any number in 1 of 3', step: { type: 'shanghai', number: 'any', visits: 1, inARow: false, outOf: 3 } },
   ],
 }
 
@@ -273,6 +281,11 @@ export const VISIBILITY_HELP: Record<MissionVisibility, string> = {
 
 const targetsText = (targets: Target[]) => targets.map(t => (t === 'B' ? 'Bull' : t === 'DB' ? 'Inner bull' : t)).join(', ')
 
+const windowHelp = (s: StepOf<'visits'> | StepOf<'shanghai'>) =>
+  s.outOf === undefined
+    ? ''
+    : ` Out of: the attempt fails once ${shown(s.visits) || 'N'} can no longer fit in its ${shown(s.outOf) || 'M'} visits.`
+
 /** The line under a step's fields. */
 export function stepHelp(step: Step): string | null {
   switch (step.type) {
@@ -295,8 +308,10 @@ export function stepHelp(step: Step): string | null {
       return 'Single = 1 mark, double = 2, treble = 3. Outer bull = 1, inner bull = 2. Example: 5 marks on 20 in 4 darts.'
     case 'visits': {
       const miss = { at_least: 'below', at_most: 'above', exactly: 'other than', not: 'of' }[step.compare]
-      return `A visit is 3 darts; a bust counts as 0.${step.inARow ? ` In a row: one visit ${miss} ${shown(step.points)} resets the count.` : ''}`
+      return `A visit is 3 darts; a bust counts as 0.${step.inARow ? ` In a row: one visit ${miss} ${shown(step.points)} resets the count.` : ''}${windowHelp(step)}`
     }
+    case 'shanghai':
+      return `A Shanghai is a single, a double and a treble of ${step.number === 'any' ? 'one number' : shown(step.number) || 'the number'} in one visit, in any order.${step.inARow ? ' In a row: a visit without one resets the count.' : ''}${windowHelp(step)}`
     default:
       return null
   }

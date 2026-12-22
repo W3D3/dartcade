@@ -18,6 +18,9 @@ describe('step titles', () => {
     expect(t({ type: 'marks', targets: [20], marks: 5, per: 'total', within: 4 })).toBe('5 marks on 20 in 4 darts')
     expect(t({ type: 'marks', targets: [15, 16, 17, 18, 19, 20, 25], marks: 3, per: 'each' })).toBe('Close 15–20 + Bull')
     expect(t({ type: 'visits', compare: 'not', points: 26, visits: 10, inARow: true })).toBe('Never 26 in 10 visits in a row')
+    expect(t({ type: 'visits', compare: 'at_least', points: 60, visits: 3, inARow: false, outOf: 5 })).toBe('Score 60+ in 3 of 5 visits')
+    expect(t({ type: 'shanghai', number: 20, visits: 2, inARow: false, outOf: 5 })).toBe('Shanghai on 20 in 2 of 5 visits')
+    expect(t({ type: 'shanghai', number: 'any', visits: 1, inARow: false })).toBe('Shanghai on any number in 1 visit')
     expect(t({ type: 'score', points: 300, within: 9 })).toBe('Score 300+ within 9 darts')
     expect(t({ type: 'leg', start: 501, within: 18, finish: 'double' })).toBe('Win a 501 leg within 18 darts')
   })
@@ -27,6 +30,9 @@ describe('step titles', () => {
     expect(stepDetail(checkout)).toBe('Checkout · in 8 darts or fewer · double out')
     expect(stepDetail(streak)).toBe('Hit targets · a miss resets the streak')
     expect(stepDetail(route)).toBe('Hit targets · in this order · within 9 darts')
+    expect(stepDetail(StepSchema.parse({ type: 'shanghai', number: 20, visits: 2, inARow: false, outOf: 5 }))).toBe(
+      'Shanghai · single, double and treble of 20 in one visit, any order · within 5 visits',
+    )
   })
 })
 

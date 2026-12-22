@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dartOn, finishes, hits, initAttempt, marksOf, type Outcome, progressOf, visitEndOn } from './steps.js'
+import { dartOn, finishes, hits, initAttempt, isShanghai, marksOf, type Outcome, progressOf, visitEndOn } from './steps.js'
 import { StepSchema, type Step } from './types.js'
 import { dart } from '../../test/missionDarts.js'
 
@@ -131,6 +131,95 @@ describe('visits', () => {
     expect(play(s({ compare: 'at_most', points: 26, visits: 1 }), 'S20 S6 |').outcomes.at(-1)).toBe('done')
     expect(play(s({ compare: 'exactly', points: 26, visits: 1 }), 'S20 S5 |').outcomes.at(-1)).toBe('fail')
     expect(play(s({ compare: 'not', points: 26, visits: 1 }), 'S20 S5 S1 S1 |').outcomes.at(-1)).toBe('done')
+  })
+})
+
+describe('visits out of a window', () => {
+  const s = (o: object) => step({ type: 'visits', compare: 'at_least', points: 41, visits: 2, inARow: false, outOf: 4, ...o })
+
+  it('counts good visits spread over the window', () => {
+    const r = play(s({}), 'S1 | T20 | S1 | T19 |')
+    expect(r.outcomes.filter(o => o !== 'go')).toEqual(['done'])
+    expect(r.progress).toEqual({ value: 2, of: 2, window: { played: 4, of: 4 } })
+  })
+
+  it('fails as soon as the good visits left cannot fit', () => {
+    expect(play(s({}), 'S1 | S1 |').outcomes.at(-1)).toBe('go')
+    expect(play(s({}), 'S1 | S1 | S1 |').outcomes.at(-1)).toBe('fail')
+    expect(play(s({}), 'S1 | T20 | S1 | S1 |').outcomes.at(-1)).toBe('fail')
+  })
+
+  it('shows the visits played', () => {
+    expect(play(s({}), 'T20 |').progress).toEqual({ value: 1, of: 2, window: { played: 1, of: 4 } })
+  })
+
+  it('1 of 1 is the plain one-visit step', () => {
+    const plain = step({ type: 'visits', compare: 'at_least', points: 41, visits: 1, inARow: true })
+    for (const visit of ['T20 |', 'S1 |']) expect(play(s({ visits: 1, outOf: 1 }), visit).outcomes).toEqual(play(plain, visit).outcomes)
+  })
+
+  it('needs a window at least as long as the visits asked for, and not in a row', () => {
+    expect(StepSchema.safeParse({ type: 'visits', compare: 'at_least', points: 41, visits: 3, inARow: false, outOf: 2 }).success).toBe(
+      false,
+    )
+    expect(StepSchema.safeParse({ type: 'visits', compare: 'at_least', points: 41, visits: 2, inARow: true, outOf: 4 }).success).toBe(false)
+    expect(StepSchema.safeParse({ type: 'visits', compare: 'at_least', points: 41, visits: 2, inARow: false, outOf: 100 }).success).toBe(
+      false,
+    )
+  })
+
+  it('reads a stored step without a window as before', () => {
+    expect(StepSchema.parse({ type: 'visits', compare: 'at_least', points: 41, visits: 5, inARow: true })).toEqual({
+      type: 'visits',
+      compare: 'at_least',
+      points: 41,
+      visits: 5,
+      inARow: true,
+    })
+  })
+})
+
+describe('shanghai', () => {
+  const s = (o: object) => step({ type: 'shanghai', number: 20, visits: 1, inARow: false, ...o })
+  const orders = ['S20 D20 T20', 'S20 T20 D20', 'D20 S20 T20', 'D20 T20 S20', 'T20 S20 D20', 'T20 D20 S20']
+
+  it.each(orders)('a single, a double and a treble in any order: %s', visit => {
+    expect(isShanghai(20, visit.split(' ').map(dart))).toBe(true)
+    expect(play(s({}), `${visit} |`).outcomes).toEqual(['go', 'go', 'go', 'done'])
+  })
+
+  it('needs all three rings of its own number', () => {
+    expect(isShanghai(20, ['S20', 'D20'].map(dart))).toBe(false)
+    expect(isShanghai(20, ['S20', 'D20', 'D20'].map(dart))).toBe(false)
+    expect(isShanghai(20, ['S20', 'D20', 'T1'].map(dart))).toBe(false)
+    expect(isShanghai(20, ['S19', 'D19', 'T19'].map(dart))).toBe(false)
+    expect(isShanghai(20, ['S20', 'M', 'T20'].map(dart))).toBe(false)
+  })
+
+  it('any number: one number, all three rings', () => {
+    expect(isShanghai('any', ['T7', 'S7', 'D7'].map(dart))).toBe(true)
+    expect(isShanghai('any', ['S7', 'D8', 'T9'].map(dart))).toBe(false)
+    expect(isShanghai('any', ['B', 'DB', 'S25'].map(dart))).toBe(false)
+  })
+
+  it('a visit of fewer than three darts is no Shanghai but uses up the window', () => {
+    const r = play(s({ visits: 2, outOf: 3 }), 'S20 D20 | S20 D20 T20 |')
+    expect(r.outcomes.at(-1)).toBe('go')
+    expect(r.progress).toEqual({ value: 1, of: 2, window: { played: 2, of: 3 } })
+  })
+
+  it('2 of 5: hits spread over the window', () => {
+    expect(play(s({ visits: 2, outOf: 5 }), 'S20 D20 T20 | M M M | T20 D20 S20 |').outcomes.at(-1)).toBe('done')
+  })
+
+  it('without a window it never fails, in a row it fails on a miss', () => {
+    expect(play(s({}), 'M M M | M M M |').outcomes.at(-1)).toBe('go')
+    expect(play(s({ inARow: true, visits: 2 }), 'S20 D20 T20 | M M M |').outcomes.at(-1)).toBe('fail')
+  })
+
+  it('takes 1–20 or any', () => {
+    expect(StepSchema.safeParse({ type: 'shanghai', number: 25, visits: 1, inARow: false }).success).toBe(false)
+    expect(StepSchema.safeParse({ type: 'shanghai', number: 'any', visits: 1, inARow: false }).success).toBe(true)
   })
 })
 
