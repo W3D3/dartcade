@@ -17,7 +17,8 @@ import {
 
 // Chat between friends (Chat, Chat-Phone, Chat-Drawer, Chat-Drawer-Open boards): Michael and Phil
 // write, Michael shares a game and its leg and invites Phil to his lobby, Phil types and reads; the Chats page,
-// the drawer's Chats tab and an open thread in it, the phone list and thread, a toast, and the
+// the Friends drawer (chat's home: each friend's chat button, a chat opened from it, the Chats tab and
+// an open thread in it), the drawer as a phone sheet, the phone list and thread, a toast, and the
 // moderators' Chat reports. Also the smoke test that two browsers exchange messages live.
 
 async function playedGame(page: Page): Promise<string> {
@@ -42,7 +43,7 @@ const say = (page: Page, chatId: string, text: string) =>
   api(page).post(`/api/chat/${chatId}/messages`, { clientId: `${text}-${Date.now()}`, text })
 
 test('chat between friends', async ({ browser }) => {
-  test.setTimeout(360_000)
+  test.setTimeout(420_000)
   const admin = await open(browser, 'admin', VIEW.wide)
   const michael = await open(browser, 'michael', VIEW.wide)
   const phil = await open(browser, 'phil', VIEW.wide)
@@ -86,10 +87,18 @@ test('chat between friends', async ({ browser }) => {
   await shot(michael.page, 'chat/menu-desktop.png')
   await michael.page.keyboard.press('Escape')
 
-  // The drawer: Chats tab, then a thread in it
+  // The drawer: each friend's chat button with its unread count, a chat opened from it, then the
+  // Chats tab and a thread in it
   await openHash(michael.page, '/play')
   await say(phil.page, dm.id, 'see you there')
-  await michael.page.getByRole('button', { name: /^Friends/ }).click()
+  await michael.page.getByRole('button', { name: /^Friends:.*1 unread chat/ }).click()
+  await expect(michael.page.getByRole('button', { name: 'Chat with phil, 1 unread' })).toBeVisible()
+  await shot(michael.page, 'chat/drawer-friends-desktop.png')
+  await michael.page.getByRole('button', { name: /^Chat with phil/i }).click()
+  await expect(michael.page.getByRole('textbox', { name: 'Message phil' })).toBeFocused()
+  await shot(michael.page, 'chat/drawer-friend-open-desktop.png')
+  await michael.page.getByRole('button', { name: 'Back to friends' }).click()
+  await expect(michael.page.getByRole('button', { name: 'Chat with phil' })).toBeFocused()
   await michael.page.getByRole('tab', { name: /Chats/ }).click()
   await shot(michael.page, 'chat/drawer-desktop.png', { keepToasts: true })
   await michael.page.getByRole('link', { name: /^phil/i }).click()
@@ -105,8 +114,17 @@ test('chat between friends', async ({ browser }) => {
   await expect(michael.page.getByRole('status').filter({ hasText: 'bringing my new darts' })).toBeVisible()
   await shot(michael.page, 'chat/toast-desktop.png', { keepToasts: true })
 
-  // Phones: the list, then the thread full screen
+  // Phones: the Friends drawer as a full-height sheet from the account menu, a chat filling it;
+  // then the Chats page's list and its thread full screen
   const phone = await open(browser, 'michael', VIEW.phone)
+  await openHash(phone.page, '/play')
+  await phone.page.getByRole('button', { name: /^Account/ }).click()
+  await phone.page.getByRole('menuitem', { name: /^Friends/ }).click()
+  await phone.page.getByRole('button', { name: /^Chat with phil/i }).click()
+  await expect(phone.page.getByRole('textbox', { name: 'Message phil' })).toBeVisible()
+  await shot(phone.page, 'chat/drawer-thread-phone.png', { keepToasts: true })
+  await phone.page.getByRole('button', { name: 'Back to friends' }).click()
+  await shot(phone.page, 'chat/drawer-friends-phone.png', { keepToasts: true })
   await openHash(phone.page, '/chat')
   await expect(phone.page.getByRole('link', { name: /^phil/i })).toBeVisible()
   await shot(phone.page, 'chat/list-phone.png')
