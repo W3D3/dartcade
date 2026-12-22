@@ -1,5 +1,7 @@
 // The six missions of the Missions artboards, as plain definitions for the screenshot scenes.
 // Nothing ships in code: the scenes mock the list and make the mission a game needs through the API.
+import type { Page } from '@playwright/test'
+import { userId } from './helpers.js'
 
 const numbers = (ring: '' | 'S' | 'D' | 'T'): string[] => Array.from({ length: 20 }, (_, i) => `${ring}${i + 1}`)
 const shanghai = (n: number) => ({
@@ -78,3 +80,81 @@ export const MISSIONS: Record<string, unknown>[] = [
     ],
   },
 ]
+
+export type Card = { id: string; mission: { name: string; difficulty: string }; [k: string]: unknown }
+const best = (timeMs: number, darts = 40) => ({ userId: 'u-best', name: 'Lena', timeMs, darts, achievedAt: '2026-11-20T19:00:00.000Z' })
+
+// The artboard's six cards
+export async function artboardCards(page: Page): Promise<Card[]> {
+  const me = await userId(page)
+  const by = (name: string): Card => {
+    const mission = MISSIONS.find(m => m.name === name) as Card['mission']
+    return {
+      id: `official-${name}`,
+      mission,
+      visibility: 'public',
+      official: true,
+      author: null,
+      plays: 12,
+      yourBest: null,
+      friendsBest: null,
+      hidden: null,
+      canEdit: false,
+      createdAt: '2026-11-20T10:00:00.000Z',
+      updatedAt: '2026-11-20T10:00:00.000Z',
+    }
+  }
+  const author = (id: string, name: string) => ({ official: false, author: { id, name }, visibility: 'public' })
+  return [
+    { ...by('Tungsten Gauntlet'), ...author(me, 'Admin'), id: 'm-tungsten', canEdit: true, yourBest: null, friendsBest: null },
+    {
+      ...by('Double Trouble Drill'),
+      ...author('u-lena', 'Lena'),
+      id: 'm-double',
+      canEdit: false,
+      yourBest: best(462_000),
+      friendsBest: best(415_000),
+    },
+    { ...by('Ton Machine'), ...author('u-max', 'Max'), id: 'm-ton', canEdit: false, yourBest: null, friendsBest: best(490_000) },
+    {
+      ...by('Bull Rush'),
+      ...author('u-anna', 'Anna K.'),
+      id: 'm-bull',
+      canEdit: false,
+      yourBest: best(198_000),
+      friendsBest: best(171_000),
+    },
+    { ...by('Around the Clock Sprint'), yourBest: best(600_000, 38), friendsBest: best(540_000, 31) },
+    { ...by('Shanghai Night'), ...author('u-tom', 'Tom'), id: 'm-shanghai', canEdit: false, yourBest: null, friendsBest: best(860_000) },
+    // Ton Machine: tried twice, never completed
+  ].map(c => ({ ...c, tries: c.id === 'm-ton' ? 2 : 0 }))
+}
+
+export async function mockList(page: Page, cards: Card[]): Promise<void> {
+  await page.route('**/api/missions?*', r => {
+    const q = new URL(r.request().url()).searchParams
+    const filter = q.get('filter') ?? 'all'
+    const difficulty = q.get('difficulty')
+    const list =
+      filter === 'mine'
+        ? cards.slice(0, 1)
+        : filter === 'friends'
+          ? cards.slice(1, 4).concat(cards[5])
+          : filter === 'completed'
+            ? []
+            : cards
+    return r.fulfill({ json: { missions: difficulty ? list.filter(c => c.mission.difficulty === difficulty) : list } })
+  })
+  await page.route('**/api/missions/*/highscores', r =>
+    r.fulfill({
+      json: {
+        highscores: [
+          { ...best(598_000), userId: 'u-lena', name: 'Lena' },
+          { ...best(667_000), userId: 'me', name: 'You' },
+          { ...best(684_000), userId: 'u-max', name: 'Max' },
+          { ...best(785_000), userId: 'u-anna', name: 'Anna K.' },
+        ],
+      },
+    }),
+  )
+}
