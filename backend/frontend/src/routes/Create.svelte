@@ -165,7 +165,7 @@
     <CreationPreview preview={c.preview} mini class="size-10 flex-none rounded-md! p-1!" />
     <span class="flex min-w-0 flex-1 flex-col gap-0.5">
       <span class="flex items-center gap-2">
-        <span class="truncate text-body font-semibold">{c.name}</span>
+        <span class="truncate text-body font-semibold" title={c.name}>{c.name}</span>
         <CreationTags kind={c.kind} />
       </span>
       <span class="truncate text-small text-text-muted">{c.progress} · edited {editedWhen(c.updatedAt, now)}</span>
@@ -181,7 +181,7 @@
       <CreationTags kind={c.kind} />
       <span class="ml-auto truncate text-caption text-text-dim">by {c.author}</span>
     </div>
-    <span class="text-body font-semibold">{c.name}</span>
+    <span class="text-body font-semibold wrap-anywhere">{c.name}</span>
     <span class="-mt-1.5 text-small text-text-muted">{c.facts}</span>
     <button
       type="button"

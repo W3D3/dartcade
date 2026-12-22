@@ -110,14 +110,14 @@
     {/each}
   </ul>
 {:else}
-  <ul class="grid grid-cols-1 gap-4 md:grid-cols-3" aria-label="Start something new">
+  <ul class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3" aria-label="Start something new">
     {#each starts as s (s.id)}
-      <li class="flex flex-col gap-3.5 rounded-panel border border-line-2 bg-surface-panel p-5">
+      <li class="flex min-w-0 flex-col gap-3.5 rounded-panel border border-line-2 bg-surface-panel p-5 md:max-lg:odd:last:col-span-2">
         <div class="flex items-center gap-3">
           <span class="flex size-11 items-center justify-center rounded-xl border border-line-2 bg-surface-active {s.color}">
             <s.icon size={22} aria-hidden="true" />
           </span>
-          <h2 class="type-card-title whitespace-nowrap">{s.title}</h2>
+          <h2 class="min-w-0 type-card-title">{s.title}</h2>
         </div>
         <p class="min-h-[63px] text-label text-ink-2">{s.blurb}</p>
         <CreationPreview preview={s.preview} class="h-32" />

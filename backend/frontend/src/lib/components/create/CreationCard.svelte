@@ -35,7 +35,7 @@
   <a href={item.editHref} class="flex items-center gap-3 rounded-xl border border-line p-2.5 text-text no-underline">
     <CreationPreview preview={item.preview} mini class="h-11 w-16 flex-none rounded-lg! p-1.5!" />
     <span class="flex min-w-0 flex-1 flex-col gap-1">
-      <span class="truncate text-label font-semibold">{item.name}</span>
+      <span class="truncate text-label font-semibold" title={item.name}>{item.name}</span>
       <span class="flex items-center gap-1.5"><CreationTags kind={item.kind} status={item.status} /></span>
     </span>
     <span class="w-[76px] text-right text-micro text-text-dim">{item.stat ?? `edited ${editedWhen(item.updatedAt, now)}`}</span>
@@ -48,7 +48,7 @@
         <CreationTags kind={item.kind} status={item.status} />
         <span class="ml-auto text-caption text-text-dim">{editedWhen(item.updatedAt, now)}</span>
       </div>
-      <h3 class="truncate type-section-title leading-none">{item.name}</h3>
+      <h3 class="truncate type-section-title leading-none" title={item.name}>{item.name}</h3>
       <p class="text-small text-text-muted">{item.facts}</p>
     </div>
     <div class="flex gap-2 px-1 pb-1">
