@@ -384,7 +384,7 @@ describe('rooms', () => {
     expect(s.scene.phase).not.toBe('place')
   })
 
-  it('a shop sells from the shared gold by rarity, refuses what the party cannot pay, and lets a hero pass', () => {
+  it('a shop sells from the shared gold by rarity as often as it pays, refuses what it cannot, and a hero leaves when done', () => {
     const shop = (gold: number) =>
       at(
         {
@@ -396,7 +396,7 @@ describe('rooms', () => {
             ['pinCushion', 'spikedBuckler'],
             ['tinderbox', 'frostbiteDagger'],
           ],
-          taken: [null, null],
+          taken: [[], []],
         },
         2,
         gold,
@@ -404,13 +404,26 @@ describe('rooms', () => {
     expect(priceOf('pinCushion')).toBe(DUNGEON_RULES.shop.prices.common)
     expect(priceOf('ironKnuckles')).toBe(Infinity)
     expect(pickTreasure(shop(30), 0, 0)).toMatchObject({ gold: 30, turn: shop(30).turn })
-    let s = pickTreasure(shop(100), 0, 0)
-    expect(s).toMatchObject({ gold: 60, turn: 1 })
+    let s = pickTreasure(shop(200), 0, 0)
+    expect(s).toMatchObject({ gold: 160, turn: shop(200).turn })
     expect(s.heroes[0].artifacts.at(-1)).toBe('pinCushion')
-    expect(s.scene).toMatchObject({ taken: ['pinCushion', null] })
-    s = passTreasure(s, 1)
-    expect(s.gold).toBe(60)
-    expect(s.scene.phase).not.toBe('treasure')
+    // the hero shops on with the rest of the offer until they leave
+    expect(s.scene).toMatchObject({ taken: [['pinCushion'], []], offers: [['spikedBuckler'], ['tinderbox', 'frostbiteDagger']] })
+    s = pickTreasure(s, 0, 0)
+    expect(s.gold).toBe(160 - priceOf('spikedBuckler'))
+    // the offer is empty: the next hero shops
+    expect(s).toMatchObject({
+      turn: 1,
+      scene: { taken: [['pinCushion', 'spikedBuckler'], []], offers: [null, ['tinderbox', 'frostbiteDagger']] },
+    })
+    expect(passTreasure(s, 1).scene.phase).not.toBe('treasure')
+
+    // leaving after a purchase, with too little gold left for the rest
+    s = pickTreasure(shop(60), 0, 0)
+    expect(s.gold).toBe(20)
+    expect(pickTreasure(s, 0, 0)).toBe(s)
+    s = passTreasure(s, 0)
+    expect(s).toMatchObject({ gold: 20, turn: 1, scene: { taken: [['pinCushion'], []], offers: [null, ['tinderbox', 'frostbiteDagger']] } })
   })
 })
 

@@ -40,10 +40,11 @@ export type Scene =
   | { phase: 'map'; votes: (Side | null)[]; darts: (Pt | null)[] }
   | { phase: 'battle'; battle: Battle }
   /**
-   * Each seat's artifacts to pick from; null once picked or passed (or for a downed hero), `taken` what each picked (null: nothing). In a shop each costs gold (rules.shop.prices).
+   * Each seat's artifacts to pick from; null once picked or passed (or for a downed hero), `taken` what each took, in order. In a shop
+   * each costs gold (rules.shop.prices) and a hero buys as many as the gold pays for, each leaving the offer, until they leave (pass).
    * `elite`: the reward of a won elite fight; `then`: the segment item that same fight dropped, placed once every pick is made.
    */
-  | { phase: 'treasure'; offers: (string[] | null)[]; shop: boolean; taken: (string | null)[]; elite: boolean; then: string | null }
+  | { phase: 'treasure'; offers: (string[] | null)[]; shop: boolean; taken: string[][]; elite: boolean; then: string | null }
   /** An event or a won fight gave a segment item: the next dart's number takes it (`placed`), the takeout moves on. */
   | { phase: 'place'; item: string; placed: PlacedItem | null; fight: boolean }
   | { phase: 'rest' }
@@ -246,7 +247,7 @@ function enterRoom(s: RunState, room: MapRoom): RunState {
       )
       const open = offers.map(o => (o.length > 0 ? o : null))
       const first = open.findIndex(o => o !== null)
-      const taken = at.heroes.map(() => null)
+      const taken = at.heroes.map((): string[] => [])
       return first < 0
         ? finishRoom({ ...at, rng })
         : { ...at, rng, turn: first, scene: { phase: 'treasure', offers: open, shop, taken, elite: false, then: null } }
@@ -478,7 +479,7 @@ function winFight(s: RunState, room: BattleRoom): RunState {
     earned: { ...s.earned, items: s.earned.items + (item ? 1 : 0) },
   }
   if (first >= 0) {
-    const taken = s.heroes.map(() => null)
+    const taken = s.heroes.map((): string[] => [])
     return { ...paid, turn: first, visit: [], scene: { phase: 'treasure', offers, shop: false, taken, elite: true, then: item } }
   }
   return afterPicks(paid, item)
@@ -494,23 +495,33 @@ export function priceOf(artifact: string, rules: Rules = DUNGEON_RULES, roster: 
   return rarity === 'class' ? Infinity : rules.shop.prices[rarity]
 }
 
-/** A hero takes one artifact of their offer; in a shop the party's gold pays for it, and it must hold enough. */
+/**
+ * A hero takes one artifact of their offer; in a shop the party's gold pays for it, and it must hold enough.
+ * A treasure's pick ends the hero's turn; a shop's purchase leaves the offer and the hero shops on until they leave.
+ */
 export function pickTreasure(s: RunState, seat: number, index: number): RunState {
   const scene = s.scene
   if (scene.phase !== 'treasure') return s
-  const artifact = scene.offers.at(seat)?.at(index)
-  if (!artifact) return s
+  const offer = scene.offers.at(seat)
+  const artifact = offer?.at(index)
+  if (!offer || !artifact) return s
   const price = scene.shop ? priceOf(artifact, rulesOf(s.cfg), s.content.artifacts) : 0
   if (price > s.gold) return s
   const heroes = s.heroes.map(h => (h.seat === seat ? { ...h, artifacts: [...h.artifacts, artifact] } : h))
-  return nextOffer(
-    { ...s, heroes, gold: s.gold - price, earned: scene.elite ? { ...s.earned, artifacts: s.earned.artifacts + 1 } : s.earned },
-    { ...scene, taken: scene.taken.map((t, i) => (i === seat ? artifact : t)) },
-    seat,
-  )
+  const paid: RunState = {
+    ...s,
+    heroes,
+    gold: s.gold - price,
+    earned: scene.elite ? { ...s.earned, artifacts: s.earned.artifacts + 1 } : s.earned,
+  }
+  const taken = scene.taken.map((t, i) => (i === seat ? [...t, artifact] : t))
+  const left = offer.filter((_, i) => i !== index)
+  if (scene.shop && left.length > 0)
+    return { ...paid, scene: { ...scene, taken, offers: scene.offers.map((o, i) => (i === seat ? left : o)) } }
+  return nextOffer(paid, { ...scene, taken }, seat)
 }
 
-/** A hero takes nothing from their offer. */
+/** A hero takes nothing (more) from their offer: a treasure's Take nothing, a shop's Leave shop. */
 export function passTreasure(s: RunState, seat: number): RunState {
   const scene = s.scene
   return scene.phase === 'treasure' && scene.offers.at(seat) ? nextOffer(s, scene, seat) : s

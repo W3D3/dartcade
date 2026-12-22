@@ -207,7 +207,7 @@ export const TERMS = {
   roomEvent: () => ({ title: 'Event', text: 'Something happens and the party votes on what to do. The most votes win.' }),
   roomShop: () => ({
     title: 'Shop',
-    text: `Every hero may buy one of ${DUNGEON_RULES.shop.offerSize} artifacts with the party's shared gold, or nothing. A common artifact costs ${DUNGEON_RULES.shop.prices.common}, a rare one ${DUNGEON_RULES.shop.prices.rare}.`,
+    text: `Every hero is offered ${DUNGEON_RULES.shop.offerSize} artifacts and may buy as many of them as the party's shared gold pays for, then leaves the shop. A common artifact costs ${DUNGEON_RULES.shop.prices.common}, a rare one ${DUNGEON_RULES.shop.prices.rare}.`,
   }),
   eliteReward: () => ({
     title: 'Elite reward',

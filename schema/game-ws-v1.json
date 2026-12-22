@@ -4580,28 +4580,24 @@
                   "type": "null"
                 }
               ],
-              "description": "Treasure or shop: each seat's artifacts to pick from; null once picked or passed."
+              "description": "Treasure or shop: each seat's artifacts to pick from; null once picked, passed or (a shop) left. A shop's offer loses each artifact bought."
             },
             "taken": {
               "anyOf": [
                 {
                   "type": "array",
                   "items": {
-                    "anyOf": [
-                      {
-                        "type": "string"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
                   }
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "Treasure or shop: the artifact each seat took; null until it chose, or when it took nothing."
+              "description": "Treasure or shop: the artifacts each seat took so far, in order; empty until it took one, or when it took nothing. A treasure's pick is one; in a shop a hero buys until they leave."
             },
             "shop": {
               "type": "boolean",

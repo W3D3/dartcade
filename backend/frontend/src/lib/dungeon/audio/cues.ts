@@ -164,6 +164,7 @@ type Change = Pick<
 >
 
 const count = (xs: readonly unknown[] | null | undefined) => xs?.filter(x => x !== null).length ?? 0
+const took = (g: Change) => g.taken?.flat().length ?? 0
 const placed = (g: Change) => (g.placing?.placed ? 1 : 0)
 const eventKey = (e: Change['lastEvent']) => (e ? `${e.id}:${e.decision}` : '')
 const healKey = (h: Change['lastHeal']) => (h ? `${h.seat}:${h.amount}` : '')
@@ -181,7 +182,7 @@ export function changeSounds(prev: Change, next: Change): Cue[] {
   }
   if (count(next.votes) > count(prev.votes) || count(next.event?.votes) > count(prev.event?.votes)) out.push(cue('vote.cast'))
   if (next.lastEvent && eventKey(next.lastEvent) !== eventKey(prev.lastEvent)) out.push(cue('event.choose'))
-  if (count(next.taken) > count(prev.taken)) out.push(cue(next.shop ? 'shop.buy' : 'treasure.pick'))
+  if (took(next) > took(prev)) out.push(cue(next.shop ? 'shop.buy' : 'treasure.pick'))
   if (placed(next) > placed(prev)) out.push(cue('item.place'))
   if (next.lastHeal && healKey(next.lastHeal) !== healKey(prev.lastHeal)) out.push(cue('heal'))
   if (next.lastReward && next.lastReward.cleared !== prev.lastReward?.cleared) out.push(cue('coin'))

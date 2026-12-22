@@ -43,9 +43,11 @@
       battle: null,
       gold: 75,
       shop: true,
-      // The newest artifacts, two a hero from the end of the registry
-      offers: ctl.state.cast.heroes.map((_, i) => OFFERED_IDS.slice(OFFERED_IDS.length - 2 * (i + 1), OFFERED_IDS.length - 2 * i)),
-      taken: ctl.state.cast.heroes.map(() => null),
+      // The newest artifacts, two a hero from the end of the registry; the first hero bought one and shops on
+      offers: ctl.state.cast.heroes.map((_, i) =>
+        OFFERED_IDS.slice(OFFERED_IDS.length - 2 * (i + 1) + (i === 0 ? 1 : 0), OFFERED_IDS.length - 2 * i),
+      ),
+      taken: ctl.state.cast.heroes.map((_, i) => (i === 0 ? [OFFERED_IDS[OFFERED_IDS.length - 2]] : [])),
     }),
   )
   const place = $derived(
