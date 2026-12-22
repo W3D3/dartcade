@@ -90,6 +90,15 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     modes: ['x01'],
   },
   {
+    id: 'x01.royalBreakfast',
+    name: 'Royal Breakfast',
+    description: 'Hit T5, T20 and T1 in one visit.',
+    category: 'countdown',
+    thresholds: five([1, 3, 5, 10, 25]),
+    unit: 'royal breakfasts',
+    modes: ['x01'],
+  },
+  {
     id: 'x01.bullseye',
     name: 'Bullseye',
     description: 'Hit the bullseye (inner bull, 50) with any dart.',
