@@ -26,6 +26,7 @@
     variant = 'page',
     now,
     onback,
+    backLabel = variant === 'drawer' ? 'Back to chats' : 'Back',
     onclose,
   }: {
     chatId: string
@@ -33,6 +34,7 @@
     variant?: 'page' | 'phone' | 'drawer'
     now: Date
     onback?: () => void
+    backLabel?: string
     onclose?: () => void
   } = $props()
 
@@ -91,7 +93,7 @@
       {#if onback}
         <button
           type="button"
-          aria-label={variant === 'drawer' ? 'Back to chats' : 'Back'}
+          aria-label={backLabel}
           onclick={onback}
           class="size-11 shrink-0 flex items-center justify-center border-0 bg-transparent text-ink-2 cursor-pointer"
           ><ChevronLeft size={20} /></button
@@ -204,6 +206,7 @@
       {disabled}
       onsend={(text: string) => void chat.send(chatId, text)}
       ontyping={() => chat.typed(chatId)}
+      autofocus={variant === 'drawer'}
     />
   </section>
   {#if showMembers && summary.kind === 'group'}<GroupMembersDialog {summary} {myId} onclose={() => (showMembers = false)} />{/if}

@@ -19,7 +19,6 @@ export type NavTab = {
     | 'settings'
     | 'admin'
     | 'invites'
-    | 'chats'
   badge?: number
   /** What the badge counts, read out ('2 pending invites'). */
   badgeLabel?: string
@@ -46,8 +45,6 @@ export type NavState = {
   tournaments?: boolean
   /** The Create page (create.enabled). */
   create?: boolean
-  /** Unread chat messages while chat is on (the phone menu's Chats); null while it is off. */
-  chats?: number | null
 }
 
 /**
@@ -142,7 +139,7 @@ const MENU_SECTIONS: { label: string | null; icons: SideLink['icon'][] }[] = [
   { label: null, icons: ['home'] },
   { label: 'Play', icons: ['play', 'ranked', 'coach', 'tournaments', 'create'] },
   { label: 'You', icons: ['stats', 'history'] },
-  { label: 'Social', icons: ['chats', 'invites'] },
+  { label: 'Social', icons: ['invites'] },
   { label: 'Account', icons: ['settings', 'admin'] },
 ]
 
@@ -161,16 +158,6 @@ export function menuSections(nav: NavState = {}): MenuSection[] {
     { href: '/stats/history', label: 'History', icon: 'history' },
     ...(invites > 0
       ? [{ href: '/invites', label: 'Invites', icon: 'invites' as const, badge: invites, badgeLabel: `${invites} pending` }]
-      : []),
-    ...(nav.chats != null
-      ? [
-          {
-            href: '/chat',
-            label: 'Chats',
-            icon: 'chats' as const,
-            ...(nav.chats > 0 && { badge: nav.chats, badgeLabel: `${nav.chats} unread` }),
-          },
-        ]
       : []),
   ]
   return MENU_SECTIONS.map(({ label, icons }) => ({ label, links: icons.flatMap(icon => links.filter(l => l.icon === icon)) })).filter(
@@ -199,11 +186,23 @@ export function railLobby(summary: LobbySummary | null, signedIn: boolean): Rail
   }
 }
 
-/** The Friends entry's badge (requests for you) and its label (friends online too). */
-export function friendsEntry(list: FriendList | null): { requests: number; online: number; aria: string } {
+/** The Friends entry's badge (requests for you plus unread chats, which live in the Friends drawer) and its label (friends online too). */
+export function friendsEntry(
+  list: FriendList | null,
+  unread = 0,
+): { requests: number; online: number; unread: number; badge: number; badgeLabel: string; aria: string } {
   const requests = list?.incoming.length ?? 0
   const online = list?.friends.filter(f => f.status.kind !== 'offline').length ?? 0
-  return { requests, online, aria: `Friends: ${online} online, ${requests} friend ${requests === 1 ? 'request' : 'requests'}` }
+  const requestsText = `${requests} friend ${requests === 1 ? 'request' : 'requests'}`
+  const unreadText = `${unread} unread ${unread === 1 ? 'chat' : 'chats'}`
+  return {
+    requests,
+    online,
+    unread,
+    badge: requests + unread,
+    badgeLabel: [requests > 0 && requestsText, unread > 0 && unreadText].filter(Boolean).join(', '),
+    aria: `Friends: ${online} online, ${requestsText}${unread > 0 ? `, ${unreadText}` : ''}`,
+  }
 }
 
 /** A tab of a page with several (Play, Stats): its route, the link (which may carry a remembered query) and its name. */

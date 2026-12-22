@@ -1,7 +1,7 @@
 <script lang="ts">
-  // Tablet rail: Friends with the request count, above the avatar (Tablet-Friends). It opens the
-  // Friends drawer beside the rail. Its label says friends online and requests, so the badge is
-  // decoration.
+  // Tablet rail: Friends with the count of requests and unread chats, above the avatar
+  // (Tablet-Friends). It opens the Friends drawer beside the rail, where both are answered. Its
+  // label says them, so the badge is decoration.
   import { UsersRound } from '@lucide/svelte'
   import NavBadge from '../NavBadge.svelte'
   import { friendsDrawerOpen, friendsNav } from '$lib/friends/drawer'
@@ -21,7 +21,7 @@
 >
   <UsersRound size={18} strokeWidth={1.8} />
   Friends
-  {#if entry.requests > 0}
-    <NavBadge count={entry.requests} hidden label="" class="absolute top-1 right-3 border-2 border-surface-1" />
+  {#if entry.badge > 0}
+    <NavBadge count={entry.badge} hidden label="" class="absolute top-1 right-3 border-2 border-surface-1" />
   {/if}
 </button>

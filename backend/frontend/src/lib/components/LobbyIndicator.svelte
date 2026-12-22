@@ -11,7 +11,6 @@
   import AccountMenu from './AccountMenu.svelte'
   import FaceStack from './FaceStack.svelte'
   import FriendsButton from './friends/FriendsButton.svelte'
-  import ChatsButton from './chat/ChatsButton.svelte'
   import { createLobby } from '$lib/lobby/create'
   import { me } from '$lib/lobby/sockets'
   import { indicatorView } from '$lib/lobby/format'
@@ -84,7 +83,6 @@
   {/if}
   <div class="flex items-center gap-2 p-[8px_10px_8px_6px]">
     <div class="grow min-w-0"><AccountMenu placement="sidebar" /></div>
-    <ChatsButton />
     <FriendsButton />
   </div>
 </div>
