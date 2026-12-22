@@ -57,6 +57,7 @@ const SAMPLES: Record<keyof typeof hrefs, string[]> = {
   adminActivity: [hrefs.adminActivity()],
   adminActivityGames: [hrefs.adminActivityGames(), hrefs.adminActivityGames('kind=ranked')],
   adminSystem: [hrefs.adminSystem()],
+  adminBridges: [hrefs.adminBridges(), hrefs.adminBridges('os=linux%2Farm64')],
   adminDartSamples: [hrefs.adminDartSamples()],
   adminCosmetics: [hrefs.adminCosmetics()],
   adminCoach: [hrefs.adminCoach()],

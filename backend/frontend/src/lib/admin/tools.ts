@@ -8,6 +8,7 @@ import {
   Gamepad2,
   Map as MapIcon,
   Palette,
+  RadioTower,
   ScanEye,
   Server,
   Skull,
@@ -114,6 +115,13 @@ export const ADMIN_TOOLS: AdminTool[] = [
     title: 'System',
     desc: 'Version, runtime, database and live connections',
     icon: Server,
+  },
+  {
+    category: 'Platform & data',
+    href: '/admin/bridges',
+    title: 'Bridges',
+    desc: 'Every board bridge: versions, OS, detection and who is online',
+    icon: RadioTower,
   },
 ]
 

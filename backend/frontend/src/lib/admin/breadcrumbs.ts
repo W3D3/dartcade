@@ -28,6 +28,8 @@ export const activityGamesTrail = (): BreadcrumbItem[] => [
 
 export const systemTrail = (): BreadcrumbItem[] => [ADMIN, { label: 'System' }]
 
+export const bridgesTrail = (): BreadcrumbItem[] => [ADMIN, { label: 'Bridges' }]
+
 export const dartSamplesTrail = (): BreadcrumbItem[] => [ADMIN, { label: 'Dart samples' }]
 
 export const dungeonTrail = (): BreadcrumbItem[] => [ADMIN, { label: 'Dungeons & Darts' }]
