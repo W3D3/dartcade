@@ -161,6 +161,7 @@
           battle={staged}
           {names}
           hp={pop?.hp ?? null}
+          losing={pop?.losing ?? null}
           front={front?.uid ?? null}
           popAt={pop?.now?.target ?? null}
           soaking={pop?.soaking ?? null}

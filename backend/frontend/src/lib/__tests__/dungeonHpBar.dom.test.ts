@@ -32,6 +32,15 @@ describe('HP bar text', () => {
     expect(m.querySelector('[data-testid="hp-text"]')!.textContent).toBe('0 → 10 / 60')
     expect(m.querySelectorAll('[style*="width"]').length).toBe(0)
   })
+  it('marks the HP a dart is about to take at the end of the bar, never past what is left', () => {
+    const losing = (props: Record<string, unknown>) => bar(props).querySelector<HTMLElement>('[data-testid="hp-losing"]')
+    expect(losing({ hp: 60, maxHp: 80, loss: 20 })?.style.cssText).toBe('left: 50%; width: 25%;')
+    expect(losing({ hp: 10, maxHp: 80, loss: 30 })?.style.cssText).toBe('left: 0%; width: 12.5%;')
+    expect(losing({ hp: 60, maxHp: 80 })).toBeNull()
+  })
+  it('keeps a ghost of the HP that drains after the bar once a hit lands', () => {
+    expect(bar({ hp: 60, maxHp: 80 }).querySelector<HTMLElement>('[data-testid="hp-ghost"]')?.style.width).toBe('75%')
+  })
   it('a bare strip (the block bar) has no text', () => {
     expect(bar({ hp: 5, maxHp: 5, label: false }).querySelector('.hp-text')).toBeNull()
   })

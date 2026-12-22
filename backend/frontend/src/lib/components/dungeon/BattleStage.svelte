@@ -46,6 +46,7 @@
     battle,
     names,
     hp = null,
+    losing = null,
     soaking = null,
     front,
     popAt = null,
@@ -60,6 +61,8 @@
     names: string[]
     /** Each enemy's HP as the darts played so far have it; null shows the battle's. */
     hp?: Record<string, number> | null
+    /** HP the dart being worked out is about to take, by enemy (lib/dungeon/pop.ts): marked on its bar. */
+    losing?: Record<string, number> | null
     /** Block the darts still to play soak, by enemy (lib/dungeon/pop.ts); null: none. */
     soaking?: Record<string, number> | null
     /** The enemy marked as the front one: the first one still standing as the darts played so far have it. */
@@ -186,7 +189,7 @@
     <!-- A dead enemy has no HP bar: its greyed sprite and plate say it -->
     {#if hpOf(e.uid, e.hp) > 0}
       <Tip entry={termEntry('hp', { hp: hpOf(e.uid, e.hp), max: e.maxHp })} class="w-full">
-        <HpBar hp={hpOf(e.uid, e.hp)} maxHp={e.maxHp} tall={!compact} narrow={compact} class="w-full" />
+        <HpBar hp={hpOf(e.uid, e.hp)} maxHp={e.maxHp} loss={losing?.[e.uid] ?? 0} tall={!compact} narrow={compact} class="w-full" />
       </Tip>
     {/if}
     {#if blockOf(e) > 0 && hpOf(e.uid, e.hp) > 0}
