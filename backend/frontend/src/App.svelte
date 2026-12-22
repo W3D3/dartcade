@@ -70,6 +70,7 @@
   import MissionBuilder from './routes/MissionBuilder.svelte'
   import Missions from './routes/Missions.svelte'
   import AdminActivity from './routes/AdminActivity.svelte'
+  import AdminMissions from './routes/AdminMissions.svelte'
   import AdminSystem from './routes/AdminSystem.svelte'
   import AdminBridges from './routes/AdminBridges.svelte'
   import AdminDartSamples from './routes/AdminDartSamples.svelte'
@@ -233,6 +234,7 @@
     '/minigolf/browse': MinigolfBrowse,
     '/admin/activity': AdminActivity,
     '/admin/bridges': AdminBridges,
+    '/admin/missions/:tab?': AdminMissions,
     '/admin/activity/games': AdminActivityGames,
     '/admin/system': AdminSystem,
     '/admin/dart-samples': AdminDartSamples,
