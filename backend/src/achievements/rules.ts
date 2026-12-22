@@ -19,6 +19,8 @@ const counters: Record<string, (g: ChallengeGame) => number> = {
   'x01.tonPlus': g => g.visits.filter(v => !v.bust && visitTier(v.scored ?? 0) !== null).length,
   'x01.tonPlusOut': g => g.checkouts.filter(c => c.value >= 100).length,
   'x01.bedAndBreakfast': g => g.visits.filter(v => !v.bust && v.scored === 26).length,
+  'x01.royalBreakfast': g =>
+    g.visits.filter(v => !v.bust && v.segs.length === 3 && [5, 20, 1].every(n => v.segs.some(s => s.n === n && s.m === 3))).length,
   'x01.bullseye': g => g.visits.reduce((a, v) => a + v.segs.filter(isBull).length, 0),
   'x01.bullFinish': g => g.checkouts.filter(c => isBull(c.last)).length,
   'x01.doubleTheDoubles': g => g.checkouts.filter(c => c.prev !== undefined && sameDouble(c.last, c.prev)).length,

@@ -6,6 +6,8 @@ import { achievementDeltas, biggestTierFirst } from './rules.js'
 const T20: Seg = { n: 20, m: 3 }
 const BULL: Seg = { n: 25, m: 2 }
 const D = (n: number): Seg => ({ n, m: 2 })
+const T = (n: number): Seg => ({ n, m: 3 })
+const S = (n: number): Seg => ({ n, m: 1 })
 const visit = (scored: number, segs: Seg[] = [], bust = false): Visit => ({ leg: 0, segs, scored, bust })
 const checkout = (value: number, last: Seg, prev?: Seg): Checkout => ({ last, value, darts: 9, startScore: 501, ...(prev && { prev }) })
 const game = (over: Partial<ChallengeGame>): ChallengeGame => ({
@@ -27,6 +29,13 @@ describe('achievementDeltas', () => {
     ['two 180s', { visits: [visit(180, [T20, T20, T20]), visit(180, [T20, T20, T20]), visit(60)] }, { 'x01.180': 2, 'x01.tonPlus': 2 }],
     ['a bust of 180 does not count', { visits: [visit(180, [T20, T20, T20], true)] }, {}],
     ['170 out on the bull', { checkouts: [checkout(170, BULL, T20)] }, { 'x01.bigFish': 1, 'x01.tonPlusOut': 1, 'x01.bullFinish': 1 }],
+    ['T5 T20 T1 is a royal breakfast', { visits: [visit(78, [T(5), T20, T(1)])] }, { 'x01.royalBreakfast': 1 }],
+    ['T1 T5 T20, any order', { visits: [visit(78, [T(1), T(5), T20])] }, { 'x01.royalBreakfast': 1 }],
+    ['D5 T20 T1 is not', { visits: [visit(73, [D(5), T20, T(1)])] }, {}],
+    ['20 5 1 (26) is only bed and breakfast', { visits: [visit(26, [S(20), S(5), S(1)])] }, { 'x01.bedAndBreakfast': 1 }],
+    ['a bust is not', { visits: [visit(78, [T(5), T20, T(1)], true)] }, {}],
+    ['78 with other darts is not', { visits: [visit(78, [T(18), T(8), S(0)])] }, {}],
+    ['T20 T20 T1 repeats a number: not', { visits: [visit(123, [T20, T20, T(1)])] }, { 'x01.tonPlus': 1 }],
     [
       '130 out on the bull',
       { checkouts: [checkout(130, BULL, { n: 20, m: 1 })] },
