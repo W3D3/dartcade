@@ -111,6 +111,7 @@ Backend-only (set automatically by the dev compose, documented here for manual r
 | `SMTP_URL`                                                                                                              | e.g. `smtps://resend:<key>@smtp.resend.com:465`. Unset means no mail                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `MAIL_FROM`                                                                                                             | e.g. `Dartcade <noreply@example.org>`. Required with `SMTP_URL`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `FEEDBACK_EMAIL`                                                                                                        | Where in-app bug reports and feedback are mailed (with the user's account, page, browser and an optional screenshot). Unset: `LEGAL_CONTACT_EMAIL`; with neither, or without `SMTP_URL`, the app hides reporting                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `KOFI_WEBHOOK_TOKEN`                                                                                                    | The verification token from Ko-fi's webhook settings. Turns on `POST /api/webhooks/kofi`, which gives donors the Supporter badge; unset, it answers 404. See [Ko-fi webhook setup](#ko-fi-webhook-setup)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `COUNTRY_HEADER`, `GEO_TRUST_HEADER`, `GEOIP_DB_PATH`                                                                   | Pre-fill a new account's country once, at sign-up (`backend/src/geo/`). `COUNTRY_HEADER`: the country header a trusted proxy sets (default `cf-ipcountry`; `auto` tries `cf-ipcountry`, `x-vercel-ip-country`, `x-country-code`, `cloudfront-viewer-country`), read only when `TRUST_PROXY` is set or `GEO_TRUST_HEADER=1`. `GEOIP_DB_PATH`: a local GeoLite2/DB-IP country `.mmdb`, looked up from the client address when no header gave one. No network calls, no address stored; all unset: no country is set. Existing accounts are not backfilled                                                                                                                                                                                                     |
 | `DISCORD_INVITE_URL`                                                                                                    | The community's Discord invite, an `https` URL (anything else is ignored). Set: a Join our Discord link in the nav and a tile on Home. Unset: neither. Not the Discord sign-in's `DISCORD_CLIENT_ID`/`DISCORD_CLIENT_SECRET`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `SUPPORT_KOFI_URL`, `SUPPORT_PAYPAL_URL`, `SUPPORT_PATREON_URL`, `SUPPORT_GITHUB_SPONSORS_URL`, `SUPPORT_LIBERAPAY_URL` | The Support Dartcade page (`#/support`): a few optional ways to chip in for hosting; nothing is behind a paywall and nothing changes in the app. Each is an `https` link to your page there; a provider shows when its variable is set (anything else is ignored) and with none set the page and its nav and account-menu links are hidden. The list is `SUPPORT_PROVIDERS` in `backend/src/support/providers.ts`: adding a provider is one line there. Changing them needs a restart, not a release. If you override the legal texts (`LEGAL_DIR`), mirror the donation-provider sentences of the bundled Privacy Policy and Terms                                                                                                                         |
@@ -199,6 +200,34 @@ How accounts work with it:
   Settings sends the player through Discord again; within five minutes of that sign-in the
   account deletes at once through `DELETE /api/me` (`backend/src/auth/deleteGate.ts`), with the
   same cleanup as any other deletion. Accounts with a password delete as before.
+
+### Ko-fi webhook setup
+
+Donations on Ko-fi give the donor the Supporter badge (behind `support.badge.enabled`). Ko-fi tells the
+server about each payment through a webhook:
+
+1. On ko-fi.com open the webhook settings (`https://ko-fi.com/manage/webhooks`) and set the webhook URL
+   to `https://<your server>/api/webhooks/kofi`.
+2. Copy the **Verification Token** shown there into the server's `KOFI_WEBHOOK_TOKEN` and restart it.
+   Without the variable the route answers 404.
+3. Send Ko-fi's test donation from that page. Unless its email is a verified account's, it shows on
+   `#/admin/donations` (masked); leave it, it is deleted after a year.
+
+Every Ko-fi type counts (Donation, Subscription, Shop Order, Commission), once per
+`kofi_transaction_id`. A payment whose email is a verified account's gives that account the badge at
+once. Any other waits a year on `#/admin/donations`: its donor claims it from Settings → Profile (a
+one-time link is mailed to the address, so mail must be set up), or an admin gives it to an account.
+Ko-fi sends nothing for a refund: take the badge back on `#/admin/users`. Code in `backend/src/supporters/`
+(one `DonationProvider` per platform), `backend/src/db/supporters.ts` and `backend/src/api/supporters.ts`.
+
+To try it locally (form-encoded, as Ko-fi sends it):
+
+```bash
+curl -i http://localhost:3000/api/webhooks/kofi \
+  --data-urlencode 'data={"verification_token":"'"$KOFI_WEBHOOK_TOKEN"'","message_id":"m-1","kofi_transaction_id":"t-1","type":"Donation","email":"you@example.com","amount":"3.00","currency":"EUR"}'
+```
+
+`204` is a recorded (or already recorded) payment, `401` a wrong token, `400` a body that isn't Ko-fi's shape.
 
 ## Logging
 
