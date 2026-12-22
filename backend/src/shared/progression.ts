@@ -243,20 +243,24 @@ export function streakNow(s: StreakState, today: string): number {
 // Everything a level, a streak milestone or a deed unlocks is cosmetic: on the profile card a title,
 // a banner, card colours, a frame round the picture and the name's style; profile pictures (the
 // avatar finishes of shared/avatarFinishes.ts); the sound pack your darts make on the match screen;
-// and the celebration your wins get. Nothing changes a game, a rating or a queue, and the avatar
-// ring is never one (it means online status).
+// and the celebration your wins get; a badge next to your name, given rather than earned. Nothing
+// changes a game, a rating or a queue, and the avatar ring is never one (it means online status).
 
-export const PERK_KINDS = ['title', 'banner', 'colors', 'picture', 'frame', 'name', 'sound', 'celebration'] as const
+export const PERK_KINDS = ['title', 'banner', 'colors', 'picture', 'frame', 'name', 'sound', 'celebration', 'badge'] as const
 export type PerkKind = (typeof PERK_KINDS)[number]
 /** A kind worn through PUT /api/progress/equip; the picture is the avatar, worn through PATCH /api/me. */
 export type EquipKind = Exclude<PerkKind, 'picture'>
 export const EQUIP_KINDS: readonly EquipKind[] = PERK_KINDS.filter((k): k is EquipKind => k !== 'picture')
-/** What unlocks a perk: a level, a day-streak milestone, something done once, or a challenge (its text; nothing unlocks one yet). */
+/**
+ * What unlocks a perk: a level, a day-streak milestone, something done once, a challenge (its text;
+ * nothing unlocks one yet), or a grant play never reaches (an admin or a donation gives it).
+ */
 export type Unlock =
   | { level: number }
   | { streak: number }
   | { event: 'rankedWins' | 'rankedGold' | 'weeklyChampion' }
   | { challenge: string }
+  | { grant: 'supporter' }
 /** `animated`: it moves (a sweep, a shimmer, a flicker), which makes it one of the bigger rewards. */
 export type Perk = { id: string; kind: PerkKind; name: string; unlock: Unlock; animated?: true }
 
@@ -393,7 +397,13 @@ export const PERKS: readonly Perk[] = [
   { id: 'celebration.confetti', kind: 'celebration', name: 'Confetti', unlock: { level: 30 } },
   { id: 'celebration.fireworks', kind: 'celebration', name: 'Fireworks', unlock: { level: 40 } },
   { id: 'celebration.legend', kind: 'celebration', name: 'Legend', unlock: { level: 50 } },
+  { id: 'badge.none', kind: 'badge', name: 'No badge', unlock: { level: 1 } },
+  // A thank-you for a donation, never bought and never earned; shown only once its holder wears it
+  { id: 'badge.supporter', kind: 'badge', name: 'Supporter', unlock: { grant: 'supporter' } },
 ]
+
+/** The perk a donation (or an admin) gives. */
+export const SUPPORTER_PERK = 'badge.supporter'
 
 /** Kinds that make a level a big one, as an animated perk does: every fifth level brings one. */
 export const BIG_KINDS: ReadonlySet<PerkKind> = new Set(['picture', 'frame', 'name', 'sound', 'celebration'])
@@ -404,8 +414,8 @@ export const pictureFor = (finish: string): string => `picture.${finish}`
 
 export const perk = (id: string): Perk | undefined => PERKS.find(p => p.id === id)
 
-/** Whether a player can earn `p`. Nothing unlocks a challenge yet: true again once its unlock is wired. */
-export const obtainable = (p: Perk): boolean => !('challenge' in p.unlock)
+/** Whether a player can earn `p` by playing. Nothing unlocks a challenge yet; a grant is given, never earned. */
+export const obtainable = (p: Perk): boolean => !('challenge' in p.unlock) && !('grant' in p.unlock)
 /** Whether a player sees `p` in the catalogue: one they can earn, or one they hold (`held`: perk ids) anyway. */
 export const listed = (p: Perk, held: readonly string[]): boolean => obtainable(p) || held.includes(p.id)
 
@@ -420,6 +430,7 @@ export const DEFAULT_EQUIPPED: Equipped = {
   name: 'name.plain',
   sound: 'sound.none',
   celebration: 'celebration.standard',
+  badge: 'badge.none',
 }
 
 /** The perks level `level` has reached. */
@@ -436,6 +447,7 @@ export function unlockText(u: Unlock): string {
   if ('level' in u) return `Level ${u.level}`
   if ('streak' in u) return `${u.streak}-day streak`
   if ('challenge' in u) return u.challenge
+  if ('grant' in u) return 'Donated to Dartcade'
   return { rankedWins: 'Win 10 ranked games', rankedGold: 'Reach ranked Gold', weeklyChampion: 'Win a Weekly Open' }[u.event]
 }
 
@@ -453,5 +465,6 @@ export function equippedOf(stored: Partial<Record<string, unknown>> | null | und
     name: pick('name'),
     sound: pick('sound'),
     celebration: pick('celebration'),
+    badge: pick('badge'),
   }
 }

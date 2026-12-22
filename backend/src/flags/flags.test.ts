@@ -128,6 +128,7 @@ describe('flags', () => {
       { key: 'guestClaims.enabled', value: true, reason: 'TARGETING_MATCH', variant: 'on' },
       { key: 'chat.friends.enabled', value: true, reason: 'TARGETING_MATCH', variant: 'on' },
       { key: 'chat.ingame.enabled', value: true, reason: 'TARGETING_MATCH', variant: 'on' },
+      { key: 'support.badge.enabled', value: true, reason: 'TARGETING_MATCH', variant: 'on' },
       { key: 'lobby.handicap.enabled', value: true, reason: 'TARGETING_MATCH', variant: 'on' },
       { key: 'progression.enabled', value: true, reason: 'TARGETING_MATCH', variant: 'on' },
       { key: 'progression.manualDarts', value: false, reason: 'TARGETING_MATCH', variant: 'off' },

@@ -257,6 +257,49 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('admin users API', { timeout: 20
     expect(res.json()).toEqual({ xp: 100, level: 1, unlocked: [] })
   })
 
+  it('gives the Supporter badge and takes it back, auditing each change once, and the take-back unequips it', async () => {
+    const set = (headers: Record<string, string>, payload: Record<string, unknown>, id = 'player') =>
+      app().inject({ method: 'PUT', url: `/api/admin/users/${id}/supporter`, headers, payload })
+    const audits = () =>
+      db
+        .selectFrom('admin_audit')
+        .select(['action', 'detail'])
+        .where('target', '=', 'player')
+        .where('action', 'like', 'user.supporter.%')
+        .orderBy('id')
+        .execute()
+    const unlocks = () =>
+      db.selectFrom('user_unlocks').select('source').where('user_id', '=', 'player').where('perk_id', '=', 'badge.supporter').execute()
+
+    expect((await set(asPlayer, { supporter: true, note: '' })).statusCode).toBe(403)
+    expect((await set(asAdmin, { supporter: true, note: '' }, 'ghost')).statusCode).toBe(404)
+    expect((await set(asAdmin, { supporter: 'yes', note: '' })).statusCode).toBe(400)
+    expect(await unlocks()).toEqual([])
+
+    const given = await set(asAdmin, { supporter: true, note: ' Ko-fi, 5 EUR ' })
+    expect(given.statusCode).toBe(200)
+    expect(given.json()).toMatchObject({ id: 'player', supporter: true })
+    expect((await set(asAdmin, { supporter: true, note: 'again' })).statusCode).toBe(200)
+    expect(await unlocks()).toEqual([{ source: 'admin:admin' }])
+
+    // Worn, then taken back: off the card, not just out of the unlocks
+    await db
+      .updateTable('user')
+      .set({ preferences: sql`jsonb_build_object('equipped', jsonb_build_object('badge', 'badge.supporter', 'title', 'title.rookie'))` })
+      .where('id', '=', 'player')
+      .execute()
+    const taken = await set(asAdmin, { supporter: false, note: 'refunded' })
+    expect(taken.json()).toMatchObject({ supporter: false })
+    expect(await unlocks()).toEqual([])
+    const prefs = await db.selectFrom('user').select('preferences').where('id', '=', 'player').executeTakeFirstOrThrow()
+    expect(prefs.preferences).toMatchObject({ equipped: { badge: 'badge.none', title: 'title.rookie' } })
+
+    expect(await audits()).toEqual([
+      { action: 'user.supporter.grant', detail: { note: 'Ko-fi, 5 EUR' } },
+      { action: 'user.supporter.remove', detail: { note: 'refunded' } },
+    ])
+  })
+
   it('promotes then demotes a user', async () => {
     const promoted = await app().inject({
       method: 'PUT',

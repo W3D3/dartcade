@@ -33,6 +33,7 @@ function user(id: string): AdminUser {
     average: null,
     bridges: { connected: 0, total: 0 },
     ban: null,
+    supporter: false,
   }
 }
 

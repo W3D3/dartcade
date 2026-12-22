@@ -1,4 +1,4 @@
-// Admin-only user management: list accounts, set their role, mark them verified, give them XP, ban them (schema/api-v1.yaml, tag admin).
+// Admin-only user management: list accounts, set their role, mark them verified, give them XP or the Supporter badge, ban them (schema/api-v1.yaml, tag admin).
 import type { FastifyInstance, FastifyPluginOptions } from 'fastify'
 import type { Kysely } from 'kysely'
 import type { Database } from '../db/schema.js'
@@ -20,7 +20,7 @@ import {
 import { bridgeConnections as liveBridges, type BridgeConnections } from '../bridge-gw/connections.js'
 import { adjustRating, x01AveragesSince } from '../db/ranked.js'
 import { PROFILE_AVERAGE_DAYS } from '../shared/avgClass.js'
-import { grantXp } from '../db/progression.js'
+import { grantXp, setSupporter } from '../db/progression.js'
 import { ApiError, notFound } from './errors.js'
 import { fromSpec } from './spec.js'
 import { ttlCache } from './ttlCache.js'
@@ -53,6 +53,7 @@ function serialize(row: AdminUserRow, bridges: { connected: number; total: numbe
     average,
     bridges,
     ban: row.ban && { category: row.ban.category, until: row.ban.until?.toISOString() ?? null, note: row.ban.note },
+    supporter: row.supporter,
   }
 }
 
@@ -140,6 +141,18 @@ export function adminUsersApiPlugin(app: FastifyInstance, opts: Opts, done: (err
     req.log.info({ targetId: req.params.id, amount: req.body.amount, adminId: req.userId }, 'admin granted user xp')
     return result
   })
+
+  app.put<Route<'setUserSupporter'>>(
+    '/api/admin/users/:id/supporter',
+    { preValidation: adminOnly, schema: fromSpec('setUserSupporter') },
+    async req => {
+      if ((await setSupporter(db, req.userId, req.params.id, req.body.supporter, req.body.note)) === 'not-found') throw notFound()
+      const user = await getUser(db, req.params.id)
+      if (!user) throw notFound()
+      req.log.info({ targetId: req.params.id, supporter: req.body.supporter, adminId: req.userId }, 'admin set supporter badge')
+      return presentOne(user)
+    },
+  )
 
   app.post<Route<'adjustUserRating'>>(
     '/api/admin/users/:id/ranked/adjust',

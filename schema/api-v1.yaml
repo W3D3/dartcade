@@ -2446,6 +2446,34 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
+  /api/admin/users/{id}/supporter:
+    parameters:
+      - $ref: '#/components/parameters/AdminUserId'
+    put:
+      operationId: setUserSupporter
+      summary: Give an account the Supporter badge, or take it back after a refund (admin)
+      description: >-
+        A thank-you for a donation made elsewhere. Given, the account may wear it (nothing shows until it does);
+        taken back, it comes off the card too. Setting what is already so changes nothing. Audited as
+        user.supporter.grant or user.supporter.remove.
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SetSupporterRequest' }
+      responses:
+        '200':
+          description: The account
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminUser' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
   /api/admin/users/{id}/audit:
     parameters:
       - $ref: '#/components/parameters/AdminUserId'
@@ -9636,7 +9664,7 @@ components:
           items: { $ref: '#/components/schemas/UserSummary' }
     AdminUser:
       type: object
-      required: [id, name, email, emailVerified, role, createdAt, lastLoginAt, avatar, equipped, country, average, bridges, ban]
+      required: [id, name, email, emailVerified, role, createdAt, lastLoginAt, avatar, equipped, country, average, bridges, ban, supporter]
       additionalProperties: false
       properties:
         id: { type: string }
@@ -9673,6 +9701,7 @@ components:
             category: { $ref: '#/components/schemas/BanCategory' }
             until: { type: string, format: date-time, nullable: true, description: When it ends; null for good }
             note: { type: string, nullable: true, description: "The admin's own note: admins only, never on the profile or at sign-in" }
+        supporter: { type: boolean, description: 'Holds the Supporter badge (a donation, or given by an admin)' }
     BanCategory:
       type: string
       enum: [cheating, trolling, spamming, harassment, other]
@@ -9769,6 +9798,18 @@ components:
       additionalProperties: false
       properties:
         amount: { type: integer, minimum: 1, maximum: 100000, description: XP to add }
+    SetSupporterRequest:
+      type: object
+      required: [supporter, note]
+      additionalProperties: false
+      properties:
+        supporter: { type: boolean }
+        note:
+          {
+            type: string,
+            maxLength: 500,
+            description: "The admin's note for the audit log (where the donation was, a refund); may be empty",
+          }
     GrantUserXpResult:
       type: object
       required: [xp, level, unlocked]
@@ -10381,6 +10422,7 @@ components:
             name: { type: string }
             sound: { type: string }
             celebration: { type: string }
+            badge: { type: string }
     TeamColor: { type: string, enum: ['#9b7bff', '#4fd1c5', '#ff8a4a', '#3fb6e8', '#eac24f', '#7fd18f', '#ff6b9a', '#c6f24e'] }
     TeamInvite: { $ref: 'common-v1.json#/$defs/TeamInvite' }
     GuestClaimConflict:
@@ -11201,7 +11243,7 @@ components:
     Equipped:
       type: object
       description: "The card's perk of each kind (shared/progression.ts PERKS ids); the picture is the avatar"
-      required: [title, banner, colors, frame, name, sound, celebration]
+      required: [title, banner, colors, frame, name, sound, celebration, badge]
       additionalProperties: false
       properties:
         title: { type: string }
@@ -11211,6 +11253,7 @@ components:
         name: { type: string, description: "The name's style" }
         sound: { type: string, description: 'The sound pack your darts play on the match screen' }
         celebration: { type: string, description: 'What plays on the win screen when you win' }
+        badge: { type: string, description: 'The badge next to the name (Supporter), badge.none for none' }
     Perks:
       type: object
       required: [unlocked, equipped]
@@ -11229,6 +11272,7 @@ components:
         name: { type: string, maxLength: 64 }
         sound: { type: string, maxLength: 64 }
         celebration: { type: string, maxLength: 64 }
+        badge: { type: string, maxLength: 64 }
     PlayerProfile:
       type: object
       required:

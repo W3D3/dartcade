@@ -36314,7 +36314,8 @@
                           "country",
                           "average",
                           "bridges",
-                          "ban"
+                          "ban",
+                          "supporter"
                         ],
                         "additionalProperties": false,
                         "properties": {
@@ -36426,7 +36427,8 @@
                               "frame",
                               "name",
                               "sound",
-                              "celebration"
+                              "celebration",
+                              "badge"
                             ],
                             "additionalProperties": false,
                             "properties": {
@@ -36454,6 +36456,10 @@
                               "celebration": {
                                 "type": "string",
                                 "description": "What plays on the win screen when you win"
+                              },
+                              "badge": {
+                                "type": "string",
+                                "description": "The badge next to the name (Supporter), badge.none for none"
                               }
                             }
                           },
@@ -36518,6 +36524,10 @@
                                 "description": "The admin's own note: admins only, never on the profile or at sign-in"
                               }
                             }
+                          },
+                          "supporter": {
+                            "type": "boolean",
+                            "description": "Holds the Supporter badge (a donation, or given by an admin)"
                           }
                         }
                       }
@@ -37008,7 +37018,8 @@
                     "country",
                     "average",
                     "bridges",
-                    "ban"
+                    "ban",
+                    "supporter"
                   ],
                   "additionalProperties": false,
                   "properties": {
@@ -37120,7 +37131,8 @@
                         "frame",
                         "name",
                         "sound",
-                        "celebration"
+                        "celebration",
+                        "badge"
                       ],
                       "additionalProperties": false,
                       "properties": {
@@ -37148,6 +37160,10 @@
                         "celebration": {
                           "type": "string",
                           "description": "What plays on the win screen when you win"
+                        },
+                        "badge": {
+                          "type": "string",
+                          "description": "The badge next to the name (Supporter), badge.none for none"
                         }
                       }
                     },
@@ -37212,6 +37228,10 @@
                           "description": "The admin's own note: admins only, never on the profile or at sign-in"
                         }
                       }
+                    },
+                    "supporter": {
+                      "type": "boolean",
+                      "description": "Holds the Supporter badge (a donation, or given by an admin)"
                     }
                   }
                 }
@@ -37516,7 +37536,8 @@
                     "country",
                     "average",
                     "bridges",
-                    "ban"
+                    "ban",
+                    "supporter"
                   ],
                   "additionalProperties": false,
                   "properties": {
@@ -37628,7 +37649,8 @@
                         "frame",
                         "name",
                         "sound",
-                        "celebration"
+                        "celebration",
+                        "badge"
                       ],
                       "additionalProperties": false,
                       "properties": {
@@ -37656,6 +37678,10 @@
                         "celebration": {
                           "type": "string",
                           "description": "What plays on the win screen when you win"
+                        },
+                        "badge": {
+                          "type": "string",
+                          "description": "The badge next to the name (Supporter), badge.none for none"
                         }
                       }
                     },
@@ -37720,6 +37746,10 @@
                           "description": "The admin's own note: admins only, never on the profile or at sign-in"
                         }
                       }
+                    },
+                    "supporter": {
+                      "type": "boolean",
+                      "description": "Holds the Supporter badge (a donation, or given by an admin)"
                     }
                   }
                 }
@@ -37991,6 +38021,488 @@
                         "type": "string"
                       },
                       "description": "Perk ids this grant unlocked"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request doesn't match the spec",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The resource belongs to another user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/users/{id}/supporter": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ],
+      "put": {
+        "operationId": "setUserSupporter",
+        "summary": "Give an account the Supporter badge, or take it back after a refund (admin)",
+        "description": "A thank-you for a donation made elsewhere. Given, the account may wear it (nothing shows until it does); taken back, it comes off the card too. Setting what is already so changes nothing. Audited as user.supporter.grant or user.supporter.remove.",
+        "tags": [
+          "admin"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "supporter",
+                  "note"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "supporter": {
+                    "type": "boolean"
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "description": "The admin's note for the audit log (where the donation was, a refund); may be empty"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The account",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "name",
+                    "email",
+                    "emailVerified",
+                    "role",
+                    "createdAt",
+                    "lastLoginAt",
+                    "avatar",
+                    "equipped",
+                    "country",
+                    "average",
+                    "bridges",
+                    "ban",
+                    "supporter"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "email": {
+                      "type": "string"
+                    },
+                    "emailVerified": {
+                      "type": "boolean"
+                    },
+                    "role": {
+                      "type": "string",
+                      "nullable": true,
+                      "enum": [
+                        "admin",
+                        "moderator",
+                        null
+                      ]
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "When the account was made"
+                    },
+                    "lastLoginAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true,
+                      "description": "Last sign-in; null if never"
+                    },
+                    "avatar": {
+                      "title": "Avatar",
+                      "description": "A profile picture: none (initials), a built-in preset (the Dartcade mark in one finish on a disc in another), or an uploaded photo",
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "kind"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "none"
+                              ]
+                            }
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "kind",
+                            "foreground",
+                            "background"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "preset"
+                              ]
+                            },
+                            "foreground": {
+                              "type": "string",
+                              "description": "The finish of the mark in front"
+                            },
+                            "background": {
+                              "type": "string",
+                              "description": "The finish of the disc behind it"
+                            }
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "kind",
+                            "version"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "upload"
+                              ]
+                            },
+                            "version": {
+                              "type": "integer",
+                              "description": "Cache-busts GET /api/users/{id}/avatar?v="
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "equipped": {
+                      "type": "object",
+                      "description": "The card's perk of each kind (shared/progression.ts PERKS ids); the picture is the avatar",
+                      "required": [
+                        "title",
+                        "banner",
+                        "colors",
+                        "frame",
+                        "name",
+                        "sound",
+                        "celebration",
+                        "badge"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "title": {
+                          "type": "string"
+                        },
+                        "banner": {
+                          "type": "string"
+                        },
+                        "colors": {
+                          "type": "string"
+                        },
+                        "frame": {
+                          "type": "string",
+                          "description": "The frame round the picture"
+                        },
+                        "name": {
+                          "type": "string",
+                          "description": "The name's style"
+                        },
+                        "sound": {
+                          "type": "string",
+                          "description": "The sound pack your darts play on the match screen"
+                        },
+                        "celebration": {
+                          "type": "string",
+                          "description": "What plays on the win screen when you win"
+                        },
+                        "badge": {
+                          "type": "string",
+                          "description": "The badge next to the name (Supporter), badge.none for none"
+                        }
+                      }
+                    },
+                    "country": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "ISO 3166-1 alpha-2, as on the profile"
+                    },
+                    "average": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "X01 3-dart average over the profile's window (PROFILE_AVERAGE_DAYS); null without a leg"
+                    },
+                    "bridges": {
+                      "type": "object",
+                      "required": [
+                        "connected",
+                        "total"
+                      ],
+                      "additionalProperties": false,
+                      "description": "The bridges of the boards they own, connected right now (live) out of all paired",
+                      "properties": {
+                        "connected": {
+                          "type": "integer"
+                        },
+                        "total": {
+                          "type": "integer"
+                        }
+                      }
+                    },
+                    "ban": {
+                      "description": "The ban in force, with the admin-only note; null if none",
+                      "type": "object",
+                      "nullable": true,
+                      "required": [
+                        "category",
+                        "until",
+                        "note"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "category": {
+                          "type": "string",
+                          "enum": [
+                            "cheating",
+                            "trolling",
+                            "spamming",
+                            "harassment",
+                            "other"
+                          ],
+                          "description": "The ban's public category; its line is BAN_CATEGORIES in backend/src/shared/bans.ts"
+                        },
+                        "until": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true,
+                          "description": "When it ends; null for good"
+                        },
+                        "note": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "The admin's own note: admins only, never on the profile or at sign-in"
+                        }
+                      }
+                    },
+                    "supporter": {
+                      "type": "boolean",
+                      "description": "Holds the Supporter badge (a donation, or given by an admin)"
                     }
                   }
                 }
@@ -39494,7 +40006,8 @@
                     "country",
                     "average",
                     "bridges",
-                    "ban"
+                    "ban",
+                    "supporter"
                   ],
                   "additionalProperties": false,
                   "properties": {
@@ -39606,7 +40119,8 @@
                         "frame",
                         "name",
                         "sound",
-                        "celebration"
+                        "celebration",
+                        "badge"
                       ],
                       "additionalProperties": false,
                       "properties": {
@@ -39634,6 +40148,10 @@
                         "celebration": {
                           "type": "string",
                           "description": "What plays on the win screen when you win"
+                        },
+                        "badge": {
+                          "type": "string",
+                          "description": "The badge next to the name (Supporter), badge.none for none"
                         }
                       }
                     },
@@ -39698,6 +40216,10 @@
                           "description": "The admin's own note: admins only, never on the profile or at sign-in"
                         }
                       }
+                    },
+                    "supporter": {
+                      "type": "boolean",
+                      "description": "Holds the Supporter badge (a donation, or given by an admin)"
                     }
                   }
                 }
@@ -39966,7 +40488,8 @@
                     "country",
                     "average",
                     "bridges",
-                    "ban"
+                    "ban",
+                    "supporter"
                   ],
                   "additionalProperties": false,
                   "properties": {
@@ -40078,7 +40601,8 @@
                         "frame",
                         "name",
                         "sound",
-                        "celebration"
+                        "celebration",
+                        "badge"
                       ],
                       "additionalProperties": false,
                       "properties": {
@@ -40106,6 +40630,10 @@
                         "celebration": {
                           "type": "string",
                           "description": "What plays on the win screen when you win"
+                        },
+                        "badge": {
+                          "type": "string",
+                          "description": "The badge next to the name (Supporter), badge.none for none"
                         }
                       }
                     },
@@ -40170,6 +40698,10 @@
                           "description": "The admin's own note: admins only, never on the profile or at sign-in"
                         }
                       }
+                    },
+                    "supporter": {
+                      "type": "boolean",
+                      "description": "Holds the Supporter badge (a donation, or given by an admin)"
                     }
                   }
                 }
@@ -44848,6 +45380,9 @@
                         },
                         "celebration": {
                           "type": "string"
+                        },
+                        "badge": {
+                          "type": "string"
                         }
                       }
                     }
@@ -45134,6 +45669,9 @@
                       },
                       "celebration": {
                         "type": "string"
+                      },
+                      "badge": {
+                        "type": "string"
                       }
                     }
                   }
@@ -45334,6 +45872,9 @@
                           "type": "string"
                         },
                         "celebration": {
+                          "type": "string"
+                        },
+                        "badge": {
                           "type": "string"
                         }
                       }
@@ -53277,7 +53818,8 @@
                             "frame",
                             "name",
                             "sound",
-                            "celebration"
+                            "celebration",
+                            "badge"
                           ],
                           "additionalProperties": false,
                           "properties": {
@@ -53305,6 +53847,10 @@
                             "celebration": {
                               "type": "string",
                               "description": "What plays on the win screen when you win"
+                            },
+                            "badge": {
+                              "type": "string",
+                              "description": "The badge next to the name (Supporter), badge.none for none"
                             }
                           }
                         }
@@ -53688,6 +54234,10 @@
                   "celebration": {
                     "type": "string",
                     "maxLength": 64
+                  },
+                  "badge": {
+                    "type": "string",
+                    "maxLength": 64
                   }
                 }
               }
@@ -53724,7 +54274,8 @@
                         "frame",
                         "name",
                         "sound",
-                        "celebration"
+                        "celebration",
+                        "badge"
                       ],
                       "additionalProperties": false,
                       "properties": {
@@ -53752,6 +54303,10 @@
                         "celebration": {
                           "type": "string",
                           "description": "What plays on the win screen when you win"
+                        },
+                        "badge": {
+                          "type": "string",
+                          "description": "The badge next to the name (Supporter), badge.none for none"
                         }
                       }
                     }
@@ -54286,7 +54841,8 @@
                         "frame",
                         "name",
                         "sound",
-                        "celebration"
+                        "celebration",
+                        "badge"
                       ],
                       "additionalProperties": false,
                       "properties": {
@@ -54314,6 +54870,10 @@
                         "celebration": {
                           "type": "string",
                           "description": "What plays on the win screen when you win"
+                        },
+                        "badge": {
+                          "type": "string",
+                          "description": "The badge next to the name (Supporter), badge.none for none"
                         }
                       }
                     },
@@ -146408,7 +146968,8 @@
           "country",
           "average",
           "bridges",
-          "ban"
+          "ban",
+          "supporter"
         ],
         "additionalProperties": false,
         "properties": {
@@ -146520,7 +147081,8 @@
               "frame",
               "name",
               "sound",
-              "celebration"
+              "celebration",
+              "badge"
             ],
             "additionalProperties": false,
             "properties": {
@@ -146548,6 +147110,10 @@
               "celebration": {
                 "type": "string",
                 "description": "What plays on the win screen when you win"
+              },
+              "badge": {
+                "type": "string",
+                "description": "The badge next to the name (Supporter), badge.none for none"
               }
             }
           },
@@ -146612,6 +147178,10 @@
                 "description": "The admin's own note: admins only, never on the profile or at sign-in"
               }
             }
+          },
+          "supporter": {
+            "type": "boolean",
+            "description": "Holds the Supporter badge (a donation, or given by an admin)"
           }
         }
       },
@@ -146828,7 +147398,8 @@
                 "country",
                 "average",
                 "bridges",
-                "ban"
+                "ban",
+                "supporter"
               ],
               "additionalProperties": false,
               "properties": {
@@ -146940,7 +147511,8 @@
                     "frame",
                     "name",
                     "sound",
-                    "celebration"
+                    "celebration",
+                    "badge"
                   ],
                   "additionalProperties": false,
                   "properties": {
@@ -146968,6 +147540,10 @@
                     "celebration": {
                       "type": "string",
                       "description": "What plays on the win screen when you win"
+                    },
+                    "badge": {
+                      "type": "string",
+                      "description": "The badge next to the name (Supporter), badge.none for none"
                     }
                   }
                 },
@@ -147032,6 +147608,10 @@
                       "description": "The admin's own note: admins only, never on the profile or at sign-in"
                     }
                   }
+                },
+                "supporter": {
+                  "type": "boolean",
+                  "description": "Holds the Supporter badge (a donation, or given by an admin)"
                 }
               }
             }
@@ -147082,6 +147662,24 @@
             "minimum": 1,
             "maximum": 100000,
             "description": "XP to add"
+          }
+        }
+      },
+      "SetSupporterRequest": {
+        "type": "object",
+        "required": [
+          "supporter",
+          "note"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "supporter": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "The admin's note for the audit log (where the donation was, a refund); may be empty"
           }
         }
       },
@@ -149871,6 +150469,9 @@
                 "type": "string"
               },
               "celebration": {
+                "type": "string"
+              },
+              "badge": {
                 "type": "string"
               }
             }
@@ -155379,7 +155980,8 @@
                   "frame",
                   "name",
                   "sound",
-                  "celebration"
+                  "celebration",
+                  "badge"
                 ],
                 "additionalProperties": false,
                 "properties": {
@@ -155407,6 +156009,10 @@
                   "celebration": {
                     "type": "string",
                     "description": "What plays on the win screen when you win"
+                  },
+                  "badge": {
+                    "type": "string",
+                    "description": "The badge next to the name (Supporter), badge.none for none"
                   }
                 }
               }
@@ -155424,7 +156030,8 @@
           "frame",
           "name",
           "sound",
-          "celebration"
+          "celebration",
+          "badge"
         ],
         "additionalProperties": false,
         "properties": {
@@ -155452,6 +156059,10 @@
           "celebration": {
             "type": "string",
             "description": "What plays on the win screen when you win"
+          },
+          "badge": {
+            "type": "string",
+            "description": "The badge next to the name (Supporter), badge.none for none"
           }
         }
       },
@@ -155480,7 +156091,8 @@
               "frame",
               "name",
               "sound",
-              "celebration"
+              "celebration",
+              "badge"
             ],
             "additionalProperties": false,
             "properties": {
@@ -155508,6 +156120,10 @@
               "celebration": {
                 "type": "string",
                 "description": "What plays on the win screen when you win"
+              },
+              "badge": {
+                "type": "string",
+                "description": "The badge next to the name (Supporter), badge.none for none"
               }
             }
           }
@@ -155542,6 +156158,10 @@
             "maxLength": 64
           },
           "celebration": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "badge": {
             "type": "string",
             "maxLength": 64
           }
@@ -155665,7 +156285,8 @@
               "frame",
               "name",
               "sound",
-              "celebration"
+              "celebration",
+              "badge"
             ],
             "additionalProperties": false,
             "properties": {
@@ -155693,6 +156314,10 @@
               "celebration": {
                 "type": "string",
                 "description": "What plays on the win screen when you win"
+              },
+              "badge": {
+                "type": "string",
+                "description": "The badge next to the name (Supporter), badge.none for none"
               }
             }
           },

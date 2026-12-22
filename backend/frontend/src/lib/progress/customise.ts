@@ -1,10 +1,17 @@
 // The Customise page (`#/profile/customise/:tab`, Profile-Customise boards): its tabs, and the
 // draft you edit there before Save (your equipped look and the two layers of your picture).
-import { EQUIP_KINDS, type Equipped, type PerkKind } from '$shared/progression.js'
+import { EQUIP_KINDS, SUPPORTER_PERK, type Equipped, type PerkKind } from '$shared/progression.js'
 import { readFlag, writeFlag } from '$lib/storage'
 
-export const TABS = ['picture', 'frame', 'banner', 'colours', 'title', 'sounds', 'celebrations'] as const
+export const TABS = ['picture', 'frame', 'banner', 'colours', 'title', 'sounds', 'celebrations', 'badge'] as const
 export type Tab = (typeof TABS)[number]
+
+/** The perks you hold that the pages offer (`unlocked`: perk ids): the Supporter badge only while support.badge.enabled is on. */
+export const offeredPerks = (badgeFlag: boolean, unlocked: readonly string[]): string[] =>
+  badgeFlag ? [...unlocked] : unlocked.filter(id => id !== SUPPORTER_PERK)
+
+/** The tabs you see: Badge only while you are offered one (`offered`: from offeredPerks). */
+export const shownTabs = (offered: readonly string[]): Tab[] => TABS.filter(t => t !== 'badge' || offered.includes(SUPPORTER_PERK))
 
 /** The tab a route param names; Picture for none (or an unknown one). */
 export const tabOf = (param: string | undefined): Tab => TABS.find(t => t === param) ?? 'picture'
@@ -46,6 +53,11 @@ export const TAB_META: Record<Tab, { label: string; sub: string; hint: string }>
     sub: 'what your wins get',
     hint: 'What plays when you win. Picking one plays it over your card.',
   },
+  badge: {
+    label: 'Badge',
+    sub: 'next to your name',
+    hint: 'A thank-you for donating to Dartcade: not a purchase, and nothing in a game. Only shown if you wear it.',
+  },
 }
 
 /** The perk kind a tab picks (Colours also has the name style; Picture is the avatar's layers). */
@@ -56,6 +68,7 @@ export const TAB_KIND: Record<Exclude<Tab, 'picture'>, PerkKind> = {
   title: 'title',
   sounds: 'sound',
   celebrations: 'celebration',
+  badge: 'badge',
 }
 
 /** The two layers of a built-in picture. Null: not a built-in one (an uploaded photo, none). */
