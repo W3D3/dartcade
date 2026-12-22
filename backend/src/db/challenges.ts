@@ -3,7 +3,8 @@ import { gameCounts } from './counts.js'
 import { ulid } from 'ulid'
 import { z } from 'zod'
 import type { Database } from './schema.js'
-import type { Challenge, ChallengeState, Period } from '../progression/challenges.js'
+import type { Challenge, ChallengeState } from '../progression/challenges.js'
+import type { Period } from '../shared/progression.js'
 import { addDays } from '../shared/progression.js'
 
 export type ChallengeRow = {
