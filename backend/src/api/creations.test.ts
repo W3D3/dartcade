@@ -109,12 +109,14 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('creations API', { timeout: 20_0
     expect(body.coursePlays).toEqual({ [ids.course]: 2 })
   })
 
-  it('gives an admin the official holes and courses, as those are the ones an admin makes', async () => {
+  it("gives an admin the official holes and courses and the admin's own, never another player's", async () => {
     await setupFlags(new Set(ALL))
     const ids = await seed()
+    const own = await createHole(db, hole('Admin own'), 'admin')
+    const ownCourse = await createCourse(db, { name: 'Admin nine', description: '', difficulty: 1, holeIds: [own.id] }, 'admin')
     const body = (await get('admin')).json()
-    expect(body.holes.map((h: { id: string }) => h.id)).toEqual([ids.official])
-    expect(body.courses).toEqual([])
+    expect(body.holes.map((h: { id: string }) => h.id).sort()).toEqual([ids.official, own.id].sort())
+    expect(body.courses.map((c: { id: string }) => c.id)).toEqual([ownCourse.id])
   })
 
   it("shares a friend's published course and its holes, never a stranger's or a draft", async () => {
