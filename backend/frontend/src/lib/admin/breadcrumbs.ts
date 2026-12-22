@@ -37,6 +37,7 @@ export const dungeonTrail = (): BreadcrumbItem[] => [ADMIN, { label: 'Dungeons &
 export const coachTrail = (): BreadcrumbItem[] => [ADMIN, { label: 'Coach sandbox' }]
 
 export const cosmeticsTrail = (): BreadcrumbItem[] => [ADMIN, { label: 'Cosmetics' }]
+export const donationsTrail = (): BreadcrumbItem[] => [ADMIN, { label: 'Donations' }]
 
 /** `flagKey` set: a flag's details are open, so "Feature flags" becomes a link back to the list. */
 export const flagsTrail = (flagKey?: string | null): BreadcrumbItem[] =>

@@ -70,6 +70,7 @@ import { parsePreview, previewApiPlugin } from './api/preview.js'
 import { authInfoApiPlugin, discordInviteUrl } from './api/authInfo.js'
 import { supportInfo } from './support/config.js'
 import { feedbackAddress, feedbackApiPlugin } from './api/feedback.js'
+import { supportersApiPlugin } from './api/supporters.js'
 import { legalApiPlugin } from './api/legal.js'
 import { loadLegal, legalValues } from './legal/load.js'
 import { warn } from './log.js'
@@ -347,6 +348,12 @@ export async function buildApp({
     support: supportInfo(process.env),
   })
   await app.register(feedbackApiPlugin, { db, mailer, to: feedbackTo })
+  await app.register(supportersApiPlugin, {
+    db,
+    mailer,
+    env: process.env,
+    appUrl: (process.env.PUBLIC_URL || process.env.BETTER_AUTH_URL || '').replace(/\/+$/, ''),
+  })
   await app.register(legalApiPlugin, { docs: legalDocs })
   // Asked once now, so the Boards page knows of an update on its first load
   const releases = bridgeReleases(buildInfo(process.env).version)

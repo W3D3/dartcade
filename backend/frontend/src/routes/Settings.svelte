@@ -14,6 +14,7 @@
   import PasskeysCard from '$lib/components/settings/PasskeysCard.svelte'
   import FriendsPrivacyCard from '$lib/components/settings/FriendsPrivacyCard.svelte'
   import FeedbackCard from '$lib/components/settings/FeedbackCard.svelte'
+  import SupporterCard from '$lib/components/settings/SupporterCard.svelte'
   import CallerDefaults from '$lib/components/settings/CallerDefaults.svelte'
   import CallerVoices from '$lib/components/settings/CallerVoices.svelte'
   import SoundEffects from '$lib/components/settings/SoundEffects.svelte'
@@ -141,6 +142,7 @@
           <div class="flex flex-col gap-4 md:gap-5">
             <AccountCard />
             {#if $passkeysOn}<PasskeysCard />{/if}
+            <SupporterCard />
             <FeedbackCard />
           </div>
         </div>

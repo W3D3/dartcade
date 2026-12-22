@@ -92,6 +92,9 @@ type ChatId = string
 // ChatMessageId defines model for ChatMessageId.
 type ChatMessageId = string
 
+// DonationId defines model for DonationId.
+type DonationId = string
+
 // DungeonContentPart defines model for DungeonContentPart.
 type DungeonContentPart string
 

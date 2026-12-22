@@ -5,6 +5,7 @@ import {
   FlagTriangleRight,
   MessageSquareWarning,
   GraduationCap,
+  Heart,
   Gamepad2,
   Map as MapIcon,
   Palette,
@@ -93,6 +94,13 @@ export const ADMIN_TOOLS: AdminTool[] = [
     title: 'Cosmetics',
     desc: 'Every reward in the game and how it unlocks',
     icon: Palette,
+  },
+  {
+    category: 'People & moderation',
+    href: '/admin/donations',
+    title: 'Donations',
+    desc: "Donations no account has yet, to hand to the donor's account",
+    icon: Heart,
   },
   {
     category: 'Platform & data',
