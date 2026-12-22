@@ -2,9 +2,8 @@
   // A modifier or effect as a pill (Dungeon-Pixel-Pop): the change in its colour, then what made it.
   // `size`: `pop` over the enemy, `row` in This visit, `small` on phones.
   import type { DungeonTraceStep } from '$lib/api/game-ws'
-  import { EFFECT_TERM, termEntry } from '$lib/dungeon/glossary'
   import type { ItemNames } from '$lib/dungeon/battle'
-  import { chipOf } from '$lib/dungeon/pop'
+  import { chipEntry, chipOf } from '$lib/dungeon/pop'
   import type { Ring } from '$shared/dungeon/hit'
   import Tip from './Tip.svelte'
 
@@ -40,7 +39,7 @@
 
 {#if tip}
   <Tip
-    entry={{ ...termEntry(EFFECT_TERM[step.effect], { value: step.value }), title: c.name }}
+    entry={chipEntry(step, dart, items)}
     class="rounded-full border-2 whitespace-nowrap {SIZE[size].box}"
     style="border-color: {c.line}; background: {c.fill}"
   >
