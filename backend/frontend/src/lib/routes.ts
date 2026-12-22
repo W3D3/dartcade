@@ -79,6 +79,7 @@ export const hrefs = {
   /** The Activity page's Games played subpage; `query` holds its filters. */
   adminActivityGames: (query?: string) => at('/admin/activity/games', query),
   adminSystem: () => at('/admin/system'),
+  adminBridges: (query?: string) => at('/admin/bridges', query),
   adminDartSamples: () => at('/admin/dart-samples'),
   adminCosmetics: () => at('/admin/cosmetics'),
   adminCoach: () => at('/admin/coach'),

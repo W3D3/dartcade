@@ -71,6 +71,7 @@
   import Missions from './routes/Missions.svelte'
   import AdminActivity from './routes/AdminActivity.svelte'
   import AdminSystem from './routes/AdminSystem.svelte'
+  import AdminBridges from './routes/AdminBridges.svelte'
   import AdminDartSamples from './routes/AdminDartSamples.svelte'
   import AdminCosmetics from './routes/AdminCosmetics.svelte'
   import FeedbackDialog from '$lib/components/feedback/FeedbackDialog.svelte'
@@ -231,6 +232,7 @@
     '/admin/minigolf/reports': AdminMinigolfReports,
     '/minigolf/browse': MinigolfBrowse,
     '/admin/activity': AdminActivity,
+    '/admin/bridges': AdminBridges,
     '/admin/activity/games': AdminActivityGames,
     '/admin/system': AdminSystem,
     '/admin/dart-samples': AdminDartSamples,
