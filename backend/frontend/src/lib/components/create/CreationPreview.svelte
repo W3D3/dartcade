@@ -1,9 +1,11 @@
 <!-- A creation's picture (Create artboard): a mission's first steps, numbered (`mini`: three bars, as on the phone's rows); a hole drawn small; a course's first holes side by side. -->
 <script lang="ts">
+  import { Flag } from '@lucide/svelte'
   import HoleView from '$lib/components/minigolf/HoleView.svelte'
   import type { Creation } from '$lib/create/view'
 
   let { preview, mini = false, class: className = 'h-[150px]' }: { preview: Creation['preview']; mini?: boolean; class?: string } = $props()
+  const empty = $derived(preview.kind === 'holes' && preview.holes.length === 0)
   const single = $derived(preview.kind === 'holes' && preview.holes.length === 1)
 </script>
 
@@ -27,6 +29,15 @@
       </div>
     {/each}
   </div>
+{:else if empty}
+  <div
+    class="flex items-center justify-center rounded-xl bg-surface-1 text-text-dim {className}"
+    role="img"
+    aria-label="No holes yet"
+    title="No holes yet"
+  >
+    <Flag size={28} aria-hidden="true" />
+  </div>
 {:else}
   <div class="flex items-center justify-center gap-1.5 overflow-hidden rounded-xl bg-surface-1 p-3 {className}" aria-hidden="true">
     {#each preview.holes as hole, i (i)}
@@ -34,8 +45,6 @@
       <div class="pointer-events-none h-full {single ? 'w-full max-w-[220px]' : 'min-w-0 flex-1'}">
         <HoleView {hole} ball={hole.tee} halo={false} detail={false} />
       </div>
-    {:else}
-      <span class="text-small text-text-dim">No holes yet</span>
     {/each}
   </div>
 {/if}
