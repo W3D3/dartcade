@@ -1,12 +1,13 @@
 <script lang="ts">
   // The tablet's main navigation (md up to xl): an 88 px icon rail with the phone's tabs, Settings
   // and Admin, the Lobby item, Friends and the avatar that opens the account menu. Desktops get
-  // SideNav instead.
+  // SideNav instead, unless its toggle folded it to this rail.
   import { hrefs } from '$lib/routes'
   import { location, push } from 'svelte-spa-router'
   import { Plus, House, Swords } from '@lucide/svelte'
   import { railTabs, isActiveRoute, railLobby } from '$lib/nav'
   import { navState } from '$lib/navState'
+  import { sidebarCollapsed } from '$lib/sidebar'
   import { currentUser } from '$lib/auth'
   import { me } from '$lib/lobby/sockets'
   import { createLobby } from '$lib/lobby/create'
@@ -26,6 +27,7 @@
   const tabs = $derived(railTabs($navState))
   const queue = $derived(queueView($me?.matchmaking ?? null, $currentUser?.id ?? null, $tick))
   const lobby = $derived(railLobby($me?.lobby ?? null, $me !== null))
+  const offDesktop = $derived($sidebarCollapsed ? '' : 'xl:hidden')
   const lobbyLink = $derived(lobby && lobby.kind !== 'create' ? lobby : null)
   let error = $state('')
   let busy = $state(false)
@@ -47,7 +49,7 @@
 
 <nav
   aria-label="Main"
-  class="hidden md:flex xl:hidden w-[88px] shrink-0 box-border h-dvh overflow-hidden flex-col items-center gap-3 pt-5 px-2 pb-4 [@media(min-height:800px)]:gap-6
+  class="hidden md:flex {offDesktop} w-[88px] shrink-0 box-border h-dvh overflow-hidden flex-col items-center gap-3 pt-5 px-2 pb-4 [@media(min-height:800px)]:gap-6
          border-r border-line bg-surface-1"
 >
   <div class="shrink-0 flex flex-col items-center gap-2">

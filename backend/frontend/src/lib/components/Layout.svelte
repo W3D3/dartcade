@@ -10,14 +10,22 @@
   import InviteToast from './lobby/InviteToast.svelte'
   import UpdateNotice from './UpdateNotice.svelte'
   import LobbyIdleNotice from './LobbyIdleNotice.svelte'
+  import SidebarToggle from './SidebarToggle.svelte'
   import { friendsDrawerOpen } from '$lib/friends/drawer'
+  import { sidebarCollapsed } from '$lib/sidebar'
 
   let { title, headerAction, children }: { title?: string; headerAction?: Snippet; children: Snippet } = $props()
 </script>
 
-<div class="flex h-dvh bg-bg text-text overflow-hidden">
-  <SideNav />
-  <NavRail />
+<!-- --nav-w: the nav's width, for anything laid out beside it (the Friends drawer) -->
+<div class="relative flex h-dvh bg-bg text-text overflow-hidden md:[--nav-w:88px] {$sidebarCollapsed ? '' : 'xl:[--nav-w:248px]'}">
+  <div
+    class="hidden md:block w-(--nav-w) shrink-0 overflow-hidden bg-surface-1 transition-[width] duration-200 ease-out motion-reduce:transition-none"
+  >
+    <SideNav />
+    <NavRail />
+  </div>
+  <SidebarToggle />
   <div class="flex flex-col grow min-w-0 overflow-hidden">
     {#if title}<PhoneHeader {title} action={headerAction} />{/if}
     <SessionBanner />
@@ -25,9 +33,9 @@
     <LobbyStrip />
     <TabBar />
   </div>
+  {#if $friendsDrawerOpen}<FriendsDrawer />{/if}
 </div>
 
-{#if $friendsDrawerOpen}<FriendsDrawer />{/if}
 <InviteToast />
 <UpdateNotice />
 <LobbyIdleNotice />

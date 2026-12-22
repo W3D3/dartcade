@@ -70,7 +70,7 @@
 <!-- A bits-ui Dialog (focus kept inside, Escape, focus back to the Friends button), closed by
      unmounting it. The backdrop takes clicks outside, so the side nav stays clickable: no scroll lock. -->
 <Dialog.Root bind:open={() => true, open => !open && close()}>
-  <div role="presentation" class="fixed inset-0 md:left-[88px] xl:left-[248px] z-40 bg-[rgba(8,9,7,0.55)]" onclick={close}></div>
+  <div role="presentation" class="fixed inset-0 md:left-(--nav-w) z-40 bg-[rgba(8,9,7,0.55)]" onclick={close}></div>
 
   <!-- No focus trap: the account menu opens over the drawer and must stay reachable. -->
   <Dialog.Content
@@ -88,7 +88,7 @@
       <div
         {...props}
         bind:this={drawerEl}
-        class="drawer fixed inset-y-0 left-0 w-full md:left-[88px] xl:left-[248px] z-50 md:w-[384px] md:max-w-[calc(100vw-88px)] box-border flex flex-col
+        class="drawer fixed inset-y-0 left-0 w-full md:left-(--nav-w) z-50 md:w-[384px] md:max-w-[calc(100vw-var(--nav-w))] box-border flex flex-col
          bg-surface-panel md:border-r border-line [box-shadow:24px_0_60px_rgba(0,0,0,0.5)] outline-none"
       >
         {#if openId}
