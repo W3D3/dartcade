@@ -131,6 +131,39 @@ test('the play screen solo, its sizes, and the result', async ({ browser }) => {
   await ctx.close()
 })
 
+test('a Shanghai out of a window, mid-window', async ({ browser }) => {
+  const mission = {
+    name: 'Shanghai 2 of 5',
+    description: 'Two Shanghais on 20 in five visits.',
+    difficulty: 'expert',
+    order: 'in_order',
+    onFail: 'retry',
+    pause: false,
+    rankBy: 'time',
+    steps: [{ type: 'shanghai', number: 20, visits: 2, inARow: false, outOf: 5 }],
+  }
+  const { ctx, page } = await open(browser, 'admin', VIEW.wide)
+  await endActiveGames(page)
+  await leaveLobby(page)
+  const { id } = (await api(page).post('/api/missions', { mission, visibility: 'private' })) as { id: string }
+  const { sessionId } = (await api(page).post(`/api/missions/${id}/start`, {})) as { sessionId: string }
+  await openHash(page, `/session/${sessionId}`)
+  // A Shanghai in any order, then a visit one dart short of one
+  await visits(page, ['T20', 'S20', 'D20'], ['S20', 'S1', 'T20'], [])
+  await entryMode(page, 'Board')
+  const panel = page.getByRole('region', { name: /step 1: 1 of 2/ })
+  await expect(panel).toContainText(/Visits\s*2 \/ 5/)
+  await shot(page, 'missions/play-window-desktop.png')
+  const phone = await open(browser, 'admin', VIEW.phone)
+  await openHash(phone.page, `/session/${sessionId}`)
+  await expect(phone.page.getByText('attempt 1 · visits 2/5')).toBeVisible()
+  await shot(phone.page, 'missions/play-window-phone.png')
+  await phone.ctx.close()
+  await page.getByRole('button', { name: 'Give up' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Give up' }).click()
+  await ctx.close()
+})
+
 test('give up', async ({ browser }) => {
   const wide = await open(browser, 'admin', VIEW.wide)
   const id = await soloMission(wide.page)
