@@ -4,6 +4,7 @@
   // The lobby: who's in, on which boards, the next game, the history. It all comes from the
   // lobby socket; changes go through the REST API and come back on the socket.
   import { hrefs } from '$lib/routes'
+  import { lobbyClosedNotice } from '$lib/lobby/closedNotice'
   import { onDestroy, onMount } from 'svelte'
   import { push, querystring, replace } from 'svelte-spa-router'
   import Layout from '$lib/components/Layout.svelte'
@@ -61,6 +62,11 @@
       }),
       socket.ended.subscribe(e => {
         ended = e
+        if (e === 'closed') {
+          // an idle close says why itself (LobbyIdleNotice); a link to a lobby that never opened gets its own words
+          lobbyClosedNotice.set(lobby ? 'The lobby was closed.' : 'This lobby is closed.')
+          void replace('/')
+        }
       }),
     ]
     phase = 'open'
