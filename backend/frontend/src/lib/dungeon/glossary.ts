@@ -47,13 +47,18 @@ export type Live = {
 
 const pct = (n: number) => `${Math.round(n * 100)}%`
 const times = (n: number) => `x${n}`
+const left = (hp?: number, max?: number) => (hp !== undefined && max !== undefined ? `${hp} of ${max} left. ` : '')
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 const { gold: GOLD, dartsPerVisit: DARTS, offerSize } = DUNGEON_RULES
 
 export const TERMS = {
-  hp: ({ hp, max } = {}) => ({
+  heroHp: ({ hp, max } = {}) => ({
     title: 'Hit points',
-    text: `${hp !== undefined && max !== undefined ? `${hp} of ${max} left. ` : ''}A hero at 0 has fallen and throws no more; an enemy at 0 is slain. When every hero has fallen the run is lost.`,
+    text: `${left(hp, max)}Enemy attacks take Block first, then HP. A rest or a heal brings it back, never past the maximum. At 0 the hero has fallen for the rest of the run: no more darts, no more heals. When every hero has fallen the run is lost.`,
+  }),
+  enemyHp: ({ hp, max } = {}) => ({
+    title: 'Hit points',
+    text: `${left(hp, max)}Darts and Burn bring it down; its Block soaks a dart's damage first. At 0 it is slain, and the fight is won once every enemy is.`,
   }),
   block: ({ value = 0 } = {}) => ({
     title: 'Block',

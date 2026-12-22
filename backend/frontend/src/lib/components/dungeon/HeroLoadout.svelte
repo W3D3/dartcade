@@ -24,7 +24,7 @@
   }: { hero: DungeonGame['heroes'][number]; name: string; class?: string; children: Snippet; 'data-testid'?: string } = $props()
   const l = $derived(loadoutOf(hero, name))
   const uid = $props.id()
-  const rules = $derived([termEntry('hp', { hp: l.hp, max: l.maxHp }), termEntry('block', { value: l.block })])
+  const rules = $derived([termEntry('heroHp', { hp: l.hp, max: l.maxHp }), termEntry('block', { value: l.block })])
 </script>
 
 <Dialog.Root>

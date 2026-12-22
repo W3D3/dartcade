@@ -188,7 +188,7 @@
     </div>
     <!-- A dead enemy has no HP bar: its greyed sprite and plate say it -->
     {#if hpOf(e.uid, e.hp) > 0}
-      <Tip entry={termEntry('hp', { hp: hpOf(e.uid, e.hp), max: e.maxHp })} class="w-full">
+      <Tip entry={termEntry('enemyHp', { hp: hpOf(e.uid, e.hp), max: e.maxHp })} class="w-full">
         <HpBar hp={hpOf(e.uid, e.hp)} maxHp={e.maxHp} loss={losing?.[e.uid] ?? 0} tall={!compact} narrow={compact} class="w-full" />
       </Tip>
     {/if}
