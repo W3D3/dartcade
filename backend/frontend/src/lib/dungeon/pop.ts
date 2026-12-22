@@ -64,6 +64,8 @@ export type Pop = {
   total: number
   /** Each enemy's HP as the screen has it so far. */
   hp: Record<string, number>
+  /** HP the dart being worked out is about to take, by enemy: its health bar marks that stretch until it lands. */
+  losing: Record<string, number>
   /** Block the darts not landed yet still soak, by enemy: added back onto the battle's block (the state after them). */
   soaking: Record<string, number>
   /** Each clock enemy's clock as the darts landed so far have it (the first dart's `before` until one lands). */
@@ -171,7 +173,10 @@ export function popAt(trace: DungeonTrace, n: number): Pop {
   })
   const last = shown.at(-1)
   const active = done || !last || last.kind === 'bonus' ? null : last.dart
-  return { rows, bonus, total: done ? trace.total : total, hp, soaking, clocks, stuns, active, now: done ? null : now, done }
+  const losing: Record<string, number> = {}
+  const working = active === null || rows[active].damage !== null ? null : trace.darts[active]
+  if (working?.target) losing[working.target] = Math.max(0, (hp[working.target] ?? 0) - working.hpAfter)
+  return { rows, bonus, total: done ? trace.total : total, hp, losing, soaking, clocks, stuns, active, now: done ? null : now, done }
 }
 
 /** A trace's darts as far as they go, to tell a dart added (play on) from one changed or taken back (snap). */

@@ -129,6 +129,7 @@
             battle={stagedBattle(stage.battle, ctl.pop)}
             {names}
             hp={ctl.hp}
+            losing={ctl.pop?.losing ?? null}
             front={ctl.front}
             popAt={ctl.pop?.now?.target ?? null}
             cues={ctl.cues}

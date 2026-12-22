@@ -87,6 +87,14 @@ describe('popAt', () => {
     expect(popAt(trace, 8).hp.e1).toBe(trace.darts[1].hpAfter)
   })
 
+  it('marks the HP a dart is about to take while it is worked out, and nothing once it landed', () => {
+    expect(popAt(trace, 0).losing).toEqual({})
+    for (const n of [1, 2, 3, 4]) expect(popAt(trace, n).losing).toEqual({ e0: 30 })
+    expect(popAt(trace, 5).losing).toEqual({})
+    expect(popAt(trace, 6).losing).toEqual({ e1: 200 - trace.darts[1].hpAfter })
+    expect(popAt(trace, 1e6).losing).toEqual({})
+  })
+
   it('stacks the visit total dart by dart, then the bonus', () => {
     expect(popAt(trace, 4).total).toBe(0)
     expect(popAt(trace, 5).total).toBe(trace.darts[0].damage)
