@@ -1,10 +1,13 @@
 <!--
   A step's targets as chips (the builder's Targets field): tap one to cycle its ring (hit steps), × to
-  take it out, Add target to pick a number or the bull. In order, arrows sit between the chips.
+  take it out, Add target to pick a number or the bull (with `onpick`: the match's keypad, so a single,
+  double or treble). In order, arrows sit between the chips.
 -->
 <script lang="ts" generics="T extends string | number">
   import { Plus, X } from '@lucide/svelte'
   import { Popover } from 'bits-ui'
+  import type { Segment } from '$lib/api/game-ws'
+  import DartKeypad from '$lib/components/DartKeypad.svelte'
   import { BOARD_NUMBERS, numberLabel } from '$lib/missions/builder'
 
   let {
@@ -17,6 +20,7 @@
     cycle,
     taken,
     onadd,
+    onpick,
     onchange,
   }: {
     targets: T[]
@@ -29,7 +33,9 @@
     cycle?: (t: T) => T
     /** A number that can't be added again. */
     taken?: (n: number) => boolean
-    onadd: (n: number) => void
+    onadd?: (n: number) => void
+    /** Picks with the keypad instead of the numbers: Single / Double / Treble of 1–20, Bull 50, Outer 25. */
+    onpick?: (seg: Segment) => void
     onchange: (targets: T[]) => void
   } = $props()
 
@@ -67,27 +73,46 @@
         ><Plus size={14} />{addLabel}</Popover.Trigger
       >
       <Popover.Portal>
-        <Popover.Content
-          sideOffset={6}
-          align="start"
-          class="z-60 grid w-[264px] grid-cols-6 gap-1 rounded-xl border border-line-popover bg-surface-hover p-2 [box-shadow:0_18px_44px_rgba(0,0,0,0.55)]"
-        >
-          {#each BOARD_NUMBERS as n (n)}
-            <button
-              type="button"
-              disabled={taken?.(n)}
-              class="h-9 cursor-pointer rounded-sm border-0 bg-surface-chip text-label font-semibold text-text hover:bg-line disabled:cursor-not-allowed disabled:opacity-40
-                     {n === 25 ? 'col-span-2' : ''}"
-              onclick={() => {
-                onadd(n)
+        {#if onpick}
+          <Popover.Content
+            sideOffset={6}
+            align="start"
+            collisionPadding={12}
+            role="dialog"
+            aria-label="Pick a target"
+            class="z-60 h-[260px] w-[min(400px,calc(100vw-24px))] rounded-xl border border-line-popover bg-surface-hover p-1.5 [box-shadow:0_18px_44px_rgba(0,0,0,0.55)]"
+          >
+            <DartKeypad
+              onDart={(seg: Segment) => {
+                onpick(seg)
                 open = false
-              }}>{numberLabel(n)}</button
-            >
-          {/each}
-        </Popover.Content>
+              }}
+            />
+          </Popover.Content>
+        {:else}
+          <Popover.Content
+            sideOffset={6}
+            align="start"
+            class="z-60 grid w-[264px] grid-cols-6 gap-1 rounded-xl border border-line-popover bg-surface-hover p-2 [box-shadow:0_18px_44px_rgba(0,0,0,0.55)]"
+          >
+            {#each BOARD_NUMBERS as n (n)}
+              <button
+                type="button"
+                disabled={taken?.(n)}
+                class="h-9 cursor-pointer rounded-sm border-0 bg-surface-chip text-label font-semibold text-text hover:bg-line disabled:cursor-not-allowed disabled:opacity-40
+                       {n === 25 ? 'col-span-2' : ''}"
+                onclick={() => {
+                  onadd?.(n)
+                  open = false
+                }}>{numberLabel(n)}</button
+              >
+            {/each}
+          </Popover.Content>
+        {/if}
       </Popover.Portal>
     </Popover.Root>
   </div>
-  {#if cycle}<span class="text-caption text-text-dim">Tap a target to change single / double / treble / bull.</span>{/if}
+  {#if cycle}<span class="text-caption text-text-dim">Tap a target to change its ring; its last turn is the whole number (any ring).</span
+    >{/if}
   {#if error}<span class="text-caption text-danger-text">{error}</span>{/if}
 </div>

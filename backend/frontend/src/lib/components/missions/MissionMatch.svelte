@@ -23,7 +23,7 @@
   import type { Who } from '$lib/face'
   import {
     bestValue,
-    boardTarget,
+    boardHighlight,
     CLOCK_RETRY_MS,
     CLOCK_WARN_MS,
     fmtClock,
@@ -127,7 +127,7 @@
     {onCorrect}
     {onDartMove}
     bind:openDart
-    board={{ target: playing ? boardTarget(step) : null, dim: playing && boardTarget(step) !== null }}
+    board={playing ? boardHighlight(step) : undefined}
   />
 {/snippet}
 

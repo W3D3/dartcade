@@ -172,14 +172,18 @@ export const stepRule = (step: MissionStep): string => (streaky(step) ? 'A miss 
 /** "+1", "0", "−40". */
 export const signed = (n: number): string => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0')
 
-/** The board's lime target: a hit step on one number (its whole wedge), or a bull; a Shanghai's number. */
-export function boardTarget(step: MissionStep): number | null {
-  if (step.type === 'shanghai') return step.number === 'any' ? null : step.number
-  if (step.type !== 'hit' || step.targets.length !== 1) return null
+/**
+ * What the board lights for a step: a hit step's one target (a number, single or bull: its wedge or
+ * bull ring; a double or treble: only that ring, the board's checkout highlight), a Shanghai's number;
+ * the rest of the board dims. Nothing for other steps.
+ */
+export function boardHighlight(step: MissionStep): { target: number | null; checkoutTargets: string[]; dim: boolean } {
+  const none = { target: null, checkoutTargets: [], dim: false }
+  if (step.type === 'shanghai') return step.number === 'any' ? none : { ...none, target: step.number, dim: true }
+  if (step.type !== 'hit' || step.targets.length !== 1) return none
   const t = step.targets[0]
-  if (t === 'B') return 25
-  if (t === 'DB') return 50
-  return Number(t.replace(/^[SDT]/, ''))
+  if (/^[DT]\d/.test(t)) return { ...none, checkoutTargets: [t], dim: true }
+  return { ...none, target: t === 'B' ? 25 : t === 'DB' ? 50 : Number(t.replace(/^S/, '')), dim: true }
 }
 
 /**

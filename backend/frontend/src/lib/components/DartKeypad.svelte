@@ -1,15 +1,16 @@
 <script lang="ts">
   // Manual dart entry (phone and desktop, same placement): multiplier tabs with bull and outer
-  // bull, 1–20 in a tight 5×4 grid (doubles and trebles show what each key scores), then undo · miss · next,
-  // all within the height it's given. Roomier from md up.
+  // bull, 1–20 in a tight 5×4 grid (doubles and trebles show what each key scores), then undo · miss · next
+  // (left out without `onNext`: a picker, as the mission builder's Add target), all within the height it's
+  // given. Roomier from md up.
   import { ChevronRight, Undo2 } from '@lucide/svelte'
   import type { Segment } from '$lib/api/game-ws'
   import { keypadPick, type Mult } from '$lib/keypad'
 
   let {
     onDart,
-    dartCount,
-    locked,
+    dartCount = 0,
+    locked = false,
     canUndo,
     onUndo,
     nextLabel,
@@ -20,15 +21,15 @@
     disabled = false,
   }: {
     onDart: (seg: Segment) => void
-    dartCount: number
+    dartCount?: number
     /** The visit is over (bust, checkout, win). */
-    locked: boolean
-    canUndo: boolean
-    onUndo: () => void
-    nextLabel: string
-    nextEnabled: boolean
-    nextProminent: boolean
-    onNext: () => void
+    locked?: boolean
+    canUndo?: boolean
+    onUndo?: () => void
+    nextLabel?: string
+    nextEnabled?: boolean
+    nextProminent?: boolean
+    onNext?: () => void
     /** A thrown dart is selected (0-based): the next key replaces it instead of adding a dart. */
     replacing?: number | null
     /** Not this viewer's turn (online): every key is off. */
@@ -60,7 +61,9 @@
 </script>
 
 <div
-  class="h-full min-h-[276px] md:min-h-[308px] grid grid-rows-[48px_minmax(180px,1fr)_48px] md:grid-rows-[64px_minmax(180px,1fr)_64px] gap-px bg-line-2 border border-line-2 rounded-lg md:rounded-card overflow-hidden select-none"
+  class="h-full grid gap-px {onNext
+    ? 'min-h-[276px] md:min-h-[308px] grid-rows-[48px_minmax(180px,1fr)_48px] md:grid-rows-[64px_minmax(180px,1fr)_64px]'
+    : 'min-h-[228px] grid-rows-[48px_minmax(180px,1fr)]'} bg-line-2 border border-line-2 rounded-lg md:rounded-card overflow-hidden select-none"
 >
   <!-- Multiplier tabs, bull, outer bull -->
   <div class="grid grid-cols-5 gap-px">
@@ -117,33 +120,33 @@
   </div>
 
   <!-- Undo · Miss · Next -->
-  <div class="grid grid-cols-[1fr_1.2fr_1.3fr] gap-px">
-    <button
-      type="button"
-      onclick={onUndo}
-      disabled={!canUndo}
-      aria-label="Undo last dart"
-      class="{cell} flex items-center justify-center text-text disabled:opacity-40"
-    >
-      <Undo2 size={22} class="md:size-[26px]" />
-    </button>
-    <button
-      type="button"
-      disabled={full}
-      aria-label="Miss"
-      onclick={() => special({ name: 'Miss', number: 0, bed: 'Outside', multiplier: 0 })}
-      class="{cell} font-display font-bold text-[24px] md:text-[30px] uppercase tracking-section text-text disabled:opacity-40"
-    >
-      Miss
-    </button>
-    <button
-      type="button"
-      onclick={onNext}
-      disabled={!nextEnabled}
-      class="border-0 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 flex items-center justify-center gap-1 px-1 whitespace-nowrap text-[13px] md:text-[16px] font-semibold
+  {#if onNext}<div class="grid grid-cols-[1fr_1.2fr_1.3fr] gap-px">
+      <button
+        type="button"
+        onclick={onUndo}
+        disabled={!canUndo}
+        aria-label="Undo last dart"
+        class="{cell} flex items-center justify-center text-text disabled:opacity-40"
+      >
+        <Undo2 size={22} class="md:size-[26px]" />
+      </button>
+      <button
+        type="button"
+        disabled={full}
+        aria-label="Miss"
+        onclick={() => special({ name: 'Miss', number: 0, bed: 'Outside', multiplier: 0 })}
+        class="{cell} font-display font-bold text-[24px] md:text-[30px] uppercase tracking-section text-text disabled:opacity-40"
+      >
+        Miss
+      </button>
+      <button
+        type="button"
+        onclick={onNext}
+        disabled={!nextEnabled}
+        class="border-0 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 flex items-center justify-center gap-1 px-1 whitespace-nowrap text-[13px] md:text-[16px] font-semibold
  {nextProminent ? 'bg-accent text-accent-fg' : 'bg-surface-panel text-text-muted'}"
-    >
-      {nextLabel}<ChevronRight size={16} />
-    </button>
-  </div>
+      >
+        {nextLabel}<ChevronRight size={16} />
+      </button>
+    </div>{/if}
 </div>

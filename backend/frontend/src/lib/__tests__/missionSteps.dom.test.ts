@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { flushSync, mount, unmount } from 'svelte'
 import type { MissionGame, MissionRun } from '$lib/api/game-ws'
 import { newStep } from '$lib/missions/builder'
+import type { StepOf } from '$shared/missions/types'
 import MissionStepPanel from '../components/missions/MissionStepPanel.svelte'
 import StepFieldsHost from './fixtures/StepFieldsHost.svelte'
 
@@ -86,6 +87,43 @@ describe('the builder: Shanghai', () => {
     flushSync()
     click([...document.querySelectorAll('button')].find(b => b.textContent === '20 in 2 of 5')!)
     expect(title()).toBe('Shanghai on 20 in 2 of 5 visits')
+  })
+})
+
+describe('the builder: picking targets with the keypad', () => {
+  const button = (name: string) =>
+    [...document.querySelectorAll('button')].find(b => (b.getAttribute('aria-label') ?? b.textContent.trim()) === name)!
+  const chips = () => [...document.querySelectorAll('button[aria-label$=": change ring"]')].map(b => b.textContent)
+  function pick(ring: 'Single' | 'Double' | 'Treble' | null, key: string) {
+    click(button('Add target'))
+    if (ring) click(button(ring))
+    click(button(key))
+  }
+  const empty: StepOf<'hit'> = { type: 'hit', targets: ['S1'], hits: 1, inARow: false, order: 'any' }
+
+  it('adds a single, a double, a treble, the bull and the outer bull as chips', () => {
+    app = mount(StepFieldsHost, { target: document.body, props: { initial: empty } })
+    flushSync()
+    pick('Treble', 'Treble 20')
+    pick('Double', 'Double 16')
+    pick(null, 'Single 5')
+    pick(null, 'Bull, 50')
+    pick(null, 'Outer bull, 25')
+    expect(chips()).toEqual(['S1', 'T20', 'D16', 'S5', 'Inner bull', 'Bull'])
+    expect(title()).toBe('S1, T20, D16, S5, Inner bull, Bull')
+  })
+
+  it('in any order a target is not added twice; a route in order may repeat one', () => {
+    app = mount(StepFieldsHost, { target: document.body, props: { initial: { ...empty, targets: ['T20', 'D20'] } } })
+    flushSync()
+    pick('Treble', 'Treble 20')
+    expect(chips()).toEqual(['T20', 'D20'])
+    expect(document.body.textContent).toContain('T20 is already a target')
+    click(radio('In this order'))
+    pick('Treble', 'Treble 20')
+    expect(document.body.textContent).not.toContain('is already a target')
+    expect(chips()).toEqual(['T20', 'D20', 'T20'])
+    expect(title()).toBe('T20 → D20 → T20')
   })
 })
 
