@@ -39,9 +39,12 @@ async function addStep(page: Page, type: RegExp, n: number): Promise<Locator> {
   return page.getByRole('group', { name: `New step ${n}` })
 }
 
-async function pickTarget(page: Page, step: Locator, n: string): Promise<void> {
+/** Add target's keypad: a ring tab, then the key ("Double 11", "Outer bull, 25"). */
+async function pickTarget(page: Page, step: Locator, key: string, ring?: 'Double' | 'Treble'): Promise<void> {
   await step.getByRole('button', { name: 'Add target' }).click()
-  await page.getByRole('button', { name: n, exact: true }).click()
+  const keypad = page.getByRole('dialog', { name: 'Pick a target' })
+  if (ring) await keypad.getByRole('button', { name: ring, exact: true }).click()
+  await keypad.getByRole('button', { name: key, exact: true }).click()
 }
 
 async function buildGauntlet(page: Page): Promise<void> {
@@ -65,11 +68,9 @@ async function buildGauntlet(page: Page): Promise<void> {
 
   const three = await addStep(page, /^Hit targets/, 3)
   for (const t of ['S20', 'D20', 'T20']) await three.getByRole('button', { name: `Remove ${t}` }).click()
-  await pickTarget(page, three, '11')
-  await three.getByRole('button', { name: 'S11: change ring' }).click()
-  await pickTarget(page, three, 'Bull')
-  await pickTarget(page, three, '6')
-  await three.getByRole('button', { name: 'S6: change ring' }).click()
+  await pickTarget(page, three, 'Double 11', 'Double')
+  await pickTarget(page, three, 'Outer bull, 25')
+  await pickTarget(page, three, 'Double 6', 'Double')
   await radio(three, 'Order', 'In this order').click()
   await radio(three, 'Window', 'Within').click()
   await three.getByLabel('Darts').fill('9')
@@ -141,6 +142,7 @@ test('the add-step sheet, each step type, and the checks', async ({ browser }) =
     [/^Hit targets/, 'hit'],
     [/^Marks/, 'marks'],
     [/^Visits/, 'visits'],
+    [/^Shanghai/, 'shanghai'],
     [/^Score/, 'score'],
     [/^Average/, 'average'],
     [/^Fast leg/, 'leg'],
@@ -173,6 +175,51 @@ test('the add-step sheet, each step type, and the checks', async ({ browser }) =
   await page.screenshot({ path: docPath('missions/builder-errors-desktop.png'), animations: 'disabled', caret: 'hide' })
   await ctx.close()
 })
+
+for (const [size, view] of [
+  ['desktop', { ...VIEW.wide, height: 1400 }],
+  ['phone', { ...VIEW.phone, height: 2000 }],
+] as const) {
+  test(`visits out of a window and a Shanghai step, ${size}`, async ({ browser }) => {
+    const { ctx, page } = await open(browser, 'admin', view)
+    await newBuilder(page)
+    const visits = await addStep(page, /^Visits/, 1)
+    await visits.getByLabel('Score', { exact: true }).fill('60')
+    await visits.getByLabel('Visits', { exact: true }).fill('3')
+    await radio(visits, 'Counts', 'Out of').click()
+    await visits.getByLabel('Of', { exact: true }).fill('5')
+    await visits.getByRole('button', { name: 'Add step' }).click()
+    await expect(page.getByRole('button', { name: /^Score 60\+ in 3 of 5 visits/ })).toBeVisible()
+
+    const shanghai = await addStep(page, /^Shanghai/, 2)
+    await shanghai.getByLabel('Shanghais needed').fill('2')
+    await shanghai.getByLabel('Of', { exact: true }).fill('5')
+    await part(shanghai, `missions/builder-window-${size}.png`)
+    await shanghai.getByRole('button', { name: 'Add step' }).click()
+    await expect(page.getByRole('button', { name: /^Shanghai on 20 in 2 of 5 visits/ })).toBeVisible()
+    await ctx.close()
+  })
+
+  test(`Add target's keypad: a single, a double or a treble, ${size}`, async ({ browser }) => {
+    const { ctx, page } = await open(browser, 'admin', view)
+    await newBuilder(page)
+    const hit = await addStep(page, /^Hit targets/, 1)
+    for (const t of ['S20', 'D20', 'T20']) await hit.getByRole('button', { name: `Remove ${t}` }).click()
+    await pickTarget(page, hit, 'Treble 20', 'Treble')
+    await pickTarget(page, hit, 'Double 16', 'Double')
+    await hit.getByRole('button', { name: 'Add target' }).click()
+    await page.getByRole('dialog', { name: 'Pick a target' }).getByRole('button', { name: 'Treble', exact: true }).click()
+    await page.waitForTimeout(300)
+    await page.screenshot({ path: docPath(`missions/builder-keypad-${size}.png`), animations: 'disabled', caret: 'hide' })
+    await page.getByRole('dialog', { name: 'Pick a target' }).getByRole('button', { name: 'Treble 20', exact: true }).click()
+    await expect(hit.getByText('T20 is already a target')).toBeVisible()
+    await radio(hit, 'Order', 'In this order').click()
+    await pickTarget(page, hit, 'Outer bull, 25')
+    await expect(hit.getByRole('button', { name: 'Bull: change ring' })).toBeVisible()
+    await part(hit, `missions/builder-targets-${size}.png`)
+    await ctx.close()
+  })
+}
 
 test('Save draft keeps the mission to its author, marked as a draft not tested yet', async ({ browser }) => {
   const { ctx, page } = await open(browser, 'admin', { ...VIEW.wide, height: 1100 })
