@@ -14,6 +14,7 @@
   import ReasonModal from '$lib/components/admin/ReasonModal.svelte'
   import SegmentedControl from '$lib/components/stats/SegmentedControl.svelte'
   import MissionCardView from '$lib/components/missions/MissionCard.svelte'
+  import MissionSetBand from '$lib/components/missions/MissionSetBand.svelte'
   import MissionDetailDialog from '$lib/components/missions/MissionDetailDialog.svelte'
   import StartMissionDialog from '$lib/components/missions/StartMissionDialog.svelte'
   import { Button } from '$lib/components/ui/button/index.js'
@@ -22,6 +23,7 @@
   import { flag, flagsLoaded } from '$lib/flags'
   import { isPhone } from '$lib/viewport'
   import { deleteMission, loadMissions, reportMission, setVisibility } from '$lib/missions/api'
+  import { endedKey, loadSets, type MissionSets } from '$lib/missions/sets'
   import { startTestRun } from '$lib/missions/builder'
   import {
     DIFFICULTIES,
@@ -39,6 +41,7 @@
   let { params = {} }: { params?: { filter?: string } } = $props()
 
   const enabled = flag('missions.enabled')
+  const setsOn = flag('missions.sets.enabled')
   $effect(() => {
     if ($flagsLoaded && !$enabled) void replace('/play')
   })
@@ -76,6 +79,24 @@
   })
   $effect(() => {
     if ($enabled) void reloadCounts()
+  })
+
+  // The daily and weekly sets: loaded once, again when a period ends (its countdown reaches 0)
+  let sets = $state<MissionSets | null>(null)
+  let now = $state(Date.now())
+  $effect(() => {
+    if (!$enabled || !$setsOn) return
+    void loadSets().then(s => (sets = s))
+    const tick = setInterval(() => (now = Date.now()), 1000)
+    return () => clearInterval(tick)
+  })
+  // Once per boundary: a server whose clock is behind this device's answers the same ended period again
+  let reloadedFor = ''
+  $effect(() => {
+    const ended = sets ? endedKey(sets, now) : ''
+    if (!ended || ended === reloadedFor) return
+    reloadedFor = ended
+    void loadSets().then(s => (sets = s))
   })
 
   const tabLabel = (f: (typeof MISSION_FILTERS)[number], short = false) => {
@@ -131,6 +152,12 @@
     {#if !$enabled}
       {#if !$flagsLoaded}<LoadingBlock />{/if}
     {:else}
+      {#if sets}
+        <div class="grid grid-cols-1 gap-3.5 md:gap-4 xl:grid-cols-2">
+          <MissionSetBand set={sets.daily} streak={sets.streak} {now} compact={$isPhone} onplay={(card: MissionCard) => (playing = card)} />
+          <MissionSetBand set={sets.weekly} {now} compact={$isPhone} onplay={(card: MissionCard) => (playing = card)} />
+        </div>
+      {/if}
       <nav aria-label="Missions" class="hidden gap-1 border-b border-surface-paused md:flex">
         {#each MISSION_FILTERS as f (f)}
           <a
