@@ -56,6 +56,14 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     unit: '170 checkouts',
   },
   {
+    id: 'x01.babyFish',
+    name: 'Baby Fish',
+    description: 'Check out 130 finishing on the bullseye, like T20 · 20 · Bull.',
+    category: 'countdown',
+    thresholds: five([1, 3, 5, 10, 25]),
+    unit: '130 bull checkouts',
+  },
+  {
     id: 'x01.tonPlus',
     name: 'TON PLUS',
     description: 'Score 100 or more in one visit.',

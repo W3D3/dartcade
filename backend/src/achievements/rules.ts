@@ -15,6 +15,7 @@ const sameDouble = (a: Seg, b: Seg) => (inner(a) && inner(b)) || (isDouble(a) &&
 const counters: Record<string, (g: ChallengeGame) => number> = {
   'x01.180': g => g.visits.filter(v => !v.bust && visitTier(v.scored ?? 0) === 'max').length,
   'x01.bigFish': g => g.checkouts.filter(c => c.value === 170).length,
+  'x01.babyFish': g => g.checkouts.filter(c => c.value === 130 && isInnerBull({ number: c.last.n, multiplier: c.last.m })).length,
   'x01.tonPlus': g => g.visits.filter(v => !v.bust && visitTier(v.scored ?? 0) !== null).length,
   'x01.tonPlusOut': g => g.checkouts.filter(c => c.value >= 100).length,
   'x01.bedAndBreakfast': g => g.visits.filter(v => !v.bust && v.scored === 26).length,

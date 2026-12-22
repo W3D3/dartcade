@@ -28,6 +28,18 @@ describe('achievementDeltas', () => {
     ['a bust of 180 does not count', { visits: [visit(180, [T20, T20, T20], true)] }, {}],
     ['170 out on the bull', { checkouts: [checkout(170, BULL, T20)] }, { 'x01.bigFish': 1, 'x01.tonPlusOut': 1, 'x01.bullFinish': 1 }],
     [
+      '130 out on the bull',
+      { checkouts: [checkout(130, BULL, { n: 20, m: 1 })] },
+      { 'x01.babyFish': 1, 'x01.tonPlusOut': 1, 'x01.bullFinish': 1 },
+    ],
+    [
+      '130 out on the bull sent as 50',
+      { checkouts: [checkout(130, { n: 50, m: 1 }, { n: 20, m: 1 })] },
+      { 'x01.babyFish': 1, 'x01.tonPlusOut': 1 },
+    ],
+    ['130 out on a double is no baby fish', { checkouts: [checkout(130, D(20), T20)] }, { 'x01.tonPlusOut': 1 }],
+    ['129 out on the bull is no baby fish', { checkouts: [checkout(129, BULL, T20)] }, { 'x01.tonPlusOut': 1, 'x01.bullFinish': 1 }],
+    [
       '26 and bullseyes',
       {
         visits: [
