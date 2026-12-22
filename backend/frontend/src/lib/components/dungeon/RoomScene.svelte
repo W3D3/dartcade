@@ -2,6 +2,7 @@
   // The in-run screens (a fight or the boss, treasure, rest, event, the run's end) as the router's
   // scenes: each gets the game, the names and the controls it needs from MatchProps
   import type { MatchProps } from '$lib/components/match/types'
+  import { BossFinale } from '$lib/dungeon/bossFinale.svelte'
   import { gameState } from '$lib/gameState'
   import BattleScreen from './BattleScreen.svelte'
   import EventScreen from './EventScreen.svelte'
@@ -14,13 +15,17 @@
   const game = $derived(gameState(props.snapshot).dungeon)
   const names = $derived(props.snapshot.players.map(p => p.name))
   const throwing = $derived({ ...props, onDart: props.canThrow ? props.onDart : () => {} })
+  // The boss's last visit plays out on the battle screen before the result
+  const finale = new BossFinale(() => game)
+  // One branch for a fight and the held finale, so the same BattleScreen (and its dart player) plays on
+  const fight = $derived(finale.game ?? (game?.phase === 'battle' && game.battle ? { ...game, battle: game.battle } : null))
   const choosing = $derived({ names, mySeats: props.snapshot.mySeats, host: props.host, viewOnly: props.viewOnly, send: props.send })
 </script>
 
 {#if game}
   <div class="flex min-h-0 grow flex-col">
-    {#if game.phase === 'battle' && game.battle}
-      <BattleScreen {game} battle={game.battle} {names} {...throwing} />
+    {#if fight}
+      <BattleScreen game={fight} battle={fight.battle} {names} {...throwing} onsettled={finale.game ? () => finale.release() : null} />
     {:else if game.phase === 'treasure'}
       <TreasureScreen {game} {...choosing} />
     {:else if game.phase === 'rest'}
