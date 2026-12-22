@@ -83,6 +83,7 @@ export const hrefs = {
   adminBridges: (query?: string) => at('/admin/bridges', query),
   adminDartSamples: () => at('/admin/dart-samples'),
   adminCosmetics: () => at('/admin/cosmetics'),
+  adminDonations: () => at('/admin/donations'),
   adminCoach: () => at('/admin/coach'),
   adminMinigolf: (query?: string) => at('/admin/minigolf', query),
   adminDungeon: (tab?: string) => at(tab ? `/admin/dungeon/${tab}` : '/admin/dungeon'),
