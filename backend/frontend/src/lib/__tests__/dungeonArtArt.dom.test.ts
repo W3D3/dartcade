@@ -29,8 +29,8 @@ describe('ArtifactArt', () => {
     await tick()
     flushSync()
   }
-  const draw = (id: 'tinderbox' | 'spikedBuckler' | 'pinCushion', scale = 3) => {
-    app = mount(ArtifactArt, { target, props: { id, scale } })
+  const draw = (id: 'tinderbox' | 'spikedBuckler' | 'pinCushion', scale = 3, outline: string | null = null) => {
+    app = mount(ArtifactArt, { target, props: { id, scale, outline } })
     flushSync()
   }
 
@@ -60,6 +60,20 @@ describe('ArtifactArt', () => {
     draw('tinderbox')
     expect(img()!.getAttribute('src')).toBe('/api/dungeon/art/fire-potion.png?v=e-fire-potion')
     expect(img()!.width).toBe(48)
+  })
+
+  it('outlines the picture’s silhouette, not its box: one art pixel each way, never diagonally', () => {
+    draw('tinderbox', 8, '#e8862a')
+    expect(img()!.style.boxShadow).toBe('')
+    const id = /url\(#(.+)\)/.exec(img()!.style.filter)?.[1]
+    const filter = target.querySelector(`filter[id="${id}"]`)!
+    expect([...filter.querySelectorAll('feOffset')].map(o => [o.getAttribute('dx'), o.getAttribute('dy')])).toEqual([
+      ['2', '0'],
+      ['-2', '0'],
+      ['0', '2'],
+      ['0', '-2'],
+    ])
+    expect(filter.querySelector('feFlood')!.getAttribute('flood-color')).toBe('#e8862a')
   })
 
   it('is about as big as the sprite it replaces at every call site scale', () => {
