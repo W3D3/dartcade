@@ -172,8 +172,13 @@ export function cycleTarget(t: Target): Target {
 /** The numbers Add target offers: 1–20, 25 the bull. */
 export const BOARD_NUMBERS: readonly number[] = [...Array.from({ length: 20 }, (_, i) => i + 1), 25]
 export const numberLabel = (n: number): string => (n === 25 ? 'Bull' : String(n))
-/** A hit step's new target: the single of a number, or the bull. */
-export const hitTarget = (n: number): Target => (n === 25 ? 'B' : `S${n}`)
+/** The target a keypad dart names: S20, D16, T20, B (outer bull 25), DB (the bull, 50). */
+export const keypadTarget = (seg: { number: number; multiplier: number }): Target =>
+  seg.number === 50 ? 'DB' : seg.number === 25 ? 'B' : `${'SDT'[seg.multiplier - 1]}${seg.number}`
+
+/** A hit step's targets with `t` added; null when it is already one and the order is any (a route may repeat one). */
+export const withTarget = (step: StepOf<'hit'>, t: Target): Target[] | null =>
+  step.order === 'any' && step.targets.includes(t) ? null : [...step.targets, t]
 
 /** Moves the step `key` before `beforeKey` (null: to the end). */
 export function moveStep(steps: DraftStep[], key: string, beforeKey: string | null): DraftStep[] {

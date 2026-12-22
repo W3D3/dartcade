@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import type { MissionGame, MissionRun } from '$lib/api/game-ws'
+import type { MissionGame, MissionRun, MissionStep } from '$lib/api/game-ws'
 import {
   bests,
   bigNumber,
-  boardTarget,
+  boardHighlight,
   canReport,
   cardPills,
   emptyLine,
@@ -164,11 +164,18 @@ describe('the play screen', () => {
     expect(segments({ value: 40, of: 100 })).toBeNull()
   })
 
-  it('the board target', () => {
-    expect(boardTarget(mission.steps[1])).toBe(20)
-    expect(boardTarget(mission.steps[2])).toBeNull()
-    expect(boardTarget({ type: 'shanghai', number: 19, visits: 1, inARow: false })).toBe(19)
-    expect(boardTarget({ type: 'shanghai', number: 'any', visits: 1, inARow: false })).toBeNull()
+  it('the board target: a wedge, a bull, or only a double or treble ring', () => {
+    const hit = (t: string): MissionStep => ({ type: 'hit', targets: [t], hits: 1, inARow: false, order: 'any' })
+    const lit = (target: number | null, ring: string[] = []) => ({ target, checkoutTargets: ring, dim: true })
+    expect(boardHighlight(mission.steps[1])).toEqual(lit(20))
+    expect(boardHighlight(mission.steps[2])).toEqual({ target: null, checkoutTargets: [], dim: false })
+    expect(boardHighlight({ type: 'shanghai', number: 19, visits: 1, inARow: false })).toEqual(lit(19))
+    expect(boardHighlight({ type: 'shanghai', number: 'any', visits: 1, inARow: false }).dim).toBe(false)
+    expect(boardHighlight(hit('S5'))).toEqual(lit(5))
+    expect(boardHighlight(hit('T20'))).toEqual(lit(null, ['T20']))
+    expect(boardHighlight(hit('D16'))).toEqual(lit(null, ['D16']))
+    expect(boardHighlight(hit('DB'))).toEqual(lit(50))
+    expect(boardHighlight(hit('B'))).toEqual(lit(25))
   })
 
   it('the clock runs only while it is the run’s turn and stops when paused', () => {

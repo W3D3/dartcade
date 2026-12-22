@@ -6,7 +6,8 @@
 <script lang="ts">
   import { targetLabel } from '$shared/missions/describe'
   import type { Step, StepOf, Target } from '$shared/missions/types'
-  import { cycleTarget, hitTarget, numberLabel, PRESETS, stepHelp, type FieldErrors } from '$lib/missions/builder'
+  import type { Segment } from '$lib/api/game-ws'
+  import { cycleTarget, keypadTarget, numberLabel, PRESETS, stepHelp, withTarget, type FieldErrors } from '$lib/missions/builder'
   import Choice from './Choice.svelte'
   import NumberField from './NumberField.svelte'
   import TargetChips from './TargetChips.svelte'
@@ -18,6 +19,8 @@
   type Counts = 'row' | 'any' | 'window'
   const countsOf = (s: StepOf<'visits'> | StepOf<'shanghai'>): Counts => (s.outOf !== undefined ? 'window' : s.inARow ? 'row' : 'any')
   const help = $derived(stepHelp(step))
+  /** Why the last pick wasn't added. */
+  let repeated = $state<string | undefined>()
   const GRID = 'grid gap-3 sm:grid-cols-2'
   const GRID3 = 'grid gap-3 sm:grid-cols-3'
 
@@ -145,11 +148,19 @@
       label="Targets"
       targets={s.targets}
       inOrder={s.order === 'in_order' && s.targets.length > 1}
-      error={errors.get('targets')}
+      error={repeated ?? errors.get('targets')}
       labelOf={targetLabel}
       cycle={cycleTarget}
-      onadd={(n: number) => (s.targets = [...s.targets, hitTarget(n)])}
-      onchange={(t: Target[]) => (s.targets = t)}
+      onpick={(seg: Segment) => {
+        const t = keypadTarget(seg)
+        const next = withTarget(s, t)
+        repeated = next ? undefined : `${targetLabel(t)} is already a target`
+        if (next) s.targets = next
+      }}
+      onchange={(t: Target[]) => {
+        repeated = undefined
+        s.targets = t
+      }}
     />
     <div class={GRID}>
       <NumberField
