@@ -432,12 +432,14 @@ registerGauges({
   bridgeConnections: () => bridgeConnections.counts().bridges,
   matchmakingQueue: () => matchmaking.searchList().length,
 })
-// Double the Doubles needs the same double now: its counts are redone from the counted games, once.
-// Before listening and before the backfill, so no game is counted while the recount runs and lost
-// to its snapshot.
-await achievements.recount('x01.doubleTheDoubles').catch((err: unknown) => {
-  warn('achievements recount failed', { err })
-})
+// Achievements whose counting changed or that came later are counted from the games already
+// counted, once each. Before listening and before the backfill, so no game is counted while a recount
+// runs and lost to its snapshot.
+for (const id of ['x01.doubleTheDoubles', 'x01.babyFish']) {
+  await achievements.recount(id).catch((err: unknown) => {
+    warn('achievements recount failed', { id, err })
+  })
+}
 await app.listen({ port: PORT, host: '0.0.0.0' })
 // Games from before achievements existed are counted once, in the background
 achievements
