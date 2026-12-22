@@ -9,6 +9,7 @@ import {
   systemTrail,
   usersTrail,
 } from './breadcrumbs'
+import { PLAYER_AREA } from '$lib/minigolf/editor/area'
 
 describe('usersTrail / systemTrail / minigolfBenchTrail', () => {
   it('is Admin, then the page, with no link on the current page', () => {
@@ -56,6 +57,17 @@ describe('minigolfCoursesTrail', () => {
       { label: 'Minigolf courses', href: '#/admin/minigolf/courses' },
       { label: 'The Volcano' },
     ])
+  })
+})
+
+describe('player area trails', () => {
+  it('start at Create and link to the courses under Create', () => {
+    expect(minigolfCoursesTrail('The Volcano', PLAYER_AREA)).toEqual([
+      { label: 'Create', href: '#/create' },
+      { label: 'My courses', href: '#/create/minigolf/courses' },
+      { label: 'The Volcano' },
+    ])
+    expect(minigolfHoleTrail(null, '#/create/minigolf/courses', 'Hole 1', PLAYER_AREA)[0]).toEqual({ label: 'Create', href: '#/create' })
   })
 })
 

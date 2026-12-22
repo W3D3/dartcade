@@ -44,6 +44,6 @@ export async function moderate(id: string, action: ModerationAction, reason = ''
 /** Copies the course (with copies of its holes) as a new draft of the user's; where its editor is. */
 export async function copyCourse(id: string): Promise<{ href: string } | { error: string }> {
   const res = await api.POST('/api/minigolf/courses/{id}/copy', { params: { path: { id } } })
-  if (res.data) return { href: hrefs.minigolfCourse(res.data.id, res.data.ownerUserId === null) }
+  if (res.data) return { href: hrefs.minigolfCourse(res.data.id) }
   return { error: 'limit' in res.error ? limitMessage(res.error.limit, res.error.max) : "Couldn't copy the course." }
 }

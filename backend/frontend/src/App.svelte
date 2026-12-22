@@ -188,6 +188,10 @@
     '/matchmaking': Moved,
     '/matchmaking/*': Moved,
     '/minigolf/browse': Moved,
+    // The player editors moved under Create
+    '/minigolf/courses': Moved,
+    '/minigolf/courses/*': Moved,
+    '/minigolf/holes/*': Moved,
     '/coach': wrap({ asyncComponent: loadCoach }),
     '/coach/checks': wrap({ asyncComponent: loadCoachChecks }),
     '/coach/leg/:gameId/:leg': wrap({ asyncComponent: loadCoachLeg }),
@@ -245,9 +249,9 @@
     '/admin/minigolf/courses': minigolfCourses,
     '/admin/minigolf/courses/:id': minigolfCourses,
     '/admin/minigolf/holes/:id': wrap({ asyncComponent: loadMinigolfHoleEditor }),
-    '/minigolf/courses': playerMinigolfCourses,
-    '/minigolf/courses/:id': playerMinigolfCourses,
-    '/minigolf/holes/:id': wrap({ asyncComponent: loadMinigolfHoleEditor, props: { area: PLAYER_AREA } }),
+    '/create/minigolf/courses': playerMinigolfCourses,
+    '/create/minigolf/courses/:id': playerMinigolfCourses,
+    '/create/minigolf/holes/:id': wrap({ asyncComponent: loadMinigolfHoleEditor, props: { area: PLAYER_AREA } }),
     ...devRoutes,
   }
 

@@ -109,8 +109,8 @@ export function holeCreation(row: HoleRow, sharedHoles: ReadonlyMap<string, Shar
     stat: used > 0 ? `used in ${plural(used, 'course')}` : null,
     progress: `par ${hole.par} · ${holeProblem(hole)}`,
     unfinished: row.published === null || row.draft !== null,
-    editHref: hrefs.minigolfHole(row.id, official),
-    play: { kind: 'link', href: hrefs.minigolfHole(row.id, official, 'putt=1') },
+    editHref: hrefs.minigolfHole(row.id),
+    play: { kind: 'link', href: hrefs.minigolfHole(row.id, 'putt=1') },
     preview: { kind: 'holes', holes: [hole] },
   }
 }
@@ -141,7 +141,7 @@ export function courseCreation(row: CourseRow, holes: ReadonlyMap<string, Hole>,
     stat: plays > 0 ? plural(plays, 'play') : null,
     progress: `${plural(count, 'hole')} · ${count === 0 ? 'needs holes' : row.published === null ? 'not published yet' : 'changes not published'}`,
     unfinished: row.published === null || !!row.hasChanges,
-    editHref: hrefs.minigolfCourse(row.id, official),
+    editHref: hrefs.minigolfCourse(row.id),
     play: row.published ? { kind: 'link', href: hrefs.play(`course=${row.id}`) } : null,
     preview: { kind: 'holes', holes: its.slice(0, 4) },
   }

@@ -90,11 +90,11 @@ export const hrefs = {
   adminMinigolfReports: () => at('/admin/minigolf/reports'),
   adminMinigolfCourses: () => at('/admin/minigolf/courses'),
   minigolfBrowse: (query?: string) => at('/play/minigolf/courses', query),
-  minigolfCourses: () => at('/minigolf/courses'),
+  minigolfCourses: () => at('/create/minigolf/courses'),
   create: () => at('/create'),
-  /** A hole or course in the editor; an official one (no owner) in the admins' area. */
-  minigolfHole: (id: string, official: boolean, query?: string) => at(`${official ? '/admin/minigolf' : '/minigolf'}/holes/${id}`, query),
-  minigolfCourse: (id: string, official: boolean) => at(`${official ? '/admin/minigolf' : '/minigolf'}/courses/${id}`),
+  /** A hole or course in the editor: always Create's, an admin's official ones included (the editor marks them). */
+  minigolfHole: (id: string, query?: string) => at(`/create/minigolf/holes/${id}`, query),
+  minigolfCourse: (id: string) => at(`/create/minigolf/courses/${id}`),
 } as const
 
 /** Pages that moved, old path prefix first: `#/matchmaking/ranks` is `#/play/ranked/ranks` now. */
@@ -102,6 +102,8 @@ const MOVED: [from: string, to: string][] = [
   ['/matchmaking', '/play/ranked'],
   ['/history', '/stats/history'],
   ['/minigolf/browse', '/play/minigolf/courses'],
+  ['/minigolf/courses', '/create/minigolf/courses'],
+  ['/minigolf/holes', '/create/minigolf/holes'],
 ]
 
 /** Where an old page's path lives now (query kept by the caller); null when it never moved. */
