@@ -3512,6 +3512,22 @@
             "average": {
               "type": ["number", "null"],
               "description": "Average: the 3-dart average so far."
+            },
+            "window": {
+              "type": "object",
+              "required": ["played", "of"],
+              "additionalProperties": false,
+              "description": "A visit step with a window: the visits played of it.",
+              "properties": {
+                "played": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "of": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
             }
           }
         }

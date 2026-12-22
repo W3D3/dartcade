@@ -1,7 +1,7 @@
 <!--
   The step being played (Mission-Play's player panel): whose run, step X of N, the step's title, its big
   number (progress, the score left, the average), a cell per unit of progress (numbered from the
-  tablet up), the rule, and Attempt / Best streak / Darts. `phone`: the short panel of Mission-Play-Phone.
+  tablet up), the rule, and Attempt / Best streak / Visits of a window / Darts. `phone`: the short panel of Mission-Play-Phone.
 -->
 <script lang="ts">
   import type { MissionGame } from '$lib/api/game-ws'
@@ -10,7 +10,12 @@
   import { bigNumber, segments, stepRule } from '$lib/missions/view'
   import { stepTitle } from '$shared/missions/describe'
 
-  let { game, seat, who, phone = false }: { game: MissionGame; seat: number; who: Who; phone?: boolean } = $props()
+  let {
+    game,
+    seat,
+    who,
+    phone = false,
+  }: { game: Pick<MissionGame, 'mission' | 'runs'>; seat: number; who: Who; phone?: boolean } = $props()
 
   const run = $derived(game.runs[seat])
   const i = $derived(run.active)
@@ -20,6 +25,7 @@
   const cells = $derived(big.caption === null ? segments(s.progress) : null)
   const pct = $derived(s.progress.of > 0 ? Math.min(100, (100 * s.progress.value) / s.progress.of) : 0)
   const n = $derived(game.mission.steps.length)
+  const win = $derived(s.progress.window)
   const label = $derived(
     `${who.name}, step ${i + 1}: ${big.value}${big.of === null ? '' : ` of ${big.of}`}${big.caption ? ` ${big.caption}` : ''}`,
   )
@@ -61,7 +67,7 @@
   >
     <div class="flex items-center gap-2 text-caption">
       <span class="min-w-0 truncate label-caps text-text-muted">Step {i + 1} · {stepTitle(step)}</span>
-      <span class="ml-auto shrink-0 text-text-dim">attempt {s.attempts} · best {s.best}</span>
+      <span class="ml-auto shrink-0 text-text-dim">attempt {s.attempts} · {win ? `visits ${win.played}/${win.of}` : `best ${s.best}`}</span>
     </div>
     <div class="flex items-end gap-3">
       {@render number('text-glyph', 'text-checkout')}
@@ -88,6 +94,7 @@
     <div class="mt-auto flex flex-wrap gap-x-[18px] gap-y-1 text-small text-text-muted">
       <span>Attempt <b class="text-text">{s.attempts}</b></span>
       <span>Best {step.type === 'hit' && step.inARow ? 'streak ' : ''}<b class="text-text">{s.best}</b></span>
+      {#if win}<span>Visits <b class="text-text">{win.played} / {win.of}</b></span>{/if}
       <span>Darts <b class="text-text">{run.darts}</b></span>
     </div>
   </section>

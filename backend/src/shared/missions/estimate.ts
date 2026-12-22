@@ -19,6 +19,8 @@ function stepDarts(step: Step): number {
     case 'marks':
       return step.within ?? step.marks * (step.per === 'each' ? step.targets.length : 1)
     case 'visits':
+    case 'shanghai':
+      return 3 * (step.outOf ?? step.visits)
     case 'average':
       return 3 * step.visits
   }

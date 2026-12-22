@@ -10080,7 +10080,7 @@ export interface components {
         };
         /**
          * MissionVisitsStep
-         * @description Every visit at least, at most, exactly or never `points`, for `visits` visits.
+         * @description Every visit at least, at most, exactly or never `points`, for `visits` visits: any, in a row, or out of a window.
          */
         MissionVisitsStep: {
             /** @enum {string} */
@@ -10090,6 +10090,21 @@ export interface components {
             points: number;
             visits: number;
             inARow: boolean;
+            /** @description Left out: no window; else `visits` good visits of the attempt's first `outOf` (not with `inARow`). */
+            outOf?: number;
+        };
+        /**
+         * MissionShanghaiStep
+         * @description A single, a double and a treble of `number` in one visit (any order; `any`: of one number), for `visits` visits, like a visits step.
+         */
+        MissionShanghaiStep: {
+            /** @enum {string} */
+            type: "shanghai";
+            number: number | "any";
+            visits: number;
+            inARow: boolean;
+            /** @description Left out: no window; else `visits` Shanghais in the attempt's first `outOf` visits (not with `inARow`). */
+            outOf?: number;
         };
         /**
          * MissionScoreStep
@@ -10128,7 +10143,7 @@ export interface components {
          * MissionStep
          * @description One step of a mission (backend/src/shared/missions/types.ts is the authority).
          */
-        MissionStep: components["schemas"]["MissionCheckoutStep"] | components["schemas"]["MissionHitStep"] | components["schemas"]["MissionMarksStep"] | components["schemas"]["MissionVisitsStep"] | components["schemas"]["MissionScoreStep"] | components["schemas"]["MissionAverageStep"] | components["schemas"]["MissionLegStep"];
+        MissionStep: components["schemas"]["MissionCheckoutStep"] | components["schemas"]["MissionHitStep"] | components["schemas"]["MissionMarksStep"] | components["schemas"]["MissionVisitsStep"] | components["schemas"]["MissionShanghaiStep"] | components["schemas"]["MissionScoreStep"] | components["schemas"]["MissionAverageStep"] | components["schemas"]["MissionLegStep"];
         /** @description What the bridge read on one Board Manager path since it started: counters only, never a dart's position. */
         BmPathStats: {
             /** @description State frames read. */

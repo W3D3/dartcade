@@ -259,6 +259,17 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('missions API', { timeout: 30_00
     expect(res.json().details[0].path).toBe('body/mission/steps/0/within')
   })
 
+  it('takes a Shanghai step on a number or any number, and visits out of a window', async () => {
+    const steps = [
+      { type: 'shanghai', number: 20, visits: 2, inARow: false, outOf: 5 },
+      { type: 'shanghai', number: 'any', visits: 1, inARow: false },
+      { type: 'visits', compare: 'at_least', points: 60, visits: 3, inARow: false, outOf: 5 },
+    ]
+    const res = await call('POST', '/api/missions', 'owner', { mission: { ...mission(), steps }, visibility: 'private' })
+    expect(res.statusCode).toBe(201)
+    expect((await call('GET', `/api/missions/${res.json().id}`, 'owner')).json().mission.steps).toEqual(steps)
+  })
+
   it('caps the missions a player makes', async () => {
     await db
       .insertInto('missions')

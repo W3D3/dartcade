@@ -1,9 +1,9 @@
 <!--
-  The builder's Add a step: a dashed button, then the seven types ("What should step 4 be?"), then
+  The builder's Add a step: a dashed button, then the eight types ("What should step 4 be?"), then
   the new step's fields with Change type, Cancel and Add step. Adding checks the step first.
 -->
 <script lang="ts">
-  import { ChartLine, Crosshair, Flag, Plus, Repeat, Sigma, X as Marks, Zap } from '@lucide/svelte'
+  import { ChartLine, Crosshair, Flag, Layers, Plus, Repeat, Sigma, X as Marks, Zap } from '@lucide/svelte'
   import type { Component } from 'svelte'
   import { tick } from 'svelte'
   import type { Step, StepType } from '$shared/missions/types'
@@ -30,6 +30,7 @@
     hit: Crosshair,
     marks: Marks,
     visits: Repeat,
+    shanghai: Layers,
     score: Sigma,
     average: ChartLine,
     leg: Zap,

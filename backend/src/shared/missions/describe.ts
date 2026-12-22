@@ -76,8 +76,14 @@ function marksTitle(s: StepOf<'marks'>): string {
   return `${plural(s.marks, 'mark')} on ${on}${w}`
 }
 
+// "3 visits", "3 visits in a row", "3 of 5 visits"
+const visitCount = (s: StepOf<'visits'> | StepOf<'shanghai'>) =>
+  s.outOf === undefined ? `${plural(s.visits, 'visit')}${s.inARow ? ' in a row' : ''}` : `${s.visits} of ${plural(s.outOf, 'visit')}`
+
+const shanghaiOn = (s: StepOf<'shanghai'>) => (s.number === 'any' ? 'any number' : String(s.number))
+
 function visitsTitle(s: StepOf<'visits'>): string {
-  const n = `${plural(s.visits, 'visit')}${s.inARow ? ' in a row' : ''}`
+  const n = visitCount(s)
   switch (s.compare) {
     case 'at_least':
       return `Score ${s.points}+ in ${n}`
@@ -101,6 +107,8 @@ export function stepTitle(step: Step): string {
       return marksTitle(step)
     case 'visits':
       return visitsTitle(step)
+    case 'shanghai':
+      return `Shanghai on ${shanghaiOn(step)} in ${visitCount(step)}`
     case 'score':
       return `Score ${step.points}+ within ${plural(step.within, 'dart')}`
     case 'average':
@@ -111,6 +119,9 @@ export function stepTitle(step: Step): string {
 }
 
 const FINISH = { double: 'double out', single: 'single out', master: 'master out' } as const
+
+const windowWord = (s: StepOf<'visits'> | StepOf<'shanghai'>) =>
+  s.outOf !== undefined ? `within ${plural(s.outOf, 'visit')}` : s.inARow ? 'in a row' : 'any'
 
 /** The step's type and rules, the line under its title ("Checkout · in 8 darts or fewer · double out"). */
 export function stepDetail(step: Step): string {
@@ -129,7 +140,9 @@ export function stepDetail(step: Step): string {
     case 'marks':
       return `Marks · ${step.per === 'each' ? 'on each target' : 'in total'}${step.within === undefined ? '' : ` · within ${plural(step.within, 'dart')}`}`
     case 'visits':
-      return `Visits · ${step.inARow ? 'in a row' : 'any'} · a bust counts as 0`
+      return `Visits · ${windowWord(step)} · a bust counts as 0`
+    case 'shanghai':
+      return `Shanghai · single, double and treble of ${step.number === 'any' ? 'one number' : step.number} in one visit, any order · ${windowWord(step)}`
     case 'score':
       return `Score · within ${plural(step.within, 'dart')}`
     case 'average':

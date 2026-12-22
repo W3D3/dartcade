@@ -1,6 +1,6 @@
 <!--
   A step's fields, one branch per step type (Mission-Builder artboard's editors): Checkout, Hit
-  targets, Marks, Visits, Score, Average and Fast leg, with the presets of the types that have them.
+  targets, Marks, Visits, Shanghai, Score, Average and Fast leg, with the presets of the types that have them.
   `errors` are this step's, by field ("within"), from the shared checks.
 -->
 <script lang="ts">
@@ -15,6 +15,8 @@
 
   type Window = 'none' | 'darts' | 'visit'
   const windowOf = (w: number | 'visit' | undefined): Window => (w === undefined ? 'none' : w === 'visit' ? 'visit' : 'darts')
+  type Counts = 'row' | 'any' | 'window'
+  const countsOf = (s: StepOf<'visits'> | StepOf<'shanghai'>): Counts => (s.outOf !== undefined ? 'window' : s.inARow ? 'row' : 'any')
   const help = $derived(stepHelp(step))
   const GRID = 'grid gap-3 sm:grid-cols-2'
   const GRID3 = 'grid gap-3 sm:grid-cols-3'
@@ -26,6 +28,15 @@
   const COUNTS = [
     { value: true, label: 'In a row' },
     { value: false, label: 'Any' },
+  ] as const
+  const VISIT_COUNTS = [
+    { value: 'row', label: 'In a row' },
+    { value: 'any', label: 'Any' },
+    { value: 'window', label: 'Out of' },
+  ] as const
+  const SHANGHAI_ON = [
+    { value: 'number', label: 'One number' },
+    { value: 'any', label: 'Any number' },
   ] as const
   const ORDERS = [
     { value: 'any', label: 'Any order' },
@@ -63,6 +74,43 @@
         onclick={() => (step = structuredClone(p.step))}>{p.label}</button
       >
     {/each}
+  </div>
+{/snippet}
+
+{#snippet visitCounts(s: StepOf<'visits'> | StepOf<'shanghai'>, label: string)}
+  <div class={GRID}>
+    <NumberField
+      {label}
+      unit="visits"
+      value={s.visits}
+      error={errors.get('visits')}
+      onchange={(v: number | undefined) => (s.visits = v ?? NaN)}
+    />
+    <div class="flex min-w-0 items-end gap-2">
+      <div class="min-w-0 flex-1">
+        <Choice
+          label="Counts"
+          options={VISIT_COUNTS}
+          value={countsOf(s)}
+          onchange={(v: Counts) => {
+            s.inARow = v === 'row'
+            if (v === 'window') s.outOf = Math.max(s.visits, Math.min(99, s.visits * 2))
+            else delete s.outOf
+          }}
+        />
+      </div>
+      {#if s.outOf !== undefined}
+        <div class="w-32 flex-none">
+          <NumberField
+            label="Of"
+            unit="visits"
+            value={s.outOf}
+            error={errors.get('outOf')}
+            onchange={(v: number | undefined) => (s.outOf = v ?? NaN)}
+          />
+        </div>
+      {/if}
+    </div>
   </div>
 {/snippet}
 
@@ -192,16 +240,31 @@
         />
       </div>
     </div>
-    <div class={GRID}>
-      <NumberField
-        label="Visits"
-        unit="visits"
-        value={s.visits}
-        error={errors.get('visits')}
-        onchange={(v: number | undefined) => (s.visits = v ?? NaN)}
-      />
-      <Choice label="Counts" options={COUNTS} value={s.inARow} onchange={(v: boolean) => (s.inARow = v)} />
+    {@render visitCounts(s, 'Visits')}
+  {:else if step.type === 'shanghai'}
+    {@const s = step}
+    <div class="flex min-w-0 items-end gap-2">
+      <div class="min-w-0 flex-1">
+        <Choice
+          label="Single, double and treble of"
+          options={SHANGHAI_ON}
+          value={s.number === 'any' ? 'any' : 'number'}
+          onchange={(v: 'number' | 'any') => (s.number = v === 'any' ? 'any' : 20)}
+        />
+      </div>
+      {#if s.number !== 'any'}
+        <div class="w-32 flex-none">
+          <NumberField
+            label="Number"
+            unit="1–20"
+            value={s.number}
+            error={errors.get('number')}
+            onchange={(v: number | undefined) => (s.number = v ?? NaN)}
+          />
+        </div>
+      {/if}
     </div>
+    {@render visitCounts(s, 'Shanghais needed')}
   {:else if step.type === 'score'}
     {@const s = step}
     <div class={GRID}>
@@ -258,4 +321,5 @@
   {#if step.type === 'hit'}{@render presets(PRESETS.hit)}{/if}
   {#if step.type === 'marks'}{@render presets(PRESETS.marks)}{/if}
   {#if step.type === 'visits'}{@render presets(PRESETS.visits)}{/if}
+  {#if step.type === 'shanghai'}{@render presets(PRESETS.shanghai)}{/if}
 </div>

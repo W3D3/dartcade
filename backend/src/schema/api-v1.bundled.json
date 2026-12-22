@@ -32100,7 +32100,7 @@
       },
       "MissionVisitsStep": {
         "title": "MissionVisitsStep",
-        "description": "Every visit at least, at most, exactly or never `points`, for `visits` visits.",
+        "description": "Every visit at least, at most, exactly or never `points`, for `visits` visits: any, in a row, or out of a window.",
         "type": "object",
         "required": [
           "type",
@@ -32138,6 +32138,61 @@
           },
           "inARow": {
             "type": "boolean"
+          },
+          "outOf": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99,
+            "description": "Left out: no window; else `visits` good visits of the attempt's first `outOf` (not with `inARow`)."
+          }
+        }
+      },
+      "MissionShanghaiStep": {
+        "title": "MissionShanghaiStep",
+        "description": "A single, a double and a treble of `number` in one visit (any order; `any`: of one number), for `visits` visits, like a visits step.",
+        "type": "object",
+        "required": [
+          "type",
+          "number",
+          "visits",
+          "inARow"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "shanghai"
+            ]
+          },
+          "number": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 20
+              },
+              {
+                "type": "string",
+                "enum": [
+                  "any"
+                ]
+              }
+            ]
+          },
+          "visits": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99
+          },
+          "inARow": {
+            "type": "boolean"
+          },
+          "outOf": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 99,
+            "description": "Left out: no window; else `visits` Shanghais in the attempt's first `outOf` visits (not with `inARow`)."
           }
         }
       },
@@ -32254,6 +32309,9 @@
           },
           {
             "$ref": "#/components/schemas/MissionVisitsStep"
+          },
+          {
+            "$ref": "#/components/schemas/MissionShanghaiStep"
           },
           {
             "$ref": "#/components/schemas/MissionScoreStep"

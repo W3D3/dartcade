@@ -1,7 +1,7 @@
 // The difficulty the builder suggests from a mission's steps ("We suggest Hard from your steps"). A
 // rough guide, not a rule: each step gets 0 (easy) to 3 (expert), the hardest step sets the mission's,
 // and a Start over policy or a limit of five minutes or less makes it one harder.
-import { DIFFICULTIES, type Difficulty, type Mission, type Step, type Target } from './types.js'
+import { DIFFICULTIES, type Difficulty, type Mission, type Step, type StepOf, type Target } from './types.js'
 
 const clamp = (n: number) => Math.max(0, Math.min(3, n))
 
@@ -13,6 +13,10 @@ const fewestDarts = (start: number) => (start <= 50 ? 1 : start <= 110 ? 2 : sta
 
 // A visit of `points` or more every time
 const visitLevel = (points: number) => (points >= 140 ? 3 : points >= 100 ? 2 : points >= 60 ? 1 : 0)
+
+// A long streak, or a window with little room for bad visits, is one harder
+const windowLevel = (s: StepOf<'visits'> | StepOf<'shanghai'>) =>
+  s.outOf !== undefined ? (s.visits / s.outOf > 0.5 ? 1 : 0) : s.inARow && s.visits >= 8 ? 1 : 0
 
 const LEG_DARTS = { 301: 6, 501: 9, 701: 12 } as const
 
@@ -42,8 +46,10 @@ export function stepLevel(step: Step): number {
     }
     case 'visits': {
       const level = step.compare === 'at_least' ? visitLevel(step.points) : step.compare === 'exactly' ? 2 : 0
-      return clamp(level + (step.inARow && step.visits >= 8 ? 1 : 0))
+      return clamp(level + windowLevel(step))
     }
+    case 'shanghai':
+      return clamp((step.number === 'any' ? 2 : 3) + windowLevel(step))
     case 'score': {
       const perDart = step.points / step.within
       return perDart >= 50 ? 3 : perDart >= 35 ? 2 : perDart >= 20 ? 1 : 0

@@ -77,15 +77,39 @@ const MarksStep = z
     path: ['within'],
   })
 
+/**
+ * How a visit step counts its `visits` good visits: any of them, `inARow` (a bad visit fails the
+ * attempt), or of the attempt's first `outOf` visits (failed once they can't be reached).
+ */
+const visitWindow = {
+  visits: count,
+  inARow: z.boolean(),
+  /** Left out: no window. */
+  outOf: count.optional(),
+}
+
+const windowFits = (s: { visits: number; inARow: boolean; outOf?: number }) => s.outOf === undefined || (!s.inARow && s.visits <= s.outOf)
+const windowProblem = { message: 'must be at least the visits needed, and not in a row', path: ['outOf'] }
+
 const VisitsStep = z
   .object({
     type: z.literal('visits'),
     compare: z.enum(['at_least', 'at_most', 'exactly', 'not']),
     points: z.number().int().min(0).max(180),
-    visits: count,
-    inARow: z.boolean(),
+    ...visitWindow,
   })
   .strict()
+  .refine(windowFits, windowProblem)
+
+/** A single, a double and a treble of `number` in one visit, in any order; `any`: of one number, whichever. */
+const ShanghaiStep = z
+  .object({
+    type: z.literal('shanghai'),
+    number: z.union([z.number().int().min(1).max(20), z.literal('any')]),
+    ...visitWindow,
+  })
+  .strict()
+  .refine(windowFits, windowProblem)
 
 const ScoreStep = z
   .object({ type: z.literal('score'), points: z.number().int().min(1).max(5940), within: darts })
@@ -104,7 +128,16 @@ const LegStep = z
   .strict()
   .refine(s => s.start <= s.within * 60, { message: 'cannot be won in that many darts', path: ['within'] })
 
-export const StepSchema = z.discriminatedUnion('type', [CheckoutStep, HitStep, MarksStep, VisitsStep, ScoreStep, AverageStep, LegStep])
+export const StepSchema = z.discriminatedUnion('type', [
+  CheckoutStep,
+  HitStep,
+  MarksStep,
+  VisitsStep,
+  ShanghaiStep,
+  ScoreStep,
+  AverageStep,
+  LegStep,
+])
 export type Step = z.infer<typeof StepSchema>
 export type StepType = Step['type']
 export type StepOf<K extends StepType> = Extract<Step, { type: K }>
