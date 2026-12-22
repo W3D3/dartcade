@@ -76,6 +76,7 @@ export const hrefs = {
   adminFlags: () => at('/admin/flags'),
   adminRanked: () => at('/admin/ranked'),
   adminActivity: () => at('/admin/activity'),
+  adminMissions: (tab?: string) => at(tab && tab !== 'schedule' ? `/admin/missions/${tab}` : '/admin/missions'),
   /** The Activity page's Games played subpage; `query` holds its filters. */
   adminActivityGames: (query?: string) => at('/admin/activity/games', query),
   adminSystem: () => at('/admin/system'),

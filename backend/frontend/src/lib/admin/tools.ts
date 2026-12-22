@@ -1,6 +1,7 @@
 import type { Component } from 'svelte'
 import {
   Activity,
+  CalendarDays,
   Flag,
   FlagTriangleRight,
   MessageSquareWarning,
@@ -38,6 +39,13 @@ export const ADMIN_TOOLS: AdminTool[] = [
     title: 'Minigolf courses',
     desc: 'Edit and publish the official courses',
     icon: MapIcon,
+  },
+  {
+    category: 'Content & cosmetics',
+    href: '/admin/missions',
+    title: 'Daily & weekly missions',
+    desc: 'Schedule the daily and weekly mission sets and their XP',
+    icon: CalendarDays,
   },
   { category: 'Labs', href: '/admin/minigolf', title: 'Minigolf bench', desc: 'Try shots and physics on any hole', icon: Flag },
   {

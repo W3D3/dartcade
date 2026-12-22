@@ -20,6 +20,8 @@ export const chatReportsTrail = (): BreadcrumbItem[] => [ADMIN, { label: 'Chat r
 
 export const activityTrail = (): BreadcrumbItem[] => [ADMIN, { label: 'Activity' }]
 
+export const missionSetsTrail = (): BreadcrumbItem[] => [ADMIN, { label: 'Daily & weekly' }]
+
 export const activityGamesTrail = (): BreadcrumbItem[] => [
   ADMIN,
   { label: 'Activity', href: hrefs.adminActivity() },
