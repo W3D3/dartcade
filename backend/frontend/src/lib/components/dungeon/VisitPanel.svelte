@@ -39,7 +39,7 @@
   }: Omit<MatchControls, 'layout'> & {
     darts: DungeonGame['currentVisitDarts']
     damage?: readonly number[] | null
-    /** Drawn on the board (Dungeon: the lit segments, the segment items). */
+    /** Drawn on the board under the darts (Dungeon: the lit segments, the segment items, the defence marks). */
     overlay?: Snippet<[number]>
     /** Between the slots and the controls. */
     children?: Snippet
@@ -65,7 +65,7 @@
   {onCorrect}
   {onDartMove}
   bind:openDart
-  board={{ overlay }}
+  board={{ underlay: overlay }}
   class="lg:min-h-0 {square
     ? 'aspect-square'
     : fit

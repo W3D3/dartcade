@@ -8,7 +8,7 @@
   // with a small board. The boss fight opens behind its entrance screen until Fight or a dart.
   import type { DungeonGame } from '$lib/api/game-ws'
   import type { MatchControls } from '$lib/components/match/types'
-  import { contentName, enemyTurnLines, eventOutcomeLines, fresh, itemSpot, litPath, stagedBattle, traceLines } from '$lib/dungeon/battle'
+  import { enemyTurnLines, eventOutcomeLines, fresh, itemShades, litPath, stagedBattle, traceLines } from '$lib/dungeon/battle'
   import type { FxCue } from '$lib/dungeon/fx/effects'
   import { termEntry } from '$lib/dungeon/glossary'
   import { tipGate } from '$lib/dungeon/tipGate.svelte'
@@ -49,6 +49,7 @@
   const log = $derived(game.trace ? traceLines(game.trace, names[game.trace.seat] ?? '', battle.enemies, game.itemNames) : [])
   const enemyLog = $derived(battle.lastEnemyTurn ? enemyTurnLines(battle.lastEnemyTurn, names, battle.enemies) : [])
   const event = $derived(fresh(game.lastEvent, game))
+  const shaded = $derived(itemShades(game.items, game.itemNames))
 
   // The boss's entrance stays up until Fight or a dart, once per boss fight
   let fought = $state<number | null>(null)
@@ -98,18 +99,15 @@
 <svelte:window onclick={skip} onkeydown={(e: KeyboardEvent) => e.key === 'Escape' && skip()} />
 
 {#snippet overlay()}
+  <!-- Each number holding segment items is shaded, under the defence marks and the lit segments -->
+  {#each shaded as s (s.number)}
+    <path d={s.d} fill="var(--color-dg-rune)" fill-opacity="0.28" data-testid="item-segment" data-number={s.number}
+      ><title>{s.label}</title></path
+    >
+  {/each}
   {#if aim}<DefenceOverlay defences={aim} />{/if}
   {#each lit as d, i (i)}
     <path {d} fill="var(--color-dg-gold)" fill-opacity="0.6" stroke="var(--color-dg-gold)" stroke-width="0.01" data-testid="lit-segment" />
-  {/each}
-  {#each game.items as item, i (i)}
-    {@const k = game.items.slice(0, i).filter(p => p.number === item.number).length}
-    {@const at = itemSpot(item.number, k)}
-    {#if at}
-      <circle cx={at.x} cy={at.y} r="0.045" fill="var(--color-ice)" stroke="var(--color-dg-bg)" stroke-width="0.01">
-        <title>{contentName(item.item, game.itemNames)} on {item.number}</title>
-      </circle>
-    {/if}
   {/each}
 {/snippet}
 

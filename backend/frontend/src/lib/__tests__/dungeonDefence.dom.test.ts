@@ -3,7 +3,7 @@ import { defencesAt, ENEMIES } from '$shared/dungeon/content/enemies'
 import { flushSync, mount, unmount } from 'svelte'
 import type { DungeonGame } from '$lib/api/game-ws'
 import DungeonBattleHost from './DungeonBattleHost.svelte'
-import { game, skeleton, slime, view } from './dungeonFixtures'
+import { dart, game, skeleton, slime, view } from './dungeonFixtures'
 
 // The battle board marks the next dart's target: the front enemy, with the defences it has now
 const withDefences = (
@@ -43,6 +43,7 @@ function setup(initial: DungeonGame) {
     regions: (mark: string) =>
       [...target.querySelectorAll(`[data-testid="defence-segment"][data-mark="${mark}"]`)].map(p => p.getAttribute('data-region')),
     legend: () => target.querySelector('[data-testid="defence-legend"]')?.textContent.replace(/\s+/g, ' ').trim() ?? null,
+    target,
     overlayPointerEvents: () => target.querySelector<SVGElement>('[data-testid="defence-overlay"]')?.style.pointerEvents,
   }
 }
@@ -85,5 +86,32 @@ describe('the defence marks on the battle board', () => {
     const ui = setup({ ...base, battle: { ...base.battle!, target: null } })
     expect(ui.regions('weak')).toEqual([])
     expect(ui.legend()).toBeNull()
+  })
+})
+
+describe('the battle board’s paint order', () => {
+  it('draws the darts over the defence marks, the lit segments and the segment items', () => {
+    const ui = setup(withDefences({ ...base, currentVisitDarts: [dart('S19', 19, 1, 19)] }, 'e0', DEFENCES))
+    const last = ui.target.querySelector('[data-last-dart]')!
+    for (const id of ['defence-overlay', 'lit-segment', 'item-segment']) {
+      const mark = ui.target.querySelector(`[data-testid="${id}"]`)!
+      expect(mark.compareDocumentPosition(last) & Node.DOCUMENT_POSITION_FOLLOWING, id).toBeTruthy()
+    }
+  })
+
+  it('shades the number a segment item sits on, not a dot', () => {
+    const ui = setup({
+      ...base,
+      items: [
+        { number: 19, item: 'whetstoneRune' },
+        { number: 19, item: 'stoneWall' },
+        { number: 25, item: 'stoneWall' },
+      ],
+    })
+    const shaded = [...ui.target.querySelectorAll('[data-testid="item-segment"]')]
+    expect(shaded.map(p => [p.getAttribute('data-number'), p.textContent])).toEqual([
+      ['19', 'Whetstone Rune, Stone Wall on 19'],
+      ['25', 'Stone Wall on 25'],
+    ])
   })
 })

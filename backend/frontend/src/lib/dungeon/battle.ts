@@ -142,12 +142,26 @@ export function litPath(number: number, ring: Ring): string | null {
   return `${wedge(R.bull25, R.si)} ${wedge(R.tr, R.so)}`
 }
 
-/** Where a number's segment item marker sits: just inside the double ring, at the number's angle. */
-export function itemSpot(number: number, k: number): { x: number; y: number } | null {
+/** Each number holding segment items once, shaded on the board, with the items' names for its label. */
+export function itemShades(
+  items: readonly { number: number; item: string }[],
+  names: ItemNames = {},
+): { number: number; d: string; label: string }[] {
+  const byNumber = new Map<number, string[]>()
+  for (const p of items) byNumber.set(p.number, [...(byNumber.get(p.number) ?? []), contentName(p.item, names)])
+  return [...byNumber].flatMap(([number, held]) => {
+    const d = itemPath(number)
+    return d ? [{ number, d, label: `${held.join(', ')} on ${number}` }] : []
+  })
+}
+
+/** The board area a segment item sits on: its whole number, outer bull to double wire (the bull's disc for 25). */
+function itemPath(number: number): string | null {
+  if (number === 25) return circle(R.bull25)
   const i = SEGS.indexOf(number)
   if (i < 0) return null
-  const a = segAngle(i) + (k - 0.5) * HALF * 0.9
-  return { x: 0.88 * Math.cos(a), y: -0.88 * Math.sin(a) }
+  const a = segAngle(i)
+  return sectorPath(R.bull25, R.db, a + HALF, a - HALF)
 }
 
 /** An event's outcome or a fight's gold while no room has been cleared since (the map after it, or the boss walked into straight after). */
