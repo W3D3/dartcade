@@ -822,6 +822,11 @@ export interface GameGuestClaimsTable {
   answered_at: ColumnType<Date | null, Date | null | undefined, Date | null>
 }
 
+export interface AchievementRecountsTable {
+  achievement_id: string
+  done_at: ColumnType<Date, Date | undefined, never>
+}
+
 export interface AchievementGamesTable {
   user_id: string
   game_id: string
@@ -924,6 +929,7 @@ export interface Database {
   user_unlocks: UserUnlocksTable
   user_achievements: UserAchievementsTable
   achievement_games: AchievementGamesTable
+  achievement_recounts: AchievementRecountsTable
   ranked_matches: RankedMatchesTable
   coach_legs: CoachLegsTable
   coach_games: CoachGamesTable

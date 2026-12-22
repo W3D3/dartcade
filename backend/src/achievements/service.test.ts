@@ -44,7 +44,9 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('AchievementsService', () => {
       push: (userId, msg) => void (userId === 'ann' && pushed.push(msg)),
       warn: () => undefined,
     })
-    await sql`TRUNCATE user_achievements, achievement_games, xp_ledger, user_progress, game_sessions CASCADE`.execute(db)
+    await sql`TRUNCATE user_achievements, achievement_games, achievement_recounts, xp_ledger, user_progress, game_sessions CASCADE`.execute(
+      db,
+    )
   })
 
   /** A finished 1v1 where ann throws `bulls` bullseyes and fills the rest of her visits with singles. */
@@ -101,6 +103,16 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('AchievementsService', () => {
       .where('user_id', '=', 'ann')
       .where('achievement_id', '=', 'x01.bullseye')
       .executeTakeFirst()
+
+  it('recounts an achievement from the counted games once, so a count can go down', async () => {
+    await service.countGame(await duel(6))
+    await db.updateTable('user_achievements').set({ count: 99, tier: 3, seen_tier: 3 }).execute()
+    expect(await service.recount('x01.bullseye')).toBe(true)
+    expect(await row()).toMatchObject({ count: 6, tier: 0, seen_tier: 0 })
+    await db.updateTable('user_achievements').set({ count: 99 }).execute()
+    expect(await service.recount('x01.bullseye')).toBe(false)
+    expect((await row())?.count).toBe(99)
+  })
 
   it('counts a game once, however often it is settled', async () => {
     const id = await duel(6)

@@ -144,3 +144,73 @@ export async function uncountedGameIds(db: Kysely<Database>): Promise<string[]> 
     .execute()
   return rows.map(r => r.id)
 }
+
+/** Every (account, game) already counted, for the games that still count. */
+export async function countedGames(db: Kysely<Database>): Promise<{ userId: string; gameId: string }[]> {
+  const rows = await db
+    .selectFrom('achievement_games as a')
+    .innerJoin('game_sessions as g', 'g.id', 'a.game_id')
+    .select(['a.user_id', 'a.game_id'])
+    .where(gameCounts('g'))
+    .execute()
+  return rows.map(r => ({ userId: r.user_id, gameId: r.game_id }))
+}
+
+/**
+ * Sets one achievement's count to exactly `totals` (accounts left out go to 0, their row removed):
+ * a recount after the rule changed, so tiers can fall. The tier looked at never exceeds the new one.
+ * XP already paid stays.
+ */
+export async function setCounts(db: Kysely<Database>, id: string, totals: Map<string, number>): Promise<void> {
+  const def = achievement(id)
+  if (!def) return
+  await db.transaction().execute(async trx => {
+    const have = await trx.selectFrom('user_achievements').select('user_id').where('achievement_id', '=', id).forUpdate().execute()
+    for (const { user_id } of have) {
+      const count = totals.get(user_id) ?? 0
+      if (count === 0) {
+        await trx.deleteFrom('user_achievements').where('user_id', '=', user_id).where('achievement_id', '=', id).execute()
+        continue
+      }
+      const tier = tierOf(def, count)
+      await trx
+        .updateTable('user_achievements')
+        .set({ count, tier, seen_tier: sql`LEAST(seen_tier, ${tier})`, ...(tier === 0 && { earned_at: null, tier_at: null }) })
+        .where('user_id', '=', user_id)
+        .where('achievement_id', '=', id)
+        .execute()
+    }
+    const had = new Set(have.map(r => r.user_id))
+    for (const [userId, count] of totals) {
+      if (had.has(userId) || count === 0) continue
+      const at = new Date()
+      await trx
+        .insertInto('user_achievements')
+        .values({
+          user_id: userId,
+          achievement_id: id,
+          count,
+          tier: tierOf(def, count),
+          earned_at: at,
+          tier_at: at,
+          game_id: null,
+          showcase_slot: null,
+        })
+        .execute()
+    }
+  })
+}
+
+/** True until `markRecounted` has run for `id`. */
+export async function needsRecount(db: Kysely<Database>, id: string): Promise<boolean> {
+  const row = await db.selectFrom('achievement_recounts').select('achievement_id').where('achievement_id', '=', id).executeTakeFirst()
+  return !row
+}
+
+export async function markRecounted(db: Kysely<Database>, id: string): Promise<void> {
+  await db
+    .insertInto('achievement_recounts')
+    .values({ achievement_id: id })
+    .onConflict(oc => oc.doNothing())
+    .execute()
+}
