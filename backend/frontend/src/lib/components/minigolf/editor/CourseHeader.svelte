@@ -88,7 +88,7 @@
     {#if !area.admin && official}
       <span
         title="Only admins can edit official courses"
-        class="inline-flex h-6 items-center rounded-chip border border-warn-line bg-warn-soft px-2 text-[11px] font-bold label-caps text-warn"
+        class="inline-flex h-6 items-center rounded-chip border border-warn-line bg-warn-soft px-2 text-micro font-bold label-caps text-warn"
         >Official course (admin)</span
       >
     {/if}

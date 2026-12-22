@@ -34,10 +34,10 @@ async function onCanvas(page: Page, x: number, y: number): Promise<{ x: number; 
 test('an admin draws on a hole, undoes, and test-putts it', async ({ adminPage: page }, testInfo) => {
   // The putting bot alone plays 20 rounds of 3D physics, ~20 s on a loaded machine
   test.setTimeout(90_000)
-  const hole = await page.request.post('/api/minigolf/holes', { data: { hole: lane } })
+  const hole = await page.request.post('/api/minigolf/holes?official=true', { data: { hole: lane } })
   expect(hole.ok()).toBeTruthy()
   const { id } = (await hole.json()) as { id: string }
-  const course = await page.request.post('/api/minigolf/courses', {
+  const course = await page.request.post('/api/minigolf/courses?official=true', {
     data: { name: 'Editor course', description: '', difficulty: 1, holeIds: [id] },
   })
   const { id: courseId } = (await course.json()) as { id: string }
@@ -105,7 +105,7 @@ test('an admin draws on a hole, undoes, and test-putts it', async ({ adminPage: 
 })
 
 test('an admin discards their changes to a hole', async ({ adminPage: page }, testInfo) => {
-  const hole = await page.request.post('/api/minigolf/holes', { data: { hole: lane } })
+  const hole = await page.request.post('/api/minigolf/holes?official=true', { data: { hole: lane } })
   const { id } = (await hole.json()) as { id: string }
   await page.goto(`/#/admin/minigolf/holes/${id}`)
   const discard = page.getByRole('button', { name: 'Discard changes' })

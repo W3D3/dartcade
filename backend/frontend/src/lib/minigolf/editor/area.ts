@@ -13,9 +13,13 @@ export function mayEdit(area: Area, user: { isAdmin: boolean }, userCoursesOn: b
   return area.admin ? user.isAdmin : user.isAdmin || userCoursesOn
 }
 
-/** The courses the list shows: all of them for admins, the player's own in the player area. */
-export const listedCourses = (area: Area, courses: CourseRow[], userId: string): CourseRow[] =>
-  area.admin ? courses : courses.filter(c => c.ownerUserId === userId)
+/** The courses the list shows: all of them in the admin area, the player's own in the player area (plus the official ones for an admin, whose new courses are official). */
+export const listedCourses = (area: Area, courses: CourseRow[], userId: string, isAdmin = false): CourseRow[] =>
+  area.admin ? courses : courses.filter(c => c.ownerUserId === userId || (isAdmin && c.ownerUserId === null))
+
+/** A new or copied hole is official when an admin makes it, or when it goes into an official course (a course may only use its owner's holes, and an official one has none). */
+export const makesOfficial = (area: Area, course: { ownerUserId: string | null } | null): boolean =>
+  area.admin || course?.ownerUserId === null
 
 /** The `limit reached` refusal as a sentence for the person who hit it. */
 export function limitMessage(limit: string, max: number): string {

@@ -23,7 +23,7 @@ const lane = {
 
 test('minigolf editor: discard changes', async ({ browser }) => {
   const { ctx, page } = await open(browser, 'admin', VIEW.desktop)
-  const res = await page.request.post('/api/minigolf/holes', { data: { hole: lane } })
+  const res = await page.request.post('/api/minigolf/holes?official=true', { data: { hole: lane } })
   const { id } = (await res.json()) as { id: string }
   await page.goto(`/#/admin/minigolf/holes/${id}`)
   const discard = page.getByRole('button', { name: 'Discard changes' })

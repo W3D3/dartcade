@@ -54,9 +54,11 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('minigolf course catalog', { tim
 
   /** A course of `owner`'s with these holes, published for `visibility` (null: left a draft). */
   async function course(owner: string, name: string, holes: Hole[], visibility: 'public' | 'friends' | null, difficulty = 2) {
+    // An admin's course is official only when asked for
+    const official = owner === 'admin' ? '?official=true' : ''
     const holeIds: string[] = []
-    for (const h of holes) holeIds.push((await post('/api/minigolf/holes', owner, { hole: h })).json().id)
-    const c = (await post('/api/minigolf/courses', owner, { name, description: `About ${name}`, difficulty, holeIds })).json()
+    for (const h of holes) holeIds.push((await post(`/api/minigolf/holes${official}`, owner, { hole: h })).json().id)
+    const c = (await post(`/api/minigolf/courses${official}`, owner, { name, description: `About ${name}`, difficulty, holeIds })).json()
     if (visibility) expect((await post(`/api/minigolf/courses/${c.id}/publish?visibility=${visibility}`, owner)).statusCode).toBe(200)
     ids[name] = c.id
   }

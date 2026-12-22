@@ -178,9 +178,14 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('minigolf user course browsing a
         { action: 'minigolf.remove', detail: { ownerId: 'owner', name: 'Olive Links', reason: 'Spam' } },
       ])
 
-      const hole = (await call('POST', '/api/minigolf/holes', asAdmin, { hole: validHole('o') })).json()
+      const hole = (await call('POST', '/api/minigolf/holes?official=true', asAdmin, { hole: validHole('o') })).json()
       const official = (
-        await call('POST', '/api/minigolf/courses', asAdmin, { name: 'Off', description: '', difficulty: 1, holeIds: [hole.id] })
+        await call('POST', '/api/minigolf/courses?official=true', asAdmin, {
+          name: 'Off',
+          description: '',
+          difficulty: 1,
+          holeIds: [hole.id],
+        })
       ).json()
       expect((await call('POST', `/api/admin/minigolf/courses/${official.id}/remove`, asAdmin, { reason: 'x' })).statusCode).toBe(404)
     })

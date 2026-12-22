@@ -30,7 +30,7 @@ const lane = {
 
 test('minigolf editor: a bridge', async ({ browser }) => {
   const { ctx, page } = await open(browser, 'admin', VIEW.wide)
-  const res = await page.request.post('/api/minigolf/holes', { data: { hole: lane } })
+  const res = await page.request.post('/api/minigolf/holes?official=true', { data: { hole: lane } })
   const { id } = (await res.json()) as { id: string }
   await page.goto(`/#/admin/minigolf/holes/${id}`)
   await expect(page.getByRole('img', { name: '3D preview' })).toBeVisible()
