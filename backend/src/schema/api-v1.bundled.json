@@ -3932,6 +3932,37 @@
         }
       }
     },
+    "/api/admin/bridges": {
+      "get": {
+        "operationId": "getAdminBridges",
+        "summary": "Every board's bridge, with counts by version, OS, detection and channel (admin)",
+        "description": "Backs the admin Bridges page. Live state (online, version, detection, camera health, update) comes from the connected bridges, the rest from each board's last bridge.diagnostics and hello. No addresses, URLs or tokens. Cached 30 s.",
+        "tags": [
+          "admin"
+        ],
+        "responses": {
+          "200": {
+            "description": "The bridges and their counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminBridges"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
     "/api/admin/activity": {
       "get": {
         "operationId": "getAdminActivity",
@@ -16843,6 +16874,379 @@
                 "type": "integer"
               }
             }
+          }
+        }
+      },
+      "AdminBridgeCount": {
+        "type": "object",
+        "required": [
+          "key",
+          "count"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      },
+      "AdminBridgeVersionCount": {
+        "type": "object",
+        "required": [
+          "key",
+          "count",
+          "state"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "The bridge version, or unknown"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "latest",
+              "ahead",
+              "outdated",
+              "unknown"
+            ],
+            "description": "Against `latest`: the same, newer (early access or a dev build), older, or no version or no release to compare with"
+          }
+        }
+      },
+      "AdminBridges": {
+        "type": "object",
+        "required": [
+          "latest",
+          "totals",
+          "versions",
+          "os",
+          "sources",
+          "bmVersions",
+          "levels",
+          "channels",
+          "lastSeen",
+          "onlineHourly",
+          "bridges"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "latest": {
+            "type": "string",
+            "nullable": true,
+            "description": "The newest stable bridge release offered; null when none is known (a dev server)"
+          },
+          "totals": {
+            "type": "object",
+            "required": [
+              "total",
+              "online",
+              "stale",
+              "onLatest",
+              "early",
+              "cameras"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "total": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Every board (each has its own bridge)"
+              },
+              "online": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "stale": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Offline for more than 7 days, or never connected"
+              },
+              "onLatest": {
+                "type": "integer",
+                "minimum": 0,
+                "nullable": true,
+                "description": "Running `latest` or newer; null without `latest`"
+              },
+              "early": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "On the early access channel"
+              },
+              "cameras": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Scoring with their own cameras (Dartcade Vision), as last seen"
+              }
+            }
+          },
+          "versions": {
+            "type": "array",
+            "description": "Bridges per version, newest first, unknown last",
+            "items": {
+              "$ref": "#/components/schemas/AdminBridgeVersionCount"
+            }
+          },
+          "os": {
+            "type": "array",
+            "description": "Per os/arch (linux/arm64), most first; unknown when no diagnostics came",
+            "items": {
+              "$ref": "#/components/schemas/AdminBridgeCount"
+            }
+          },
+          "sources": {
+            "type": "array",
+            "description": "Per detection source (board-manager, cameras, unknown), most first",
+            "items": {
+              "$ref": "#/components/schemas/AdminBridgeCount"
+            }
+          },
+          "bmVersions": {
+            "type": "array",
+            "description": "Board Manager versions of the Board Manager bridges, most first",
+            "items": {
+              "$ref": "#/components/schemas/AdminBridgeCount"
+            }
+          },
+          "levels": {
+            "type": "array",
+            "description": "Per adbridge level (1, 2, …), lowest first; unknown before a hello was kept",
+            "items": {
+              "$ref": "#/components/schemas/AdminBridgeCount"
+            }
+          },
+          "channels": {
+            "type": "array",
+            "description": "Per release channel, in the channels' order",
+            "items": {
+              "$ref": "#/components/schemas/AdminBridgeCount"
+            }
+          },
+          "lastSeen": {
+            "type": "array",
+            "description": "How long ago each bridge was connected: online, day, week, month, older, never; in that order",
+            "items": {
+              "$ref": "#/components/schemas/AdminBridgeCount"
+            }
+          },
+          "onlineHourly": {
+            "type": "array",
+            "description": "The most bridges connected in each hour of the last 7 days, oldest first",
+            "items": {
+              "type": "object",
+              "required": [
+                "at",
+                "bridges"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "bridges": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "bridges": {
+            "type": "array",
+            "description": "Every board, online first, then by last seen",
+            "items": {
+              "$ref": "#/components/schemas/AdminBridge"
+            }
+          }
+        }
+      },
+      "AdminBridge": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "owner",
+          "createdAt",
+          "online",
+          "seenAt",
+          "version",
+          "update",
+          "os",
+          "arch",
+          "runMode",
+          "container",
+          "source",
+          "bmVersion",
+          "bmFlavour",
+          "channel",
+          "level",
+          "clockSkewS",
+          "camera",
+          "updatable",
+          "updateStatus",
+          "diagnostics",
+          "diagnosticsAt"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "owner": {
+            "type": "object",
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "online": {
+            "type": "boolean"
+          },
+          "seenAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Last connected (now while online); null: never"
+          },
+          "version": {
+            "type": "string",
+            "nullable": true
+          },
+          "update": {
+            "type": "string",
+            "nullable": true,
+            "description": "The release its channel offers it, when newer than what it runs"
+          },
+          "os": {
+            "type": "string",
+            "nullable": true
+          },
+          "arch": {
+            "type": "string",
+            "nullable": true
+          },
+          "runMode": {
+            "type": "string",
+            "enum": [
+              "service",
+              "foreground",
+              null
+            ],
+            "nullable": true
+          },
+          "container": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "board-manager",
+              "cameras",
+              null
+            ],
+            "nullable": true
+          },
+          "bmVersion": {
+            "type": "string",
+            "nullable": true
+          },
+          "bmFlavour": {
+            "type": "string",
+            "enum": [
+              "headless",
+              "desktop",
+              "unknown",
+              null
+            ],
+            "nullable": true
+          },
+          "channel": {
+            "type": "string",
+            "description": "Its release channel (shared/bridgeChannels.ts)"
+          },
+          "level": {
+            "type": "integer",
+            "nullable": true
+          },
+          "clockSkewS": {
+            "type": "number",
+            "nullable": true,
+            "description": "Its clock minus the server's at its last diagnostics, in seconds"
+          },
+          "camera": {
+            "type": "string",
+            "enum": [
+              "stopped",
+              "moved",
+              "behind",
+              "ok",
+              null
+            ],
+            "nullable": true,
+            "description": "The worst camera verdict of a connected camera-source bridge"
+          },
+          "updatable": {
+            "type": "boolean",
+            "description": "It can update itself (connected bridges only)"
+          },
+          "updateStatus": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BridgeUpdateStatus"
+              },
+              {
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
+              }
+            ]
+          },
+          "diagnostics": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BridgeDiagnosticsData"
+              },
+              {
+                "type": "string",
+                "nullable": true,
+                "enum": [
+                  null
+                ]
+              }
+            ]
+          },
+          "diagnosticsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           }
         }
       },

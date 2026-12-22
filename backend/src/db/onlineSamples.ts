@@ -10,7 +10,7 @@ export const HOURLY_DAYS = 730
 const HOUR_MS = 3_600_000
 const DAY_MS = 86_400_000
 
-export type OnlineCounts = { online: number; inGame: number }
+export type OnlineCounts = { online: number; inGame: number; bridges: number }
 
 /** Stores `counts` for the minute `at` is in; a second call in the same minute changes nothing. */
 export async function recordOnline(db: Kysely<Database>, counts: OnlineCounts, at: number): Promise<void> {
@@ -20,6 +20,7 @@ export async function recordOnline(db: Kysely<Database>, counts: OnlineCounts, a
       sampled_at: new Date(Math.floor(at / SAMPLE_EVERY_MS) * SAMPLE_EVERY_MS),
       online: counts.online,
       in_game: counts.inGame,
+      bridges: counts.bridges,
     })
     .onConflict(oc => oc.column('sampled_at').doNothing())
     .execute()
@@ -100,4 +101,12 @@ export async function onlineSeries(db: Kysely<Database>, from: Date, to: Date, g
     peak: peak.rows[0] ? { online: peak.rows[0].hi, at: peak.rows[0].at.toISOString() } : null,
     peakInGame: peakGame.rows[0] ? { inGame: peakGame.rows[0].hi, at: peakGame.rows[0].at.toISOString() } : null,
   }
+}
+
+/** The most bridges connected in each hour from `from` on (minute samples only, so at most RAW_DAYS back), oldest first. */
+export async function bridgesPerHour(db: Kysely<Database>, from: Date): Promise<{ at: string; bridges: number }[]> {
+  const rows = await sql<{ at: Date; bridges: number }>`
+    select date_trunc('hour', sampled_at) as at, max(bridges) as bridges
+    from online_samples where sampled_at >= ${from} and bridges is not null group by 1 order by 1`.execute(db)
+  return rows.rows.map(r => ({ at: r.at.toISOString(), bridges: r.bridges }))
 }
