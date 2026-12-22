@@ -63,10 +63,20 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('minigolf courses API', { timeou
   const asPlayer = { 'x-user': 'player' }
 
   async function createHoleAs(headers: Record<string, string>, hole: Hole) {
-    return app().inject({ method: 'POST', url: '/api/minigolf/holes', headers, payload: { hole } })
+    return app().inject({
+      method: 'POST',
+      url: `/api/minigolf/holes${headers['x-user'] === 'admin' ? '?official=true' : ''}`,
+      headers,
+      payload: { hole },
+    })
   }
   async function createCourseAs(headers: Record<string, string>, content: Record<string, unknown>) {
-    return app().inject({ method: 'POST', url: '/api/minigolf/courses', headers, payload: content })
+    return app().inject({
+      method: 'POST',
+      url: `/api/minigolf/courses${headers['x-user'] === 'admin' ? '?official=true' : ''}`,
+      headers,
+      payload: content,
+    })
   }
 
   describe('players', () => {
@@ -455,6 +465,22 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('minigolf courses API', { timeou
     })
     afterEach(async () => {
       await db.deleteFrom('user').where('id', 'like', 'gone-%').execute()
+    })
+
+    it('is the caller, even an admin, unless an admin asks for an official one', async () => {
+      const own = (await app().inject({ method: 'POST', url: '/api/minigolf/courses', headers: asAdmin, payload: content([]) })).json()
+      expect(own.ownerUserId).toBe('admin')
+      const hole = (
+        await app().inject({ method: 'POST', url: '/api/minigolf/holes', headers: asAdmin, payload: { hole: validHole('mine') } })
+      ).json()
+      expect(hole.ownerUserId).toBe('admin')
+      const official = (await createCourseAs(asAdmin, content([]))).json()
+      expect(official.ownerUserId).toBeNull()
+    })
+
+    it('refuses an official one to a player', async () => {
+      const res = await app().inject({ method: 'POST', url: '/api/minigolf/courses?official=true', headers: asOther, payload: content([]) })
+      expect(res.statusCode).toBe(403)
     })
 
     async function ownerCourse(published = false) {

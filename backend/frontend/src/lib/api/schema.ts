@@ -4311,7 +4311,7 @@ export interface paths {
         /** Courses with their status. A player sees the published official courses, the published user courses (visibility `public`, with the author's name) and their own courses with their drafts; user courses are left out unless `minigolf.userCourses.enabled` is on for them. Admins see everything */
         get: operations["listMinigolfCourses"];
         put?: never;
-        /** A new course, draft only. An admin makes an official course; a player (with `minigolf.userCourses.enabled`) a private one of their own, using only their own holes */
+        /** A new course, draft only: a private one of the caller's own, using only their own holes (`minigolf.userCourses.enabled`), or an official one with `official=true` (admins) */
         post: operations["createMinigolfCourse"];
         delete?: never;
         options?: never;
@@ -4932,7 +4932,7 @@ export interface paths {
         /** The hole library, newest edit first, with how many courses use each one (an admin sees all holes, a player their own) */
         get: operations["listMinigolfHoles"];
         put?: never;
-        /** A new hole, draft only, as given or a copy of another. A player's hole is theirs (owner set); a copy needs a hole the caller may read, and an admin's hole is official */
+        /** A new hole, draft only, as given or a copy of another. The hole is the caller's own, or official with `official=true` (admins); a copy needs a hole the caller may read */
         post: operations["createMinigolfHole"];
         delete?: never;
         options?: never;
@@ -17949,7 +17949,10 @@ export interface operations {
     };
     createMinigolfCourse: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description An admin only (else 403 when true). Makes an official one; without it the new one is the caller's own, admin or not */
+                official?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -19032,7 +19035,10 @@ export interface operations {
     };
     createMinigolfHole: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description An admin only (else 403 when true). Makes an official one; without it the new one is the caller's own, admin or not */
+                official?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;

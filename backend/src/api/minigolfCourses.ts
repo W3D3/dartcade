@@ -99,6 +99,12 @@ async function writableHole(db: Kysely<Database>, id: string, v: CourseViewer): 
   return row
 }
 
+/** Official things have no owner, and only an admin makes them. */
+function officialOwner(v: CourseViewer): null {
+  if (!v.admin) throw forbidden()
+  return null
+}
+
 /** A course uses only its owner's holes (so editing never changes someone else's course; official courses use admin-made ones); a player's has at most courseHoles. */
 async function checkCourseHoles(db: Kysely<Database>, ownerId: string | null, content: CourseContent): Promise<void> {
   if (ownerId !== null && content.holeIds.length > MINIGOLF_LIMITS.courseHoles) throw limitReached('courseHoles')
@@ -237,7 +243,7 @@ export function minigolfCoursesApiPlugin(app: FastifyInstance, opts: Opts, done:
     async (req, reply) => {
       const v = await viewerOf(db, req.userId)
       if (!v.userCourses) throw forbidden()
-      const ownerId = v.admin ? null : v.id
+      const ownerId = req.query.official ? officialOwner(v) : v.id
       if (ownerId && (await ownedCounts(db, ownerId)).courses >= MINIGOLF_LIMITS.courses) throw limitReached('courses')
       const content = cleanCourseText(req.body)
       checkCourseText(content)
@@ -325,7 +331,7 @@ export function minigolfCoursesApiPlugin(app: FastifyInstance, opts: Opts, done:
         const hole = h && (own ? (h.draft ?? h.published) : h.published)
         return hole ? [hole] : []
       })
-      const ownerId = v.admin ? null : v.id
+      const ownerId = v.id
       if (ownerId) {
         const counts = await ownedCounts(db, ownerId)
         if (counts.courses >= MINIGOLF_LIMITS.courses) throw limitReached('courses')
@@ -375,7 +381,7 @@ export function minigolfCoursesApiPlugin(app: FastifyInstance, opts: Opts, done:
     async (req, reply) => {
       const v = await viewerOf(db, req.userId)
       if (!v.userCourses) throw forbidden()
-      const ownerId = v.admin ? null : v.id
+      const ownerId = req.query.official ? officialOwner(v) : v.id
       if (ownerId && (await ownedCounts(db, ownerId)).holes >= MINIGOLF_LIMITS.holes) throw limitReached('holes')
       let hole: Hole
       if ('copyOf' in req.body) {

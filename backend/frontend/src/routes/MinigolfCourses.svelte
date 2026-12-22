@@ -25,7 +25,7 @@
   import HoleThumb from '$lib/components/minigolf/editor/HoleThumb.svelte'
   import PhoneBanner from '$lib/components/minigolf/editor/PhoneBanner.svelte'
   import { COURSE_TEXT_MAX } from '$shared/minigolf/limits'
-  import { ADMIN_AREA, limitMessage, listedCourses, mayEdit, type Area } from '$lib/minigolf/editor/area'
+  import { ADMIN_AREA, limitMessage, listedCourses, makesOfficial, mayEdit, type Area } from '$lib/minigolf/editor/area'
   import { sortable, type SortableDrop } from '$lib/actions/sortable'
   import { listKeyMove, listPlacement, reorder, type Direction, type Placement } from '$lib/lobby/dnd'
   import { createReorder } from '$lib/lobby/reorder.svelte'
@@ -150,7 +150,8 @@
 
   async function createHole(body: { hole: ReturnType<typeof newHole> } | { copyOf: string }): Promise<HoleRow | null> {
     busy = true
-    const res = await api.POST('/api/minigolf/holes', { body })
+    const official = makesOfficial(area, selected)
+    const res = await api.POST('/api/minigolf/holes', { body, params: { query: { official } } })
     busy = false
     if (!res.data) {
       error = 'limit' in res.error ? limitMessage(res.error.limit, res.error.max) : "Couldn't create the hole."
@@ -222,11 +223,10 @@
     void push(`${area.base}/courses`)
   }
 
-  const listed = $derived(listedCourses(area, courses, $currentUser?.id ?? ''))
-  // A course that isn't the player's own (an official one, by its link) can't be edited here, except by an admin
+  const listed = $derived(listedCourses(area, courses, $currentUser?.id ?? '', $currentUser?.isAdmin ?? false))
+  // A course that isn't listed (another player's, or an official one for a player) can't be edited here
   $effect(() => {
-    if (!area.admin && !$currentUser?.isAdmin && listLoaded && courseId && !listed.some(c => c.id === courseId))
-      void push(`${area.base}/courses`)
+    if (!area.admin && listLoaded && courseId && !listed.some(c => c.id === courseId)) void push(`${area.base}/courses`)
   })
   const selected = $derived(courses.find(c => c.id === courseId) ?? null)
   // Who a player's course is for: what it has, until picked otherwise for this course
@@ -238,7 +238,10 @@
 
   async function newCourse(): Promise<void> {
     busy = true
-    const res = await api.POST('/api/minigolf/courses', { body: { name: 'New course', description: '', difficulty: 1, holeIds: [] } })
+    const res = await api.POST('/api/minigolf/courses', {
+      body: { name: 'New course', description: '', difficulty: 1, holeIds: [] },
+      params: { query: { official: area.admin } },
+    })
     busy = false
     if (!res.data) {
       listError = 'limit' in res.error ? limitMessage(res.error.limit, res.error.max) : "Couldn't create a course."
@@ -285,7 +288,7 @@
         {problems}
         {error}
         {busy}
-        shareWith={area.admin ? null : shareWith}
+        shareWith={area.admin || selected?.ownerUserId === null ? null : shareWith}
         onsharewith={(s: ShareWith) => courseId && (picked = { courseId, shareWith: s })}
         onpublish={() => void publish()}
         ondiscard={() => (confirming = 'discard')}

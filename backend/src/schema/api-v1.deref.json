@@ -87151,9 +87151,20 @@
       },
       "post": {
         "operationId": "createMinigolfCourse",
-        "summary": "A new course, draft only. An admin makes an official course; a player (with `minigolf.userCourses.enabled`) a private one of their own, using only their own holes",
+        "summary": "A new course, draft only: a private one of the caller's own, using only their own holes (`minigolf.userCourses.enabled`), or an official one with `official=true` (admins)",
         "tags": [
           "minigolf"
+        ],
+        "parameters": [
+          {
+            "name": "official",
+            "in": "query",
+            "required": false,
+            "description": "An admin only (else 403 when true). Makes an official one; without it the new one is the caller's own, admin or not",
+            "schema": {
+              "type": "boolean"
+            }
+          }
         ],
         "requestBody": {
           "required": true,
@@ -109627,9 +109638,20 @@
       },
       "post": {
         "operationId": "createMinigolfHole",
-        "summary": "A new hole, draft only, as given or a copy of another. A player's hole is theirs (owner set); a copy needs a hole the caller may read, and an admin's hole is official",
+        "summary": "A new hole, draft only, as given or a copy of another. The hole is the caller's own, or official with `official=true` (admins); a copy needs a hole the caller may read",
         "tags": [
           "minigolf"
+        ],
+        "parameters": [
+          {
+            "name": "official",
+            "in": "query",
+            "required": false,
+            "description": "An admin only (else 403 when true). Makes an official one; without it the new one is the caller's own, admin or not",
+            "schema": {
+              "type": "boolean"
+            }
+          }
         ],
         "requestBody": {
           "required": true,
