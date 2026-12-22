@@ -246,7 +246,7 @@ export const ANIMATIONS: readonly Animation[] = [
     id: 'screen.shop',
     label: 'Shop',
     category: 'screen',
-    description: "A shop: each hero may buy one of two artifacts with the party's gold, or nothing.",
+    description: "A shop: each hero may buy as many of their two artifacts as the party's gold pays for, then leaves.",
     params: {},
     play: ({ clock, scene }) => timeline(clock, [[0, () => scene.screen('shop')]], 3000),
   },

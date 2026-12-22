@@ -1051,13 +1051,13 @@ export type DungeonGame = EngineGameFields & {
   } | null
   trace: DungeonTrace | null
   /**
-   * Treasure or shop: each seat's artifacts to pick from; null once picked or passed.
+   * Treasure or shop: each seat's artifacts to pick from; null once picked, passed or (a shop) left. A shop's offer loses each artifact bought.
    */
   offers: (string[] | null)[] | null
   /**
-   * Treasure or shop: the artifact each seat took; null until it chose, or when it took nothing.
+   * Treasure or shop: the artifacts each seat took so far, in order; empty until it took one, or when it took nothing. A treasure's pick is one; in a shop a hero buys until they leave.
    */
-  taken: (string | null)[] | null
+  taken: string[][] | null
   /**
    * The offers are a shop's: each costs the party's gold by its rarity (DUNGEON_RULES.shop.prices).
    */

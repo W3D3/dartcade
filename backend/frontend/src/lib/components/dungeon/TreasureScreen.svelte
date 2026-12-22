@@ -1,9 +1,10 @@
 <script lang="ts">
   // A treasure room (Dungeon-Pixel-Treasure, -Phone): each living hero takes one of the artifacts they
   // were offered, or passes. A shop is the same room with a price on each artifact, paid from the party's
-  // shared gold (DUNGEON_RULES.shop.prices); what the party cannot pay for stays shut. A seat's pick is the host's or that seat's controller's. The seat choosing now shows its
-  // three cards; a viewer's later seats wait behind "?" until it is their turn, and a seat that picked
-  // shows what it took (only that one: the engine keeps just the pick).
+  // shared gold (DUNGEON_RULES.shop.prices); what the party cannot pay for stays shut, and a hero buys
+  // as many as the gold pays for until they leave the shop. A seat's pick is the host's or that seat's
+  // controller's. The seat choosing now shows its cards (what it bought so far first); a viewer's later
+  // seats wait behind "?" until it is their turn, and a seat that is done shows what it took.
   import { ArrowUp, Check, Coins } from '@lucide/svelte'
   import type { DungeonGame, UserAction } from '$lib/api/game-ws'
   import { choosesFor } from '$lib/dungeon/battle'
@@ -33,10 +34,13 @@
   const mine = $derived((pending.find(h => choosesFor(h.seat, who)) ?? pending.at(0))?.seat ?? null)
   const state = (seat: number): 'picked' | 'choosing' | 'waiting' =>
     !offers[seat] ? 'picked' : !choosesFor(seat, who) || seat === mine ? 'choosing' : 'waiting'
-  const pickedId = (seat: number): string | null => {
-    const id = game.taken?.[seat]
-    return id && artifactInfo(id) ? id : null
-  }
+  const takenIds = (seat: number): string[] => (game.taken?.[seat] ?? []).filter(id => artifactInfo(id))
+  const takenLine = (ids: string[]): string =>
+    ids.length === 0
+      ? game.shop
+        ? 'Bought nothing'
+        : 'Took nothing'
+      : `${game.shop ? 'Bought' : 'Picked'} ${ids.map(id => artifactInfo(id)?.name ?? id).join(', ')}`
   const room = $derived(game.shop ? 'roomShop' : game.elite ? 'eliteReward' : 'roomTreasure')
   const title = $derived(game.shop ? 'Shop' : game.elite ? 'Elite reward' : 'Treasure')
   // The run's own rarity (an admin may change it); a class artifact is never for sale
@@ -78,7 +82,7 @@
     {#if picked}
       <span
         class="absolute right-2.5 top-2.5 flex h-6 items-center gap-1 rounded-full bg-dg-gold px-2 font-display text-xs font-bold uppercase tracking-wider text-dg-bg"
-        ><Check class="size-2.5" />Picked</span
+        ><Check class="size-2.5" />{game.shop ? 'Bought' : 'Picked'}</span
       >
     {/if}
   {/snippet}
@@ -112,7 +116,7 @@
     </h2>
     <p class="text-sm text-dg-muted portrait:sr-only">
       {game.shop
-        ? `Each hero may buy one artifact with the party's ${game.gold} gold.`
+        ? `Each hero may buy as many artifacts as the party's ${game.gold} gold pays for.`
         : game.elite
           ? 'The elite is down: each hero picks one of three artifacts.'
           : 'Each hero picks one of three artifacts.'}
@@ -131,7 +135,7 @@
       </h2>
       <p class="text-sm text-dg-muted">
         {game.shop
-          ? `Every hero may buy one artifact, in throwing order. The party has ${game.gold} gold.`
+          ? `Every hero may buy as many of their artifacts as the gold pays for, in throwing order. The party has ${game.gold} gold.`
           : game.elite
             ? 'The elite is down. Every hero picks one of three artifacts, one after another in throwing order.'
             : 'Every hero picks one of three artifacts, one after another in throwing order.'}
@@ -145,7 +149,7 @@
     {#each seats as h (h.seat)}
       {@const s = state(h.seat)}
       {@const classId = classOf(h)}
-      {@const picked = pickedId(h.seat)}
+      {@const taken = takenIds(h.seat)}
       <section
         aria-label="{names[h.seat]}'s {game.shop ? 'shopping' : 'treasure'}"
         class="flex flex-col gap-3 rounded-xl bg-dg-panel p-3 md:grid md:grid-cols-[150px_minmax(0,1fr)] md:items-center md:gap-4 md:px-3.5 portrait:flex portrait:flex-col portrait:gap-1.5 portrait:p-2 {s ===
@@ -167,7 +171,7 @@
                 ? 'text-dg-text'
                 : 'text-dg-muted'}"
           >
-            {#if s === 'picked'}{picked ? `Picked ${artifactInfo(picked)?.name ?? picked}` : 'Took nothing'}
+            {#if s === 'picked'}{takenLine(taken)}
             {:else if s === 'waiting'}Up next<span class="max-md:hidden portrait:hidden">: revealed on their turn</span>
             {:else if choosesFor(h.seat, who)}<span class="md:hidden">Tap a card</span><span class="max-md:hidden"
                 >Choosing now: tap one</span
@@ -177,7 +181,7 @@
         </div>
         {#if s === 'picked'}
           <div class="flex gap-3 portrait:hidden">
-            {#if picked}{@render card(picked, h.seat, null, true)}{/if}<span class="hidden flex-2 md:block"></span>
+            {#each taken as id (id)}{@render card(id, h.seat, null, true)}{/each}<span class="hidden flex-2 md:block"></span>
           </div>
         {:else if s === 'waiting'}
           <div class="hidden gap-3 md:flex portrait:hidden">
@@ -193,13 +197,17 @@
         {:else}
           <div class="flex min-w-0 flex-col gap-2 portrait:gap-1.5">
             <div class="flex flex-col gap-2 md:flex-row md:gap-3 portrait:flex-col portrait:gap-1.5">
+              {#each taken as id (id)}{@render card(id, h.seat, null, true)}{/each}
               {#each offers[h.seat] ?? [] as id, index (id)}{@render card(id, h.seat, index, false)}{/each}
             </div>
             {#if choosesFor(h.seat, who) && h.seat === mine}
               <button
                 type="button"
-                class="self-end rounded-lg border border-dg-line px-4 py-1.5 font-display text-sm font-bold uppercase tracking-wider text-dg-muted hover:text-dg-text focus-visible:outline-2 focus-visible:outline-dg-gold"
-                onclick={() => send({ type: 'dungeon_pass_reward', seat: h.seat })}>{game.shop ? 'Buy nothing' : 'Take nothing'}</button
+                class="self-end rounded-lg px-4 py-1.5 font-display text-sm font-bold uppercase tracking-wider focus-visible:outline-2 focus-visible:outline-dg-gold {game.shop
+                  ? 'border-2 border-dg-gold text-dg-gold hover:bg-dg-gold hover:text-dg-bg'
+                  : 'border border-dg-line text-dg-muted hover:text-dg-text'}"
+                data-testid="pass"
+                onclick={() => send({ type: 'dungeon_pass_reward', seat: h.seat })}>{game.shop ? 'Leave shop' : 'Take nothing'}</button
               >
             {/if}
           </div>

@@ -248,7 +248,7 @@ describe('the view matches schema/game-ws-v1.json in every phase', () => {
           shop: false,
           elite: false,
           then: null,
-          taken: [null],
+          taken: [[]],
           offers: [['pinCushion', 'tinderbox', 'twinBuckler']],
         },
       }),

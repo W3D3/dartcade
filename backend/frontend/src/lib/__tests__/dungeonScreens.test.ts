@@ -248,14 +248,14 @@ describe('the economy', () => {
   const choosing = { names, mySeats: [0, 1], host: false, viewOnly: false, send }
   const party = [hero(0, 'brawler'), hero(1, 'mage')]
 
-  it('a shop prices each artifact, shuts what the party cannot pay for and lets the hero buy nothing', () => {
+  it('a shop prices each artifact, shuts what the party cannot pay for, shows what a hero bought and lets them leave', () => {
     const shop = game({
       phase: 'treasure',
       heroes: party,
       gold: 50,
       shop: true,
-      offers: [['pinCushion', 'spikedBuckler'], null],
-      taken: [null, 'tinderbox'],
+      offers: [['spikedBuckler', 'pinCushion'], null],
+      taken: [['twinBuckler'], ['tinderbox', 'frostbiteDagger']],
     })
     const out = render(TreasureScreen, { props: { game: shop, ...choosing } }).body
     expect(out).toContain('Shop')
@@ -263,12 +263,14 @@ describe('the economy', () => {
     // Pin Cushion (common, 40) is a button, Spiked Buckler (rare, 90) is not
     expect(out).toMatch(/<button[^>]*aria-label="Pin Cushion, common, 40 gold/)
     expect(out).not.toMatch(/<button[^>]*aria-label="Spiked Buckler/)
-    expect(out).toContain('Buy nothing')
-    expect(out).toContain('Picked Tinderbox')
+    // the hero still shopping sees what they bought beside what is left
+    expect(out.match(/>Bought</g)).toHaveLength(3)
+    expect(out).toContain('Leave shop')
+    expect(out).toContain('Bought Tinderbox, Frostbite Dagger')
   })
 
   it('a treasure has no prices and says who took nothing', () => {
-    const treasure = game({ phase: 'treasure', heroes: party, offers: [['pinCushion'], null], taken: [null, null] })
+    const treasure = game({ phase: 'treasure', heroes: party, offers: [['pinCushion'], null], taken: [[], []] })
     const out = render(TreasureScreen, { props: { game: treasure, ...choosing } }).body
     expect(out).not.toContain('data-testid="price"')
     expect(out).toContain('Take nothing')
@@ -313,7 +315,7 @@ describe('the economy', () => {
   })
 
   it('an elite reward is titled and says the elite is down', () => {
-    const elite = game({ phase: 'treasure', heroes: party, elite: true, offers: [['pinCushion'], null], taken: [null, null] })
+    const elite = game({ phase: 'treasure', heroes: party, elite: true, offers: [['pinCushion'], null], taken: [[], []] })
     const out = render(TreasureScreen, { props: { game: elite, ...choosing } }).body
     expect(out).toContain('Elite reward')
     expect(out).toContain('The elite is down')

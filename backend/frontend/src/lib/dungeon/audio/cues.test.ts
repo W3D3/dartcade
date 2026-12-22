@@ -193,12 +193,21 @@ describe('the run cues', () => {
     expect(ids(changeSounds(map, run({ phase: 'battle', battle: battle('fight') })))).toEqual(['room.enter'])
     expect(ids(changeSounds(map, run({ phase: 'battle', battle: battle('boss') })))).toEqual(['boss.intro'])
     expect(ids(changeSounds(map, run({ votes: ['left', null] })))).toEqual(['vote.cast'])
-    expect(ids(changeSounds(run({ phase: 'treasure', taken: [null] }), run({ phase: 'treasure', taken: ['tinderbox'] })))).toEqual([
+    expect(ids(changeSounds(run({ phase: 'treasure', taken: [[]] }), run({ phase: 'treasure', taken: [['tinderbox']] })))).toEqual([
       'treasure.pick',
     ])
     expect(
       ids(
-        changeSounds(run({ phase: 'treasure', shop: true, taken: [null] }), run({ phase: 'treasure', shop: true, taken: ['tinderbox'] })),
+        changeSounds(run({ phase: 'treasure', shop: true, taken: [[]] }), run({ phase: 'treasure', shop: true, taken: [['tinderbox']] })),
+      ),
+    ).toEqual(['shop.buy'])
+    // a hero's second purchase in the same shop sounds too
+    expect(
+      ids(
+        changeSounds(
+          run({ phase: 'treasure', shop: true, taken: [['tinderbox']] }),
+          run({ phase: 'treasure', shop: true, taken: [['tinderbox', 'pinCushion']] }),
+        ),
       ),
     ).toEqual(['shop.buy'])
     expect(ids(changeSounds(run({ phase: 'battle', battle: battle('boss') }), run({ phase: 'ended', outcome: 'victory' })))).toEqual([
