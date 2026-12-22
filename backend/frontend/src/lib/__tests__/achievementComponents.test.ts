@@ -2,6 +2,8 @@ import { describe, it, expect, vi } from 'vitest'
 import { render } from 'svelte/server'
 import { ACHIEVEMENTS } from '$shared/achievements.js'
 import { badgeOf } from '$lib/achievements/view'
+import { GLYPHS } from '$lib/achievements/glyphs'
+import { BADGE_DEFS } from '$lib/achievements/defs'
 import Badge from '../components/achievements/Badge.svelte'
 import AchievementCard from '../components/achievements/AchievementCard.svelte'
 import AchievementList from '../components/achievements/AchievementList.svelte'
@@ -33,6 +35,16 @@ describe('Badge', () => {
   it('leaves the pill out of a small badge and fills the ring on request', () => {
     expect(render(Badge, { props: { badge: at(10, 3), size: 28 } }).body).not.toContain('×10')
     expect(render(Badge, { props: { badge: at(14, 3), fraction: true } }).body).toContain('stroke-dasharray')
+  })
+})
+
+describe('GLYPHS', () => {
+  it('gives every achievement a picture that only uses the shared defs', () => {
+    const defined = new Set([...BADGE_DEFS.matchAll(/ id="([^"]+)"/g)].map(m => m[1]))
+    for (const { id } of ACHIEVEMENTS) {
+      expect(GLYPHS[id], id).toBeTruthy()
+      for (const [, ref] of GLYPHS[id].matchAll(/url\(#([^)]+)\)/g)) expect(defined, `${id} uses #${ref}`).toContain(ref)
+    }
   })
 })
 
