@@ -22,10 +22,11 @@ function setup(heroes: DungeonGame['heroes']) {
   return { plate, popup }
 }
 
-describe('hero loadout popup', () => {
-  it('opens on click for any hero, with live content, and closes on Escape', async () => {
+describe('hero loadout modal', () => {
+  it('opens on click for any hero as a modal dialog, with live content, and closes on Escape back to the plate', async () => {
     const { plate, popup } = setup([hero(0), hero(1, { artifacts: ['pinCushion', 'tinderbox'], block: 7 })])
     expect(popup()).toBeNull()
+    plate('Max').focus()
     plate('Max').click()
     await expect.poll(popup).not.toBeNull()
     const text = popup()!.textContent
@@ -33,8 +34,15 @@ describe('hero loadout popup', () => {
     expect(text).toContain(ARTIFACTS.tinderbox.text)
     expect(text).toContain('Block 7')
     expect(popup()!.querySelectorAll('[data-testid="loadout-artifact"]')).toHaveLength(2)
+    expect(popup()!.getAttribute('role')).toBe('dialog')
+    expect(popup()!.getAttribute('aria-modal')).toBe('true')
+    expect(
+      popup()!.getAttribute('aria-labelledby') && document.getElementById(popup()!.getAttribute('aria-labelledby')!)?.textContent,
+    ).toBe('Max')
+    await expect.poll(() => popup()!.contains(document.activeElement)).toBe(true)
     document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     await expect.poll(popup).toBeNull()
+    await expect.poll(() => document.activeElement).toBe(plate('Max'))
   })
 
   it('opens from the keyboard', async () => {
@@ -49,7 +57,7 @@ describe('hero loadout popup', () => {
     plate('Max').click()
     await expect.poll(popup).not.toBeNull()
     expect(popup()!.textContent).toContain('No artifacts yet')
-    expect(popup()!.textContent).toContain('down')
+    expect(popup()!.textContent).toContain('Down')
     expect(popup()!.className).toContain('grayscale')
   })
 
