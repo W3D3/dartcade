@@ -218,9 +218,26 @@ describe('railLobby', () => {
 
 describe('friendsEntry', () => {
   it('counts requests for you and friends online, for the badge and its label', () => {
-    expect(friendsEntry(null)).toEqual({ requests: 0, online: 0, aria: 'Friends: 0 online, 0 friend requests' })
+    expect(friendsEntry(null)).toEqual({
+      requests: 0,
+      online: 0,
+      unread: 0,
+      badge: 0,
+      badgeLabel: '',
+      aria: 'Friends: 0 online, 0 friend requests',
+    })
     const list = { friends: [{ status: { kind: 'online' } }, { status: { kind: 'offline' } }], incoming: [{}], outgoing: [] }
-    expect(friendsEntry(list as any)).toEqual({ requests: 1, online: 1, aria: 'Friends: 1 online, 1 friend request' })
+    expect(friendsEntry(list as any)).toEqual({
+      requests: 1,
+      online: 1,
+      unread: 0,
+      badge: 1,
+      badgeLabel: '1 friend request',
+      aria: 'Friends: 1 online, 1 friend request',
+    })
+    // Unread chats join the badge, since the drawer is where they are read
+    expect(friendsEntry(list as any, 3)).toMatchObject({ badge: 4, badgeLabel: '1 friend request, 3 unread chats' })
+    expect(friendsEntry(list as any, 3).aria).toBe('Friends: 1 online, 1 friend request, 3 unread chats')
   })
 })
 

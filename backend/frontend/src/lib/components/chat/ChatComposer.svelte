@@ -14,6 +14,7 @@
     disabled = null,
     onsend,
     ontyping,
+    autofocus = false,
   }: {
     /** "Message Lena", "Message the lobby". */
     label: string
@@ -22,10 +23,15 @@
     disabled?: string | null
     onsend: (text: string) => void
     ontyping?: () => void
+    /** Focus the box once it shows: the drawer opened this chat to write in it. */
+    autofocus?: boolean
   } = $props()
 
   let text = $state('')
   let box = $state<HTMLTextAreaElement | null>(null)
+  $effect(() => {
+    if (autofocus) box?.focus()
+  })
 
   function send(value = text) {
     if (value.trim() === '' || disabled) return

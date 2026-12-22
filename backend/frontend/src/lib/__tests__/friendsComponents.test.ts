@@ -1,7 +1,9 @@
-import { describe, it, expect, afterEach } from 'vitest'
+import { describe, it, expect, afterEach, vi } from 'vitest'
 import { OpenFeature, TypedInMemoryProvider } from '@openfeature/web-sdk'
 import { render } from 'svelte/server'
 import FriendRow from '../components/friends/FriendRow.svelte'
+// FriendMenu's Message opens the drawer, whose store follows the router's location, which needs a window
+vi.mock('../friends/drawer', () => ({ openDrawerChat: () => Promise.resolve(null) }))
 import RequestsPanel from '../components/friends/RequestsPanel.svelte'
 import FriendSearch from '../components/friends/FriendSearch.svelte'
 import StatusDot from '../components/friends/StatusDot.svelte'

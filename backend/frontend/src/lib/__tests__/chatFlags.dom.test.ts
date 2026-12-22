@@ -37,8 +37,7 @@ vi.mock('$lib/progress/store', () => ({ progress: readable(null) }))
 vi.mock('$lib/components/lobby/PopoverMenu.svelte', () => import('./fixtures/Children.svelte'))
 
 const { chat } = await import('$lib/chat/store.svelte')
-const { navState } = await import('$lib/navState')
-const ChatsButton = (await import('$lib/components/chat/ChatsButton.svelte')).default
+const { friendsNav } = await import('$lib/friends/drawer')
 const ChatHost = (await import('$lib/components/chat/ChatHost.svelte')).default
 const FriendMenu = (await import('$lib/components/friends/FriendMenu.svelte')).default
 const FriendsPrivacyCard = (await import('$lib/components/settings/FriendsPrivacyCard.svelte')).default
@@ -62,17 +61,13 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-it('shows the Chats button and its badge only with friends chat', () => {
+it('counts unread chats on the Friends badge only with friends chat', () => {
   chat.chats = [{ id: 'a', unread: 2, muted: false } as ChatSummary]
-  app = mount(ChatsButton, { target: document.body })
-  flushSync()
-  expect(document.querySelector('a[title="Chats"]')).toBeNull()
+  expect(get(friendsNav).entry.badge).toBe(0)
   set(false, true)
-  expect(document.querySelector('a[title="Chats"]')).toBeNull()
-  expect(get(navState).chats).toBeNull()
+  expect(get(friendsNav).entry.badge).toBe(0)
   set(true, false)
-  expect(document.querySelector('a[title="Chats"]')?.getAttribute('aria-label')).toBe('Chats: 2 unread')
-  expect(get(navState).chats).toBe(2)
+  expect(get(friendsNav).entry).toMatchObject({ unread: 2, badge: 2, badgeLabel: '2 unread chats' })
 })
 
 it("offers Message on a friend's row only with friends chat", () => {

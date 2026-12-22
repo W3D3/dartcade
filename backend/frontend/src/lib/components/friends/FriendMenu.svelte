@@ -1,5 +1,5 @@
 <script lang="ts">
-  // The ⋯ on a friend's row: Message (while chat is on), Remove friend (asks first). View profile comes later.
+  // The ⋯ on a friend's row: Message (while chat is on: the DM in the Friends drawer), Remove friend (asks first). View profile comes later.
   import { Ellipsis } from '@lucide/svelte'
   import ConfirmModal from '$lib/components/ConfirmModal.svelte'
   import MenuItem from '$lib/components/lobby/MenuItem.svelte'
@@ -7,6 +7,7 @@
 
   import { flag } from '$lib/flags'
   import { hrefs } from '$lib/routes'
+  import { openDrawerChat } from '$lib/friends/drawer'
 
   let { name, id, onremove }: { name: string; id: string; onremove: () => void } = $props()
   const chatOn = flag('chat.friends.enabled')
@@ -25,9 +26,10 @@
     {#if $chatOn}
       <MenuItem
         label="Message"
-        onclick={() => {
+        onclick={async () => {
           close()
-          window.location.hash = `${hrefs.chat()}?with=${encodeURIComponent(id)}`
+          // Refused (no longer friends, blocked): the Chats page says why
+          if (await openDrawerChat(id)) window.location.hash = `${hrefs.chat()}?with=${encodeURIComponent(id)}`
         }}
       />
     {/if}

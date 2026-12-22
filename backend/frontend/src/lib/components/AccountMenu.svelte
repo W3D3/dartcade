@@ -1,7 +1,7 @@
 <script lang="ts">
   // The account badge and its menu (User-Badge board): who you are (with progression, a compact
   // version of your profile card that opens your profile), your status (Online /
-  // Invisible), Friends (a page on phones, the drawer elsewhere), Progress and Settings (phones only, the rail and side nav list them), Sign out.
+  // Invisible), Friends (the drawer; on phones without chat the Friends page), Progress and Settings (phones only, the rail and side nav list them), Sign out.
   // Phones: the avatar in the header (menu below it); the other pages are in the burger menu
   // (`MobileMenu.svelte`). Tablets: the avatar at the foot of the rail (menu beside
   // it). Desktops: a row with your name and status at the foot of the side nav (menu above it).
@@ -13,9 +13,8 @@
   import { DropdownMenu } from 'bits-ui'
   import { ChevronUp, Heart, LogOut, Settings, TrendingUp, UsersRound } from '@lucide/svelte'
   import { currentUser, signOut } from '$lib/auth'
-  import { me } from '$lib/lobby/sockets'
-  import { friendsEntry } from '$lib/nav'
-  import { friendsDrawerOpen } from '$lib/friends/drawer'
+  import { friendsDrawerOpen, friendsNav } from '$lib/friends/drawer'
+  import { flag } from '$lib/flags'
   import { progressXp } from '$lib/progress/store'
   import { levelOf } from '$shared/progression.js'
   import { STATUS_COPY, setInvisible } from '$lib/presence'
@@ -36,8 +35,9 @@
   const name = $derived($currentUser?.name ?? '')
   const email = $derived($currentUser?.email ?? '')
   const invisible = $derived($currentUser?.invisible ?? false)
-  const friends = $derived(friendsEntry($me?.friends ?? null))
-  const requestsText = $derived(friends.requests ? `, ${friends.requests} friend ${friends.requests === 1 ? 'request' : 'requests'}` : '')
+  const friends = $derived($friendsNav.entry)
+  const chatOn = flag('chat.friends.enabled')
+  const requestsText = $derived(friends.badge ? `, ${friends.badgeLabel}` : '')
   const triggerLabel = $derived(`Account${name ? `: ${name}` : ''}, ${invisible ? 'Invisible' : 'Online'}${requestsText}`)
   const level = $derived($progressXp === null ? null : levelOf($progressXp).level)
   // Your card, once progression is on and it has loaded
@@ -82,10 +82,7 @@
   <UsersRound size={18} strokeWidth={1.8} />
   Friends
   <span class="ml-auto text-[13px] text-text-muted">{friends.online} online</span>
-  {#if friends.requests > 0}<NavBadge
-      count={friends.requests}
-      label="{friends.requests} friend {friends.requests === 1 ? 'request' : 'requests'}"
-    />{/if}
+  {#if friends.badge > 0}<NavBadge count={friends.badge} label={friends.badgeLabel} />{/if}
 {/snippet}
 
 <div class="relative {placement === 'sidebar' ? 'w-full' : 'shrink-0'}">
@@ -112,8 +109,8 @@
           : 'size-11 '} relative flex items-center justify-center bg-transparent border-0 cursor-pointer"
       >
         {@render avatar(placement === 'rail' ? 40 : 36)}
-        {#if placement === 'header' && friends.requests > 0}
-          <NavBadge count={friends.requests} hidden label="" class="absolute top-0 right-0 border-2 border-surface-1" />
+        {#if placement === 'header' && friends.badge > 0}
+          <NavBadge count={friends.badge} hidden label="" class="absolute top-0 right-0 border-2 border-surface-1" />
         {/if}
       </DropdownMenu.Trigger>
     {/if}
@@ -202,11 +199,18 @@
         </DropdownMenu.RadioGroup>
         {#if statusError}<ErrorText>{statusError}</ErrorText>{/if}
         <DropdownMenu.Separator class="h-px bg-line-3" />
-        <!-- Desktops and tablets open the Friends drawer beside the nav; phones go to the Friends page -->
-        {#if placement === 'header'}
+        <!-- The Friends drawer: beside the nav on desktops and tablets, a full-height sheet on phones while
+             chat is on (the drawer is chat's home); phones without chat go to the Friends page -->
+        {#if placement === 'header' && !$chatOn}
           <DropdownMenu.Item textValue="Friends">
             {#snippet child({ props })}<a {...props} href={hrefs.friends()} class={ITEM}>{@render friendsRow()}</a>{/snippet}
           </DropdownMenu.Item>
+        {:else}
+          <DropdownMenu.Item textValue="Friends" onSelect={() => friendsDrawerOpen.set(true)} class={ITEM}
+            >{@render friendsRow()}</DropdownMenu.Item
+          >
+        {/if}
+        {#if placement === 'header'}
           {#if level !== null}
             <DropdownMenu.Item textValue="Progress">
               {#snippet child({ props })}
@@ -230,10 +234,6 @@
               {/snippet}
             </DropdownMenu.Item>
           {/if}
-        {:else}
-          <DropdownMenu.Item textValue="Friends" onSelect={() => friendsDrawerOpen.set(true)} class={ITEM}
-            >{@render friendsRow()}</DropdownMenu.Item
-          >
         {/if}
         <DropdownMenu.Separator class="h-px bg-line-3" />
         <DropdownMenu.Item
