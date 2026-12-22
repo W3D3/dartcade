@@ -112,4 +112,30 @@ export class AchievementsService {
     for (const id of ids) await this.countGame(id, { backfill: true })
     return ids.length
   }
+
+  /**
+   * Recounts one achievement from the games already counted, once, after its rule changed: the count
+   * is set to what the new rule gives, so it can go down. No XP, no push.
+   */
+  async recount(id: string): Promise<boolean> {
+    if (!(await q.needsRecount(this.deps.db, id))) return false
+    const byGame = new Map<string, string[]>()
+    for (const { userId, gameId } of await q.countedGames(this.deps.db)) byGame.set(gameId, [...(byGame.get(gameId) ?? []), userId])
+    const totals = new Map<string, number>()
+    for (const [gameId, userIds] of byGame) {
+      const game = await xp.getXpGame(this.deps.db, gameId)
+      if (!game || !countsFor(game.gameId)) continue
+      const detail = await finishedDetail(this.deps.db, game.id, this.deps.warn)
+      for (const userId of userIds) {
+        const player = playerGame(game, userId)
+        if (!player) continue
+        const manual = (await this.deps.manualDarts?.(userId)) ?? false
+        const by = achievementDeltas(countdownGame(game, userId, player, detail, manual)).get(id) ?? 0
+        if (by > 0) totals.set(userId, (totals.get(userId) ?? 0) + by)
+      }
+    }
+    await q.setCounts(this.deps.db, id, totals)
+    await q.markRecounted(this.deps.db, id)
+    return true
+  }
 }

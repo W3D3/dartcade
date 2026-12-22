@@ -100,10 +100,10 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
   {
     id: 'x01.doubleTheDoubles',
     name: 'Double the Doubles',
-    description: 'Check out with the last two darts both on a double, like D16 · D20.',
+    description: 'Check out with the last two darts on the same double, like D16 · D16.',
     category: 'countdown',
     thresholds: five([1, 5, 10, 25, 50]),
-    unit: 'two-double checkouts',
+    unit: 'same-double checkouts',
   },
   {
     id: 'x01.madhouse',
