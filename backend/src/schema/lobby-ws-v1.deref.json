@@ -5020,7 +5020,9 @@
             "daily",
             "challenge",
             "milestone",
-            "dungeon"
+            "dungeon",
+            "missionSet",
+            "missionSetBonus"
           ]
         },
         "amount": {
@@ -5034,7 +5036,7 @@
         },
         "title": {
           "type": "string",
-          "description": "A challenge's title."
+          "description": "A challenge's title, or the mission a daily or weekly slot cleared."
         }
       }
     },
@@ -5089,7 +5091,9 @@
                   "daily",
                   "challenge",
                   "milestone",
-                  "dungeon"
+                  "dungeon",
+                  "missionSet",
+                  "missionSetBonus"
                 ]
               },
               "amount": {
@@ -5103,7 +5107,7 @@
               },
               "title": {
                 "type": "string",
-                "description": "A challenge's title."
+                "description": "A challenge's title, or the mission a daily or weekly slot cleared."
               }
             }
           }
@@ -9281,7 +9285,9 @@
                       "daily",
                       "challenge",
                       "milestone",
-                      "dungeon"
+                      "dungeon",
+                      "missionSet",
+                      "missionSetBonus"
                     ]
                   },
                   "amount": {
@@ -9295,7 +9301,7 @@
                   },
                   "title": {
                     "type": "string",
-                    "description": "A challenge's title."
+                    "description": "A challenge's title, or the mission a daily or weekly slot cleared."
                   }
                 }
               }

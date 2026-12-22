@@ -120,6 +120,7 @@ describe('flags', () => {
       { key: 'gamemode.killer.enabled', value: false, reason: 'TARGETING_MATCH', variant: 'off' },
       { key: 'gamemode.dungeon.enabled', value: true, reason: 'TARGETING_MATCH', variant: 'on' },
       { key: 'missions.enabled', value: true, reason: 'TARGETING_MATCH', variant: 'on' },
+      { key: 'missions.sets.enabled', value: true, reason: 'TARGETING_MATCH', variant: 'on' },
       { key: 'create.enabled', value: true, reason: 'TARGETING_MATCH', variant: 'on' },
       { key: 'auth.passkeys.enabled', value: true, reason: 'TARGETING_MATCH', variant: 'on' },
       { key: 'matchmaking.enabled', value: true, reason: 'TARGETING_MATCH', variant: 'on' },

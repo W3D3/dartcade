@@ -438,6 +438,8 @@ export type FinishedMissionGame = {
   test: boolean
   /** The mission as it was played: the config's snapshot, whatever edits came since. */
   mission: Mission
+  /** When the game was created: which daily and weekly slots it played for. */
+  startedAt: Date
   finishedAt: Date
   seats: { userId: string; completed: boolean; run: RunResult }[]
 }
@@ -445,7 +447,7 @@ export type FinishedMissionGame = {
 export async function finishedMissionGame(db: Kysely<Database>, sessionId: string): Promise<FinishedMissionGame | null> {
   const game = await db
     .selectFrom('game_sessions')
-    .select(['config', 'finished_at'])
+    .select(['config', 'created_at', 'finished_at'])
     .where('id', '=', sessionId)
     .where('game_id', '=', 'mission')
     .where('status', '=', 'finished')
@@ -464,6 +466,7 @@ export async function finishedMissionGame(db: Kysely<Database>, sessionId: strin
     missionId: config.data.missionId,
     test: config.data.test,
     mission: config.data.mission,
+    startedAt: game.created_at,
     finishedAt: game.finished_at,
     seats: players.flatMap(p => {
       const stats = SeatStats.safeParse(p.stats)

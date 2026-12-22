@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { deleteActivityForGame } from './activity.js'
 import { recalculateRatings } from './ranked.js'
 import { revokeGameXp } from './progression.js'
+import { unclearSession } from './missionSets.js'
 import type { Database } from './schema.js'
 import { RANKED_MODES, type RankedMode } from '../shared/ranked.js'
 import type { Cursor } from '../history/cursor.js'
@@ -226,6 +227,7 @@ export async function invalidateGame(
       .where('id', '=', id)
       .execute()
     await revokeGameXp(trx, id)
+    await unclearSession(trx, id)
     // Events are cheap, not a record: restoring the game does not write them again, and the ratings
     // replayed below do not rewrite the rank_up events of later games (a week of feed at most)
     await deleteActivityForGame(trx, id)
@@ -310,6 +312,8 @@ export async function deleteGame(
     if (!game) return 'not-found'
     if (game.status === 'active') return 'active'
     const { players, modes } = await seatsAndRatedModes(trx, id)
+    // Before the delete, which unlinks the game from its clears
+    await unclearSession(trx, id)
     await trx.deleteFrom('game_sessions').where('id', '=', id).execute()
     await revokeGameXp(trx, id)
     for (const mode of modes) await recalculateRatings(trx, mode)
