@@ -14,15 +14,18 @@
   import { isActiveRoute, sideLinks } from '$lib/nav'
   import { NAV_ICONS, navState } from '$lib/navState'
   import { me, pendingInvites } from '$lib/lobby/sockets'
+  import { sidebarCollapsed } from '$lib/sidebar'
 
   const inviteCount = $derived(pendingInvites($me))
 
   const links = $derived(sideLinks($navState))
+  // Folded to the rail: NavRail takes over on desktops too
+  const onDesktop = $derived($sidebarCollapsed ? '' : 'xl:flex')
 </script>
 
 <nav
   aria-label="Main"
-  class="hidden xl:flex w-[248px] shrink-0 flex-col gap-9 border-r border-line bg-surface-1 box-border h-screen p-[28px_16px]"
+  class="hidden {onDesktop} w-[248px] shrink-0 flex-col gap-9 border-r border-line bg-surface-1 box-border h-screen p-[28px_16px]"
 >
   <!-- Logo -->
   <div class="px-2"><Wordmark home /></div>
