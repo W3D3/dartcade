@@ -8,21 +8,18 @@ import * as q from '../db/challenges.js'
 import { gameList } from '../games/index.js'
 import { loadFlagUser, modeAvailable } from '../flags/index.js'
 import { addXp, insertAwards, lockUser, unlock } from '../db/progression.js'
-import { addDays, levelOf, startOfLocalDay } from '../shared/progression.js'
+import { addDays, levelOf, periodEnd, periodKey, startOfLocalDay, type Period } from '../shared/progression.js'
 import type { components } from '../schema/api.js'
 import { reachedPerks, type Award } from './rules.js'
 import {
   type ChallengeContext,
   type ChallengeGame,
-  type Period,
   applyGame,
   challengeChips,
   challengeTitle,
   generateChallenge,
   generateSet,
   metricOf,
-  periodEnd,
-  periodKey,
   templateById,
 } from './challenges.js'
 

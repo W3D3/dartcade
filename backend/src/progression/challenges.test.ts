@@ -11,12 +11,11 @@ import {
   LEG_DART_LIMIT,
   legDartLimit,
   metricOf,
-  periodEnd,
-  periodKey,
   scaledTarget,
   templateById,
   TEMPLATES,
 } from './challenges.js'
+import { periodEnd, periodKey } from '../shared/progression.js'
 
 const ctx: ChallengeContext = { dartsPerDay: null, gamesPerDay: null, bestAverage: null, untriedModes: [] }
 const game = (over: Partial<ChallengeGame> = {}): ChallengeGame => ({

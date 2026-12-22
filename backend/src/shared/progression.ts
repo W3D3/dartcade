@@ -176,6 +176,21 @@ export function addDays(date: string, days: number): string {
   return new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10)
 }
 
+/** A daily or weekly period: challenges, and the daily and weekly mission sets. */
+export type Period = 'daily' | 'weekly'
+
+/** A daily set's key is its local date; a weekly set's is its Monday. */
+export function periodKey(period: Period, localDate: string): string {
+  if (period === 'daily') return localDate
+  const weekday = new Date(`${localDate}T00:00:00Z`).getUTCDay()
+  return addDays(localDate, -((weekday + 6) % 7))
+}
+
+/** The local date the period after `key` starts on. */
+export function periodEnd(period: Period, key: string): string {
+  return addDays(key, period === 'daily' ? 1 : 7)
+}
+
 export type StreakState = { current: number; best: number; lastDate: string | null; freezes: number }
 
 /** What a qualifying game on `today` does to the streak. */

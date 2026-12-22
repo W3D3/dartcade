@@ -3,13 +3,12 @@
 // Concept: the Progression page's Challenges section.
 import { hash } from '../shared/hash.js'
 import { seededRng, type Rng } from '../shared/rng.js'
-import { addDays, daysBetween } from '../shared/progression.js'
+import { daysBetween, type Period } from '../shared/progression.js'
 import { gameTitle } from '../shared/gameNames.js'
 import { AVG_CLASS_MIN, avgClass } from '../shared/avgClass.js'
 import { visitTier } from '../shared/darts.js'
 import { plural } from '../shared/plural.js'
 
-export type Period = 'daily' | 'weekly'
 export type Difficulty = 'easy' | 'medium' | 'hard'
 
 /** What challenges pay, by period and difficulty. */
@@ -535,18 +534,6 @@ export function challengeTitle(c: { templateId: string; target: number; state: C
 }
 
 // ---- Periods ---------------------------------------------------------------------------------
-
-/** A daily set's key is its local date; a weekly set's is its Monday. */
-export function periodKey(period: Period, localDate: string): string {
-  if (period === 'daily') return localDate
-  const weekday = new Date(`${localDate}T00:00:00Z`).getUTCDay()
-  return addDays(localDate, -((weekday + 6) % 7))
-}
-
-/** The local date the period after `key` starts on. */
-export function periodEnd(period: Period, key: string): string {
-  return addDays(key, period === 'daily' ? 1 : 7)
-}
 
 /** Whether `localDate` falls in the period keyed `key`. */
 export const inPeriod = (period: Period, key: string, localDate: string): boolean => {
