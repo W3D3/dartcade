@@ -33,6 +33,7 @@
     onDartMove,
     onDartSelect,
     zoom = 1,
+    underlay,
     overlay,
     cameraSrc = null,
     previewLens = null,
@@ -70,6 +71,8 @@
     /** Extra marks drawn in board units (r = 1 at the outer double wire), zoomed with the board.
      *  Receives the zoom factor so marks can keep a constant on-screen size. */
     overlay?: Snippet<[number]>
+    /** Like `overlay`, but under the darts, which always stay on top of it. */
+    underlay?: Snippet<[number]>
     /** A camera still of the real board, straightened by the Board Manager: square, the bull at
      *  the centre, r = 1 at a third of its width, 20 at the top. Drawn under the marks in place
      *  of the segment fills; null for the drawn board. */
@@ -674,6 +677,8 @@
               />{/if}
           </g>
         {/if}
+
+        <g style="pointer-events:none">{@render underlay?.(zoom)}</g>
 
         <!-- Darts -->
         {#each darts as dart, i (i)}
