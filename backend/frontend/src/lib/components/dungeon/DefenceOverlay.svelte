@@ -4,10 +4,12 @@
   // a green outline with an up arrow, strong a steel-blue outline with a shield, immune a dark hatch with
   // its number dimmed. No motion.
   import type { Defences } from '$shared/dungeon/content/types'
-  import { MARK_LINE as LINE, defenceRegions } from '$lib/dungeon/defenceMarks'
+  import { MARK_LINE as LINE, defenceRegions, markOutlines } from '$lib/dungeon/defenceMarks'
 
   let { defences }: { defences: Defences } = $props()
   const regions = $derived(defenceRegions(defences))
+  // Fills, then every halo, then every line: no region's halo covers a neighbour's line, and a shared wire is one line
+  const outlines = $derived(markOutlines(regions))
 </script>
 
 <g style="pointer-events:none" data-testid="defence-overlay">
@@ -18,22 +20,29 @@
     </pattern>
   </defs>
   {#each regions as r (r.key)}
-    {#if r.mark === 'immune'}
-      <path d={r.path} fill="url(#dg-immune-hatch)" data-testid="defence-segment" data-mark="immune" data-region={r.key} />
-    {:else}
-      <!-- a dark halo under the bright line keeps it apart from the board's own red and green rings -->
-      <path d={r.path} fill={LINE[r.mark]} fill-opacity="0.12" stroke="#0a0a08" stroke-width="0.03" stroke-linejoin="round" />
-      <path
-        d={r.path}
-        fill="none"
-        stroke={LINE[r.mark]}
-        stroke-width="0.016"
-        stroke-linejoin="round"
-        data-testid="defence-segment"
-        data-mark={r.mark}
-        data-region={r.key}
-      />
-    {/if}
+    <path
+      d={r.path}
+      fill={r.mark === 'immune' ? 'url(#dg-immune-hatch)' : LINE[r.mark]}
+      fill-opacity={r.mark === 'immune' ? undefined : 0.12}
+      data-testid="defence-segment"
+      data-mark={r.mark}
+      data-region={r.key}
+    />
+  {/each}
+  <!-- a dark halo under the bright line keeps it apart from the board's own red and green rings -->
+  {#each outlines as o (o.mark)}
+    <path d={o.d} fill="none" stroke="#0a0a08" stroke-width="0.03" stroke-linecap="round" data-testid="defence-halo" />
+  {/each}
+  {#each outlines as o (o.mark)}
+    <path
+      d={o.d}
+      fill="none"
+      stroke={LINE[o.mark]}
+      stroke-width="0.016"
+      stroke-linecap="round"
+      data-testid="defence-outline"
+      data-mark={o.mark}
+    />
   {/each}
   {#each regions as r (r.key)}
     {#if r.dim}
