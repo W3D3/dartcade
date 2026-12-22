@@ -25,14 +25,15 @@ async function missionsOf(db: Kysely<Database>, userId: string) {
   return { missions: mine.map(c => toCard(c, v)), sharedMissions: friends.map(c => toCard(c, v)) }
 }
 
-// An admin's new holes and courses are official (owner null), so those are the admin's own
+// An admin's own holes and courses, and the official ones (owner null) an admin edits too
 async function golfOf(db: Kysely<Database>, userId: string) {
   const v = await courseViewerOf(db, userId)
   if (!v.userCourses) return { holes: [], courses: [], coursePlays: {}, sharedCourses: [], sharedHoles: [] }
-  const ownerId = v.admin ? null : v.id
+  const owners = v.admin ? [v.id, null] : [v.id]
+  const byNewest = <T extends { updatedAt: Date }>(rows: T[]) => rows.sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
   const [holes, courses, drafted, readable] = await Promise.all([
-    listHoles(db, { ownerId }),
-    ownedCourses(db, ownerId),
+    Promise.all(owners.map(ownerId => listHoles(db, { ownerId }))).then(r => byNewest(r.flat())),
+    Promise.all(owners.map(ownerId => ownedCourses(db, ownerId))).then(r => byNewest(r.flat())),
     draftedHoleIds(db),
     listCourses(db, v),
   ])
