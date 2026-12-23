@@ -61,11 +61,11 @@ export function shownVisit(last: ReviewVisit | null, live: LiveCoach): ReviewVis
 
 export type LiveAverage = { value: number | null; line: string }
 
-/** The average the coach grades against, as a stored review does: your 30-day X01 average
+/** The average the coach grades against, as a stored review does: your X01 average over your last 100 legs
  *  (GET /api/coach/average), else this game's so far, else none (a scoring visit is then
  *  measured against itself). */
-export function liveAverage(thirtyDay: number | null | undefined, points: number, darts: number): LiveAverage {
-  if (thirtyDay != null) return { value: thirtyDay, line: `Graded against your 30-day average, ${thirtyDay.toFixed(1)}.` }
+export function liveAverage(recent: number | null | undefined, points: number, darts: number): LiveAverage {
+  if (recent != null) return { value: recent, line: `Graded against your average over your last 100 legs, ${recent.toFixed(1)}.` }
   const game = perVisitAverage(points, darts)
   if (game !== null) {
     return { value: game, line: `Graded against this game's average, ${game.toFixed(1)}.` }

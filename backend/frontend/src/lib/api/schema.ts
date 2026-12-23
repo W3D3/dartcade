@@ -458,8 +458,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The signed-in user's 30-day X01 average, the one the coach grades with
-         * @description The average a stored review grades with (x01AverageSince over the last 30 days), so the live coach picks the same tier and grades against the same number; the Coach page suggests a tier from it. 404 while both coach.enabled and coach.live.enabled are off for the user.
+         * The signed-in user's X01 average over their last 100 legs, the one the coach grades with
+         * @description The average a stored review grades with (recentX01Average over the last 100 legs), so the live coach picks the same tier and grades against the same number; the Coach page suggests a tier from it. 404 while both coach.enabled and coach.live.enabled are off for the user.
          */
         get: operations["getCoachAverage"];
         put?: never;
@@ -2858,6 +2858,23 @@ export interface paths {
         };
         /** What your friends did lately (180s, ton-plus outs, rank-ups), newest first */
         get: operations["getHomeActivity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/home/form": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your X01 form over your last 100 legs (Home's Your form card) */
+        get: operations["getHomeForm"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5359,6 +5376,21 @@ export interface components {
                 boards: number;
             }[];
         };
+        /** @description Your X01 numbers over your last 100 legs however old (fewer while you have fewer), from the seats you threw in, in finished games that count. */
+        HomeForm: {
+            /** @description The legs it covers; null, with every number empty, while your older legs are still being counted after an update */
+            legs: number | null;
+            /** @description 3-dart average (dart-weighted); null without a leg */
+            average: number | null;
+            /** @description The 3-dart average of the up to 100 legs before those; null without any */
+            previous: number | null;
+            /** @description Checkouts per dart thrown at a one-dart finish (0 to 1); null without such a dart */
+            checkoutRate: number | null;
+            /** @description The highest checkout; null without one */
+            bestCheckout: number | null;
+            /** @description The 3-dart average of each 10 legs, oldest first (the oldest block can be shorter) */
+            blocks: number[];
+        };
         HomeActivity: {
             events: components["schemas"]["HomeEvent"][];
         };
@@ -5426,7 +5458,7 @@ export interface components {
             avatar: components["schemas"]["Avatar"];
             /** @description Their country (ISO 3166-1 alpha-2), as on their profile; left out when they have none. */
             country?: string;
-            /** @description Their X01 3-dart average over the last 30 days, as on their profile; left out without a game. */
+            /** @description Their X01 3-dart average over their last 100 legs, as on their profile; left out without a leg. */
             average?: number;
             mutualFriends: number;
             /**
@@ -6500,15 +6532,6 @@ export interface components {
             nextCursor: string | null;
         };
         StatAggregate: {
-            /** @description The average of each UTC day with a game in the period, oldest first */
-            byDay: {
-                /**
-                 * Format: date
-                 * @description UTC day, like 2026-10-27
-                 */
-                day: string;
-                avg: number;
-            }[];
             avg: number;
             sum: number;
             min: number;
@@ -7702,7 +7725,7 @@ export interface components {
             equipped: components["schemas"]["Equipped"];
             /** @description ISO 3166-1 alpha-2, as on the profile */
             country: string | null;
-            /** @description X01 3-dart average over the profile's window (PROFILE_AVERAGE_DAYS); null without a leg */
+            /** @description X01 3-dart average over their last 100 legs, as on the profile (PROFILE_AVERAGE_LEGS); null without a leg */
             average: number | null;
             /** @description The bridges of the boards they own, connected right now (live) out of all paired */
             bridges: {
@@ -8251,7 +8274,7 @@ export interface components {
              */
             x01BullOff?: "off" | "wdc" | "pdc";
             /**
-             * @description The tier the coach grades you as; auto: the one your 30-day average suggests
+             * @description The tier the coach grades you as; auto: the one your average over your last 100 legs suggests
              * @enum {string}
              */
             coachTarget?: "auto" | "beginner" | "pub" | "intermediate" | "semipro" | "pro" | "worldclass";
@@ -8372,7 +8395,7 @@ export interface components {
                 tournaments: number;
                 bestPlace: number | null;
             };
-            /** @description The mean of its members' X01 3-dart averages over the last 30 days; null when none played X01 */
+            /** @description The mean of its members' X01 3-dart averages over their last 100 legs; null when none played X01 */
             average: number | null;
             /** @description The tournaments it entered, the latest first, at most 10 */
             tournaments: {
@@ -8990,8 +9013,10 @@ export interface components {
             }[];
             /** @description Day streak; friends and yourself only */
             streak: number | null;
-            /** @description X01 3-dart average over the last 30 days (dart-weighted); null without X01 darts in that time */
+            /** @description X01 3-dart average over their last 100 legs however old (dart-weighted); null without an X01 leg */
             average: number | null;
+            /** @description The legs the average covers (fewer than 100 for a new player); null, and the average too, while their older legs are still being counted after an update */
+            averageLegs: number | null;
             country: components["schemas"]["Country"];
             /** @description The mode played most */
             favourite: string | null;
@@ -11070,7 +11095,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The average; null without an X01 game in the last 30 days */
+            /** @description The average; null without an X01 leg */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -15157,6 +15182,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HomeActivity"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getHomeForm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Your form */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeForm"];
                 };
             };
             401: components["responses"]["Unauthorized"];

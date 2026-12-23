@@ -44,3 +44,9 @@ export const initial = (name: string): string =>
 /** "Lena", "Lena and Max", "Lena, Max and Tom". */
 export const joinNames = (names: readonly string[]): string =>
   names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+
+/** What an X01 average over the player's last legs covers: "last 100 legs", "last leg"; null without one,
+ *  "counting legs" while the server is still counting them (`legs` null). */
+export function lastLegs(legs: number | null): string | null {
+  return legs === null ? 'counting legs' : legs === 0 ? null : legs === 1 ? 'last leg' : `last ${legs} legs`
+}

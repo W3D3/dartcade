@@ -1,6 +1,6 @@
 <script lang="ts">
   // "Coach me as…": the tier the coach grades your legs and the live panel as (lib/coach/target.ts),
-  // on the Coach page and in Settings. The tier your 30-day average suggests is marked Recommended.
+  // on the Coach page and in Settings. The tier your average over your last 100 legs suggests is marked Recommended.
   import { Select } from '$lib/components/ui/select/index.js'
   import { coachTarget, fetchCoachAverage, pickedTarget, setCoachTarget, shownTier, tierChoices } from '$lib/coach/target'
   import { suggestedTier } from '$shared/coach/tiers'

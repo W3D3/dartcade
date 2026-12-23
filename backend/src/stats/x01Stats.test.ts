@@ -3,6 +3,7 @@ import type { HistorySeat } from '../db/history.js'
 import type { X01Detail } from '../session/types.js'
 import { x01Legs, type StatGameRow, type StatLeg } from './x01Legs.js'
 import { gamesFor, pickWindow, x01Report } from './x01Stats.js'
+import { legRows } from './x01LegRows.js'
 
 type Leg = X01Detail['legs'][number]
 type Dart = Leg['visits'][number]['darts'][number]
@@ -87,6 +88,16 @@ const DAY = '2026-11-01T20:00:00Z'
 const WON = [['T20'], ['S20'], ['S1', 'D20']]
 // LOST: 60, then S1 D10 S5 (15 left, two darts at a finish missed); Lena checks out first.
 const LOST = [['T20'], ['T20'], ['S1', 'D10', 'S5'], ['S1', 'D20']]
+
+describe('legRows', () => {
+  it("stores each seat's darts, points, darts at a finish and checkout per leg", () => {
+    expect(legRows(game('g', DAY, { startScore: 101 }, DUO), { mode: 'x01', legs: [leg(101, WON)] })).toEqual([
+      // T20, then S1 D20: only the D20 at 40 was thrown at a finish, and it checked out the visit's 41
+      { session_id: 'g', seat: 0, leg: 0, darts: 3, points: 101, tries: 1, checkout: 41 },
+      { session_id: 'g', seat: 1, leg: 0, darts: 1, points: 20, tries: 0, checkout: null },
+    ])
+  })
+})
 
 describe('x01Legs', () => {
   it('gives each dart the score left and the one-dart finish it was thrown at', () => {

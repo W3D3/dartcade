@@ -37,8 +37,7 @@ import { checkIn, listEntries } from '../db/tournamentRun.js'
 import { answerRequest, candidatesOf, changePlayer, registerTeam, teamEntriesOf, teamOptions } from '../db/tournamentRoster.js'
 import { getBoardsByOwner, getUsersByIds } from '../db/queries.js'
 import { x01Forms } from '../db/ranked.js'
-import { PROFILE_AVERAGE_DAYS } from '../shared/avgClass.js'
-import { NO_FORM, viewerEligibility, type Eligibility, type Form } from '../shared/tournaments/avgLimit.js'
+import { AVG_LIMIT_DAYS, NO_FORM, viewerEligibility, type Eligibility, type Form } from '../shared/tournaments/avgLimit.js'
 import type { LobbyHub } from '../lobby/hub.js'
 import type { LobbyService } from '../lobby/service.js'
 import { choosesFirst, type TournamentService } from '../tournaments/service.js'
@@ -110,7 +109,7 @@ const eligibilityOf = (t: TournamentView, form: Form): Eligibility | null =>
 const eligible = (e: Eligibility | null) => e?.eligible ?? true
 
 const formOf = async (db: Kysely<Database>, userId: string): Promise<Form> =>
-  (await x01Forms(db, [userId], PROFILE_AVERAGE_DAYS)).get(userId) ?? NO_FORM
+  (await x01Forms(db, [userId], AVG_LIMIT_DAYS)).get(userId) ?? NO_FORM
 
 const summary = (t: BrowseRow, hasBoard: boolean, form: Form, team: TeamEntry, now: Date) => {
   const eligibility = eligibilityOf(t, form)

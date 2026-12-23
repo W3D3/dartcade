@@ -75,15 +75,20 @@ export type StatGameRow = Awaited<ReturnType<typeof listX01StatGames>>[number]
 /** The seat's legs of a finished X01 game; a team game counts a leg its team won as won. */
 export function x01Legs(game: StatGameRow, detail: X01Detail, seat: number): StatLeg[] {
   const rules = rulesOf(game.config)
-  const others = game.seats.filter(s => s.seat !== seat)
   const statGame: StatGame = {
     id: game.id,
     finishedAt: game.finished_at,
     startScore: rules.startScore,
     outMode: rules.outMode,
     kind: game.kind,
-    opponents: others.map(s => s.name),
+    opponents: game.seats.filter(s => s.seat !== seat).map(s => s.name),
   }
+  return seatLegs(game.config, detail, seat).map(l => ({ game: statGame, ...l }))
+}
+
+/** `x01Legs` without the game: what the seat threw in each leg it threw in. */
+export function seatLegs(config: Record<string, unknown>, detail: X01Detail, seat: number): Omit<StatLeg, 'game'>[] {
+  const rules = rulesOf(config)
   const team = detail.teams?.find(t => t.seats.includes(seat))?.seats ?? [seat]
   return detail.legs.flatMap(l => {
     const mine = l.visits.filter(v => v.seat === seat)
@@ -98,6 +103,6 @@ export function x01Legs(game: StatGameRow, detail: X01Detail, seat: number): Sta
         darts: walk(start, rules.inMode === 'straight' || start < rules.startScore, v.darts, rules),
       }
     })
-    return [{ game: statGame, leg: l.leg, won: l.winner !== null && team.includes(l.winner), visits }]
+    return [{ leg: l.leg, won: l.winner !== null && team.includes(l.winner), visits }]
   })
 }

@@ -13,7 +13,7 @@
   import { rank } from '$shared/ranked.js'
   import type { LastSeen } from '$lib/friends/view'
   import { DAY_MS } from '$shared/time'
-  import { LOCALE } from '$lib/fmt'
+  import { LOCALE, lastLegs } from '$lib/fmt'
 
   let { p, self, lastSeen = $bindable() }: { p: PlayerProfile; self: boolean; lastSeen?: LastSeen } = $props()
 
@@ -54,7 +54,7 @@
       <div class="flex flex-col gap-1">
         <span class="text-[12px] label-caps text-text-dim">3-dart avg</span>
         <span class="font-display font-bold text-[34px] leading-none">{fmtAvg(p.average ?? null)}</span>
-        <span class="text-[12px] text-text-muted">X01, last 30 days</span>
+        <span class="text-[12px] text-text-muted">X01, {lastLegs(p.averageLegs) ?? 'no legs yet'}</span>
       </div>
       <div class="flex flex-col gap-1">
         <span class="text-[12px] label-caps text-text-dim">Matches</span>

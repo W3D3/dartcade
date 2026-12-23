@@ -1,9 +1,9 @@
 // What the Home page says, as plain text from the data it loads (Home board: Your form, Ranked,
 // Friends' lobbies, Friend activity, Jump back in). Design: docs/superpowers/specs/2026-10-27-home-page-design.md
-import type { GameStats, GameSummary } from '$lib/api'
+import type { GameSummary } from '$lib/api'
 import type { components } from '$lib/api/schema'
 import { GAME_MODES } from '$lib/gameModes'
-import { LOCALE, calendarDaysAgo, dayMonth, plural } from '$lib/fmt'
+import { LOCALE, calendarDaysAgo, dayMonth, lastLegs, plural } from '$lib/fmt'
 import { playerBadges, resultLabel } from '$lib/history'
 import type { RankedGame, RankedRating } from '$lib/ranked/view'
 import { nextStage, rank } from '$shared/ranked.js'
@@ -34,32 +34,31 @@ export function trend(avg: number | null, previous: number | null): Trend | null
   return { dir: delta > 0 ? 'up' : delta < 0 ? 'down' : 'flat', delta: Math.abs(delta) }
 }
 
+export type HomeForm = components['schemas']['HomeForm']
+
 export type FormView = {
+  /** What the numbers cover: "last 100 legs", fewer for a new player. */
+  covers: string
   avg: string
+  /** Against the legs before those. */
   trend: Trend | null
-  /** The average of each day with a game, oldest first; `day` is the UTC midnight in ms. */
-  byDay: { day: number; avg: number }[]
+  /** The average of each 10 legs, oldest first. */
+  blocks: number[]
   checkout: string
   bestCheckout: string
   games: string
 }
 
-/** Your form: the X01 numbers of the stats period (30 days) and how many games you played in all modes. */
-export function formForm(stats: GameStats): FormView {
-  const x01 = Object.hasOwn(stats.modes, 'x01') ? stats.modes.x01.stats : {}
-  const stat = (key: string) => (Object.hasOwn(x01, key) ? x01[key] : undefined)
-  const avg = stat('average')
-  const hits = stat('checkoutHits')?.sum ?? 0
-  const tries = stat('checkoutAttempts')?.sum ?? 0
-  const best = stat('bestCheckout')
+/** Your form: the X01 numbers of your last 100 legs, and how many games you played in 30 days in all modes (`games`, null while unknown). */
+export function formForm(form: HomeForm, games: number | null): FormView {
   return {
-    avg: avg ? avg.avg.toFixed(1) : NONE,
-    trend: avg ? trend(avg.avg, avg.previousAvg) : null,
-    byDay: (avg?.byDay ?? []).map(d => ({ day: Date.parse(d.day), avg: d.avg })),
-    // Games from before the tries were stored have none: a dash, not 0%
-    checkout: tries > 0 ? `${Math.round((hits / tries) * 100)}%` : NONE,
-    bestCheckout: best ? String(best.max) : NONE,
-    games: String(stats.matches),
+    covers: lastLegs(form.legs) ?? 'no X01 legs yet',
+    avg: form.average === null ? NONE : form.average.toFixed(1),
+    trend: trend(form.average, form.previous),
+    blocks: form.blocks,
+    checkout: form.checkoutRate === null ? NONE : `${Math.round(form.checkoutRate * 100)}%`,
+    bestCheckout: form.bestCheckout === null ? NONE : String(form.bestCheckout),
+    games: games === null ? NONE : String(games),
   }
 }
 

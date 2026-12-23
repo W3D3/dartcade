@@ -52,6 +52,7 @@ import { AchievementsService } from './achievements/service.js'
 import { getFinishedGame } from './db/history.js'
 import { gameDetailBody } from './api/games.js'
 import { backfillCoachLegs, buildCoachLegs } from './coach/store.js'
+import { backfillX01Legs, storeX01Legs } from './stats/x01LegRows.js'
 import { SampleCollector, maxSampleBytes } from './detection/collector.js'
 import { boardShares, insertSample, pruneSamples } from './db/dartSamples.js'
 
@@ -201,12 +202,19 @@ const engine: SessionEngine = new SessionEngine(
       ended.status === 'finished'
         ? getFinishedGame(db, ended.sessionId).then(async game => {
             const body = game ? await gameDetailBody(db, game, warn) : null
-            // The coach's reviews read the stored detail, so they're built once it's there; not
-            // awaited either (~0.3 s of CPU for a long game)
+            // The legs and coach reviews read the stored detail, so they're built once it's there; not
+            // awaited either (~0.3 s of CPU for a long game). The coach grades with the average over
+            // the last legs, so this game's legs go in first
             if (game && body)
-              buildCoachLegs(db, game, warn).catch((err: unknown) => {
-                warn('building the coach reviews failed', { sessionId: ended.sessionId, err })
-              })
+              storeX01Legs(db, game, warn)
+                .catch((err: unknown) => warn('storing the x01 legs failed', { sessionId: ended.sessionId, err }))
+                .then(() => {
+                  friends.averagesChanged(ended.userIds)
+                  return buildCoachLegs(db, game, warn)
+                })
+                .catch((err: unknown) => {
+                  warn('building the coach reviews failed', { sessionId: ended.sessionId, err })
+                })
             return body
           })
         : null
@@ -418,11 +426,6 @@ const app = await buildApp({
 })
 // buildApp's setupFlags only set the env defaults; apply what's stored before serving any request
 await setOverrides(await loadOverrides(db))
-// Reviews for the games finished before the coach stored them (or by an older COACH_VERSION); not
-// awaited, it yields between games
-backfillCoachLegs(db, warn).catch((err: unknown) => {
-  warn('coach backfill failed', { err })
-})
 // Stopping: no idle sweep, matchmaking ticks, friends pushes, grace or debounce timers or shot workers left running
 app.addHook('onClose', async () => {
   for (const t of timers) clearInterval(t)
@@ -451,6 +454,18 @@ for (const id of ['x01.doubleTheDoubles', 'x01.babyFish', 'x01.royalBreakfast'])
   })
 }
 await app.listen({ port: PORT, host: '0.0.0.0' })
+// The x01_legs rows of the games finished before they were stored, then the reviews of games not
+// reviewed at this COACH_VERSION (a review keeps the average it was graded with). Not awaited, each
+// yields between games
+backfillX01Legs(db, warn, (message, fields) => log.info(fields, message))
+  .then(r => {
+    if (r.games + r.failed > 0) log.info(r, 'x01 legs backfill done')
+  })
+  .catch((err: unknown) => warn('x01 legs backfill failed', { err }))
+  .then(() => backfillCoachLegs(db, warn))
+  .catch((err: unknown) => {
+    warn('coach backfill failed', { err })
+  })
 // Games from before achievements existed are counted once, in the background
 achievements
   .backfill()

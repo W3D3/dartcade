@@ -6,7 +6,7 @@ import type { TeamInvite } from '../schema/lobby-ws.js'
 import type { components } from '../schema/api.js'
 import { PLACEMENT_MATCHES } from '../shared/ranked.js'
 import type { TeamColor } from '../shared/teams.js'
-import { x01AverageSince } from './ranked.js'
+import { recentX01Averages } from './ranked.js'
 import { toAvatar } from './users.js'
 
 type Team = components['schemas']['Team']
@@ -255,7 +255,6 @@ async function ratingsOf(db: Kysely<Database>, userIds: string[]): Promise<Map<s
   return new Map(rows.map(r => [r.user_id, r.rating]))
 }
 
-const AVERAGE_DAYS = 30
 const TOURNAMENTS_SHOWN = 10
 
 /** The teams the player is in (the one they joined first first), as the Teams tab shows them. */
@@ -283,7 +282,7 @@ export async function teamsOf(db: Kysely<Database>, userId: string): Promise<Tea
   const memberIds = [...new Set([...members.values()].flat().map(m => m.user.id))]
   const [ratings, averages, entries, matches] = await Promise.all([
     ratingsOf(db, [...new Set([...memberIds, ...invites.map(i => i.id)])]),
-    Promise.all(memberIds.map(async id => [id, await x01AverageSince(db, id, AVERAGE_DAYS)] as const)).then(a => new Map(a)),
+    recentX01Averages(db, memberIds),
     db
       .selectFrom('tournament_entries as e')
       .innerJoin('tournaments as t', 't.id', 'e.tournament_id')
@@ -315,7 +314,7 @@ export async function teamsOf(db: Kysely<Database>, userId: string): Promise<Tea
     const wins = Number(record?.wins ?? 0)
     const places = own.flatMap(e => (e.final_place === null ? [] : [e.final_place]))
     const memberAverages = roster.flatMap(m => {
-      const a = averages.get(m.user.id)
+      const a = averages.get(m.user.id)?.average
       return a == null ? [] : [a]
     })
     return {

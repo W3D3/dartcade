@@ -19,12 +19,12 @@ signInAs('ann')
 vi.mock('../flags/index.js', () => ({ flagEnabled: vi.fn(), loadFlagUser: vi.fn() }))
 vi.mock('../coach/store.js', () => ({ ensureCoachLegs: vi.fn(), ensureCoachGame: vi.fn(), pendingCoachGames: vi.fn() }))
 vi.mock('../coach/legs.js', () => ({ coachLegsSummary: vi.fn(), coachLegsPage: vi.fn(), getCoachLeg: vi.fn() }))
-vi.mock('../db/ranked.js', () => ({ x01AverageSince: vi.fn() }))
+vi.mock('../db/ranked.js', () => ({ recentX01Average: vi.fn() }))
 
 import { flagEnabled, loadFlagUser } from '../flags/index.js'
 import { ensureCoachGame, ensureCoachLegs, pendingCoachGames } from '../coach/store.js'
 import { coachLegsSummary, coachLegsPage, getCoachLeg } from '../coach/legs.js'
-import { x01AverageSince } from '../db/ranked.js'
+import { recentX01Average } from '../db/ranked.js'
 
 const review: LegReview = {
   coachTier: 'semipro',
@@ -244,10 +244,10 @@ describe('GET /api/coach/legs/:gameId/:leg', () => {
 
 describe('GET /api/coach/average', () => {
   it("returns the user's 30-day X01 average, behind coach.enabled or coach.live.enabled", async () => {
-    vi.mocked(x01AverageSince).mockResolvedValue(48.2)
+    vi.mocked(recentX01Average).mockResolvedValue({ average: 48.2, legs: 100 })
     const res = await app().inject({ method: 'GET', url: '/api/coach/average' })
     expect(JSON.parse(res.body)).toEqual({ average: 48.2 })
-    expect(x01AverageSince).toHaveBeenCalledWith(expect.anything(), 'ann', 30)
+    expect(recentX01Average).toHaveBeenCalledWith(expect.anything(), 'ann')
     expect(flagEnabled).toHaveBeenCalledWith('coach.enabled', null)
   })
 

@@ -15,7 +15,6 @@ import {
   recordRankedResult,
   unrecordedRankedGames,
   x01Average,
-  x01AverageSince,
 } from './ranked.js'
 import { rankIndexFor, rankThreshold } from '../shared/ranked.js'
 import { DEFAULT_AVATAR_FINISH } from '../shared/avatarFinishes.js'
@@ -120,7 +119,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('ranked tables', () => {
     expect(await x01Average(db, 'ida')).toBe(45)
   })
 
-  it('the X01 average can cover only the last days, leaving older and invalidated games out', async () => {
+  it('the X01 average leaves invalidated games out', async () => {
     const old = await played('mia', 90, 30)
     const invalid = await played('mia', 10, 30)
     const recent = await played('mia', 60, 30)
@@ -140,7 +139,6 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('ranked tables', () => {
       .set({ finished_at: ago(2) })
       .where('id', '=', recent)
       .execute()
-    expect(await x01AverageSince(db, 'mia', 30)).toBe(60)
     expect(await x01Average(db, 'mia')).toBe(75)
   })
 

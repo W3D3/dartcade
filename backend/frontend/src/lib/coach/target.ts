@@ -1,5 +1,5 @@
 // The tier the coach grades you as ("Coach me as…" on the Coach page and in Settings): an account
-// setting (gameSettings.ts coachTarget), auto by default, which follows your 30-day average.
+// setting (gameSettings.ts coachTarget), auto by default, which follows your average over your last 100 legs.
 import { derived } from 'svelte/store'
 import { accountSettings, flushAccountSettings, writeThrough } from '$lib/accountSettings'
 import { api } from '$lib/api/client'
@@ -18,7 +18,7 @@ export async function setCoachTarget(target: CoachTarget): Promise<void> {
   await flushAccountSettings()
 }
 
-/** Your 30-day X01 average, as the coach suggests a tier from it; null without one or on an error. */
+/** Your X01 average over your last 100 legs, as the coach suggests a tier from it; null without one or on an error. */
 export async function fetchCoachAverage(): Promise<number | null> {
   try {
     return (await api.GET('/api/coach/average')).data?.average ?? null

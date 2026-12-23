@@ -43,7 +43,7 @@
     <span class="flex min-w-0 flex-1 flex-col gap-1.5">
       <h2 class="type-checkout uppercase">{team.name} <span class="text-text-dim">[{team.tag}]</span></h2>
       <span class="text-label font-normal text-text-muted"
-        >Created {dayMonth(new Date(team.createdAt))} · team avg {dec1(team.average)} (30 days)</span
+        >Created {dayMonth(new Date(team.createdAt))} · team avg {dec1(team.average)} (last 100 legs each)</span
       >
     </span>
     {#if captain}
@@ -71,7 +71,7 @@
     {/snippet}
     {@render tile('Matches', recordText(team), 'won–lost')}
     {@render tile('Tournaments', String(team.record.tournaments), bestPlaceText(team))}
-    {@render tile('Team avg', dec1(team.average), '3-dart, last 30 d')}
+    {@render tile('Team avg', dec1(team.average), '3-dart, last 100 legs each')}
     {@render tile('Next', next?.startsAt ? weekday(new Date(next.startsAt)) : '–', next?.name ?? 'nothing planned')}
   </dl>
 

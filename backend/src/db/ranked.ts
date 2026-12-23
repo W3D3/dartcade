@@ -5,6 +5,7 @@ import { groupBy } from '../util/groupBy.js'
 import { toAvatar, type Avatar } from './users.js'
 import { insertActivity, type ActivityInsert } from './activity.js'
 import { rankUpEvent } from '../activity/events.js'
+import { COUNTING, PROFILE_AVERAGE_LEGS, type RecentAverage } from '../shared/avgClass.js'
 import { NO_FORM, roundAverage, type Form } from '../shared/tournaments/avgLimit.js'
 import {
   PLACEMENT_MATCHES,
@@ -88,38 +89,91 @@ export async function x01Average(db: Kysely<Database>, userId: string, n = 20): 
   return row?.avg == null ? null : Number(row.avg)
 }
 
-/** The 3-dart average over the X01 games finished in the `days` days up to `until` (default now); null without any. */
-export async function x01AverageSince(db: Kysely<Database>, userId: string, days: number, until?: Date): Promise<number | null> {
-  const end = until ? sql<Date>`${until}::timestamptz` : sql<Date>`now()`
-  const row = await db
-    .selectFrom(
-      x01Games(db, userId)
-        .where('g.finished_at', '>=', sql<Date>`${end} - make_interval(days => ${days})`)
-        .where('g.finished_at', '<=', end)
-        .as('recent'),
-    )
-    .select(dartWeighted.as('avg'))
-    .executeTakeFirst()
-  return row?.avg == null ? null : Number(row.avg)
+export type LegRow = { darts: number; points: number; tries: number; checkout: number | null }
+
+/** Set once this process's x01_legs backfill (stats/x01LegRows.ts) went through every old game:
+ *  until then a player whose last legs may still be missing gets null, not a wrong number. */
+export const x01LegsBackfill = { done: false }
+
+/**
+ * Each player's last `n` X01 legs (x01_legs), newest first, finished up to `until` (default: any
+ * time): the legs of finished games that count, from the seats they threw in themselves; a player
+ * without one gets an empty list. Null while the backfill hasn't written legs that could be among
+ * them. One query however many players (two while the backfill runs).
+ */
+export async function recentX01Legs(
+  db: Kysely<Database>,
+  userIds: readonly string[],
+  n: number,
+  until?: Date,
+): Promise<Map<string, LegRow[] | null>> {
+  const found = new Map<string, (LegRow & { at: Date })[]>(userIds.map(id => [id, []]))
+  if (userIds.length === 0) return new Map()
+  const upTo = until ? sql`AND g.finished_at <= ${until}` : sql``
+  const { rows } = await sql<LegRow & { user_id: string; at: Date }>`
+    SELECT u.id AS user_id, w.darts, w.points, w.tries, w.checkout, w.finished_at AS at
+    FROM unnest(${[...userIds]}::text[]) AS u(id)
+    CROSS JOIN LATERAL (
+      SELECT l.darts, l.points, l.tries, l.checkout, g.finished_at, g.id AS game, l.leg
+      FROM game_players p
+      JOIN game_sessions g ON g.id = p.session_id
+      JOIN x01_legs l ON l.session_id = p.session_id AND l.seat = p.seat
+      WHERE p.user_id = u.id AND p.bot_level IS NULL AND g.game_id = 'x01' AND g.status = 'finished'
+        AND ${gameCounts('g')} ${upTo}
+      ORDER BY g.finished_at DESC, g.id DESC, l.leg DESC
+      LIMIT ${n}
+    ) w
+    ORDER BY u.id, w.finished_at DESC, w.game DESC, w.leg DESC`.execute(db)
+  for (const { user_id, ...leg } of rows) found.get(user_id)?.push(leg)
+  const unwritten = x01LegsBackfill.done ? new Map<string, Date>() : await newestUnwritten(db, userIds, until)
+  return new Map(
+    [...found].map(([id, legs]) => {
+      const missing = unwritten.get(id)
+      // A missing game counts when it is newer than the oldest leg taken, or when fewer than n were found
+      const incomplete = missing !== undefined && (legs.length < n || missing >= legs[legs.length - 1].at)
+      return [id, incomplete ? null : legs.map(({ at: _, ...leg }) => leg)]
+    }),
+  )
 }
 
-/** `x01AverageSince` for several players in one query (now back `days` days): the unrounded dart-weighted average, a player without a game left out. */
-export async function x01AveragesSince(db: Kysely<Database>, userIds: readonly string[], days: number): Promise<Map<string, number>> {
-  const out = new Map<string, number>()
-  if (userIds.length === 0) return out
-  const rows = await x01Seats(db)
-    .select([
-      'p.user_id',
-      sql<
-        string | null
-      >`sum((p.stats->>'average')::float8 * (p.stats->>'dartsThrown')::int) / nullif(sum((p.stats->>'dartsThrown')::int), 0)`.as('avg'),
-    ])
+/** Each player's newest counted X01 game (up to `until`) they threw darts in that has no x01_legs rows yet. */
+async function newestUnwritten(db: Kysely<Database>, userIds: readonly string[], until?: Date): Promise<Map<string, Date>> {
+  let q = db
+    .selectFrom('game_players as p')
+    .innerJoin('game_sessions as g', 'g.id', 'p.session_id')
+    .select(['p.user_id', sql<Date>`max(g.finished_at)`.as('at')])
     .where('p.user_id', 'in', userIds)
-    .where('g.finished_at', '>=', sql<Date>`now() - make_interval(days => ${days})`)
+    .where('p.bot_level', 'is', null)
+    .where('g.game_id', '=', 'x01')
+    .where('g.status', '=', 'finished')
+    .where(gameCounts('g'))
+    .where(sql<boolean>`(p.stats->>'dartsThrown')::int > 0`)
+    .where(eb => eb.not(eb.exists(eb.selectFrom('x01_legs as l').select('l.leg').whereRef('l.session_id', '=', 'g.id'))))
     .groupBy('p.user_id')
-    .execute()
-  for (const r of rows) if (r.user_id !== null && r.avg !== null) out.set(r.user_id, Number(r.avg))
-  return out
+  if (until) q = q.where('g.finished_at', '<=', until)
+  const rows = await q.execute()
+  return new Map(rows.flatMap(r => (r.user_id === null ? [] : [[r.user_id, r.at] as const])))
+}
+
+/** The 3-dart average over these legs, darts-weighted (all their points over all their darts); null without darts. */
+export function legsAverage(legs: readonly LegRow[]): number | null {
+  const darts = legs.reduce((a, l) => a + l.darts, 0)
+  return darts > 0 ? (legs.reduce((a, l) => a + l.points, 0) * 3) / darts : null
+}
+
+/** Each player's X01 average over their last PROFILE_AVERAGE_LEGS legs (finished up to `until`), and how many legs it covers. */
+export async function recentX01Averages(
+  db: Kysely<Database>,
+  userIds: readonly string[],
+  until?: Date,
+): Promise<Map<string, RecentAverage>> {
+  const legs = await recentX01Legs(db, userIds, PROFILE_AVERAGE_LEGS, until)
+  return new Map([...legs].map(([id, l]) => [id, l === null ? COUNTING : { average: legsAverage(l), legs: l.length }]))
+}
+
+/** One player's `recentX01Averages`. */
+export async function recentX01Average(db: Kysely<Database>, userId: string, until?: Date): Promise<RecentAverage> {
+  return (await recentX01Averages(db, [userId], until)).get(userId) ?? COUNTING
 }
 
 /**

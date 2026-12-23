@@ -20,24 +20,24 @@
   import VisitNumbers from './VisitNumbers.svelte'
   import LiveCoachSkeleton from './LiveCoachSkeleton.svelte'
 
-  // `mine`: the viewer throws this game, so the coach grades with their 30-day average
+  // `mine`: the viewer throws this game, so the coach grades with their average over their last 100 legs
   let { game, mine, failed, compact = false }: { game: X01Game; mine: boolean; failed: Snippet; compact?: boolean } = $props()
 
   // The visit's numbers are for checking the model
   const debug = flag('coach.debug.enabled')
-  // The 30-day average a stored review grades with; undefined while it loads, null without one
-  let thirtyDay = $state<number | null | undefined>(undefined)
+  // The average (last 100 legs) a stored review grades with; undefined while it loads, null without one
+  let recent = $state<number | null | undefined>(undefined)
   $effect(() => {
-    if (!mine) thirtyDay = null
+    if (!mine) recent = null
     else
       void api.GET('/api/coach/average').then(
-        r => (thirtyDay = r.data?.average ?? null),
-        () => (thirtyDay = null),
+        r => (recent = r.data?.average ?? null),
+        () => (recent = null),
       )
   })
-  const average = $derived(liveAverage(thirtyDay, game.pointsScored[0] ?? 0, game.dartsThrown[0] ?? 0))
+  const average = $derived(liveAverage(recent, game.pointsScored[0] ?? 0, game.dartsThrown[0] ?? 0))
   // The review's tier (your pick, or the one the same average suggests); none until the average is known
-  const tier = $derived(thirtyDay === undefined ? null : targetTier($coachTarget, thirtyDay))
+  const tier = $derived(recent === undefined ? null : targetTier($coachTarget, recent))
   const loaded = coachModels(() => tier)
   const model = $derived(loaded.models?.model ?? null)
   const live = $derived(

@@ -399,6 +399,17 @@ export interface OnlineHourlyTable {
 }
 
 /** The coach's review of one seat's leg in a coachable X01 game (migration 047, coach/store.ts). */
+/** A seat's X01 leg (migration 103): its darts and points, darts at a one-dart finish, the score it checked out. */
+export interface X01LegsTable {
+  session_id: string
+  seat: number
+  leg: number
+  darts: number
+  points: number
+  tries: number
+  checkout: number | null
+}
+
 export interface CoachLegsTable {
   user_id: string
   game_id: string
@@ -1017,6 +1028,7 @@ export interface Database {
   achievement_recounts: AchievementRecountsTable
   ranked_matches: RankedMatchesTable
   coach_legs: CoachLegsTable
+  x01_legs: X01LegsTable
   coach_games: CoachGamesTable
   tournaments: TournamentsTable
   tournament_organizers: TournamentOrganizersTable

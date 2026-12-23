@@ -5,7 +5,7 @@ import { openTestSchema } from '../db/testSchema.js'
 import { FriendsService } from './service.js'
 import { LobbyHub } from '../lobby/hub.js'
 import { DEFAULT_AVATAR_FINISH } from '../shared/avatarFinishes.js'
-import { insertLobby, insertUsers } from '../test/fixtures.js'
+import { insertLobby, insertUsers, insertX01Leg } from '../test/fixtures.js'
 import { insertGameSession, finishGameSession } from '../db/queries.js'
 
 const defaultAvatar = { kind: 'preset' as const, foreground: DEFAULT_AVATAR_FINISH, background: DEFAULT_AVATAR_FINISH }
@@ -157,7 +157,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('FriendsService', () => {
     await expect(friends.request('lena', 'Christoph')).rejects.toMatchObject({ statusCode: 409, body: { code: 'already_friends' } })
   })
 
-  it("lists each friend's country and unrounded 30-day X01 average (69.96 stays under the 70 class, as on the profile), left out without one", async () => {
+  it("lists each friend's country and unrounded X01 average over the last 100 legs (69.96 stays under the 70 class, as on the profile), left out without one", async () => {
     await db.updateTable('user').set({ country: 'AT' }).where('id', '=', 'lena').execute()
     const played = async (id: string, userId: string, average: number) => {
       await insertGameSession(db, {
@@ -173,6 +173,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('FriendsService', () => {
       await finishGameSession(db, id, new Date(), [
         { placement: 1, stats: { dartsThrown: 30, average }, throwPosition: 0, forfeited: false },
       ])
+      await insertX01Leg(db, id, average)
     }
     await played('g-lena', 'lena', 69.96)
     for (const name of ['Lena', 'Max']) {
@@ -218,6 +219,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('FriendsService', () => {
           throw_position: 0,
         })
         .execute()
+      await insertX01Leg(db, id, average)
     }
     const ended = (gameId: string) =>
       ({ gameId, status: 'finished' as const, userIds: ['lena'] }) as Parameters<typeof friends.onGameEnded>[0]
@@ -264,6 +266,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('FriendsService', () => {
         throw_position: 0,
       })
       .execute()
+    await insertX01Leg(db, 'g-req', 61.2)
     await friends.request('lena', 'Christoph')
     await friends.request('chris', 'Max')
     const list = await friends.list('chris')

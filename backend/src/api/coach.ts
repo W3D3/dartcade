@@ -6,8 +6,7 @@ import { flagEnabled, loadFlagUser } from '../flags/index.js'
 import { ensureCoachGame, ensureCoachLegs, pendingCoachGames } from '../coach/store.js'
 import { coachLegsSummary, coachLegsPage, getCoachLeg } from '../coach/legs.js'
 import { decodeCoachCursor, encodeCoachCursor } from '../coach/cursor.js'
-import { x01AverageSince } from '../db/ranked.js'
-import { PROFILE_AVERAGE_DAYS } from '../shared/avgClass.js'
+import { recentX01Average } from '../db/ranked.js'
 import { notFound } from './errors.js'
 import { requireFlag } from './flagGate.js'
 import { fromSpec } from './spec.js'
@@ -30,7 +29,7 @@ export function coachApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: Er
     async (req, reply) => {
       const flagUser = await loadFlagUser(db, req.userId)
       if (!(await flagEnabled('coach.enabled', flagUser)) && !(await flagEnabled('coach.live.enabled', flagUser))) throw notFound()
-      return reply.send({ average: await x01AverageSince(db, req.userId, PROFILE_AVERAGE_DAYS) })
+      return reply.send({ average: (await recentX01Average(db, req.userId)).average })
     },
   )
 

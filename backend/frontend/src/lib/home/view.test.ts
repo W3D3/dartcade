@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import type { GameStats, GameSummary } from '$lib/api'
+import type { GameSummary } from '$lib/api'
 import type { RankedGame } from '$lib/ranked/view'
 import { NEWS, visibleNews } from './news'
 import { visibleFeatured, type FeaturedSlide } from './featured'
@@ -16,6 +16,7 @@ import {
   recentRow,
   relativeTime,
   trend,
+  type HomeForm,
 } from './view'
 
 const at = (h: number, m = 0) => new Date(2026, 9, 27, h, m)
@@ -53,60 +54,46 @@ describe('trend', () => {
   })
 })
 
-const stats = (modes: GameStats['modes'], matches = 0): GameStats => ({ days: 30, matches, wins: 0, contested: 0, modes })
-const agg = (avg: number, previousAvg: number | null = null, sum = avg, max = avg, byDay: { day: string; avg: number }[] = []) => ({
-  avg,
-  sum,
-  min: avg,
-  max,
-  previousAvg,
-  byDay,
-})
-
 describe('formForm', () => {
-  it('shows the X01 average with its trend, the checkout rate, best checkout and games over all modes', () => {
-    const form = formForm(
-      stats(
-        {
-          x01: {
-            matches: 10,
-            wins: 6,
-            contested: 9,
-            stats: {
-              average: agg(73, 70.9),
-              checkoutHits: agg(0, null, 5),
-              checkoutAttempts: agg(0, null, 15),
-              bestCheckout: agg(80, null, 80, 129),
-            },
-          },
-        },
-        42,
-      ),
-    )
-    expect(form).toEqual({ avg: '73.0', trend: { dir: 'up', delta: 2.1 }, byDay: [], checkout: '33%', bestCheckout: '129', games: '42' })
+  const form = (f: Partial<HomeForm> = {}): HomeForm => ({
+    legs: 100,
+    average: 73,
+    previous: 70.9,
+    checkoutRate: 1 / 3,
+    bestCheckout: 129,
+    blocks: [70, 76],
+    ...f,
   })
 
-  it('hands on the average of each day as UTC midnights', () => {
-    const byDay = [
-      { day: '2026-10-25', avg: 50 },
-      { day: '2026-10-26', avg: 70 },
-    ]
-    const form = formForm(stats({ x01: { matches: 2, wins: 1, contested: 2, stats: { average: agg(60, null, 120, 60, byDay) } } }, 2))
-    expect(form.byDay).toEqual([
-      { day: Date.UTC(2026, 9, 25), avg: 50 },
-      { day: Date.UTC(2026, 9, 26), avg: 70 },
-    ])
+  it('shows the average of the last 100 legs with its trend, the checkout rate, best checkout and games over all modes', () => {
+    expect(formForm(form(), 42)).toEqual({
+      covers: 'last 100 legs',
+      avg: '73.0',
+      trend: { dir: 'up', delta: 2.1 },
+      blocks: [70, 76],
+      checkout: '33%',
+      bestCheckout: '129',
+      games: '42',
+    })
   })
 
-  it('shows dashes, not zeros or NaN, without X01 games', () => {
-    expect(formForm(stats({}, 0))).toEqual({ avg: '–', trend: null, byDay: [], checkout: '–', bestCheckout: '–', games: '0' })
-    expect(formForm(stats({ atc: { matches: 3, wins: 1, contested: 2, stats: {} } }, 3)).avg).toBe('–')
+  it("says how many legs a newer player's numbers cover", () => {
+    expect(formForm(form({ legs: 37 }), 3).covers).toBe('last 37 legs')
+    expect(formForm(form({ legs: 1 }), 1).covers).toBe('last leg')
+    expect(formForm({ ...form(), legs: null, average: null }, 1)).toMatchObject({ covers: 'counting legs', avg: '–' })
   })
 
-  it('shows a dash for the checkout rate when no tries were stored (games from before they were)', () => {
-    const form = formForm(stats({ x01: { matches: 2, wins: 1, contested: 2, stats: { average: agg(50) } } }, 2))
-    expect(form.checkout).toBe('–')
-    expect(form.avg).toBe('50.0')
+  it('shows dashes, not zeros or NaN, without X01 legs', () => {
+    const empty = { legs: 0, average: null, previous: null, checkoutRate: null, bestCheckout: null, blocks: [] }
+    expect(formForm(empty, null)).toEqual({
+      covers: 'no X01 legs yet',
+      avg: '–',
+      trend: null,
+      blocks: [],
+      checkout: '–',
+      bestCheckout: '–',
+      games: '–',
+    })
   })
 })
 

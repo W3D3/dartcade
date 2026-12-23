@@ -1186,14 +1186,14 @@
     "/api/coach/average": {
       "get": {
         "operationId": "getCoachAverage",
-        "summary": "The signed-in user's 30-day X01 average, the one the coach grades with",
-        "description": "The average a stored review grades with (x01AverageSince over the last 30 days), so the live coach picks the same tier and grades against the same number; the Coach page suggests a tier from it. 404 while both coach.enabled and coach.live.enabled are off for the user.",
+        "summary": "The signed-in user's X01 average over their last 100 legs, the one the coach grades with",
+        "description": "The average a stored review grades with (recentX01Average over the last 100 legs), so the live coach picks the same tier and grades against the same number; the Coach page suggests a tier from it. 404 while both coach.enabled and coach.live.enabled are off for the user.",
         "tags": [
           "coach"
         ],
         "responses": {
           "200": {
-            "description": "The average; null without an X01 game in the last 30 days",
+            "description": "The average; null without an X01 leg",
             "content": {
               "application/json": {
                 "schema": {
@@ -7766,6 +7766,33 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HomeActivity"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/api/home/form": {
+      "get": {
+        "operationId": "getHomeForm",
+        "summary": "Your X01 form over your last 100 legs (Home's Your form card)",
+        "tags": [
+          "home"
+        ],
+        "responses": {
+          "200": {
+            "description": "Your form",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeForm"
                 }
               }
             }
@@ -15056,6 +15083,54 @@
           }
         }
       },
+      "HomeForm": {
+        "type": "object",
+        "description": "Your X01 numbers over your last 100 legs however old (fewer while you have fewer), from the seats you threw in, in finished games that count.",
+        "required": [
+          "legs",
+          "average",
+          "previous",
+          "checkoutRate",
+          "bestCheckout",
+          "blocks"
+        ],
+        "properties": {
+          "legs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "nullable": true,
+            "description": "The legs it covers; null, with every number empty, while your older legs are still being counted after an update"
+          },
+          "average": {
+            "type": "number",
+            "nullable": true,
+            "description": "3-dart average (dart-weighted); null without a leg"
+          },
+          "previous": {
+            "type": "number",
+            "nullable": true,
+            "description": "The 3-dart average of the up to 100 legs before those; null without any"
+          },
+          "checkoutRate": {
+            "type": "number",
+            "nullable": true,
+            "description": "Checkouts per dart thrown at a one-dart finish (0 to 1); null without such a dart"
+          },
+          "bestCheckout": {
+            "type": "integer",
+            "nullable": true,
+            "description": "The highest checkout; null without one"
+          },
+          "blocks": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            },
+            "description": "The 3-dart average of each 10 legs, oldest first (the oldest block can be shorter)"
+          }
+        }
+      },
       "HomeActivity": {
         "type": "object",
         "required": [
@@ -15278,7 +15353,7 @@
           },
           "average": {
             "type": "number",
-            "description": "Their X01 3-dart average over the last 30 days, as on their profile; left out without a game."
+            "description": "Their X01 3-dart average over their last 100 legs, as on their profile; left out without a leg."
           },
           "mutualFriends": {
             "type": "integer",
@@ -19287,33 +19362,10 @@
           "min",
           "max",
           "sum",
-          "previousAvg",
-          "byDay"
+          "previousAvg"
         ],
         "additionalProperties": false,
         "properties": {
-          "byDay": {
-            "type": "array",
-            "description": "The average of each UTC day with a game in the period, oldest first",
-            "items": {
-              "type": "object",
-              "required": [
-                "day",
-                "avg"
-              ],
-              "additionalProperties": false,
-              "properties": {
-                "day": {
-                  "type": "string",
-                  "format": "date",
-                  "description": "UTC day, like 2026-10-27"
-                },
-                "avg": {
-                  "type": "number"
-                }
-              }
-            }
-          },
           "avg": {
             "type": "number"
           },
@@ -23756,7 +23808,7 @@
           "average": {
             "type": "number",
             "nullable": true,
-            "description": "X01 3-dart average over the profile's window (PROFILE_AVERAGE_DAYS); null without a leg"
+            "description": "X01 3-dart average over their last 100 legs, as on the profile (PROFILE_AVERAGE_LEGS); null without a leg"
           },
           "bridges": {
             "type": "object",
@@ -25627,7 +25679,7 @@
               "pro",
               "worldclass"
             ],
-            "description": "The tier the coach grades you as; auto: the one your 30-day average suggests"
+            "description": "The tier the coach grades you as; auto: the one your average over your last 100 legs suggests"
           },
           "botLevel": {
             "type": "integer",
@@ -26041,7 +26093,7 @@
           "average": {
             "type": "number",
             "nullable": true,
-            "description": "The mean of its members' X01 3-dart averages over the last 30 days; null when none played X01"
+            "description": "The mean of its members' X01 3-dart averages over their last 100 legs; null when none played X01"
           },
           "tournaments": {
             "type": "array",
@@ -28074,6 +28126,7 @@
           "ranked",
           "streak",
           "average",
+          "averageLegs",
           "country",
           "favourite",
           "matches",
@@ -28162,7 +28215,14 @@
           "average": {
             "type": "number",
             "nullable": true,
-            "description": "X01 3-dart average over the last 30 days (dart-weighted); null without X01 darts in that time"
+            "description": "X01 3-dart average over their last 100 legs however old (dart-weighted); null without an X01 leg"
+          },
+          "averageLegs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "nullable": true,
+            "description": "The legs the average covers (fewer than 100 for a new player); null, and the average too, while their older legs are still being counted after an update"
           },
           "country": {
             "$ref": "#/components/schemas/Country"

@@ -13,7 +13,7 @@ DECLARE
   lob text;
 BEGIN
 
-  -- my X01 games: 24 over the last 30 days, 6 before that for the trend
+  -- my X01 games: 24 over the last 30 days, 6 before that
   FOR i IN 1..30 LOOP
     sid := 'me-' || i;
     ago := CASE WHEN i <= 24 THEN make_interval(days => (i * 29) / 24, hours => i % 5) ELSE make_interval(days => 31 + (i - 24) * 4) END;
@@ -28,6 +28,10 @@ BEGIN
           'bestCheckout', 60 + (i * 7) % 90, 'count180', CASE WHEN i % 7 = 0 THEN 1 ELSE 0 END, 'tonOuts', CASE WHEN i % 9 = 0 THEN 1 ELSE 0 END), 0),
       (sid, 1, oppname, opp, opp, CASE WHEN i % 3 = 0 THEN 1 ELSE 2 END,
         jsonb_build_object('average', round((avg_ - 6)::numeric, 1)), 1);
+    -- four legs a game of 18 darts around the game's average, so the card covers 100 legs and 20 before them
+    INSERT INTO x01_legs (session_id, seat, leg, darts, points, tries, checkout)
+      SELECT sid, 0, l, 18, round((avg_ + (l - 1.5) * 2) * 6), 3, CASE WHEN l % 2 = 0 THEN 40 + (i * 7 + l * 13) % 90 END
+      FROM generate_series(0, 3) AS l;
   END LOOP;
 
   -- friends' games, for the activity feed
