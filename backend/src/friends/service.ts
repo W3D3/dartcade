@@ -3,8 +3,7 @@ import { ulid } from 'ulid'
 import type { Kysely } from 'kysely'
 import type { Database } from '../db/schema.js'
 import * as q from '../db/friends.js'
-import { x01AveragesSince } from '../db/ranked.js'
-import { PROFILE_AVERAGE_DAYS } from '../shared/avgClass.js'
+import { recentX01Averages } from '../db/ranked.js'
 import { AverageCache, type AverageCacheOptions } from './averageCache.js'
 import type { GameEnded, GameEndedConsumer } from '../session/engine.js'
 import { pgErrorCode, UNIQUE_VIOLATION } from '../db/errors.js'
@@ -59,7 +58,10 @@ export class FriendsService implements GameEndedConsumer {
   private closed = false
 
   constructor(private readonly deps: FriendsDeps) {
-    this.averages = new AverageCache(ids => x01AveragesSince(deps.db, ids, PROFILE_AVERAGE_DAYS), deps.averageCache)
+    this.averages = new AverageCache(async ids => {
+      const all = await recentX01Averages(deps.db, ids)
+      return new Map([...all].flatMap(([id, a]) => (a.average === null ? [] : [[id, a.average] as const])))
+    }, deps.averageCache)
     this.presence = new Presence(userId => {
       if (this.presence.isOnline(userId)) this.touch([userId])
       else void this.track(this.wentOffline(userId))

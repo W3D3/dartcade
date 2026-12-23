@@ -15,6 +15,7 @@ const profile = (badge: string): PlayerProfile => ({
   ranked: [],
   streak: null,
   average: null,
+  averageLegs: 0,
   country: null,
   favourite: null,
   matches: 0,

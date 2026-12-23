@@ -1,5 +1,11 @@
-/** The profile's X01 average (and its badge) covers games finished in this many days. */
-export const PROFILE_AVERAGE_DAYS = 30
+/** The profile's X01 average (and its badge) covers the player's last this many legs, however old. */
+export const PROFILE_AVERAGE_LEGS = 100
+
+/** A player's X01 3-dart average over their last legs (null without darts) and how many legs it
+ *  covers; legs null while their older legs are still being written (after an update), the average null then too. */
+export type RecentAverage = { average: number | null; legs: number | null }
+
+export const COUNTING: RecentAverage = { average: null, legs: null }
 
 /** Lowest and highest class; below the lowest a player has no badge (User-Badge, Avg-Classes boards). */
 export const AVG_CLASS_MIN = 20

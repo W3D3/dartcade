@@ -9,8 +9,7 @@ import type { Kysely, Transaction } from 'kysely'
 import type { Database } from './schema.js'
 import type { components } from '../schema/api.js'
 import type { TournamentTeamRequest } from '../schema/lobby-ws.js'
-import { PROFILE_AVERAGE_DAYS } from '../shared/avgClass.js'
-import { NO_FORM } from '../shared/tournaments/avgLimit.js'
+import { AVG_LIMIT_DAYS, NO_FORM } from '../shared/tournaments/avgLimit.js'
 import {
   registrationClosesAt,
   registrationOpen,
@@ -110,7 +109,7 @@ export async function candidatesOf(
   userIds: readonly string[],
 ): Promise<(userId: string) => Judged> {
   const [forms, boards, taken] = await Promise.all([
-    x01Forms(db, userIds, PROFILE_AVERAGE_DAYS),
+    x01Forms(db, userIds, AVG_LIMIT_DAYS),
     userIds.length === 0
       ? []
       : db.selectFrom('boards').select(['owner_user_id', 'name']).where('owner_user_id', 'in', userIds).orderBy('created_at').execute(),

@@ -1,6 +1,6 @@
 <script lang="ts">
-  // Your form (Home board): your X01 numbers of the last 30 days, with how the average moved
-  // against the 30 days before, and how many games you played in all modes.
+  // Your form (Home board): your X01 numbers of your last 100 legs, however old, with how the
+  // average moved against the legs before, and how many games you played in 30 days in all modes.
   import { flag } from '$lib/flags'
   import { ArrowDown, ArrowUp } from '@lucide/svelte'
   import Avatar from '$lib/components/Avatar.svelte'
@@ -12,9 +12,10 @@
   import { formForm, fullStatsLink } from '$lib/home/view'
 
   const statsOn = flag('stats.enabled')
+  const x01 = new Loader(() => api.GET('/api/home/form'))
   const stats = new Loader(() => api.GET('/api/games/stats', { params: { query: { days: 30 } } }))
 
-  const form = $derived(stats.data ? formForm(stats.data) : null)
+  const form = $derived(x01.data ? formForm(x01.data, stats.data?.matches ?? null) : null)
   const tiles = $derived(
     form
       ? [
@@ -27,13 +28,13 @@
   )
 </script>
 
-<HomeSection title="Your form" link={fullStatsLink($statsOn)} loading={stats.loading} error={stats.error}>
+<HomeSection title="Your form" link={fullStatsLink($statsOn)} loading={x01.loading} error={x01.error}>
   {#if $currentUser}
     <div class="flex items-center gap-3">
       <Avatar name={$currentUser.name} face={{ userId: $currentUser.id, avatar: $currentUser.avatar }} size={40} tone="accent" />
       <span class="flex min-w-0 flex-col">
         <span class="truncate text-[15px] font-semibold">{$currentUser.name}</span>
-        <span class="text-[13px] text-text-muted">Last 30 days</span>
+        <span class="text-[13px] text-text-muted">{form?.covers ?? ''}</span>
       </span>
     </div>
   {/if}
@@ -54,5 +55,5 @@
       </div>
     {/each}
   </div>
-  <AverageSpark days={form?.byDay ?? []} />
+  <AverageSpark blocks={form?.blocks ?? []} />
 </HomeSection>

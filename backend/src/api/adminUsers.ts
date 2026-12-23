@@ -18,8 +18,7 @@ import {
   type AdminUserRow,
 } from '../db/adminUsers.js'
 import { bridgeConnections as liveBridges, type BridgeConnections } from '../bridge-gw/connections.js'
-import { adjustRating, x01AveragesSince } from '../db/ranked.js'
-import { PROFILE_AVERAGE_DAYS } from '../shared/avgClass.js'
+import { adjustRating, recentX01Averages } from '../db/ranked.js'
 import { grantXp, setSupporter } from '../db/progression.js'
 import { ApiError, notFound } from './errors.js'
 import { fromSpec } from './spec.js'
@@ -68,10 +67,10 @@ export function adminUsersApiPlugin(app: FastifyInstance, opts: Opts, done: (err
   /** The rows as the API shows them: with how many of the owner's bridges are connected right now, and the profile's average */
   async function present(rows: AdminUserRow[]) {
     const ids = rows.map(r => r.id)
-    const [boards, averages] = await Promise.all([boardIdsByOwner(db, ids), x01AveragesSince(db, ids, PROFILE_AVERAGE_DAYS)])
+    const [boards, averages] = await Promise.all([boardIdsByOwner(db, ids), recentX01Averages(db, ids)])
     return rows.map(r => {
       const owned = boards.get(r.id) ?? []
-      return serialize(r, { connected: live.connectedFor(owned).length, total: owned.length }, averages.get(r.id) ?? null)
+      return serialize(r, { connected: live.connectedFor(owned).length, total: owned.length }, averages.get(r.id)?.average ?? null)
     })
   }
   const presentOne = async (row: AdminUserRow) => (await present([row]))[0]

@@ -9,7 +9,7 @@ import { adminUsersApiPlugin } from './adminUsers.js'
 import { usersApiPlugin } from './users.js'
 import { BridgeConnections, type BridgeConn } from '../bridge-gw/connections.js'
 import { insertGameSession, finishGameSession, insertGameDarts } from '../db/queries.js'
-import { insertBoard, insertUsers } from '../test/fixtures.js'
+import { insertBoard, insertUsers, insertX01Leg } from '../test/fixtures.js'
 
 // users.ts's name check reads the session; signing in through better-auth isn't what's tested here
 vi.mock('../auth/session.js', () => ({ getAuthUser: vi.fn().mockResolvedValue(null) }))
@@ -154,6 +154,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('admin users API', { timeout: 20
     await finishGameSession(db, 'avgA', new Date(), [
       { placement: 1, stats: { dartsThrown: 30, average: 61.2 }, throwPosition: 0, forfeited: false },
     ])
+    await insertX01Leg(db, 'avgA', 61.2)
 
     const users = (await app().inject({ method: 'GET', url: '/api/admin/users?q=look', headers: asAdmin })).json().users
     const a = users.find((u: { id: string }) => u.id === 'lookA')

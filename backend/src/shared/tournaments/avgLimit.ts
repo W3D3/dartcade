@@ -25,6 +25,9 @@ export interface Form {
 /** The form of a player with no X01 games in the 30 days. */
 export const NO_FORM: Form = { average: null, legs: 0 }
 
+/** The days an average limit looks back over. */
+export const AVG_LIMIT_DAYS = 30
+
 export const AVG_LIMIT_RANGE = { min: 0, max: 180, legsMax: 500 } as const
 
 /** few_legs: under minLegs. no_average: no X01 darts. below/above: out of range. */

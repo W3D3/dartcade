@@ -72,7 +72,7 @@ export type VisitFacts = {
   grouping: Pick<Grouping, 'spreadMm' | 'edgeMm' | 'rating' | 'comment'> | null
   /** This visit's notes, tips included */
   notes: CoachNote[]
-  /** The player's 3-dart average (30-day, or the game's) */
+  /** The player's 3-dart average (over their last 100 legs, or the game's) */
   average: number
   /** The seat's first visit in the leg */
   first: boolean

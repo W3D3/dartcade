@@ -15,7 +15,8 @@ import { createFastify } from '../api/fastify.js'
 import { coachApiPlugin } from '../api/coach.js'
 import { backfillCoachLegs, buildCoachLegs, COACH_VERSION, ensureCoachGame, ensureCoachLegs, pendingCoachGames } from './store.js'
 import { coachLegsPage, coachLegsSummary, getCoachLeg } from './legs.js'
-import { insertLobby, insertUsers } from '../test/fixtures.js'
+import { insertLobby, insertUsers, insertX01Leg } from '../test/fixtures.js'
+import { x01LegsBackfill } from '../db/ranked.js'
 
 signInAs('ann')
 vi.mock('../flags/index.js', () => ({ flagEnabled: vi.fn(() => Promise.resolve(true)), loadFlagUser: vi.fn(() => Promise.resolve(null)) }))
@@ -46,8 +47,11 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('coach_legs', () => {
       { id: 'bob', emailVerified: true },
     ])
     engine = new SessionEngine(createEngineStore(db), () => undefined)
+    // The games here have no x01_legs rows: none are owed, so the averages are known (none)
+    x01LegsBackfill.done = true
   })
   afterAll(async () => {
+    x01LegsBackfill.done = false
     await close()
   })
   beforeEach(async () => {
@@ -401,6 +405,19 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('coach_legs', () => {
     expect(await ensureCoachLegs(db, 'ann', fail)).toBe(0)
   })
 
+  it("leaves a game unreviewed and unmarked while a player's older legs are still owed", async () => {
+    x01LegsBackfill.done = false
+    try {
+      // The game itself has no x01_legs rows yet, so Ann's average can't be known
+      const game = await play()
+      await buildCoachLegs(db, game, fail)
+      expect(await rows()).toEqual([])
+      expect(await db.selectFrom('coach_games').selectAll().execute()).toEqual([])
+    } finally {
+      x01LegsBackfill.done = true
+    }
+  })
+
   it("grades against the average when the game finished, not today's", async () => {
     const game = await play()
     await buildCoachLegs(db, game, fail)
@@ -420,6 +437,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('coach_legs', () => {
     await finishGameSession(db, 'later', new Date(), [
       { placement: 1, stats: { average: 5, dartsThrown: 300 }, throwPosition: 0, forfeited: false },
     ])
+    await insertX01Leg(db, 'later', 5)
     await staleAll()
     await ensureCoachLegs(db, 'ann', fail)
     expect((await rows())[0].review).toEqual(before)

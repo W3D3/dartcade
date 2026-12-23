@@ -88,3 +88,11 @@ export async function insertTournamentEntry(db: Kysely<Database>, { id, ...rest 
     .values({ name: id, ...rest, id })
     .execute()
 }
+
+/** One X01 leg (x01_legs) in seat 0 of a finished game: `darts` darts at a 3-dart `average`, what
+ *  the profile's "last 100 legs" average reads (a game's own stats don't count there). */
+export async function insertX01Leg(db: Kysely<Database>, sessionId: string, average: number, darts = 300): Promise<void> {
+  const points = Math.round((average * darts) / 3)
+  if (Math.abs(points - (average * darts) / 3) > 1e-6) throw new Error(`no whole points for ${average} over ${darts} darts`)
+  await db.insertInto('x01_legs').values({ session_id: sessionId, seat: 0, leg: 0, darts, points, tries: 0, checkout: null }).execute()
+}

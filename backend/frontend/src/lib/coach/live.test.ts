@@ -58,9 +58,9 @@ describe('liveCoach', () => {
 })
 
 describe('liveAverage', () => {
-  it("takes the 30-day average, then the game's, then none", () => {
+  it("takes the average over the last 100 legs, then the game's, then none", () => {
     expect(liveAverage(62.44, 100, 3).value).toBe(62.44)
-    expect(liveAverage(62.44, 100, 3).line).toContain('30-day average, 62.4')
+    expect(liveAverage(62.44, 100, 3).line).toContain('your last 100 legs, 62.4')
     expect(liveAverage(null, 120, 6)).toMatchObject({ value: 60 })
     expect(liveAverage(undefined, 0, 0).value).toBeNull()
   })

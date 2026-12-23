@@ -15,8 +15,7 @@ import {
 } from '../shared/tournaments/state.js'
 import { MAX_ORGANIZERS, MAX_UNFINISHED_TOURNAMENTS } from '../shared/tournaments/setup.js'
 import { canWithdraw, registrationState, type RegistrationState } from '../shared/tournaments/registration.js'
-import { NO_FORM, entryEligibility, keepsSpot, type Eligibility } from '../shared/tournaments/avgLimit.js'
-import { PROFILE_AVERAGE_DAYS } from '../shared/avgClass.js'
+import { AVG_LIMIT_DAYS, NO_FORM, entryEligibility, keepsSpot, type Eligibility } from '../shared/tournaments/avgLimit.js'
 import { toAvatar, type Avatar } from './users.js'
 import { x01Forms } from './ranked.js'
 import { groupBy } from '../util/groupBy.js'
@@ -511,7 +510,7 @@ export async function dropIneligibleEntries(
   const forms = await x01Forms(
     db,
     players.map(p => p.user_id),
-    PROFILE_AVERAGE_DAYS,
+    AVG_LIMIT_DAYS,
   )
   const dropped = [...groupBy(players, p => p.entry_id)]
     .map(([id, ps]) => ({

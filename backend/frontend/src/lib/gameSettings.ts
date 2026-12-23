@@ -72,7 +72,7 @@ export interface GameSettings {
   x01OutMode: 'straight' | 'double' | 'master'
   x01FirstTo: number
   x01BullOff: 'off' | 'wdc' | 'pdc'
-  /** The tier the coach grades you as (shared/coach/tiers.ts); auto: the one your 30-day average suggests. */
+  /** The tier the coach grades you as (shared/coach/tiers.ts); auto: the one your average over your last 100 legs suggests. */
   coachTarget: CoachTarget
   /** Dungeons & Darts: the music and sound effects volumes (0-1), muting both, and pausing them while the tab is hidden.
    *  Per device like the caller's volume. */

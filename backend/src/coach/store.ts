@@ -7,16 +7,15 @@ import { sql, type Insertable, type Kysely } from 'kysely'
 import { withSpan } from '../telemetry/trace.js'
 import type { CoachLegsTable, Database } from '../db/schema.js'
 import { getFinishedGame, type HistoryGame } from '../db/history.js'
-import { x01AverageSince } from '../db/ranked.js'
+import { recentX01Average } from '../db/ranked.js'
 import { getPreferences } from '../db/users.js'
 import { storedDetail } from '../history/detail.js'
 import type { Warn } from '../log.js'
-import { PROFILE_AVERAGE_DAYS } from '../shared/avgClass.js'
 import { coachable, loadCoachModels, reviewLeg, targetTier } from '../shared/coach/index.js'
 import { coachDart } from '../shared/coach/walk.js'
 
 /** Bump when a stored review would come out different: every game's rows are then rebuilt */
-export const COACH_VERSION = 36
+export const COACH_VERSION = 37
 
 /** The current coach target of a coach_legs row's player (`cl`): their preference, auto when unset */
 export const currentTarget = sql<string>`coalesce((SELECT u.preferences->>'coachTarget' FROM "user" u WHERE u.id = cl.user_id), 'auto')`
@@ -31,6 +30,8 @@ export function buildCoachLegs(db: Kysely<Database>, game: HistoryGame, warn: Wa
 async function buildLegs(db: Kysely<Database>, game: HistoryGame, warn: Warn): Promise<void> {
   if (game.invalidated) return
   const rows = await reviewRows(db, game, warn)
+  // Left unmarked, so the backfill reviews it once the player's older legs are written
+  if (rows === null) return
   // Replaces the game's rows as a whole, so a leg a new version no longer reviews goes too. The lock
   // serializes overlapping builds of one game (game end, a request, the backfill): the last one wins.
   await db.transaction().execute(async tx => {
@@ -52,8 +53,9 @@ async function buildLegs(db: Kysely<Database>, game: HistoryGame, warn: Warn): P
   })
 }
 
-/** The game's rows, one per leg and seat with an account; none when the coach doesn't review it. */
-async function reviewRows(db: Kysely<Database>, game: HistoryGame, warn: Warn): Promise<Insertable<CoachLegsTable>[]> {
+/** The game's rows, one per leg and seat with an account; none when the coach doesn't review it,
+ *  null while a player's average can't be known yet (their older legs are still being written). */
+async function reviewRows(db: Kysely<Database>, game: HistoryGame, warn: Warn): Promise<Insertable<CoachLegsTable>[] | null> {
   if (!coachable(game.game_id, game.config)) return []
   const built = await storedDetail(db, game, warn)
   if (built?.detail.mode !== 'x01') return []
@@ -88,7 +90,8 @@ async function reviewRows(db: Kysely<Database>, game: HistoryGame, warn: Warn): 
   for (const s of game.seats) {
     if (s.user_id === null || s.bot_level !== null) continue
     // The player's average when the game finished, so a rebuild grades it the same
-    const average = await x01AverageSince(db, s.user_id, PROFILE_AVERAGE_DAYS, game.finished_at)
+    const { average, legs: counted } = await recentX01Average(db, s.user_id, game.finished_at)
+    if (counted === null) return null
     // Graded as the tier the player picked, or on auto the one that average suggests; the review
     // stores the tier, so it doesn't shift with the average later
     const target = (await getPreferences(db, s.user_id))?.coachTarget ?? 'auto'

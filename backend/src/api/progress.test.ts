@@ -17,7 +17,7 @@ vi.mock('../db/progression.js', () => ({
 }))
 vi.mock('../db/users.js', () => ({ getPreferences: vi.fn(), updatePreferences: vi.fn() }))
 vi.mock('../db/friends.js', () => ({ areFriends: vi.fn() }))
-vi.mock('../db/ranked.js', () => ({ getRatings: vi.fn(), x01AverageSince: vi.fn() }))
+vi.mock('../db/ranked.js', () => ({ getRatings: vi.fn(), recentX01Average: vi.fn() }))
 vi.mock('../db/profile.js', () => ({
   profileUser: vi.fn(),
   modeCounts: vi.fn(),
@@ -32,7 +32,7 @@ import { gameLines, getProgress, getStreak, streakDays, unlockedPerks, userTimeZ
 import { DEFAULT_EQUIPPED, levelPerks } from '../shared/progression.js'
 import { getPreferences, updatePreferences } from '../db/users.js'
 import { areFriends } from '../db/friends.js'
-import { getRatings, x01AverageSince } from '../db/ranked.js'
+import { getRatings, recentX01Average } from '../db/ranked.js'
 import { headToHead, modeCounts, profileUser, recentGames, seatRows } from '../db/profile.js'
 
 const app = () => {
@@ -63,7 +63,7 @@ beforeEach(() => {
       '1v1': { ...rating, mode: '1v1', rankIndex: 15, rating: 1310, matches: 12, wins: 8 },
       '2v2': { ...rating, mode: '2v2' },
     })
-  vi.mocked(x01AverageSince).mockReset().mockResolvedValue(61.2)
+  vi.mocked(recentX01Average).mockReset().mockResolvedValue({ average: 61.2, legs: 42 })
   vi.mocked(profileUser)
     .mockReset()
     .mockResolvedValue({
@@ -235,6 +235,7 @@ describe('/api/progress', () => {
         { mode: 'atc', games: 3 },
       ],
       average: 61.2,
+      averageLegs: 42,
       country: 'AT',
       headToHead: { wins: 1, losses: 2 },
       ranked: [
@@ -242,8 +243,7 @@ describe('/api/progress', () => {
         { mode: '2v2', rankIndex: null, rating: null, matches: 0, wins: 0 },
       ],
     })
-    // The average covers the last 30 days of X01, not a number of games
-    expect(x01AverageSince).toHaveBeenCalledWith(expect.anything(), 'anna', 30)
+    expect(recentX01Average).toHaveBeenCalledWith(expect.anything(), 'anna')
   })
 
   it("shows a banned player's ban: its category and end", async () => {
