@@ -20,13 +20,13 @@
 </script>
 
 <div
-  class="flex items-center md:items-stretch md:flex-col gap-[10px] p-[10px] pl-3 md:p-3 rounded-lg bg-surface-active border border-accent-line"
+  class="relative flex items-center md:items-stretch md:flex-col gap-[10px] p-[10px] pl-3 md:p-3 rounded-lg bg-surface-active border border-accent-line"
 >
   <div class="flex items-center gap-[10px] md:gap-3 min-w-0 grow">
     <Avatar name={request.from.name} face={{ avatar: request.from.avatar, userId: request.from.id }} size={$isPhone ? 38 : 40} />
     <span class="flex flex-col gap-px md:gap-[2px] min-w-0">
       <span class="flex items-center gap-2 min-w-0 text-[14px] md:text-[15px] font-semibold">
-        <ProfilePopover userId={request.from.id} name={request.from.name}>
+        <ProfilePopover row userId={request.from.id} name={request.from.name}>
           <span class="truncate">{request.from.name}</span>
         </ProfilePopover>
         <PersonBadges country={request.from.country} average={request.from.average} />
@@ -35,7 +35,7 @@
       <span class="text-[11px] md:text-[13px] text-text-muted truncate">{incomingMeta(request, now)}</span>
     </span>
   </div>
-  <div class="shrink-0 flex gap-2 items-center md:grid md:grid-cols-2">
+  <div class="relative shrink-0 flex gap-2 items-center md:grid md:grid-cols-2">
     <Button
       variant="outline"
       disabled={busy}

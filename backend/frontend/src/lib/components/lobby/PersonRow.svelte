@@ -42,7 +42,7 @@
     ? 'grid-cols-[32px_14px_36px_minmax(0,1fr)_auto] xl:grid-cols-[32px_14px_36px_minmax(0,1fr)_150px_148px] pl-0'
     : 'grid-cols-[14px_36px_minmax(0,1fr)_auto] xl:grid-cols-[14px_36px_minmax(0,1fr)_150px_148px] pl-[10px]'}"
 >
-  {#if handle}{@render handle()}{/if}
+  {#if handle}<span class="relative flex">{@render handle()}</span>{/if}
   <span class="font-mono text-[12px] text-text-dim text-center">{index + 1}</span>
   <span class="relative flex">
     <Avatar name={person.name} guest={person.userId === null} face={person} />
@@ -52,7 +52,7 @@
   <span class="flex flex-col gap-1 min-w-0">
     <!-- The tags wrap under the name on a narrow row, so the name stays readable -->
     <span class="flex flex-wrap items-center gap-x-[6px] gap-y-1 min-w-0">
-      <ProfilePopover userId={person.bot ? null : person.userId} name={person.name}>
+      <ProfilePopover row userId={person.bot ? null : person.userId} name={person.name}>
         <span class="max-w-full text-[15px] font-semibold truncate">{person.name}</span>
       </ProfilePopover>
       {#if person.userId !== null && person.userId === viewerId}<span class="text-[12px] font-medium text-accent shrink-0">· you</span>{/if}
@@ -66,5 +66,5 @@
     {#if handicap}<span class="text-eyebrow text-accent" title="Handicap">{handicap}</span>{/if}
   </span>
   <span class="hidden xl:flex min-w-0 text-[12px] text-text-muted">{@render board()}</span>
-  <span class="flex items-center justify-end gap-[6px]">{@render controls()}</span>
+  <span class="relative flex items-center justify-end gap-[6px]">{@render controls()}</span>
 </li>
