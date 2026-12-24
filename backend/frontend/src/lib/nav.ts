@@ -48,7 +48,7 @@ export type NavState = {
 }
 
 /**
- * The phone tab bar and the tablet rail: Play (New game, Ranked and Missions are its tabs), Coach
+ * The phone tab bar (the tablet rail is `railTabs`): Play (New game, Ranked and Missions are its tabs), Coach
  * while the coach is on, Progress while progression is on (Mobile-Progress), Tournaments while it
  * is on (Tournaments-Phone; dimmed "soon" in Progress's place while both are off), Stats (History
  * is its tab); pending invites as a badge on Play. There is no Live entry: a running game is one
@@ -64,12 +64,7 @@ export function navTabs({
 }: NavState = {}): NavTab[] {
   return [
     ...(home ? [{ href: '/', label: 'Home', icon: 'home' as const }] : []),
-    {
-      href: '/play',
-      label: 'Play',
-      icon: 'play',
-      ...(invites > 0 ? { badge: invites, badgeLabel: `${invites} pending ${invites === 1 ? 'invite' : 'invites'}` } : {}),
-    },
+    { href: '/play', label: 'Play', icon: 'play', ...invitesBadge(invites) },
     ...(coach ? [{ href: '/coach', label: 'Coach', icon: 'coach' as const }] : []),
     ...(progress !== null ? [{ href: '/progress', label: 'Progress', icon: 'progress' as const, ...dailyBadge(progress) }] : []),
     // Progress took over the dimmed placeholder's slot; once on, Tournaments has a slot of its own
@@ -78,14 +73,14 @@ export function navTabs({
   ]
 }
 
-/** The tablet rail: the phone's tabs, Create while it is on, then Settings and Admin (admins and moderators), which phones reach from their menus. */
+/**
+ * The tablet rail, which is also the folded desktop side nav: exactly the side nav's pages in its
+ * order (one list, so the two never drift apart), with the pending invites as a badge on Play, as
+ * the rail has no Invites row.
+ */
 export function railTabs(nav: NavState = {}): NavTab[] {
-  return [
-    ...navTabs(nav),
-    ...(nav.create ? [createLink] : []),
-    { href: '/settings', label: 'Settings', icon: 'settings' },
-    ...(nav.admin ? [{ href: '/admin', label: 'Admin', icon: 'admin' as const }] : []),
-  ]
+  const invites = nav.invites ?? 0
+  return sideLinks(nav).map(l => (l.icon === 'play' ? { ...l, ...invitesBadge(invites) } : l))
 }
 
 export type SideLink = Omit<NavTab, 'aria'> & { soon?: boolean }
@@ -103,12 +98,17 @@ function statsLink(on: boolean): NavTab {
   return { href: on ? '/stats' : '/stats/history', label: 'Stats', icon: 'stats' }
 }
 
+/** Play carries the pending lobby invites on the tab bar and the rail. */
+function invitesBadge(invites: number): Pick<NavTab, 'badge' | 'badgeLabel'> {
+  return invites > 0 ? { badge: invites, badgeLabel: `${invites} pending ${invites === 1 ? 'invite' : 'invites'}` } : {}
+}
+
 /** Progress counts the challenges finished and waiting to be claimed. */
 function dailyBadge(toClaim: number): Pick<NavTab, 'badge' | 'badgeLabel'> {
   return toClaim > 0 ? { badge: toClaim, badgeLabel: `${toClaim} ${toClaim === 1 ? 'challenge' : 'challenges'} to claim` } : {}
 }
 
-/** The desktop side nav: the same pages under their long names (Coach while the coach is on, Tournaments dimmed "soon" while it is off, Create while it is on), then Progress, Settings and Admin (admins and moderators). */
+/** The desktop side nav and the tablet rail (`railTabs`): the main pages under their long names (Coach while the coach is on, Tournaments dimmed "soon" while it is off, Create while it is on), then Progress, Settings and Admin (admins and moderators). */
 export function sideLinks({
   admin = false,
   progress = null,
