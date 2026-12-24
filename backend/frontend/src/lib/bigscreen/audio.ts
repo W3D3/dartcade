@@ -5,6 +5,8 @@ import { createSnapshotCaller, playDartSound } from '../caller/snapshotCaller.js
 import { createCaller } from '../caller/player.js'
 import { BUILTIN_PREFIX, voiceClips, type Clips } from '../caller/voices.js'
 import { createWinSounds, fetchWinSounds, type WinSounds } from '../caller/winSounds.js'
+import { get } from 'svelte/store'
+import { flag } from '../flags.js'
 import { snapshotEvent } from '../dartEvents.js'
 import { defaultSettings, parseSettings, type GameSettings } from '../gameSettings.js'
 import { audioAsleep, audioContext, createSounds } from '../sounds.js'
@@ -39,6 +41,7 @@ export interface BigScreenAudioOptions {
 }
 
 export function createBigScreenAudio(opts: BigScreenAudioOptions) {
+  const winSoundsOn = flag('winsounds.enabled')
   const { settings } = opts
   const caller = opts.caller ?? createCaller(() => settings.volume)
   const sounds = opts.sounds ?? createSounds(() => settings.effectsVolume)
@@ -50,7 +53,7 @@ export function createBigScreenAudio(opts: BigScreenAudioOptions) {
   const snapshotCaller = createSnapshotCaller({ settings: () => settings, caller, clips: () => clips })
   // The kiosk can't fetch the owner's uploads (the same limit as their voice packs): the built-in sounds play
   const uploads = opts.kiosk ? Promise.resolve(null) : (opts.loadWinSounds ?? fetchWinSounds)().catch(() => null)
-  const winSounds = createWinSounds({ settings: () => settings, uploads, builtin: opts.winBuiltin })
+  const winSounds = createWinSounds({ settings: () => settings, uploads, builtin: opts.winBuiltin, enabled: () => get(winSoundsOn) })
 
   return {
     onSnapshot(prev: Snapshot | null, next: Snapshot) {

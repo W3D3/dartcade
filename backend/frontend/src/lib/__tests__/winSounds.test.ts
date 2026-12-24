@@ -96,6 +96,19 @@ describe('createWinSounds', () => {
     expect(builtin.legWin).not.toHaveBeenCalled()
     expect(files.say).not.toHaveBeenCalled()
   })
+  it('is silent while winsounds.enabled is off', async () => {
+    const builtin = { legWin: vi.fn(), matchWin: vi.fn() }
+    const wins = createWinSounds({
+      settings: () => ({ winSounds: true, winVolume: 1 }),
+      uploads: Promise.resolve(null),
+      files: { say: vi.fn(), stop: vi.fn() },
+      builtin,
+      enabled: () => false,
+    })
+    wins.onSnapshot(snap({ legs: [0, 0] }), snap({ legs: [1, 0] }))
+    await flush()
+    expect(builtin.legWin).not.toHaveBeenCalled()
+  })
   it('plays only the match sound for the leg that wins the match, held until Finish', async () => {
     const { wins, builtin } = setup(null)
     // The checkout dart adds the leg while the game waits for Finish; Finish ends it
