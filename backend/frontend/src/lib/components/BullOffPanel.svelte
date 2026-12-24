@@ -245,12 +245,12 @@
     {/if}
   {:else}
     <div role="status" class="flex items-center justify-between gap-4 px-5 py-3 rounded-card bg-surface-2 border border-line-2">
-      <span class="flex flex-col gap-[2px]">
+      <span class="flex flex-col gap-[2px] min-w-0">
         <span class="text-[12px] label-caps text-text-muted">To beat</span>
-        <span class="text-[13px] text-text-dim">{best ? `set by ${name(best.player)}` : 'No dart on the board yet'}</span>
+        <span class="text-[13px] text-text-dim truncate">{best ? `set by ${name(best.player)}` : 'No dart on the board yet'}</span>
       </span>
-      <span class="flex items-baseline gap-1 font-display font-bold leading-none text-accent">
-        <span class="text-[56px]">{best ? fmtMm(bullOff.throws[best.player]) : '—'}</span>
+      <span class="flex items-baseline gap-1 font-display font-bold leading-none text-accent shrink-0">
+        <span class="text-[40px] sm:text-[56px]">{best ? fmtMm(bullOff.throws[best.player]) : '—'}</span>
         {#if best}<span class="text-[20px]">mm</span>{/if}
       </span>
     </div>
@@ -281,7 +281,7 @@
   {@const lead = throwing || pos === 0}
   <section
     aria-label={name(p)}
-    class="flex-1 min-w-0 box-border rounded-panel flex flex-col {compact ? 'p-5 gap-3' : 'p-7 gap-6'}
+    class="flex-1 min-w-0 box-border rounded-panel flex flex-col @container {compact ? 'p-5 gap-3' : 'p-7 gap-6'}
            {lead ? ACTIVE_CARD : 'bg-surface-2 border border-line-2'}"
   >
     <div class="flex items-center gap-3">
@@ -294,12 +294,12 @@
         {#if pos >= 0}Throws {ordinal(pos + 1)}{:else if throwing}Throwing{:else if t}Thrown{:else}Waiting{/if}
       </span>
     </div>
-    <span class="flex items-baseline gap-[10px] font-display font-bold">
+    <span class="flex items-baseline gap-[10px] font-display font-bold min-w-0">
       <span
-        class="{compact ? 'text-[104px]' : 'text-[150px]'} leading-[0.8] tracking-score
+        class="{compact ? 'text-[min(104px,22cqw)]' : 'text-[min(150px,24cqw)]'} leading-[0.8] tracking-score
                    {!t ? 'text-line-3' : pos === 0 && t.mm != null ? 'text-accent' : 'text-text'}">{fmtMm(t)}</span
       >
-      {#if t?.mm != null}<span class="text-[48px] text-text-muted">mm</span>{/if}
+      {#if t?.mm != null}<span class="text-[min(48px,9cqw)] text-text-muted">mm</span>{/if}
     </span>
     {#if t}<span class="text-[15px] text-text-muted -mt-2">{bedLabel(t)}</span>{/if}
   </section>
@@ -344,7 +344,7 @@
         {@const throwing = !result && p === current}
         {@const highlight = throwing || (ranked && pos === 0)}
         <div
-          class="grid grid-cols-[56px_minmax(0,1fr)_auto_auto] items-center gap-4 box-border px-5 py-4 rounded-card
+          class="grid grid-cols-[minmax(40px,auto)_minmax(0,1fr)_auto_auto] sm:grid-cols-[56px_minmax(0,1fr)_auto_auto] items-center gap-2 sm:gap-4 box-border px-3 sm:px-5 py-4 rounded-card
                   {highlight ? ACTIVE_CARD : 'bg-surface-2 border border-line-2'}"
         >
           {#if ranked}
@@ -366,20 +366,20 @@
             class="flex items-baseline gap-1 font-display font-bold leading-none
                      {highlight && t?.mm != null ? 'text-accent' : t ? 'text-text' : 'text-line-3'}"
           >
-            <span class="text-[56px]">{fmtMm(t)}</span>
-            {#if t?.mm != null}<span class="text-[20px] text-text-muted">mm</span>{/if}
+            <span class="text-[36px] sm:text-[56px]">{fmtMm(t)}</span>
+            {#if t?.mm != null}<span class="text-[16px] sm:text-[20px] text-text-muted">mm</span>{/if}
           </span>
 
           {#if ranked}
             <span
-              class="h-8 px-3 inline-flex items-center rounded-full text-[12px] font-bold tracking-cta uppercase
+              class="h-8 px-2 sm:px-3 inline-flex items-center rounded-full text-[12px] font-bold tracking-cta uppercase whitespace-nowrap
                        {pos === 0 ? 'bg-accent text-accent-fg' : 'border border-line-3 text-text-muted'}"
             >
               Throws {ordinal(pos + 1)}
             </span>
           {:else}
             <span
-              class="h-7 px-3 inline-flex items-center rounded-full text-[11px] font-bold tracking-cta uppercase
+              class="h-7 px-2 sm:px-3 inline-flex items-center rounded-full text-[11px] font-bold tracking-cta uppercase whitespace-nowrap
                        {throwing ? 'bg-accent text-accent-fg' : t ? 'border border-line-3 text-text-dim' : 'text-text-dim'}"
             >
               {throwing ? 'Throwing' : t ? 'Thrown' : 'Up next'}
