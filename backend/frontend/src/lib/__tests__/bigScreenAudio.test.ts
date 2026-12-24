@@ -1,6 +1,9 @@
 import { describe, it, expect, vi } from 'vitest'
+import { readable } from 'svelte/store'
 import { createBigScreenAudio, createSettingsMemo, kioskSettings } from '../bigscreen/audio.js'
 import type { Snapshot } from '../ws.js'
+
+vi.mock('../flags.js', () => ({ flag: () => readable(true) }))
 
 const dart = (score: number) => ({ score, segment: { multiplier: 1 } })
 const x01 = (o: Record<string, unknown>) =>

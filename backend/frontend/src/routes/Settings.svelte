@@ -38,6 +38,7 @@
   let { params = {} }: { params?: { section?: string } } = $props()
 
   const lightsOn = flag('lights.enabled')
+  const winSoundsOn = flag('winsounds.enabled')
   const passkeysOn = flag('auth.passkeys.enabled')
   // Sound packs are progression rewards
   const progression = flag('progression.enabled')
@@ -158,22 +159,24 @@
           <CallerVoices current={settings.callerVoice} volume={settings.volume} />
           <div class="flex flex-col gap-4 md:gap-5">
             <CallerDefaults bind:settings />
-            <a
-              href={hrefs.settings('sounds')}
-              class="flex items-center gap-[14px] p-4 card no-underline text-text! hover:bg-surface-active"
-            >
-              <span class="flex flex-col gap-[2px] flex-1 min-w-0">
-                <span class="text-body font-semibold">Win sounds</span>
-                <span class="text-small text-text-dim">The leg and match win sounds and their uploads are under Sounds</span>
-              </span>
-              <ChevronRight size={18} class="text-text-muted shrink-0" />
-            </a>
+            {#if $winSoundsOn}
+              <a
+                href={hrefs.settings('sounds')}
+                class="flex items-center gap-[14px] p-4 card no-underline text-text! hover:bg-surface-active"
+              >
+                <span class="flex flex-col gap-[2px] flex-1 min-w-0">
+                  <span class="text-body font-semibold">Win sounds</span>
+                  <span class="text-small text-text-dim">The leg and match win sounds and their uploads are under Sounds</span>
+                </span>
+                <ChevronRight size={18} class="text-text-muted shrink-0" />
+              </a>
+            {/if}
           </div>
         </div>
       {:else if shown === 'sounds'}
         <div class="flex flex-col gap-4 md:gap-5 max-w-[720px]">
           <SoundEffects bind:settings packs={$progression} />
-          <WinSounds bind:settings />
+          {#if $winSoundsOn}<WinSounds bind:settings />{/if}
         </div>
       {/if}
     </div>

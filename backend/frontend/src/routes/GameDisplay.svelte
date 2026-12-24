@@ -89,7 +89,8 @@
   let callerClips: Promise<Clips | null> = Promise.resolve(null)
   const snapshotCaller = createSnapshotCaller({ settings: () => settings, caller, clips: () => callerClips })
   // A leg or the match won: your own upload, else the built-in sound
-  const winSounds = createWinSounds({ settings: () => settings, uploads: fetchWinSounds().catch(() => null) })
+  const winSoundsOn = flag('winsounds.enabled')
+  const winSounds = createWinSounds({ settings: () => settings, uploads: fetchWinSounds().catch(() => null), enabled: () => $winSoundsOn })
   $effect(() => {
     const on = settings.callerOn
     const voice = settings.callerVoice

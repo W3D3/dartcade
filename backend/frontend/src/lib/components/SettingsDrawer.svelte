@@ -30,6 +30,7 @@
   }: { settings: GameSettings; gameId: string; scoreBased?: boolean; bigScreenBoardId?: string | null; onclose: () => void } = $props()
 
   const bigScreenOn = flag('bigscreen.enabled')
+  const winSoundsOn = flag('winsounds.enabled')
 
   const display = [
     {
@@ -68,7 +69,7 @@
     { key: 'soundBall', label: 'Ball' },
     { key: 'winSounds', label: 'Wins' },
   ] as const
-  const sounds = $derived(allSounds.filter(r => shown.sounds.includes(r.key)))
+  const sounds = $derived(allSounds.filter(r => shown.sounds.includes(r.key) && (r.key !== 'winSounds' || $winSoundsOn)))
 
   // The caller (score-based games) picks from the user's voices, loaded fresh when the drawer opens
   onMount(() => {

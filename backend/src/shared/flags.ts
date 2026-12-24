@@ -140,6 +140,12 @@ export const FLAG_META = {
       'The Supporter badge, a thank-you for a donation (no price, nothing in a game): the Badge tab on Customise for those who hold it, and wearing it. Off, nobody can put it on; one already worn still shows. Admins give and take it back on the Users page either way.',
     defaultRule: 'admins',
   },
+  'winsounds.enabled': {
+    kind: 'boolean',
+    description:
+      'Win sounds: the sound that plays when a leg or a match is won, the player’s own MP3 uploads and their Settings › Sounds card and drawer switch. Off, no win sound plays, the controls are hidden and the win-sound API answers 404. Uploads are kept.',
+    defaultRule: 'admins',
+  },
   'lobby.handicap.enabled': {
     kind: 'boolean',
     description:

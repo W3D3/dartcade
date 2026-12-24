@@ -6,6 +6,7 @@ import { voiceConfig } from '../caller/config.js'
 import { VoiceLimitError } from '../caller/service.js'
 import { saveWinSound, winSounds, WinSoundError, WIN_SOUND_MAX_BYTES } from '../caller/winSounds.js'
 import { deleteWinSound, getWinSound } from '../db/winSounds.js'
+import { requireFlag } from './flagGate.js'
 import { RATE } from './rateLimits.js'
 import { fromSpec } from './spec.js'
 import type { Route } from './route.js'
@@ -25,14 +26,15 @@ const BODY_LIMIT = 2 * WIN_SOUND_MAX_BYTES
 /** A player's own win sounds (design: docs/superpowers/specs/2026-12-14-win-sounds.md): only they can fetch them. */
 export function winSoundsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: Error) => void): void {
   const { db, limitBytes = voiceConfig().limitBytes } = opts
+  const gate = [requireAuth, (req: { userId: string }) => requireFlag(db, 'winsounds.enabled', req.userId)]
 
-  app.get<Route<'listWinSounds'>>('/api/me/win-sounds', { preValidation: requireAuth, schema: fromSpec('listWinSounds') }, async req =>
+  app.get<Route<'listWinSounds'>>('/api/me/win-sounds', { preValidation: gate, schema: fromSpec('listWinSounds') }, async req =>
     winSounds(db, req.userId),
   )
 
   app.get<Route<'getWinSound'>>(
     '/api/me/win-sounds/:kind',
-    { preValidation: requireAuth, schema: fromSpec('getWinSound') },
+    { preValidation: gate, schema: fromSpec('getWinSound') },
     async (req, reply) => {
       const sound = await getWinSound(db, req.userId, req.params.kind)
       if (!sound) return reply.code(404).send({ error: 'not found' })
@@ -45,7 +47,7 @@ export function winSoundsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?
 
   app.delete<Route<'deleteWinSound'>>(
     '/api/me/win-sounds/:kind',
-    { preValidation: requireAuth, schema: fromSpec('deleteWinSound') },
+    { preValidation: gate, schema: fromSpec('deleteWinSound') },
     async (req, reply) => {
       if (!(await deleteWinSound(db, req.userId, req.params.kind))) return reply.code(404).send({ error: 'not found' })
       return reply.code(204).send()
@@ -62,7 +64,7 @@ export function winSoundsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?
     scope.put<Route<'uploadWinSound'>>(
       '/api/me/win-sounds/:kind',
       {
-        preValidation: requireAuth,
+        preValidation: gate,
         schema: fromSpec('uploadWinSound'),
         bodyLimit: BODY_LIMIT,
         config: { rateLimit: RATE.strict },

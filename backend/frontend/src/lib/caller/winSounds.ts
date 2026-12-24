@@ -86,6 +86,8 @@ export function createWinSounds(o: {
   /** Plays an upload; by default a caller of its own (fetched, trimmed and cached once). */
   files?: { say(call: Call, clips: Promise<Clips | null>): unknown; stop(): void }
   builtin?: Pick<ReturnType<typeof createSounds>, 'legWin' | 'matchWin'>
+  /** The winsounds.enabled flag; off, nothing plays. */
+  enabled?: () => boolean
 }) {
   const volume = () => o.settings().winVolume
   const files = o.files ?? createCaller(volume)
@@ -96,7 +98,7 @@ export function createWinSounds(o: {
   return {
     onSnapshot(prev: Snapshot | null, next: Snapshot) {
       const kind = winEvent(prev, next)
-      if (!kind || !o.settings().winSounds) return
+      if (!kind || !o.settings().winSounds || !(o.enabled?.() ?? true)) return
       const key = `${next.sessionId}:${kind === 'leg' ? legsOf(next) : 'match'}`
       if (played.has(key)) return
       played.add(key)

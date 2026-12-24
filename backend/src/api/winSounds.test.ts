@@ -1,5 +1,5 @@
 import '../test/authByHeader.js'
-import { describe, it, expect, beforeAll, afterAll, afterEach } from 'vitest'
+import { describe, it, expect, beforeAll, afterAll, afterEach, beforeEach, vi } from 'vitest'
 import type { Kysely } from 'kysely'
 import type { Database } from '../db/schema.js'
 import { openTestSchema } from '../db/testSchema.js'
@@ -9,6 +9,9 @@ import { createFastify } from './fastify.js'
 import { voicesApiPlugin } from './voices.js'
 import { winSoundsApiPlugin } from './winSounds.js'
 import { insertUsers } from '../test/fixtures.js'
+import { flagEnabled } from '../flags/index.js'
+
+vi.mock('../flags/index.js', () => ({ flagEnabled: vi.fn(), loadFlagUser: vi.fn() }))
 
 // 100 frames of 24 ms: 2.4 s, 38,400 bytes
 const sound = Buffer.from(makeMp3({ frames: 100 }))
@@ -28,6 +31,9 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('win sounds API', () => {
   })
   afterAll(async () => {
     await close()
+  })
+  beforeEach(() => {
+    vi.mocked(flagEnabled).mockReset().mockResolvedValue(true)
   })
   afterEach(async () => {
     await db.deleteFrom('user_sounds').execute()
@@ -55,6 +61,16 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('win sounds API', () => {
       payload: pack,
     })
   const used = async (app: App) => (await get(app, '/api/voice-packs')).json().usage.bytes
+
+  it('answers 404 on every route while winsounds.enabled is off', async () => {
+    vi.mocked(flagEnabled).mockResolvedValue(false)
+    const app = makeApp()
+    const r = await put(app, sound)
+    expect(r.statusCode).toBe(404)
+    expect((await get(app, '/api/me/win-sounds')).statusCode).toBe(404)
+    expect((await get(app, '/api/me/win-sounds/leg')).statusCode).toBe(404)
+    expect((await del(app, 'leg')).statusCode).toBe(404)
+  })
 
   it('stores an MP3, lists it and serves it to its owner only', async () => {
     const app = makeApp()

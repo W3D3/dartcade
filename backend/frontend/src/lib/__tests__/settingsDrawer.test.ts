@@ -1,8 +1,15 @@
 // The in-game settings drawer only offers the options of the game being played (#167).
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { readable } from 'svelte/store'
 import { render } from 'svelte/server'
 import SettingsDrawer from '../components/SettingsDrawer.svelte'
 import { defaultSettings } from '../gameSettings'
+
+let winSoundsOn = true
+vi.mock('../flags', () => ({ flag: (key: string) => readable(key === 'winsounds.enabled' && winSoundsOn) }))
+beforeEach(() => {
+  winSoundsOn = true
+})
 
 const drawer = (gameId: string, scoreBased = false) =>
   render(SettingsDrawer, { props: { settings: { ...defaultSettings }, gameId, scoreBased, onclose: () => {} } }).body
@@ -43,6 +50,11 @@ describe('settings drawer rows follow the game', () => {
     const html = drawer('hilo', true)
     expect(switches(html)).toEqual(['boardView', 'lensZoom', 'callerOn', 'callerVoice'])
     expect(sounds(html)).toContain('Bust')
+  })
+
+  it('hides the Wins sound while winsounds.enabled is off', () => {
+    winSoundsOn = false
+    expect(sounds(drawer('x01', true))).toEqual(['Hit', 'Treble', 'Miss', 'Player switch', 'Bust'])
   })
 
   it('a game it doesn’t know gets no game-specific rows', () => {
