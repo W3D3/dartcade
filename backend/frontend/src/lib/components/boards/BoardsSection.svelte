@@ -39,6 +39,8 @@
   import BridgeInstall from './BridgeInstall.svelte'
   import BoardChips from './BoardChips.svelte'
   import SectionCard from './SectionCard.svelte'
+  import SharingCard from './SharingCard.svelte'
+  import SharedWithYou from './SharedWithYou.svelte'
   import { applyBoardStatus, bmHost, bridgeLine, bridgeUpdateView, fmtDate, fmtVersion } from '$lib/boards'
   import { me } from '$lib/lobby/sockets'
   import { DOT_TEXT, bmDotColor, boardStatusOf } from '$lib/boardStatus'
@@ -69,6 +71,7 @@
   const detectionOn = flag('detection.collect.enabled')
   const visionOn = flag('boards.vision.enabled')
   const channelsOn = flag('bridge.channels.enabled')
+  const sharingOn = flag('boards.sharing.enabled')
   // A camera board's Overview · Calibration tabs (Boards-Calibration board); SourceCard's Calibrate opens
   // the Calibrate page for every camera
   let tab = $state<'overview' | 'calibration'>('overview')
@@ -751,6 +754,9 @@
               <SourceCard board={selected} onchanged={refetchBoards} oncalibrate={() => openCalibration(true)} />
             {/if}
             <GameCard board={selected} onchanged={refetchBoards} class="max-md:order-2" />
+            {#if $sharingOn}
+              <SharingCard board={selected} class="max-md:order-6" />
+            {/if}
             {#if $bigScreenOn}
               <BigScreenSetup board={selected} blocked={busy !== null} onchanged={refetchBoards} class="max-md:order-1" />
             {/if}
@@ -786,6 +792,10 @@
         </div>
       {/if}
     {/if}
+  {/if}
+
+  {#if $sharingOn && loaded && !installFor}
+    <SharedWithYou />
   {/if}
 
   {#if confirmUnpair && selected}

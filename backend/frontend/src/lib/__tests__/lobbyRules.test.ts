@@ -140,6 +140,11 @@ describe('lobby rules for the screens', () => {
     expect(c.map(b => [b.boardId, b.label, b.current])).toEqual([['lenas', "Lena's place", false]])
   })
 
+  it("board menu: a board a friend shared with you is offered like yours, as that friend's", () => {
+    const sharedGarage = { id: 'garage', name: 'Garage', online: true, ownerName: 'Sam' }
+    expect(boardChoices(lobby, max, 'lena', [sharedGarage]).map(b => [b.boardId, b.detail])).toEqual([['garage', "Sam's board · online"]])
+  })
+
   it('board menu: your own rows also get the boards the lobby shares, with their owner', () => {
     // Max, on Manual: the host's Living room and Lena's place, where someone sits
     expect(boardChoices(lobby, max, 'max', []).map(b => [b.boardId, b.detail])).toEqual([
