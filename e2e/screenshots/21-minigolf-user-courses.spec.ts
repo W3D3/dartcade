@@ -11,7 +11,7 @@ test('minigolf: my courses, a refused publish, the picker groups and the phone b
   const luke = await open(browser, 'luke', VIEW.desktop)
   const page = luke.page
 
-  await page.goto('/#/minigolf/courses')
+  await page.goto('/#/create/minigolf/courses')
   await expect(page.getByText('No courses yet')).toBeVisible()
   await shot(page, 'minigolf-user-courses/my-courses-empty-desktop.png')
 
@@ -55,7 +55,7 @@ test('minigolf: my courses, a refused publish, the picker groups and the phone b
   await shot(page, 'minigolf-user-courses/course-picker-desktop.png')
 
   const phone = await open(browser, 'luke', VIEW.phone)
-  await phone.page.goto('/#/minigolf/courses')
+  await phone.page.goto('/#/create/minigolf/courses')
   await expect(phone.page.getByText("The course editor isn't made for phones")).toBeVisible()
   await shot(phone.page, 'minigolf-user-courses/phone-banner.png')
   await phone.ctx.close()

@@ -9,7 +9,7 @@ test('minigolf: browse, report, moderate and the author sees why', async ({ brow
   test.setTimeout(240_000)
   const luke = await open(browser, 'luke', VIEW.desktop)
   const lp = luke.page
-  await lp.goto('/#/minigolf/courses')
+  await lp.goto('/#/create/minigolf/courses')
   await lp.getByRole('button', { name: 'New course' }).click()
   await lp.waitForURL(/\/minigolf\/courses\/[^/]+$/)
   await lp.locator('label:has-text("Course name") input').fill('Luke’s garage links')
