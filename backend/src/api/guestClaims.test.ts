@@ -175,6 +175,10 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('guest claims API', () => {
     expect((await call('max', 'POST', `/api/guest-claims/${id}/accept`)).statusCode).toBe(404)
     expect((await call('lena', 'POST', `/api/guest-claims/${id}/accept`)).statusCode).toBe(204)
     expect(await seatUser(0)).toBe('lena')
+    const lena = await db.selectFrom('user').select('name').where('id', '=', 'lena').executeTakeFirstOrThrow()
+    expect(
+      await db.selectFrom('game_players').select('name').where('session_id', '=', 'g1').where('seat', '=', 0).executeTakeFirst(),
+    ).toEqual({ name: lena.name })
     expect(await db.selectFrom('game_details').select('session_id').execute()).toEqual([])
     expect(await db.selectFrom('coach_games').select('game_id').execute()).toEqual([])
     expect(counted).toEqual(['g1'])
