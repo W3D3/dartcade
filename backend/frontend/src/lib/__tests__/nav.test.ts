@@ -98,6 +98,23 @@ describe('Progress in the nav', () => {
   })
 })
 
+describe('railTabs', () => {
+  const states = {
+    'a plain user': {},
+    'an admin': { admin: true },
+    'every flag on': { home: true, coach: true, stats: true, progress: 0, tournaments: true, create: true, admin: true, invites: 2 },
+    'progression on, tournaments off': { progress: 3, coach: true },
+    'create on, home off': { create: true, tournaments: true },
+  }
+  it.each(Object.entries(states))("lists the side nav's pages in the same order for %s", (_, nav) => {
+    expect(railTabs(nav).map(t => t.href)).toEqual(sideLinks(nav).map(l => l.href))
+  })
+  it('puts the pending invites on Play, as the rail has no Invites row', () => {
+    expect(railTabs({ invites: 1 }).find(t => t.icon === 'play')).toMatchObject({ badge: 1, badgeLabel: '1 pending invite' })
+    expect(railTabs().find(t => t.icon === 'play')).not.toHaveProperty('badge')
+  })
+})
+
 describe('sideLinks', () => {
   it('lists the design order: one Stats, and no Matchmaking or History (tabs of Play and Stats)', () => {
     expect(labels(sideLinks())).toEqual(['Play', 'Tournaments', 'Stats', 'Settings'])
