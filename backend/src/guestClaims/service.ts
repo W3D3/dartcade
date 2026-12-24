@@ -114,6 +114,13 @@ export class GuestClaimService {
         throw new ClaimError('not_guest', 'That seat is taken already')
       if (await q.isSeated(tx, game.id, userId)) throw new ClaimError('already_seated', 'You played in this game already')
       await handOverSeats(tx, { sessionId: game.id, seat: claim.seat }, userId)
+      // Like any account's seat, it shows the account's name (as of now), not the typed guest name
+      await tx
+        .updateTable('game_players')
+        .set(eb => ({ name: eb.selectFrom('user').select('name').where('id', '=', userId) }))
+        .where('session_id', '=', game.id)
+        .where('seat', '=', claim.seat)
+        .execute()
       await q.answerClaim(tx, claimId, 'accepted')
       return { gameId: game.id, hostId: claim.invitedBy }
     })
