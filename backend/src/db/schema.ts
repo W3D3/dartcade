@@ -410,6 +410,13 @@ export interface X01LegsTable {
   checkout: number | null
 }
 
+/** A friend the board's owner lets play on it (migration 104, db/boardShares.ts). */
+export interface BoardSharesTable {
+  board_id: string
+  user_id: string
+  created_at: Defaulted<Date>
+}
+
 export interface CoachLegsTable {
   user_id: string
   game_id: string
@@ -1029,6 +1036,7 @@ export interface Database {
   ranked_matches: RankedMatchesTable
   coach_legs: CoachLegsTable
   x01_legs: X01LegsTable
+  board_shares: BoardSharesTable
   coach_games: CoachGamesTable
   tournaments: TournamentsTable
   tournament_organizers: TournamentOrganizersTable

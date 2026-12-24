@@ -143,6 +143,7 @@ describe('flags', () => {
       { key: 'bigscreen.enabled', value: true, reason: 'TARGETING_MATCH', variant: 'on' },
       { key: 'boards.vision.enabled', value: true, reason: 'TARGETING_MATCH', variant: 'on' },
       { key: 'bridge.channels.enabled', value: true, reason: 'TARGETING_MATCH', variant: 'on' },
+      { key: 'boards.sharing.enabled', value: true, reason: 'TARGETING_MATCH', variant: 'on' },
       { key: 'watch.enabled', value: true, reason: 'TARGETING_MATCH', variant: 'on' },
       { key: 'caller.autodartsImport', value: true, reason: 'TARGETING_MATCH', variant: 'on' },
       { key: 'caller.packDetails', value: true, reason: 'TARGETING_MATCH', variant: 'on' },

@@ -89,9 +89,9 @@ const guest = person({
   boardOwnerUserId: 'lena',
   position: 3,
 })
-const living = { boardId: 'living', ownerUserId: 'chris' }
-const garage = { boardId: 'garage', ownerUserId: 'chris' }
-const lenas = { boardId: 'lenas', ownerUserId: 'lena' }
+const living = { boardId: 'living', ownerUserId: 'chris', sharedWithActor: false }
+const garage = { boardId: 'garage', ownerUserId: 'chris', sharedWithActor: false }
+const lenas = { boardId: 'lenas', ownerUserId: 'lena', sharedWithActor: false }
 const lobby = lobbyOf([chris, lena, max, guest])
 
 describe('canSetBoard', () => {
@@ -139,6 +139,15 @@ describe('canSetBoard', () => {
   it('only the person moves themselves from Manual to Manual', () => {
     expect(set('max', max, null)).toBe(true)
     expect(set('chris', max, null)).toBe(false)
+  })
+
+  it("a friend Chris shared his garage with gives it out like Chris, but can't take it back", () => {
+    const garageForLena = { ...garage, sharedWithActor: true }
+    expect(set('lena', lena, garageForLena)).toBe(true)
+    expect(set('lena', max, garageForLena)).toBe(true)
+    const maxOnGarage = person({ id: 'x', userId: 'max', addedByUserId: 'max', boardId: 'garage', boardOwnerUserId: 'chris' })
+    expect(set('lena', maxOnGarage, null)).toBe(false)
+    expect(set('chris', maxOnGarage, null)).toBe(true)
   })
 
   it('a bot never gets a board, not from its own adder, the board owner, or anyone else', () => {

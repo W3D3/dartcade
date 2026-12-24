@@ -268,6 +268,9 @@ const friends = new FriendsService({
   db,
   hub,
   gameOf: userId => seatedGame(engine.getSessionByUser(userId), userId),
+  // An unfriending may end a board share: their lobbies give up the boards they can't use now
+  onChange: userIds =>
+    void Promise.all(userIds.map(id => lobbies.shareEnded(id))).catch((err: unknown) => warn('lobby board recheck failed', { err })),
   warn,
 })
 const lobbies: LobbyService = new LobbyService({

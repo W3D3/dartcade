@@ -2,7 +2,7 @@
 // the status, asks shared/tournaments/state.ts's table where the event leads, and writes it only if
 // the row still has the status it read. A refused, raced or repeated move returns null.
 import { randomUUID } from 'node:crypto'
-import { sql, type ExpressionBuilder, type Insertable, type Kysely, type Selectable, type SqlBool, type Updateable } from 'kysely'
+import { type ExpressionBuilder, type Insertable, type Kysely, type Selectable, type SqlBool, type Updateable } from 'kysely'
 import type { Database, TournamentMatchesTable, TournamentsTable } from './schema.js'
 import {
   OUTCOME_OF,
@@ -19,7 +19,7 @@ import { AVG_LIMIT_DAYS, NO_FORM, entryEligibility, keepsSpot, type Eligibility 
 import { toAvatar, type Avatar } from './users.js'
 import { x01Forms } from './ranked.js'
 import { groupBy } from '../util/groupBy.js'
-import { areFriends } from './friends.js'
+import { areFriends, friendsWith } from './friends.js'
 
 export type TournamentRow = Selectable<TournamentsTable>
 export type TournamentMatchRow = Selectable<TournamentMatchesTable>
@@ -134,10 +134,6 @@ const registeredBy = (eb: ByTournament, userId: string) =>
   )
 
 /** An accepted friendship between `userId` and the account in `other` (a column). */
-const friendsWith = (userId: string, other: string) =>
-  sql<boolean>`EXISTS (SELECT 1 FROM friendships f WHERE f.status = 'accepted' AND (
-    (f.requester_id = ${userId} AND f.addressee_id = ${sql.ref(other)}) OR (f.addressee_id = ${userId} AND f.requester_id = ${sql.ref(other)})))`
-
 /**
  * Published tournaments not yet over that `userId` may browse, soonest first (organizer-started
  * ones last): public ones, friends-only ones of a friend, and any they hold a spot in or organize
