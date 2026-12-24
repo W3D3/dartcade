@@ -221,6 +221,11 @@ export async function mutualFriendCounts(db: Kysely<Database>, userId: string, o
   return new Map(rows.map(r => [r.other, Number(r.n)]))
 }
 
+/** SQL: `userId` and the user in column `other` are friends. */
+export const friendsWith = (userId: string, other: string) =>
+  sql<boolean>`EXISTS (SELECT 1 FROM friendships f WHERE f.status = 'accepted' AND (
+    (f.requester_id = ${userId} AND f.addressee_id = ${sql.ref(other)}) OR (f.addressee_id = ${userId} AND f.requester_id = ${sql.ref(other)})))`
+
 export async function areFriends(db: Kysely<Database>, a: string, b: string): Promise<boolean> {
   return (await friendshipBetween(db, a, b))?.status === 'accepted'
 }

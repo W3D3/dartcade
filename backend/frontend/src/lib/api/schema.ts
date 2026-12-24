@@ -728,6 +728,63 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/boards/shared": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The boards friends shared with the signed-in user, which they may pick for a game (behind boards.sharing.enabled) */
+        get: operations["listSharedBoards"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/boards/{id}/shares": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["BoardId"];
+            };
+            cookie?: never;
+        };
+        /** The friends the board is shared with (owner only, behind boards.sharing.enabled) */
+        get: operations["listBoardShares"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/boards/{id}/shares/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["BoardId"];
+                userId: components["parameters"]["FriendUserId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /** Let a friend play on the board (owner only, behind boards.sharing.enabled); sharing twice changes nothing */
+        put: operations["shareBoard"];
+        post?: never;
+        /** Stop sharing the board with a friend (its owner) or stop using a board shared with you (the friend); a running game goes on */
+        delete: operations["unshareBoard"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/boards/{id}/telemetry": {
         parameters: {
             query?: never;
@@ -7459,6 +7516,24 @@ export interface components {
         BoardBridgeChannelRequest: {
             channel: components["schemas"]["BridgeChannel"];
         };
+        BoardShareList: {
+            shares: {
+                userId: string;
+                name: string;
+                /** Format: date-time */
+                sharedAt: string;
+            }[];
+        };
+        SharedBoardList: {
+            boards: {
+                id: string;
+                name: string;
+                /** @description Whether the board's bridge is connected */
+                online: boolean;
+                ownerId: string;
+                ownerName: string;
+            }[];
+        };
         BoardTelemetryRequest: {
             telemetry: boolean;
         };
@@ -11747,6 +11822,102 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["BoardDiagnostics"];
                 };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listSharedBoards: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The boards, by owner */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharedBoardList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listBoardShares: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["BoardId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The friends, oldest share first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardShareList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    shareBoard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["BoardId"];
+                userId: components["parameters"]["FriendUserId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Shared */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    unshareBoard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["BoardId"];
+                userId: components["parameters"]["FriendUserId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No longer shared */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];

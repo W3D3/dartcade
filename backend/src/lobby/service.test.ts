@@ -3,6 +3,7 @@ import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vites
 import { sql, type Kysely } from 'kysely'
 import type { Database } from '../db/schema.js'
 import { openTestSchema } from '../db/testSchema.js'
+import { setupFlags } from '../flags/index.js'
 import { insertBoard } from '../db/queries.js'
 import { boardInOpenLobby } from '../db/lobbies.js'
 import { SessionEngine, type EngineStore } from '../session/engine.js'
@@ -1065,6 +1066,22 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('LobbyService', () => {
       })
     })
 
+    it('a friend Chris shared his garage with gives it out, until he unshares it', async () => {
+      // The only test here that needs a flag on: a provider for the rest of the file changes nothing else
+      await setupFlags(new Set(['boards.sharing.enabled']))
+      const lena = async () => (await person('Lena')).id
+      await expect(lobbies.updatePerson('lena', id, await lena(), { boardId: 'garage' })).rejects.toMatchObject({ statusCode: 403 })
+      await befriend('chris', 'lena')
+      await db.insertInto('board_shares').values({ board_id: 'garage', user_id: 'lena' }).execute()
+      await lobbies.updatePerson('lena', id, await lena(), { boardId: 'garage' })
+      expect(await person('Lena')).toMatchObject({ boardId: 'garage' })
+      await db.deleteFrom('board_shares').execute()
+      await lobbies.updatePerson('lena', id, await lena(), { boardId: null })
+      await expect(lobbies.updatePerson('lena', id, (await person('Max')).id, { boardId: 'garage' })).rejects.toMatchObject({
+        statusCode: 403,
+      })
+    })
+
     it('refuses a board that is in another game', async () => {
       await engine.create('chris', 'garage', 'atc', {}, [{ name: 'Christoph' }])
       await expect(lobbies.updatePerson('chris', id, (await person('Max')).id, { boardId: 'garage' })).rejects.toMatchObject({
@@ -1228,6 +1245,27 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('LobbyService', () => {
       await lobbies.join('max', b.id, b.code)
       expect(await lobbies.listInvites('max')).toEqual([])
     })
+  })
+
+  it('a board shared with a lobby goes back to Manual once the share ends, before the next game starts', async () => {
+    await setupFlags(new Set(['boards.sharing.enabled']))
+    await befriend('chris', 'sam')
+    await db.insertInto('board_shares').values({ board_id: 'garage', user_id: 'sam' }).execute()
+    const { id } = await lobbies.create('sam')
+    await lobbies.update('sam', id, { nextGame: { gameId: 'x01', config: { startScore: 101 } } })
+    const sam = async () => {
+      const p = (await lobbies.view(id))?.people.find(x => x.userId === 'sam')
+      if (!p) throw new Error('Sam is not in the lobby')
+      return p
+    }
+    await lobbies.updatePerson('sam', id, (await sam()).id, { boardId: 'garage' })
+    expect(await sam()).toMatchObject({ boardId: 'garage' })
+
+    // Chris revokes (or unfriends, or blocks): nothing in Sam's lobby may use the garage any more
+    await db.deleteFrom('board_shares').execute()
+    const { sessionId } = await lobbies.start('sam', id, true)
+    expect(engine.getSession(sessionId)?.seats.map(s => s.boardId)).toEqual([null])
+    expect(await sam()).toMatchObject({ boardId: null })
   })
 
   describe('games', () => {

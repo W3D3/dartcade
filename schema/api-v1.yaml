@@ -875,6 +875,61 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
 
+  /api/boards/shared:
+    get:
+      operationId: listSharedBoards
+      summary: The boards friends shared with the signed-in user, which they may pick for a game (behind boards.sharing.enabled)
+      tags: [boards]
+      responses:
+        '200':
+          description: The boards, by owner
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SharedBoardList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/boards/{id}/shares:
+    parameters:
+      - $ref: '#/components/parameters/BoardId'
+    get:
+      operationId: listBoardShares
+      summary: The friends the board is shared with (owner only, behind boards.sharing.enabled)
+      tags: [boards]
+      responses:
+        '200':
+          description: The friends, oldest share first
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BoardShareList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/boards/{id}/shares/{userId}:
+    parameters:
+      - $ref: '#/components/parameters/BoardId'
+      - $ref: '#/components/parameters/FriendUserId'
+    put:
+      operationId: shareBoard
+      summary: Let a friend play on the board (owner only, behind boards.sharing.enabled); sharing twice changes nothing
+      tags: [boards]
+      responses:
+        '204': { description: Shared }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      operationId: unshareBoard
+      summary: Stop sharing the board with a friend (its owner) or stop using a board shared with you (the friend); a running game goes on
+      tags: [boards]
+      responses:
+        '204': { description: No longer shared }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /api/boards/{id}/telemetry:
     parameters:
       - $ref: '#/components/parameters/BoardId'
@@ -9524,6 +9579,38 @@ components:
       additionalProperties: false
       properties:
         channel: { $ref: '#/components/schemas/BridgeChannel' }
+    BoardShareList:
+      type: object
+      required: [shares]
+      additionalProperties: false
+      properties:
+        shares:
+          type: array
+          items:
+            type: object
+            required: [userId, name, sharedAt]
+            additionalProperties: false
+            properties:
+              userId: { type: string }
+              name: { type: string }
+              sharedAt: { type: string, format: date-time }
+    SharedBoardList:
+      type: object
+      required: [boards]
+      additionalProperties: false
+      properties:
+        boards:
+          type: array
+          items:
+            type: object
+            required: [id, name, online, ownerId, ownerName]
+            additionalProperties: false
+            properties:
+              id: { type: string }
+              name: { type: string }
+              online: { type: boolean, description: "Whether the board's bridge is connected" }
+              ownerId: { type: string }
+              ownerName: { type: string }
     BoardTelemetryRequest:
       type: object
       required: [telemetry]

@@ -8,7 +8,7 @@ import { LOBBY_IDLE_SHARED_MINUTES, LOBBY_IDLE_SOLO_MINUTES } from '../shared/fl
 import { flagEnabled, flagNumber, loadFlagUser } from '../flags/index.js'
 import * as q from '../db/lobbies.js'
 import { getBoardById, getUsersByIds } from '../db/queries.js'
-import { findOwnBoard } from '../boards/own.js'
+import { findUsableBoard } from '../boards/own.js'
 import { areFriends } from '../db/friends.js'
 import { pgErrorCode, UNIQUE_VIOLATION } from '../db/errors.js'
 import { pendingInvitesFor as pendingTeamInvitesFor } from '../db/teams.js'
@@ -774,7 +774,7 @@ export class LobbyService implements GameEndedConsumer {
       if (bot !== null) boardId = null
       else if (guest.boardId === undefined) boardId = rules.memberOf(lobby, userId)?.boardId ?? null
       else if (guest.boardId === null) boardId = null
-      else boardId = (await this.ownFreeBoard(lobbyId, userId, guest.boardId)).id
+      else boardId = (await this.usableFreeBoard(lobbyId, userId, guest.boardId)).id
       const id = ulid()
       await this.db.transaction().execute(async trx => {
         await q.insertPerson(trx, { id, lobbyId, userId: null, addedByUserId: userId, name, boardId, ready: true, bot })
@@ -794,13 +794,13 @@ export class LobbyService implements GameEndedConsumer {
     return session && session.lobbyId !== lobby.id ? null : boardId
   }
 
-  // A board the user owns that isn't in another game
-  private async ownFreeBoard(lobbyId: string, userId: string, boardId: string): Promise<{ id: string; name: string }> {
-    const own = await findOwnBoard(this.db, boardId, userId)
+  // A board the user owns or was shared, that isn't in another game
+  private async usableFreeBoard(lobbyId: string, userId: string, boardId: string): Promise<{ id: string; name: string }> {
+    const own = await findUsableBoard(this.db, boardId, userId)
     if (!('board' in own)) {
       throw own.problem === 'not_found'
         ? LobbyError.badRequest('board not found')
-        : LobbyError.forbidden('you can only pick your own boards')
+        : LobbyError.forbidden('you can only pick your own boards or ones shared with you')
     }
     this.assertBoardFree(lobbyId, own.board.id)
     return { id: own.board.id, name: own.board.name }
@@ -866,11 +866,13 @@ export class LobbyService implements GameEndedConsumer {
   ): Promise<BoardChange | undefined> {
     const target = boardId === null ? null : await getBoardById(this.db, boardId)
     if (target === undefined) throw LobbyError.badRequest('board not found')
+    const sharedWithActor =
+      target !== null && target.owner_user_id !== userId && 'board' in (await findUsableBoard(this.db, target.id, userId))
     const allowed = rules.canSetBoard(
       lobby,
       userId,
       person,
-      target === null ? null : { boardId: target.id, ownerUserId: target.owner_user_id },
+      target === null ? null : { boardId: target.id, ownerUserId: target.owner_user_id, sharedWithActor },
     )
     if (!allowed)
       throw LobbyError.forbidden(
@@ -1024,6 +1026,7 @@ export class LobbyService implements GameEndedConsumer {
     const running = this.deps.engine.getLobbySession(lobby.id)
     if (running) throw LobbyError.conflict({ error: 'a game is running already', code: 'game_running', sessionId: running.id })
     lobby = await this.markHostReady(lobby, hostUserId)
+    lobby = await this.dropUnusableBoards(lobby)
     const planned = planGame(lobby, game, { force, isBoardOnline: this.deps.isBoardOnline, starterUserId: hostUserId })
     if (!planned.ok) throw planError(planned.problem)
     const { plan } = planned
@@ -1058,6 +1061,38 @@ export class LobbyService implements GameEndedConsumer {
     await q.updatePerson(this.db, host.id, { ready: true })
     await this.refreshAndPublish(lobby.id)
     return this.cache.get(lobby.id) ?? lobby
+  }
+
+  /**
+   * A board whose owner isn't in the lobby stays only while a member may still use it (a share they
+   * hold): a revoked, left, unfriended or blocked share sends its seats to Manual, as `clearBoardsOf`
+   * does when an owner leaves. Returns the lobby reloaded if it changed.
+   */
+  private async dropUnusableBoards(lobby: LobbyState): Promise<LobbyState> {
+    const members = lobby.people.flatMap(p => (p.userId === null ? [] : [p.userId]))
+    const held = lobby.people.flatMap(p =>
+      p.boardId !== null && p.boardOwnerUserId !== null && !members.includes(p.boardOwnerUserId) ? [{ id: p.id, boardId: p.boardId }] : [],
+    )
+    const usable = new Set<string>()
+    for (const boardId of new Set(held.map(p => p.boardId))) {
+      const checks = await Promise.all(members.map(m => findUsableBoard(this.db, boardId, m)))
+      if (checks.some(c => 'board' in c)) usable.add(boardId)
+    }
+    const lost = held.filter(p => !usable.has(p.boardId))
+    if (lost.length === 0) return lobby
+    for (const p of lost) await q.updatePerson(this.db, p.id, { board_id: null, board_moved_by: null })
+    await this.refreshAndPublish(lobby.id)
+    return this.cache.get(lobby.id) ?? lobby
+  }
+
+  /** A share ended (revoked or left): the user's open lobby gives up the boards nobody there may use now. */
+  async shareEnded(userId: string): Promise<void> {
+    const lobbyId = await q.getOpenLobbyIdOfUser(this.db, userId)
+    if (lobbyId === undefined) return
+    await this.enqueue(lobbyId, async () => {
+      const lobby = await this.reload(lobbyId)
+      if (lobby) await this.dropUnusableBoards(lobby)
+    })
   }
 
   private startError(lobby: LobbyState, hostUserId: string, err: unknown): unknown {

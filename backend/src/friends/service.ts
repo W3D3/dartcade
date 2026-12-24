@@ -3,6 +3,7 @@ import { ulid } from 'ulid'
 import type { Kysely } from 'kysely'
 import type { Database } from '../db/schema.js'
 import * as q from '../db/friends.js'
+import { deleteSharesBetween } from '../db/boardShares.js'
 import { recentX01Averages } from '../db/ranked.js'
 import { AverageCache, type AverageCacheOptions } from './averageCache.js'
 import type { GameEnded, GameEndedConsumer } from '../session/engine.js'
@@ -375,6 +376,7 @@ export class FriendsService implements GameEndedConsumer {
 
   async remove(userId: string, friendUserId: string): Promise<void> {
     if (!(await q.deleteFriendshipBetween(this.db, userId, friendUserId))) throw FriendError.notFound('not friends')
+    await deleteSharesBetween(this.db, userId, friendUserId)
     this.changed([userId, friendUserId])
   }
 }
