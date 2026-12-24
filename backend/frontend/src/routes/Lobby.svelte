@@ -36,6 +36,7 @@
 
   let lobby = $state<Lobby | null>(null)
   const chatOn = flag('chat.ingame.enabled')
+  const sharingOn = flag('boards.sharing.enabled')
   // Decided here, not by CSS: a hidden chat would still count as on screen (its lines read, no toast)
   const wide = new MediaQuery('min-width: 1536px')
   const lgUp = new MediaQuery('min-width: 1024px')
@@ -72,14 +73,20 @@
     phase = 'open'
   }
 
-  const toOwnBoards = (boards: { id: string; name: string; online: boolean }[] = []): OwnBoard[] =>
-    boards.map(b => ({ id: b.id, name: b.name, online: b.online }))
+  /** Your boards, then those friends shared with you (boards.sharing.enabled); undefined when /api/boards failed. */
+  async function boardsToPick(): Promise<OwnBoard[] | undefined> {
+    const [own, shared] = await Promise.all([api.GET('/api/boards'), $sharingOn ? api.GET('/api/boards/shared') : null])
+    if (!own.data) return undefined
+    return [
+      ...own.data.boards.map(b => ({ id: b.id, name: b.name, online: b.online })),
+      ...(shared?.data?.boards ?? []).map(b => ({ id: b.id, name: b.name, online: b.online, ownerName: b.ownerName })),
+    ]
+  }
 
   /** Fresh online status for the board menus; a failed load keeps what we had. */
   async function reloadBoards() {
     try {
-      const { data } = await api.GET('/api/boards')
-      if (data) ownBoards = toOwnBoards(data.boards)
+      ownBoards = (await boardsToPick()) ?? ownBoards
     } catch {
       // keep the last list
     }
@@ -88,8 +95,8 @@
   async function load() {
     phase = 'loading'
     try {
-      const [cur, boards] = await Promise.all([api.GET('/api/lobbies/current'), api.GET('/api/boards')])
-      ownBoards = toOwnBoards(boards.data?.boards)
+      const [cur, boards] = await Promise.all([api.GET('/api/lobbies/current'), boardsToPick()])
+      ownBoards = boards ?? []
       if (cur.data) open(cur.data.id)
       else phase = cur.response.status === 404 ? 'none' : 'failed'
     } catch {
