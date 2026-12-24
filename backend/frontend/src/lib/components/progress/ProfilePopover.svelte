@@ -3,6 +3,8 @@
   // tabbing onto it, shows their profile card after a short delay (bits-ui LinkPreview); a click, Enter
   // or tap opens the profile itself. Touch has no hover, so a tap goes straight there. The card sits in
   // a popover layer (no scroll area clips it), below the name, flipping above near the bottom edge.
+  // `row`: the link stretches over the nearest positioned ancestor (the row), so a click anywhere on it opens
+  // the profile; controls in the row need `relative` to stay above it.
   // Without progression (or for a guest or bot: no `userId`) it is just the content.
   import { hrefs } from '$lib/routes'
   import type { Snippet } from 'svelte'
@@ -16,8 +18,9 @@
     userId,
     name,
     class: className = '',
+    row = false,
     children,
-  }: { userId: string | null; name: string; class?: string; children: Snippet } = $props()
+  }: { userId: string | null; name: string; class?: string; row?: boolean; children: Snippet } = $props()
 
   const progression = flag('progression.enabled')
   // svelte-ignore state_referenced_locally (a row shows one player)
@@ -38,7 +41,9 @@
           role={undefined}
           href={hrefs.profile(userId)}
           aria-label="{name}: profile"
-          class="min-w-0 max-w-full inline-flex items-center gap-[6px] no-underline text-inherit! [text-transform:inherit] {className}"
+          class="min-w-0 max-w-full inline-flex items-center gap-[6px] no-underline text-inherit! [text-transform:inherit] {row
+            ? "after:content-[''] after:absolute after:inset-0"
+            : ''} {className}"
         >
           {@render children()}
         </a>
