@@ -137,6 +137,26 @@ it('opens an empty slot on the picker: its difficulty only, a recent mission ref
   expect(document.querySelector('[role="status"]')?.textContent).toContain('Ton club scheduled for Daily Hard · Fri 20 Nov.')
 })
 
+it('shows a slot that went live without a mission as missed, with no picker', async () => {
+  await start()
+  // No row for this week's Hard weekly: the server sends none, it is live all the same
+  button('Weekly Hard: no mission')!.click()
+  await settle()
+  expect(dialog()!.textContent).toContain('No mission was scheduled before this slot went live')
+  expect(dialog()!.querySelector('[aria-label="Hard missions"]')).toBeNull()
+  // nor does the calendar offer to assign today's or a past day's empty slot
+  expect(text(button('Hard daily 2026-11-18: empty'))).not.toContain('Assign')
+  expect(text(button('Hard daily 2026-11-20: empty'))).toContain('Assign')
+})
+
+it('offers to swap only with slots that haven’t gone live', async () => {
+  const { slotId, swapTargets, viewDays } = await import('$lib/admin/missionSets')
+  const slots = new Map(SETS.slots.map(s => [slotId(s), s]))
+  const k = { period: 'daily' as const, difficulty: 'medium' as const, startsOn: '2026-11-19' }
+  // Today's Medium has no row and is live all the same: it is not offered, nor are the past days
+  expect(swapTargets(k, viewDays('week', TODAY), slots, TODAY).map(o => o.startsOn)).toEqual(['2026-11-20', '2026-11-21', '2026-11-22'])
+})
+
 it('shows the server’s refusal as an error toast', async () => {
   api.setSlot.mockResolvedValue({ error: 'That mission is scheduled within 30 days already.' })
   await start()

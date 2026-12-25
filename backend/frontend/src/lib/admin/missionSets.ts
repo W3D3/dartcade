@@ -123,7 +123,8 @@ export function seasonLabel(today: string): string {
   return `${['Winter', 'Spring', 'Summer', 'Autumn'][q]} ${today.slice(0, 4)} · Q${q + 1}`
 }
 
-export type CellState = 'past' | 'live' | 'scheduled' | 'empty'
+/** `missed`: gone live (or past) with no mission, so it can't take one any more. */
+export type CellState = 'past' | 'live' | 'scheduled' | 'empty' | 'missed'
 
 export const PERIOD_LABEL = { daily: 'Daily', weekly: 'Weekly' } as const
 
@@ -162,16 +163,24 @@ export function swapTargets(k: SlotKey, days: readonly string[], slots: Readonly
     .filter(o => o.startsOn !== k.startsOn && changeable(cellState(o, slots.get(slotId(o)), today)))
 }
 
-/** A slot's state on the calendar: past, live (today, or this week), scheduled or empty. */
+/** A slot's state on the calendar: past, live, scheduled, empty (open for a mission) or missed. */
 export function cellState(k: SlotKey, slot: AdminSlot | undefined, today: string): CellState {
   const end = addDays(k.startsOn, k.period === 'daily' ? 1 : 7)
+  // The server sends only slots with a row; one without went live when its day began
+  const started = slot?.started ?? k.startsOn <= today
+  if (!slot?.mission) return started || end <= today ? 'missed' : 'empty'
   if (end <= today) return 'past'
-  if (!slot?.mission) return 'empty'
-  return k.startsOn <= today ? 'live' : 'scheduled'
+  return started ? 'live' : 'scheduled'
 }
 
 /** A slot's state in words (the dialog, the agenda). */
-export const CELL_LABEL: Record<CellState, string> = { past: 'Past', live: 'Live now', scheduled: 'Scheduled', empty: 'Empty' }
+export const CELL_LABEL: Record<CellState, string> = {
+  past: 'Past',
+  live: 'Live now',
+  scheduled: 'Scheduled',
+  empty: 'Empty',
+  missed: 'No mission',
+}
 
 /** Only a slot that hasn't gone live takes a change. */
 export const changeable = (state: CellState): boolean => state === 'scheduled' || state === 'empty'

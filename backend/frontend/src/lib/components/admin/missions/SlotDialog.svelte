@@ -19,6 +19,7 @@
   import { limitPills } from '$lib/missions/sets'
   import {
     CELL_LABEL,
+    changeable,
     lastUsed,
     percent,
     slotId,
@@ -70,7 +71,7 @@
   const m = $derived(slot?.mission?.mission)
   const missionId = $derived(slot?.mission?.id)
   const entry = $derived(pool.find(e => e.card.id === missionId))
-  const fixed = $derived(slot?.started ?? false)
+  const fixed = $derived(!changeable(status))
   const fallback = $derived(rewards[k.period][k.difficulty])
   // A live or past slot shows its own players; one ahead, how the mission went everywhere so far
   const stats = $derived(
@@ -122,7 +123,9 @@
         </div>
       </dl>
     {:else if fixed}
-      <p class="text-small text-text-muted">No mission was scheduled. Players saw none that {k.period === 'daily' ? 'day' : 'week'}.</p>
+      <p class="text-small text-text-muted">
+        No mission was scheduled before this slot went live, so players get none that {k.period === 'daily' ? 'day' : 'week'}.
+      </p>
     {/if}
 
     {#if showPicker}

@@ -79,11 +79,12 @@
   const statusLine = (state: CellState, slot: AdminSlot | undefined): string => {
     const cleared = slot ? clearedLine(slot) : null
     if (state === 'live') return `● Live${cleared ? ` · ${cleared}` : ''}`
-    if (state === 'past') return cleared ?? (slot?.mission ? 'Nobody played it' : 'Empty')
+    if (state === 'past') return cleared ?? 'Nobody played it'
     return 'Scheduled'
   }
   const CELL: Record<CellState, string> = {
     past: 'border-surface-paused bg-surface-1 opacity-60',
+    missed: 'border-surface-paused bg-surface-1 opacity-60',
     live: 'border-accent-line-strong bg-card-active',
     scheduled: 'border-line-chip bg-surface-active cursor-grab',
     empty: 'border-[1.5px] border-dashed border-live/70 bg-transparent',
