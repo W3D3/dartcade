@@ -54,7 +54,6 @@ test('progression: the win screen chip, the Progress page and a profile', async 
   await shot(admin.page, 'progression/profile-desktop.png', { settle: 1000 })
   await openHash(admin.page, '/profile')
   await expect(admin.page.getByRole('region', { name: "Admin's card" })).toBeVisible()
-  await admin.page.getByRole('button', { name: 'Back' }).hover()
   await shot(admin.page, 'progression/profile-self-desktop.png', { settle: 1000 })
   await admin.ctx.close()
 })
