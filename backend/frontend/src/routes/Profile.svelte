@@ -5,7 +5,7 @@
   // anyone's. Your own looks the way others see it, plus your XP; Customise
   // opens `#/profile/customise`. Friends see the streak and status; recent games are public ones plus those the viewer played in (the API decides).
   import { hrefs } from '$lib/routes'
-  import { ArrowLeft, Eye, Flame } from '@lucide/svelte'
+  import { Eye, Flame } from '@lucide/svelte'
   import { push } from 'svelte-spa-router'
   import * as Tabs from '$lib/components/ui/tabs/index.js'
   import { Skeleton } from '$lib/components/ui/skeleton/index.js'
@@ -91,21 +91,13 @@
   const since = (iso: string) => new Date(iso).toLocaleDateString(LOCALE, { month: 'long', year: 'numeric' })
 </script>
 
-{#snippet backRow(self: boolean)}
-  <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
-    <button
-      type="button"
-      onclick={() => history.back()}
-      class="inline-flex items-center gap-[6px] border-0 text-[14px] font-semibold text-text-muted cursor-pointer hover:text-text"
-      ><ArrowLeft size={16} />Back</button
-    >
-    {#if self}
-      <span class="text-[13px] text-text-dim"
-        >This is how others see your profile. Friends also see your status and streak. Other players only see recent games they played with
-        you.</span
-      >
-    {/if}
-  </div>
+{#snippet selfNote(self: boolean)}
+  {#if self}
+    <p class="text-[13px] text-text-dim">
+      This is how others see your profile. Friends also see your status and streak. Other players only see recent games they played with
+      you.
+    </p>
+  {/if}
 {/snippet}
 
 <Layout title="Profile">
@@ -116,17 +108,17 @@
       {#if banOnly}<BanNotice ban={banOnly} />{/if}
       <p class="text-[15px] text-text-muted">Profiles aren't on for your account yet.</p>
     {:else if failed && !$profile}
-      {@render backRow(own)}
+      {@render selfNote(own)}
       <p class="text-body text-text-muted">Couldn't load this profile.</p>
     {:else if !profile || !$profile || gate.holding}
-      {@render backRow(own)}
+      {@render selfNote(own)}
       <ProfileCardSkeleton variant="hero" revealed={gate.revealed} actions={own} />
     {:else}
       {@const p = $profile}
       {@const colors = cardColors(p.look.colors)}
       {@const self = p.relation === 'self'}
       {@const dot = status ? $status : null}
-      {@render backRow(self)}
+      {@render selfNote(self)}
 
       <section
         aria-label="{p.name}'s card"
