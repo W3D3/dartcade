@@ -67,10 +67,6 @@ describe('BarList', () => {
 })
 
 describe('StatsState', () => {
-  it('shows a busy skeleton while loading', () => {
-    expect(render(StatsState, { props: { kind: 'loading' } }).body).toContain('aria-busy="true"')
-  })
-
   it('offers a retry only when it can retry', () => {
     const error = render(StatsState, { props: { kind: 'error', onretry: vi.fn() } }).body
     expect(error).toContain('role="alert"')

@@ -1,9 +1,8 @@
 <script lang="ts">
-  // What a stats view shows when it has no numbers: still loading (tiles and a chart, greyed),
-  // nothing played yet (with a way to play), or a failed load (with a retry).
+  // What a stats view shows when it has no numbers: nothing played yet (with a way to play), or a
+  // failed load (with a retry). While they load it is StatsSkeleton.
   import type { Snippet } from 'svelte'
   import { ChartColumn, CircleAlert } from '@lucide/svelte'
-  import { Skeleton } from '$lib/components/ui/skeleton'
   import { Button } from '$lib/components/ui/button'
   import EmptyState from '$lib/components/lobby/EmptyState.svelte'
 
@@ -14,7 +13,7 @@
     action,
     onretry,
   }: {
-    kind: 'loading' | 'empty' | 'error'
+    kind: 'empty' | 'error'
     title?: string
     text?: string
     /** Under an empty state's text: what to do next. */
@@ -23,14 +22,7 @@
   } = $props()
 </script>
 
-{#if kind === 'loading'}
-  <div class="flex flex-col gap-3" aria-busy="true" aria-label="Loading your stats">
-    <div class="grid grid-cols-2 gap-3 lg:grid-cols-5">
-      {#each { length: 5 } as _, i (i)}<Skeleton class="h-[132px] rounded-card {i === 4 ? 'max-lg:col-span-2' : ''}" />{/each}
-    </div>
-    <Skeleton class="h-[280px] w-full rounded-card" />
-  </div>
-{:else if kind === 'empty'}
+{#if kind === 'empty'}
   <EmptyState title={title ?? 'No stats yet'} text={text ?? 'Play a game and your numbers show up here.'} actions={action}>
     {#snippet icon()}<ChartColumn size={24} />{/snippet}
   </EmptyState>
