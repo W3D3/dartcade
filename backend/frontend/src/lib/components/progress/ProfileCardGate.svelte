@@ -1,5 +1,5 @@
 <!-- Holds a profile card's place while it loads: the skeleton (after a short wait, and for at least a
-     moment, so it never flickers) and then the card, fading in. Without a wait the card shows at once. -->
+     moment, so it never flickers) and then the card in the same frame (a fade from 0 would leave an empty card in between). Without a wait the card shows at once. -->
 <script lang="ts">
   import type { Snippet } from 'svelte'
   import { loadingGate } from '$lib/loadingGate.svelte'
@@ -19,5 +19,5 @@
 {#if gate.holding}
   <ProfileCardSkeleton {variant} {actions} revealed={gate.revealed} />
 {:else}
-  <div class="{className} {gate.waited ? 'fade-in' : ''}">{@render children()}</div>
+  <div class={className}>{@render children()}</div>
 {/if}
