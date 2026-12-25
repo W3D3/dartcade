@@ -715,6 +715,17 @@
         "sessionId": { "type": ["string", "null"], "description": "started: the game that began." }
       }
     },
+    "MaintenanceMessage": {
+      "title": "MaintenanceMessage",
+      "description": "Pushed on every /ws/me when an admin saves or clears the maintenance notice (the same notice GET /api/maintenance answers; null: taken down).",
+      "type": "object",
+      "required": ["type", "notice"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "const": "maintenance" },
+        "notice": { "anyOf": [{ "$ref": "common-v1.json#/$defs/MaintenanceNotice" }, { "type": "null" }] }
+      }
+    },
     "TeamInviteMessage": {
       "title": "TeamInviteMessage",
       "description": "Pushed on /ws/me when a captain invites you to their team (once, for a toast; the invite also shows in me.teamInvites).",
@@ -806,7 +817,8 @@
         { "$ref": "#/$defs/ChatNewMessage" },
         { "$ref": "#/$defs/ChatTypingMessage" },
         { "$ref": "#/$defs/ChatReadMessage" },
-        { "$ref": "#/$defs/ChatRemovedMessage" }
+        { "$ref": "#/$defs/ChatRemovedMessage" },
+        { "$ref": "#/$defs/MaintenanceMessage" }
       ]
     }
   }

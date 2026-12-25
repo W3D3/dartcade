@@ -52,6 +52,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/maintenance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The maintenance notice every user sees, if one is up (public) */
+        get: operations["getMaintenance"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/maintenance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The stored maintenance notice and who saved it, also once its end has passed (admin) */
+        get: operations["getAdminMaintenance"];
+        /** Post or replace the maintenance notice; every open app gets it at once (admin) */
+        put: operations["setMaintenance"];
+        post?: never;
+        /** Take the maintenance notice down (admin) */
+        delete: operations["clearMaintenance"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth-info": {
         parameters: {
             query?: never;
@@ -5411,6 +5447,59 @@ export interface components {
             inMode?: "straight" | "double" | "master";
             /** @enum {string} */
             outMode?: "straight" | "double" | "master";
+        };
+        /**
+         * MaintenanceNotice
+         * @description The maintenance notice an admin posted for every user (GET /api/maintenance, the /ws/me maintenance push). Shown from when it is saved until it is cleared or endsAt has passed.
+         */
+        MaintenanceNotice: {
+            /** @description Plain text, shown as written. */
+            message: string;
+            /** @enum {string} */
+            tone: "info" | "warning";
+            /**
+             * Format: date-time
+             * @description When the planned maintenance starts; left out without one.
+             */
+            startsAt?: string;
+            /**
+             * Format: date-time
+             * @description When it ends, after which nobody sees it; left out: shown until cleared.
+             */
+            endsAt?: string;
+            /**
+             * Format: date-time
+             * @description When it was last saved: a browser's dismissal holds only for this version.
+             */
+            updatedAt: string;
+        };
+        MaintenanceState: {
+            /** @description Left out when there is none or its end has passed */
+            notice?: components["schemas"]["MaintenanceNotice"];
+        };
+        MaintenanceInput: {
+            message: string;
+            /** @enum {string} */
+            tone: "info" | "warning";
+            /**
+             * Format: date-time
+             * @description Left out without a window start
+             */
+            startsAt?: string;
+            /**
+             * Format: date-time
+             * @description Left out: shown until cleared
+             */
+            endsAt?: string;
+        };
+        AdminMaintenance: {
+            /** @description The stored notice, also once its end has passed (players no longer see it then); left out without one */
+            notice?: components["schemas"]["MaintenanceNotice"];
+            /** @description Who saved it; left out without a notice or once their account is gone */
+            updatedBy?: {
+                id: string;
+                name: string;
+            };
         };
         /**
          * Mission
@@ -11102,6 +11191,99 @@ export interface operations {
                     "application/json": components["schemas"]["BuildInfo"];
                 };
             };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getMaintenance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The notice, if one is up */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceState"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getAdminMaintenance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The stored notice, if any */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminMaintenance"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    setMaintenance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MaintenanceInput"];
+            };
+        };
+        responses: {
+            /** @description The saved notice */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminMaintenance"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    clearMaintenance: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cleared, also when there was none */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             429: components["responses"]["TooManyRequests"];
         };
     };

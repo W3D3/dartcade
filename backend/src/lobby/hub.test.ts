@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { LobbyHub } from './hub.js'
+import { MeServerMessageSchema } from '../schema/zod.js'
 
 const sock = () => ({ readyState: 1, send: vi.fn(), close: vi.fn() }) as any
 const friendsMsg = { type: 'friends' as const, friends: [], incoming: [], outgoing: [] }
@@ -31,6 +32,24 @@ const me = (n: number) => ({
 })
 
 describe('LobbyHub', () => {
+  it("pushes the maintenance notice to every user's /ws/me, not to lobby sockets", () => {
+    const hub = new LobbyHub()
+    const chris = sock()
+    const lena = sock()
+    const lobby = sock()
+    hub.addMeSocket('chris', chris, me(0), friendsMsg)
+    hub.addMeSocket('lena', lena, me(0), friendsMsg)
+    hub.addLobbySocket('l1', lobby, 'chris')
+    const msg = {
+      type: 'maintenance' as const,
+      notice: { message: 'Down at 2', tone: 'warning' as const, updatedAt: '2026-12-28T00:00:00.000Z' },
+    }
+    hub.sendMaintenance(msg)
+    expect(MeServerMessageSchema.safeParse(msg).success).toBe(true)
+    for (const s of [chris, lena]) expect(s.send).toHaveBeenLastCalledWith(JSON.stringify(msg))
+    expect(lobby.send).not.toHaveBeenCalled()
+  })
+
   it("knows who has a lobby open, and closes one user's sockets or everyone's", () => {
     const hub = new LobbyHub()
     const a = sock()

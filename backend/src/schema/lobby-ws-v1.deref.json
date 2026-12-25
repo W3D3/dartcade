@@ -6555,6 +6555,69 @@
         }
       }
     },
+    "MaintenanceMessage": {
+      "title": "MaintenanceMessage",
+      "description": "Pushed on every /ws/me when an admin saves or clears the maintenance notice (the same notice GET /api/maintenance answers; null: taken down).",
+      "type": "object",
+      "required": [
+        "type",
+        "notice"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "const": "maintenance"
+        },
+        "notice": {
+          "anyOf": [
+            {
+              "title": "MaintenanceNotice",
+              "description": "The maintenance notice an admin posted for every user (GET /api/maintenance, the /ws/me maintenance push). Shown from when it is saved until it is cleared or endsAt has passed.",
+              "type": "object",
+              "required": [
+                "message",
+                "tone",
+                "updatedAt"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "message": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 280,
+                  "description": "Plain text, shown as written."
+                },
+                "tone": {
+                  "type": "string",
+                  "enum": [
+                    "info",
+                    "warning"
+                  ]
+                },
+                "startsAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "When the planned maintenance starts; left out without one."
+                },
+                "endsAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "When it ends, after which nobody sees it; left out: shown until cleared."
+                },
+                "updatedAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "When it was last saved: a browser's dismissal holds only for this version."
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
     "TeamInviteMessage": {
       "title": "TeamInviteMessage",
       "description": "Pushed on /ws/me when a captain invites you to their team (once, for a toast; the invite also shows in me.teamInvites).",
@@ -11111,6 +11174,69 @@
             },
             "messageId": {
               "type": "string"
+            }
+          }
+        },
+        {
+          "title": "MaintenanceMessage",
+          "description": "Pushed on every /ws/me when an admin saves or clears the maintenance notice (the same notice GET /api/maintenance answers; null: taken down).",
+          "type": "object",
+          "required": [
+            "type",
+            "notice"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "maintenance"
+            },
+            "notice": {
+              "anyOf": [
+                {
+                  "title": "MaintenanceNotice",
+                  "description": "The maintenance notice an admin posted for every user (GET /api/maintenance, the /ws/me maintenance push). Shown from when it is saved until it is cleared or endsAt has passed.",
+                  "type": "object",
+                  "required": [
+                    "message",
+                    "tone",
+                    "updatedAt"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 280,
+                      "description": "Plain text, shown as written."
+                    },
+                    "tone": {
+                      "type": "string",
+                      "enum": [
+                        "info",
+                        "warning"
+                      ]
+                    },
+                    "startsAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "When the planned maintenance starts; left out without one."
+                    },
+                    "endsAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "When it ends, after which nobody sees it; left out: shown until cleared."
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "When it was last saved: a browser's dismissal holds only for this version."
+                    }
+                  }
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           }
         }

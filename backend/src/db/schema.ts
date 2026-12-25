@@ -645,6 +645,17 @@ export interface MissionReportsTable {
 }
 
 /** A flag's override, set at runtime (migration 025); no row for a key means today's default. */
+/** The one maintenance notice an admin posts for every user, or no row (migration 107). */
+export interface MaintenanceNoticeTable {
+  id: ColumnType<boolean, boolean | undefined, never>
+  message: string
+  tone: 'info' | 'warning'
+  starts_at: Date | null
+  ends_at: Date | null
+  updated_by: string | null
+  updated_at: Date
+}
+
 export interface FeatureFlagOverridesTable {
   key: string
   /** Null for a number override. */
@@ -1037,6 +1048,7 @@ export interface Database {
   mission_bests: MissionBestsTable
   mission_reports: MissionReportsTable
   feature_flag_overrides: FeatureFlagOverridesTable
+  maintenance_notice: MaintenanceNoticeTable
   wled_devices: WledDevicesTable
   light_profiles: LightProfilesTable
   admin_audit: AdminAuditTable

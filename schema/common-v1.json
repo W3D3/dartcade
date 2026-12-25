@@ -4,6 +4,32 @@
   "title": "Common",
   "description": "Definitions shared by api-v1.yaml (HTTP), game-ws-v1.json and lobby-ws-v1.json (WebSockets). Must stay valid in both OpenAPI 3.0 and JSON Schema draft-07: no `const`, no type arrays, no `nullable`.",
   "$defs": {
+    "MaintenanceNotice": {
+      "title": "MaintenanceNotice",
+      "description": "The maintenance notice an admin posted for every user (GET /api/maintenance, the /ws/me maintenance push). Shown from when it is saved until it is cleared or endsAt has passed.",
+      "type": "object",
+      "required": ["message", "tone", "updatedAt"],
+      "additionalProperties": false,
+      "properties": {
+        "message": { "type": "string", "minLength": 1, "maxLength": 280, "description": "Plain text, shown as written." },
+        "tone": { "type": "string", "enum": ["info", "warning"] },
+        "startsAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the planned maintenance starts; left out without one."
+        },
+        "endsAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When it ends, after which nobody sees it; left out: shown until cleared."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When it was last saved: a browser's dismissal holds only for this version."
+        }
+      }
+    },
     "Handicap": {
       "title": "Handicap",
       "description": "An X01 player's own rules, set by a lobby's host: a field left out plays the game's own. Singles only.",
