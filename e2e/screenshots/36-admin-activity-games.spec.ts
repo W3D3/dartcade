@@ -137,3 +137,25 @@ for (const [name, view] of [
     })
   }
 }
+
+// The list and the Dates switch must fit a phone without the page scrolling sideways;
+// docs/admin-users-mobile/games-*.png (ADMIN_USERS_SHOTS=before names them games-before-*.png)
+for (const [name, view] of [
+  ['phone', { ...VIEW.phone, height: 2400 }],
+  ['small-phone', { ...VIEW.smallPhone, height: 2400 }],
+] as const) {
+  test(`the games played list and Dates switch fit, ${name}`, async ({ browser }) => {
+    const before = process.env.ADMIN_USERS_SHOTS === 'before'
+    const { ctx, page } = await open(browser, 'admin', view)
+    await page.route('**/api/admin/activity/games?**', r => r.fulfill({ json: { ...body, games: gamesOf(25) } }))
+    await page.goto('/#/admin/activity/games?range=custom&from=2026-11-01&to=2026-11-15')
+    const list = page.getByRole('region', { name: 'Matching games' })
+    await expect(list.getByRole('listitem')).toHaveCount(25)
+    await shot(page, `admin-users-mobile/games-${before ? 'before-' : ''}${name}.png`)
+    const dates = page.getByRole('radiogroup', { name: 'Date range' })
+    const box = (await dates.boundingBox())!
+    expect(box.x + box.width, 'the Dates switch ends inside the screen').toBeLessThanOrEqual(view.width)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+    await ctx.close()
+  })
+}

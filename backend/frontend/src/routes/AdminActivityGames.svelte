@@ -215,11 +215,11 @@
         </div>
 
         <div class="flex flex-wrap items-end gap-3">
-          <div class="flex flex-col gap-1.5">
+          <div class="flex w-full flex-col gap-1.5 sm:w-auto">
             {@render label('Dates')}
             <SegmentedControl
               label="Date range"
-              class="w-md max-w-full"
+              class="w-full sm:w-md"
               options={RANGES.map(r => ({ value: r.id, label: r.label }))}
               value={filters.range}
               onchange={(range: Range) => set({ range })}
