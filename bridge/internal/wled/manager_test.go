@@ -267,6 +267,21 @@ func TestBoardLightHeldWhileVisitOpen(t *testing.T) {
 	none(t, f, 200*time.Millisecond)
 }
 
+// Lights switched off (or the device deleted) during a visit: the device leaves the allowlist, so
+// nothing would poke its worker after the takeout. It must flush the off right away.
+func TestBoardLightOffFlushedWhenUnpairedDuringVisit(t *testing.T) {
+	f := newFakeWLED(t, "aa")
+	m, _ := newTestManager(t)
+	m.SetDevices([]Device{{ID: "d1", Mac: "aa", Host: f.host(), MaxBri: 255}})
+	m.Observe("visit.opened")
+	m.Apply("d1", json.RawMessage(`{"on":false}`), 0)
+	none(t, f, 200*time.Millisecond)
+	m.SetDevices(nil)
+	if p := recv(t, f); !strings.Contains(p, `"on":false`) {
+		t.Errorf("posted %s, want the off", p)
+	}
+}
+
 func TestBoardLightFlashWaitsForTheTakeout(t *testing.T) {
 	f := newFakeWLED(t, "aa")
 	m, _ := newTestManager(t)
