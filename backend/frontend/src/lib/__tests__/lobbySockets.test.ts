@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { get } from 'svelte/store'
 import { createLobbyStore, createMeStore, parseLobbyMessage, parseMeMessage } from '../lobby/sockets.js'
+import { maintenanceNotice } from '../maintenance.js'
 
 // A stand-in for the browser's WebSocket: tests push messages and closes into it
 class FakeSocket {
@@ -175,6 +176,17 @@ describe('createMeStore', () => {
     expect(get(m.matchmakingEnded)).toEqual(ended)
     m.stop()
     expect(get(m.matchmakingEnded)).toBeNull()
+  })
+
+  it('puts a pushed maintenance notice in its store, and takes it down on null', () => {
+    const m = createMeStore(open)
+    m.start()
+    const notice = { message: 'Down at 2', tone: 'warning', updatedAt: '2026-12-26T00:00:00.000Z' }
+    FakeSocket.opened[0].receive({ type: 'maintenance', notice })
+    expect(get(maintenanceNotice)).toEqual(notice)
+    FakeSocket.opened[0].receive({ type: 'maintenance', notice: null })
+    expect(get(maintenanceNotice)).toBeNull()
+    m.stop()
   })
 
   it('carries the running game from /ws/me, live (#69)', () => {

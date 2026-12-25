@@ -6,6 +6,7 @@
   import PreviewBadge from './PreviewBadge.svelte'
   import AlphaBadge from './feedback/AlphaBadge.svelte'
   import ReportBugButton from './feedback/ReportBugButton.svelte'
+  import MaintenanceChip from './maintenance/MaintenanceChip.svelte'
 
   let { title, action }: { title: string; action?: Snippet } = $props()
 </script>
@@ -16,6 +17,7 @@
   <div class="hidden min-[430px]:flex shrink-0 items-center gap-2"><AlphaBadge /><PreviewBadge /></div>
   <div class="ml-auto shrink-0 flex items-center gap-2">
     {#if action}<div class="flex items-center min-w-0 max-w-[28vw] overflow-hidden">{@render action()}</div>{/if}
+    <MaintenanceChip />
     <ReportBugButton />
     <AccountMenu />
   </div>

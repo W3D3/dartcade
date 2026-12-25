@@ -7,6 +7,7 @@ import { hrefs } from '$lib/routes'
 import { writable, type Readable } from 'svelte/store'
 import { WsCloseCode } from '../api/game-ws'
 import { reconnectingSocket, type OpenSocket, type ReconnectingSocket } from '../reconnectingSocket'
+import { maintenanceNotice } from '../maintenance'
 import { LobbyServerMessageSchema, MeServerMessageSchema } from '../api/zod'
 import type {
   ActiveGame,
@@ -219,6 +220,8 @@ export function createMeStore(open?: OpenSocket) {
               msg?.type === 'chat.removed'
             ) {
               chat.set(msg)
+            } else if (msg?.type === 'maintenance') {
+              maintenanceNotice.set(msg.notice)
             } else if (msg?.type === 'matchmaking') {
               const { type: _type, ...matchmaking } = msg
               state.update(s => ({ ...(s ?? EMPTY), matchmaking }))

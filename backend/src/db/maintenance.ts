@@ -1,4 +1,4 @@
-// The one maintenance notice an admin posts for every user (migration 107; API api/maintenance.ts).
+// The one maintenance notice an admin posts for every user (migration 113; API api/maintenance.ts).
 import type { Kysely } from 'kysely'
 import type { Database } from './schema.js'
 

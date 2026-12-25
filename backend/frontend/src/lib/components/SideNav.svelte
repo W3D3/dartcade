@@ -10,6 +10,7 @@
   import SupportButton from './SupportButton.svelte'
   import ReportBugButton from './feedback/ReportBugButton.svelte'
   import NavLink from './NavLink.svelte'
+  import MaintenanceChip from './maintenance/MaintenanceChip.svelte'
   import SearchTimer from './SearchTimer.svelte'
   import { isActiveRoute, sideLinks } from '$lib/nav'
   import { NAV_ICONS, navState } from '$lib/navState'
@@ -62,6 +63,7 @@
 
   <div class="mt-auto flex flex-col gap-3">
     <ConnectBoardCard />
+    <MaintenanceChip />
     <SupportButton />
     <DiscordButton />
     <ReportBugButton variant="row" />

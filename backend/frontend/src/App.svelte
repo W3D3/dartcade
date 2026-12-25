@@ -76,6 +76,7 @@
   import AdminDartSamples from './routes/AdminDartSamples.svelte'
   import AdminCosmetics from './routes/AdminCosmetics.svelte'
   import AdminDonations from './routes/AdminDonations.svelte'
+  import AdminMaintenance from './routes/AdminMaintenance.svelte'
   import FeedbackDialog from '$lib/components/feedback/FeedbackDialog.svelte'
   import ConsentBanner from '$lib/components/ConsentBanner.svelte'
   import { consentOpen, settleConsent, startConsent, syncAccountConsent } from '$lib/consent'
@@ -92,6 +93,7 @@
   import { isBigScreenRoute, isPublicRoute } from '$lib/publicRoutes'
   import { deviceSessionStore, loadDeviceSession } from '$lib/tournaments/devices'
   import { authRedirect } from '$lib/authRedirect'
+  import { startMaintenance } from '$lib/maintenance'
 
   // Match details pulls in LayerChart for its two charts; load it only when someone opens it.
   // `RouteLoadFailed` is a static import (not another dynamic one) so a failed chunk fetch —
@@ -243,6 +245,7 @@
     '/admin/dart-samples': AdminDartSamples,
     '/admin/cosmetics': AdminCosmetics,
     '/admin/donations': AdminDonations,
+    '/admin/maintenance': AdminMaintenance,
     '/admin/coach': wrap({ asyncComponent: loadAdminCoach }),
     '/admin/minigolf': wrap({ asyncComponent: loadMinigolfBench }),
     '/admin/dungeon/:tab?': wrap({ asyncComponent: loadDungeonPlayground }),
@@ -266,6 +269,8 @@
   onMount(async () => {
     // The big screen's kiosk and frame have nobody to answer the banner: they follow the app's choice
     startConsent({ ask: !get(location).startsWith('/big-screen'), wait: true })
+    // The big screen shows no maintenance notice
+    if (!get(location).startsWith('/big-screen')) startMaintenance()
     // better-auth's verify-email callback can land a failed link here with ?error=… before the
     // hash, aimed at whatever page verification was going to continue to, not at #/verify itself.
     const redirect = authRedirect(window.location.search, window.location.hash)
