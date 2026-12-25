@@ -9,6 +9,7 @@
   import { hrefs } from '$lib/routes'
   import type { Snippet } from 'svelte'
   import { LinkPreview } from 'bits-ui'
+  import { get } from 'svelte/store'
   import ProfileCard from './ProfileCard.svelte'
   import ProfileCardGate from './ProfileCardGate.svelte'
   import { flag } from '$lib/flags'
@@ -38,6 +39,7 @@
         <!-- A plain link: bits-ui gives the trigger role=button, which would hide that it navigates -->
         <a
           {...props}
+          onmouseenter={() => get(profile)}
           role={undefined}
           href={hrefs.profile(userId)}
           aria-label="{name}: profile"
