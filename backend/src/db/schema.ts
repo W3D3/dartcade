@@ -75,9 +75,9 @@ export interface BoardsTable {
   lights_enabled: ColumnType<boolean, boolean | undefined, boolean>
   /** The seat colours of the board's light profile (written as JSON); null: the built-in ones (migration 061). */
   light_seat_colors: ColumnType<string[] | null, string | null | undefined, string | null>
-  /** What the board changed of the built-in light profile's effects, by `ruleKey` (migrations 065, 104); null: as shipped. */
+  /** What the board changed of the built-in light profile's effects, by `ruleKey` (migrations 065, 105); null: as shipped. */
   light_effect_overrides: ColumnType<Record<string, EffectChange> | null, string | null | undefined, RawBuilder<unknown> | string | null>
-  /** Reset the board after a light effect that asks for it (migration 104). */
+  /** Reset the board after a light effect that asks for it (migration 105). */
   light_reset: ColumnType<boolean, boolean | undefined, boolean>
   /** The light profile the board uses (migration 063); null: the built-in one. */
   light_profile_id: string | null

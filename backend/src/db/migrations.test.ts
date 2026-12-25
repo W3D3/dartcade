@@ -269,7 +269,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('070_light_calibration_started m
              ('p2', 'u1', 'Only old', '[]', ${JSON.stringify([JSON.parse(rules)[1]])}::jsonb)`.execute(db)
     await sql`INSERT INTO boards (id, owner_user_id, name, token_hash, light_effect_overrides)
       VALUES ('b1', 'u1', 'b1', 'h1', '{"calibration.started|any||": false, "turn|mine||": false}'::jsonb)`.execute(db)
-    // Only as far as 070: 104 changes the overrides' shape again (its own test below)
+    // Only as far as 070: 105 changes the overrides' shape again (its own test below)
     await runMigrations(db, { until: '070_light_calibration_started.sql' })
   })
 
@@ -293,16 +293,16 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('070_light_calibration_started m
   })
 })
 
-describe.skipIf(!process.env.TEST_DATABASE_URL)('104_light_board_reset migration', () => {
-  const SCHEMA_104 = 'mig_104_test'
+describe.skipIf(!process.env.TEST_DATABASE_URL)('105_light_board_reset migration', () => {
+  const SCHEMA_105 = 'mig_105_test'
   let admin: Kysely<Database>
   let db: Kysely<Database>
 
   beforeAll(async () => {
     admin = createDb(url)
-    await sql.raw(`DROP SCHEMA IF EXISTS ${SCHEMA_104} CASCADE`).execute(admin)
-    await sql.raw(`CREATE SCHEMA ${SCHEMA_104}`).execute(admin)
-    db = createDb(`${url}${url.includes('?') ? '&' : '?'}options=-c%20search_path%3D${SCHEMA_104}`)
+    await sql.raw(`DROP SCHEMA IF EXISTS ${SCHEMA_105} CASCADE`).execute(admin)
+    await sql.raw(`CREATE SCHEMA ${SCHEMA_105}`).execute(admin)
+    db = createDb(`${url}${url.includes('?') ? '&' : '?'}options=-c%20search_path%3D${SCHEMA_105}`)
     await runMigrations(db, { until: '103_x01_legs.sql' })
     await sql`INSERT INTO "user" (id, name, email) VALUES ('u1', 'Christoph', 'c@example.com')`.execute(db)
     await sql`INSERT INTO boards (id, owner_user_id, name, token_hash, light_effect_overrides)
@@ -313,7 +313,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('104_light_board_reset migration
 
   afterAll(async () => {
     await db.destroy()
-    await sql.raw(`DROP SCHEMA IF EXISTS ${SCHEMA_104} CASCADE`).execute(admin)
+    await sql.raw(`DROP SCHEMA IF EXISTS ${SCHEMA_105} CASCADE`).execute(admin)
     await admin.destroy()
   })
 
