@@ -5,6 +5,7 @@ import { shapeOf } from './3d/items.js'
 import { DECK, bridgeLandings, groundUnderDeck } from './3d/items/bridge.js'
 import { loopRunways } from './3d/items/loop.js'
 import { TUNNEL_R } from './3d/items/tunnel.js'
+import { DEFAULT_PHYSICS } from './physics.js'
 import { BALL_R, type Hole, type Item, type Pt, type Tunnel } from './types.js'
 
 /** `outline` addresses a corner, `edge` the edge from that corner to the next (the editor selects it to curve it). */
@@ -120,8 +121,10 @@ export function holeChecks(hole: Hole): Check[] {
       const { to } = item.tunnel
       const mouth = (t: Tunnel) => (to[0] - t.from[0]) ** 2 + (to[1] - t.from[1]) ** 2 < (2 * TUNNEL_R) ** 2
       if (tunnels.some(mouth)) fail('Tunnel comes out in a tunnel mouth')
-      if (!roomAt(to)) warn('Tunnel needs room to roll out')
-      // The ball is put down at the exit: never inside a bumper or another item's solid shape
+      // The ball is put down at the exit: never inside a wall, a bumper or another item's solid shape
+      if (hole.walls.some(w => distanceToPoly(to, w.points, !!w.closed) < BALL_R + (w.thickness ?? DEFAULT_PHYSICS.wallThickness) / 2))
+        fail('Tunnel comes out in a wall')
+      else if (!roomAt(to)) warn('Tunnel needs room to roll out')
       if (hole.bumpers.some(bp => (to[0] - bp.at[0]) ** 2 + (to[1] - bp.at[1]) ** 2 < (bp.r + BALL_R) ** 2))
         fail('Tunnel comes out in a bumper')
       const onOther = (other: Item, k: number) =>
