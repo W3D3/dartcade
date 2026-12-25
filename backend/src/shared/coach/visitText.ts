@@ -40,8 +40,9 @@ const routeName = (route: readonly string[]) => `${routeShape(route)} (${route.j
 const routeText = (left: number, route: readonly string[] | null) => (route ? `${left} left is a ${routeName(route)}.` : null)
 const TREBLES = ['', '', 'Two trebles.', 'Three trebles.']
 
-const noteText = (n: CoachNote) =>
-  `${n.tip ? 'Tip: ' : ''}On ${n.left}, ${n.thrown}: better ${n.better}${n.reason === null ? '' : ` — ${n.reason}`}.`
+const noteText = (n: CoachNote) => {
+  return `${n.tip ? 'Tip: ' : ''}On ${n.left}, ${n.aimed ? 'better aim for' : `${n.thrown}: better`} ${n.better}${n.reason === null ? '' : ` — ${n.reason}`}.`
+}
 /** Busted on purpose to stay on the start: the busting dart was a Bust-back */
 const bustBack = (f: VisitFacts) => f.bust && f.classes.at(-1)?.kind === 'bustBack'
 const ORDINAL = ['first', 'second', 'third']
@@ -148,7 +149,8 @@ function finishingText(f: VisitFacts, { tags, value: { points } }: Grading): str
   const worst = finishDarts(f).reduce((a, d) => (d.delta < a.delta ? d : a))
   const cost = Math.round(-worst.delta)
   if (points >= 0 || cost < 1) return leave
-  return `${dartName(worst.t)} on ${worst.t.left} cost ${cost}% checkout chance: ${leave}`
+  const aim = worst.c.target && !worst.c.estimated && worst.c.target.label !== dartName(worst.t) ? worst.c.target.label : null
+  return `${aim ? `${aim} landed ${dartName(worst.t)}` : dartName(worst.t)} on ${worst.t.left} cost ${cost}% checkout chance: ${leave}`
 }
 
 function fewestText(f: VisitFacts): string {

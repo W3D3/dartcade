@@ -219,3 +219,18 @@ describe('strategy notes: the book', () => {
     expect(noteOn(43, ['S20', 'S20', 'S1'], 1)!.book).toEqual(['S7', 'D8'])
   })
 })
+
+describe('strategy notes: the aim', () => {
+  it('speaks of the aimed treble and its single, not the dart that landed (T18 drifting into S4 on 183)', () => {
+    const t18 = spot('T18')
+    const w = spot('W18-4')
+    // Just over the wire into the 4, at the treble's radius
+    const k = 1.5
+    const p = { x: t18.x + (w.x - t18.x) * k, y: t18.y + (w.y - t18.y) * k }
+    const v = visit(0, 193, ['S5', 'S5', 'S4'])
+    v.darts[2].coords = p
+    const throws = throwsOf([leg([v])], 0, 501, REF)
+    const n = strategyNotes(throws, REF).find(x => x.left === 183)
+    expect(n).toMatchObject({ thrown: 'S4', aimed: 'T18', reason: 'going for T18 leaves 129, going into S18 leaves 165' })
+  })
+})

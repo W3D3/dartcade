@@ -8582,7 +8582,7 @@ components:
             kind: { type: string, enum: [scoringHit, scoringMiss, split, bustBack, bust, wild, notCounted] }
     CoachNote:
       type: object
-      required: [leg, visit, dart, left, darts, thrown, better, betterAimId, cost, byLeave, reason, book, tip]
+      required: [leg, visit, dart, left, darts, thrown, better, betterAimId, cost, byLeave, aimed, reason, book, tip]
       additionalProperties: false
       properties:
         leg: { type: integer, minimum: 0 }
@@ -8595,6 +8595,12 @@ components:
         betterAimId: { type: string, description: "The better aim's id in AIMS: SO17 or SI17, W20-1, Bull" }
         cost: { type: number, description: 'Checkout chance lost, 0-1; the extra chance of a bogey leave when byLeave' }
         byLeave: { type: boolean, description: 'Judged by its leave (the last dart with 171-230 left), not by checkout chance' }
+        aimed:
+          {
+            type: string,
+            nullable: true,
+            description: "The aim's label (T18) when reason is worded around what the player went for, not the dart that landed",
+          }
         reason: { type: string, nullable: true }
         book: { type: array, nullable: true, items: { type: string } }
         tip: { type: boolean }

@@ -2,11 +2,11 @@
 // the benefit of the doubt (the best aim on the number it landed in or a neighbour, or the bull or
 // 25 for a single near the middle).
 import { checkoutHint } from '../checkout.js'
-import { AIMS, aimIndex, aimsOn, directOutId, neighbours } from './aims.js'
+import { AIMS, aimIndex, aimKind, aimsOn, directOutId, neighbours } from './aims.js'
 import { classifyDart } from './dartClass.js'
 import { aimLabel, type CoachModel, type Evaluation, type Evaluator } from './model.js'
 import { minDarts } from './minDarts.js'
-import { dartPhase, landedNumber, nearBull, type Throw } from './walk.js'
+import { afterDart, dartPhase, landedNumber, nearBull, type Throw } from './walk.js'
 
 /** The better aim gives at least this much more checkout chance (5 points) */
 export const NOTE_THRESHOLD = 0.05
@@ -28,6 +28,8 @@ export type CoachNote = {
   betterAimId: string
   /** Checkout chance lost, 0–1; the extra chance of a bogey leave when `byLeave` */
   cost: number
+  /** The aim's label (T18) when `reason` is worded around what the player went for, not the dart that landed */
+  aimed: string | null
   /** Why, when the worst way the dart can land says it; null for a plain "leaves N" */
   reason: string | null
   /** The checkout table's route from here, if any */
@@ -81,6 +83,36 @@ export function isTip(t: Throw, best: number): boolean {
 
 const what = (name: string) => (name === 'Miss' ? 'A miss off the board' : name)
 
+/** What a dart at aim `aimId` does from `t.left`: "T18 leaves 129", "S18 busts". Null for an aim that
+ *  is no single bed (a wire, the bull, the 25). */
+function aimLeave(t: Throw, aimId: string): string | null {
+  const { numbers, label } = AIMS[aimIndex(aimId)]
+  const n = numbers[0]
+  if (numbers.length > 1 || n === 25) return null
+  const kind = aimKind(aimId)
+  const after = afterDart(t.left, kind === 'T' ? 3 * n : kind === 'D' ? 2 * n : n, kind === 'D')
+  return `${label} ${after === 'bust' ? 'busts' : after === 'out' ? 'checks out' : `leaves ${after}`}`
+}
+
+/** Whether a dart's leave is the problem: it busted, or left a score the darts still to throw can't finish. */
+function leavesTrouble(t: Throw, fin: CoachModel['fin']): boolean {
+  const next = t.darts - 1
+  if (t.bust) return true
+  return next === 0 ? t.after > 170 || fin[t.after][3] === 0 || fin[t.after][1] === 0 : fin[t.after][next] === 0
+}
+
+/** The reason in terms of the aim, when the leave is the problem and the player aimed at a bed other
+ *  than the one the dart landed in (T18, landed S4): "going for T18 leaves 129, going into S18
+ *  leaves 165". Null when there is no such aim. */
+function aimReason(t: Throw, thrown: string, fin: CoachModel['fin'], aimed: { aimId: string; label: string } | null): string | null {
+  if (!aimed || aimed.label === thrown || !leavesTrouble(t, fin)) return null
+  const aim = aimLeave(t, aimed.aimId)
+  if (!aim) return null
+  const kind = aimKind(aimed.aimId)
+  const single = kind === 'T' || kind === 'D' ? aimLeave(t, `SO${AIMS[aimIndex(aimed.aimId)].numbers[0]}`) : null
+  return `going for ${aim}${single ? `, going into ${single}` : ''}`
+}
+
 /** What the dart itself did: busted, or left a score that's hard to finish. Null when the score it
  *  left has nothing wrong with it on its own. */
 function reason(t: Throw, thrown: string, fin: CoachModel['fin']): string | null {
@@ -124,12 +156,14 @@ export function strategyNotes(throws: readonly Throw[], model: CoachModel, evalu
     const n = landedNumber(t.d)
     if (n === null) continue
     const byLeave = dartPhase(t) === 'leave'
-    const target = byLeave ? classifyDart(t, { evaluation }) : null
+    const classified = classifyDart(t, { evaluation })
     // A placed dart was aimed where the classification says; a typed one gets the benefit of the doubt
-    const aimed = target && !target.estimated ? (target.target?.aimId ?? null) : null
+    const target = !classified.estimated ? classified.target : null
+    const aimed = byLeave ? (target?.aimId ?? null) : null
     const { cost, best } = byLeave ? leaveCost(evaluation, n, nearBull(t.d), aimed) : numberCost(evaluation, n, nearBull(t.d))
     if (cost < (byLeave ? BOGEY_THRESHOLD : NOTE_THRESHOLD)) continue
     const thrown = t.d.segment.multiplier === 0 ? 'Miss' : t.d.segment.name
+    const fromAim = aimReason(t, thrown, model.fin, target)
     notes.push({
       leg: t.leg,
       visit: t.visit,
@@ -140,7 +174,8 @@ export function strategyNotes(throws: readonly Throw[], model: CoachModel, evalu
       better: aimLabel(evaluation, best),
       betterAimId: AIMS[best].id,
       cost,
-      reason: reason(t, thrown, model.fin),
+      aimed: fromAim && target ? target.label : null,
+      reason: fromAim ?? reason(t, thrown, model.fin),
       book: checkoutHint(t.left, 'double', t.darts),
       byLeave,
       tip: isTip(t, best),

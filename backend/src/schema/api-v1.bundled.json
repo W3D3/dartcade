@@ -20264,6 +20264,7 @@
           "betterAimId",
           "cost",
           "byLeave",
+          "aimed",
           "reason",
           "book",
           "tip"
@@ -20309,6 +20310,11 @@
           "byLeave": {
             "type": "boolean",
             "description": "Judged by its leave (the last dart with 171-230 left), not by checkout chance"
+          },
+          "aimed": {
+            "type": "string",
+            "nullable": true,
+            "description": "The aim's label (T18) when reason is worded around what the player went for, not the dart that landed"
           },
           "reason": {
             "type": "string",

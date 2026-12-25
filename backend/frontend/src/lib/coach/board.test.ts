@@ -73,6 +73,7 @@ describe('the better aim', () => {
     thrown: 'S1',
     better: 'D8',
     betterAimId: 'D8',
+    aimed: null,
     cost: 0.3,
     byLeave: false,
     reason: null,

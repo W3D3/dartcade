@@ -6835,6 +6835,8 @@ export interface components {
             cost: number;
             /** @description Judged by its leave (the last dart with 171-230 left), not by checkout chance */
             byLeave: boolean;
+            /** @description The aim's label (T18) when reason is worded around what the player went for, not the dart that landed */
+            aimed: string | null;
             reason: string | null;
             book: string[] | null;
             tip: boolean;
