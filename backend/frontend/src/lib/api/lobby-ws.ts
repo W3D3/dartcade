@@ -103,6 +103,7 @@ export type MeServerMessage =
   | ChatTypingMessage
   | ChatReadMessage
   | ChatRemovedMessage
+  | MaintenanceMessage
 
 /**
  * Messages the backend pushes on the lobby WebSocket (/ws/lobby?lobbyId=…) and on the per-user WebSocket (/ws/me: a me message, and a friends message with your friends and requests). Both only push: changes go through the REST API (schema/api-v1.yaml). The server closes them with a WsCloseCode from game-ws-v1.json: 4403 after you left or were removed, 4404 after the lobby closed.
@@ -942,6 +943,38 @@ export interface MatchmakingEndedMessage {
    * started: the game that began.
    */
   sessionId: string | null
+}
+/**
+ * Pushed on every /ws/me when an admin saves or clears the maintenance notice (the same notice GET /api/maintenance answers; null: taken down).
+ *
+ * This interface was referenced by `LobbyWs`'s JSON-Schema
+ * via the `definition` "MaintenanceMessage".
+ */
+export interface MaintenanceMessage {
+  type: 'maintenance'
+  notice: MaintenanceNotice | null
+}
+/**
+ * The maintenance notice an admin posted for every user (GET /api/maintenance, the /ws/me maintenance push). Shown from when it is saved until it is cleared or endsAt has passed.
+ */
+export interface MaintenanceNotice {
+  /**
+   * Plain text, shown as written.
+   */
+  message: string
+  tone: 'info' | 'warning'
+  /**
+   * When the planned maintenance starts; left out without one.
+   */
+  startsAt?: string
+  /**
+   * When it ends, after which nobody sees it; left out: shown until cleared.
+   */
+  endsAt?: string
+  /**
+   * When it was last saved: a browser's dismissal holds only for this version.
+   */
+  updatedAt: string
 }
 /**
  * Pushed on /ws/me when a captain invites you to their team (once, for a toast; the invite also shows in me.teamInvites).

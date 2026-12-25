@@ -122,6 +122,63 @@ paths:
               schema: { $ref: '#/components/schemas/BuildInfo' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
+  /api/maintenance:
+    get:
+      operationId: getMaintenance
+      summary: The maintenance notice every user sees, if one is up (public)
+      tags: [system]
+      security: []
+      responses:
+        '200':
+          description: The notice, if one is up
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MaintenanceState' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/admin/maintenance:
+    get:
+      operationId: getAdminMaintenance
+      summary: The stored maintenance notice and who saved it, also once its end has passed (admin)
+      tags: [admin]
+      responses:
+        '200':
+          description: The stored notice, if any
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminMaintenance' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    put:
+      operationId: setMaintenance
+      summary: Post or replace the maintenance notice; every open app gets it at once (admin)
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MaintenanceInput' }
+      responses:
+        '200':
+          description: The saved notice
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminMaintenance' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+    delete:
+      operationId: clearMaintenance
+      summary: Take the maintenance notice down (admin)
+      tags: [admin]
+      responses:
+        '204': { description: 'Cleared, also when there was none' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
   /api/auth-info:
     get:
       operationId: getAuthInfo
@@ -6805,6 +6862,36 @@ components:
   schemas:
     Player: { $ref: 'common-v1.json#/$defs/Player' }
     Handicap: { $ref: 'common-v1.json#/$defs/Handicap' }
+    MaintenanceNotice: { $ref: 'common-v1.json#/$defs/MaintenanceNotice' }
+    MaintenanceState:
+      type: object
+      additionalProperties: false
+      properties:
+        notice: { $ref: '#/components/schemas/MaintenanceNotice', description: Left out when there is none or its end has passed }
+    MaintenanceInput:
+      type: object
+      required: [message, tone]
+      additionalProperties: false
+      properties:
+        message: { type: string, minLength: 1, maxLength: 280 }
+        tone: { type: string, enum: [info, warning] }
+        startsAt: { type: string, format: date-time, description: Left out without a window start }
+        endsAt: { type: string, format: date-time, description: 'Left out: shown until cleared' }
+    AdminMaintenance:
+      type: object
+      additionalProperties: false
+      properties:
+        notice:
+          $ref: '#/components/schemas/MaintenanceNotice'
+          description: The stored notice, also once its end has passed (players no longer see it then); left out without one
+        updatedBy:
+          type: object
+          description: Who saved it; left out without a notice or once their account is gone
+          required: [id, name]
+          additionalProperties: false
+          properties:
+            id: { type: string }
+            name: { type: string }
     Mission: { $ref: 'common-v1.json#/$defs/Mission' }
     Dart: { $ref: 'common-v1.json#/$defs/Dart' }
     ErrorResponse: { $ref: 'common-v1.json#/$defs/ErrorResponse' }

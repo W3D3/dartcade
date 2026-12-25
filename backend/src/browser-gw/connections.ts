@@ -59,6 +59,12 @@ export class BrowserConnections {
     }
   }
 
+  /** Sends one message to every open socket, under every key. */
+  pushAll(msg: unknown): void {
+    const payload = JSON.stringify(msg)
+    for (const m of this.sessions.values()) for (const ws of m.keys()) if (ws.readyState === 1) ws.send(payload)
+  }
+
   sendTo(sessionId: string, userIds: string[], msg: unknown): void {
     const payload = JSON.stringify(msg)
     for (const [ws, userId] of this.sessions.get(sessionId) ?? []) {

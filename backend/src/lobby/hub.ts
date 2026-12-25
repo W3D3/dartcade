@@ -5,6 +5,7 @@ import type {
   FriendsMessage,
   LobbyIdleClosedMessage,
   LobbyServerMessage,
+  MaintenanceMessage,
   MatchmakingEndedMessage,
   MatchmakingMessage,
   MeMessage,
@@ -129,6 +130,11 @@ export class LobbyHub {
   }
 
   /** Tells the user's /ws/me sockets a captain invited them (once, for a toast). */
+  /** Tells every open /ws/me the maintenance notice changed. */
+  sendMaintenance(msg: MaintenanceMessage): void {
+    this.users.pushAll(msg)
+  }
+
   sendTeamInvite(userId: string, msg: TeamInviteMessage): void {
     this.users.pushEach(userId, () => msg)
   }
