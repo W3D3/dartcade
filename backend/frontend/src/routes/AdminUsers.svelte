@@ -249,6 +249,16 @@
   <AdminUserCell {user} expanded={expanded.has(user.id)} ontoggle={() => toggleRow(user.id)} />
 {/snippet}
 
+{#snippet narrowRow(user: AdminUser)}
+  <div class="flex flex-col gap-1 p-3">
+    <AdminUserCell {user} expanded={expanded.has(user.id)} ontoggle={() => toggleRow(user.id)} />
+    <span class="truncate pl-9 text-small text-text-muted">{user.email}</span>
+    <span class="pl-9 text-small text-text-muted"
+      >Joined {joinedDate(user.createdAt)} · Last login {lastLoginText(user.lastLoginAt)} · Bridges {bridgesText(user.bridges)}</span
+    >
+  </div>
+{/snippet}
+
 {#snippet rowDetail(user: AdminUser)}
   <div class="sticky left-0 box-border w-[min(960px,calc(100vw-2rem))] px-4 pt-4">{@render actionsCell(user)}</div>
   {#key activityReload}
@@ -304,7 +314,15 @@
 
       {#if listError}<ErrorText>{listError}</ErrorText>{/if}
 
-      <DataTable data={shown} {columns} bind:sorting bind:columnVisibility {rowDetail} isExpanded={(u: AdminUser) => expanded.has(u.id)}>
+      <DataTable
+        data={shown}
+        {columns}
+        bind:sorting
+        bind:columnVisibility
+        {narrowRow}
+        {rowDetail}
+        isExpanded={(u: AdminUser) => expanded.has(u.id)}
+      >
         {#snippet emptyState()}
           {#if !loading && !listError}
             {q ? `No accounts match "${q}".` : filter !== 'all' ? 'No accounts here.' : 'No accounts yet.'}

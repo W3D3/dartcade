@@ -16,6 +16,7 @@
     rowLabel,
     grouped = false,
     selectedId,
+    cards = false,
   }: {
     data: Row[]
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -27,8 +28,13 @@
     /** Group rows by the first letter of their name. */
     grouped?: boolean
     selectedId?: string
+    /** Cards below lg, and the first row open with a detail. */
+    cards?: boolean
   } = $props()
 </script>
+
+{#snippet card(r: Row)}card {r.name}{/snippet}
+{#snippet detail(r: Row)}detail {r.name}{/snippet}
 
 {#snippet header(group: string, count: number)}group {group} ({count}){/snippet}
 
@@ -40,5 +46,8 @@
   {onrowclick}
   {rowLabel}
   groupBy={grouped ? { key: (r: Row) => r.name[0], header } : undefined}
+  narrowRow={cards ? card : undefined}
+  rowDetail={cards ? detail : undefined}
+  isExpanded={cards ? (r: Row) => r.id === 'a' : undefined}
   isSelected={selectedId ? (r: Row) => r.id === selectedId : undefined}
 />
