@@ -301,8 +301,9 @@ func (w *worker) step() time.Duration {
 		w.mu.Unlock()
 		return gap
 	}
-	if !w.dev.Ambient && w.m.visitOpen.Load() {
-		// Pending scenes and flashes wait (a newer one replaces them) until Observe pokes
+	if !w.dev.Ambient && !w.removing && w.m.visitOpen.Load() {
+		// Pending scenes and flashes wait (a newer one replaces them) until Observe pokes; a leaving
+		// worker is never poked again, so it flushes its last scene (usually the off) now
 		w.mu.Unlock()
 		return 0
 	}
