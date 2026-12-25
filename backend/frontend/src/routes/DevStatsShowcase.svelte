@@ -15,6 +15,7 @@
   import DoubleRing from '$lib/components/stats/DoubleRing.svelte'
   import LinkRow from '$lib/components/stats/LinkRow.svelte'
   import StatsState from '$lib/components/stats/StatsState.svelte'
+  import StatsSkeleton from '$lib/components/stats/StatsSkeleton.svelte'
   import { dec1 } from '$lib/fmt'
   import { pct, trendOf } from '$lib/stats/trend'
   import {
@@ -201,7 +202,8 @@
     </div>
 
     <h2 class="text-[18px] font-semibold">States</h2>
-    <StatsState kind="loading" />
+    <StatsSkeleton mode="x01" />
+    <StatsSkeleton mode="cricket" />
     <div class="grid gap-6 lg:grid-cols-2">
       <StatsState kind="empty" title="No stats yet" text="Finish an X01 game and your averages, scoring and checkouts show up here." />
       <StatsState kind="error" onretry={() => undefined} />
