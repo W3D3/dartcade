@@ -7,6 +7,7 @@
   import DungeonAudioButton from '$lib/components/dungeon/audio/DungeonAudioButton.svelte'
   import type { Snippet } from 'svelte'
   import ReportBugButton from '$lib/components/feedback/ReportBugButton.svelte'
+  import MaintenanceChip from '$lib/components/maintenance/MaintenanceChip.svelte'
   import WatchingPill from '$lib/components/watch/WatchingPill.svelte'
   import SettingsDrawer from '$lib/components/SettingsDrawer.svelte'
   import type { Board } from '$lib/api'
@@ -122,6 +123,7 @@
       {#each boards as b (b.id)}<BoardStatusPanel board={b} compact />{/each}
       {#if gameId === 'dungeon'}<DungeonAudioButton bind:settings />{/if}
       {@render chat?.(true)}
+      <MaintenanceChip always />
       <ReportBugButton />
       <Button
         variant="outline"
@@ -198,6 +200,7 @@
 
       {#if gameId === 'dungeon'}<DungeonAudioButton bind:settings />{/if}
       {@render chat?.(false)}
+      <MaintenanceChip always />
       <ReportBugButton variant="labelled" />
 
       <Button

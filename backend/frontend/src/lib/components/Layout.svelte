@@ -11,6 +11,7 @@
   import UpdateNotice from './UpdateNotice.svelte'
   import LobbyIdleNotice from './LobbyIdleNotice.svelte'
   import SidebarToggle from './SidebarToggle.svelte'
+  import MaintenanceBanner from './maintenance/MaintenanceBanner.svelte'
   import { friendsDrawerOpen } from '$lib/friends/drawer'
   import { sidebarCollapsed } from '$lib/sidebar'
 
@@ -27,6 +28,7 @@
   </div>
   <SidebarToggle />
   <div class="flex flex-col grow min-w-0 overflow-hidden">
+    <MaintenanceBanner />
     {#if title}<PhoneHeader {title} action={headerAction} />{/if}
     <SessionBanner />
     {@render children()}

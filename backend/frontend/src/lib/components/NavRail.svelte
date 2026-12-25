@@ -20,6 +20,7 @@
   import DiscordButton from './DiscordButton.svelte'
   import SupportButton from './SupportButton.svelte'
   import ReportBugButton from './feedback/ReportBugButton.svelte'
+  import MaintenanceChip from './maintenance/MaintenanceChip.svelte'
   import PreviewBadge from './PreviewBadge.svelte'
   import FriendsNavItem from './friends/FriendsNavItem.svelte'
   import NavTabItem from './NavTabItem.svelte'
@@ -118,6 +119,7 @@
         <span class="max-w-full truncate">{lobbyLink.label}</span>
       </a>
     {/if}
+    <MaintenanceChip />
     <SupportButton variant="small" />
     <DiscordButton variant="small" />
     <ReportBugButton variant="small" />

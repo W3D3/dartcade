@@ -17,6 +17,7 @@ import {
   Swords,
   ToggleRight,
   Users,
+  Wrench,
 } from '@lucide/svelte'
 
 /** The hub's sections, in the order they are shown. */
@@ -118,6 +119,13 @@ export const ADMIN_TOOLS: AdminTool[] = [
     icon: ScanEye,
   },
   { category: 'Platform & data', href: '/admin/flags', title: 'Feature flags', desc: 'Turn flags on or off at runtime', icon: ToggleRight },
+  {
+    category: 'Platform & data',
+    href: '/admin/maintenance',
+    title: 'Maintenance notice',
+    desc: 'Warn every user before planned downtime',
+    icon: Wrench,
+  },
   {
     category: 'Platform & data',
     href: '/admin/activity',

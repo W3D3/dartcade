@@ -645,7 +645,7 @@ export interface MissionReportsTable {
 }
 
 /** A flag's override, set at runtime (migration 025); no row for a key means today's default. */
-/** The one maintenance notice an admin posts for every user, or no row (migration 107). */
+/** The one maintenance notice an admin posts for every user, or no row (migration 113). */
 export interface MaintenanceNoticeTable {
   id: ColumnType<boolean, boolean | undefined, never>
   message: string

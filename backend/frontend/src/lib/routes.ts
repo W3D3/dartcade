@@ -84,6 +84,7 @@ export const hrefs = {
   adminDartSamples: () => at('/admin/dart-samples'),
   adminCosmetics: () => at('/admin/cosmetics'),
   adminDonations: () => at('/admin/donations'),
+  adminMaintenance: () => at('/admin/maintenance'),
   adminCoach: () => at('/admin/coach'),
   adminMinigolf: (query?: string) => at('/admin/minigolf', query),
   adminDungeon: (tab?: string) => at(tab ? `/admin/dungeon/${tab}` : '/admin/dungeon'),
