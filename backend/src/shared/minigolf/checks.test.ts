@@ -447,7 +447,7 @@ describe('holeChecks', () => {
       expect(itemChecks(bridged)).toContainEqual({ level: 'error', message: 'Tunnel comes out on another item', element })
     })
 
-    it('warns about an exit on a wall', () => {
+    it('refuses an exit on or against a wall', () => {
       const walled = withTunnel([200, 500], {
         walls: [
           {
@@ -458,7 +458,12 @@ describe('holeChecks', () => {
           },
         ],
       })
-      expect(itemChecks(walled).map(c => c.message)).toEqual(['Tunnel needs room to roll out'])
+      expect(itemChecks(walled)).toEqual([{ level: 'error', message: 'Tunnel comes out in a wall', element }])
+      // 20 mm wall: its half thickness plus the ball is not enough room at 12 mm, enough at 40 mm
+      expect(itemChecks({ ...walled, items: [{ tunnel: { from: [200, 900], to: [200, 520] } }] }).map(c => c.message)).toEqual([
+        'Tunnel comes out in a wall',
+      ])
+      expect(itemChecks({ ...walled, items: [{ tunnel: { from: [200, 900], to: [200, 560] } }] })).toEqual([])
     })
   })
 })
