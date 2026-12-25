@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { VIEW, open, shot, type View } from './helpers.js'
 
-// The admin page for the daily and weekly missions (Admin-Missions artboard); docs/mission-sets/admin-*.png.
+// The admin page for the daily and weekly missions (Admin-Missions artboard); docs/admin-mission-sets/*.png.
 // The artboard's week, here Monday 16 to Sunday 22 Nov 2026 (the artboard's dates are a day off the
 // calendar), seen on Wednesday the 18th: the clock is set to it and the schedule, pool and audit are answered.
 
@@ -187,15 +187,16 @@ const AUDIT = [
   ['2026-11-16T20:15:00.000Z', 'missions.rewards', 'rewards', REWARDS],
 ].map(([at, action, target, detail]) => ({ at, admin: 'Christoph', action, target, detail }))
 
-async function mock(page: Page): Promise<void> {
-  const all = slots()
+async function mock(page: Page, o: { empty?: boolean; failing?: boolean } = {}): Promise<void> {
+  const all = o.empty ? [] : slots()
   await page.clock.setFixedTime(new Date(`${TODAY}T12:00:00Z`))
   await page.route('**/api/admin/mission-sets?*', r => {
+    if (o.failing) return r.fulfill({ status: 500, json: { error: 'internal' } })
     const q = new URL(r.request().url()).searchParams
     const [from, to] = [q.get('from') ?? '', q.get('to') ?? '']
     return r.fulfill({ json: { today: TODAY, rewards: REWARDS, slots: all.filter(s => s.startsOn >= from && s.startsOn <= to) } })
   })
-  await page.route('**/api/admin/mission-sets/pool', r => r.fulfill({ json: { missions: pool() } }))
+  await page.route('**/api/admin/mission-sets/pool', r => r.fulfill({ json: { missions: o.empty ? [] : pool() } }))
   await page.route('**/api/admin/mission-sets/audit', r => r.fulfill({ json: { entries: AUDIT } }))
 }
 
@@ -203,33 +204,68 @@ const SIZES: [string, View][] = [
   ['desktop', VIEW.wide],
   ['phone', { ...VIEW.phone, height: 1600 }],
 ]
+const dir = 'admin-mission-sets'
 
 for (const [size, view] of SIZES) {
   test(`the admin schedule, ${size}`, async ({ browser }) => {
     const { ctx, page } = await open(browser, 'admin', view)
     await mock(page)
     await page.goto('/#/admin/missions')
+    await expect(page.getByRole('button', { name: 'Hard daily 2026-11-20: Treble tracker' })).toBeVisible()
+    await shot(page, `${dir}/schedule-${size}.png`, { fullPage: true })
+
+    // An empty slot opens on the picker: Hard missions only, the recent ones refused
+    await page.getByRole('button', { name: 'Hard daily 2026-11-21: empty' }).click()
+    const dialog = page.getByTestId('slot-dialog')
+    await expect(dialog.getByRole('list', { name: 'Hard missions' })).toBeVisible()
+    await shot(page, `${dir}/picker-${size}.png`)
+    await page.keyboard.press('Escape')
+
+    // A scheduled slot ahead: its steps, settings and actions; a bad XP is caught before saving
     await page.getByRole('button', { name: 'Hard daily 2026-11-20: Treble tracker' }).click()
-    await expect(page.getByRole('region', { name: 'Selected slot' }).getByText('Treble tracker')).toBeVisible()
-    await shot(page, `mission-sets/admin-schedule-${size}.png`, { fullPage: true })
+    await dialog.getByRole('textbox').fill('12.5')
+    await expect(dialog.getByText('Enter a whole number from 0 to 10,000.')).toBeVisible()
+    await shot(page, `${dir}/slot-${size}.png`)
     await ctx.close()
   })
 }
 
-test('the admin page: month, pool, results, audit', async ({ browser }) => {
+test('the admin page: month, rewards, empty, error', async ({ browser }) => {
   const { ctx, page } = await open(browser, 'admin', VIEW.wide)
   await mock(page)
   await page.goto('/#/admin/missions')
   await page.getByRole('group', { name: 'View' }).getByRole('button', { name: 'Month' }).click()
   await expect(page.getByRole('grid', { name: 'Month schedule' })).toBeVisible()
-  await shot(page, 'mission-sets/admin-month-desktop.png')
+  await shot(page, `${dir}/month-desktop.png`)
   await page.getByRole('button', { name: 'Edit defaults' }).click()
-  await shot(page, 'mission-sets/admin-rewards-desktop.png')
-  for (const tab of ['pool', 'results', 'audit']) {
-    await page.goto(`/#/admin/missions/${tab}`)
-    await expect(page.getByRole('navigation', { name: 'Mission admin' }).locator('a[aria-current="page"]')).toBeVisible()
-    await page.waitForLoadState('networkidle')
-    await shot(page, `mission-sets/admin-${tab}-desktop.png`)
-  }
+  await page.getByRole('spinbutton', { name: 'daily hard XP' }).fill('')
+  await shot(page, `${dir}/rewards-desktop.png`)
   await ctx.close()
+
+  const empty = await open(browser, 'admin', VIEW.wide)
+  await mock(empty.page, { empty: true })
+  await empty.page.goto('/#/admin/missions')
+  await expect(empty.page.getByRole('button', { name: 'Hard daily 2026-11-20: empty' })).toBeVisible()
+  await shot(empty.page, `${dir}/empty-desktop.png`)
+  await empty.ctx.close()
+
+  const failing = await open(browser, 'admin', VIEW.wide)
+  await mock(failing.page, { failing: true })
+  await failing.page.goto('/#/admin/missions')
+  await expect(failing.page.getByText('Couldn’t load the schedule')).toBeVisible()
+  await shot(failing.page, `${dir}/error-desktop.png`)
+  await failing.ctx.close()
 })
+
+for (const [size, view] of SIZES)
+  test(`the admin page: pool, results, audit, ${size}`, async ({ browser }) => {
+    const { ctx, page } = await open(browser, 'admin', view)
+    await mock(page)
+    for (const tab of ['pool', 'results', 'audit']) {
+      await page.goto(`/#/admin/missions/${tab}`)
+      await expect(page.getByRole('navigation', { name: 'Mission admin' }).locator('a[aria-current="page"]')).toBeVisible()
+      await page.waitForLoadState('networkidle')
+      await shot(page, `${dir}/${tab}-${size}.png`)
+    }
+    await ctx.close()
+  })
