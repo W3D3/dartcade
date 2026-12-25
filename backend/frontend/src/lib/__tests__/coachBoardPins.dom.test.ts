@@ -72,6 +72,7 @@ describe('the coach board pins', () => {
       thrown: 'S1',
       better: 'S17',
       betterAimId: 'SO17',
+      aimed: null,
       cost: 0.2,
     } as unknown as CoachNote
     const host = open(BoardCard, { darts: [dart('S1', null, { x: 0.1, y: 0.5 })], note })

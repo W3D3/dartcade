@@ -248,6 +248,21 @@ describe('a visit is judged dart by dart on the score left before it', () => {
     return { x: r * Math.cos(angle), y: r * Math.sin(angle) }
   }
 
+  it('words the cost of a dart that drifted from its aim as a miss, not as going for the aim (T20 landed S5 on 80)', () => {
+    // Aimed at the T15 (75 is T15 · D15), over the wire into the 10
+    const i = SEGS.indexOf(15)
+    const placed = [1, -1]
+      .map(side => {
+        const angle = segAngle(i) + side * HALF * 1.15
+        const r = R.tr + 14 / 170
+        return { x: r * Math.cos(angle), y: r * Math.sin(angle) }
+      })
+      .find(p => segmentAt(p.x, p.y).number === 10)!
+    const v = visit(0, 80, ['S5', 'S10', 'S10'])
+    const f = facts(80, ['S5', 'S10', 'S10'], { visit: { ...v, darts: v.darts.map((d, k) => (k === 1 ? dart('S10', placed) : d)) } })
+    expect(classifyVisit(f).text).toMatch(/^T15 landed S10 on 75 cost \d+% checkout chance: /)
+  })
+
   it("tags the visit by its darts, not its start: the owner's 204 · S5 S20 S5 is a Bad setup", () => {
     const placed = driftedFromT20(14)
     expect(segmentAt(placed.x, placed.y)).toMatchObject({ number: 5, multiplier: 1 })
@@ -258,7 +273,7 @@ describe('a visit is judged dart by dart on the score left before it', () => {
     expect(classifyVisit(f)).toMatchObject({
       tags: ['scoring', 'setup'],
       grade: 'bad',
-      text: "On 179, S5: better T19 — S5 leaves 174, which one visit can't finish.",
+      text: 'On 179, better aim for T19 — going for T20 leaves 119, going into S20 leaves 159.',
       tip: false,
     })
     expect(f.notes).toMatchObject([{ left: 179, darts: 1, byLeave: true }])
@@ -272,7 +287,7 @@ describe('a visit is judged dart by dart on the score left before it', () => {
     expect(classifyVisit(f)).toMatchObject({
       tags: ['scoring', 'setup'],
       grade: 'bad',
-      text: "On 179, S20: better T19 — S20 leaves 159, which one visit can't finish.",
+      text: 'On 179, better aim for T19 — going for T20 leaves 119, going into S20 leaves 159.',
     })
   })
 
