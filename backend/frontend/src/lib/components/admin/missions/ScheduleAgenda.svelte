@@ -51,7 +51,7 @@
     <button
       type="button"
       class="flex min-h-12 w-full items-center gap-3 px-3 py-2 text-left hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-accent
-             {state === 'past' ? 'opacity-60' : ''}"
+             {state === 'past' || state === 'missed' ? 'opacity-60' : ''}"
       aria-label="{DIFFICULTY_LABEL[k.difficulty]} {k.period} {k.startsOn}: {slot?.mission?.mission.name ?? 'empty'}"
       onclick={() => onselect(k)}
     >
