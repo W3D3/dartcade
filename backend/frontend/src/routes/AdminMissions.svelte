@@ -1,7 +1,8 @@
 <!--
   Daily & weekly missions (`#/admin/missions/:tab?`, Admin-Missions artboard; admins only): the
-  Schedule (the week or month calendar, Rewards, Needs attention, the selected slot and the mission
-  pool), the Mission pool with each mission's numbers, the Results of past slots and the Audit log.
+  Schedule (the week or month calendar, an agenda below lg; Live now, Needs attention, Rewards and the
+  mission pool beside it; a slot opens in a dialog to pick, change, swap or empty it), the Mission pool,
+  the Results of past slots and the Audit log. Every change answers with a toast.
 -->
 <script lang="ts">
   import { push } from 'svelte-spa-router'
@@ -10,22 +11,28 @@
   import PageMain from '$lib/components/PageMain.svelte'
   import PageHeader from '$lib/components/PageHeader.svelte'
   import ErrorText from '$lib/components/ErrorText.svelte'
-  import LoadingBlock from '$lib/components/LoadingBlock.svelte'
   import SegmentedControl from '$lib/components/stats/SegmentedControl.svelte'
   import MissionPill from '$lib/components/missions/MissionPill.svelte'
   import ScheduleCalendar from '$lib/components/admin/missions/ScheduleCalendar.svelte'
-  import SlotPanel from '$lib/components/admin/missions/SlotPanel.svelte'
+  import ScheduleAgenda from '$lib/components/admin/missions/ScheduleAgenda.svelte'
+  import SlotDialog from '$lib/components/admin/missions/SlotDialog.svelte'
+  import LiveNowCard from '$lib/components/admin/missions/LiveNowCard.svelte'
   import RewardsCard from '$lib/components/admin/missions/RewardsCard.svelte'
   import PoolList from '$lib/components/admin/missions/PoolList.svelte'
+  import PoolTable from '$lib/components/admin/missions/PoolTable.svelte'
+  import ResultsTable from '$lib/components/admin/missions/ResultsTable.svelte'
+  import AuditTable from '$lib/components/admin/missions/AuditTable.svelte'
   import { Button } from '$lib/components/ui/button/index.js'
+  import { Skeleton } from '$lib/components/ui/skeleton/index.js'
+  import { Toast } from '$lib/components/ui/toast/index.js'
   import { currentUser } from '$lib/auth'
   import { hrefs } from '$lib/routes'
+  import { createToast } from '$lib/toast'
   import { missionSetsTrail } from '$lib/admin/breadcrumbs'
-  import { DIFFICULTY_LABEL, DIFFICULTY_TONE, fmtClock } from '$lib/missions/view'
   import {
     ADMIN_MISSION_TABS,
     autoFill,
-    clearedLine,
+    cellState,
     loadAudit,
     loadPool,
     loadSchedule,
@@ -35,10 +42,11 @@
     saveRewards,
     seasonLabel,
     setSlot,
-    shortDate,
     slotId,
+    slotTitle,
     stepAnchor,
     swapSlots,
+    swapTargets,
     tabOf,
     viewDays,
     type AdminMissionSets,
@@ -48,7 +56,7 @@
     type SlotKey,
     type View,
   } from '$lib/admin/missionSets'
-  import { addDays } from '$shared/progression'
+  import { addDays, periodKey } from '$shared/progression'
 
   let { params = {} }: { params?: { tab?: string } } = $props()
   const tab = $derived(tabOf(params.tab))
@@ -69,19 +77,24 @@
   let past = $state<AdminMissionSets | null>(null)
   let audit = $state<AuditEntry[] | null>(null)
   let failed = $state(false)
-  let notice = $state('')
-  let selected = $state<SlotKey | null>(null)
-  let picking = $state(false)
+  let busy = $state(false)
+  /** The slot open in the dialog; `picking` opens it with the picker shown. */
+  let open = $state<{ key: SlotKey; picking: boolean } | null>(null)
+  const toast = createToast<{ tone: 'success' | 'error'; text: string }>(5000)
 
   const today = $derived(schedule?.today ?? utcToday())
   const slots = $derived(new Map((schedule?.slots ?? []).map(s => [slotId(s), s])))
+  const upcomingSlots = $derived(new Map((upcoming?.slots ?? []).map(s => [slotId(s), s])))
+  // Live now and Needs attention open slots outside the days shown, so the dialog reads both
+  const allSlots = $derived(new Map([...upcomingSlots, ...slots]))
+  const ATTENTION_SHOWN = 5
   const attention = $derived(upcoming ? needsAttention(upcoming.slots, upcoming.today) : [])
-  const selectedSlot = $derived(selected ? slots.get(slotId(selected)) : undefined)
+  const openSlot = $derived(open ? allSlots.get(slotId(open.key)) : undefined)
 
   async function reload(): Promise<void> {
     const [from, to] = [days[0] ?? anchor, days[days.length - 1] ?? anchor]
     const now = utcToday()
-    const [s, u, p] = await Promise.all([loadSchedule(from, to), loadSchedule(now, addDays(now, 13)), loadPool()])
+    const [s, u, p] = await Promise.all([loadSchedule(from, to), loadSchedule(periodKey('weekly', now), addDays(now, 13)), loadPool()])
     failed = s === null || u === null || p === null
     ;[schedule, upcoming, pool] = [s, u, p]
   }
@@ -95,45 +108,44 @@
     if (tab === 'audit') void loadAudit().then(a => (audit = a))
   })
 
-  async function after(res: { ok: unknown } | { error: string }, keep: SlotKey | null = selected): Promise<void> {
-    notice = 'error' in res ? res.error : ''
-    picking = false
-    selected = keep
+  /** Runs one change: the controls wait, a toast says how it went, the schedule reloads. */
+  async function write<T>(run: Promise<{ ok: T } | { error: string }>, done: (ok: T) => string): Promise<boolean> {
+    busy = true
+    const res = await run
+    toast.show('error' in res ? { tone: 'error', text: res.error } : { tone: 'success', text: done(res.ok) })
     await reload()
-  }
-  function assign(missionId: string, k: SlotKey): void {
-    const s = slots.get(slotId(k))
-    void setSlot(k, { missionId, xp: s?.xp ?? null, liveAt: s?.liveAt ?? 'local' }).then(r => after(r, k))
-  }
-  function change(c: Pick<SlotChange, 'xp' | 'liveAt'>): void {
-    const k = selected
-    const missionId = k ? slots.get(slotId(k))?.mission?.id : undefined
-    if (k && missionId) void setSlot(k, { missionId, ...c }).then(r => after(r))
-  }
-  function fill(): void {
-    const [from, to] = [days[0] ?? anchor, days[days.length - 1] ?? anchor]
-    void autoFill(from, to).then(r => {
-      void after(r)
-      if ('ok' in r) notice = r.ok === 0 ? 'Nothing to fill: no empty slot ahead has a mission that fits.' : `Filled ${r.ok} empty slots.`
-    })
-  }
-  async function rewardsSaved(r: AdminMissionSets['rewards']): Promise<boolean> {
-    const res = await saveRewards(r)
-    await after(res)
+    busy = false
     return 'ok' in res
   }
 
-  const AUDIT_WORDS: Record<string, string> = {
-    'missions.slot.set': 'Scheduled',
-    'missions.slot.swap': 'Swapped',
-    'missions.slot.remove': 'Emptied',
-    'missions.slot.autofill': 'Auto-filled',
-    'missions.rewards': 'Changed the rewards',
+  const nameOf = (missionId: string) => pool?.find(e => e.card.id === missionId)?.card.mission.name ?? 'The mission'
+  function assign(missionId: string, k: SlotKey): void {
+    const s = allSlots.get(slotId(k))
+    void write(
+      setSlot(k, { missionId, xp: s?.xp ?? null, liveAt: s?.liveAt ?? 'local' }),
+      () => `${nameOf(missionId)} scheduled for ${slotTitle(k)}.`,
+    ).then(ok => {
+      if (ok && open && slotId(open.key) === slotId(k)) open = { key: k, picking: false }
+    })
   }
-  const missionName = (id: unknown) => (typeof id === 'string' ? (pool?.find(e => e.card.id === id)?.card.mission.name ?? id) : '')
-  const detailLine = (e: AuditEntry) =>
-    typeof e.detail === 'object' && e.detail && 'missionId' in e.detail ? missionName(e.detail.missionId) : ''
-  const when = (iso: string) => new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
+  function saveSettings(k: SlotKey, c: Pick<SlotChange, 'xp' | 'liveAt'>): void {
+    const missionId = allSlots.get(slotId(k))?.mission?.id
+    if (missionId) void write(setSlot(k, { missionId, ...c }), () => 'Slot settings saved.')
+  }
+  function swap(a: SlotKey, b: SlotKey): void {
+    void write(swapSlots(a, b), () => `Swapped ${slotTitle(a)} and ${slotTitle(b)}.`).then(ok => ok && (open = null))
+  }
+  function remove(k: SlotKey): void {
+    void write(removeSlot(k), () => `${slotTitle(k)} is empty now.`).then(ok => ok && (open = null))
+  }
+  function fill(): void {
+    const [from, to] = [days[0] ?? anchor, days[days.length - 1] ?? anchor]
+    void write(autoFill(from, to), n =>
+      n === 0 ? 'Nothing to fill: no empty slot ahead has a mission that fits.' : `Filled ${n} empty ${n === 1 ? 'slot' : 'slots'}.`,
+    )
+  }
+  const rewardsSaved = (r: AdminMissionSets['rewards']) => write(saveRewards(r), () => 'Default rewards saved.')
+  const select = (key: SlotKey, picking = false) => (open = { key, picking })
 </script>
 
 {#snippet sub()}
@@ -142,8 +154,14 @@
       class="inline-flex h-[22px] items-center rounded-full border border-gold-line bg-warn-icon px-[7px] text-micro font-bold uppercase tracking-wide text-clock"
       >Staff only</span
     >
-    <span class="text-small">{seasonLabel(today)}</span>
+    <span class="text-small">{seasonLabel(today)} · Pick the Easy, Medium and Hard mission for each day and week.</span>
   </span>
+{/snippet}
+
+{#snippet tableSkeleton()}
+  <div class="flex flex-col gap-2" aria-busy="true" aria-label="Loading">
+    {#each [0, 1, 2, 3, 4, 5] as i (i)}<Skeleton class="h-12 w-full rounded-md" />{/each}
+  </div>
 {/snippet}
 
 <Layout title="Daily & weekly">
@@ -151,8 +169,10 @@
     <PageMain>
       <PageHeader as="div" trail={missionSetsTrail()} title="Daily & weekly missions" {sub}>
         {#snippet actions()}
-          <Button variant="secondary" onclick={fill}>Auto-fill empty slots</Button>
-          <Button variant="accent" href={hrefs.missionNew()}>New official mission</Button>
+          {#if tab === 'schedule'}
+            <Button variant="outline" size="md" disabled={busy || !schedule} onclick={fill}>Auto-fill empty slots this {view}</Button>
+          {/if}
+          <Button variant="accent" size="md" href={hrefs.missionNew()}>New official mission</Button>
         {/snippet}
       </PageHeader>
 
@@ -168,170 +188,161 @@
         {/each}
       </nav>
 
-      {#if notice}<p role="status" class="text-label text-text-muted">{notice}</p>{/if}
-
       {#if failed}
-        <ErrorText>Couldn’t load the schedule. Try again in a moment.</ErrorText>
-      {:else if !schedule || !pool}
-        <LoadingBlock onretry={() => void reload()} />
+        <div class="flex flex-wrap items-center gap-3">
+          <ErrorText>Couldn’t load the schedule. Check your connection and try again.</ErrorText>
+          <Button variant="outline" size="sm" onclick={() => void reload()}>Try again</Button>
+        </div>
       {:else if tab === 'schedule'}
         <div class="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_330px]">
-          <section class="flex min-w-0 flex-col gap-3.5 rounded-card border border-line bg-surface-panel p-[18px]" aria-label="Schedule">
+          <section
+            class="flex min-w-0 flex-col gap-3.5 rounded-card border border-line bg-surface-panel p-3 sm:p-[18px]"
+            aria-label="Schedule"
+          >
             <div class="flex flex-wrap items-center gap-2.5">
-              <Button
-                variant="secondary"
-                size="icon-sm"
-                aria-label="Previous {view}"
-                onclick={() => (anchor = stepAnchor(view, anchor, -1))}><ChevronLeft size={16} /></Button
-              >
-              <span class="min-w-[190px] text-center font-display text-player-name font-bold uppercase">{rangeLabel(view, anchor)}</span>
-              <Button variant="secondary" size="icon-sm" aria-label="Next {view}" onclick={() => (anchor = stepAnchor(view, anchor, 1))}
-                ><ChevronRight size={16} /></Button
-              >
-              <Button variant="ghost" size="sm" onclick={() => (anchor = today)}>Today</Button>
-              <span class="ml-auto hidden items-center gap-3.5 text-caption text-text-muted 2xl:flex">
-                <span class="flex items-center gap-1.5"
-                  ><span class="size-2.5 rounded-[3px] bg-accent-tint ring-1 ring-accent-line-strong"></span>Today</span
+              <span class="flex items-center gap-1.5">
+                <Button
+                  variant="outline"
+                  size="icon-sm"
+                  aria-label="Previous {view}"
+                  onclick={() => (anchor = stepAnchor(view, anchor, -1))}><ChevronLeft size={16} /></Button
                 >
-                <span class="flex items-center gap-1.5"
-                  ><span class="size-2.5 rounded-[3px] border border-line-chip bg-surface-active"></span>Scheduled</span
-                >
-                <span class="flex items-center gap-1.5"
-                  ><span class="size-2.5 rounded-[3px] border-[1.5px] border-dashed border-live"></span>Empty</span
-                >
-                <span class="flex items-center gap-1.5"
-                  ><span class="size-2.5 rounded-[3px] border border-surface-paused bg-surface-1 opacity-60"></span>Past</span
+                <Button variant="outline" size="icon-sm" aria-label="Next {view}" onclick={() => (anchor = stepAnchor(view, anchor, 1))}
+                  ><ChevronRight size={16} /></Button
                 >
               </span>
-              <SegmentedControl
-                label="View"
-                value={view}
-                size="sm"
-                items={[
-                  { id: 'week', label: 'Week' },
-                  { id: 'month', label: 'Month' },
-                ]}
-                onchange={(id: string) => (view = id === 'month' ? 'month' : 'week')}
-              />
+              <h2 class="font-display text-player-name font-bold uppercase" aria-live="polite">{rangeLabel(view, anchor)}</h2>
+              <Button variant="ghost" size="sm" onclick={() => (anchor = today)}>Today</Button>
+              <span class="ml-auto"
+                ><SegmentedControl
+                  label="View"
+                  value={view}
+                  size="sm"
+                  items={[
+                    { id: 'week', label: 'Week' },
+                    { id: 'month', label: 'Month' },
+                  ]}
+                  onchange={(id: string) => (view = id === 'month' ? 'month' : 'week')}
+                /></span
+              >
             </div>
-            <div class="overflow-x-auto">
-              <div class="min-w-[640px]">
+            <div class="hidden flex-wrap items-center gap-x-3.5 gap-y-1 text-caption text-text-muted lg:flex" aria-hidden="true">
+              <span class="flex items-center gap-1.5"
+                ><span class="size-2.5 rounded-[3px] bg-accent-tint ring-1 ring-accent-line-strong"></span>Today / live</span
+              >
+              <span class="flex items-center gap-1.5"
+                ><span class="size-2.5 rounded-[3px] border border-line-chip bg-surface-active"></span>Scheduled</span
+              >
+              <span class="flex items-center gap-1.5"
+                ><span class="size-2.5 rounded-[3px] border-[1.5px] border-dashed border-live"></span>Empty</span
+              >
+              <span class="flex items-center gap-1.5"
+                ><span class="size-2.5 rounded-[3px] border border-surface-paused bg-surface-1 opacity-60"></span>Past</span
+              >
+            </div>
+            {#if !schedule || !pool}
+              <div class="flex flex-col gap-2" aria-busy="true" aria-label="Loading the schedule">
+                <Skeleton class="h-12 w-full rounded-md" />
+                {#each [0, 1, 2, 3, 4] as i (i)}<Skeleton class="h-[76px] w-full rounded-md" />{/each}
+              </div>
+            {:else}
+              <div class="hidden lg:block">
                 <ScheduleCalendar
                   {view}
                   {days}
                   {slots}
                   {today}
                   rewards={schedule.rewards}
-                  {selected}
-                  onselect={(k: SlotKey) => {
-                    selected = k
-                    picking = false
-                  }}
+                  selected={open?.key ?? null}
+                  onselect={(k: SlotKey) => select(k)}
                   ondropmission={assign}
-                  ondropslot={(a: SlotKey, b: SlotKey) => void swapSlots(a, b).then(r => after(r, b))}
+                  ondropslot={swap}
                 />
               </div>
-            </div>
+              <div class="lg:hidden">
+                <ScheduleAgenda {days} {slots} {today} onselect={(k: SlotKey) => select(k)} />
+              </div>
+            {/if}
           </section>
 
           <div class="flex flex-col gap-4">
-            <RewardsCard rewards={schedule.rewards} onsave={rewardsSaved} />
-            <section class="flex flex-col gap-2.5 rounded-card border border-line bg-surface-panel p-[18px]" aria-label="Needs attention">
-              <h2 class="flex items-center gap-2 type-cta font-bold leading-none">
+            {#if upcoming}<LiveNowCard slots={upcomingSlots} today={upcoming.today} onselect={(k: SlotKey) => select(k)} />{/if}
+            <section
+              class="flex flex-col gap-2.5 rounded-card border border-line bg-surface-panel p-[18px]"
+              aria-labelledby="attention-title"
+            >
+              <h2 id="attention-title" class="flex items-center gap-2 type-cta font-bold leading-none">
                 Needs attention{#if attention.length > 0}<MissionPill label={String(attention.length)} tone="live" />{/if}
               </h2>
-              {#each attention as a (slotId(a.key) + a.line)}
-                <button
-                  type="button"
-                  class="flex items-start gap-2.5 rounded-xl border border-danger-line bg-live-soft px-3 py-2.5 text-left"
-                  onclick={() => {
-                    anchor = a.key.startsOn
-                    selected = a.key
-                    picking = true
-                  }}
-                >
-                  <TriangleAlert size={16} class="mt-0.5 flex-none text-live-text" aria-hidden="true" />
-                  <span class="flex flex-col gap-0.5"
-                    ><span class="text-small font-semibold">{a.line}</span><span class="text-caption text-text-muted">{a.detail}</span
-                    ></span
-                  >
-                </button>
+              {#if !upcoming}
+                <Skeleton class="h-14 w-full rounded-xl" />
               {:else}
-                <p class="text-small text-text-muted">Every slot of the next week is filled.</p>
-              {/each}
+                {#each attention.slice(0, ATTENTION_SHOWN) as a (slotId(a.key) + a.line)}
+                  <button
+                    type="button"
+                    class="flex items-start gap-2.5 rounded-xl border border-danger-line bg-live-soft px-3 py-2.5 text-left hover:border-live focus-visible:outline-2 focus-visible:outline-accent"
+                    onclick={() => {
+                      anchor = a.key.startsOn
+                      select(a.key, true)
+                    }}
+                  >
+                    <TriangleAlert size={16} class="mt-0.5 flex-none text-live-text" aria-hidden="true" />
+                    <span class="flex flex-col gap-0.5"
+                      ><span class="text-small font-semibold">{a.line}</span><span class="text-caption text-text-muted">{a.detail}</span
+                      ></span
+                    >
+                  </button>
+                {:else}
+                  <p class="text-small text-text-muted">Every slot of the next week is filled.</p>
+                {/each}
+                {#if attention.length > ATTENTION_SHOWN}
+                  <p class="text-caption text-text-muted">
+                    And {attention.length - ATTENTION_SHOWN} more. Auto-fill fills the empty slots of the days shown.
+                  </p>
+                {/if}
+              {/if}
             </section>
-            {#if selected}
-              <SlotPanel
-                k={selected}
-                slot={selectedSlot}
-                entry={pool.find(e => e.card.id === selectedSlot?.mission?.id)}
-                rewards={schedule.rewards}
-                {picking}
-                onchange={change}
-                onreplace={() => (picking = !picking)}
-                onremove={() => selected && void removeSlot(selected).then(r => after(r))}
-              />
-            {/if}
-            <PoolList {pool} slot={selected} {picking} onpick={(id: string) => selected && assign(id, selected)} />
+            {#if schedule}<RewardsCard rewards={schedule.rewards} onsave={rewardsSaved} />{/if}
+            {#if pool}<div class="hidden lg:block"><PoolList {pool} /></div>{/if}
           </div>
         </div>
       {:else if tab === 'pool'}
-        <PoolList {pool} slot={null} picking={false} full onpick={() => undefined} />
+        {#if pool}<PoolTable {pool} />{:else}{@render tableSkeleton()}{/if}
       {:else if tab === 'results'}
-        {#if !past}
-          <LoadingBlock />
-        {:else}
-          <section class="overflow-x-auto rounded-card border border-line bg-surface-panel" aria-label="Results">
-            <table class="w-full min-w-[640px] text-small">
-              <thead class="text-left text-caption text-text-dim">
-                <tr class="border-b border-surface-paused">
-                  <th class="px-4 py-2.5 font-medium">Slot</th>
-                  <th class="px-4 py-2.5 font-medium">Mission</th>
-                  <th class="px-4 py-2.5 text-right font-medium">Players</th>
-                  <th class="px-4 py-2.5 text-right font-medium">Cleared</th>
-                  <th class="px-4 py-2.5 text-right font-medium">Avg time</th>
-                </tr>
-              </thead>
-              <tbody>
-                {#each [...past.slots].reverse() as s (slotId(s))}
-                  <tr class="border-b border-surface-paused last:border-0">
-                    <td class="px-4 py-2.5">
-                      <span class="flex items-center gap-2"
-                        ><MissionPill label={DIFFICULTY_LABEL[s.difficulty]} tone={DIFFICULTY_TONE[s.difficulty]} />{shortDate(s.startsOn)} ·
-                        {s.period === 'daily' ? 'Daily' : 'Weekly'}</span
-                      >
-                    </td>
-                    <td class="px-4 py-2.5 font-semibold">{s.mission?.mission.name ?? '—'}</td>
-                    <td class="px-4 py-2.5 text-right">{s.players}</td>
-                    <td class="px-4 py-2.5 text-right">{clearedLine(s) ?? '—'}</td>
-                    <td class="px-4 py-2.5 text-right">{s.avgTimeMs === null ? '—' : fmtClock(s.avgTimeMs)}</td>
-                  </tr>
-                {:else}
-                  <tr><td colspan="5" class="px-4 py-6 text-center text-text-muted">No slots in the last eight weeks.</td></tr>
-                {/each}
-              </tbody>
-            </table>
-          </section>
-        {/if}
-      {:else if !audit}
-        <LoadingBlock />
+        {#if past}<ResultsTable slots={past.slots} />{:else}{@render tableSkeleton()}{/if}
+      {:else if audit && pool}
+        <AuditTable entries={audit} {pool} />
       {:else}
-        <section class="flex flex-col rounded-card border border-line bg-surface-panel" aria-label="Audit log">
-          {#each audit as e, i (i)}
-            <div
-              class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 border-b border-surface-paused px-4 py-2.5 text-small last:border-0"
-            >
-              <span class="w-40 text-caption text-text-dim">{when(e.at)}</span>
-              <span class="font-semibold">{e.admin ?? 'A deleted account'}</span>
-              <span>{AUDIT_WORDS[e.action] ?? e.action}</span>
-              <span class="text-text-muted">{e.target === 'rewards' ? '' : e.target.replaceAll(':', ' · ')}</span>
-              <span class="text-text-muted">{detailLine(e)}</span>
-            </div>
-          {:else}
-            <p class="px-4 py-6 text-center text-small text-text-muted">Nothing changed yet.</p>
-          {/each}
-        </section>
+        {@render tableSkeleton()}
       {/if}
     </PageMain>
   {/if}
 </Layout>
+
+{#if open && schedule && pool}
+  {@const k = open.key}
+  <!-- Remounted when the saved slot changes, so the dialog's form starts from what's saved -->
+  {#key `${slotId(k)}:${openSlot?.mission?.id}:${openSlot?.xp}:${openSlot?.liveAt}:${open.picking}`}
+    <SlotDialog
+      {k}
+      slot={openSlot}
+      status={cellState(k, openSlot, today)}
+      {pool}
+      rewards={schedule.rewards}
+      swaps={swapTargets(k, days, allSlots, today)}
+      {busy}
+      picking={open.picking}
+      onassign={(id: string) => assign(id, k)}
+      onsave={(c: Pick<SlotChange, 'xp' | 'liveAt'>) => saveSettings(k, c)}
+      onswap={(to: SlotKey) => swap(k, to)}
+      onremove={() => remove(k)}
+      onclose={() => (open = null)}
+    />
+  {/key}
+{/if}
+
+{#if $toast}
+  {#key $toast.id}
+    <Toast tone={$toast.value.tone} onclose={toast.dismiss}>{$toast.value.text}</Toast>
+  {/key}
+{/if}

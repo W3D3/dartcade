@@ -7,7 +7,7 @@
   import { Input } from '$lib/components/ui/input/index.js'
   import MissionPill from '$lib/components/missions/MissionPill.svelte'
   import { DIFFICULTY_LABEL, DIFFICULTY_TONE } from '$lib/missions/view'
-  import { SET_DIFFICULTIES, type RewardDefaults } from '$lib/admin/missionSets'
+  import { SET_DIFFICULTIES, xpProblem, type RewardDefaults } from '$lib/admin/missionSets'
 
   let { rewards, onsave }: { rewards: RewardDefaults; onsave: (r: RewardDefaults) => Promise<boolean> } = $props()
 
@@ -16,8 +16,12 @@
   const PERIODS = ['daily', 'weekly'] as const
   const KEYS = [...SET_DIFFICULTIES, 'bonus'] as const
 
+  // An emptied number field binds null, so a value counts only as a number
+  const bad = (v: unknown) => typeof v !== 'number' || xpProblem(v) !== null
+  const invalid = $derived(draft !== null && PERIODS.some(p => KEYS.some(k => draft !== null && bad(draft[p][k]))))
+
   async function save() {
-    if (!draft) return
+    if (!draft || invalid) return
     saving = true
     if (await onsave(draft)) draft = null
     saving = false
@@ -32,15 +36,16 @@
     </div>
     {#if draft}
       <span class="ml-auto flex gap-1.5">
-        <Button variant="quiet" size="sm" onclick={() => (draft = null)}>Cancel</Button>
-        <Button variant="accent" size="sm" disabled={saving} onclick={() => void save()}>Save</Button>
+        <Button variant="outline" size="sm" disabled={saving} onclick={() => (draft = null)}>Cancel</Button>
+        <Button variant="accent" size="sm" disabled={saving || invalid} onclick={() => void save()}>{saving ? 'Saving…' : 'Save'}</Button>
       </span>
     {:else}
-      <Button variant="secondary" size="sm" class="ml-auto" onclick={() => (draft = structuredClone($state.snapshot(rewards)))}
+      <Button variant="outline" size="sm" class="ml-auto" onclick={() => (draft = structuredClone($state.snapshot(rewards)))}
         >Edit defaults</Button
       >
     {/if}
   </div>
+  {#if invalid}<p class="text-caption text-live-text" role="alert">Each reward is a whole number from 0 to 10,000.</p>{/if}
   {#each PERIODS as period (period)}
     <div class="flex flex-col gap-1.5">
       <span class="flex items-center justify-between text-small"
@@ -62,6 +67,7 @@
                 min={0}
                 max={10000}
                 aria-label="{period} {key} XP"
+                aria-invalid={bad(draft[period][key]) ? 'true' : undefined}
                 class="h-8 w-full px-1 text-center"
                 bind:value={draft[period][key]}
               />
