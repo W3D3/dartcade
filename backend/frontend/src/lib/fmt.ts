@@ -32,6 +32,16 @@ export const dec1 = (n: number | null | undefined): string => (n == null ? '–'
 /** "07". */
 export const pad2 = (n: number): string => String(n).padStart(2, '0')
 
+/** "19:05", in the browser's time zone. */
+export const hourMinute = (d: Date): string => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`
+
+/** datetime-local value ↔ ISO instant, in the browser's time zone. */
+export const fromLocal = (v: string): string => new Date(v).toISOString()
+export function toLocal(iso: string): string {
+  const d = new Date(iso)
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${hourMinute(d)}`
+}
+
 export { ordinal } from '$shared/ordinal'
 export { plural } from '$shared/plural'
 

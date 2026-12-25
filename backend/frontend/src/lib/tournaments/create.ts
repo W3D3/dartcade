@@ -3,7 +3,7 @@
 // The rules themselves are the server's (`$shared/tournaments/setup`).
 import { api } from '$lib/api'
 import type { components } from '$lib/api/schema'
-import { dayMonth, pad2, weekday } from '$lib/fmt'
+import { dayMonth, fromLocal, pad2, toLocal, weekday } from '$lib/fmt'
 import { IN_PERSON_MAX, PARTICIPANTS_REFUSED, saveParticipants, type ParticipantsBody } from './participants'
 import {
   ROUND_ROBIN_MAX_ENTRIES,
@@ -229,13 +229,6 @@ export const checkInChoices = (f: CreateForm): Choice<CreateForm['checkInBefore'
   }))
 export const checkInBeforeOf = (f: CreateForm): CreateForm['checkInBefore'] =>
   f.checkInBefore !== null && f.checkInBefore > f.registrationCloses ? 15 : f.checkInBefore
-
-/** datetime-local value ↔ ISO instant, in the browser's time zone. */
-export const fromLocal = (v: string): string => new Date(v).toISOString()
-export function toLocal(iso: string): string {
-  const d = new Date(iso)
-  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`
-}
 
 /** A fresh form: a public solo X01 knockout tomorrow at 19:00. */
 export function defaultForm(now: Date): CreateForm {
