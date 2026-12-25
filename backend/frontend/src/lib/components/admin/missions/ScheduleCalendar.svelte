@@ -15,8 +15,10 @@
     DRAG_SLOT,
     SET_DIFFICULTIES,
     cellState,
+    changeable,
     clearedLine,
     dayNumber,
+    keyOf,
     slotId,
     weekdayOf,
     type AdminSlot,
@@ -51,16 +53,8 @@
 
   const BAR = { easy: 'bg-accent', medium: 'bg-clock', hard: 'bg-live' } as const
   const isSelected = (k: SlotKey) => selected !== null && slotId(selected) === slotId(k)
-  const changeable = (state: CellState) => state === 'scheduled' || state === 'empty'
 
   let over = $state<string | null>(null)
-
-  function keyOf(id: string): SlotKey | null {
-    const [period, d, startsOn] = id.split(':')
-    const difficulty = SET_DIFFICULTIES.find(x => x === d)
-    if ((period !== 'daily' && period !== 'weekly') || !difficulty || !startsOn) return null
-    return { period, difficulty, startsOn }
-  }
 
   function drop(e: DragEvent, to: SlotKey) {
     over = null
@@ -105,7 +99,7 @@
     class="relative flex min-w-0 flex-col gap-1 overflow-hidden rounded-md border pl-[11px] pr-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-accent
            {CELL[state]} {isSelected(k) ? 'ring-2 ring-accent' : ''} {over === slotId(k) ? 'ring-2 ring-ice' : ''} {compact
       ? 'min-h-7 py-1'
-      : 'min-h-[66px] py-2'}"
+      : 'min-h-[76px] py-2'}"
     draggable={state === 'scheduled'}
     aria-label="{DIFFICULTY_LABEL[k.difficulty]} {k.period} {k.startsOn}: {name ?? 'empty'}"
     aria-pressed={isSelected(k)}
@@ -117,7 +111,9 @@
   >
     {#if name}
       <span class="absolute inset-y-0 left-0 w-[3px] {BAR[k.difficulty]}" aria-hidden="true"></span>
-      <span class="truncate text-small font-semibold leading-tight text-text">{name}</span>
+      <span class="{compact ? 'truncate' : 'line-clamp-2 wrap-break-word'} text-small font-semibold leading-tight text-text" title={name}
+        >{name}</span
+      >
       {#if !compact}<span class="text-micro {state === 'live' ? 'text-accent' : 'text-text-dim'}">{statusLine(state, slot)}</span>{/if}
     {:else if state === 'empty'}
       <span class="m-auto text-small font-semibold text-live-text">{compact ? '+' : 'Assign'}</span>
@@ -210,7 +206,8 @@
     {/each}
   </div>
   <p class="text-caption text-text-dim">
-    Drag a mission from the pool onto a day, or drag between days to swap. A mission can’t come back within 30 days.
+    Click a slot to pick its mission, change its XP or empty it. Shortcuts: drag a mission from the pool onto a slot, or one slot onto
+    another to swap them. A mission can’t come back within 30 days.
   </p>
 {:else}
   <div class="grid grid-cols-7 gap-2" role="grid" aria-label="Month schedule">

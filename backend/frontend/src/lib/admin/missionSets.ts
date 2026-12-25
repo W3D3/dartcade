@@ -125,6 +125,43 @@ export function seasonLabel(today: string): string {
 
 export type CellState = 'past' | 'live' | 'scheduled' | 'empty'
 
+export const PERIOD_LABEL = { daily: 'Daily', weekly: 'Weekly' } as const
+
+/** "Daily Hard · Fri 20 Nov", "Weekly Easy · week of Mon 16 Nov". */
+export const slotTitle = (k: SlotKey): string =>
+  `${PERIOD_LABEL[k.period]} ${DIFFICULTY_LABEL[k.difficulty]} · ${k.period === 'weekly' ? 'week of ' : ''}${shortDate(k.startsOn)}`
+
+/** A slot's id read back ("daily:easy:2026-11-18"), or null when it isn't one. */
+export function keyOf(id: string): SlotKey | null {
+  const [period, d, startsOn] = id.split(':')
+  const difficulty = SET_DIFFICULTIES.find(x => x === d)
+  if ((period !== 'daily' && period !== 'weekly') || !difficulty || !startsOn) return null
+  return { period, difficulty, startsOn }
+}
+
+/** The XP field's problem, or null: a whole number from 0 to 10,000, as the server takes it. */
+export const xpProblem = (n: number): string | null =>
+  Number.isInteger(n) && n >= 0 && n <= 10_000 ? null : 'Enter a whole number from 0 to 10,000.'
+
+/** What players see right now: today's daily slots and this week's weekly ones, Easy to Hard. */
+export function liveNow(slots: ReadonlyMap<string, AdminSlot>, today: string): { key: SlotKey; slot: AdminSlot | undefined }[] {
+  const monday = periodKey('weekly', today)
+  return (['daily', 'weekly'] as const).flatMap(period =>
+    SET_DIFFICULTIES.map(difficulty => {
+      const key = { period, difficulty, startsOn: period === 'daily' ? today : monday }
+      return { key, slot: slots.get(slotId(key)) }
+    }),
+  )
+}
+
+/** The slots `k` can swap with: the same period and difficulty, in `days`, not gone live. */
+export function swapTargets(k: SlotKey, days: readonly string[], slots: ReadonlyMap<string, AdminSlot>, today: string): SlotKey[] {
+  const starts = k.period === 'daily' ? days : [...new Set(days.map(d => periodKey('weekly', d)))]
+  return starts
+    .map(startsOn => ({ period: k.period, difficulty: k.difficulty, startsOn }))
+    .filter(o => o.startsOn !== k.startsOn && changeable(cellState(o, slots.get(slotId(o)), today)))
+}
+
 /** A slot's state on the calendar: past, live (today, or this week), scheduled or empty. */
 export function cellState(k: SlotKey, slot: AdminSlot | undefined, today: string): CellState {
   const end = addDays(k.startsOn, k.period === 'daily' ? 1 : 7)
@@ -132,6 +169,12 @@ export function cellState(k: SlotKey, slot: AdminSlot | undefined, today: string
   if (!slot?.mission) return 'empty'
   return k.startsOn <= today ? 'live' : 'scheduled'
 }
+
+/** A slot's state in words (the dialog, the agenda). */
+export const CELL_LABEL: Record<CellState, string> = { past: 'Past', live: 'Live now', scheduled: 'Scheduled', empty: 'Empty' }
+
+/** Only a slot that hasn't gone live takes a change. */
+export const changeable = (state: CellState): boolean => state === 'scheduled' || state === 'empty'
 
 /** "74% cleared", or null before anyone played it. */
 export const clearedLine = (s: Pick<AdminSlot, 'players' | 'clears'>): string | null =>
@@ -181,3 +224,25 @@ export function lastUsed(entry: PoolEntry | undefined, startsOn: string): string
 }
 
 export const percent = (rate: number | null): string => (rate === null ? '—' : `${Math.round(rate * 100)}%`)
+
+// ---- The audit log ----------------------------------------------------------------------------
+
+const AUDIT_WORDS: Record<string, string> = {
+  'missions.slot.set': 'Scheduled',
+  'missions.slot.swap': 'Swapped',
+  'missions.slot.remove': 'Emptied',
+  'missions.slot.autofill': 'Auto-filled',
+  'missions.rewards': 'Changed the default rewards',
+}
+
+/** An audit row in words: what was done, to which slot, with which mission (named from the pool). */
+export function auditLine(e: AuditEntry, pool: readonly PoolEntry[]): { action: string; target: string; mission: string } {
+  const k = keyOf(e.target)
+  const id = typeof e.detail === 'object' && e.detail && 'missionId' in e.detail ? e.detail.missionId : null
+  const mission = typeof id === 'string' ? (pool.find(p => p.card.id === id)?.card.mission.name ?? 'A mission no longer in the pool') : ''
+  return { action: AUDIT_WORDS[e.action] ?? e.action, target: k ? slotTitle(k) : '', mission }
+}
+
+const STAMP = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
+/** "18 Nov 2026, 17:40", in the viewer's time. */
+export const stamp = (iso: string): string => STAMP.format(new Date(iso))
