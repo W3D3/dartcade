@@ -18,6 +18,14 @@ const rows: Row[] = [
 ]
 
 describe('DataTable', () => {
+  it("shows an expanded row's detail under its card below lg", () => {
+    const out = render(DataTableHost, { props: { data: rows, columns, cards: true } }).body
+    const list = out.slice(out.indexOf('<ul'))
+    expect(list).toContain('card Ada')
+    expect(list).toContain('detail Ada')
+    expect(list).not.toContain('detail Bo')
+  })
+
   it('renders a sortable header (with aria-sort) and every row', () => {
     const out = render(DataTableHost, { props: { data: rows, columns, sorting: [{ id: 'name', desc: false }] } }).body
     expect(out).toContain('Name')

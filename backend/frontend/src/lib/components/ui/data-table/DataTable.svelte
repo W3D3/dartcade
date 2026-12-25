@@ -8,6 +8,7 @@
   import type { RowData, ColumnDef, SortingState, ColumnVisibilityState, ColumnSizingState } from '@tanstack/svelte-table'
   import { createTable, FlexRender } from '@tanstack/svelte-table'
   import type { Snippet } from 'svelte'
+  import { MediaQuery } from 'svelte/reactivity'
   import { ArrowDown, ArrowUp, ChevronsUpDown } from '@lucide/svelte'
   import { features, type Features } from './features.js'
   import { activateRowOnKey } from './activateRowOnKey.js'
@@ -65,9 +66,9 @@
     resizable?: boolean
     /** With resizable: this column takes the width the others leave; its `size` is its minimum. */
     growColumn?: string
-    /** Below lg, each row as this card instead of the table (rowHref still makes it a link). */
+    /** Below lg, each row as this card instead of the table (only one of the two is mounted) (rowHref still makes it a link). */
     narrowRow?: Snippet<[TData]>
-    /** With isExpanded: shown in a full-width row under a row that is expanded. */
+    /** With isExpanded: shown in a full-width row (under its card, below lg) under a row that is expanded. */
     rowDetail?: Snippet<[TData]>
     isExpanded?: (row: TData) => boolean
     /** Classes for the <table>; the default keeps a wide table scrolling rather than squashed. */
@@ -111,6 +112,9 @@
     },
   })
 
+  // Only one layout is mounted, so a row's detail (and what it loads) exists once
+  const lg = new MediaQuery('min-width: 1024px')
+  const asTable = $derived(!narrowRow || lg.current)
   const rows = $derived(table.getRowModel().rows)
   // Without groupBy: one unnamed group, so the markup below has a single path
   const groups = $derived(
@@ -154,117 +158,121 @@
 {/snippet}
 
 <div class="card overflow-x-auto">
-  <table
-    class="w-full {tableClass} border-collapse text-left text-[14px] {resizable ? 'table-fixed' : ''} {narrowRow ? 'hidden lg:table' : ''}"
-    style:min-width={resizable ? `${table.getTotalSize()}px` : undefined}
-  >
-    <thead>
-      {#each table.getHeaderGroups() as group (group.id)}
-        <tr>
-          {#each group.headers as header (header.id)}
-            <th
-              scope="col"
-              class="sticky top-0 z-10 whitespace-nowrap border-b border-line-3 bg-surface-panel {headClass}"
-              style:width={resizable && header.column.id !== growColumn ? `${header.getSize()}px` : undefined}
-              aria-sort={header.column.getCanSort() ? ariaSort(header.column.getIsSorted()) : undefined}
-            >
-              {#if !header.isPlaceholder}
-                {#if header.column.getCanSort()}
-                  <button
-                    type="button"
-                    class="inline-flex cursor-pointer items-center gap-1 text-text-muted outline-none hover:text-text focus-visible:[outline:2px_solid_var(--color-accent)] focus-visible:outline-offset-2"
-                    onclick={header.column.getToggleSortingHandler()}
-                  >
+  {#if asTable}
+    <table
+      class="w-full {tableClass} border-collapse text-left text-[14px] {resizable ? 'table-fixed' : ''}"
+      style:min-width={resizable ? `${table.getTotalSize()}px` : undefined}
+    >
+      <thead>
+        {#each table.getHeaderGroups() as group (group.id)}
+          <tr>
+            {#each group.headers as header (header.id)}
+              <th
+                scope="col"
+                class="sticky top-0 z-10 whitespace-nowrap border-b border-line-3 bg-surface-panel {headClass}"
+                style:width={resizable && header.column.id !== growColumn ? `${header.getSize()}px` : undefined}
+                aria-sort={header.column.getCanSort() ? ariaSort(header.column.getIsSorted()) : undefined}
+              >
+                {#if !header.isPlaceholder}
+                  {#if header.column.getCanSort()}
+                    <button
+                      type="button"
+                      class="inline-flex cursor-pointer items-center gap-1 text-text-muted outline-none hover:text-text focus-visible:[outline:2px_solid_var(--color-accent)] focus-visible:outline-offset-2"
+                      onclick={header.column.getToggleSortingHandler()}
+                    >
+                      <FlexRender {header} />
+                      {#if header.column.getIsSorted() === 'asc'}
+                        <ArrowUp size={14} />
+                      {:else if header.column.getIsSorted() === 'desc'}
+                        <ArrowDown size={14} />
+                      {:else}
+                        <ChevronsUpDown size={14} class="opacity-50" />
+                      {/if}
+                    </button>
+                  {:else}
                     <FlexRender {header} />
-                    {#if header.column.getIsSorted() === 'asc'}
-                      <ArrowUp size={14} />
-                    {:else if header.column.getIsSorted() === 'desc'}
-                      <ArrowDown size={14} />
-                    {:else}
-                      <ChevronsUpDown size={14} class="opacity-50" />
-                    {/if}
-                  </button>
-                {:else}
-                  <FlexRender {header} />
+                  {/if}
+                  {#if header.column.getCanResize() && header.column.id !== growColumn}
+                    <!-- A focusable separator is a splitter: the arrow keys resize the column -->
+                    <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
+                    <div
+                      role="separator"
+                      aria-orientation="vertical"
+                      aria-label="Resize {typeof header.column.columnDef.header === 'string'
+                        ? header.column.columnDef.header
+                        : header.column.id}"
+                      aria-valuenow={header.getSize()}
+                      tabindex="0"
+                      title="Drag to resize, double-click to reset"
+                      onmousedown={header.getResizeHandler()}
+                      ontouchstart={header.getResizeHandler()}
+                      ondblclick={() => header.column.resetSize()}
+                      onkeydown={e => resizeByKey(e, header.column)}
+                      class="absolute right-0 top-0 h-full w-2 cursor-col-resize touch-none select-none outline-none after:absolute after:inset-y-2 after:right-0 after:w-px hover:after:bg-accent focus-visible:after:bg-accent {header.column.getIsResizing()
+                        ? 'after:bg-accent'
+                        : 'after:bg-line-3'}"
+                    ></div>
+                  {/if}
                 {/if}
-                {#if header.column.getCanResize() && header.column.id !== growColumn}
-                  <!-- A focusable separator is a splitter: the arrow keys resize the column -->
-                  <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
-                  <div
-                    role="separator"
-                    aria-orientation="vertical"
-                    aria-label="Resize {typeof header.column.columnDef.header === 'string'
-                      ? header.column.columnDef.header
-                      : header.column.id}"
-                    aria-valuenow={header.getSize()}
-                    tabindex="0"
-                    title="Drag to resize, double-click to reset"
-                    onmousedown={header.getResizeHandler()}
-                    ontouchstart={header.getResizeHandler()}
-                    ondblclick={() => header.column.resetSize()}
-                    onkeydown={e => resizeByKey(e, header.column)}
-                    class="absolute right-0 top-0 h-full w-2 cursor-col-resize touch-none select-none outline-none after:absolute after:inset-y-2 after:right-0 after:w-px hover:after:bg-accent focus-visible:after:bg-accent {header.column.getIsResizing()
-                      ? 'after:bg-accent'
-                      : 'after:bg-line-3'}"
-                  ></div>
-                {/if}
-              {/if}
-            </th>
-          {/each}
-        </tr>
-      {/each}
-    </thead>
-    <tbody>
-      {#each groups as g (g.group)}
-        {#if groupBy}
-          <tr class="border-b border-line-3 bg-surface-inset">
-            <th scope="rowgroup" colspan={table.getVisibleLeafColumns().length} class="px-3 py-2 text-left font-normal">
-              {@render groupBy.header(g.group, g.rows.length)}
-            </th>
-          </tr>
-        {/if}
-        {#each g.rows as row (row.id)}
-          {@const selected = isSelected?.(row.original) ?? false}
-          <tr
-            tabindex={onrowclick ? 0 : undefined}
-            aria-label={onrowclick && rowLabel ? rowLabel(row.original) : undefined}
-            aria-current={selected ? 'true' : undefined}
-            class="border-b border-line-3 last:border-0 outline-none {rowHref ? linkRing : ''} {selected
-              ? 'bg-surface-picked [box-shadow:inset_3px_0_0_var(--color-accent)]'
-              : ''} {clickable
-              ? 'cursor-pointer hover:bg-surface-hover focus-visible:[outline:2px_solid_var(--color-accent)] focus-visible:-outline-offset-2'
-              : ''}"
-            onclick={() => onrowclick?.(row.original)}
-            onkeydown={e => {
-              if (activateRowOnKey(e.key, onrowclick && (() => onrowclick(row.original)))) e.preventDefault()
-            }}
-          >
-            {#each row.getVisibleCells() as cell, i (cell.id)}
-              <td class="{cellClass} align-middle {rowHref ? 'relative' : ''} {resizable ? 'overflow-hidden' : ''}">
-                {#if rowHref}
-                  {@render rowLink(row.original, i === 0)}
-                  <div class={overLink}><FlexRender {cell} /></div>
-                {:else}
-                  <FlexRender {cell} />
-                {/if}
-              </td>
+              </th>
             {/each}
           </tr>
-          {#if rowDetail && isExpanded?.(row.original)}
-            <tr class="border-b border-line-3 bg-surface-inset last:border-0">
-              <td colspan={row.getVisibleCells().length}>{@render rowDetail(row.original)}</td>
+        {/each}
+      </thead>
+      <tbody>
+        {#each groups as g (g.group)}
+          {#if groupBy}
+            <tr class="border-b border-line-3 bg-surface-inset">
+              <th scope="rowgroup" colspan={table.getVisibleLeafColumns().length} class="px-3 py-2 text-left font-normal">
+                {@render groupBy.header(g.group, g.rows.length)}
+              </th>
             </tr>
           {/if}
+          {#each g.rows as row (row.id)}
+            {@const selected = isSelected?.(row.original) ?? false}
+            <tr
+              tabindex={onrowclick ? 0 : undefined}
+              aria-label={onrowclick && rowLabel ? rowLabel(row.original) : undefined}
+              aria-current={selected ? 'true' : undefined}
+              class="border-b border-line-3 last:border-0 outline-none {rowHref ? linkRing : ''} {selected
+                ? 'bg-surface-picked [box-shadow:inset_3px_0_0_var(--color-accent)]'
+                : ''} {clickable
+                ? 'cursor-pointer hover:bg-surface-hover focus-visible:[outline:2px_solid_var(--color-accent)] focus-visible:-outline-offset-2'
+                : ''}"
+              onclick={() => onrowclick?.(row.original)}
+              onkeydown={e => {
+                if (activateRowOnKey(e.key, onrowclick && (() => onrowclick(row.original)))) e.preventDefault()
+              }}
+            >
+              {#each row.getVisibleCells() as cell, i (cell.id)}
+                <td class="{cellClass} align-middle {rowHref ? 'relative' : ''} {resizable ? 'overflow-hidden' : ''}">
+                  {#if rowHref}
+                    {@render rowLink(row.original, i === 0)}
+                    <div class={overLink}><FlexRender {cell} /></div>
+                  {:else}
+                    <FlexRender {cell} />
+                  {/if}
+                </td>
+              {/each}
+            </tr>
+            {#if rowDetail && isExpanded?.(row.original)}
+              <tr class="border-b border-line-3 bg-surface-inset last:border-0">
+                <td colspan={row.getVisibleCells().length}>{@render rowDetail(row.original)}</td>
+              </tr>
+            {/if}
+          {/each}
         {/each}
-      {/each}
-    </tbody>
-  </table>
-  {#if narrowRow}
-    <ul class="lg:hidden">
+      </tbody>
+    </table>
+  {:else if narrowRow}
+    <ul>
       {#each rows as row (row.id)}
         <li class="relative border-b border-line-3 last:border-0 {rowHref ? `hover:bg-surface-hover ${linkRing}` : ''}">
           {@render rowLink(row.original)}
           <div class={rowHref ? overLink : ''}>{@render narrowRow(row.original)}</div>
+          {#if rowDetail && isExpanded?.(row.original)}
+            <div class="bg-surface-inset">{@render rowDetail(row.original)}</div>
+          {/if}
         </li>
       {/each}
     </ul>
