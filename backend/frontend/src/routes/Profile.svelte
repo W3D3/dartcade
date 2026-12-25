@@ -8,6 +8,7 @@
   import { ArrowLeft, Eye, Flame } from '@lucide/svelte'
   import { push } from 'svelte-spa-router'
   import * as Tabs from '$lib/components/ui/tabs/index.js'
+  import { Skeleton } from '$lib/components/ui/skeleton/index.js'
   import ProfileStats from '$lib/components/progress/ProfileStats.svelte'
   import { tabOf } from '$lib/profile/modeStats'
   import Layout from '$lib/components/Layout.svelte'
@@ -68,17 +69,18 @@
 
   // Achievements (behind achievements.enabled): the showcase on the overview and a tab with them all
   const achievementsOn = flag('achievements.enabled')
-  let shown = $state<Achievements | null>(null)
+  // undefined while loading, null when they couldn't be read: the tab is there from the start so the row doesn't shift
+  let shown = $state<Achievements | null | undefined>(null)
   $effect(() => {
     const id = userId
-    shown = null
+    shown = $achievementsOn ? undefined : null
     if (id && $achievementsOn) void fetchAchievements(id).then(a => (shown = id === userId ? a : shown))
   })
 
   // The tab is in the URL (`#/profile/<id>/stats`); Achievements only while that flag is on
   const tab = $derived.by(() => {
     const t = tabOf(params.tab)
-    return t === 'achievements' && !shown ? 'overview' : t
+    return t === 'achievements' && !$achievementsOn ? 'overview' : t
   })
   const pickTab = (t: string) => {
     const next = tabOf(t)
@@ -203,11 +205,11 @@
         <Tabs.List aria-label="Profile" class="flex shrink-0 gap-1 border-b border-line overflow-x-auto">
           <Tabs.Trigger variant="line" value="overview">Overview</Tabs.Trigger>
           <Tabs.Trigger variant="line" value="stats">Stats</Tabs.Trigger>
-          {#if shown}
+          {#if $achievementsOn}
             <Tabs.Trigger variant="line" value="achievements" class="inline-flex items-center gap-2">
-              Achievements<span class="rounded-full bg-surface-chip px-[7px] text-caption tabular-nums"
-                >{shown.achievements.filter(a => a.tier > 0).length}</span
-              >
+              Achievements{#if shown}<span class="rounded-full bg-surface-chip px-[7px] text-caption tabular-nums"
+                  >{shown.achievements.filter(a => a.tier > 0).length}</span
+                >{/if}
             </Tabs.Trigger>
           {/if}
         </Tabs.List>
@@ -220,10 +222,14 @@
         <Tabs.Content value="stats" class="flex flex-col gap-4 md:gap-6 min-w-0"
           >{#if tab === 'stats'}<ProfileStats userId={p.id} {self} />{/if}</Tabs.Content
         >
-        {#if shown}
-          <Tabs.Content value="achievements" class="flex flex-col gap-4 md:gap-6 min-w-0"
-            >{#if tab === 'achievements'}<ProfileAchievements data={shown} {self} name={p.name} />{/if}</Tabs.Content
-          >
+        {#if $achievementsOn}
+          <Tabs.Content value="achievements" class="flex flex-col gap-4 md:gap-6 min-w-0">
+            {#if tab === 'achievements'}
+              {#if shown}<ProfileAchievements data={shown} {self} name={p.name} />
+              {:else if shown === null}<p class="text-body text-text-muted">Couldn't load the achievements.</p>
+              {:else}<Skeleton class="h-48 w-full rounded-lg" />{/if}
+            {/if}
+          </Tabs.Content>
         {/if}
       </Tabs.Root>
     {/if}
