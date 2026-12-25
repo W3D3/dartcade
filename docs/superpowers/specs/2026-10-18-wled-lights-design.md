@@ -346,7 +346,7 @@ once the new light has settled makes it look at the empty board again, under tha
   `shared/lights/reset.ts`): the board resets that long after the rule was sent, after the flash's hold for a
   flash (`resetDelay`). The built-in profile sets it only on the seat colour (turn, my seat, 1.5 s); every other
   effect stays as it was and can be switched on. For the built-in profile the change is an override on the
-  board (`boards.light_effect_overrides`, now `{ruleKey: {enabled?, resetAfterMs?}}`, migration `104`); for a
+  board (`boards.light_effect_overrides`, now `{ruleKey: {enabled?, resetAfterMs?}}`, migration `105`); for a
   player's own profile it is in the profile's rules. `PUT …/lights/effects/{index}` sets either.
 - **Only on a clear board.** `resetBlocked` (one entry per trigger) allows it for effects that play on a clear
   board (turn, lobby, takeout finished, calibrated) and refuses it, with the reason shown in Settings, for those
