@@ -2,6 +2,7 @@
   // Joining a lobby by its code: typed, or from a join link or QR code (#/join/K7Q4MD). It shows
   // which lobby the code opens first; someone in another lobby can leave it first. Signed out, a
   // link shows its invite (InviteLink) with sign-in and sign-up that come back here.
+  import { Skeleton } from '$lib/components/ui/skeleton'
   import { hrefs } from '$lib/routes'
   import ErrorText from '$lib/components/ErrorText.svelte'
   import { untrack } from 'svelte'
@@ -146,7 +147,7 @@
           host={preview.host}
           boardNames={preview.boardNames}
           peopleCount={preview.peopleCount}
-        />{/if}
+        />{:else if code.length === 6 && !missing && !failed}<Skeleton class="h-[72px] rounded-lg" />{/if}
       <p class="text-[13px] text-text-dim">Or point your phone's camera at the QR code on the host's lobby screen.</p>
       <RefusalNotice {error} sessionId={runningSessionId} />
       <Button size="xl" class="mt-auto" disabled={!preview || busy} onclick={() => void join()}
