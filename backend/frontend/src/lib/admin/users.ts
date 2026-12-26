@@ -31,9 +31,11 @@ export function createUserSearch(
   return {
     search(q: string): void {
       const token = requests.start()
-      void fetch(q).then(result => {
+      const apply = (result: AdminUser[] | null) => {
         if (requests.isCurrent(token)) onResult(result)
-      })
+      }
+      // A network error or an unreadable answer rejects: a failure like any other, or the list stays loading for good
+      void fetch(q).then(apply, () => apply(null))
     },
   }
 }
