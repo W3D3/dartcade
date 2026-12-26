@@ -2,6 +2,7 @@
 export const THEME = {
   bg: '#0f100e',
   text: '#efeee6',
+  surfacePanel: '#151713',
   accent: '#c6f24e',
   accentHover: '#dcff7a',
   boardRed: '#d23b36',
