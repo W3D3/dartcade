@@ -26,6 +26,7 @@ describe('effect groups', () => {
     expect(triggers('atc')).toEqual([]) // Target hit was removed: nothing else to light there yet
     expect(triggers('shanghai')).toEqual([]) // the common effects (turn, win) cover it
     expect(triggers('bobs27')).toEqual([])
+    expect(triggers('soccer')).toEqual([])
     expect(triggers(null)).toEqual(['turn', 'turn', 'game.won', 'bulloff.won', 'takeout.started', 'calibration.finished', 'lobby'])
   })
 })

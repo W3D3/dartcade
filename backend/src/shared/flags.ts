@@ -70,6 +70,12 @@ export const FLAG_META = {
       "Shows Bob's 27 on the Play page: the doubles routine from 27 points, D1 to D20 and the bull. Off, no Bob's 27 game can start.",
     defaultRule: 'admins',
   },
+  'gamemode.soccer.enabled': {
+    kind: 'boolean',
+    description:
+      'Shows Dart Soccer on the Play page: two players or teams, a bull wins the ball and every double with it is a goal. Off, no Dart Soccer game can start.',
+    defaultRule: 'admins',
+  },
   'gamemode.killer.enabled': {
     kind: 'boolean',
     description:
