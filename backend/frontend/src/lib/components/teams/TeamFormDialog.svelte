@@ -9,7 +9,7 @@
   import { Input } from '$lib/components/ui/input/index.js'
   import { Modal } from '$lib/components/ui/modal/index.js'
   import { plural } from '$lib/fmt'
-  import { createTeam, updateTeam, type Team, type TeamColor } from '$lib/teams/actions'
+  import { createTeam, updateTeam, type Team } from '$lib/teams/actions'
   import type { PickerPerson } from '$lib/teams/view'
   import { cleanTeamName, cleanTeamTag, isTeamTag, TEAM_COLORS, TEAM_LIMITS, teamNameProblem } from '$shared/teams.js'
   import TeamColorPicker from './TeamColorPicker.svelte'
@@ -32,7 +32,7 @@
 
   // The form starts from the team (when editing) and is then the user's
   // svelte-ignore state_referenced_locally
-  const form = $state<{ name: string; tag: string; color: TeamColor }>({
+  const form = $state<{ name: string; tag: string; color: string }>({
     name: team?.name ?? '',
     tag: team?.tag ?? '',
     color: team?.color ?? TEAM_COLORS[3],
@@ -114,7 +114,7 @@
       <span class="type-eyebrow text-text-dim">How others see it</span>
       <div class="flex flex-col items-center gap-2.5 rounded-popover border border-line-2 bg-surface-active p-[18px] text-center">
         <TeamEmblem tag={cleanTag || '?'} color={form.color} size={64} />
-        <span class="type-card-title break-all">{cleanName || 'Team name'}</span>
+        <span class="type-card-title wrap-anywhere">{cleanName || 'Team name'}</span>
         <span class="text-small text-text-muted">[{cleanTag || '··'}] · {plural(roster.length, 'player')}</span>
         <FaceStack faces={roster.map(u => ({ userId: u.id, name: u.name, guest: false, avatar: u.avatar }))} size={30} />
       </div>

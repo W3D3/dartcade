@@ -12,7 +12,7 @@ import { pgErrorCode, UNIQUE_VIOLATION } from '../db/errors.js'
 import { getUsersByIds } from '../db/queries.js'
 import * as q from '../db/teams.js'
 import { flagEnabled, loadFlagUser } from '../flags/index.js'
-import { cleanTeamName, cleanTeamTag, TEAM_LIMITS, teamNameProblem } from '../shared/teams.js'
+import { cleanTeamColor, cleanTeamName, cleanTeamTag, TEAM_LIMITS, teamNameProblem } from '../shared/teams.js'
 import type { components } from '../schema/api.js'
 import { ApiError, notFound } from './errors.js'
 import { requireTournamentsFlag } from './flagGate.js'
@@ -114,7 +114,7 @@ export function teamsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: Er
         await q.lockPlayerTeams(trx, me)
         if ((await q.teamCount(trx, me)) >= TEAM_LIMITS.teamsPerPlayer)
           throw conflict('too_many_teams', `You can be in up to ${TEAM_LIMITS.teamsPerPlayer} teams`)
-        await q.insertTeam(trx, { id, name, tag: cleanTeamTag(req.body.tag), color: req.body.color, captainUserId: me })
+        await q.insertTeam(trx, { id, name, tag: cleanTeamTag(req.body.tag), color: cleanTeamColor(req.body.color), captainUserId: me })
         const out: { id: string; userId: string }[] = []
         for (const userId of (req.body.invite ?? []).filter(u => u !== me)) out.push({ id: await invite(trx, id, userId, me), userId })
         return out
@@ -127,10 +127,11 @@ export function teamsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: Er
   app.patch<Route<'updateTeam'>>('/api/teams/:id', { preValidation: requireAuth, schema: fromSpec('updateTeam') }, async (req, reply) => {
     const name = req.body.name === undefined ? undefined : teamName(req.body.name)
     const tag = req.body.tag === undefined ? undefined : cleanTeamTag(req.body.tag)
+    const color = req.body.color === undefined ? undefined : cleanTeamColor(req.body.color)
     await namedWrite(name, () =>
       db.transaction().execute(async trx => {
         const team = await captainOf(trx, req.params.id, req.userId)
-        await q.updateTeam(trx, team.id, { name, tag, color: req.body.color })
+        await q.updateTeam(trx, team.id, { name, tag, color })
       }),
     )
     return reply.code(204).send()

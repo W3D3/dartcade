@@ -41,7 +41,7 @@
   <div class="flex flex-wrap items-center gap-[18px]">
     <TeamEmblem tag={team.tag} color={team.color} size={72} />
     <span class="flex min-w-0 flex-1 flex-col gap-1.5">
-      <h2 class="type-checkout uppercase">{team.name} <span class="text-text-dim">[{team.tag}]</span></h2>
+      <h2 class="type-checkout wrap-anywhere uppercase">{team.name} <span class="text-text-dim">[{team.tag}]</span></h2>
       <span class="text-label font-normal text-text-muted"
         >Created {dayMonth(new Date(team.createdAt))} · team avg {dec1(team.average)} (last 100 legs each)</span
       >

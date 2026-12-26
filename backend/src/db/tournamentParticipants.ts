@@ -4,7 +4,6 @@ import { randomUUID } from 'node:crypto'
 import type { Kysely, Transaction, Updateable } from 'kysely'
 import type { Database, TournamentsTable } from './schema.js'
 import { handOverSeats } from './seatHandover.js'
-import type { TeamColor } from '../shared/teams.js'
 import type { EntryInput } from '../shared/tournaments/participants.js'
 import { isEditable } from '../shared/tournaments/state.js'
 import { newClaimCode } from './tournamentClaim.js'
@@ -20,7 +19,7 @@ export interface ParticipantRow {
   id: string
   name: string
   tag: string | null
-  color: TeamColor | null
+  color: string | null
   players: SpotRow[]
 }
 

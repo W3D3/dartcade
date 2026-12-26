@@ -7,7 +7,6 @@ import type { LegReview } from '../shared/coach/review.js'
 import type { MatchOutcome, MatchStatus, TournamentStatus } from '../shared/tournaments/state.js'
 import type { Prize } from '../shared/tournaments/prizes.js'
 import type { TournamentPlay, TournamentVisibility } from '../shared/tournaments/setup.js'
-import type { TeamColor } from '../shared/teams.js'
 import type { BridgeHelloData } from '../schema/types.js'
 import type { RankedRules } from '../session/rankedClock.js'
 import type { RankedEntry } from '../session/types.js'
@@ -836,7 +835,7 @@ export interface TournamentEntriesTable {
   team_id: ColumnType<string | null, string | null | undefined, string | null>
   /** An in-person team's own tag and colour (migration 071). */
   tag: ColumnType<string | null, string | null | undefined, string | null>
-  color: ColumnType<TeamColor | null, TeamColor | null | undefined, TeamColor | null>
+  color: ColumnType<string | null, string | null | undefined, string | null>
   /** Where the organizers put it on an in-person tournament's list (migration 071). */
   list_position: ColumnType<number | null, number | null | undefined, number | null>
   created_at: ColumnType<Date, never, never>
@@ -886,7 +885,7 @@ export interface TeamsTable {
   name: string
   /** 2-4 capital letters. */
   tag: string
-  color: TeamColor
+  color: string
   captain_user_id: string
   created_at: ColumnType<Date, never, never>
 }

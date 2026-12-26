@@ -1,7 +1,7 @@
 // An in-person tournament's participants (Tournament-Create's Participants, Tournament-Onsite): the
 // spots the organizers type, paste or import. Pure rules, so the API and the form say the same.
 import { CONTROL_CHARS, normalizeName } from '../names.js'
-import { cleanTeamName, cleanTeamTag, isTeamTag, teamNameProblem, type TeamColor } from '../teams.js'
+import { cleanTeamColor, cleanTeamName, cleanTeamTag, isTeamColor, isTeamTag, teamNameProblem } from '../teams.js'
 import { drawFor, type DrawSetup } from './run.js'
 import type { Problem } from './setup.js'
 
@@ -18,7 +18,7 @@ export interface EntryInput {
   readonly id?: string
   readonly name: string
   readonly tag: string | null
-  readonly color: TeamColor | null
+  readonly color: string | null
   readonly players: readonly SpotInput[]
 }
 
@@ -33,7 +33,13 @@ export function cleanEntries(entries: readonly EntryInput[], teamSize: number): 
     const players = e.players.map(p => ({ ...p, name: cleanSpotName(p.name) }))
     return teamSize === 1
       ? { ...e, name: players[0]?.name ?? '', tag: null, color: null, players }
-      : { ...e, name: cleanTeamName(e.name), tag: e.tag === null ? null : cleanTeamTag(e.tag), players }
+      : {
+          ...e,
+          name: cleanTeamName(e.name),
+          tag: e.tag === null ? null : cleanTeamTag(e.tag),
+          color: e.color === null ? null : cleanTeamColor(e.color),
+          players,
+        }
   })
 }
 
@@ -61,6 +67,7 @@ export function participantProblems(entries: readonly EntryInput[], t: { teamSiz
       else if (teams.some(n => sameName(n, e.name))) bad(`/${i}/name`, 'two teams have this name')
       teams.push(e.name)
       if (e.tag !== null && !isTeamTag(e.tag)) bad(`/${i}/tag`, '2-4 letters')
+      if (e.color !== null && !isTeamColor(e.color)) bad(`/${i}/color`, 'a #rrggbb colour')
     }
     e.players.forEach((p, j) => {
       const path = `/${i}/players/${j}`

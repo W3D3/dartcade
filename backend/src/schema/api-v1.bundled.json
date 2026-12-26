@@ -9442,7 +9442,7 @@
                   "name": {
                     "type": "string",
                     "maxLength": 200,
-                    "description": "3 to 24 characters once trimmed; unique ignoring case"
+                    "description": "3 to 30 characters once trimmed; unique ignoring case"
                   },
                   "tag": {
                     "type": "string",
@@ -26936,16 +26936,8 @@
       },
       "TeamColor": {
         "type": "string",
-        "enum": [
-          "#9b7bff",
-          "#4fd1c5",
-          "#ff8a4a",
-          "#3fb6e8",
-          "#eac24f",
-          "#7fd18f",
-          "#ff6b9a",
-          "#c6f24e"
-        ]
+        "pattern": "^#[0-9A-Fa-f]{6}$",
+        "description": "A preset or custom colour, #rrggbb; stored and sent in lower case"
       },
       "TeamInvite": {
         "title": "TeamInvite",
@@ -28638,18 +28630,8 @@
           "color": {
             "type": "string",
             "nullable": true,
-            "enum": [
-              "#9b7bff",
-              "#4fd1c5",
-              "#ff8a4a",
-              "#3fb6e8",
-              "#eac24f",
-              "#7fd18f",
-              "#ff6b9a",
-              "#c6f24e",
-              null
-            ],
-            "description": "A TeamColor, or none"
+            "pattern": "^#[0-9a-f]{6}$",
+            "description": "A team colour, or none"
           },
           "players": {
             "type": "array",
@@ -28791,7 +28773,7 @@
                 "name": {
                   "type": "string",
                   "maxLength": 100,
-                  "description": "Teams: 3-24 characters, unique; solo: ignored"
+                  "description": "Teams: 3-30 characters, unique; solo: ignored"
                 },
                 "tag": {
                   "type": "string",
@@ -28802,18 +28784,8 @@
                 "color": {
                   "type": "string",
                   "nullable": true,
-                  "enum": [
-                    "#9b7bff",
-                    "#4fd1c5",
-                    "#ff8a4a",
-                    "#3fb6e8",
-                    "#eac24f",
-                    "#7fd18f",
-                    "#ff6b9a",
-                    "#c6f24e",
-                    null
-                  ],
-                  "description": "A TeamColor, or none"
+                  "pattern": "^#[0-9A-Fa-f]{6}$",
+                  "description": "A team colour (#rrggbb, stored in lower case), or none"
                 },
                 "players": {
                   "type": "array",

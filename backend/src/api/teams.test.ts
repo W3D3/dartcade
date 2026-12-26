@@ -91,8 +91,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('teams API', () => {
     it.each([
       ['ab', 400],
       ['abc', 201],
-      ['a'.repeat(24), 201],
-      ['a'.repeat(25), 400],
+      ['a'.repeat(30), 201],
+      ['a'.repeat(31), 400],
       ['bad\u0007name', 400],
     ])('name %j answers %i', async (name, status) => {
       expect((await create('cap', { name })).statusCode).toBe(status)
@@ -107,8 +107,15 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('teams API', () => {
       expect((await create('cap', { tag })).statusCode).toBe(status)
     })
 
-    it('refuses a colour outside the palette', async () => {
-      expect((await create('cap', { color: '#000000' })).statusCode).toBe(400)
+    it.each(['#12345', '#1234567', '123456', '#12345g', 'red', ' #123456'])('refuses the colour %j', async color => {
+      expect((await create('cap', { color })).statusCode).toBe(400)
+    })
+
+    it('keeps a custom colour in lower case, on create and on change', async () => {
+      const id = await createId('cap', { color: '#A1B2C3' })
+      expect((await list('cap')).teams[0]).toMatchObject({ id, color: '#a1b2c3' })
+      expect((await call('cap', 'PATCH', `/api/teams/${id}`, { color: '#0F0F0F' })).statusCode).toBe(204)
+      expect((await list('cap')).teams[0]).toMatchObject({ color: '#0f0f0f' })
     })
 
     it('keeps names unique ignoring case, on create and on rename', async () => {
