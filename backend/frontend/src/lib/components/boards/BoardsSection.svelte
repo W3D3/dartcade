@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Skeleton } from '$lib/components/ui/skeleton'
   import LoadingBlock from '$lib/components/LoadingBlock.svelte'
   import { Spinner } from '$lib/components/ui/spinner'
   // Settings' Boards section (Boards, Mobile-Boards, Tablet-Boards boards): the board chips, the
@@ -444,7 +445,20 @@
       onpaircode={() => (pairOpen = true)}
     />
   {:else if !loaded}
-    <LoadingBlock rows={3} label="Loading your boards" />
+    <LoadingBlock label="Loading your boards">
+      {#snippet skeleton()}
+        <div class="flex flex-col gap-5">
+          <div class="flex flex-wrap items-center gap-[10px]">
+            {#each ['w-36', 'w-44'] as w (w)}<Skeleton class="h-12 rounded-lg {w}" />{/each}
+          </div>
+          <Skeleton class="h-64 rounded-popover md:h-[293px]" />
+          <div class="grid gap-5 lg:grid-cols-2">
+            <Skeleton class="h-60 rounded-card" />
+            <Skeleton class="h-60 rounded-card" />
+          </div>
+        </div>
+      {/snippet}
+    </LoadingBlock>
   {:else if boards.length === 0}
     <BoardsEmpty
       onpair={(code: string) => {
