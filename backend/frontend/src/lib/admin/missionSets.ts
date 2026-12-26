@@ -6,7 +6,7 @@ import type { components } from '$lib/api/schema'
 import { addDays, daysBetween, periodKey } from '$shared/progression'
 import { SET_DIFFICULTIES, slotId, slotKeys, tooRecent, type SetDifficulty, type SlotKey } from '$shared/missionSets'
 import { plural } from '$shared/plural'
-import { DIFFICULTY_LABEL } from '$lib/missions/view'
+import { DIFFICULTY_LABEL, fmtClock } from '$lib/missions/view'
 
 export type AdminMissionSets = components['schemas']['AdminMissionSets']
 export type AdminSlot = components['schemas']['AdminMissionSlot']
@@ -255,3 +255,6 @@ export function auditLine(e: AuditEntry, pool: readonly PoolEntry[]): { action: 
 const STAMP = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
 /** "18 Nov 2026, 17:40", in the viewer's time. */
 export const stamp = (iso: string): string => STAMP.format(new Date(iso))
+
+/** An average clear time, or a dash while nobody has cleared it. */
+export const avgLine = (ms: number | null) => (ms === null ? '—' : fmtClock(ms))

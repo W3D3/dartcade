@@ -9,8 +9,8 @@
   import { SearchInput } from '$lib/components/ui/input/index.js'
   import { Select } from '$lib/components/ui/select/index.js'
   import MissionPill from '$lib/components/missions/MissionPill.svelte'
-  import { DIFFICULTIES, DIFFICULTY_LABEL, DIFFICULTY_TONE, fmtClock } from '$lib/missions/view'
-  import { SET_DIFFICULTIES, percent, usedLine, type PoolEntry } from '$lib/admin/missionSets'
+  import { DIFFICULTIES, DIFFICULTY_LABEL, DIFFICULTY_TONE } from '$lib/missions/view'
+  import { SET_DIFFICULTIES, avgLine, percent, usedLine, type PoolEntry } from '$lib/admin/missionSets'
   import { hrefs } from '$lib/routes'
 
   let { pool }: { pool: PoolEntry[] } = $props()
@@ -26,7 +26,6 @@
     ),
   )
   const byLine = (e: PoolEntry) => (e.card.official ? 'Official' : (e.card.author?.name ?? 'A player'))
-  const avg = (e: PoolEntry) => (e.avgTimeMs === null ? '—' : fmtClock(e.avgTimeMs))
 
   const helper = createColumnHelper<Features, PoolEntry>()
   const columns = helper.columns([
@@ -42,7 +41,7 @@
       cell: info => usedLine(info.row.original, null).text,
     }),
     helper.accessor(e => e.clearRate ?? -1, { id: 'rate', header: 'Clear rate', cell: info => percent(info.row.original.clearRate) }),
-    helper.accessor(e => e.avgTimeMs ?? Infinity, { id: 'avg', header: 'Avg time', cell: info => avg(info.row.original) }),
+    helper.accessor(e => e.avgTimeMs ?? Infinity, { id: 'avg', header: 'Avg time', cell: info => avgLine(info.row.original.avgTimeMs) }),
     helper.accessor('games', { header: 'Plays' }),
   ])
 </script>
@@ -68,7 +67,7 @@
       <span>{byLine(e)}</span>
       <span>{usedLine(e, null).text}</span>
       <span>{percent(e.clearRate)} cleared</span>
-      <span>{avg(e)} avg</span>
+      <span>{avgLine(e.avgTimeMs)} avg</span>
       <span>{e.games} plays</span>
     </span>
   </span>

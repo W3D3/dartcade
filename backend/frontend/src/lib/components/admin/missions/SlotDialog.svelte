@@ -15,10 +15,10 @@
   import MissionPill from '$lib/components/missions/MissionPill.svelte'
   import SegmentedControl from '$lib/components/stats/SegmentedControl.svelte'
   import MissionPicker from './MissionPicker.svelte'
-  import { fmtClock } from '$lib/missions/view'
   import { limitPills } from '$lib/missions/sets'
   import {
     CELL_LABEL,
+    avgLine,
     changeable,
     lastUsed,
     percent,
@@ -115,7 +115,7 @@
         </div>
         <div class="flex flex-col gap-0.5">
           <dt class="text-micro text-text-dim">Avg time</dt>
-          <dd class="font-display text-lead font-bold">{stats.avgMs === null ? '—' : fmtClock(stats.avgMs)}</dd>
+          <dd class="font-display text-lead font-bold">{avgLine(stats.avgMs)}</dd>
         </div>
         <div class="flex flex-col gap-0.5">
           <dt class="text-micro text-text-dim">Last used</dt>
