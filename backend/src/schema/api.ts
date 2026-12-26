@@ -387,6 +387,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stats/bobs27": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in user's Bob's 27 stats over a period
+         * @description Read from the stored details of the user's finished Bob's 27 games that count; only the user's own seat is counted. 404 while stats.enabled, or Bob's 27 itself, is off for the user.
+         */
+        get: operations["getBobs27Stats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/stats/p121": {
         parameters: {
             query?: never;
@@ -7196,6 +7216,61 @@ export interface components {
             };
             insights: components["schemas"]["StatsInsight"][];
         };
+        Bobs27Stats: {
+            range: components["schemas"]["StatsPeriod"];
+            games: number;
+            /** @description The average final score */
+            average: number | null;
+            /** @description The highest final score and its game (the earlier one on a tie) */
+            best: {
+                score: number;
+                gameId: string;
+                /** Format: date-time */
+                finishedAt: string;
+            } | null;
+            /** @description Darts on the round's double */
+            hits: number;
+            darts: number;
+            /** @description The rounds of a whole game (21 with the bull, 20 without); null when the games differ */
+            rounds: number | null;
+            /** @description The final score of the last 12 games, oldest first */
+            scores: {
+                score: number;
+                gameId: string;
+                /** Format: date-time */
+                finishedAt: string;
+            }[];
+            /** @description Per double thrown at (25 is the bull), the darts and the hits; D1 first */
+            doubles: {
+                target: number;
+                hits: number;
+                darts: number;
+            }[];
+            /** @description The double (not the bull) hit most often, over those with at least 9 darts, when strictly ahead of the rest */
+            bestDouble: number | null;
+            /** @description The double (not the bull) hit least often, over those with at least 9 darts, when strictly behind the rest */
+            weakestDouble: number | null;
+            /** @description Games played to the last round, and games the user went out of, by the double they went out on (from–to, 25 the bull) */
+            ends: {
+                finished: number;
+                out: {
+                    from: number;
+                    to: number;
+                    games: number;
+                }[];
+            };
+            /** @description The best game round by round */
+            bestGame: {
+                score: number;
+                rounds: {
+                    target: number;
+                    darts: number;
+                    hits: number;
+                    delta: number;
+                }[];
+            } | null;
+            insights: components["schemas"]["StatsInsight"][];
+        };
         HiloStats: {
             range: components["schemas"]["StatsPeriod"];
             games: number;
@@ -11381,6 +11456,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["KillerStats"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getBobs27Stats: {
+        parameters: {
+            query?: {
+                range?: components["schemas"]["StatsPeriod"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The stats; every count zero and every value null without games in the period */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Bobs27Stats"];
                 };
             };
             400: components["responses"]["BadRequest"];

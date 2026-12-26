@@ -17,7 +17,7 @@ vi.mock('../history/detail.js', () => ({ storedDetails: vi.fn() }))
 
 import { flagEnabled, loadFlagUser, modeAvailable } from '../flags/index.js'
 import { countStatGames, countX01StatLegs, listStatGames, listX01StatGames, x01StatOptions } from '../db/history.js'
-import type { AtcDetail, CricketDetail } from '../session/types.js'
+import type { AtcDetail, Bobs27Detail, CricketDetail } from '../session/types.js'
 import { storedDetails } from '../history/detail.js'
 
 const DAY_MS = 86_400_000
@@ -197,9 +197,10 @@ describe('GET /api/stats/modes', () => {
         { mode: 'hilo', games: 0 },
         { mode: 'killer', games: 0 },
         { mode: 'p121', games: 0 },
+        { mode: 'bobs27', games: 0 },
       ],
     })
-    expect(countStatGames).toHaveBeenCalledWith({}, 'user-1', ['x01', 'atc', 'cricket', 'hilo', 'killer', 'p121'], undefined)
+    expect(countStatGames).toHaveBeenCalledWith({}, 'user-1', ['x01', 'atc', 'cricket', 'hilo', 'killer', 'p121', 'bobs27'], undefined)
   })
 
   it('counts the last 30 days when no period is asked for', async () => {
@@ -288,6 +289,27 @@ describe('GET /api/stats/atc', () => {
   })
 })
 
+describe('GET /api/stats/bobs27', () => {
+  it('reads the period’s Bob’s 27 games from their stored details', async () => {
+    const bobsGame = { ...game, id: 'b1', game_id: 'bobs27', config: {} }
+    const bobs: Bobs27Detail = {
+      mode: 'bobs27',
+      targets: [1, 2],
+      visits: [
+        { seat: 0, round: 1, target: 1, darts: 3, hits: 1, delta: 2, score: 29 },
+        { seat: 0, round: 2, target: 2, darts: 3, hits: 0, delta: -4, score: 25 },
+      ],
+      seats: [{ place: 1, total: 25, out: null }],
+    }
+    vi.mocked(listStatGames).mockResolvedValue([bobsGame])
+    vi.mocked(storedDetails).mockResolvedValue([{ detail: bobs, stats: { rows: [], seats: [] } }])
+    const res = await get('/api/stats/bobs27?range=all')
+    expect(res.statusCode).toBe(200)
+    expect(res.json()).toMatchObject({ range: 'all', games: 1, average: 25, hits: 1, darts: 6, best: { score: 25, gameId: 'b1' } })
+    expect(vi.mocked(listStatGames).mock.calls[0].slice(1)).toEqual(['user-1', 'bobs27', undefined])
+  })
+})
+
 describe('a game mode that is off for the user', () => {
   beforeEach(() => {
     vi.mocked(modeAvailable).mockImplementation(mode => Promise.resolve(mode !== 'killer'))
@@ -296,8 +318,8 @@ describe('a game mode that is off for the user', () => {
   it('has no tab', async () => {
     vi.mocked(countStatGames).mockResolvedValue(new Map())
     const res = await get('/api/stats/modes')
-    expect(res.json().modes.map((m: { mode: string }) => m.mode)).toEqual(['x01', 'atc', 'cricket', 'hilo', 'p121'])
-    expect(countStatGames).toHaveBeenCalledWith({}, 'user-1', ['x01', 'atc', 'cricket', 'hilo', 'p121'], expect.any(Date))
+    expect(res.json().modes.map((m: { mode: string }) => m.mode)).toEqual(['x01', 'atc', 'cricket', 'hilo', 'p121', 'bobs27'])
+    expect(countStatGames).toHaveBeenCalledWith({}, 'user-1', ['x01', 'atc', 'cricket', 'hilo', 'p121', 'bobs27'], expect.any(Date))
   })
 
   it('has no stats page', async () => {

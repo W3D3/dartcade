@@ -15,6 +15,7 @@
     hilo: 'band',
     killer: 'band',
     p121: 'band',
+    bobs27: 'band',
   }
 
   const CHART = 'h-[200px] w-full sm:h-auto sm:aspect-440/210'
