@@ -3,6 +3,8 @@
      details card, laid out like the Play page: from lg the table narrows to a column beside the
      card, below lg the card takes the page. The open flag is in the URL (?flag=<key>). -->
 <script lang="ts">
+  import LoadingBlock from '$lib/components/LoadingBlock.svelte'
+  import { Skeleton } from '$lib/components/ui/skeleton'
   import { debounced, SEARCH_DEBOUNCE_MS } from '$lib/utils'
   import { SearchInput } from '$lib/components/ui/input/index.js'
   import { untrack } from 'svelte'
@@ -67,7 +69,7 @@
 
   let flags = $state<AdminFlag[]>([])
   let stale = $state<{ key: string; updatedAt: string }[]>([])
-  let loading = $state(false)
+  let loading = $state(true)
   let listError = $state('')
   let staleBusy = $state<Record<string, boolean>>({})
 
@@ -485,7 +487,15 @@
             rowLabel={(f: AdminFlag) => `Open details for ${f.key}`}
           >
             {#snippet emptyState()}
-              {#if !loading && !listError}
+              {#if loading}
+                <LoadingBlock label="Loading the flags">
+                  {#snippet skeleton()}
+                    <div class="flex flex-col gap-3">
+                      {#each [0, 1, 2, 3, 4, 5, 6, 7] as i (i)}<Skeleton class="h-11" />{/each}
+                    </div>
+                  {/snippet}
+                </LoadingBlock>
+              {:else if !listError}
                 {query || group ? 'No flags match.' : 'No flags defined.'}
               {/if}
             {/snippet}

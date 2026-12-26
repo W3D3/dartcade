@@ -1,6 +1,8 @@
 <!-- Admin System page (`#/admin/system`): build, runtime, database, live counts and config of this server,
      refreshed every 10 s while visible, with a Copy debug info button for bug reports. -->
 <script lang="ts">
+  import LoadingBlock from '$lib/components/LoadingBlock.svelte'
+  import { Skeleton } from '$lib/components/ui/skeleton'
   import { createCopy } from '$lib/clipboard.svelte'
   import { onDestroy, onMount } from 'svelte'
   import { push } from 'svelte-spa-router'
@@ -203,6 +205,14 @@
             </dl>
           </section>
         </div>
+      {:else if !loadError}
+        <LoadingBlock label="Loading the system details">
+          {#snippet skeleton()}
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-5 items-start">
+              {#each ['h-64', 'h-80', 'h-56', 'h-72'] as h, i (i)}<Skeleton class="rounded-card {h}" />{/each}
+            </div>
+          {/snippet}
+        </LoadingBlock>
       {/if}
     </PageMain>
   {/if}

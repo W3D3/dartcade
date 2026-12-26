@@ -2,6 +2,8 @@
      Totals, the download of what is new since the last one, and the latest samples with each
      camera's still and where Autodarts and the game put the dart. -->
 <script lang="ts">
+  import LoadingBlock from '$lib/components/LoadingBlock.svelte'
+  import { Skeleton } from '$lib/components/ui/skeleton'
   import { push } from 'svelte-spa-router'
   import { Download, RefreshCw } from '@lucide/svelte'
   import Layout from '$lib/components/Layout.svelte'
@@ -250,6 +252,18 @@
             <Button variant="outline" size="md" class="self-center" onclick={() => void loadMore()}>Load more</Button>
           {/if}
         </section>
+      {:else if !loadError}
+        <LoadingBlock label="Loading the samples">
+          {#snippet skeleton()}
+            <div class="flex flex-col gap-4 md:gap-5">
+              <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-5 items-start">
+                <Skeleton class="h-72 rounded-card" />
+                <Skeleton class="h-72 rounded-card" />
+              </div>
+              <Skeleton class="h-96 rounded-card" />
+            </div>
+          {/snippet}
+        </LoadingBlock>
       {/if}
     </PageMain>
   {/if}
