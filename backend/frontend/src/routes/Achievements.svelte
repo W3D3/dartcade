@@ -3,6 +3,7 @@
   // far the next tier is, and the showcase of up to five badges your profile shows. Opening the page
   // clears the "new" dots on the next visit. Behind achievements.enabled.
   // Rules: shared/achievements.ts, backend achievements/.
+  import { Skeleton } from '$lib/components/ui/skeleton'
   import Layout from '$lib/components/Layout.svelte'
   import PageHeader from '$lib/components/PageHeader.svelte'
   import LoadingBlock from '$lib/components/LoadingBlock.svelte'
@@ -43,7 +44,17 @@
     {#if !$on}
       <p class="text-body text-text-muted">Achievements aren't on for your account yet.</p>
     {:else if !$achievements}
-      <LoadingBlock />
+      <LoadingBlock label="Loading your achievements">
+        {#snippet skeleton()}
+          <div class="flex flex-col gap-4 md:gap-6">
+            <Skeleton class="h-28 rounded-card" />
+            <Skeleton class="h-24 rounded-card" />
+            <div class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
+              {#each [0, 1, 2, 3, 4, 5, 6, 7] as i (i)}<Skeleton class="h-48 rounded-card" />{/each}
+            </div>
+          </div>
+        {/snippet}
+      </LoadingBlock>
     {:else}
       <AchievementSummary {summary} />
 
