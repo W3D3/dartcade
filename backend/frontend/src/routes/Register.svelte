@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { enterApp } from '$lib/enterApp'
   import { Spinner } from '$lib/components/ui/spinner'
   import ScrollPage from '$lib/components/ScrollPage.svelte'
   import { hrefs } from '$lib/routes'
@@ -16,10 +17,10 @@
   import StepBars from '$lib/components/StepBars.svelte'
   import DiscordSignIn from '$lib/components/DiscordSignIn.svelte'
   import { get } from 'svelte/store'
-  import { authClient, currentUser } from '$lib/auth'
+  import { authClient } from '$lib/auth'
   import { authInfo } from '$lib/authInfo'
   import { nameSendable, type NameStatus } from '$lib/names'
-  import { sessionStore, takeReturn, peekReturn } from '$lib/returnTo'
+  import { sessionStore, peekReturn } from '$lib/returnTo'
   import { verifyCallback, rememberCredentials } from '$lib/verify'
 
   let name = $state('')
@@ -54,8 +55,7 @@
         void push(`/verify?email=${encodeURIComponent(email)}`)
         return
       }
-      await currentUser.refresh()
-      void push(takeReturn(sessionStore()))
+      await enterApp()
     } finally {
       loading = false
     }

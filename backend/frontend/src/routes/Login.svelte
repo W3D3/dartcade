@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { enterApp } from '$lib/enterApp'
   import { Spinner } from '$lib/components/ui/spinner'
   import ScrollPage from '$lib/components/ScrollPage.svelte'
   import { hrefs } from '$lib/routes'
@@ -11,11 +12,11 @@
   import { Input } from '$lib/components/ui/input/index.js'
   import AuthPanel from '$lib/components/AuthPanel.svelte'
   import AuthHero from '$lib/components/AuthHero.svelte'
-  import { authClient, currentUser } from '$lib/auth'
+  import { authClient } from '$lib/auth'
   import { authInfo } from '$lib/authInfo'
   import { flag } from '$lib/flags'
   import { passkeyFailure, passkeysRemembered, passkeysSupported, rememberPasskeys } from '$lib/passkeys'
-  import { sessionStore, takeReturn, peekReturn } from '$lib/returnTo'
+  import { sessionStore, peekReturn } from '$lib/returnTo'
   import { verifyCallback, rememberCredentials } from '$lib/verify'
   import DevUserSwitch from '$lib/components/DevUserSwitch.svelte'
   import AuthFooter from '$lib/components/AuthFooter.svelte'
@@ -55,8 +56,7 @@
         return
       }
       rememberPasskeys()
-      await currentUser.refresh()
-      void push(takeReturn(sessionStore()))
+      await enterApp()
     } finally {
       if (!autoFill) passkeyBusy = false
     }
@@ -95,8 +95,7 @@
         error = err.message ?? 'Invalid credentials'
         return
       }
-      await currentUser.refresh()
-      void push(takeReturn(sessionStore()))
+      await enterApp()
     } finally {
       loading = false
     }

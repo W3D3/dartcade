@@ -2,18 +2,19 @@
   // Landing page for the mail Register/Login just triggered. A verification link itself goes
   // straight to its destination (verifyCallback); this page is only "check your inbox" plus resend,
   // or (an expired/invalid link, or no email known at all) a way to get a fresh one.
+  import { enterApp } from '$lib/enterApp'
   import ScrollPage from '$lib/components/ScrollPage.svelte'
   import { hrefs } from '$lib/routes'
   import { onDestroy } from 'svelte'
-  import { push, querystring } from 'svelte-spa-router'
+  import { querystring } from 'svelte-spa-router'
   import { Button } from '$lib/components/ui/button/index.js'
   import { Input } from '$lib/components/ui/input/index.js'
   import ErrorText from '$lib/components/ErrorText.svelte'
   import AuthPanel from '$lib/components/AuthPanel.svelte'
   import AuthHero from '$lib/components/AuthHero.svelte'
   import StepBars from '$lib/components/StepBars.svelte'
-  import { authClient, currentUser } from '$lib/auth'
-  import { sessionStore, peekReturn, takeReturn } from '$lib/returnTo'
+  import { authClient } from '$lib/auth'
+  import { sessionStore, peekReturn } from '$lib/returnTo'
   import { verifyCallback, cooldownLeft, showEmailField, pendingCredentials, forgetCredentials, SIGN_IN_POLL_MS } from '$lib/verify'
 
   const params = new URLSearchParams($querystring ?? '')
@@ -55,8 +56,7 @@
         }
         clearInterval(timer)
         forgetCredentials()
-        await currentUser.refresh()
-        void push(takeReturn(sessionStore()))
+        await enterApp()
       } finally {
         busy = false
       }
