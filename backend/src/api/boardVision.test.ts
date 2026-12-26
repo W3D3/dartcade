@@ -10,6 +10,7 @@ vi.mock('../flags/index.js', () => ({ flagEnabled: vi.fn(), loadFlagUser: vi.fn(
 
 import * as queries from '../db/queries.js'
 import * as flags from '../flags/index.js'
+import { BRIDGE_DISCONNECTED } from '../shared/boardErrors.js'
 
 const app = () => {
   const a = createFastify()
@@ -71,8 +72,12 @@ describe('board source and calibration', () => {
     const refused = await app().inject({ method: 'PUT', url: '/api/boards/b1/source', payload: { source: 'cameras' } })
     expect(refused.statusCode).toBe(409)
     expect(refused.json()).toEqual({ error: 'no cameras found' })
-    switchSource.mockResolvedValue(null)
+    switchSource.mockResolvedValue('timeout')
     expect((await app().inject({ method: 'PUT', url: '/api/boards/b1/source', payload: { source: 'cameras' } })).statusCode).toBe(503)
+    switchSource.mockResolvedValue('disconnected')
+    const cut = await app().inject({ method: 'PUT', url: '/api/boards/b1/source', payload: { source: 'cameras' } })
+    expect(cut.statusCode).toBe(503)
+    expect(cut.json()).toEqual({ error: BRIDGE_DISCONNECTED })
     expect((await app().inject({ method: 'PUT', url: '/api/boards/b1/source', payload: { source: 'usb' } })).statusCode).toBe(400)
   })
 

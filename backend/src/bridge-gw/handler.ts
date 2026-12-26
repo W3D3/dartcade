@@ -319,6 +319,9 @@ export function handleBridgeConnection(
   // event would drop the failed one from its outbox for good
   let failed = false
 
+  // The answer to the silence sweep's ping: the bridge's reader is alive, whatever its send loop is busy with
+  socket.on('pong', () => bridgeConnections.seen(conn))
+
   socket.on('message', (raw: Buffer) => {
     bridgeConnections.seen(conn)
     let parsed: unknown
@@ -549,13 +552,21 @@ export function handleBridgeConnection(
       })
   })
 
-  onceGone(socket, code => {
+  onceGone(socket, (code, reason) => {
     const boardDbId = conn.boardDbId
+    const sinceLastFrameMs = bridgeConnections.silentFor(conn)
     bridgeConnections.remove(conn)
     if (!boardDbId) return
     if (conn.helloReceived) reports.seen(boardDbId)
     log.info(
-      { boardId: boardDbId, code, connectedMs: Date.now() - conn.connectedAt.getTime(), replaced: bridgeConnections.isOnline(boardDbId) },
+      {
+        boardId: boardDbId,
+        code,
+        reason: reason || undefined,
+        connectedMs: Date.now() - conn.connectedAt.getTime(),
+        sinceLastFrameMs,
+        replaced: bridgeConnections.isOnline(boardDbId),
+      },
       'bridge disconnected',
     )
     // Its stills and devices would be old by the time it's back (a replaced connection leaves its successor's)

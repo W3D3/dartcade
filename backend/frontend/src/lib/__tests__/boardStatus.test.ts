@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { BRIDGE_DISCONNECTED } from '$shared/boardErrors.js'
 import {
   BRIDGE_NOT_ANSWERING,
   NOT_REACHABLE,
@@ -117,6 +118,11 @@ describe('commandError', () => {
     expect(commandError(autodarts, 502)).toMatch(/Board Manager/)
     expect(commandError(autodarts, 503)).toMatch(/bridge/)
     expect(commandError(autodarts, undefined)).toMatch(/try again/i)
+  })
+
+  it("says the bridge disconnected when the server says so, not that it didn't answer", () => {
+    expect(commandError(autodarts, 503, BRIDGE_DISCONNECTED)).toBe(BRIDGE_DISCONNECTED)
+    expect(commandError(autodarts, 503, 'board did not answer (update its bridge)')).toMatch(/did not answer/)
   })
 
   it('never names a Board Manager on a camera board', () => {

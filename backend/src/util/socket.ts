@@ -8,15 +8,15 @@ export function isOpen(socket: WebSocket): boolean {
   return socket.readyState === socket.OPEN
 }
 
-/** Runs `fn` once when the socket goes: 'error' is followed by 'close', whichever comes first. `code` is the close code (none after an error). */
-export function onceGone(socket: WebSocket, fn: (code?: number) => void): void {
+/** Runs `fn` once when the socket goes: 'error' is followed by 'close', whichever comes first. `code` and `reason` are the close code and reason (none after an error). */
+export function onceGone(socket: WebSocket, fn: (code?: number, reason?: string) => void): void {
   let gone = false
-  const onGone = (code?: number) => {
+  const onGone = (code?: number, reason?: string) => {
     if (gone) return
     gone = true
-    fn(code)
+    fn(code, reason)
   }
-  socket.on('close', (code: number) => onGone(code))
+  socket.on('close', (code: number, reason?: Buffer) => onGone(code, reason?.toString()))
   socket.on('error', () => onGone())
 }
 

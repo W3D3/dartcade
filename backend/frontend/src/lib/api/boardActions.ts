@@ -15,7 +15,7 @@ export type BoardAction = keyof typeof BOARD_ACTION_PATHS
 export async function runBoardAction(board: Pick<Board, 'id' | 'detectionSource'>, action: BoardAction): Promise<string | null> {
   try {
     const { error, response } = await api.POST(BOARD_ACTION_PATHS[action], { params: { path: { id: board.id } } })
-    return error ? commandError(board, response.status) : null
+    return error ? commandError(board, response.status, error.error) : null
   } catch {
     return commandError(board, undefined)
   }

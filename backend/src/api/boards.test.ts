@@ -49,6 +49,7 @@ import * as flags from '../flags/index.js'
 import * as queries from '../db/queries.js'
 import * as connections from '../bridge-gw/connections.js'
 import * as middleware from '../auth/middleware.js'
+import { BRIDGE_DISCONNECTED } from '../shared/boardErrors.js'
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -466,7 +467,7 @@ describe('GET /api/boards/:id/camera/:index', () => {
 
 describe('Board Manager calls, relayed by the bridge', () => {
   const owned = () => vi.mocked(queries.getBoardById).mockResolvedValue({ id: 'b1', owner_user_id: 'user-1' } as any)
-  const online = (res: object | null) => {
+  const online = (res: object | string) => {
     vi.mocked(connections.bridgeConnections).isOnline.mockReturnValue(true)
     request.mockResolvedValue(res)
   }
@@ -508,10 +509,18 @@ describe('Board Manager calls, relayed by the bridge', () => {
     vi.mocked(connections.bridgeConnections).isOnline.mockReturnValue(false)
     expect((await makeApp().inject({ method: 'POST', url: '/api/boards/b1/start' })).statusCode).toBe(503)
     expect(request).not.toHaveBeenCalled()
-    online(null)
+    online('timeout')
     const res = await makeApp().inject({ method: 'POST', url: '/api/boards/b1/start' })
     expect(res.statusCode).toBe(503)
     expect(res.json().error).toMatch(/update its bridge/)
+  })
+
+  it('says the bridge disconnected when its socket closed during the call, not to update it', async () => {
+    owned()
+    online('disconnected')
+    const res = await makeApp().inject({ method: 'POST', url: '/api/boards/b1/calibrate' })
+    expect(res.statusCode).toBe(503)
+    expect(res.json()).toEqual({ error: BRIDGE_DISCONNECTED })
   })
 
   it('asks the bridge for the command and reports the Board Manager answer', async () => {
