@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Skeleton } from '$lib/components/ui/skeleton'
   import LoadingBlock from '$lib/components/LoadingBlock.svelte'
   // A finished game's details (X01-Details*, ATC-Details* boards): the result, the match stats
   // for any mode, and the mode's own section. Finished games don't change: loaded once.
@@ -134,7 +135,20 @@
       </div>
     {/snippet}
     {#if phase === 'loading'}
-      <LoadingBlock label="Loading the game" onretry={() => void load()} />
+      <LoadingBlock label="Loading the game" onretry={() => void load()}>
+        {#snippet skeleton()}
+          <div class="flex min-h-14 items-center border-b border-line bg-surface-1 px-4 py-2 md:min-h-16 md:px-7">
+            <div class="flex flex-col gap-1.5">
+              <Skeleton class="w-28 text-small">History</Skeleton>
+              <Skeleton class="w-56 h-9 md:h-[39px]" />
+            </div>
+          </div>
+          <div class="box-border flex flex-col gap-4 p-4 md:gap-6 md:p-6 xl:px-7">
+            <Skeleton class="h-[272px] rounded-card" />
+            <Skeleton class="h-96 rounded-card" />
+          </div>
+        {/snippet}
+      </LoadingBlock>
     {:else if phase === 'missing'}
       <div class="flex flex-col items-start gap-3 p-8">
         <p class="text-[17px] font-semibold">This game isn't available</p>
