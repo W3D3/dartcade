@@ -3,6 +3,7 @@
   // weekly challenges. The rewards track is its own page (Rewards); customising is on your profile.
   // Behind progression.enabled; without it the page says it isn't on.
   // Rules: shared/progression.ts, backend progression/.
+  import { Skeleton } from '$lib/components/ui/skeleton'
   import ChallengesSection from '$lib/components/progress/ChallengesSection.svelte'
   import Layout from '$lib/components/Layout.svelte'
   import PageHeader from '$lib/components/PageHeader.svelte'
@@ -40,7 +41,17 @@
     {#if !$progression}
       <p class="text-[15px] text-text-muted">Progress isn't on for your account yet.</p>
     {:else if $progress === null}
-      <LoadingBlock />
+      <LoadingBlock label="Loading your progress">
+        {#snippet skeleton()}
+          <div class="flex flex-col gap-4 md:gap-6">
+            <div class="grid gap-4 md:gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+              <Skeleton class="h-48 rounded-card" />
+              <Skeleton class="h-48 rounded-card" />
+            </div>
+            <Skeleton class="h-80 rounded-card" />
+          </div>
+        {/snippet}
+      </LoadingBlock>
     {:else}
       <div class="grid gap-4 md:gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <LevelCard xp={$progress.xp} title={$progress.perks.equipped.title} {gain} />

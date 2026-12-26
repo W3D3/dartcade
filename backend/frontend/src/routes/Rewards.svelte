@@ -4,6 +4,7 @@
   // locked ones grey until hovered or focused), and the rewards off the track; each opens its details
   // (RewardDetails), where you apply it. `#/progress/rewards/15`
   // opens it at level 15. Behind progression.enabled, like Progress.
+  import { Skeleton } from '$lib/components/ui/skeleton'
   import { hrefs } from '$lib/routes'
   import { Progress } from '$lib/components/ui/progress/index.js'
   import { Check, Lock } from '@lucide/svelte'
@@ -95,7 +96,16 @@
     {#if !$progression}
       <p class="text-[15px] text-text-muted">Progress isn't on for your account yet.</p>
     {:else if $progress === null}
-      <LoadingBlock />
+      <LoadingBlock label="Loading your rewards">
+        {#snippet skeleton()}
+          <div class="flex flex-col gap-4 md:gap-5">
+            <div class="grid gap-4 md:gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+              {#each [0, 1, 2] as i (i)}<Skeleton class="h-40 rounded-card" />{/each}
+            </div>
+            <Skeleton class="h-96 rounded-card" />
+          </div>
+        {/snippet}
+      </LoadingBlock>
     {:else}
       <div class="grid gap-4 md:gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <section
