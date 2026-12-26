@@ -49,7 +49,12 @@ test('an admin edits a hole, publishes a course, and a new game plays it', async
   await startGame(page, {
     mode: 'Minigolf',
     setup: async p => {
-      await p.getByRole('radio', { name: new RegExp(courseName) }).click()
+      await p.getByRole('button', { name: 'Change course' }).click()
+      await p
+        .getByRole('dialog')
+        .getByRole('radio', { name: new RegExp(courseName) })
+        .click()
+      await p.getByRole('button', { name: 'Use this course' }).click()
     },
   })
   await expect(page.getByLabel('Hole', { exact: true })).toBeVisible()

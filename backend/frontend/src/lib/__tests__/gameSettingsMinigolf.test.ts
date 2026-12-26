@@ -11,23 +11,26 @@ describe("GameSettings' Minigolf courses", () => {
     meta: minigolfModule.configMeta ?? {},
   }
 
-  it("offers Minigolf's courses as the server lists them", () => {
-    const course = {
-      label: 'Course',
-      options: [
-        { value: '01J9', label: 'Canal Street' },
-        { value: 'mixed', label: 'Mixed course' },
-      ],
-    }
-    const body = render(GameSettings, { props: { ...props, meta: { ...props.meta, course } } }).body
+  const course = {
+    label: 'Course',
+    options: [
+      { value: '01J9', label: 'Canal Street' },
+      { value: 'test', label: 'Test' },
+      { value: 'mixed', label: 'Mixed course' },
+    ],
+  }
+  const show = (id: string) =>
+    render(GameSettings, { props: { ...props, config: { ...props.config, course: id }, meta: { ...props.meta, course } } }).body
+
+  it('shows the game’s course by the name the server lists, with Change course', () => {
+    const body = show('01J9')
     expect(body).toContain('Canal Street')
-    expect(body).toContain('9 random holes from all courses')
-    expect(body).not.toContain('>Test<')
+    expect(body).toContain('Change course')
+    expect(show('mixed')).toContain('9 random holes · different every round')
   })
 
   it("doesn't count a course's holes from the code's copy of it (an editor may have changed it)", () => {
-    const course = { label: 'Course', options: [{ value: 'test', label: 'Test' }] }
-    const body = render(GameSettings, { props: { ...props, meta: { ...props.meta, course } } }).body
+    const body = show('test')
     expect(body).toContain('Test')
     expect(body).not.toContain('4 holes')
   })

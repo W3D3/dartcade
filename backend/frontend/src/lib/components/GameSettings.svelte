@@ -1,12 +1,12 @@
 <script lang="ts">
   // A game mode's settings (the Play page's setup, the lobby's next-game card): X01's start
   // score, check-in, check-out, bull off, bull value, max rounds and first to; Around the
-  // Clock's fields as the backend describes them; Minigolf's course cards, tries, max strokes,
+  // Clock's fields as the backend describes them; Minigolf's course (CourseSelector), tries, max strokes,
   // ball contact, aim assist and shot preview. Bull off also drives the lobby's throw order (the
   // server keeps them in sync): picking WDC/PDC here turns the throw order to Bull-off, and
   // picking Off there turns this back off.
   import SegmentedControl from '$lib/components/SegmentedControl.svelte'
-  import { RadioGroup, RadioGroupItem } from '$lib/components/ui/radio-group/index.js'
+  import CourseSelector from '$lib/components/minigolf/courses/CourseSelector.svelte'
   import Stepper from '$lib/components/Stepper.svelte'
   import Tooltip from '$lib/components/Tooltip.svelte'
   import type { ConfigFieldMeta } from '$lib/api'
@@ -69,18 +69,13 @@
     { value: '50_50', label: '50 / 50' },
   ]
 
-  // Minigolf's courses as cards, as the server lists them (the published ones, plus the mixed
-  // course); a course's holes are only known once a game copies them at start
-  const courseSub = (id: unknown) => (id === 'mixed' ? '9 random holes from all courses' : '')
-  const officialCards = $derived((meta.course?.options ?? []).map(o => ({ id: o.value, name: o.label, sub: courseSub(o.value) })))
-  // Players' published courses, a separate group, when the flag lets this viewer see them
-  const courseGroups = $derived(
-    [
-      { label: 'Official', cards: officialCards },
-      { label: 'User courses', cards: $userCourses },
-    ].filter(g => g.cards.length > 0),
+  // A Minigolf course's name before its card loads (or when the player may not see it): the
+  // official ones as the server lists them, players' published ones from userCourses
+  const courseId = $derived([config.course, defaults.course].find((c): c is string => typeof c === 'string') ?? '')
+  const courseName = $derived(
+    [...(meta.course?.options ?? []).map(o => ({ id: o.value, name: o.label })), ...$userCourses].find(c => c.id === config.course)?.name ??
+      'Course',
   )
-  const courseCards = $derived(courseGroups.flatMap(g => g.cards))
   const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n))
   const setMaxStrokes = (n: number) => set('maxStrokes', clamp(n, 3, 10))
 
@@ -477,27 +472,7 @@
   <div class={root}>
     <fieldset class="border-0 flex flex-col gap-2 lg:col-span-2">
       <legend class="field-label mb-2">Course</legend>
-      <!-- Option values can be anything, so each card goes by its position -->
-      <RadioGroup
-        value={String(courseCards.findIndex(c => c.id === config.course))}
-        onValueChange={(i: string) => {
-          const c = courseCards.at(Number(i))
-          if (c) set('course', c.id)
-        }}
-        disabled={readonly}
-        aria-label="Course"
-        class="grid gap-2"
-      >
-        {#each courseGroups as group (group.label)}
-          {#if courseGroups.length > 1}<h3 class="m-0 mt-1 text-[11px] label-caps text-text-dim">{group.label}</h3>{/if}
-          {#each group.cards as c (String(c.id))}
-            <RadioGroupItem value={String(courseCards.indexOf(c))} variant="course">
-              <span class="text-[15px] font-semibold">{c.name}</span>
-              {#if c.sub}<span class="text-[13px] text-text-muted">{c.sub}</span>{/if}
-            </RadioGroupItem>
-          {/each}
-        {/each}
-      </RadioGroup>
+      <CourseSelector value={courseId} fallbackName={courseName} {readonly} onchange={id => set('course', id)} />
     </fieldset>
     {#each ['tries', 'aimAssist', 'shotPreview', 'ballContact'] as fieldKey (fieldKey)}
       {@const field = meta[fieldKey]}

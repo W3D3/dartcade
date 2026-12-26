@@ -14,7 +14,7 @@ const SCENES: Scene[] = [
   { name: 'admin-system', hash: '/admin/system', urls: ['**/api/admin/system'], probes: () => [] },
   { name: 'admin-flags', hash: '/admin/flags', urls: ['**/api/admin/flags'], probes: () => [] },
   { name: 'admin-bridges', hash: '/admin/bridges', urls: ['**/api/admin/bridges'], probes: () => [] },
-  { name: 'minigolf-browse', hash: '/minigolf/browse', urls: ['**/api/minigolf/browse*'], probes: () => [] },
+  { name: 'minigolf-browse', hash: '/play/minigolf/courses', urls: ['**/api/minigolf/browse*'], probes: () => [] },
 ]
 
 test('skeletons: admin pages and minigolf courses (desktop)', async ({ browser }) => {

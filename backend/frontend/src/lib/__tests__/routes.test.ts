@@ -102,7 +102,7 @@ describe('movedTo', () => {
     expect(movedTo('/history/g1')).toBe('/stats/history/g1')
   })
   it('lands every moved page on a route', () => {
-    for (const old of ['/matchmaking', '/matchmaking/ranks', '/history', '/history/g1'])
+    for (const old of ['/matchmaking', '/matchmaking/ranks', '/history', '/history/g1', '/minigolf/browse'])
       expect(patterns.some(p => p.test(movedTo(old)!))).toBe(true)
   })
   it('leaves other paths alone', () => {

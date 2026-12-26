@@ -3,7 +3,6 @@
   // lobby): Choose players saves the game as your lobby's next game and goes there, opening a
   // lobby when you have none; New lobby starts over with a fresh one while you're alone in yours.
   // A member of someone else's lobby sees its planned game read-only.
-  import { hrefs } from '$lib/routes'
   import ErrorText from '$lib/components/ErrorText.svelte'
   import { tick, untrack } from 'svelte'
   import { fly } from 'svelte/transition'
@@ -20,8 +19,6 @@
   import { me } from '$lib/lobby/sockets'
   import { initialGameSelection } from '$lib/lobby/start'
   import { Button } from '$lib/components/ui/button/index.js'
-  import { currentUser } from '$lib/auth'
-  import { flag } from '$lib/flags'
   import { withUserCourses } from '$lib/minigolf/editor/course'
   import { userCourses } from '$lib/minigolf/userCourses'
   import {
@@ -40,7 +37,6 @@
   import { GAME_CATEGORIES, GAME_MODES, gameModes, listedMode, shownModes, withDefaults } from '$lib/gameModes'
 
   // ── Preference persistence ──────────────────────────────────────────────────
-  const userCoursesOn = flag('minigolf.userCourses.enabled')
   const X01_DEFAULTS: Record<string, unknown> = {
     format: 'singles',
     startScore: 501,
@@ -353,16 +349,6 @@
                 wide
                 onchange={(key: string, value: unknown) => (config = { ...config, [key]: value })}
               />
-            {/if}
-            {#if canEditGame && selectedMode === 'minigolf'}
-              {#if $currentUser?.isAdmin}
-                <a href={hrefs.adminMinigolfCourses()} class="self-start text-[14px] font-semibold">Edit courses</a>
-              {:else if $userCoursesOn}
-                <span class="flex gap-4">
-                  <a href={hrefs.minigolfCourses()} class="text-[14px] font-semibold">My courses</a>
-                  <a href={hrefs.minigolfBrowse()} class="text-[14px] font-semibold">Player courses</a>
-                </span>
-              {/if}
             {/if}
             <!-- Phones: the rules line closes the settings; the bar below holds only the button -->
             {#if summary}<span class="md:hidden text-[12px] text-text-dim">{summary} · players next, in the lobby</span>{/if}

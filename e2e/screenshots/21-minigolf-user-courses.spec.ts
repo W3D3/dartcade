@@ -44,14 +44,14 @@ test('minigolf: my courses, a refused publish, the picker groups and the phone b
   await page.getByRole('button', { name: 'Publish changes' }).click()
   await expect(page.getByText('Friends only')).toHaveCount(0)
 
-  // The Play page: the course picker lists Official and User courses apart
+  // The Play page: Choose a course lists the official courses and the player's own apart
   await page.goto('/#/play')
   await page
     .getByRole('button', { name: /Minigolf/ })
     .first()
     .click()
-  await expect(page.getByRole('heading', { name: 'User courses' })).toBeVisible()
-  await page.getByText('by Luke · 2 holes').scrollIntoViewIfNeeded()
+  await page.getByRole('button', { name: 'Change course' }).click()
+  await expect(page.getByRole('dialog').getByRole('heading', { name: 'Yours' })).toBeVisible()
   await shot(page, 'minigolf-user-courses/course-picker-desktop.png')
 
   const phone = await open(browser, 'luke', VIEW.phone)

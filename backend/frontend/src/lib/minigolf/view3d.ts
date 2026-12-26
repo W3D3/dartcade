@@ -1,6 +1,7 @@
-// The 3D hole view's pure parts: starting WebGL, and where the chase camera looks.
+// The 3D hole view's pure parts: starting WebGL, where the chase camera looks, and the overview from above.
 import { WebGLRenderer } from 'three'
-import type { PathPt } from '$shared/minigolf/types'
+import { bounds } from '$shared/minigolf/geometry'
+import type { PathPt, Pt } from '$shared/minigolf/types'
 
 /** The renderer on `canvas`, or null when the device can't do WebGL. */
 export function startRenderer(canvas: HTMLCanvasElement, antialias = true): WebGLRenderer | null {
@@ -121,6 +122,23 @@ export function orbitPose(cup: V, angle: number): { eye: V; look: V } {
 /** How much lighter (or darker) the felt is drawn per mm of height: a relief map's shading, so a
  *  few centimetres of ridge or cone show from above. */
 const TINT_PER_MM = 1 / 130
+
+/** Room around a hole seen from above. */
+const OVERVIEW_MARGIN = 1.1
+
+/**
+ * A hole seen from straight above (a course preview): looking down on the middle of its outline's
+ * bounding box, never the ball, from just far enough up that the whole box and a margin fit a view
+ * of `aspect` (width / height) with a vertical field of view of `fovDeg`. Course space: x, y, height.
+ */
+export function overviewPose(outline: readonly Pt[], aspect: number, fovDeg: number): { eye: V; look: V } {
+  const b = bounds(outline)
+  const cx = (b.minX + b.maxX) / 2
+  const cy = (b.minY + b.maxY) / 2
+  const half = Math.max((b.maxY - b.minY) / 2, (b.maxX - b.minX) / 2 / aspect) * OVERVIEW_MARGIN
+  const dist = half / Math.tan((fovDeg * Math.PI) / 360)
+  return { look: [cx, cy, 0], eye: [cx, cy, dist] }
+}
 
 /** The felt's brightness at a height (mm): 1 on the flat, lighter up, darker down, kept in bounds. */
 export function heightTint(h: number): number {

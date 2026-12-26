@@ -3,7 +3,7 @@ import type { PathPt } from '$shared/minigolf/types'
 
 const WebGLRenderer = vi.fn()
 vi.mock('three', () => ({ WebGLRenderer }))
-const { chaseStep, chaseTarget, framing, heightTint, orbitPose, startRenderer, CHASE_FOV, MIN_DIST, ORBIT_RADIUS } =
+const { chaseStep, chaseTarget, framing, heightTint, orbitPose, overviewPose, startRenderer, CHASE_FOV, MIN_DIST, ORBIT_RADIUS } =
   await import('$lib/minigolf/view3d')
 
 describe('startRenderer', () => {
@@ -166,5 +166,60 @@ describe('framing', () => {
   it('never divides by nothing when the panels cover everything', () => {
     const f = framing(300, 300, { left: 200, right: 200, top: 0, bottom: 0 })
     expect(Number.isFinite(f.aspect) && Number.isFinite(f.scale)).toBe(true)
+  })
+})
+
+describe('overviewPose', () => {
+  // An L-shaped hole well away from the origin, its tee and cup off its middle
+  const L: [number, number][] = [
+    [1000, 500],
+    [3000, 500],
+    [3000, 900],
+    [1400, 900],
+    [1400, 2500],
+    [1000, 2500],
+  ]
+  /** Half the ground the view shows across and down, from straight above at `eye`'s height. */
+  const shown = (height: number, aspect: number) => {
+    const down = height * Math.tan((CHASE_FOV * Math.PI) / 360)
+    return { across: down * aspect, down }
+  }
+
+  it("looks straight down on the middle of the outline's box", () => {
+    const { eye, look } = overviewPose(L, 16 / 9, CHASE_FOV)
+    expect(look).toEqual([2000, 1500, 0])
+    expect([eye[0], eye[1]]).toEqual([2000, 1500])
+    expect(eye[2]).toBeGreaterThan(0)
+  })
+
+  it('fits the whole hole, with room to spare, at any shape and any view', () => {
+    const holes = {
+      long: [
+        [0, 0],
+        [12000, 0],
+        [12000, 300],
+        [0, 300],
+      ],
+      tall: [
+        [0, 0],
+        [300, 0],
+        [300, 12000],
+        [0, 12000],
+      ],
+      L,
+    } as Record<string, [number, number][]>
+    for (const outline of Object.values(holes))
+      for (const aspect of [0.3, 1, 3.5]) {
+        const { eye } = overviewPose(outline, aspect, CHASE_FOV)
+        const xs = outline.map(p => p[0])
+        const ys = outline.map(p => p[1])
+        const view = shown(eye[2], aspect)
+        expect(view.across).toBeGreaterThanOrEqual(((Math.max(...xs) - Math.min(...xs)) / 2) * 1.05)
+        expect(view.down).toBeGreaterThanOrEqual(((Math.max(...ys) - Math.min(...ys)) / 2) * 1.05)
+        // Snug: the side that limits fills the view but for the margin
+        expect(
+          Math.min(view.across / ((Math.max(...xs) - Math.min(...xs)) / 2), view.down / ((Math.max(...ys) - Math.min(...ys)) / 2)),
+        ).toBeCloseTo(1.1, 5)
+      }
   })
 })
