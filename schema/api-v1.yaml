@@ -5292,20 +5292,67 @@ paths:
   /api/minigolf/browse:
     get:
       operationId: browseMinigolfCourses
-      summary: The published user courses to browse, most played first, by name if searched
-      description: Needs minigolf.userCourses.enabled (or an admin). A thumbnail is the course's first published hole; plays count the games started on the course.
+      summary: The published courses the user may play, as cards, filtered, sorted and paged
+      description: >-
+        Who sees which course is the course read rule: official courses for everyone; with
+        minigolf.userCourses.enabled (or as an admin) also the user's own published courses, other players'
+        public ones and their friends' friends-only ones. Drafts never show. `source` narrows by author:
+        official, the user's own (mine), the user's friends' (friends) or anyone else's (community). Plays
+        count the games started on a course; `lastPlayedAt` is the user's last game on it. `features`
+        (in the first page only) lists the features any course of the source has, for the filter.
       tags: [minigolf]
       parameters:
-        - { name: search, in: query, required: false, schema: { type: string, maxLength: 100 }, description: Part of the course name }
+        - { name: source, in: query, required: false, schema: { type: string, enum: [official, mine, friends, community] } }
+        - {
+            name: search,
+            in: query,
+            required: false,
+            schema: { type: string, maxLength: 100 },
+            description: Part of the course's or the author's name,
+          }
+        - { name: difficulty, in: query, required: false, schema: { type: integer, enum: [1, 2, 3] } }
+        - { name: minHoles, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 100 } }
+        - { name: maxHoles, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 100 } }
+        - name: features
+          in: query
+          required: false
+          description: Comma-separated features every result has on some hole (a hole element or an item kind)
+          schema: { type: string, maxLength: 200, pattern: '^[a-zA-Z]+(,[a-zA-Z]+)*$' }
+        - {
+            name: played,
+            in: query,
+            required: false,
+            schema: { type: boolean },
+            description: Only courses the user played (true) or never played (false),
+          }
+        - { name: sort, in: query, required: false, schema: { type: string, enum: [popular, newest, name, recent], default: popular } }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 48, default: 24 } }
+        - { name: offset, in: query, required: false, schema: { type: integer, minimum: 0, default: 0 } }
       responses:
         '200':
-          description: Up to 100 courses
+          description: One page of courses
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/MinigolfBrowseList' }
+              schema: { $ref: '#/components/schemas/MinigolfCourseCardList' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/minigolf/courses/{id}/preview:
+    parameters:
+      - $ref: '#/components/parameters/MinigolfCourseId'
+    get:
+      operationId: previewMinigolfCourse
+      summary: A published course the user may play, as its card and its published holes in playing order
+      tags: [minigolf]
+      responses:
+        '200':
+          description: The course
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MinigolfCoursePreview' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /api/creations:
@@ -13009,12 +13056,65 @@ components:
             anyOf: [{ $ref: '#/components/schemas/MinigolfHole' }, { type: string, nullable: true, enum: [null] }],
             description: Its first published hole,
           }
-    MinigolfBrowseList:
+    MinigolfCourseCard:
       type: object
-      required: [courses]
+      required:
+        [
+          id,
+          ownerUserId,
+          source,
+          name,
+          description,
+          difficulty,
+          authorName,
+          holeCount,
+          par,
+          plays,
+          publishedAt,
+          lastPlayedAt,
+          features,
+          thumbnail,
+        ]
       additionalProperties: false
       properties:
-        courses: { type: array, items: { $ref: '#/components/schemas/MinigolfBrowseCourse' } }
+        id: { type: string }
+        ownerUserId: { type: string, nullable: true }
+        source: { type: string, enum: [official, mine, friends, community] }
+        name: { type: string }
+        description: { type: string }
+        difficulty: { type: integer, enum: [1, 2, 3] }
+        authorName: { type: string, nullable: true }
+        holeCount: { type: integer, minimum: 0 }
+        par: { type: integer, minimum: 0, description: The holes' pars added up }
+        plays: { type: integer, minimum: 0, description: Games started on the course }
+        publishedAt: { type: string, format: date-time, nullable: true }
+        lastPlayedAt: { type: string, format: date-time, nullable: true, description: "The user's last game on it, null if never" }
+        features:
+          {
+            type: array,
+            items: { type: string },
+            description: 'Hole elements (walls, bumpers, slopes, terrain) and item kinds on any hole',
+          }
+        thumbnail:
+          {
+            anyOf: [{ $ref: '#/components/schemas/MinigolfHole' }, { type: string, nullable: true, enum: [null] }],
+            description: Its first published hole,
+          }
+    MinigolfCourseCardList:
+      type: object
+      required: [courses, total]
+      additionalProperties: false
+      properties:
+        courses: { type: array, items: { $ref: '#/components/schemas/MinigolfCourseCard' } }
+        total: { type: integer, minimum: 0, description: How many courses match in all }
+        features: { type: array, items: { type: string }, description: On the first page only }
+    MinigolfCoursePreview:
+      type: object
+      required: [course, holes]
+      additionalProperties: false
+      properties:
+        course: { $ref: '#/components/schemas/MinigolfCourseCard' }
+        holes: { type: array, items: { $ref: '#/components/schemas/MinigolfHole' } }
     MinigolfReportedCourse:
       type: object
       required: [course, reports]

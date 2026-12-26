@@ -7,7 +7,6 @@ import { requireModerator } from '../auth/admin.js'
 import { requireAuth } from '../auth/middleware.js'
 import { canReadCourse, getCourse } from '../db/minigolfCourses.js'
 import {
-  browseCourses,
   type BrowseCourse,
   listModeratedCourses,
   listReportedCourses,
@@ -31,15 +30,6 @@ const missing = (r: 'ok' | 'missing') => {
 export function minigolfModerationApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: Error) => void): void {
   const { db } = opts
   const moderatorOnly = [requireAuth, requireModerator]
-
-  app.get<Route<'browseMinigolfCourses'>>(
-    '/api/minigolf/browse',
-    { preValidation: requireAuth, schema: fromSpec('browseMinigolfCourses') },
-    async req => {
-      if (!(await viewerOf(db, req.userId)).userCourses) throw new ApiError(403, { error: 'forbidden' })
-      return { courses: (await browseCourses(db, req.query.search)).map(toApiCourse) }
-    },
-  )
 
   app.post<Route<'reportMinigolfCourse'>>(
     '/api/minigolf/courses/:id/report',

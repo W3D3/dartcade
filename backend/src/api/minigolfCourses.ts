@@ -35,11 +35,13 @@ import {
   saveHoleDraft,
   deleteHole,
   draftedHoleIds,
+  publishedCourse,
   type CourseRow,
   type CourseViewer,
   type CourseContent,
   type HoleRow,
 } from '../db/minigolfCourses.js'
+import { catalogCourses, catalogFeatures, type CourseCard } from '../db/minigolfCatalog.js'
 import { COURSE_TEXT_MAX, MINIGOLF_LIMITS, type MinigolfLimit } from '../shared/minigolf/limits.js'
 import { holeSchema } from '../shared/minigolf/holeSchema.js'
 import type { Hole } from '../shared/minigolf/types.js'
@@ -182,6 +184,14 @@ export function serializeHoleRow(row: HoleRow & { usedBy?: number }, v: CourseVi
   }
 }
 
+/** A catalog card as the API returns it. */
+export const apiCard = (c: CourseCard) => ({
+  ...c,
+  publishedAt: c.publishedAt?.toISOString() ?? null,
+  lastPlayedAt: c.lastPlayedAt?.toISOString() ?? null,
+  thumbnail: toApiHole(c.thumbnail),
+})
+
 /** Courses and holes. Reads: every signed-in user (user courses need the flag). Writes: a course's or hole's owner with the flag, and admins. */
 export function minigolfCoursesApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: Error) => void): void {
   const { db } = opts
@@ -194,6 +204,30 @@ export function minigolfCoursesApiPlugin(app: FastifyInstance, opts: Opts, done:
       const rows = await listCourses(db, v)
       const drafted = await draftedHoleIds(db)
       return { courses: rows.map(r => serializeCourse(r, v, drafted)) }
+    },
+  )
+
+  app.get<Route<'browseMinigolfCourses'>>(
+    '/api/minigolf/browse',
+    { preValidation: requireAuth, schema: fromSpec('browseMinigolfCourses') },
+    async req => {
+      const v = await viewerOf(db, req.userId)
+      const { features, ...q } = req.query
+      const filter = { ...q, features: features?.split(',') }
+      const [page, chips] = await Promise.all([catalogCourses(db, v, filter), q.offset ? undefined : catalogFeatures(db, v, q.source)])
+      return { courses: page.courses.map(apiCard), total: page.total, ...(chips && { features: chips }) }
+    },
+  )
+
+  app.get<Route<'previewMinigolfCourse'>>(
+    '/api/minigolf/courses/:id/preview',
+    { preValidation: requireAuth, schema: fromSpec('previewMinigolfCourse') },
+    async req => {
+      const v = await viewerOf(db, req.userId)
+      const card = (await catalogCourses(db, v, { ids: [req.params.id], limit: 1 })).courses.at(0)
+      const course = card && (await publishedCourse(db, card.id))
+      if (!card || !course) throw notFound()
+      return { course: apiCard(card), holes: course.holes.flatMap(h => toApiHole(h) ?? []) }
     },
   )
 
