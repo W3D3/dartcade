@@ -250,6 +250,7 @@
     ...devRoutes,
   }
 
+  const FLAGS_WAIT_MS = 3000
   let checked = $state(false)
   // push() only sets the hash; the router's location follows on hashchange. Until it does, the route
   // of the page the visitor asked for (Home) would flash before the login page.
@@ -276,7 +277,9 @@
       return
     }
     await currentUser.refresh()
-    void startFlags(get(currentUser)?.id ?? null)
+    // The boot screen stays until the flags are in, so nothing behind a flag pops in or says it's off for a moment;
+    // a stuck flags request holds it at most FLAGS_WAIT_MS
+    await Promise.race([startFlags(get(currentUser)?.id ?? null).catch(() => {}), new Promise(done => setTimeout(done, FLAGS_WAIT_MS))])
     if (!get(currentUser)) settleConsent()
     // A kiosk has no session and never goes to the login page; opened from the app it keeps the signed-in user.
     // The pairing page of a venue device has none either; the device's own pages go through the fallback below
