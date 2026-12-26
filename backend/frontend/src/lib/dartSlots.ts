@@ -186,6 +186,25 @@ export function killerSlots(o: {
   return [...done, ...(o.locked ? notThrown(done.length) : openSlots(done.length, o.suggest ? [o.suggest] : []))]
 }
 
+const SOCCER_EFFECT = { ball: 'Ball won', goal: 'Goal', wasted: 'No ball', none: 'No goal' } as const
+
+/** Dart Soccer: each thrown dart with what it did ("Goal", "Ball won"), then the next dart: any double
+ *  with the ball, the bull without it; once the game is won the visit is over. */
+export function soccerSlots(o: {
+  darts: ThrownDart[]
+  outcomes: readonly (keyof typeof SOCCER_EFFECT)[]
+  hasBall: boolean
+  locked: boolean
+}): Slot[] {
+  const done = o.darts.slice(0, DARTS_PER_VISIT).map((d, i) => {
+    const outcome = o.outcomes.at(i) ?? 'none'
+    const slot = thrownSlot(d, i, outcome === 'ball' || outcome === 'goal', SOCCER_EFFECT[outcome])
+    return { ...slot, aria: `Dart ${i + 1}: ${slot.label}, ${SOCCER_EFFECT[outcome]}` }
+  })
+  const next = o.hasBall ? { label: 'D', foot: 'Any double' } : { label: '25', foot: 'Bull wins the ball' }
+  return [...done, ...(o.locked ? notThrown(done.length) : openSlots(done.length, [next]))]
+}
+
 /** Missions: each thrown dart with what it did to the step ("+1", "Done", "Reset" when it ended the
  *  attempt), then the next dart; a visit that no longer counts (locked) is over. */
 export function missionSlots(o: { darts: ThrownDart[]; chips: readonly { gain: number; outcome: string }[]; locked: boolean }): Slot[] {

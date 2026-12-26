@@ -49,6 +49,7 @@ const none = {
   killer: null,
   dungeon: null,
   bobs27: null,
+  soccer: null,
 }
 
 describe('gameState', () => {
@@ -86,7 +87,7 @@ describe('gameState', () => {
     expect(gameState({ ...base, gameId: 'cricket', game })).toEqual({ ...none, cricket: game })
   })
   it('unknown game ids give null', () => {
-    expect(gameState({ ...base, gameId: 'soccer', game: {} } as any)).toEqual(none)
+    expect(gameState({ ...base, gameId: 'darts-golf', game: {} } as any)).toEqual(none)
     expect(gameState(null)).toEqual(none)
   })
 })

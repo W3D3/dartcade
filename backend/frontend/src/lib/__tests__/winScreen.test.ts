@@ -813,6 +813,97 @@ describe('bobs27Win', () => {
   })
 })
 
+describe('soccerWin', () => {
+  const side = (goals: number, turnsWithBall: number, ballWins: number) => ({
+    goals,
+    shots: goals * 4,
+    ballWins,
+    bullseyeWins: 0,
+    bullseyeGoals: 0,
+    wasted: 0,
+    turnsWithBall,
+    turns: 4,
+    longestRun: goals,
+    topDouble: null,
+    place: null,
+  })
+  const turns = [
+    {
+      seat: 0,
+      side: 0,
+      ballBefore: null,
+      ballAfter: 0,
+      darts: [
+        { label: 'S25', outcome: 'ball' },
+        { label: 'D20', outcome: 'goal' },
+      ],
+    },
+    { seat: 1, side: 1, ballBefore: 0, ballAfter: 1, darts: [{ label: 'S25', outcome: 'ball' }] },
+    {
+      seat: 0,
+      side: 0,
+      ballBefore: 1,
+      ballAfter: 0,
+      darts: [
+        { label: 'D25', outcome: 'ball' },
+        { label: 'D16', outcome: 'goal' },
+      ],
+    },
+  ]
+  const snap = {
+    type: 'snapshot',
+    sessionId: 's1',
+    gameId: 'soccer',
+    boardId: 'b1',
+    lobbyId: null,
+    lobbyName: null,
+    players: [{ name: 'Christoph' }, { name: 'Lena' }],
+    game: {
+      cfg: { goals: 2 },
+      phase: 'finished',
+      currentPlayer: 0,
+      nextPlayer: null,
+      winner: 0,
+      visitLocked: true,
+      ball: 0,
+      teamOf: [0, 1],
+      goals: [2, 0],
+      darts: [],
+      turns,
+      sides: [side(2, 2, 2), side(0, 1, 1)],
+      bullOff: null,
+      currentVisitDarts: [],
+      totalDarts: [5, 1],
+      totalVisits: [2, 1],
+    },
+    bmStatus: null,
+    status: 'finished',
+    results: [
+      { placement: 1, forfeited: false },
+      { placement: 2, forfeited: false },
+    ],
+    finishPending: false,
+    canUndoVisit: false,
+    ownerUserId: 'u1',
+    hasHost: true,
+    seats: [seat({ userId: 'u1' }), seat({ userId: 'u2' })],
+    mySeats: [0],
+  } as unknown as Snapshot
+
+  it('shows the goals, possession, how the winner was scored and the match stats', () => {
+    const v = winView(snap, null)!
+    expect(v.mode).toBe('soccer')
+    expect(v.competitors.map(c => [c.name, c.score, c.sub])).toEqual([
+      ['Christoph', 2, '2 goals · 50% possession'],
+      ['Lena', 0, '0 goals · 25% possession'],
+    ])
+    expect(v.scoreLabel).toBe('Goals · first to 2')
+    expect(v.story).toBe('Christoph won the ball back with a bull in turn 3 and scored the winner on D16.')
+    expect(v.moments?.map(m => m.label)).toEqual(['Fast start', 'Winner'])
+    expect(v.stats.find(r => r.label === 'Ball wins')?.values).toEqual(['2', '1'])
+  })
+})
+
 describe('shanghaiWin', () => {
   const visit = (round: number, target: number, score: number, shanghai = false) => ({ round, target, score, shanghai })
   const shanghaiSnap = (winner: number | null, shanghai: number | null, scores: [number, number], visits: ReturnType<typeof visit>[][]) =>

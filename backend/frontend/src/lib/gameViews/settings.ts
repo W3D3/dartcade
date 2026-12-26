@@ -27,6 +27,7 @@ const rows = {
   mission: { display: [], sounds: dartSounds },
   shanghai: { display: [], sounds: wins(dartSounds) },
   bobs27: { display: [], sounds: wins(dartSounds) },
+  soccer: { display: [], sounds: wins(dartSounds) },
   killer: { display: [], sounds: wins(dartSounds) },
   dungeon: { display: [], sounds: dartSounds },
 } satisfies Record<GameId, DrawerRows>

@@ -10,6 +10,7 @@ import type {
   MinigolfGame,
   ShanghaiGame,
   Bobs27Game,
+  SoccerGame,
   Snapshot,
   StatRow as DetailRow,
   X01Game,
@@ -28,6 +29,7 @@ import { highlights, marginText, reached, summarize } from './bobs27/result.js'
 import { placingLine, winnerLine } from './killer/view.js'
 import { cricketMpr, cricketSides, type CricketSide } from './cricket/view.js'
 import { plural } from './fmt.js'
+import { dartName as soccerDart, keyMoments, pct, sideSeats, winningStory } from './soccer/view.js'
 
 type X01Detail = Extract<GameDetail['detail'], { mode: 'x01' }>
 
@@ -52,7 +54,7 @@ export type WinLeg = { n: number; name: string; face: Face | null; byWinner: boo
 export type StatRow = { label: string; values: [string, string]; share: number }
 
 export type WinView = {
-  mode: 'x01' | 'atc' | 'minigolf' | 'hilo' | 'cricket' | 'shanghai' | 'killer' | 'bobs27'
+  mode: 'x01' | 'atc' | 'minigolf' | 'hilo' | 'cricket' | 'shanghai' | 'killer' | 'bobs27' | 'soccer'
   layout: 'duel' | 'party'
   /** By placement: the winner first. */
   competitors: Competitor[]
@@ -75,6 +77,10 @@ export type WinView = {
   /** Cricket only: the last leg's final marks, for the win screen's own MarksGrid (never
    *  animated there — the match is already over). */
   cricketMarks?: { game: CricketGame; sides: CricketSide[] }
+  /** The duel's line under the score, in place of a checkout (Dart Soccer: how the winner was scored). */
+  story?: string
+  /** The duel's key moments (Dart Soccer). */
+  moments?: { name: string; face: Face | null; label: string; text: string }[]
 }
 
 const pair = (a: string, b: string): [string, string] => [a, b]
@@ -595,6 +601,78 @@ export function cricketWin(snapshot: Snapshot & { game: CricketGame }): WinView 
   }
 }
 
+/** Dart Soccer (Soccer-Result): the goals, possession and how the winner was scored; a side is a player or a team. */
+export function soccerWin(snapshot: Snapshot & { game: SoccerGame }): WinView {
+  const g = snapshot.game
+  const who = whoOf(snapshot)
+  const places = placesOf(snapshot)
+  const seats = sideSeats(g.teamOf)
+  const forfeited = (side: number) => seats[side].every(i => snapshot.seats[i]?.forfeited)
+  const possession = (side: number) => pct(g.sides[side].turnsWithBall, g.sides[side].turns)
+  const competitors = byPlacement(
+    [0, 1].map((side): Competitor => ({
+      name: g.teams?.[side].name ?? snapshot.players[seats[side][0]].name,
+      face: g.teams ? null : who[seats[side][0]].face,
+      members: g.teams ? seats[side].map(i => snapshot.players[i].name) : [],
+      seats: seats[side],
+      placement: Math.min(...seats[side].map(i => places[i])),
+      score: g.goals[side],
+      sub: forfeited(side) ? 'Forfeited' : `${plural(g.goals[side], 'goal')} · ${possession(side)} possession`,
+      cells: [String(g.goals[side]), String(g.sides[side].ballWins), possession(side)],
+    })),
+  )
+  const sideOf = (c: Competitor) => g.teamOf[c.seats[0]]
+  const w = sideOf(competitors[0])
+  const r = 1 - w
+  const ratio = (n: number, of: number) => (of > 0 ? n / of : 0)
+  // A row's value per side, and its text when that's not the plain number
+  const rows: [string, (side: number) => number, ((side: number) => string)?][] = [
+    ['Possession', i => ratio(g.sides[i].turnsWithBall, g.sides[i].turns), possession],
+    ['Ball wins', i => g.sides[i].ballWins],
+    ['Goal rate', i => ratio(g.sides[i].goals, g.sides[i].shots), i => pct(g.sides[i].goals, g.sides[i].shots)],
+    ['Shots at doubles', i => g.sides[i].shots],
+    ['Bullseye goals', i => g.sides[i].bullseyeGoals],
+    ['Longest goal run', i => g.sides[i].longestRun],
+    ['Doubles without the ball', i => g.sides[i].wasted],
+    ['Turns with the ball', i => g.sides[i].turnsWithBall],
+  ]
+  const stats = rows.map(([label, of, text = i => String(of(i))]) => ({
+    label,
+    values: pair(text(w), text(r)),
+    share: share(of(w), of(r)),
+  }))
+  const nameOf = (side: number) => competitors.find(c => sideOf(c) === side)?.name ?? ''
+  const faceOf = (side: number) => competitors.find(c => sideOf(c) === side)?.face ?? null
+  const won = g.winner === null ? null : winningStory(g.turns, w)
+  const story =
+    won === null
+      ? undefined
+      : won.ballTurn === null
+        ? `${nameOf(w)} scored the winner on ${soccerDart(won.double)}.`
+        : `${nameOf(w)} won the ball${won.back ? ' back' : ''} with a bull in turn ${won.ballTurn} and scored the winner on ${soccerDart(won.double)}.`
+  const moments = keyMoments(g.turns, g.winner === null ? null : w).map(m => ({
+    name: nameOf(m.side),
+    face: faceOf(m.side),
+    label: m.label,
+    text: m.text,
+  }))
+  return {
+    mode: 'soccer',
+    layout: 'duel',
+    competitors,
+    kicker: 'Full time',
+    scoreLabel: `Goals · first to ${g.cfg.goals}`,
+    note: `First to ${g.cfg.goals} goals`,
+    checkout: null,
+    legs: [],
+    stats,
+    columns: ['Goals', 'Ball wins', 'Possession'],
+    highlights: [],
+    story,
+    moments,
+  }
+}
+
 /** The win screen once a game has ended (not while its winning visit waits for Finish); null before, or for 121, which has its own summary. */
 export function winView(snapshot: Snapshot | null, detail: GameDetail | null): WinView | null {
   if (!snapshot || snapshot.status !== 'finished') return null
@@ -627,6 +705,8 @@ export function winView(snapshot: Snapshot | null, detail: GameDetail | null): W
       return shanghaiWin(snapshot)
     case 'bobs27':
       return bobs27Win(snapshot)
+    case 'soccer':
+      return soccerWin(snapshot)
     default: {
       // A new game id fails to compile here until it says how it wins
       const _unknown: never = snapshot

@@ -378,6 +378,10 @@
   <div class={root}>
     {@render toggles(BOBS27_TOGGLE_ORDER)}
   </div>
+{:else if gameId === 'soccer'}
+  <div class={root}>
+    {@render toggles(teams ? ['goals', 'format', 'bullOff'] : ['goals', 'bullOff'])}
+  </div>
 {:else if gameId === 'killer'}
   <div class={root}>
     {#each [{ key: 'lives', d: 3, max: 5, unit: (n: number) => (n === 1 ? 'life' : 'lives') }, { key: 'hitsToKiller', d: 1, max: 3, unit: (n: number) => (n === 1 ? 'hit' : 'hits') }] as stepper (stepper.key)}

@@ -94,6 +94,7 @@ const LIST_STAT = {
   },
   shanghai: me => value(stat(me, 'total'), 'points'),
   bobs27: me => value(stat(me, 'total'), 'points'),
+  soccer: me => value(stat(me, 'teamGoals'), 'goals'),
   killer: me => value(stat(me, 'livesTaken'), 'lives taken'),
   // "4 rooms · victory"
   dungeon: me => {
@@ -205,6 +206,11 @@ const MODE_TILES = {
     const total = modeStat(s, 'bobs27', 'total')
     const hits = modeStat(s, 'bobs27', 'hits')
     return [plain('Best score', total ? String(total.max) : NONE), plain('Doubles hit', hits ? String(hits.sum) : NONE)]
+  },
+  soccer: s => {
+    const goals = modeStat(s, 'soccer', 'goals')
+    const wins = modeStat(s, 'soccer', 'ballWins')
+    return [plain('Goals', goals ? String(goals.sum) : NONE), plain('Ball wins', wins ? String(wins.sum) : NONE)]
   },
   shanghai: s => {
     const best = modeStat(s, 'shanghai', 'bestRound')

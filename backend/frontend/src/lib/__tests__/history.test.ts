@@ -84,7 +84,7 @@ describe('rulesLine', () => {
     expect(rulesLine(game({ mode: 'minigolf', config }))).toBe('Canal Street · 3 holes · 3 tries per stroke')
   })
   it('empty for an unknown mode or an unreadable config', () => {
-    expect(rulesLine(game({ mode: 'soccer' }))).toBe('')
+    expect(rulesLine(game({ mode: 'darts-golf' }))).toBe('')
     expect(rulesLine(game({ config: {} }))).toBe('')
   })
 })
@@ -151,7 +151,7 @@ describe('historyStat', () => {
       label: 'highest made',
     })
     expect(historyStat(p121({ checkouts: 0, tries: 10, dartsThrown: 90 }))).toBeNull()
-    expect(historyStat(game({ mode: 'soccer' }))).toBeNull()
+    expect(historyStat(game({ mode: 'darts-golf' }))).toBeNull()
   })
 
   it('Higher Lower: lives left, as a number with its own unit (singular at 1)', () => {
@@ -330,7 +330,7 @@ describe('statTiles', () => {
     const empty = stats({ matches: 0, wins: 0, contested: 0, modes: {} })
     expect(statTiles(empty, null, title).map(t => t.value)).toEqual(['0', '–', '–', '–'])
     expect(statTiles(empty, 'x01', title).map(t => t.value)).toEqual(['0', '–', '–', '–'])
-    expect(statTiles(empty, 'soccer', title).map(t => t.label)).toEqual(['soccer matches · 30 days', 'Won'])
+    expect(statTiles(empty, 'darts-golf', title).map(t => t.label)).toEqual(['darts-golf matches · 30 days', 'Won'])
   })
   it('a falling average', () => {
     const t = statTiles(
