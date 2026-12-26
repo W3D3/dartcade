@@ -42,9 +42,13 @@ export const holeSchema = z.object({
     }),
   ).optional(),
   items: many(
-    z.object({
-      bridge: z.object({ from: pt, to: pt, width: z.number(), height: z.number(), ramp: z.number(), rails: z.boolean() }),
-    }),
+    z.union([
+      z.object({
+        bridge: z.object({ from: pt, to: pt, width: z.number(), height: z.number(), ramp: z.number(), rails: z.boolean() }),
+      }),
+      z.object({ loop: z.object({ at: pt, dir: pt, radius: z.number(), width: z.number().optional() }) }),
+      z.object({ zone: z.object({ from: pt, to: pt, width: z.number(), surface: z.enum(['boost', 'sand', 'ice']) }) }),
+    ]),
   ).optional(),
   tee: pt,
   cup: z.object({ at: pt, r: z.number() }),

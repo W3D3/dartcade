@@ -68,6 +68,12 @@ describe('testHole', () => {
     expect(testHole(bridged, P, { rounds: 4, seed: 1, maxStrokes: 6 })).toEqual(r)
   })
 
+  it.each([100, 200, 300])('gets round a loop on the way, with a full putt (way in %i mm)', width => {
+    const looped: Hole = { ...straight, items: [{ loop: { at: [250, 2000], dir: [0, -1], radius: 100, width } }] }
+    const r = testHole(looped, P, { rounds: 3, seed: 1, maxStrokes: 6 })
+    expect(r.reached).toBeGreaterThan(0)
+  })
+
   it('never reaches a walled-in cup', () => {
     const r = testHole(walledIn, P, { rounds: 2, seed: 1, maxStrokes: 3 })
     expect(r.reached).toBe(0)

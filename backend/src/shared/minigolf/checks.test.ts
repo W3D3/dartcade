@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { holeChecks } from './checks.js'
 import { testCourse } from './courses/test.js'
-import type { Bridge, Hole } from './types.js'
+import type { Bridge, Hole, Pt } from './types.js'
 
 const base: Hole = {
   id: 'h',
@@ -268,6 +268,141 @@ describe('holeChecks', () => {
         message: 'Cup is under a bridge',
         element,
       })
+    })
+  })
+
+  describe('loops', () => {
+    // A lane 800 x 1200: a 120 mm loop at y 600 has 600 mm of felt in front of it, and the default
+    // track (200 mm, coming down 260 mm to the right) fits across
+    const lane: Pt[] = [
+      [0, 0],
+      [800, 0],
+      [800, 1200],
+      [0, 1200],
+    ]
+    const withLoop = (radius = 120, hole: Partial<Hole> = {}, width?: number): Hole => ({
+      ...base,
+      outline: lane,
+      tee: [200, 1100],
+      ...hole,
+      items: [{ loop: { at: [200, 600], dir: [0, -1], radius, width } }],
+    })
+    const element = { kind: 'item', index: 0 }
+    const itemChecks = (hole: Hole) => holeChecks(hole).filter(c => c.element?.kind === 'item')
+
+    it('passes a loop with a run-up and room to roll out', () => {
+      expect(itemChecks(withLoop())).toEqual([])
+    })
+
+    it('refuses a radius a putt cannot get round or a ball cannot ride', () => {
+      expect(itemChecks(withLoop(300))).toEqual([{ level: 'error', message: 'item 1 radius must be between 80 and 200 mm', element }])
+      expect(itemChecks(withLoop(40))).toEqual([{ level: 'error', message: 'item 1 radius must be between 80 and 200 mm', element }])
+    })
+
+    it('refuses a hostile loop: its foot off the felt, a huge radius', () => {
+      const off: Hole = { ...withLoop(), items: [{ loop: { at: [1e9, 600], dir: [0, -1], radius: 120 } }] }
+      expect(itemChecks(off)).toEqual([{ level: 'error', message: 'item 1 must stand inside the outline', element }])
+      expect(itemChecks(withLoop(1e9))).toEqual([{ level: 'error', message: 'item 1 radius must be between 80 and 200 mm', element }])
+    })
+
+    // A tall lane for the widest way in: its funnel is 600 mm long
+    const tall = (width: number, x = 200, walls: Hole['walls'] = []): Hole => ({
+      ...base,
+      outline: [
+        [0, 0],
+        [800, 0],
+        [800, 2400],
+        [0, 2400],
+      ],
+      walls,
+      tee: [x, 2300],
+      items: [{ loop: { at: [x, 1200], dir: [0, -1], radius: 120, width } }],
+    })
+
+    it('takes a way-in width from 100 to 300 mm, and refuses one outside it', () => {
+      for (const width of [100, 200, 300]) expect(itemChecks(tall(width))).toEqual([])
+      const bad = { level: 'error', message: 'item 1 width must be between 100 and 300 mm', element }
+      expect(itemChecks(tall(99))).toEqual([bad])
+      expect(itemChecks(tall(301))).toEqual([bad])
+      expect(itemChecks(tall(Infinity))).toEqual([{ ...bad, message: 'item 1 has a non-finite number' }])
+    })
+
+    it('warns when a wide way in reaches past the outline, and refuses a wall through it', () => {
+      expect(itemChecks(tall(100, 80))).toEqual([])
+      expect(itemChecks(tall(300, 80))).toEqual([{ level: 'warning', message: 'Loop reaches past the outline', element }])
+      // A wall across the funnel: a wide way in takes more room than the track does
+      const across = [
+        {
+          points: [
+            [100, 1700],
+            [300, 1700],
+          ] as Pt[],
+        },
+      ]
+      expect(itemChecks(tall(300, 200, across))).toContainEqual({ level: 'error', message: 'Loop runs into a wall', element })
+      expect(itemChecks(tall(100, 200, across)).map(c => c.message)).not.toContain('Loop runs into a wall')
+      // A wall beside the track, past the lane it comes down on, is fine
+      expect(
+        itemChecks(
+          tall(300, 200, [
+            {
+              points: [
+                [600, 1100],
+                [600, 1300],
+              ],
+            },
+          ]),
+        ),
+      ).toEqual([])
+    })
+
+    it('warns without a straight run-up, and refuses a cup inside it', () => {
+      const walled = withLoop(120, {
+        walls: [
+          {
+            points: [
+              [0, 1000],
+              [400, 1000],
+            ],
+          },
+        ],
+      })
+      expect(itemChecks(walled).map(c => c.message)).toEqual(['Loop needs a straight run-up in front of it'])
+      expect(itemChecks(withLoop(120, { cup: { at: [150, 600], r: 54 } }))).toContainEqual({
+        level: 'error',
+        message: 'Cup is under a loop',
+        element,
+      })
+    })
+  })
+
+  describe('zones', () => {
+    const withZone = (to: [number, number], cup = base.cup): Hole => ({
+      ...base,
+      cup,
+      items: [{ zone: { from: [200, 900], to, width: 200, surface: 'sand' } }],
+    })
+    const itemChecks = (hole: Hole) => holeChecks(hole).filter(c => c.element?.kind === 'item')
+
+    it('lets the cup sit in a zone, and warns when one reaches past the outline', () => {
+      expect(itemChecks(withZone([200, 400], { at: [200, 600], r: 54 }))).toEqual([])
+      const wide: Hole = { ...base, items: [{ zone: { from: [200, 900], to: [200, 400], width: 600, surface: 'sand' } }] }
+      expect(itemChecks(wide)).toEqual([
+        { level: 'warning', message: 'Zone reaches past the outline', element: { kind: 'item', index: 0 } },
+      ])
+    })
+
+    it('refuses a hostile zone: an end off the felt, a huge width', () => {
+      const element = { kind: 'item', index: 0 }
+      expect(itemChecks(withZone([200, 1e9]))).toEqual([
+        { level: 'error', message: 'item 1 must start and end inside the outline', element },
+      ])
+      const wide: Hole = { ...base, items: [{ zone: { from: [200, 900], to: [200, 400], width: 1e9, surface: 'ice' } }] }
+      expect(itemChecks(wide)).toEqual([{ level: 'error', message: 'item 1 width must be between 0 and 1000 mm', element }])
+    })
+
+    it('refuses a zone without a length or a width', () => {
+      expect(itemChecks(withZone([200, 900])).map(c => c.message)).toEqual(['item 1 needs two different ends'])
     })
   })
 })

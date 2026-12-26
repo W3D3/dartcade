@@ -19,8 +19,9 @@
   import { HALF, SEGS, segAngle } from '$shared/board'
   import { flagBase } from '$shared/minigolf/geometry'
   import { CUP_DEPTH, groundMesh, heightAt } from '$shared/minigolf/3d/ground'
-  import { BRIDGE_RAIL_THICKNESS, itemMesh, itemRails } from '$shared/minigolf/3d/items'
-  import { DECK_COLOR } from '$lib/minigolf/terrain'
+  import { itemMesh, itemRails } from '$shared/minigolf/3d/items'
+  import { DECK_COLOR, ZONE_COLORS } from '$lib/minigolf/terrain'
+  import { axis, len0 } from '$shared/minigolf/3d/items/strip'
   import { BALL_R, type Hole, type PathPt, type Pt } from '$shared/minigolf/types'
   import {
     CHASE_FOV,
@@ -265,6 +266,22 @@
     )
     if (bumpers.length) g.add(merged(bumpers, toon(BUMPER)))
 
+    // Zones: a strip of colour laid on the felt (they have no shape for the ball to meet)
+    for (const it of h.items ?? []) {
+      if (!('zone' in it)) continue
+      const z = it.zone
+      const { len, ux, uy } = len0(axis(z))
+      // Segments capped: a hole in the editor isn't validated yet
+      const segs = (mm: number) => Math.min(400, Math.max(1, Math.ceil(mm / 50)))
+      const strip = new THREE.PlaneGeometry(len, z.width, segs(len), segs(z.width))
+        .rotateX(-Math.PI / 2)
+        .rotateY(-Math.atan2(uy, ux))
+        .translate((z.from[0] + z.to[0]) / 2, 0, (z.from[1] + z.to[1]) / 2)
+      const patch = new THREE.Mesh(hug(strip, 1.5), toon(ZONE_COLORS[z.surface]))
+      patch.receiveShadow = true
+      g.add(patch)
+    }
+
     // Bridges: the physics' own triangles, lifted like the ball (drawnY), so a ball on a deck sits on it
     const items = itemMesh(h)
     if (items.indices.length > 0) {
@@ -275,13 +292,14 @@
       deck.setAttribute('position', new THREE.BufferAttribute(pos, 3))
       deck.setIndex(new THREE.BufferAttribute(items.indices, 1))
       deck.computeVertexNormals()
-      const pieces = itemRails(h).map(({ a, b, lo, hi }) => {
+      const pieces = itemRails(h).map(({ a, b, lo, hi, thickness }) => {
         const mid: Pt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
-        return new THREE.BoxGeometry(Math.hypot(b[0] - a[0], b[1] - a[1]) + BRIDGE_RAIL_THICKNESS, hi - lo, BRIDGE_RAIL_THICKNESS)
+        return new THREE.BoxGeometry(Math.hypot(b[0] - a[0], b[1] - a[1]) + thickness, hi - lo, thickness)
           .rotateY(-Math.atan2(b[1] - a[1], b[0] - a[0]))
           .translate(mid[0], lift(mid[0], (hi + lo) / 2, mid[1]), mid[1])
       })
-      g.add(merged([deck], toon(DECK_COLOR)))
+      // Double-sided: a loop's track is one sheet, seen from inside and out
+      g.add(merged([deck], toon(DECK_COLOR, THREE.DoubleSide)))
       if (pieces.length) g.add(merged(pieces, toon(RAIL)))
     }
 
