@@ -1,11 +1,11 @@
 <p align="center">
-  <img src="backend/frontend/public/favicon.svg" alt="dartcade logo" width="96" height="96">
+  <img src="docs/brand/mark.svg" alt="dartcade logo" width="96" height="96">
 </p>
 
 <h1 align="center">dartcade</h1>
 
 <p align="center">
-  <strong>More games for your Autodarts board. Free and open source.</strong>
+  <strong>Your dartboard, turned arcade.</strong>
 </p>
 
 <p align="center">
