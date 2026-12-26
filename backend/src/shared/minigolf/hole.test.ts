@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { validateHole } from './hole.js'
 import { holeSchema } from './holeSchema.js'
-import type { Curve, Hole, Pt } from './types.js'
+import type { Curve, Hole, Item, Pt } from './types.js'
 
 const ok: Hole = {
   id: 'h',
@@ -129,6 +129,17 @@ describe('validateHole', () => {
 })
 
 describe('holeSchema', () => {
+  // Every item kind must survive a save and a load: a kind missing from the union can't be stored
+  it('round-trips a hole with each kind of item', () => {
+    const items: Item[] = [
+      { bridge: { from: [100, 300], to: [100, 500], width: 160, height: 100, ramp: 100, rails: true } },
+      { loop: { at: [200, 900], dir: [0, -1], radius: 120, width: 300 } },
+      { zone: { from: [300, 300], to: [300, 500], width: 100, surface: 'sand' } },
+      { tunnel: { from: [100, 1000], to: [300, 1000] } },
+    ]
+    expect(holeSchema.parse({ ...ok, items }).items).toEqual(items)
+  })
+
   it('refuses holes with absurdly many points or pieces', () => {
     expect(holeSchema.safeParse(ok).success).toBe(true)
     const outline = Array.from({ length: 2001 }, (_, k): Pt => [Math.cos(k), Math.sin(k)])

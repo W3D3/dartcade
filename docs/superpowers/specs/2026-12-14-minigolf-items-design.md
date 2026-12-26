@@ -47,11 +47,15 @@ courses' golden-shot snapshots check that.
 ## The ground is one height, an item adds a second surface
 
 The ground is a height map (`3d/ground.ts`, `heightAt`), meshed into one Rapier trimesh. A bridge has a
-lane under it, so it can't be part of the height map. `3d/items.ts` holds every item's shape:
+lane under it, so it can't be part of the height map. Each kind lives in `3d/items/<kind>.ts` and
+describes itself as an `ItemShape` (`top`, `build`, `rails`, `footprint`); `shapeOf` in `3d/items.ts` is
+the one place that tells the kinds apart, and the shapes are built once per hole. From them:
 
 - `itemMesh(hole)`: the items' solid shape as triangles. The physics adds it as a second trimesh and the
   3D view draws the same triangles, so what is drawn is what the ball meets.
 - `itemRails(hole)`: rail blocks standing on an item, built like the walls.
+- the footprint: picking in the editor, the selection outline and the checks that hold for every kind
+  (inside the outline, no cup under it, the tee not under it).
 - `surfaceAt(hole, p, z)`: what a ball whose centre is at height `z` rolls on at `p`: the highest of the
   ground and the items' tops below its centre. The physics' friction, rest and out-of-bounds checks use
   it instead of `heightAt`, so a ball on a deck slows down and rests there, and one under it rolls on.
@@ -84,9 +88,75 @@ Editor: the Bridge tool (G) draws one by dragging from end to end, snapping to t
 Properties panel sets its width, height, ramp length and rails. The 2D view draws the deck in wood with
 its ramps shaded.
 
+## The loop
+
+`{ at, dir, radius, width? }`: the foot of the loop and the way the ball runs in. The track leaves the felt at
+a tangent, rides a vertical circle and comes down one lane (`LOOP_SHIFT`, 160 mm) to the right. Its
+points come from the rational parametrisation of a quarter circle, turned by quarters, so no
+trigonometry. The track's surface never pushes sideways, so its guards steer the ball over: the way up
+is straight (a ball that falls off the top lands back on its own lane and rolls out behind the foot),
+the shift eases in and out between a quarter and three quarters of the turn, and the last quarter runs
+straight, so the ball comes out heading the way it went in.
+
+The track has no top for `surfaceAt`, so the ball counts as in the air on it: no felt friction, and it
+never rests there. It stays on over the top when v² ≥ 5 g (radius − ball) at the foot. Measured with
+1.5 m of felt in front of a 150 mm loop: the theory asks for 92% power, 90% falls back out, 95% gets
+round; a 200 mm loop can't be done from there at all, which is why radii are 80 to 200 mm and a new
+loop is 120 mm.
+
+The track stays two balls wide (`LOOP_WIDTH`, 100 mm) and what the builder widens is the way in,
+`width` (100 to 300 mm, 200 when absent, `LOOP_MOUTH`): two guide rails on the felt in front of the
+foot form a funnel from that width down to the track, one mm of narrowing per side for every 6 mm of
+length (`funnelSides`, 300 mm long by default, 600 at 300 mm), so a dart's aim has a bigger mark to
+hit and the rails carry a ball that arrives a little off the line onto the track. A wider _track_
+was tried first and fails: the lane it comes down on must move further right, and the guards can no
+longer steer the ball over (it keeps its sideways speed and leaves off line, or falls off the top).
+At 110 mm radius and 95% power a putt 3° off the line round a bare track misses (it runs off the
+track's edge), while the default and the widest way in take it round and out on the right lane.
+
+Checks: an error for a radius outside 80 to 200 mm, a width outside 100 to 300 mm, no direction, a cup inside its footprint, and a wall through it (the funnel included);
+warnings for no straight run-up (three radii of clear felt in front of the foot) and no room to roll
+out. Editor: the Loop tool (L) drags from the foot the way the ball runs in; Properties sets the radius and the way in.
+The 2D view draws the track's band from above, the 3D view the same triangles as the physics.
+
+## Zones: speed pads, sand and ice
+
+`{ from, to, width, surface }`: a strip of different felt (`items/strip.ts`, shared with the bridge's
+deck). It has no solid shape; its `ItemShape.feel` tells the roll how the felt under the ball feels:
+`friction` as a share of the felt's and a `push` along the strip. Sand is 4 times the felt's friction,
+ice a quarter, a speed pad pushes 3000 mm/s² from `from` towards `to`, so it speeds a ball rolling with
+it and turns one rolling against it. A zone counts only for a ball on the felt there (not one on a
+bridge over it), and a ball never rests on a speed pad. On plain felt the feel is a factor of 1 and no
+push, so a hole without zones rolls exactly as before. Measured: a half-power putt reaching 1 m of
+sand after 1 m of felt stops about 300 mm in, as v² / (2 × 4 × friction) says.
+
+Checks: an error for no length or no width; a warning past the outline. A cup or tee on a zone is
+fine. Editor: the Zone tool (Z) drags the strip (a speed pad pushes the way it was dragged) with the
+surface picked in Properties, which also changes a selected zone's surface and width. The 2D view draws
+it in its colour with chevrons on a speed pad, the 3D view as a patch on the felt.
+
+## The tunnel
+
+`{ from, to }`: a round mouth (`TUNNEL_R`, 70 mm) at `from` and an exit at `to`. A ball whose centre
+rolls within the mouth (less a ball's radius) on the felt comes out at the exit, as fast and heading
+the same way: `ItemShape.warp` names the exit and the roll moves the body there, velocity kept. A
+tunnel has two parts, so every shape's `footprint` is a list of polygons; picking, the selection and
+the checks go through all of them. The path jumps from the mouth to the exit; the views draw both as
+dark holes in a wooden ring (the exit with a dot in 2D) and a faint line between them in 2D.
+
+The warp waits while another ball lies within a ball's width of the exit (the ball rolls over the mouth
+instead), so it never lands on a resting ball.
+
+Checks: an error for an end off the felt, an exit within two mouths' widths of its own mouth, a cup on
+either end, an exit inside a tunnel mouth (a ball would bounce between them), in a bumper's reach or on
+another item's solid shape (the ball is put down there); warnings for an exit on a wall and the tee on
+either end.
+
 ## Bots
 
 The editor's test bot simulates every putt; each simulation stops after `maxTime`, so it can't hang.
+On a hole with items it also tries a full putt, since a loop needs one.
 The in-game bot never simulates: it plans on a flat map of the felt, where a bridge is plain felt (a
-ball can cross it or pass under it). On a climb it may putt too softly, and the next try of the visit
+ball can cross it or pass under it). A tunnel is a link in that map (`distanceField` in `bot.ts`): the
+cells under its mouth are as far from the cup as its exit, so both bots see a tunnel as a shortcut. On a climb it may putt too softly, and the next try of the visit
 corrects the strength, as it does on slopes.
