@@ -23,19 +23,22 @@ export function bridgeUrl(origin: string): string {
 /** The detection a board will use: Board Manager (Autodarts) or the bridge's own cameras (Dartcade Vision). */
 export type Detection = 'vision' | 'autodarts'
 
-/** Where Dartcade Vision installs today: a service on macOS or Windows can't reach the cameras (#849). */
-export const visionRunsOn = (os: Os): boolean => os === 'linux'
+/**
+ * Where Dartcade Vision installs today: Linux's service reaches the cameras, Windows runs the bridge
+ * in the user's login session instead. macOS's LaunchAgent waits for a check on a real Mac (#849).
+ */
+export const visionRunsOn = (os: Os): boolean => os !== 'macos'
 
 export function installCommand(os: Os, token: string, origin: string, detection: Detection = 'autodarts'): string {
   const backend = bridgeUrl(origin)
-  // Scoring from the cameras needs ffmpeg, which --cameras installs
-  const cameras = detection === 'vision' && visionRunsOn(os) ? ' --cameras' : ''
+  // The cameras need ffmpeg and, on Windows and macOS, the login session: --cameras sets up both
+  const vision = detection === 'vision' && visionRunsOn(os)
   switch (os) {
     case 'linux':
     case 'macos':
-      return `curl -fsSL ${INSTALL_SH} | DARTCADE_INSTALL_TOKEN=${token} sh -s -- --service${cameras} --backend-url ${backend}`
+      return `curl -fsSL ${INSTALL_SH} | DARTCADE_INSTALL_TOKEN=${token} sh -s -- --service${vision ? ' --cameras' : ''} --backend-url ${backend}`
     case 'windows':
-      return `& ([scriptblock]::Create((irm ${INSTALL_PS1}))) -InstallToken ${token} -BackendUrl ${backend}`
+      return `& ([scriptblock]::Create((irm ${INSTALL_PS1}))) -InstallToken ${token} -BackendUrl ${backend}${vision ? ' -Cameras' : ''}`
   }
 }
 
@@ -47,4 +50,14 @@ export const OS_NOTES: Record<Os, string> = {
     'Installs a launchd service (it asks for your password): it starts at boot and restarts if it stops. It also sets up Big screen for the logged-in desktop user. It expects the Board Manager on this machine; if it runs elsewhere, add --board-url http://<ip>:3180.',
   windows:
     'Run it in an Administrator PowerShell. It installs a Windows service that starts at boot and restarts if it stops. It also sets up Big screen for the logged-in desktop user. It expects the Board Manager on this machine; if it runs elsewhere, add -BoardUrl http://<ip>:3180.',
+}
+
+/** What to know about the Dartcade Vision command, under it, where it runs (visionRunsOn). */
+export const VISION_NOTES: Record<Os, string> = {
+  linux:
+    'Installs a systemd service with ffmpeg for the cameras: it starts at boot and restarts if it stops. It also sets up Big screen for the logged-in desktop user.',
+  macos:
+    'Installs the bridge in your login session with ffmpeg for the cameras (it asks for your password, then macOS asks to allow the cameras): it starts when you log in and restarts if it stops. It also opens Big screen.',
+  windows:
+    'Run it in an Administrator PowerShell. It installs ffmpeg for the cameras and the bridge in your login session, where Windows lets it open them: it starts when you log in and restarts if it stops. It also opens Big screen.',
 }
