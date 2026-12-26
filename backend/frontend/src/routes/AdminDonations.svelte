@@ -2,6 +2,8 @@
      yet (the donor's email matched no verified account), the email masked, and Give to… to hand
      one to the donor's account by hand. Amounts are never shown here. -->
 <script lang="ts">
+  import LoadingBlock from '$lib/components/LoadingBlock.svelte'
+  import { Skeleton } from '$lib/components/ui/skeleton'
   import { push } from 'svelte-spa-router'
   import Layout from '$lib/components/Layout.svelte'
   import PageMain from '$lib/components/PageMain.svelte'
@@ -85,6 +87,12 @@
           </ul>
           <p class="text-small text-text-dim">Kept a year, then deleted. Amounts are for bookkeeping and stay in the database.</p>
         </section>
+      {:else if !error}
+        <LoadingBlock label="Loading the donations">
+          {#snippet skeleton()}
+            <Skeleton class="h-64 rounded-card" />
+          {/snippet}
+        </LoadingBlock>
       {/if}
     </PageMain>
     {#if giving}

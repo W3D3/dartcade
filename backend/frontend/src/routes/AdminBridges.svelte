@@ -2,6 +2,8 @@
      Board Manager, level, channel, last connected), then a table of every bridge, filtered from the address;
      a chart's bar or legend item filters the table too. A row opens the bridge in full, read only. -->
 <script lang="ts">
+  import LoadingBlock from '$lib/components/LoadingBlock.svelte'
+  import { Skeleton } from '$lib/components/ui/skeleton'
   import { get } from 'svelte/store'
   import { push, querystring, replace } from 'svelte-spa-router'
   import { RefreshCw, X } from '@lucide/svelte'
@@ -341,6 +343,18 @@
             tableClass="min-w-[920px]"
           />
         </section>
+      {:else if !loadError}
+        <LoadingBlock label="Loading the bridges">
+          {#snippet skeleton()}
+            <div class="flex flex-col gap-4 md:gap-5">
+              <div class="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+                {#each [0, 1, 2, 3, 4, 5] as i (i)}<Skeleton class="h-24 rounded-card" />{/each}
+              </div>
+              <Skeleton class="h-72 rounded-card" />
+              <Skeleton class="h-96 rounded-card" />
+            </div>
+          {/snippet}
+        </LoadingBlock>
       {/if}
     </PageMain>
   {/if}

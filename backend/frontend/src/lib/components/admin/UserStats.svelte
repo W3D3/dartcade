@@ -2,6 +2,7 @@
   // The admin users page's header: totals, new and active accounts as tiles, then how the number of
   // accounts grew over the picked range as a line and the new accounts per day, week or month as bars (a
   // bar opens the list of who signed up then).
+  import { Skeleton } from '$lib/components/ui/skeleton'
   import ErrorText from '$lib/components/ErrorText.svelte'
   import LoadingBlock from '$lib/components/LoadingBlock.svelte'
   import SegmentedControl from '$lib/components/stats/SegmentedControl.svelte'
@@ -49,7 +50,18 @@
 
 <section class="flex flex-col gap-3 md:gap-4" aria-label="Accounts">
   {#if error}<ErrorText>{error}</ErrorText>{/if}
-  {#if !loaded && !error}<LoadingBlock rows={3} label="Loading the account numbers" onretry={() => void refresh()} />{/if}
+  {#if !loaded && !error}
+    <LoadingBlock label="Loading the account numbers" onretry={() => void refresh()}>
+      {#snippet skeleton()}
+        <div class="flex flex-col gap-3 md:gap-4">
+          <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 md:gap-4">
+            {#each [0, 1, 2, 3, 4] as i (i)}<Skeleton class="h-[103px] rounded-card" />{/each}
+          </div>
+          <Skeleton class="h-[690px] rounded-card" />
+        </div>
+      {/snippet}
+    </LoadingBlock>
+  {/if}
   {#if loaded}
     {@const s = loaded.stats}
     <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 md:gap-4">

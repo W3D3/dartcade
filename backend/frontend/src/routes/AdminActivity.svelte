@@ -1,6 +1,7 @@
 <!-- Admin Activity page (`#/admin/activity`): who is on, signups, games per day, the busiest hours and what is
      running, counted from existing tables and live state; refreshed every 20 s while the tab is visible. -->
 <script lang="ts">
+  import { Skeleton } from '$lib/components/ui/skeleton'
   import LoadingBlock from '$lib/components/LoadingBlock.svelte'
   import { onMount } from 'svelte'
   import { push } from 'svelte-spa-router'
@@ -143,7 +144,22 @@
       <UsersOnline {days} />
 
       {#if loadError}<ErrorText>{loadError}</ErrorText>{/if}
-      {#if !activity && !loadError}<LoadingBlock rows={4} label="Loading the activity" onretry={() => void refresh()} />{/if}
+      {#if !activity && !loadError}
+        <LoadingBlock label="Loading the activity" onretry={() => void refresh()}>
+          {#snippet skeleton()}
+            <div class="flex flex-col gap-4 md:gap-5">
+              <div class="grid grid-cols-2 lg:grid-cols-5 gap-3 md:gap-4">
+                {#each [0, 1, 2, 3, 4] as i (i)}<Skeleton class="h-[103px] rounded-card" />{/each}
+              </div>
+              <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 md:gap-5 items-start">
+                <Skeleton class="h-80 rounded-card lg:col-span-2" />
+                <Skeleton class="h-80 rounded-card" />
+              </div>
+              <Skeleton class="h-80 rounded-card" />
+            </div>
+          {/snippet}
+        </LoadingBlock>
+      {/if}
 
       {#if activity}
         {@const a = activity}
