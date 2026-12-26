@@ -17081,6 +17081,135 @@
           }
         }
       },
+      "SoccerDetail": {
+        "type": "object",
+        "required": [
+          "mode",
+          "goals",
+          "teamOf",
+          "turns",
+          "sides"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "soccer"
+            ]
+          },
+          "goals": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The goals a side needed to win"
+          },
+          "teamOf": {
+            "type": "array",
+            "description": "The side (0 or 1) of every seat",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1
+            }
+          },
+          "teams": {
+            "type": "array",
+            "description": "Only in a team game",
+            "items": {
+              "$ref": "#/components/schemas/TeamView"
+            }
+          },
+          "turns": {
+            "type": "array",
+            "description": "Every turn, in the order thrown",
+            "items": {
+              "type": "object",
+              "required": [
+                "seat",
+                "side",
+                "ballBefore",
+                "ballAfter",
+                "darts"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "seat": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "side": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1
+                },
+                "ballBefore": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "nullable": true,
+                  "description": "The side holding the ball when the turn began; null: nobody yet"
+                },
+                "ballAfter": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "nullable": true,
+                  "description": "The side holding the ball when it ended"
+                },
+                "darts": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "label",
+                      "outcome"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "label": {
+                        "type": "string",
+                        "description": "S20, D16, T5, S25 (the bull), D25 (the bullseye), Miss"
+                      },
+                      "outcome": {
+                        "type": "string",
+                        "enum": [
+                          "ball",
+                          "goal",
+                          "wasted",
+                          "none"
+                        ],
+                        "description": "ball: won the ball; goal: a double with the ball; wasted: a double without it; none: nothing"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "sides": {
+            "type": "array",
+            "description": "Per side",
+            "items": {
+              "type": "object",
+              "required": [
+                "place",
+                "goals"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "place": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "goals": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          }
+        }
+      },
       "DungeonDetail": {
         "type": "object",
         "required": [
@@ -23095,6 +23224,9 @@
               },
               {
                 "$ref": "#/components/schemas/Bobs27Detail"
+              },
+              {
+                "$ref": "#/components/schemas/SoccerDetail"
               }
             ],
             "discriminator": {
@@ -23111,7 +23243,8 @@
                 "shanghai": "#/components/schemas/ShanghaiDetail",
                 "killer": "#/components/schemas/KillerDetail",
                 "dungeon": "#/components/schemas/DungeonDetail",
-                "bobs27": "#/components/schemas/Bobs27Detail"
+                "bobs27": "#/components/schemas/Bobs27Detail",
+                "soccer": "#/components/schemas/SoccerDetail"
               }
             }
           },

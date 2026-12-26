@@ -59,6 +59,7 @@ export function callGame(s: Snapshot): CallGame | null {
     case 'mission':
     case 'dungeon':
     case 'killer':
+    case 'soccer':
       return null
   }
 }
@@ -66,9 +67,12 @@ export function callGame(s: Snapshot): CallGame | null {
 /**
  * What the caller says for a mode without a running score, between two snapshots of the same game:
  * Killer calls "Killer" when a player becomes one, "Out" when one goes out, then "Game shot" for the
- * last one standing. A clip-based voice can't say whose number, so names are left out.
+ * last one standing; Dart Soccer calls "Game shot" for the winning goal. A clip-based voice can't say
+ * whose number, so names are left out.
  */
 export function eventCalls(before: Snapshot, after: Snapshot): Call {
+  if (after.gameId === 'soccer' && before.gameId === 'soccer')
+    return after.game.winner !== null && before.game.winner === null ? [['gameshot']] : []
   if (after.gameId !== 'killer' || before.gameId !== 'killer') return []
   const was = before.game.seats
   const call: Call = after.game.seats.flatMap((s, i): Call => {

@@ -46,7 +46,7 @@ describe('lobby text', () => {
     expect(gameName('p121')).toBe('121')
     expect(gameName('hilo')).toBe('Higher Lower')
     expect(gameName('cricket')).toBe('Cricket')
-    expect(gameName('soccer')).toBe('soccer')
+    expect(gameName('darts-golf')).toBe('darts-golf')
   })
 
   it('sums up the next game', () => {
@@ -348,7 +348,7 @@ describe('invite lines', () => {
     )
     expect(nextGameLine({ gameId: 'hilo', config: { startHigh: 41, startLow: 21, lives: 3 } })).toBe('Higher Lower · 41 / 21 · 3 lives')
     expect(nextGameLine({ gameId: 'cricket', config: { mode: 'cutthroat', firstTo: 3 } })).toBe('Cricket · Cut-throat · First to 3')
-    expect(nextGameLine({ gameId: 'soccer', config: {} })).toBe('soccer')
+    expect(nextGameLine({ gameId: 'darts-golf', config: {} })).toBe('darts-golf')
   })
 
   it('lists the first faces by name and counts the rest', () => {

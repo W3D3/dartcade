@@ -11,6 +11,7 @@ import type {
   ShanghaiGame,
   KillerGame,
   Bobs27Game,
+  SoccerGame,
   X01Game,
 } from '../schema/game-ws.js'
 
@@ -67,6 +68,12 @@ export type Bobs27View = Omit<Bobs27Game, EngineViewField | 'bullOff'>
 
 /** What bobs27Module.view() (Bob's 27 with the bull off) returns. */
 export type Bobs27ModuleView = Bobs27View & BullOffViewField
+
+/** What soccerGame.view() returns; withBullOff adds `bullOff` (and may set phase to 'bulloff'). */
+export type SoccerView = Omit<SoccerGame, EngineViewField | 'bullOff'>
+
+/** What soccerModule.view() (Dart Soccer with the bull off) returns. */
+export type SoccerModuleView = SoccerView & BullOffViewField
 
 /** What cricketGame.view() returns; withBullOff adds `bullOff` (and may set phase to 'bulloff'). */
 export type CricketView = Omit<CricketGame, EngineViewField | 'bullOff'>

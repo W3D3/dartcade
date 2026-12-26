@@ -40,6 +40,9 @@ function eventGame(s: Snapshot): EventGame {
     // A hit is a dart on the round's double
     case 'bobs27':
       return { ...s.game, currentVisitHits: s.game.currentVisitDarts.map(d => isHit(d, targetOf(s.game))) }
+    // A hit is a dart that won the ball or scored
+    case 'soccer':
+      return { ...s.game, currentVisitHits: s.game.darts.map(d => d.outcome === 'ball' || d.outcome === 'goal') }
     // A hit is a dart that did something: a step towards killer, a life taken or healed
     case 'killer':
       return { ...s.game, currentVisitHits: s.game.darts.map(d => d.effect.kind !== 'none') }

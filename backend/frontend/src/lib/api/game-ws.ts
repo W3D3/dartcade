@@ -453,6 +453,112 @@ export type Bobs27Snapshot = SnapshotBase & {
   game: Bobs27Game
 }
 /**
+ * Dart Soccer view plus the engine's per-session fields and the bull off.
+ *
+ * This interface was referenced by `GameWs`'s JSON-Schema
+ * via the `definition` "SoccerGame".
+ */
+export type SoccerGame = EngineGameFields & {
+  cfg: {
+    /**
+     * The goals a side needs to win.
+     */
+    goals: number
+  }
+  phase: 'bulloff' | 'game' | 'finished'
+  currentPlayer: number
+  /**
+   * The seat that throws after the open visit, by the same rotation as the engine; null once the game is over, and when this visit ends it.
+   */
+  nextPlayer: number | null
+  /**
+   * A seat of the winning side (its first).
+   */
+  winner: number | null
+  /**
+   * The side holding the ball; null until the first bull.
+   */
+  ball: number | null
+  /**
+   * The side of every seat: the seat itself in singles, its team in a team game.
+   */
+  teamOf: number[]
+  /**
+   * Goals per side.
+   */
+  goals: number[]
+  /**
+   * The open visit's darts, already applied to `ball` and `goals`.
+   */
+  darts: {
+    /**
+     * S20, D16, T5, S25 (the bull), D25 (the bullseye), Miss.
+     */
+    label: string
+    /**
+     * ball: won the ball; goal: a double with the ball; wasted: a double without it; none: nothing.
+     */
+    outcome: 'ball' | 'goal' | 'wasted' | 'none'
+  }[]
+  /**
+   * Every finished turn, in the order thrown.
+   */
+  turns: SoccerTurn[]
+  /**
+   * Per side, counting the open visit.
+   */
+  sides: {
+    goals: number
+    /**
+     * Darts thrown with the ball.
+     */
+    shots: number
+    ballWins: number
+    bullseyeWins: number
+    bullseyeGoals: number
+    /**
+     * Doubles hit without the ball.
+     */
+    wasted: number
+    /**
+     * Turns of either side that ended with this side holding the ball.
+     */
+    turnsWithBall: number
+    turns: number
+    longestRun: number
+    topDouble: {
+      label: string
+      goals: number
+    } | null
+    /**
+     * Null until the game is finished.
+     */
+    place: number | null
+  }[]
+  /**
+   * Only in a team game: each team with its goals.
+   */
+  teams?: {
+    id: TeamId
+    name: string
+    seats: number[]
+    goals: number
+  }[]
+  /**
+   * No more darts count this visit: the game is won, or the thrower's bull off dart is in.
+   */
+  visitLocked: boolean
+  bullOff: BullOffView | null
+}
+/**
+ * This interface was referenced by `GameWs`'s JSON-Schema
+ * via the `definition` "SoccerSnapshot".
+ */
+export type SoccerSnapshot = SnapshotBase & {
+  gameId: 'soccer'
+  game: SoccerGame
+}
+/**
  * What one dart did: nothing, a step towards becoming a killer, lives taken from a seat (the thrower itself for its own number), or lives healed.
  *
  * This interface was referenced by `GameWs`'s JSON-Schema
@@ -825,6 +931,7 @@ export type Snapshot =
   | KillerSnapshot
   | DungeonSnapshot
   | Bobs27Snapshot
+  | SoccerSnapshot
 /**
  * This interface was referenced by `GameWs`'s JSON-Schema
  * via the `definition` "MissionSnapshot".
@@ -1679,6 +1786,32 @@ export interface ShanghaiVisit {
   target: number
   score: number
   shanghai: boolean
+}
+/**
+ * This interface was referenced by `GameWs`'s JSON-Schema
+ * via the `definition` "SoccerTurn".
+ */
+export interface SoccerTurn {
+  seat: number
+  side: number
+  /**
+   * The side holding the ball when the turn began.
+   */
+  ballBefore: number | null
+  /**
+   * The side holding the ball when it ended.
+   */
+  ballAfter: number | null
+  darts: {
+    /**
+     * S20, D16, T5, S25 (the bull), D25 (the bullseye), Miss.
+     */
+    label: string
+    /**
+     * ball: won the ball; goal: a double with the ball; wasted: a double without it; none: nothing.
+     */
+    outcome: 'ball' | 'goal' | 'wasted' | 'none'
+  }[]
 }
 /**
  * This interface was referenced by `GameWs`'s JSON-Schema

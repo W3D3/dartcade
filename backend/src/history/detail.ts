@@ -15,6 +15,7 @@ import type {
   ShanghaiDetail,
   KillerDetail,
   Bobs27Detail,
+  SoccerDetail,
   X01Detail,
 } from '../session/types.js'
 import { getFinishedGame, getGameDetails, saveGameDetail, type HistoryGame } from '../db/history.js'
@@ -34,6 +35,7 @@ export type Detail =
   | ShanghaiDetail
   | KillerDetail
   | Bobs27Detail
+  | SoccerDetail
   | DungeonDetail
 type Built = { detail: Detail; stats: MatchStats }
 

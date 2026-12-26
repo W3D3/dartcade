@@ -8,6 +8,7 @@ import { cricketMeta } from '../cricket/view.js'
 import { shanghaiMeta } from '../shanghai/view.js'
 import { killerMeta } from '../killer/view.js'
 import { bobs27Meta } from '../bobs27/view.js'
+import { soccerMeta } from '../soccer/view.js'
 import { x01Meta, atcMeta, minigolfMeta } from './meta.js'
 import { rulesOf } from './rules.js'
 
@@ -44,6 +45,8 @@ function meta(s: Snapshot): string {
       return killerMeta(s.game, s.players.length)
     case 'bobs27':
       return bobs27Meta(s.game, s.players.length)
+    case 'soccer':
+      return soccerMeta(s.game)
     // "Act 1 · Floor 4 of 9" (Dungeon-Pixel-Map's header)
     case 'dungeon':
       return `Act 1 · Floor ${Math.max(1, s.game.floor)} of ${s.game.floors}`

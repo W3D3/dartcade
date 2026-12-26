@@ -270,6 +270,24 @@
           </p>
         {/if}
 
+        {#if view.story}
+          <p class="rise r2 mt-[-6px] mb-0 text-center text-base md:text-lg text-ink-2">{view.story}</p>
+        {/if}
+
+        {#if view.moments?.length}
+          <section aria-label="Key moments" class="rise r3 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-[10px]">
+            {#each view.moments as m (m.label)}
+              <div class="min-w-0 flex items-center gap-[10px] px-[14px] py-[10px] rounded-lg bg-surface-panel border border-line-2">
+                <Avatar name={m.name} guest={m.face?.userId === null} face={m.face} class="size-[30px] text-small" />
+                <span class="flex flex-col gap-px min-w-0">
+                  <span class="text-caption tracking-cta uppercase text-accent truncate">{m.label} · {m.name}</span>
+                  <span class="text-label text-ink-2 truncate">{m.text}</span>
+                </span>
+              </div>
+            {/each}
+          </section>
+        {/if}
+
         {#if view.legs.length}
           <section aria-label="Legs" class="rise r3 grid grid-cols-2 md:flex gap-[10px]">
             {#each view.legs as leg (leg.n)}

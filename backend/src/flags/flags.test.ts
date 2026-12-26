@@ -117,6 +117,7 @@ describe('flags', () => {
       { key: 'gamemode.cricket.enabled', value: true, reason: 'TARGETING_MATCH', variant: 'on' },
       { key: 'gamemode.shanghai.enabled', value: true, reason: 'TARGETING_MATCH', variant: 'on' },
       { key: 'gamemode.bobs27.enabled', value: true, reason: 'TARGETING_MATCH', variant: 'on' },
+      { key: 'gamemode.soccer.enabled', value: true, reason: 'TARGETING_MATCH', variant: 'on' },
       { key: 'gamemode.killer.enabled', value: false, reason: 'TARGETING_MATCH', variant: 'off' },
       { key: 'gamemode.dungeon.enabled', value: true, reason: 'TARGETING_MATCH', variant: 'on' },
       { key: 'missions.enabled', value: true, reason: 'TARGETING_MATCH', variant: 'on' },

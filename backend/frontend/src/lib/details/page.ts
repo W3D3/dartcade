@@ -128,6 +128,11 @@ const HEADLINE = {
     const totals = sides.map(s => (Object.hasOwn(s.values, 'total') ? s.values.total : 0)).map(t => (t < 0 ? `−${-t}` : String(t)))
     return { big: totals.join(' – '), caption: 'Points', scores: totals }
   },
+  soccer: (d, sides) => {
+    if (d.detail.mode !== 'soccer') return NO_HEADLINE
+    const goals = sides.map(s => (Object.hasOwn(s.values, 'teamGoals') ? s.values.teamGoals : 0))
+    return scored(goals, `Goals · first to ${d.detail.goals}`)
+  },
 } satisfies Record<GameId, (d: GameDetail, sides: DetailSide[]) => Headline>
 
 export function headline(d: GameDetail, sides: DetailSide[]): Headline {

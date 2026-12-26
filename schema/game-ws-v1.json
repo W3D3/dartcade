@@ -1725,6 +1725,314 @@
       ],
       "unevaluatedProperties": false
     },
+    "SoccerTurn": {
+      "title": "SoccerTurn",
+      "type": "object",
+      "required": ["seat", "side", "ballBefore", "ballAfter", "darts"],
+      "additionalProperties": false,
+      "properties": {
+        "seat": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "side": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "ballBefore": {
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "maximum": 1,
+          "description": "The side holding the ball when the turn began."
+        },
+        "ballAfter": {
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "maximum": 1,
+          "description": "The side holding the ball when it ended."
+        },
+        "darts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["label", "outcome"],
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string",
+                "description": "S20, D16, T5, S25 (the bull), D25 (the bullseye), Miss."
+              },
+              "outcome": {
+                "type": "string",
+                "enum": ["ball", "goal", "wasted", "none"],
+                "description": "ball: won the ball; goal: a double with the ball; wasted: a double without it; none: nothing."
+              }
+            }
+          }
+        }
+      }
+    },
+    "SoccerGame": {
+      "title": "SoccerGame",
+      "description": "Dart Soccer view plus the engine's per-session fields and the bull off.",
+      "allOf": [
+        {
+          "$ref": "#/$defs/EngineGameFields"
+        },
+        {
+          "type": "object",
+          "required": [
+            "cfg",
+            "phase",
+            "currentPlayer",
+            "nextPlayer",
+            "winner",
+            "ball",
+            "teamOf",
+            "goals",
+            "darts",
+            "turns",
+            "sides",
+            "visitLocked",
+            "bullOff"
+          ],
+          "properties": {
+            "cfg": {
+              "type": "object",
+              "required": ["goals"],
+              "additionalProperties": false,
+              "properties": {
+                "goals": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "The goals a side needs to win."
+                }
+              }
+            },
+            "phase": {
+              "type": "string",
+              "enum": ["bulloff", "game", "finished"]
+            },
+            "currentPlayer": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "nextPlayer": {
+              "type": ["integer", "null"],
+              "minimum": 0,
+              "description": "The seat that throws after the open visit, by the same rotation as the engine; null once the game is over, and when this visit ends it."
+            },
+            "winner": {
+              "type": ["integer", "null"],
+              "description": "A seat of the winning side (its first)."
+            },
+            "ball": {
+              "type": ["integer", "null"],
+              "minimum": 0,
+              "maximum": 1,
+              "description": "The side holding the ball; null until the first bull."
+            },
+            "teamOf": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "description": "The side of every seat: the seat itself in singles, its team in a team game."
+            },
+            "goals": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "description": "Goals per side."
+            },
+            "darts": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["label", "outcome"],
+                "additionalProperties": false,
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "description": "S20, D16, T5, S25 (the bull), D25 (the bullseye), Miss."
+                  },
+                  "outcome": {
+                    "type": "string",
+                    "enum": ["ball", "goal", "wasted", "none"],
+                    "description": "ball: won the ball; goal: a double with the ball; wasted: a double without it; none: nothing."
+                  }
+                }
+              },
+              "description": "The open visit's darts, already applied to `ball` and `goals`."
+            },
+            "turns": {
+              "type": "array",
+              "description": "Every finished turn, in the order thrown.",
+              "items": {
+                "$ref": "#/$defs/SoccerTurn"
+              }
+            },
+            "sides": {
+              "type": "array",
+              "description": "Per side, counting the open visit.",
+              "items": {
+                "type": "object",
+                "required": [
+                  "goals",
+                  "shots",
+                  "ballWins",
+                  "bullseyeWins",
+                  "bullseyeGoals",
+                  "wasted",
+                  "turnsWithBall",
+                  "turns",
+                  "longestRun",
+                  "topDouble",
+                  "place"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "goals": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "shots": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Darts thrown with the ball."
+                  },
+                  "ballWins": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "bullseyeWins": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "bullseyeGoals": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "wasted": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Doubles hit without the ball."
+                  },
+                  "turnsWithBall": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Turns of either side that ended with this side holding the ball."
+                  },
+                  "turns": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "longestRun": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "topDouble": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "required": ["label", "goals"],
+                        "additionalProperties": false,
+                        "properties": {
+                          "label": {
+                            "type": "string"
+                          },
+                          "goals": {
+                            "type": "integer",
+                            "minimum": 1
+                          }
+                        }
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "place": {
+                    "type": ["integer", "null"],
+                    "minimum": 1,
+                    "description": "Null until the game is finished."
+                  }
+                }
+              }
+            },
+            "teams": {
+              "type": "array",
+              "description": "Only in a team game: each team with its goals.",
+              "items": {
+                "type": "object",
+                "required": ["id", "name", "seats", "goals"],
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "$ref": "common-v1.json#/$defs/TeamId"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "seats": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  },
+                  "goals": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            },
+            "visitLocked": {
+              "type": "boolean",
+              "description": "No more darts count this visit: the game is won, or the thrower's bull off dart is in."
+            },
+            "bullOff": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/BullOffView"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "SoccerSnapshot": {
+      "title": "SoccerSnapshot",
+      "allOf": [
+        {
+          "$ref": "#/$defs/SnapshotBase"
+        },
+        {
+          "type": "object",
+          "required": ["gameId", "game"],
+          "properties": {
+            "gameId": {
+              "const": "soccer"
+            },
+            "game": {
+              "$ref": "#/$defs/SoccerGame"
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
     "KillerEffect": {
       "title": "KillerEffect",
       "description": "What one dart did: nothing, a step towards becoming a killer, lives taken from a seat (the thrower itself for its own number), or lives healed.",
@@ -3078,6 +3386,9 @@
         },
         {
           "$ref": "#/$defs/Bobs27Snapshot"
+        },
+        {
+          "$ref": "#/$defs/SoccerSnapshot"
         }
       ]
     },
