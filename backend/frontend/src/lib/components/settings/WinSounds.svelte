@@ -32,8 +32,11 @@
   const beeps = createSounds(() => settings.winVolume)
   const files = createCaller(() => settings.winVolume)
 
+  // Until the first answer, a row can't say whether its sound is yours or the built-in one
+  let soundsLoaded = $state(false)
   async function reload() {
     sounds = await fetchWinSounds().catch(() => null)
+    soundsLoaded = true
   }
   onMount(() => {
     void reload()
@@ -88,7 +91,11 @@
     <div class="flex flex-wrap items-center justify-between gap-3">
       <span class="flex flex-col gap-[2px] min-w-0">
         <span id="win-{row.kind}" class="text-body text-text">{row.label}</span>
-        <span class="text-small text-text-dim">{own ? `Your sound · ${formatMB(own.bytes)} MB` : 'Built-in'}</span>
+        {#if soundsLoaded}
+          <span class="text-small text-text-dim">{own ? `Your sound · ${formatMB(own.bytes)} MB` : 'Built-in'}</span>
+        {:else}
+          <Skeleton class="w-32 text-small">Built-in</Skeleton>
+        {/if}
       </span>
       <span class="flex items-center gap-2">
         <PreviewButton label="Preview {row.label}" onplay={() => preview(row.kind, row.builtinSeconds)} />
