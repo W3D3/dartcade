@@ -47,4 +47,5 @@ export const GROUP_ORDER: readonly (GameId | null)[] = [
   'dungeon',
   'bobs27',
   'defuse',
+  'soccer',
 ]

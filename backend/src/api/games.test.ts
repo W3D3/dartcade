@@ -102,6 +102,7 @@ describe('GET /api/gamemodes', () => {
       'cricket',
       'shanghai',
       'bobs27',
+      'soccer',
     ])
     await setOverrides(new Map())
   })

@@ -82,6 +82,7 @@ const MODE_TILES: Record<Exclude<GameId, UncountedId>, (rows: SeatRow[]) => Raw[
     int('bestScore', 'Best score', best(rows, 'total', Math.max)),
     int('doublesHit', 'Doubles hit', sum(rows, 'hits')),
   ],
+  soccer: rows => [...winTiles(rows), int('goals', 'Goals', sum(rows, 'goals')), int('ballWins', 'Ball wins', sum(rows, 'ballWins'))],
   killer: rows => [
     ...winTiles(rows),
     int('livesTaken', 'Lives taken', sum(rows, 'livesTaken')),
