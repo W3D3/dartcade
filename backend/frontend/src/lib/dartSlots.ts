@@ -156,13 +156,16 @@ export function shanghaiSlots(o: { darts: ThrownDart[]; hits: boolean[]; target:
 export function bobs27Slots(o: { darts: ThrownDart[]; target: number }): Slot[] {
   const done = o.darts.slice(0, DARTS_PER_VISIT).map((d, i) => {
     const hit = isHit({ segment: { number: d.segment?.number ?? 0, multiplier: d.segment?.multiplier ?? 0 } }, o.target)
-    return thrownSlot(d, i, hit, hit ? `+${valueOf(o.target)}` : '0')
+    return thrownSlot(d, i, hit, hit ? `+${valueOf(o.target)}` : 'No hit')
   })
   return [
     ...done,
     ...openSlots(
       done.length,
-      Array.from({ length: DARTS_PER_VISIT }, () => ({ label: targetLabel(o.target), foot: '' })),
+      Array.from({ length: DARTS_PER_VISIT - done.length }, (_, i) => ({
+        label: targetLabel(o.target),
+        foot: `Dart ${done.length + i + 1}`,
+      })),
     ),
   ]
 }

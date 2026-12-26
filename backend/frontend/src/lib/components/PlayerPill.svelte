@@ -11,6 +11,7 @@
     winner: 'Winner',
     lost: '−1 life',
     out: 'Out',
+    'must-hit': 'Must hit',
   }
 </script>
 
@@ -21,11 +22,13 @@
     ? 'bg-accent text-accent-fg font-bold'
     : kind === 'lost'
       ? 'bg-live text-bg font-bold'
-      : kind === 'out'
-        ? 'bg-surface-paused text-text-dim font-bold'
-        : kind === 'leading'
-          ? 'border border-line-pip text-text font-bold'
-          : 'border border-line-chip text-text-dim font-semibold'}"
+      : kind === 'must-hit'
+        ? 'bg-live-soft text-live-text font-bold'
+        : kind === 'out'
+          ? 'bg-surface-paused text-text-dim font-bold'
+          : kind === 'leading'
+            ? 'border border-line-pip text-text font-bold'
+            : 'border border-line-chip text-text-dim font-semibold'}"
 >
   {#if kind === 'leading'}
     <Trophy size={13} />
