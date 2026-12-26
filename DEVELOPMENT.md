@@ -711,7 +711,17 @@ dart, a takeout and a connect, with the combined still. The stills are gray, as 
 frames are. There are no corrections, moved darts or cleared visits, no `motion` events, and
 `motion.state` never says whether a takeout is partial or full. The Linux service reaches the cameras through the `video` group, with `vision.json` in
 its state dir (`/var/lib/dartcade-bridge`). A Windows or macOS service account can't open
-cameras: that service logs why once and waits, so run the bridge in the desktop session there.
+cameras: that service logs why once and waits. There the camera install runs the bridge in the
+desktop user's login session instead (`dartcade-bridge install --source cameras`, which the
+scripts' `-Cameras`/`--cameras` pass; `--mode service|session` picks one by hand). On Windows it is
+a logon task (`schtasks`, task `dartcade-bridge`, as the user, not elevated, in a headless `conhost`, so no window); on
+macOS a LaunchAgent (`~/Library/LaunchAgents/dartcade-bridge.plist`, loaded into `gui/<uid>`). Both
+run a copy of the bridge and `dartcade-vision` in the user's config dir (`%APPDATA%\dartcade`,
+`~/Library/Application Support/dartcade`, the dir a bridge started by hand uses, so its pairing
+carries over), started with `--background`: it logs to `bridge.log` there, updates itself and opens
+Big screen itself. Installing one mode removes the other and carries `bridge.toml` over;
+`uninstall` removes both. Code in `bridge/cmd/bridge/session*.go`; `test-bridge-desktop` in CI
+registers both for real.
 On an install that predates the camera source, run the install script or `dartcade-bridge install`
 again once before you set `source = "cameras"`. Its first update runs the old updater, which leaves
 `dartcade-vision` out, and the Linux unit gets the `video` group only at install.
@@ -785,10 +795,14 @@ checks the binary against the sums, and runs it once to see that it reports that
   in its state dir and exits; the unit's `ExecStopPost=+… apply-update`, which runs as root,
   verifies the staged binary again, moves it over `/usr/local/bin/dartcade-bridge`, and systemd
   starts the new one.
-- **macOS (launchd).** The daemon runs as root and replaces its binary itself.
+- **macOS (launchd).** The daemon runs as root and replaces its binary itself. The camera install's
+  LaunchAgent runs the user's own copy in `~/Library/Application Support/dartcade`, replaces it
+  itself and exits; `KeepAlive` starts the new one.
 - **Windows.** The service runs a copy of the bridge kept in `%ProgramData%\dartcade-bridge`, which
   its account may write; it replaces that copy itself. The copy in Program Files is only run by
-  the install script.
+  the install script. The camera install's logon task runs the user's copy in `%APPDATA%\dartcade`
+  the same way; Task Scheduler restarts nothing, so before it exits the bridge runs the task again
+  (`schtasks /Run`, queued behind the running one by the task's `Queue` policy).
 
 Bridges installed before this run the old service definition: running the install command once
 more moves them to the new one. A bridge started by hand, the Docker image and dev builds don't

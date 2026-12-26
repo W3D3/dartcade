@@ -140,7 +140,7 @@ func TestRunEndsToStartAgainOnASwitchedSource(t *testing.T) {
 	}
 	ended := make(chan bool, 1)
 	go func() {
-		ended <- run(context.Background(), cfg, cfgPath, false, newConsole(os.Stdout), "127.0.0.1:0", nil)
+		ended <- run(context.Background(), cfg, cfgPath, false, true, newConsole(os.Stdout), "127.0.0.1:0", nil)
 	}()
 	select {
 	case res := <-results:

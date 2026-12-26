@@ -24,25 +24,28 @@ func TestApplyUpdateTakesTheServiceFlags(t *testing.T) {
 	}
 }
 
-// Only a Windows or macOS service is refused the cameras; a terminal or the Linux unit opens them.
 // The camera source on macOS or Windows runs in the desktop session, where no install registered a
-// big-screen helper: there the bridge runs it. Not as a service, on Linux or on Board Manager, where
-// an installed helper would keep replacing it.
+// big-screen helper: there the bridge runs it, and the session install always runs it (it
+// registers none, whatever the source). Not as a service, on Linux, or for Board Manager in a
+// terminal, where an installed helper would keep replacing it.
 func TestOwnsHelper(t *testing.T) {
 	for _, c := range []struct {
-		goos        string
-		interactive bool
-		source      string
-		owns        bool
+		goos       string
+		inSession  bool
+		background bool
+		source     string
+		owns       bool
 	}{
-		{"darwin", true, sourceCameras, true},
-		{"windows", true, sourceCameras, true},
-		{"linux", true, sourceCameras, false},
-		{"darwin", false, sourceCameras, false},
-		{"windows", true, "board-manager", false},
+		{"darwin", true, false, sourceCameras, true},
+		{"windows", true, false, sourceCameras, true},
+		{"linux", true, false, sourceCameras, false},
+		{"darwin", false, false, sourceCameras, false},
+		{"windows", true, false, "board-manager", false},
+		{"windows", true, true, "board-manager", true},
+		{"darwin", true, true, sourceCameras, true},
 	} {
-		if got := ownsHelper(c.goos, c.interactive, c.source); got != c.owns {
-			t.Errorf("%s interactive=%v %s: %v, want %v", c.goos, c.interactive, c.source, got, c.owns)
+		if got := ownsHelper(c.goos, c.inSession, c.background, c.source); got != c.owns {
+			t.Errorf("%s inSession=%v background=%v %s: %v, want %v", c.goos, c.inSession, c.background, c.source, got, c.owns)
 		}
 	}
 }

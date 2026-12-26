@@ -30,6 +30,12 @@ func newRelease(t *testing.T, tag, reports string) *release {
 	if runtime.GOOS == "windows" {
 		t.Skip("the fake binary is a shell script")
 	}
+	return releaseOf(t, tag, []byte("#!/bin/sh\necho "+reports+"\n"), []byte("dartcade-vision "+tag))
+}
+
+// releaseOf serves a signed release of tag with these binaries.
+func releaseOf(t *testing.T, tag string, bin, vision []byte) *release {
+	t.Helper()
 	pub, key, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
 		t.Fatal(err)
@@ -39,8 +45,6 @@ func newRelease(t *testing.T, tag, reports string) *release {
 	releasePub = pem.EncodeToMemory(&pem.Block{Type: "PUBLIC KEY", Bytes: der})
 	t.Cleanup(func() { releasePub = oldPub })
 
-	bin := []byte("#!/bin/sh\necho " + reports + "\n")
-	vision := []byte("dartcade-vision " + tag)
 	h, hv := sha256.Sum256(bin), sha256.Sum256(vision)
 	sums := []byte(hex.EncodeToString(h[:]) + "  " + AssetName() + "\n" + hex.EncodeToString(hv[:]) + "  " + VisionAssetName() + "\n" + strings.Repeat("0", 64) + "  dartcade-bridge_plan9_mips\n")
 	r := &release{key: key, files: map[string][]byte{
