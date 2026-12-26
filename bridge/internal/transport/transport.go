@@ -21,16 +21,17 @@ import (
 	"dartcade/bridge/internal/schema"
 	"github.com/charmbracelet/log"
 	"github.com/coder/websocket"
-	"github.com/coder/websocket/wsjson"
 )
 
 const (
 	outboxMax     = 1000
 	schemaVersion = "adbridge/1.0"
 	// The adbridge level this bridge implements: x-adbridge-level in schema/adbridge-v1.json (pinned by a test)
-	level = 4
+	level = 5
 	// How long one write to the backend may take before the connection is dropped
 	writeTimeout = 10 * time.Second
+	// The largest frame write sends: a third of a second at 100 KB/s
+	frameSize = 32 << 10
 	// BridgeCloseCode.Unauthorized in schema/adbridge-v1.json: the backend does not know the bridge's token (pinned by a test)
 	statusUnauthorized websocket.StatusCode = 4401
 )
@@ -403,11 +404,27 @@ func (t *Transport) runConn(ctx context.Context, conn *websocket.Conn) (err erro
 }
 
 // write sends v on conn, giving up after writeTimeout so a stalled backend can't hang the
-// send loop.
+// send loop. It goes out in frames of frameSize: a frame holds the connection's write lock until
+// it is sent, and the pong to the backend's ping must get through within 5 s on a slow uplink.
 func write(ctx context.Context, conn *websocket.Conn, v any) error {
 	ctx, cancel := context.WithTimeout(ctx, writeTimeout)
 	defer cancel()
-	if err := wsjson.Write(ctx, conn, v); err != nil {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return fmt.Errorf("write: %w", err)
+	}
+	w, err := conn.Writer(ctx, websocket.MessageText)
+	if err != nil {
+		return fmt.Errorf("write: %w", err)
+	}
+	for len(b) > 0 {
+		n := min(len(b), frameSize)
+		if _, err := w.Write(b[:n]); err != nil {
+			return fmt.Errorf("write: %w", err)
+		}
+		b = b[n:]
+	}
+	if err := w.Close(); err != nil {
 		return fmt.Errorf("write: %w", err)
 	}
 	return nil
