@@ -19765,7 +19765,8 @@
             "description": "null when the user has no finished game of the mode with that stat",
             "required": [
               "value",
-              "finishedAt"
+              "finishedAt",
+              "gameId"
             ],
             "additionalProperties": false,
             "properties": {
@@ -19775,6 +19776,10 @@
               "finishedAt": {
                 "type": "string",
                 "format": "date-time"
+              },
+              "gameId": {
+                "type": "string",
+                "description": "The game it was reached in"
               }
             }
           }

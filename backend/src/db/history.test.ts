@@ -146,7 +146,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('history queries', () => {
     await game('p-1', 'p121', 'u1', [{ name: 'One', user_id: 'u1' }], t(6), null, [], [{ highestMade: 131 }])
     await game('p-2', 'p121', 'u1', [{ name: 'One', user_id: 'u1' }], t(7), null, [], [{ highestMade: 124 }])
     await game('p-other', 'p121', 'u2', [{ name: 'Two', user_id: 'u2' }], t(8), null, [], [{ highestMade: 140 }])
-    expect(await getBestStat(db, 'u1', 'p121', 'highestMade')).toEqual({ value: 131, finishedAt: t(6) })
+    expect(await getBestStat(db, 'u1', 'p121', 'highestMade')).toEqual({ value: 131, finishedAt: t(6), gameId: 'p-1' })
     expect(await getBestStat(db, 'u1', 'p121', 'nope')).toBeNull()
     expect(await getBestStat(db, 'u1', 'atc', 'highestMade')).toBeNull()
 
@@ -154,12 +154,12 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('history queries', () => {
     // even with a higher value, the same as getStatRows and listFinishedGames
     await game('p-noplacement', 'p121', 'u1', [{ name: 'One', user_id: 'u1' }], t(9), null, [], [{ highestMade: 999 }])
     await db.updateTable('game_players').set({ placement: null }).where('session_id', '=', 'p-noplacement').execute()
-    expect(await getBestStat(db, 'u1', 'p121', 'highestMade')).toEqual({ value: 131, finishedAt: t(6) })
+    expect(await getBestStat(db, 'u1', 'p121', 'highestMade')).toEqual({ value: 131, finishedAt: t(6), gameId: 'p-1' })
 
     // Tied best value: the earlier finishedAt wins
     await game('p-tie-1', 'p121', 'u1', [{ name: 'One', user_id: 'u1' }], t(10), null, [], [{ tieStat: 150 }])
     await game('p-tie-2', 'p121', 'u1', [{ name: 'One', user_id: 'u1' }], t(11), null, [], [{ tieStat: 150 }])
-    expect(await getBestStat(db, 'u1', 'p121', 'tieStat')).toEqual({ value: 150, finishedAt: t(10) })
+    expect(await getBestStat(db, 'u1', 'p121', 'tieStat')).toEqual({ value: 150, finishedAt: t(10), gameId: 'p-tie-1' })
   })
 
   it('an invalidated game stays in my history and details, marked, but not in stats or best values', async () => {
@@ -171,7 +171,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('history queries', () => {
       ['p-1', true],
     ])
     expect((await getViewableGame(db, 'p-1', 'u1'))?.invalidated).toBe(true)
-    expect(await getBestStat(db, 'u1', 'p121', 'highestMade')).toEqual({ value: 124, finishedAt: t(7) })
+    expect(await getBestStat(db, 'u1', 'p121', 'highestMade')).toEqual({ value: 124, finishedAt: t(7), gameId: 'p-2' })
     expect((await getStatRows(db, 'u1', t(0))).some(r => r.mode === 'p121' && r.finishedAt.getTime() === t(6).getTime())).toBe(false)
     await mark(null)
   })
@@ -182,7 +182,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('history queries', () => {
     await config({ ...(before as object), handicaps: [null, { startScore: 301 }] })
     const { games } = await listFinishedGames(db, 'u1', { mode: 'p121', limit: 10, after: null })
     expect(games.some(g => g.id === 'p-1')).toBe(true)
-    expect(await getBestStat(db, 'u1', 'p121', 'highestMade')).toEqual({ value: 124, finishedAt: t(7) })
+    expect(await getBestStat(db, 'u1', 'p121', 'highestMade')).toEqual({ value: 124, finishedAt: t(7), gameId: 'p-2' })
     expect((await getStatRows(db, 'u1', t(0))).some(r => r.mode === 'p121' && r.finishedAt.getTime() === t(6).getTime())).toBe(false)
     expect(await getXpGame(db, 'p-1')).toBeUndefined()
     await config(before as object)

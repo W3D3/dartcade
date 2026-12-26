@@ -4,7 +4,7 @@
 import { quietApi } from '$lib/api/client'
 import { loadOnce, type LoadOnce } from '../loadOnce.js'
 
-export type Best = { value: number; finishedAt: string } | null
+export type Best = { value: number; finishedAt: string; gameId: string } | null
 
 const stores = new Map<string, LoadOnce<Best>>()
 
