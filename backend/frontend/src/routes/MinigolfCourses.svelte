@@ -6,6 +6,7 @@
   Spec: docs/superpowers/specs/2026-10-14-minigolf-course-editor-design.md, "The course editor".
 -->
 <script lang="ts">
+  import { Skeleton } from '$lib/components/ui/skeleton'
   import LoadingBlock from '$lib/components/LoadingBlock.svelte'
   import { RadioGroup, RadioGroupItem } from '$lib/components/ui/radio-group/index.js'
   import ErrorText from '$lib/components/ErrorText.svelte'
@@ -302,7 +303,15 @@
               {gone} is gone: someone deleted it.
             </p>{/if}
           <h2 class="text-[11px] label-caps text-text-dim">{area.admin ? 'Courses' : 'My courses'}</h2>
-          {#if !area.admin && listed.length === 0 && !listError}
+          {#if !listLoaded && !listError}
+            <LoadingBlock label="Loading the courses">
+              {#snippet skeleton()}
+                <div class="flex flex-col gap-[6px]">
+                  {#each [0, 1, 2] as i (i)}<Skeleton class="h-[58px] rounded-lg" />{/each}
+                </div>
+              {/snippet}
+            </LoadingBlock>
+          {:else if !area.admin && listed.length === 0 && !listError}
             <p class="text-[14px] text-text-muted">No courses yet. Start one with New course.</p>
           {/if}
           <ul class="flex flex-col gap-[6px]">
