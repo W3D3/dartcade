@@ -93,6 +93,19 @@ describe('createUserSearch', () => {
 
     expect(results).toEqual([[user('a')], [user('b')]])
   })
+
+  it('reports a request that throws (network error, unreadable answer) as a failure', async () => {
+    const results: (AdminUser[] | null)[] = []
+    const search = createUserSearch(
+      r => results.push(r),
+      () => Promise.reject(new TypeError('Failed to fetch')),
+    )
+
+    search.search('')
+    await new Promise(r => setTimeout(r, 0))
+
+    expect(results).toEqual([null])
+  })
 })
 
 describe('lastLoginText', () => {

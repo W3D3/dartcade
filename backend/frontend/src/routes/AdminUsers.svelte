@@ -21,6 +21,7 @@
   import UserAuditModal from '$lib/components/admin/UserAuditModal.svelte'
   import BanUserModal from '$lib/components/admin/BanUserModal.svelte'
   import ErrorText from '$lib/components/ErrorText.svelte'
+  import LoadingBlock from '$lib/components/LoadingBlock.svelte'
   import SegmentedControl from '$lib/components/stats/SegmentedControl.svelte'
   import { fmtAvg } from '$lib/playerStats'
   import { usersTrail } from '$lib/admin/breadcrumbs'
@@ -312,7 +313,12 @@
         <SegmentedControl label="Show" size="sm" items={[...USER_FILTERS]} value={filter} onchange={(f: UserFilter) => (filter = f)} />
       </div>
 
-      {#if listError}<ErrorText>{listError}</ErrorText>{/if}
+      {#if listError}
+        <div class="flex flex-wrap items-center gap-3">
+          <ErrorText>{listError}</ErrorText>
+          <Button variant="outline" size="sm" onclick={() => runSearch(q)}>Retry</Button>
+        </div>
+      {/if}
 
       <DataTable
         data={shown}
@@ -324,7 +330,9 @@
         isExpanded={(u: AdminUser) => expanded.has(u.id)}
       >
         {#snippet emptyState()}
-          {#if !loading && !listError}
+          {#if loading}
+            <LoadingBlock label="Loading accounts" rows={5} onretry={() => runSearch(q)} />
+          {:else if !listError}
             {q ? `No accounts match "${q}".` : filter !== 'all' ? 'No accounts here.' : 'No accounts yet.'}
           {/if}
         {/snippet}
