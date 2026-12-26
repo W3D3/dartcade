@@ -125,8 +125,14 @@ func main() {
 	source := fs.String("source", "", "Where the board's events come from: board-manager (default) or cameras, the bridge's own scored by dartcade-vision")
 	cameras := fs.String("cameras", "", "With --source cameras: comma-separated cameras as dartcade-vision-station --list shows them, in scoring order (default: all)")
 	cameraFPS := fs.String("camera-fps", "", "With --source cameras: shots a second per camera (default 30; 15 for a Raspberry Pi)")
+	background := fs.Bool("background", false, "Run in the desktop session as the session install starts it: log to bridge.log beside bridge.toml and update itself")
 	visionBin := fs.String("vision-bin", "", "With --source cameras: the dartcade-vision binary (default: next to the bridge, else on the PATH)")
 	fs.Parse(os.Args[1:])
+	if *background {
+		os.Setenv(update.EnvVar, "1")
+	}
+	// In the desktop session: started there by hand, or by the session install
+	inSession := service.Interactive() || *background
 
 	// Resolve the config path once; it's where bridge.toml is read and where
 	// the token + bridge_id are persisted. Mount this dir as a volume to keep a
@@ -158,7 +164,7 @@ func main() {
 
 	out := os.Stdout
 	var logOut io.Writer = os.Stderr
-	if runtime.GOOS == "windows" && !service.Interactive() && cfgPath != "" {
+	if (*background || runtime.GOOS == "windows" && !service.Interactive()) && cfgPath != "" {
 		if f, err := openServiceLog(cfgPath); err == nil {
 			out = f
 			logOut = f
@@ -178,18 +184,22 @@ func main() {
 
 	// The source the app can't change: a flag or the environment wins over bridge.toml
 	pinned := *source != "" || os.Getenv("DARTCADE_SOURCE") != ""
-	svc, err := service.New(&program{run: func(ctx context.Context) {
-		if ownsHelper(runtime.GOOS, service.Interactive(), cfg.Source) {
+	prog := &program{run: func(ctx context.Context) {
+		if ownsHelper(runtime.GOOS, inSession, *background, cfg.Source) {
 			go runHelperInProcess(ctx, *helperAddr)
 		}
-		for run(ctx, cfg, cfgPath, pinned, con, *helperAddr, tel) {
+		for run(ctx, cfg, cfgPath, pinned, inSession, con, *helperAddr, tel) {
 			// the app switched the source in bridge.toml: start again on it
 			if cfg, err = loadConfig(overrides, cfgPath); err != nil {
 				log.Error("config error", "err", err)
 				return
 			}
 		}
-	}}, serviceConfig(nil))
+	}}
+	if *background {
+		prog.relaunch = relaunchSession
+	}
+	svc, err := service.New(prog, serviceConfig(nil))
 	if err != nil {
 		log.Fatal("service error", "err", err)
 	}
@@ -200,7 +210,7 @@ func main() {
 
 // run is the bridge itself: it blocks until ctx is cancelled, or until the app switched the source
 // (true: run again on the new one). tel is nil when telemetry is off.
-func run(ctx context.Context, cfg Config, cfgPath string, pinned bool, con *console, helperAddr string, tel *telemetry.Recorder) bool {
+func run(ctx context.Context, cfg Config, cfgPath string, pinned, inSession bool, con *console, helperAddr string, tel *telemetry.Recorder) bool {
 	// Ended early by an update: program.Start then exits for the service manager to start the new binary
 	ctx, restart := context.WithCancel(ctx)
 	defer restart()
@@ -209,7 +219,7 @@ func run(ctx context.Context, cfg Config, cfgPath string, pinned bool, con *cons
 	var src source
 	if cfg.Source == sourceCameras {
 		// Once, then idle until stopped: an exit would have the service manager restart it every 10 s
-		if err := camerasAsService(runtime.GOOS, service.Interactive()); err != nil {
+		if err := camerasAsService(runtime.GOOS, inSession); err != nil {
 			log.Error("cannot score from the cameras", "err", err)
 			<-ctx.Done()
 			return false
@@ -265,7 +275,7 @@ func run(ctx context.Context, cfg Config, cfgPath string, pinned bool, con *cons
 	setup := diag.Setup{
 		BridgeVersion: buildVersion(),
 		BoardURL:      cfg.BoardURL,
-		Service:       !service.Interactive(),
+		Service:       !inSession,
 		Started:       time.Now(),
 	}
 	trCfg := transport.Config{
@@ -733,12 +743,13 @@ func helperLauncher() (bigscreen.Launcher, error) {
 	return bigscreen.DefaultLauncher(filepath.Join(dir, "dartcade-bridge", "big-screen-browser")), nil
 }
 
-// ownsHelper reports whether the bridge runs the big-screen helper itself: the camera source on
-// macOS or Windows runs in the desktop session, never as the service whose install registers the
-// helper (camerasAsService), so without this no helper would ever open the big screen. Nowhere
-// else: a registered helper and this one would keep replacing each other.
-func ownsHelper(goos string, interactive bool, source string) bool {
-	return interactive && goos != "linux" && source == sourceCameras
+// ownsHelper reports whether the bridge runs the big-screen helper itself: the session install
+// registers none (installSession), and the camera source on macOS or Windows runs in the desktop
+// session, never as the service whose install registers the helper (camerasAsService), so without
+// this no helper would ever open the big screen. Nowhere else: a registered helper and this one
+// would keep replacing each other.
+func ownsHelper(goos string, inSession, background bool, source string) bool {
+	return goos != "linux" && (background || inSession && source == sourceCameras)
 }
 
 // runHelperInProcess is the big-screen helper inside the bridge, until ctx ends: same binary, so

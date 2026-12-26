@@ -112,6 +112,39 @@ jobs:
       - run: go test -race ./...
         working-directory: bridge
 
+  test-bridge-desktop:
+    # The bridge's installs and updates on Windows and macOS: the session install's logon task and
+    # LaunchAgent registered for real (DARTCADE_SESSION_IT), and an update replacing a running bridge
+    needs: bridge-changed
+    if: needs.bridge-changed.outputs.bridge == 'true' || github.event_name != 'pull_request'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      # Not mise: its action needs unzip, which the Windows runner lacks
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: bridge/go.mod
+          cache-dependency-path: bridge/go.sum
+      # cmd/bridge's other tests assume Unix (a shell script for dartcade-vision, file modes): test-bridge runs them
+      - shell: bash
+        run: |
+          go test ./internal/update
+          go test ./cmd/bridge -run 'Session|LogonTask|LaunchAgent|InstallMode|WindowsArg|UTF16|CarryPairing|OwnsHelper|CamerasAsService|ServiceArgs|ApplyUpdate' -v
+        working-directory: bridge
+        env:
+          DARTCADE_SESSION_IT: '1'
+      - name: install-bridge.ps1 parses
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile("$PWD/scripts/install-bridge.ps1", [ref]$null, [ref]$errors) | Out-Null
+          if ($errors) { $errors | ForEach-Object { Write-Host "::error::$_" }; exit 1 }
+
   check-generated:
     runs-on: ubuntu-latest
     steps:
