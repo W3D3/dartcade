@@ -33,7 +33,7 @@
   import AtcTargets from '$lib/components/details/AtcTargets.svelte'
   import CricketSection from '$lib/components/details/CricketSection.svelte'
   import ShanghaiSection from '$lib/components/details/ShanghaiSection.svelte'
-  import Bobs27Section from '$lib/components/details/Bobs27Section.svelte'
+  import Bobs27Details from '$lib/components/details/Bobs27Details.svelte'
   import KillerSection from '$lib/components/details/KillerSection.svelte'
   import RunSummary from '$lib/components/dungeon/RunSummary.svelte'
   import RaceChart from '$lib/components/details/RaceChart.svelte'
@@ -233,6 +233,11 @@
               .map(s => ({ name: s.name, placement: s.placement, total: Object.hasOwn(s.values, 'total') ? s.values.total : 0 }))
               .sort((a, b) => a.placement - b.placement)}
           />
+        {:else if d.detail.mode === 'bobs27'}
+          <!-- Bob's 27's standings say who won, so they replace the result hero and the stat bars -->
+          <main class="relative grow min-h-0 overflow-y-auto scrollbar-themed box-border p-4 md:p-6 xl:px-7">
+            <Bobs27Details detail={d} {sides} />
+          </main>
         {:else}
           <main class="relative grow min-h-0 overflow-y-auto scrollbar-themed box-border p-4 md:p-6 xl:px-7 flex flex-col gap-4 md:gap-6">
             <ResultCard detail={d} {sides} />
@@ -259,7 +264,6 @@
                   {#if d.game.mode === 'minigolf'}<MinigolfSection detail={d} />{/if}
                   {#if d.game.mode === 'cricket'}<CricketSection detail={d} />{/if}
                   {#if d.game.mode === 'shanghai'}<ShanghaiSection detail={d} />{/if}
-                  {#if d.game.mode === 'bobs27'}<Bobs27Section detail={d} />{/if}
                   {#if d.game.mode === 'killer'}<KillerSection detail={d} />{/if}
                   {#if d.game.mode === 'atc'}
                     <AtcTargets detail={d} />
