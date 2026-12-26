@@ -6382,6 +6382,450 @@
         }
       }
     },
+    "/api/stats/bobs27": {
+      "get": {
+        "operationId": "getBobs27Stats",
+        "summary": "The signed-in user's Bob's 27 stats over a period",
+        "description": "Read from the stored details of the user's finished Bob's 27 games that count; only the user's own seat is counted. 404 while stats.enabled, or Bob's 27 itself, is off for the user.",
+        "tags": [
+          "stats"
+        ],
+        "parameters": [
+          {
+            "name": "range",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "days30",
+                "days90",
+                "all"
+              ],
+              "default": "days30",
+              "description": "The game mode pages' period (X01 also takes ranges of legs, StatsRange)"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The stats; every count zero and every value null without games in the period",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "range",
+                    "games",
+                    "average",
+                    "best",
+                    "hits",
+                    "darts",
+                    "rounds",
+                    "scores",
+                    "doubles",
+                    "bestDouble",
+                    "weakestDouble",
+                    "ends",
+                    "bestGame",
+                    "insights"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "range": {
+                      "type": "string",
+                      "enum": [
+                        "days30",
+                        "days90",
+                        "all"
+                      ],
+                      "default": "days30",
+                      "description": "The game mode pages' period (X01 also takes ranges of legs, StatsRange)"
+                    },
+                    "games": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "average": {
+                      "type": "number",
+                      "nullable": true,
+                      "description": "The average final score"
+                    },
+                    "best": {
+                      "type": "object",
+                      "nullable": true,
+                      "description": "The highest final score and its game (the earlier one on a tie)",
+                      "required": [
+                        "score",
+                        "gameId",
+                        "finishedAt"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "score": {
+                          "type": "integer"
+                        },
+                        "gameId": {
+                          "type": "string"
+                        },
+                        "finishedAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    },
+                    "hits": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "Darts on the round's double"
+                    },
+                    "darts": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "rounds": {
+                      "type": "integer",
+                      "nullable": true,
+                      "description": "The rounds of a whole game (21 with the bull, 20 without); null when the games differ"
+                    },
+                    "scores": {
+                      "type": "array",
+                      "description": "The final score of the last 12 games, oldest first",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "score",
+                          "gameId",
+                          "finishedAt"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "score": {
+                            "type": "integer"
+                          },
+                          "gameId": {
+                            "type": "string"
+                          },
+                          "finishedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    },
+                    "doubles": {
+                      "type": "array",
+                      "description": "Per double thrown at (25 is the bull), the darts and the hits; D1 first",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "target",
+                          "hits",
+                          "darts"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "target": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 25
+                          },
+                          "hits": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "darts": {
+                            "type": "integer",
+                            "minimum": 0
+                          }
+                        }
+                      }
+                    },
+                    "bestDouble": {
+                      "type": "integer",
+                      "nullable": true,
+                      "description": "The double (not the bull) hit most often, over those with at least 9 darts, when strictly ahead of the rest"
+                    },
+                    "weakestDouble": {
+                      "type": "integer",
+                      "nullable": true,
+                      "description": "The double (not the bull) hit least often, over those with at least 9 darts, when strictly behind the rest"
+                    },
+                    "ends": {
+                      "type": "object",
+                      "required": [
+                        "finished",
+                        "out"
+                      ],
+                      "additionalProperties": false,
+                      "description": "Games played to the last round, and games the user went out of, by the double they went out on (from–to, 25 the bull)",
+                      "properties": {
+                        "finished": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "out": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "from",
+                              "to",
+                              "games"
+                            ],
+                            "additionalProperties": false,
+                            "properties": {
+                              "from": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 25
+                              },
+                              "to": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 25
+                              },
+                              "games": {
+                                "type": "integer",
+                                "minimum": 0
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "bestGame": {
+                      "type": "object",
+                      "nullable": true,
+                      "description": "The best game round by round",
+                      "required": [
+                        "score",
+                        "rounds"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "score": {
+                          "type": "integer"
+                        },
+                        "rounds": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "target",
+                              "darts",
+                              "hits",
+                              "delta"
+                            ],
+                            "additionalProperties": false,
+                            "properties": {
+                              "target": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 25
+                              },
+                              "darts": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 3
+                              },
+                              "hits": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 3
+                              },
+                              "delta": {
+                                "type": "integer"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "insights": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "lead",
+                          "text"
+                        ],
+                        "additionalProperties": false,
+                        "description": "A \"Did you know?\" line: a short figure (\"Bull\", \"+0.6\") and the sentence that follows it",
+                        "properties": {
+                          "lead": {
+                            "type": "string"
+                          },
+                          "text": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request doesn't match the spec",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/stats/p121": {
       "get": {
         "operationId": "getP121Stats",
@@ -140544,6 +140988,258 @@
               "other": {
                 "type": "integer",
                 "minimum": 0
+              }
+            }
+          },
+          "insights": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "lead",
+                "text"
+              ],
+              "additionalProperties": false,
+              "description": "A \"Did you know?\" line: a short figure (\"Bull\", \"+0.6\") and the sentence that follows it",
+              "properties": {
+                "lead": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "Bobs27Stats": {
+        "type": "object",
+        "required": [
+          "range",
+          "games",
+          "average",
+          "best",
+          "hits",
+          "darts",
+          "rounds",
+          "scores",
+          "doubles",
+          "bestDouble",
+          "weakestDouble",
+          "ends",
+          "bestGame",
+          "insights"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "range": {
+            "type": "string",
+            "enum": [
+              "days30",
+              "days90",
+              "all"
+            ],
+            "default": "days30",
+            "description": "The game mode pages' period (X01 also takes ranges of legs, StatsRange)"
+          },
+          "games": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "average": {
+            "type": "number",
+            "nullable": true,
+            "description": "The average final score"
+          },
+          "best": {
+            "type": "object",
+            "nullable": true,
+            "description": "The highest final score and its game (the earlier one on a tie)",
+            "required": [
+              "score",
+              "gameId",
+              "finishedAt"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "score": {
+                "type": "integer"
+              },
+              "gameId": {
+                "type": "string"
+              },
+              "finishedAt": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          },
+          "hits": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Darts on the round's double"
+          },
+          "darts": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "rounds": {
+            "type": "integer",
+            "nullable": true,
+            "description": "The rounds of a whole game (21 with the bull, 20 without); null when the games differ"
+          },
+          "scores": {
+            "type": "array",
+            "description": "The final score of the last 12 games, oldest first",
+            "items": {
+              "type": "object",
+              "required": [
+                "score",
+                "gameId",
+                "finishedAt"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "score": {
+                  "type": "integer"
+                },
+                "gameId": {
+                  "type": "string"
+                },
+                "finishedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "doubles": {
+            "type": "array",
+            "description": "Per double thrown at (25 is the bull), the darts and the hits; D1 first",
+            "items": {
+              "type": "object",
+              "required": [
+                "target",
+                "hits",
+                "darts"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "target": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 25
+                },
+                "hits": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "darts": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "bestDouble": {
+            "type": "integer",
+            "nullable": true,
+            "description": "The double (not the bull) hit most often, over those with at least 9 darts, when strictly ahead of the rest"
+          },
+          "weakestDouble": {
+            "type": "integer",
+            "nullable": true,
+            "description": "The double (not the bull) hit least often, over those with at least 9 darts, when strictly behind the rest"
+          },
+          "ends": {
+            "type": "object",
+            "required": [
+              "finished",
+              "out"
+            ],
+            "additionalProperties": false,
+            "description": "Games played to the last round, and games the user went out of, by the double they went out on (from–to, 25 the bull)",
+            "properties": {
+              "finished": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "out": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "from",
+                    "to",
+                    "games"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "from": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 25
+                    },
+                    "to": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 25
+                    },
+                    "games": {
+                      "type": "integer",
+                      "minimum": 0
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "bestGame": {
+            "type": "object",
+            "nullable": true,
+            "description": "The best game round by round",
+            "required": [
+              "score",
+              "rounds"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "score": {
+                "type": "integer"
+              },
+              "rounds": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "target",
+                    "darts",
+                    "hits",
+                    "delta"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "target": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 25
+                    },
+                    "darts": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 3
+                    },
+                    "hits": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 3
+                    },
+                    "delta": {
+                      "type": "integer"
+                    }
+                  }
+                }
               }
             }
           },

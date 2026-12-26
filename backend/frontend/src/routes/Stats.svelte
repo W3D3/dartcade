@@ -23,6 +23,7 @@
   import AtcStats from '$lib/components/stats/AtcStats.svelte'
   import P121Stats from '$lib/components/stats/P121Stats.svelte'
   import KillerStats from '$lib/components/stats/KillerStats.svelte'
+  import Bobs27Stats from '$lib/components/stats/Bobs27Stats.svelte'
   import HiloStats from '$lib/components/stats/HiloStats.svelte'
   import { flag, flagsLoaded } from '$lib/flags'
   import { loadingGate } from '$lib/loadingGate.svelte'
@@ -181,6 +182,8 @@
             <KillerStats stats={shown.stats} />
           {:else if shown.mode === 'p121'}
             <P121Stats stats={shown.stats} />
+          {:else if shown.mode === 'bobs27'}
+            <Bobs27Stats stats={shown.stats} />
           {:else if shown.mode === 'atc'}
             <AtcStats stats={shown.stats} />
           {:else}

@@ -4,6 +4,7 @@
 import {
   api,
   type AtcStats,
+  type Bobs27Stats,
   type CricketStats,
   type HiloStats,
   type KillerStats,
@@ -17,7 +18,15 @@ import { SvelteMap } from 'svelte/reactivity'
 
 export type X01Query = NonNullable<operations['getX01Stats']['parameters']['query']>
 type Queries = { x01: X01Query } & { [M in Exclude<StatsMode, 'x01'>]: { range: StatsPeriod } }
-type Answers = { x01: X01Stats; atc: AtcStats; cricket: CricketStats; hilo: HiloStats; killer: KillerStats; p121: P121Stats }
+type Answers = {
+  x01: X01Stats
+  atc: AtcStats
+  cricket: CricketStats
+  hilo: HiloStats
+  killer: KillerStats
+  p121: P121Stats
+  bobs27: Bobs27Stats
+}
 
 export type StatsRequest = { [M in StatsMode]: { mode: M; query: Queries[M] } }[StatsMode]
 export type LoadedStats = { [M in StatsMode]: { mode: M; stats: Answers[M] } }[StatsMode]
@@ -48,6 +57,10 @@ const FETCHERS: { [M in StatsMode]: Fetcher<M> } = {
   p121: async (query, signal) => {
     const { data } = await api.GET('/api/stats/p121', { params: { query }, signal })
     return data && { mode: 'p121', stats: data }
+  },
+  bobs27: async (query, signal) => {
+    const { data } = await api.GET('/api/stats/bobs27', { params: { query }, signal })
+    return data && { mode: 'bobs27', stats: data }
   },
 }
 

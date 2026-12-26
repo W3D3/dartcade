@@ -10,6 +10,7 @@ import { atcReport } from '../stats/atc.js'
 import { cricketReport } from '../stats/cricket.js'
 import { hiloReport } from '../stats/hilo.js'
 import { killerReport } from '../stats/killer.js'
+import { bobs27Report } from '../stats/bobs27.js'
 import { p121Report } from '../stats/p121.js'
 import { STATS_MODES } from '../shared/statsModes.js'
 import type { components } from '../schema/api.js'
@@ -133,6 +134,16 @@ export function statsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: Er
       await requireFlag(db, 'stats.enabled', req.userId)
       const { range = 'days30' } = req.query
       return reply.send({ range, ...hiloReport(await modeGames(req, 'hilo', range)) })
+    },
+  )
+
+  app.get<Route<'getBobs27Stats'>>(
+    '/api/stats/bobs27',
+    { preValidation: requireAuth, schema: fromSpec('getBobs27Stats') },
+    async (req, reply) => {
+      await requireFlag(db, 'stats.enabled', req.userId)
+      const { range = 'days30' } = req.query
+      return reply.send({ range, ...bobs27Report(await modeGames(req, 'bobs27', range)) })
     },
   )
 
