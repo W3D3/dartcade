@@ -10,6 +10,7 @@ describe('THEME', () => {
     expect(THEME).toEqual({
       bg: token('bg'),
       text: token('text'),
+      surfacePanel: token('surface-panel'),
       accent: token('accent'),
       accentHover: token('accent-hover'),
       boardRed: token('board-red'),

@@ -1,5 +1,6 @@
 // How a player's equipped perks look: the card colours, the banner and the title's name.
 // The perks themselves (and what unlocks them) are shared: $shared/progression.js.
+import { luminance } from '$lib/contrast'
 import { THEME } from '$lib/theme'
 import { CARD_COLORS, DEFAULT_EQUIPPED, perk, type Equipped, type PerkKind } from '$shared/progression.js'
 
@@ -118,14 +119,6 @@ export const KIND_LABEL: Record<PerkKind, { one: string; many: string }> = {
 
 /** 'Oche Regular' */
 export const titleName = (look: Pick<Equipped, 'title'>): string => perk(look.title)?.name ?? perk(DEFAULT_EQUIPPED.title)?.name ?? ''
-
-// WCAG relative luminance of a #rrggbb colour
-function luminance(hex: string): number {
-  const [r, g, b] = [1, 3, 5]
-    .map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
-    .map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b
-}
 
 /**
  * The pair's light tone: the card itself stays the app's dark surface (Profile-Popup board), so
