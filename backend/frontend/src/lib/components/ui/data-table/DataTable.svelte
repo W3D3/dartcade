@@ -157,7 +157,8 @@
   {/if}
 {/snippet}
 
-<div class="card overflow-x-auto">
+<!-- shrink-0: in a page's flex column the scroll box would otherwise shrink to nothing (min-height 0) once what is above it fills the screen -->
+<div class="card shrink-0 overflow-x-auto">
   {#if asTable}
     <table
       class="w-full {tableClass} border-collapse text-left text-[14px] {resizable ? 'table-fixed' : ''}"
