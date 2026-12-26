@@ -15,6 +15,7 @@ import {
   moderatorUnpublish,
   reportCourse,
 } from '../db/minigolfModeration.js'
+import { courseRaters, ratedCourses, removeRating } from '../db/minigolfRatings.js'
 import { apiCard, viewerOf } from './minigolfCourses.js'
 import { ApiError, notFound } from './errors.js'
 import { fromSpec } from './spec.js'
@@ -91,6 +92,29 @@ export function minigolfModerationApiPlugin(app: FastifyInstance, opts: Opts, do
     { preValidation: moderatorOnly, schema: fromSpec('allowMinigolfCoursePublish') },
     async (req, reply) => {
       missing(await moderatorAllow(db, req.userId, req.params.id))
+      return reply.code(204).send()
+    },
+  )
+
+  app.get<Route<'listMinigolfRatings'>>(
+    '/api/admin/minigolf/ratings',
+    { preValidation: moderatorOnly, schema: fromSpec('listMinigolfRatings') },
+    async () => ({ courses: await ratedCourses(db) }),
+  )
+
+  app.get<Route<'listMinigolfCourseRaters'>>(
+    '/api/admin/minigolf/courses/:id/ratings',
+    { preValidation: moderatorOnly, schema: fromSpec('listMinigolfCourseRaters') },
+    async req => ({
+      ratings: (await courseRaters(db, req.params.id)).map(r => ({ ...r, updatedAt: r.updatedAt.toISOString() })),
+    }),
+  )
+
+  app.post<Route<'removeMinigolfRating'>>(
+    '/api/admin/minigolf/courses/:id/ratings/:userId/remove',
+    { preValidation: moderatorOnly, schema: fromSpec('removeMinigolfRating') },
+    async (req, reply) => {
+      missing(await removeRating(db, req.userId, req.params.id, req.params.userId, req.body.reason.trim()))
       return reply.code(204).send()
     },
   )

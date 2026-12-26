@@ -111,6 +111,7 @@ describe('flags', () => {
       { key: 'tournaments.community.enabled', value: true, reason: 'TARGETING_MATCH', variant: 'on' },
       { key: 'gamemode.minigolf.enabled', value: true, reason: 'TARGETING_MATCH', variant: 'on' },
       { key: 'minigolf.userCourses.enabled', value: true, reason: 'TARGETING_MATCH', variant: 'on' },
+      { key: 'minigolf.ratings.enabled', value: true, reason: 'TARGETING_MATCH', variant: 'on' },
       { key: 'gamemode.p121.enabled', value: true, reason: 'TARGETING_MATCH', variant: 'on' },
       { key: 'gamemode.catch40.enabled', value: true, reason: 'TARGETING_MATCH', variant: 'on' },
       { key: 'gamemode.hilo.enabled', value: true, reason: 'TARGETING_MATCH', variant: 'on' },

@@ -555,6 +555,22 @@ export interface MinigolfCourseReportsTable {
   dismissed_at: ColumnType<Date | null, never, Date | null>
 }
 
+/** A player's rating of a course, 1 to 5 stars (migration 112). */
+export interface MinigolfCourseRatingsTable {
+  course_id: string
+  user_id: string
+  stars: number
+  created_at: ColumnType<Date, never, never>
+  updated_at: ColumnType<Date, never, Date>
+}
+
+/** The view of the ratings that count: their player still has a finished, valid game on the course (migration 112). */
+export interface MinigolfCountedRatingsView {
+  course_id: string
+  user_id: string
+  stars: number
+}
+
 /** A mission (migration 078): its definition is checked by shared/missions/types.ts MissionSchema. */
 export interface MissionsTable {
   id: string
@@ -1012,6 +1028,8 @@ export interface Database {
   minigolf_holes: MinigolfHolesTable
   minigolf_courses: MinigolfCoursesTable
   minigolf_course_reports: MinigolfCourseReportsTable
+  minigolf_course_ratings: MinigolfCourseRatingsTable
+  minigolf_counted_ratings: MinigolfCountedRatingsView
   missions: MissionsTable
   mission_slots: MissionSlotsTable
   mission_slot_plays: MissionSlotPlaysTable

@@ -68,6 +68,10 @@ closes. If you report a message, it is shown to the moderators with a few messag
 kept until they have looked at it; they can remove it. Deleting your account deletes the messages
 you wrote and the chats you had with friends.
 
+When you rate a Minigolf course, we keep your stars with your account. Other players and the
+course's author see only the average and how many people rated it, never who; the moderators can
+see who rated a course, to remove a rating. Deleting your account deletes your ratings.
+
 ## 3. Camera stills
 
 If your board has cameras, the bridge sends still images to the backend so you can see your
