@@ -31,7 +31,6 @@ export const GAME_CATEGORIES: { id: GameCategory; name: string; sub: string }[] 
 ]
 
 /**
- * `glyph`: the lobby dialog's tile label (playable modes only).
  * `flag`: the feature flag that has to be on for the mode to show (see lib/flags.ts).
  * `img`: the Play page card's illustration; `small`: a strip row there, not a card.
  * `ink`: the box the art covers in its illustration, as fractions [left, top, right, bottom], so the
@@ -40,7 +39,6 @@ export const GAME_CATEGORIES: { id: GameCategory; name: string; sub: string }[] 
  */
 export type GameMode = {
   id: string
-  glyph?: string
   name: string
   desc: string
   cat: GameCategory
@@ -80,7 +78,6 @@ export const GAME_MODES: GameMode[] = [
   {
     id: 'x01',
     ink: [0.502, 0.089, 0.965, 0.949],
-    glyph: 'X01',
     name: GAME_NAMES.x01.title,
     desc: 'Count down from 501. Finish on a double.',
     cat: 'classic',
@@ -90,7 +87,6 @@ export const GAME_MODES: GameMode[] = [
   {
     id: 'atc',
     ink: [0.519, 0.066, 0.938, 0.911],
-    glyph: 'ATC',
     name: GAME_NAMES.atc.short,
     desc: 'Around the Clock: 1 to 20, then the bull.',
     cat: 'classic',
@@ -100,7 +96,6 @@ export const GAME_MODES: GameMode[] = [
   {
     id: 'cricket',
     ink: [0.585, 0.07, 0.95, 0.868],
-    glyph: 'CRI',
     name: 'Cricket',
     desc: 'Close 15 to 20 and bull, then score.',
     cat: 'classic',
@@ -111,7 +106,6 @@ export const GAME_MODES: GameMode[] = [
   {
     id: 'minigolf',
     ink: [0.504, 0.195, 0.963, 0.802],
-    glyph: 'Par 3',
     name: GAME_NAMES.minigolf.title,
     desc: 'Your dart is the putter. Sink it under par.',
     cat: 'arcade',
@@ -122,7 +116,6 @@ export const GAME_MODES: GameMode[] = [
   {
     id: 'dungeon',
     ink: [0.483, 0.261, 0.96, 0.739],
-    glyph: 'D&D',
     name: GAME_NAMES.dungeon.title,
     desc: 'Fight your way up to the boss as a party.',
     cat: 'arcade',
@@ -134,7 +127,6 @@ export const GAME_MODES: GameMode[] = [
   {
     id: 'p121',
     ink: [0.535, 0.066, 0.985, 0.907],
-    glyph: '121',
     name: GAME_NAMES.p121.title,
     desc: 'Check out 121 in nine darts, then go higher.',
     cat: 'practice',
@@ -146,7 +138,6 @@ export const GAME_MODES: GameMode[] = [
     id: 'bobs27',
     ink: [0.525, 0.058, 0.985, 0.918],
     name: "Bob's 27",
-    glyph: 'B27',
     desc: 'Doubles 1 to 20, then the bull. Hits add, misses cost.',
     cat: 'practice',
     img: bobsImg,
@@ -165,7 +156,6 @@ export const GAME_MODES: GameMode[] = [
   {
     id: 'hilo',
     ink: [0.329, 0.194, 0.671, 0.806],
-    glyph: 'HiLo',
     name: GAME_NAMES.hilo.title,
     desc: 'Land above the high bar or below the low bar.',
     cat: 'practice',
@@ -189,7 +179,6 @@ export const GAME_MODES: GameMode[] = [
     id: 'shanghai',
     ink: [0.258, 0.138, 0.742, 0.863],
     name: 'Shanghai',
-    glyph: 'SHA',
     desc: 'Single, double, treble of one number wins.',
     cat: 'practice',
     img: shanghaiImg,
@@ -201,7 +190,6 @@ export const GAME_MODES: GameMode[] = [
     id: 'killer',
     ink: [0.154, 0.106, 0.867, 0.894],
     name: 'Killer',
-    glyph: 'KIL',
     desc: 'Hit your double to arm, then take lives.',
     cat: 'practice',
     img: killerImg,
