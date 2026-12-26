@@ -25,7 +25,7 @@ describe('canSwitchTo', () => {
     expect(canSwitchTo('x01', 'x01', games)).toBe(false)
     expect(canSwitchTo(null, 'x01', games)).toBe(false)
     expect(
-      canSwitchTo('soccer', 'x01', [...games, { id: 'soccer', defaultConfig: {}, configMeta: {}, teams: false, supportsBots: false }]),
+      canSwitchTo('halveit', 'x01', [...games, { id: 'halveit', defaultConfig: {}, configMeta: {}, teams: false, supportsBots: false }]),
     ).toBe(false)
     expect(canSwitchTo('atc', 'x01', [])).toBe(false)
   })

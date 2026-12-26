@@ -9,8 +9,8 @@ describe('getGameView', () => {
   })
 
   it('an unknown game has a plain title and no meta line', () => {
-    const view = getGameView('soccer')
-    const snapshot = { type: 'snapshot', sessionId: 's', gameId: 'soccer', boardId: null, players: [], game: {}, bmStatus: null } as any
+    const view = getGameView('darts-golf')
+    const snapshot = { type: 'snapshot', sessionId: 's', gameId: 'darts-golf', boardId: null, players: [], game: {}, bmStatus: null } as any
     expect(view.title).toBe('Game')
     expect(view.meta(snapshot)).toBe('')
   })

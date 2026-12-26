@@ -157,12 +157,13 @@ export const GAME_MODES: GameMode[] = [
   },
   {
     id: 'soccer',
-    ink: [0.452, 0.152, 0.99, 0.844],
-    name: 'Soccer',
-    desc: 'Win the ball, then hit the goal zone first.',
-    cat: 'practice',
+    ink: [0.528, 0.074, 0.983, 0.926],
+    name: GAME_NAMES.soccer.title,
+    desc: 'Win possession, then hit the goal zone before your opponent.',
+    cat: 'arcade',
     img: soccerImg,
-    available: false,
+    available: true,
+    flag: 'gamemode.soccer.enabled',
   },
   {
     id: 'hilo',
