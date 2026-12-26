@@ -19,7 +19,7 @@ const ARCH_NAMES: Record<string, string> = { amd64: 'x64', arm64: 'ARM64', arm: 
 
 /** "linux/arm64" → "Linux ARM64". */
 export function osLabel(key: string): string {
-  if (key === 'unknown') return 'Unknown'
+  if (key === 'unknown') return 'No report (older bridge)'
   const [os = '', arch = ''] = key.split('/')
   return `${OS_NAMES[os] ?? os} ${ARCH_NAMES[arch] ?? arch}`.trim()
 }
@@ -36,7 +36,6 @@ const LAST_SEEN_LABELS: Record<string, string | undefined> = {
   week: '1–7 days',
   month: '7–30 days',
   older: 'Over 30 days',
-  never: 'Never connected',
 }
 export const versionLabel = (key: string): string => (key === 'unknown' ? 'Unknown' : key)
 export const lastSeenLabel = (key: string): string => LAST_SEEN_LABELS[key] ?? key
@@ -47,10 +46,10 @@ export const osKey = (b: AdminBridge): string => (b.os ? `${b.os}/${b.arch ?? '?
 export const versionKey = (b: AdminBridge): string => b.version ?? 'unknown'
 export const sourceKey = (b: AdminBridge): string => b.source ?? 'unknown'
 
-/** "Online", "Never", else how long ago it was last connected ("3 d"). */
+/** "Online", else how long ago it was last connected ("3 d"). */
 export function seenText(b: AdminBridge, now: Date): string {
   if (b.online) return 'Online'
-  return b.seenAt === null ? 'Never' : relativeTime(new Date(b.seenAt), now)
+  return b.seenAt === null ? '–' : relativeTime(new Date(b.seenAt), now)
 }
 
 export const STATUSES = ['', 'online', 'offline'] as const

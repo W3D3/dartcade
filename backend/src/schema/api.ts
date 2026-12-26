@@ -6279,10 +6279,10 @@ export interface components {
             /** @description The newest stable bridge release offered; null when none is known (a dev server) */
             latest: string | null;
             totals: {
-                /** @description Every board (each has its own bridge) */
+                /** @description Every board whose bridge has connected at least once (each has its own bridge) */
                 total: number;
                 online: number;
-                /** @description Offline for more than 7 days, or never connected */
+                /** @description Offline for more than 7 days */
                 stale: number;
                 /** @description Running `latest` or newer; null without `latest` */
                 onLatest: number | null;
@@ -6303,7 +6303,7 @@ export interface components {
             levels: components["schemas"]["AdminBridgeCount"][];
             /** @description Per release channel, in the channels' order */
             channels: components["schemas"]["AdminBridgeCount"][];
-            /** @description How long ago each bridge was connected: online, day, week, month, older, never; in that order */
+            /** @description How long ago each bridge was connected: online, day, week, month, older; in that order */
             lastSeen: components["schemas"]["AdminBridgeCount"][];
             /** @description The most bridges connected in each hour of the last 7 days, oldest first */
             onlineHourly: {

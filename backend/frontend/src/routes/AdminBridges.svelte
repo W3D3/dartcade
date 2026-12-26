@@ -206,7 +206,7 @@
             sub={share(t.online, t.total)}
             spark={data.onlineHourly.length > 1 ? data.onlineHourly.map(h => h.bridges) : undefined}
           />
-          <StatTile label="Stale" value={String(t.stale)} sub="Offline over 7 days, or never connected" />
+          <StatTile label="Stale" value={String(t.stale)} sub="Offline over 7 days" />
           <StatTile
             label="On the latest"
             value={t.onLatest === null ? '—' : String(t.onLatest)}
@@ -263,7 +263,7 @@
               items={data.lastSeen.map(c => ({
                 ...c,
                 label: lastSeenLabel(c.key),
-                tone: c.key === 'online' ? 'accent' : ['older', 'never'].includes(c.key) ? 'warn' : undefined,
+                tone: c.key === 'online' ? 'accent' : c.key === 'older' ? 'warn' : undefined,
               }))}
             />
           </ChartCard>

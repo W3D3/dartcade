@@ -7821,9 +7821,10 @@ components:
           required: [total, online, stale, onLatest, early, cameras]
           additionalProperties: false
           properties:
-            total: { type: integer, minimum: 0, description: Every board (each has its own bridge) }
+            total:
+              { type: integer, minimum: 0, description: Every board whose bridge has connected at least once (each has its own bridge) }
             online: { type: integer, minimum: 0 }
-            stale: { type: integer, minimum: 0, description: 'Offline for more than 7 days, or never connected' }
+            stale: { type: integer, minimum: 0, description: Offline for more than 7 days }
             onLatest: { type: integer, minimum: 0, nullable: true, description: 'Running `latest` or newer; null without `latest`' }
             early: { type: integer, minimum: 0, description: On the early access channel }
             cameras: { type: integer, minimum: 0, description: 'Scoring with their own cameras (Dartcade Vision), as last seen' }
@@ -7853,7 +7854,7 @@ components:
           items: { $ref: '#/components/schemas/AdminBridgeCount' }
         lastSeen:
           type: array
-          description: 'How long ago each bridge was connected: online, day, week, month, older, never; in that order'
+          description: 'How long ago each bridge was connected: online, day, week, month, older; in that order'
           items: { $ref: '#/components/schemas/AdminBridgeCount' }
         onlineHourly:
           type: array

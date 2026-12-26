@@ -70,7 +70,7 @@
           <dd class="text-text">{at(bridge.diagnosticsAt)}</dd>
         </dl>
       {:else}
-        <p class="text-sm text-text-muted">No diagnostics from this bridge: it never connected, or it is older than 0.20 and sends none.</p>
+        <p class="text-sm text-text-muted">No diagnostics from this bridge: it is older than 0.20 and sends none.</p>
       {/if}
     </section>
   </div>

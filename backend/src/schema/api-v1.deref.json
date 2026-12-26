@@ -30400,7 +30400,7 @@
                         "total": {
                           "type": "integer",
                           "minimum": 0,
-                          "description": "Every board (each has its own bridge)"
+                          "description": "Every board whose bridge has connected at least once (each has its own bridge)"
                         },
                         "online": {
                           "type": "integer",
@@ -30409,7 +30409,7 @@
                         "stale": {
                           "type": "integer",
                           "minimum": 0,
-                          "description": "Offline for more than 7 days, or never connected"
+                          "description": "Offline for more than 7 days"
                         },
                         "onLatest": {
                           "type": "integer",
@@ -30569,7 +30569,7 @@
                     },
                     "lastSeen": {
                       "type": "array",
-                      "description": "How long ago each bridge was connected: online, day, week, month, older, never; in that order",
+                      "description": "How long ago each bridge was connected: online, day, week, month, older; in that order",
                       "items": {
                         "type": "object",
                         "required": [
@@ -132655,7 +132655,7 @@
               "total": {
                 "type": "integer",
                 "minimum": 0,
-                "description": "Every board (each has its own bridge)"
+                "description": "Every board whose bridge has connected at least once (each has its own bridge)"
               },
               "online": {
                 "type": "integer",
@@ -132664,7 +132664,7 @@
               "stale": {
                 "type": "integer",
                 "minimum": 0,
-                "description": "Offline for more than 7 days, or never connected"
+                "description": "Offline for more than 7 days"
               },
               "onLatest": {
                 "type": "integer",
@@ -132824,7 +132824,7 @@
           },
           "lastSeen": {
             "type": "array",
-            "description": "How long ago each bridge was connected: online, day, week, month, older, never; in that order",
+            "description": "How long ago each bridge was connected: online, day, week, month, older; in that order",
             "items": {
               "type": "object",
               "required": [

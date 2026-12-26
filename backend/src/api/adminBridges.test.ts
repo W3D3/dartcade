@@ -67,12 +67,12 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('GET /api/admin/bridges', { time
     expect((await get('player')).statusCode).toBe(403)
   })
 
-  it("lists every board with its kept hello and diagnostics, and an hour's peak of bridges online", async () => {
+  it("lists every board that connected with its kept hello and diagnostics, and an hour's peak of bridges online", async () => {
     const res = await get('admin')
     expect(res.statusCode).toBe(200)
     const body = res.json()
-    expect(body.totals).toMatchObject({ total: 2, online: 0, stale: 1, cameras: 1 })
-    expect(body.bridges.map((b: { id: string }) => b.id)).toEqual(['b1', 'b2'])
+    expect(body.totals).toMatchObject({ total: 1, online: 0, stale: 0, cameras: 1 })
+    expect(body.bridges.map((b: { id: string }) => b.id)).toEqual(['b1'])
     // the disconnect kept the hello's source and level, and moved last seen on
     expect(body.bridges[0]).toMatchObject({
       owner: { id: 'player', name: 'Player' },
@@ -82,7 +82,6 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('GET /api/admin/bridges', { time
       level: 4,
       seenAt: new Date(NOW - 86_400_000).toISOString(),
     })
-    expect(body.bridges[1]).toMatchObject({ version: null, seenAt: null, source: null })
     expect(body.onlineHourly).toEqual([{ at: new Date(NOW - 3_600_000).toISOString(), bridges: 2 }])
   })
 
@@ -92,6 +91,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('GET /api/admin/bridges', { time
     const total = (res: { json(): unknown }) => (res.json() as { totals: { total: number } }).totals.total
     const first = await app.inject({ method: 'GET', url: '/api/admin/bridges', headers: { 'x-user': 'admin' } })
     await insertBoard(db, { id: 'b3', owner_user_id: 'player' })
+    await saveBridgeSeen(db, 'b3', new Date(NOW))
     const cached = await app.inject({ method: 'GET', url: '/api/admin/bridges', headers: { 'x-user': 'admin' } })
     expect(total(cached)).toBe(total(first))
     clock += CACHE_MS

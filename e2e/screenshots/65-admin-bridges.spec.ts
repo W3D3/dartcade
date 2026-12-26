@@ -32,7 +32,6 @@ const FLEET: Fake[] = [
   ['Shed', 'Eva', '0.18.0', 'windows', 'amd64', 'board-manager', 400],
   ['Workshop', 'Paul', '0.21.0', 'linux', 'arm64', 'board-manager', 12],
   ['Old Pi', 'Nina', null, null, null, null, 1500],
-  ['New board', 'Lukas', null, null, null, null, null],
 ]
 
 const bridges = FLEET.map(([name, owner, version, os, arch, source, seenH], i) => {
@@ -91,14 +90,14 @@ const count = (key: (b: (typeof bridges)[number]) => string | null) => {
 
 const answer = {
   latest: '0.21.0',
-  totals: { total: 13, online: 6, stale: 3, onLatest: 7, early: 1, cameras: 2 },
+  totals: { total: 12, online: 6, stale: 2, onLatest: 7, early: 1, cameras: 2 },
   versions: [
     { key: '0.22.0', count: 1, state: 'ahead' },
     { key: '0.21.0', count: 6, state: 'latest' },
     { key: '0.20.1', count: 2, state: 'outdated' },
     { key: '0.19.2', count: 1, state: 'outdated' },
     { key: '0.18.0', count: 1, state: 'outdated' },
-    { key: 'unknown', count: 2, state: 'unknown' },
+    { key: 'unknown', count: 1, state: 'unknown' },
   ],
   os: count(b => (b.os ? `${b.os}/${b.arch}` : 'unknown')),
   sources: count(b => b.source ?? 'unknown'),
@@ -106,10 +105,10 @@ const answer = {
   levels: [
     { key: '2', count: 2 },
     { key: '4', count: 9 },
-    { key: 'unknown', count: 2 },
+    { key: 'unknown', count: 1 },
   ],
   channels: [
-    { key: 'stable', count: 12 },
+    { key: 'stable', count: 11 },
     { key: 'early', count: 1 },
   ],
   lastSeen: [
@@ -118,7 +117,6 @@ const answer = {
     { key: 'week', count: 2 },
     { key: 'month', count: 1 },
     { key: 'older', count: 1 },
-    { key: 'never', count: 1 },
   ],
   onlineHourly: Array.from({ length: 7 * 24 }, (_, h) => ({
     at: ago(7 * 24 - h),
@@ -142,7 +140,7 @@ for (const [name, view] of [
     const { width, height } = name === 'desktop' ? VIEW.wide : VIEW.phone
     await page.setViewportSize({ width, height })
     await page.getByRole('button', { name: '0.20.1: 2' }).click()
-    await expect(page.getByTestId('bridge-count')).toHaveText('2 of 13')
+    await expect(page.getByTestId('bridge-count')).toHaveText('2 of 12')
     await page.getByLabel('Open the bridge of Club board 2').filter({ visible: true }).click()
     await expect(page.getByTestId('bridge-drawer')).toBeVisible()
     await shot(page, `admin-bridges/drawer-${name}.png`)
