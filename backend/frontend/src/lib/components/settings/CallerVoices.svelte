@@ -1,4 +1,6 @@
 <script lang="ts">
+  import LoadingBlock from '$lib/components/LoadingBlock.svelte'
+  import { Skeleton } from '$lib/components/ui/skeleton'
   import { Spinner } from '$lib/components/ui/spinner'
   // The Settings page's Caller voices card (Settings and Settings-Phone boards): storage used,
   // the user's packs (sample, delete), the built-in voices, and importing a pack from a zip
@@ -388,5 +390,16 @@
         back to the built-in voice.
       </p>
     {/if}
+  {:else if !lib.error}
+    <LoadingBlock label="Loading your voices">
+      {#snippet skeleton()}
+        <div class="flex flex-col gap-5">
+          <Skeleton class="h-[38px] w-full" />
+          <div class="flex flex-col gap-[6px]">
+            {#each [0, 1, 2] as i (i)}<Skeleton class="h-[60px] rounded-md" />{/each}
+          </div>
+        </div>
+      {/snippet}
+    </LoadingBlock>
   {/if}
 </section>
