@@ -78,44 +78,6 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('minigolf user course browsing a
     return course.id as string
   }
 
-  describe('browse', () => {
-    it('lists published user courses with author, hole count, plays and a thumbnail, and searches by name', async () => {
-      const id = await publishedCourse()
-      await db
-        .insertInto('game_sessions')
-        .values([
-          { id: 'g1', game_id: 'minigolf', config: JSON.stringify({ course: id }), status: 'finished' },
-          { id: 'g2', game_id: 'minigolf', config: JSON.stringify({ course: 'greenhorn' }), status: 'finished' },
-        ])
-        .execute()
-      const all = await call('GET', '/api/minigolf/browse', asOther)
-      expect(all.statusCode).toBe(200)
-      expect(all.json().courses).toEqual([
-        expect.objectContaining({
-          id,
-          name: 'Olive Links',
-          authorName: 'Olive Owner',
-          holeCount: 1,
-          plays: 1,
-          thumbnail: expect.objectContaining({ name: 'Straight' }),
-        }),
-      ])
-      expect((await call('GET', '/api/minigolf/browse?search=LINKS', asOther)).json().courses).toHaveLength(1)
-      expect((await call('GET', '/api/minigolf/browse?search=nope', asOther)).json().courses).toEqual([])
-      expect((await call('GET', '/api/minigolf/browse?search=%25', asOther)).json().courses).toEqual([])
-      await db.deleteFrom('game_sessions').execute()
-    })
-
-    it('leaves out drafts, unpublished courses and official ones, and needs the flag', async () => {
-      const id = await publishedCourse()
-      await call('POST', `/api/minigolf/courses/${id}/unpublish`, asOwner)
-      expect((await call('GET', '/api/minigolf/browse', asOther)).json().courses).toEqual([])
-      await setupFlags(new Set())
-      expect((await call('GET', '/api/minigolf/browse', asOther)).statusCode).toBe(403)
-      await setupFlags(new Set(['minigolf.userCourses.enabled']))
-    })
-  })
-
   describe('reports', () => {
     it('are filed once per person, not on your own or an unpublished course', async () => {
       const id = await publishedCourse()

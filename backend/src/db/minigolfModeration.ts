@@ -20,11 +20,9 @@ export type BrowseCourse = {
   thumbnail: Hole | null
 }
 
-const BROWSE_LIMIT = 100
-
-/** Published user courses (never the official ones), as cards: the most played first, then the newest. */
-async function browseRows(db: Kysely<Database>, filter: { search?: string; ids?: string[] }): Promise<BrowseCourse[]> {
-  let q = db
+/** These published user courses (never the official ones), as cards: the most played first, then the newest. */
+async function browseRows(db: Kysely<Database>, ids: string[]): Promise<BrowseCourse[]> {
+  const rows = await db
     .selectFrom('minigolf_courses as c')
     .leftJoin('user as u', 'u.id', 'c.owner_user_id')
     .select(['c.id', 'c.owner_user_id', 'c.published', 'u.name as author_name'])
@@ -33,10 +31,10 @@ async function browseRows(db: Kysely<Database>, filter: { search?: string; ids?:
     )
     .where('c.visibility', '=', 'public')
     .where('c.published', 'is not', null)
-  const search = filter.search?.trim()
-  if (search) q = q.where(sql<boolean>`c.published->>'name' ILIKE ${'%' + search.replace(/[\\%_]/g, '\\$&') + '%'}`)
-  if (filter.ids) q = q.where('c.id', 'in', filter.ids)
-  const rows = await q.orderBy('plays', 'desc').orderBy('c.published_at', 'desc').limit(BROWSE_LIMIT).execute()
+    .where('c.id', 'in', ids)
+    .orderBy('plays', 'desc')
+    .orderBy('c.published_at', 'desc')
+    .execute()
 
   const courses = rows.flatMap(r => {
     const content = parsedJson(CourseContentSchema, r.published)
@@ -59,8 +57,6 @@ async function browseRows(db: Kysely<Database>, filter: { search?: string; ids?:
     thumbnail: holes.get(content.holeIds[0] ?? '') ?? null,
   }))
 }
-
-export const browseCourses = (db: Kysely<Database>, search?: string): Promise<BrowseCourse[]> => browseRows(db, { search })
 
 /** Files the report; 'duplicate' if this person has an open report on the course already. */
 export async function reportCourse(
@@ -99,7 +95,7 @@ export async function listReportedCourses(db: Kysely<Database>): Promise<Reporte
     byCourse.set(r.course_id, list)
   }
   if (byCourse.size === 0) return []
-  const courses = await browseRows(db, { ids: [...byCourse.keys()] })
+  const courses = await browseRows(db, [...byCourse.keys()])
   return courses.map(course => ({ course, reports: byCourse.get(course.id) ?? [] })).sort((a, b) => b.reports.length - a.reports.length)
 }
 

@@ -4404,10 +4404,29 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The published user courses to browse, most played first, by name if searched
-         * @description Needs minigolf.userCourses.enabled (or an admin). A thumbnail is the course's first published hole; plays count the games started on the course.
+         * The published courses the user may play, as cards, filtered, sorted and paged
+         * @description Who sees which course is the course read rule: official courses for everyone; with minigolf.userCourses.enabled (or as an admin) also the user's own published courses, other players' public ones and their friends' friends-only ones. Drafts never show. `source` narrows by author: official, the user's own (mine), the user's friends' (friends) or anyone else's (community). Plays count the games started on a course; `lastPlayedAt` is the user's last game on it. `features` (in the first page only) lists the features any course of the source has, for the filter.
          */
         get: operations["browseMinigolfCourses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/minigolf/courses/{id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["MinigolfCourseId"];
+            };
+            cookie?: never;
+        };
+        /** A published course the user may play, as its card and its published holes in playing order */
+        get: operations["previewMinigolfCourse"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10085,8 +10104,43 @@ export interface components {
             /** @description Its first published hole */
             thumbnail: components["schemas"]["MinigolfHole"] | (null);
         };
-        MinigolfBrowseList: {
-            courses: components["schemas"]["MinigolfBrowseCourse"][];
+        MinigolfCourseCard: {
+            id: string;
+            ownerUserId: string | null;
+            /** @enum {string} */
+            source: "official" | "mine" | "friends" | "community";
+            name: string;
+            description: string;
+            /** @enum {integer} */
+            difficulty: 1 | 2 | 3;
+            authorName: string | null;
+            holeCount: number;
+            /** @description The holes' pars added up */
+            par: number;
+            /** @description Games started on the course */
+            plays: number;
+            /** Format: date-time */
+            publishedAt: string | null;
+            /**
+             * Format: date-time
+             * @description The user's last game on it, null if never
+             */
+            lastPlayedAt: string | null;
+            /** @description Hole elements (walls, bumpers, slopes, terrain) and item kinds on any hole */
+            features: string[];
+            /** @description Its first published hole */
+            thumbnail: components["schemas"]["MinigolfHole"] | (null);
+        };
+        MinigolfCourseCardList: {
+            courses: components["schemas"]["MinigolfCourseCard"][];
+            /** @description How many courses match in all */
+            total: number;
+            /** @description On the first page only */
+            features?: string[];
+        };
+        MinigolfCoursePreview: {
+            course: components["schemas"]["MinigolfCourseCard"];
+            holes: components["schemas"]["MinigolfHole"][];
         };
         MinigolfReportedCourse: {
             course: components["schemas"]["MinigolfBrowseCourse"];
@@ -18029,8 +18083,19 @@ export interface operations {
     browseMinigolfCourses: {
         parameters: {
             query?: {
-                /** @description Part of the course name */
+                source?: "official" | "mine" | "friends" | "community";
+                /** @description Part of the course's or the author's name */
                 search?: string;
+                difficulty?: 1 | 2 | 3;
+                minHoles?: number;
+                maxHoles?: number;
+                /** @description Comma-separated features every result has on some hole (a hole element or an item kind) */
+                features?: string;
+                /** @description Only courses the user played (true) or never played (false) */
+                played?: boolean;
+                sort?: "popular" | "newest" | "name" | "recent";
+                limit?: number;
+                offset?: number;
             };
             header?: never;
             path?: never;
@@ -18038,18 +18103,42 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Up to 100 courses */
+            /** @description One page of courses */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MinigolfBrowseList"];
+                    "application/json": components["schemas"]["MinigolfCourseCardList"];
                 };
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    previewMinigolfCourse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["MinigolfCourseId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The course */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MinigolfCoursePreview"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
             429: components["responses"]["TooManyRequests"];
         };
     };

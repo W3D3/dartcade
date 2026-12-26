@@ -1,6 +1,6 @@
 // Courses and holes the editor drafts and publishes. A game reads the published course at
 // start (publishedCourse/publishedOfficialHoles); the editor reads and writes drafts.
-import { sql, type Kysely } from 'kysely'
+import { sql, type ExpressionBuilder, type Kysely } from 'kysely'
 import { ulid } from 'ulid'
 import { z } from 'zod'
 import type { Database } from './schema.js'
@@ -114,7 +114,7 @@ function toHoleRow(r: DbRow): HoleRow {
 
 /**
  * Whether `v` may read the course. User courses need the flag; their drafts are the owner's; a
- * published one is everyone's when public, the owner's friends' when friends. The SQL is `listCourses`'.
+ * published one is everyone's when public, the owner's friends' when friends. The SQL is `readableCourse`.
  */
 export function canReadCourse(row: Pick<CourseRow, 'ownerUserId' | 'published' | 'visibility'>, v: CourseViewer): boolean {
   if (v.admin) return true
@@ -149,31 +149,31 @@ export function visibleTo(row: CourseRow, v: CourseViewer): CourseRow {
   return seesDraft(row.ownerUserId, v) ? row : { ...row, draft: null }
 }
 
-/** The courses `v` may read, oldest first; a draft only for its owner and admins. The SQL is `canReadCourse`. */
+/** The SQL of `canReadCourse`, for a query over `minigolf_courses as c`. */
+export function readableCourse(eb: ExpressionBuilder<Database & { c: Database['minigolf_courses'] }, 'c'>, v: CourseViewer) {
+  if (v.admin) return eb.val(true)
+  const friends = [...v.friendIds]
+  return eb.or([
+    eb.and([eb('c.owner_user_id', 'is', null), eb('c.published', 'is not', null)]),
+    ...(v.userCourses
+      ? [
+          eb('c.owner_user_id', '=', v.id),
+          eb.and([eb('c.published', 'is not', null), eb('c.visibility', '=', 'public')]),
+          ...(friends.length > 0
+            ? [eb.and([eb('c.published', 'is not', null), eb('c.visibility', '=', 'friends'), eb('c.owner_user_id', 'in', friends)])]
+            : []),
+        ]
+      : []),
+  ])
+}
+
+/** The courses `v` may read, oldest first; a draft only for its owner and admins. */
 export async function listCourses(db: Kysely<Database>, v: CourseViewer): Promise<CourseRow[]> {
-  let q = courseSelect(db).orderBy('c.created_at')
-  if (!v.admin)
-    q = q.where(eb =>
-      eb.or([
-        eb.and([eb('c.owner_user_id', 'is', null), eb('c.published', 'is not', null)]),
-        ...(v.userCourses
-          ? [
-              eb('c.owner_user_id', '=', v.id),
-              eb.and([eb('c.published', 'is not', null), eb('c.visibility', '=', 'public')]),
-              ...(v.friendIds.size > 0
-                ? [
-                    eb.and([
-                      eb('c.published', 'is not', null),
-                      eb('c.visibility', '=', 'friends'),
-                      eb('c.owner_user_id', 'in', [...v.friendIds]),
-                    ]),
-                  ]
-                : []),
-            ]
-          : []),
-      ]),
-    )
-  return (await q.execute()).map(r => visibleTo(toCourseRow(r), v))
+  const rows = await courseSelect(db)
+    .where(eb => readableCourse(eb, v))
+    .orderBy('c.created_at')
+    .execute()
+  return rows.map(r => visibleTo(toCourseRow(r), v))
 }
 
 /** `ownerId`'s courses (null: the official ones), newest edit first, with the games started on each. */
