@@ -132,9 +132,10 @@ jobs:
       contents: read
       pull-requests: write
     env:
-      # What the migrations are compared with: the PR's base branch, or main before this push
-      # (a nightly run has no change to compare: it is its own base).
-      BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before || github.sha }}
+      # What the migrations are compared with: in a PR the base its merge commit was built on (not
+      # the freshly fetched base branch, which can be newer and then makes a migration that landed
+      # meanwhile look dropped by the PR), or main before this push (a nightly run is its own base).
+      BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
     services:
       postgres:
         image: postgres:16-alpine@sha256:0cefaabd882e42bcb2a2f3dc56d3ce4770560ba62fd7f197f1a2e008fd5731ab
