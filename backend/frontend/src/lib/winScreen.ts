@@ -23,7 +23,8 @@ import { teamsLabel } from './teams.js'
 import { fmtToPar } from './minigolf/match.js'
 import { outcomeText } from './hilo/view.js'
 import { targetLabel } from './shanghai/view.js'
-import { deltaText, outLabel, targetLabel as bobsTarget } from './bobs27/view.js'
+import { percent, scoreText } from './bobs27/view.js'
+import { highlights, marginText, reached, summarize } from './bobs27/result.js'
 import { placingLine, winnerLine } from './killer/view.js'
 import { cricketMpr, cricketSides, type CricketSide } from './cricket/view.js'
 import { plural } from './fmt.js'
@@ -444,24 +445,23 @@ export function shanghaiWin(snapshot: Snapshot & { game: ShanghaiGame }): WinVie
   }
 }
 
-const doublesHit = (g: Bobs27Game, seat: number) => g.seats[seat].visits.reduce((n, v) => n + v.hits, 0)
-const bestDelta = (g: Bobs27Game, seat: number) => Math.max(0, ...g.seats[seat].visits.map(v => v.delta))
-
 /** Bob's 27: the highest score after the last round; players who went out rank by how far they got. */
 export function bobs27Win(snapshot: Snapshot & { game: Bobs27Game }): WinView {
   const g = snapshot.game
   const places = placesOf(snapshot)
   const forfeited = snapshot.seats.map(s => s.forfeited)
-  const reached = (seat: number) => {
-    const out = g.seats[seat].out
-    return out === null ? 'Every round' : outLabel(out, g.targets)
-  }
+  const seats = g.seats.map((s, i) => ({ name: snapshot.players[i].name, rounds: s.visits, summary: summarize(s.visits, s.out) }))
+  const pct = (i: number) => percent(seats[i].summary.hits, seats[i].summary.darts)
   const competitors = byPlacement(
     g.seats.map((s, i) =>
       soloCompetitor(snapshot, i, places, {
         score: s.score,
-        sub: forfeited[i] ? 'Forfeited' : s.out !== null ? reached(i) : plural(s.score, 'point'),
-        cells: [String(s.score), String(doublesHit(g, i)), reached(i)],
+        sub: forfeited[i]
+          ? 'Forfeited'
+          : s.out !== null
+            ? `Out at ${reached(seats[i].summary, g.targets)} · ${scoreText(s.score)}`
+            : `${scoreText(s.score)} · ${pct(i)} doubles`,
+        cells: [scoreText(s.score), pct(i), reached(seats[i].summary, g.targets)],
       }),
     ),
   )
@@ -470,40 +470,25 @@ export function bobs27Win(snapshot: Snapshot & { game: Bobs27Game }): WinView {
   // The duel's rows: the winner against the runner-up
   const rows: [string, (seat: number) => number][] = [
     ['Points', i => g.seats[i].score],
-    ['Doubles hit', i => doublesHit(g, i)],
-    ['Best round', i => bestDelta(g, i)],
+    ['Doubles hit', i => seats[i].summary.hits],
+    ['Best round', i => seats[i].summary.best?.delta ?? 0],
   ]
   const stats: StatRow[] =
     r === undefined ? [] : rows.map(([label, of]) => ({ label, values: pair(String(of(w)), String(of(r))), share: share(of(w), of(r)) }))
-  const best = g.seats
-    .flatMap((s, seat) => s.visits.map(v => ({ seat, ...v })))
-    .reduce<{ seat: number; round: number; delta: number; hits: number } | null>(
-      (acc, v) => (acc === null || v.delta > acc.delta ? v : acc),
-      null,
-    )
-  const last = bobsTarget(g.targets.at(-1) ?? 20)
+  const lines = highlights(seats, g.targets, g.winner)
+  const faces = whoOf(snapshot)
   return {
     mode: 'bobs27',
     layout: snapshot.players.length > 2 ? 'party' : 'duel',
     competitors,
-    kicker: 'Game over',
+    kicker: lines.some(l => l.label === 'Bull to finish') ? 'Bull with the last visit' : 'Game over',
     scoreLabel: 'Points',
-    note: `Highest score after ${last}; anyone who went below zero ranks by how far they got`,
+    note: `${marginText({ name: seats[w].name, score: g.seats[w].score }, r === undefined ? undefined : { name: seats[r].name, score: g.seats[r].score })} · players knocked out rank by how far they got`,
     checkout: null,
     legs: [],
     stats,
-    columns: ['Points', 'Doubles hit', 'Reached'],
-    highlights:
-      best === null || best.delta <= 0
-        ? []
-        : [
-            {
-              name: snapshot.players[best.seat].name,
-              face: whoOf(snapshot)[best.seat].face,
-              label: 'Best round',
-              text: `${deltaText(best.delta)} on ${bobsTarget(g.targets[best.round - 1])}: ${plural(best.hits, 'double')} of three.`,
-            },
-          ],
+    columns: ['Score', 'Doubles', 'Reached'],
+    highlights: lines.map(l => ({ name: seats[l.seat].name, face: faces[l.seat].face, label: l.label, text: l.text })),
   }
 }
 

@@ -12,11 +12,14 @@ const LOST_CARD = 'bg-[#1d1513] border-2 border-live'
 /** A player who is out of the game (Higher Lower): a dimmer card with a dashed hairline. */
 const OUT_CARD = 'bg-[#121411] border border-dashed border-line-2'
 
+/** A player one miss from out (Bob's 27): a dark red card with a red hairline. */
+const DANGER_CARD = 'bg-[#1a1311] border border-[#5a2a24]'
+
 /** A card's state beyond throwing or waiting. */
-export type CardTone = 'lost' | 'out' | null
+export type CardTone = 'lost' | 'out' | 'danger' | null
 
 export const playerCard = (active: boolean, tone: CardTone = null): string =>
-  tone === 'lost' ? LOST_CARD : tone === 'out' ? OUT_CARD : active ? ACTIVE_CARD : IDLE_CARD
+  tone === 'lost' ? LOST_CARD : tone === 'out' ? OUT_CARD : tone === 'danger' ? DANGER_CARD : active ? ACTIVE_CARD : IDLE_CARD
 
 /** The name on a card: bright for the thrower (and a just-lost player), struck through once out. */
 export const nameTone = (active: boolean, tone: CardTone = null): string =>

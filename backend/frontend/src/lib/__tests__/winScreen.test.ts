@@ -735,7 +735,7 @@ describe('cricketWin', () => {
 })
 
 describe('bobs27Win', () => {
-  const visit = (round: number, hits: number, delta: number) => ({ round, hits, delta })
+  const visit = (round: number, hits: number, delta: number) => ({ round, darts: 3, hits, delta })
   const bobsSnap = (seats: { score: number; out: number | null; visits: ReturnType<typeof visit>[] }[], places: number[]) =>
     ({
       type: 'snapshot',
@@ -775,7 +775,7 @@ describe('bobs27Win', () => {
     const v = winView(
       bobsSnap(
         [
-          { score: -3, out: 5, visits: [visit(1, 0, -2), visit(5, 0, -10)] },
+          { score: -3, out: 5, visits: [visit(1, 0, -2), visit(2, 0, -4), visit(3, 0, -6), visit(4, 0, -8), visit(5, 0, -10)] },
           { score: 87, out: null, visits: [visit(1, 1, 2), visit(20, 2, 80)] },
         ],
         [2, 1],
@@ -784,10 +784,32 @@ describe('bobs27Win', () => {
     )!
     expect(v.mode).toBe('bobs27')
     expect(v.competitors.map(c => [c.name, c.score, c.sub, c.cells])).toEqual([
-      ['Ben', 87, '87 points', ['87', '3', 'Every round']],
-      ['Ann', -3, 'Out on D5', ['-3', '0', 'Out on D5']],
+      ['Ben', 87, '87 · 50% doubles', ['87', '50%', 'Bull']],
+      ['Ann', -3, 'Out at D5 · −3', ['−3', '0%', 'D5']],
     ])
-    expect(v.highlights).toEqual([expect.objectContaining({ name: 'Ben', label: 'Best round', text: '+80 on D20: 2 doubles of three.' })])
+    expect(v.kicker).toBe('Game over')
+    expect(v.note).toBe('87 points to Ann’s −3 · players knocked out rank by how far they got')
+    expect(v.highlights.map(h => [h.name, h.label, h.text])).toEqual([
+      ['Ben', 'Best round', '+80 on D20.'],
+      ['Ann', 'Close call', 'hung on with 7 after missing D4, then needed D5.'],
+    ])
+  })
+
+  it('calls out the bull with the last visit and a run of hits', () => {
+    const hit = (round: number) => visit(round, 1, round === 21 ? 50 : round * 2)
+    const v = winView(
+      bobsSnap(
+        [
+          { score: 100, out: null, visits: [hit(1), hit(2), hit(3), hit(21)] },
+          { score: 20, out: null, visits: [visit(1, 0, -2)] },
+        ],
+        [1, 2],
+      ),
+      null,
+    )!
+    expect(v.kicker).toBe('Bull with the last visit')
+    expect(v.highlights.map(h => h.label)).toEqual(['Bull to finish', 'Best round', 'Hit streak'])
+    expect(v.highlights[2].text).toBe('hit at least one double 3 rounds in a row, D1 to D3.')
   })
 })
 

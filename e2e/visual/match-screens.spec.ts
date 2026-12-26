@@ -181,6 +181,8 @@ for (const scene of SCENES) {
     })
     expect(res.ok(), `start ${sceneName(scene)}: ${res.status()} ${await res.text()}`).toBeTruthy()
     const { sessionId } = (await res.json()) as { sessionId: string }
+    // The account's best (Bob's 27's solo card, 121, Catch 40) depends on the games played before, not on this screen
+    await page.route('**/api/games/best?**', route => route.fulfill({ json: { best: null } }))
     try {
       // Minigolf's 3D view in its full look: Auto would pick by the GPU and adapt while the shot is taken
       await page.goto(`/#/session/${sessionId}${scene.mode === 'minigolf' ? '?quality=high' : ''}`)

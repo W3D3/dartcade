@@ -13,16 +13,18 @@ test("bob's 27: hits add the double, a blank round takes it off, below zero is o
     await page.getByRole('button', { name: 'Next player' }).click()
     if (n < 4) await page.getByRole('button', { name: 'Next player' }).click()
   }
-  await expect(page.getByText('−8').first()).toBeVisible()
+  // The guest's blank D3 took 6 off
+  await expect(page.getByText('no hit on D3').first()).toBeVisible()
+  await expect(page.getByText('−6').first()).toBeVisible()
   await page.getByRole('button', { name: 'Next player' }).click()
 
   // Round 5: the host is safe with a hit; the guest, on 7, would go out with a miss of D5
   await page.getByRole('button', { name: 'Double', exact: true }).click()
   await page.click('button[aria-label="Double 5"]')
   await page.getByRole('button', { name: 'Next player' }).click()
-  await expect(page.getByText('Miss = out').first()).toBeVisible()
+  await expect(page.getByText('Must hit').first()).toBeVisible()
   await page.getByRole('button', { name: 'Next player' }).click()
 
-  await expect(page.getByText('Out on D5').first()).toBeVisible()
-  await expect(page.getByText('Round 6 of 21').first()).toBeVisible()
+  await expect(page.getByText(/Out at D5/).first()).toBeVisible()
+  await expect(page.getByText(/· Round 6$/).first()).toBeVisible()
 })
