@@ -145,6 +145,36 @@ jobs:
           [System.Management.Automation.Language.Parser]::ParseFile("$PWD/scripts/install-bridge.ps1", [ref]$null, [ref]$errors) | Out-Null
           if ($errors) { $errors | ForEach-Object { Write-Host "::error::$_" }; exit 1 }
 
+  docs-site-changed:
+    # Whether the PR touches the docs site or the screenshots it copies from docs/. build-docs-site is
+    # skipped otherwise (see ui-changed); main and the nightly run always build it.
+    runs-on: ubuntu-latest
+    outputs:
+      docs: ${{ steps.diff.outputs.docs }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
+        run: |
+          if git diff --quiet "$BASE" HEAD -- docs-site docs mise.toml .github/workflows/ci.yml; then echo docs=false; else echo docs=true; fi >> "$GITHUB_OUTPUT"
+
+  build-docs-site:
+    # The docs site builds with every link checked (onBrokenLinks: 'throw'); its Markdown is formatted by
+    # check-generated's oxfmt like every other file
+    needs: docs-site-changed
+    if: needs.docs-site-changed.outputs.docs == 'true' || github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: jdx/mise-action@c2a87611a18de5b3828c5652fe268e992400cb5c # v4.3.0
+      - run: npm ci
+        working-directory: docs-site
+      - run: npm run build
+        working-directory: docs-site
+
   check-generated:
     runs-on: ubuntu-latest
     steps:
