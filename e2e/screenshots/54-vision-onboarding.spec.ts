@@ -43,3 +43,19 @@ test('install the bridge: Autodarts, picked by the link', async ({ browser }) =>
   await shot(page, 'board-settings/install-autodarts-phone.png')
   await ctx.close()
 })
+
+// Dartcade Vision on Windows: the install runs the bridge in the login session (-Cameras). VISION_SHOTS=before
+// takes the same view on the code before it, where Windows was refused.
+const before = process.env.VISION_SHOTS === 'before'
+for (const s of empty) {
+  test(`install the bridge: Dartcade Vision on Windows (${s.name})`, async ({ browser }) => {
+    const { ctx, page } = await open(browser, 'admin', s.view)
+    await noBoards(page)
+    await page.goto('/#/settings/boards?install')
+    await page.getByRole('tab', { name: 'Windows' }).click()
+    if (before) await expect(page.getByText('Dartcade Vision runs on Linux for now')).toBeVisible()
+    else await expect(page.locator('pre')).toContainText('-Cameras')
+    await shot(page, `vision-windows/${before ? 'before' : 'after'}-install-${s.name}.png`, { fullPage: true })
+    await ctx.close()
+  })
+}

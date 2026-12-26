@@ -36,13 +36,20 @@ describe('Install the bridge', () => {
     expect(command()).not.toContain('--cameras')
   })
 
-  it('preselects Autodarts from the link, and offers it where Vision does not run yet', async () => {
+  it('installs Dartcade Vision on Windows in the login session, with -Cameras', async () => {
     show('autodarts', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)')
     expect(radio('Autodarts').getAttribute('aria-checked')).toBe('true')
     await vi.waitFor(() => expect(command()).toContain('-InstallToken TOK'))
+    expect(command()).not.toContain('-Cameras')
     radio('Dartcade Vision').click()
     flushSync()
+    expect(command()).toContain('-Cameras')
+    expect(document.body.textContent).toContain('login session')
+  })
+
+  it('offers Autodarts where Vision does not run yet', async () => {
+    show('vision', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)')
+    await vi.waitFor(() => expect(document.body.textContent).toContain('Dartcade Vision runs on Linux and Windows for now'))
     expect(document.querySelector('pre')).toBeNull()
-    expect(document.body.textContent).toContain('Dartcade Vision runs on Linux for now')
   })
 })

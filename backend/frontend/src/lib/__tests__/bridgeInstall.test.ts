@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { OS_NOTES, bridgeUrl, detectOs, installCommand } from '../bridgeInstall'
+import { OSES, OS_NOTES, VISION_NOTES, bridgeUrl, detectOs, installCommand, visionRunsOn } from '../bridgeInstall'
 
 describe('bridge install commands', () => {
   it('points the bridge at this server over wss for https and ws for http', () => {
@@ -27,11 +27,21 @@ describe('bridge install commands', () => {
     expect(win).toContain('-InstallToken K')
   })
 
-  it('installs ffmpeg for Dartcade Vision on Linux only, where a service reaches the cameras', () => {
+  it('sets up the cameras for Dartcade Vision on Linux and Windows, not yet on macOS', () => {
     expect(installCommand('linux', 'K', 'https://x', 'vision')).toContain('--service --cameras --backend-url')
     expect(installCommand('linux', 'K', 'https://x')).not.toContain('--cameras')
+    expect(installCommand('windows', 'K', 'https://x', 'vision')).toBe(
+      `& ([scriptblock]::Create((irm https://raw.githubusercontent.com/W3D3/dartcade/main/scripts/install-bridge.ps1))) -InstallToken K -BackendUrl wss://x -Cameras`,
+    )
+    expect(installCommand('windows', 'K', 'https://x')).not.toContain('Cameras')
     expect(installCommand('macos', 'K', 'https://x', 'vision')).not.toContain('--cameras')
-    expect(installCommand('windows', 'K', 'https://x', 'vision')).not.toContain('cameras')
+    expect(OSES.filter(visionRunsOn)).toEqual(['linux', 'windows'])
+  })
+
+  it('says where the Dartcade Vision install runs: a service on Linux, the login session elsewhere', () => {
+    expect(VISION_NOTES.linux).toContain('systemd service')
+    expect(VISION_NOTES.windows).toContain('login session')
+    expect(VISION_NOTES.windows).toContain('Administrator PowerShell')
   })
 
   it('says every install also sets up Big screen for the desktop user', () => {

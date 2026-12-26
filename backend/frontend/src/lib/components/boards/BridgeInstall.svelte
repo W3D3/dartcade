@@ -12,7 +12,7 @@
   import { api } from '$lib/api'
   import { createCopy } from '$lib/clipboard.svelte'
   import { hrefs } from '$lib/routes'
-  import { OSES, OS_NOTES, detectOs, installCommand, visionRunsOn, type Detection, type Os } from '$lib/bridgeInstall'
+  import { OSES, OS_NOTES, VISION_NOTES, detectOs, installCommand, visionRunsOn, type Detection, type Os } from '$lib/bridgeInstall'
   import { InstallWatch } from '$lib/bridgeInstallWatch.svelte'
   import VisionMark from './VisionMark.svelte'
 
@@ -71,7 +71,10 @@
   ]
   const NEEDS: Record<Detection, { items: string[]; note: string }> = {
     vision: {
-      items: ['A Linux computer next to the board (a Raspberry Pi works)', 'Cameras around the board, plugged into that computer'],
+      items: [
+        'A Linux or Windows computer next to the board (a Raspberry Pi works)',
+        'Cameras around the board, plugged into that computer',
+      ],
       note: 'Already running Autodarts on this computer? Choose Autodarts instead; you can switch the board to its cameras later in its settings.',
     },
     autodarts: {
@@ -135,7 +138,7 @@
         </Tabs.Root>
         {#if !runsHere}
           <p class="px-4 py-3 rounded-lg bg-warn-soft border border-warn-line text-label text-ink-2" role="status">
-            Dartcade Vision runs on Linux for now; a Raspberry Pi next to the board works. On this computer, choose Autodarts.
+            Dartcade Vision runs on Linux and Windows for now; a Raspberry Pi next to the board works. On this computer, choose Autodarts.
           </p>
         {:else if install.failed}
           <p class="text-label text-live-text" role="alert">Could not get an install command. Reload the page to try again.</p>
@@ -151,9 +154,7 @@
               class="px-4 py-3 rounded-lg bg-bg-deep border border-line font-mono text-small text-text break-all whitespace-pre-wrap">{command ||
                 'Getting your install command…'}</pre>
             <p class="text-small leading-[1.45] text-text-muted">
-              {detection === 'vision'
-                ? 'Installs a systemd service with ffmpeg for the cameras: it starts at boot and restarts if it stops. It also sets up Big screen for the logged-in desktop user.'
-                : OS_NOTES[os]}
+              {detection === 'vision' ? VISION_NOTES[os] : OS_NOTES[os]}
             </p>
           </div>
         {/if}
