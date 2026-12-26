@@ -1,6 +1,7 @@
 <script lang="ts">
   // An invite link opened while signed out (Lobby-Invite-Link): the lobby first, then sign in
   // or sign up, and come straight back to the link.
+  import { Skeleton } from '$lib/components/ui/skeleton'
   import ScrollPage from '$lib/components/ScrollPage.svelte'
   import { hrefs } from '$lib/routes'
   import { push } from 'svelte-spa-router'
@@ -65,13 +66,24 @@
           {preview.name}
         </h1>
         <LobbyGlance glance={preview} class="bg-bg" />
+      {:else if !missing && !failed}
+        <div aria-busy="true" class="flex flex-col gap-[18px]">
+          <span role="status" class="sr-only">Looking up the lobby…</span>
+          <div class="flex items-center gap-[14px]">
+            <Skeleton class="size-14 shrink-0 rounded-full" />
+            <span class="flex grow flex-col gap-[3px]"
+              ><Skeleton class="w-24 text-caption">Lobby invite</Skeleton><Skeleton class="w-3/4 text-body">invited you</Skeleton></span
+            >
+          </div>
+          <Skeleton class="h-[38px] w-3/4 md:h-[49px]" />
+          <Skeleton class="h-24 rounded-lg" />
+        </div>
       {:else}
         <h1 id="invite-link-title" class="font-display font-bold text-[40px] leading-[0.95] uppercase">Lobby invite</h1>
         <p class="text-[15px] text-text-muted">
           {#if missing}This lobby is closed, or the link is wrong. Ask the host for a new one.
-          {:else if failed}Couldn't look up the lobby.
-            <button type="button" onclick={onretry} class="border-0 text-accent font-semibold cursor-pointer">Try again</button>
-          {:else}Looking up the lobby…{/if}
+          {:else}Couldn't look up the lobby.
+            <button type="button" onclick={onretry} class="border-0 text-accent font-semibold cursor-pointer">Try again</button>{/if}
         </p>
       {/if}
       <div class="flex flex-col gap-[10px]">

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Skeleton } from '$lib/components/ui/skeleton'
   import LoadingBlock from '$lib/components/LoadingBlock.svelte'
   import type { BotSpeed } from '$shared/botLevels'
   // The lobby: who's in, on which boards, the next game, the history. It all comes from the
@@ -330,7 +331,22 @@
           />
         {/snippet}
       {:else}
-        <LoadingBlock label="Loading the lobby" onretry={() => void load()} />
+        <LoadingBlock label="Loading the lobby" onretry={() => void load()}>
+          {#snippet skeleton()}
+            <div class="flex flex-col gap-2">
+              <Skeleton class="w-32 text-small">Lobby</Skeleton>
+              <Skeleton class="h-9 w-64 md:h-11" />
+            </div>
+            <div
+              class="mt-4 flex flex-col gap-4 md:mt-[22px] md:gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_420px] xl:grid-cols-[minmax(0,580px)_minmax(0,1fr)]"
+            >
+              <div class="order-2 flex flex-col gap-3 lg:order-0">
+                {#each [0, 1, 2] as i (i)}<Skeleton class="h-[72px] rounded-lg" />{/each}
+              </div>
+              <Skeleton class="order-1 h-72 rounded-card lg:order-0" />
+            </div>
+          {/snippet}
+        </LoadingBlock>
       {/if}
     </main>
     {#if $chatOn && lobby && lgUp.current}
