@@ -1688,10 +1688,11 @@
                     "type": "array",
                     "items": {
                       "type": "object",
-                      "required": ["round", "hits", "delta"],
+                      "required": ["round", "darts", "hits", "delta"],
                       "additionalProperties": false,
                       "properties": {
                         "round": { "type": "integer", "minimum": 1 },
+                        "darts": { "type": "integer", "minimum": 0, "maximum": 3 },
                         "hits": { "type": "integer", "minimum": 0, "maximum": 3 },
                         "delta": {
                           "type": "integer",

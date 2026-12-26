@@ -1050,6 +1050,7 @@ export type Bobs27Game = EngineGameFields & {
     place: number | null
     visits: {
       round: number
+      darts: number
       hits: number
       /**
        * What the round did to the score: the hits times the double, or minus the double.

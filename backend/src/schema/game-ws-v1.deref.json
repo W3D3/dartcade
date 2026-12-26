@@ -10962,6 +10962,7 @@
                       "type": "object",
                       "required": [
                         "round",
+                        "darts",
                         "hits",
                         "delta"
                       ],
@@ -10970,6 +10971,11 @@
                         "round": {
                           "type": "integer",
                           "minimum": 1
+                        },
+                        "darts": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 3
                         },
                         "hits": {
                           "type": "integer",
@@ -11948,6 +11954,7 @@
                               "type": "object",
                               "required": [
                                 "round",
+                                "darts",
                                 "hits",
                                 "delta"
                               ],
@@ -11956,6 +11963,11 @@
                                 "round": {
                                   "type": "integer",
                                   "minimum": 1
+                                },
+                                "darts": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 3
                                 },
                                 "hits": {
                                   "type": "integer",
@@ -35666,6 +35678,7 @@
                                   "type": "object",
                                   "required": [
                                     "round",
+                                    "darts",
                                     "hits",
                                     "delta"
                                   ],
@@ -35674,6 +35687,11 @@
                                     "round": {
                                       "type": "integer",
                                       "minimum": 1
+                                    },
+                                    "darts": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "maximum": 3
                                     },
                                     "hits": {
                                       "type": "integer",
