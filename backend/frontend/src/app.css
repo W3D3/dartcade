@@ -449,6 +449,18 @@
   @apply text-label/[1.5] font-medium text-ink-soft;
 }
 
+@layer base {
+  /* The browser's white spin arrows clash with the dark theme; numbers are typed or stepped by our own buttons. */
+  input[type='number'] {
+    appearance: textfield;
+  }
+  input[type='number']::-webkit-inner-spin-button,
+  input[type='number']::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+  }
+}
+
 @layer utilities {
   .scrollbar-themed {
     scrollbar-width: thin;
