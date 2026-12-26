@@ -1,6 +1,8 @@
 # Installs the dartcade-bridge binary on Windows (and dartcade-vision next to it, for scoring from
 # the bridge's own cameras) and sets it up as a Windows service that starts
-# at boot and comes back after a crash. Run it from an Administrator PowerShell:
+# at boot and comes back after a crash. With -Cameras it installs ffmpeg and runs the bridge in your
+# login session instead (a logon task), where Windows lets it open the cameras. Run it from an
+# Administrator PowerShell:
 #
 #   & ([scriptblock]::Create((irm https://raw.githubusercontent.com/W3D3/dartcade/main/scripts/install-bridge.ps1))) -InstallToken <token> -BackendUrl wss://play.dartca.de/bridge
 #   & ([scriptblock]::Create((irm .../install-bridge.ps1))) -Uninstall [-Purge]
@@ -11,13 +13,16 @@
 # -Version       a release tag, e.g. bridge-v0.20.1 or v0.19.1 (default: the newest bridge release)
 # -Channel       early installs the newest early access bridge (a GitHub pre-release) when it is newer
 #                than the newest stable one; the default, stable, never installs one
-# -Uninstall     remove the service (keeps its config and pairing); add -Purge to delete those too
+# -Cameras       score from the bridge's own cameras (Dartcade Vision): installs ffmpeg (winget) and
+#                starts the bridge at your login instead of as a service
+# -Uninstall     remove the service or logon task (keeps the config and pairing); add -Purge to delete those too
 param(
   [string]$InstallToken = '',
   [string]$BackendUrl = '',
   [string]$BoardUrl = 'http://localhost:3180',
   [string]$Version = 'latest',
   [string]$Channel = 'stable',
+  [switch]$Cameras,
   [switch]$Uninstall,
   [switch]$Purge
 )
@@ -79,11 +84,25 @@ $visionAsset = 'dartcade-vision_windows_amd64.exe'
 Write-Host "Downloading $visionAsset ($Version)..."
 try { Invoke-WebRequest -UseBasicParsing -Uri "$base/$visionAsset" -OutFile (Join-Path $dir 'dartcade-vision.exe') }
 catch { Write-Host "This release has no dartcade-vision: the bridge can't score from its own cameras." }
-if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { Write-Host "To score from the bridge's own cameras, install ffmpeg (Board Manager doesn't need it)." }
+# The camera source reads the cameras through ffmpeg, from winget's Gyan.FFmpeg: machine wide, so
+# the bridge finds it on the PATH whichever user it runs as.
+function Install-Ffmpeg {
+  if (Get-Command ffmpeg -ErrorAction SilentlyContinue) { Write-Host 'ffmpeg is installed.'; return }
+  $manual = 'install ffmpeg yourself (https://www.gyan.dev/ffmpeg/builds/, with ffmpeg.exe on the PATH) to score from the cameras, then log out and in again.'
+  if (-not (Get-Command winget -ErrorAction SilentlyContinue)) { Write-Warning "winget isn't available: $manual"; return }
+  Write-Host 'Installing ffmpeg with winget...'
+  winget install --id Gyan.FFmpeg --exact --scope machine --silent --accept-source-agreements --accept-package-agreements
+  $env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')
+  if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { Write-Warning "winget couldn't install ffmpeg (exit $LASTEXITCODE): $manual" }
+}
+if ($Cameras) { Install-Ffmpeg }
+elseif (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { Write-Host "To score from the bridge's own cameras, run this again with -Cameras (Board Manager doesn't need it)." }
 
 $bridgeArgs = @('install', '--board-url', $BoardUrl)
+if ($Cameras) { $bridgeArgs += @('--source', 'cameras') }
 if ($BackendUrl) { $bridgeArgs += @('--backend-url', $BackendUrl) }
 if ($InstallToken) { $bridgeArgs += @('--install-token', $InstallToken) }
 Invoke-Bridge @bridgeArgs
 if ($InstallToken) { Write-Host 'The install token pairs the bridge by itself; your board appears in the dashboard.' }
-Write-Host "Logs: $env:ProgramData\dartcade-bridge\bridge.log"
+if ($Cameras) { Write-Host "Logs: $env:APPDATA\dartcade\bridge.log" }
+else { Write-Host "Logs: $env:ProgramData\dartcade-bridge\bridge.log" }

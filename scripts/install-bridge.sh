@@ -18,7 +18,8 @@
 #   --uninstall           stop and remove the service (keeps its config and pairing)
 #   --purge               with --uninstall: also delete the config and the pairing
 #   --cameras             also install ffmpeg (apt, dnf, apk, pacman or Homebrew), which scoring from the
-#                         bridge's own cameras needs; Board Manager doesn't
+#                         bridge's own cameras needs; Board Manager doesn't. On macOS --service then
+#                         starts the bridge at your login (a LaunchAgent), where it may use the cameras
 #   --channel early       install the newest early access bridge (a GitHub pre-release) when it is
 #                         newer than the newest stable one; the default, stable, never installs one
 #
@@ -214,10 +215,16 @@ set -- install --board-url "${board_url:-http://localhost:3180}"
 [ -n "$backend_url" ] && set -- "$@" --backend-url "$backend_url"
 [ -n "$token" ] && set -- "$@" --token "$token"
 [ -n "$install_token" ] && set -- "$@" --install-token "$install_token"
+# A LaunchDaemon can't open the cameras on macOS: the bridge installs a LaunchAgent in your session
+[ "$os_name" = darwin ] && [ "$cameras" = 1 ] && set -- "$@" --source cameras
 $sudo_cmd "${install_dir}/${bin_name}" "$@"
 
 if [ "$os_name" = darwin ]; then
-  echo "Logs: /var/log/${bin_name}.out.log"
+  if [ "$cameras" = 1 ]; then
+    echo "Logs: ~/Library/Application Support/dartcade/bridge.log"
+  else
+    echo "Logs: /var/log/${bin_name}.out.log"
+  fi
   exit 0
 fi
 
