@@ -1,6 +1,7 @@
 <script lang="ts">
   // Browse (Tournaments, Tournaments-Phone): the filters, then Official and Community tournaments,
   // each opening its Details. With `code` (an invite link) that tournament's Details open first.
+  import { Skeleton } from '$lib/components/ui/skeleton'
   import { Trophy } from '@lucide/svelte'
   import type { Snippet } from 'svelte'
   import { SvelteSet } from 'svelte/reactivity'
@@ -154,7 +155,13 @@
   <div class="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
     <div class="flex min-w-0 flex-col gap-4">
       {#if list === null && !failed}
-        <LoadingBlock onretry={() => void refresh()} />
+        <LoadingBlock label="Loading tournaments" onretry={() => void refresh()}>
+          {#snippet skeleton()}
+            <div class="flex flex-col gap-3">
+              {#each [0, 1, 2, 3] as i (i)}<Skeleton class="h-24 rounded-card" />{/each}
+            </div>
+          {/snippet}
+        </LoadingBlock>
       {:else if failed && list === null}
         <ErrorText>Couldn't load tournaments. Try again in a moment.</ErrorText>
       {:else if shown.length === 0}
