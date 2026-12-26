@@ -33,6 +33,8 @@ export type RuleForm = {
   type: LightRule['type']
   enabled: boolean
   holdMs: number
+  /** Kept as it is: the effects list sets it (`ResetButton`), not the editor. */
+  resetAfterMs: number | null
   look: LookTab
   colorMode: ColorMode
   fixed: string
@@ -155,6 +157,7 @@ export function formOf(rule: LightRule): RuleForm {
     type: rule.type,
     enabled: rule.enabled,
     holdMs: rule.holdMs ?? DEFAULT_HOLD,
+    resetAfterMs: rule.resetAfterMs ?? null,
     ...LOOK_DEFAULTS,
     ...lookFields(rule.look),
   }
@@ -230,6 +233,7 @@ export function ruleOf(f: RuleForm): { rule: LightRule } | { problems: string[] 
     enabled: f.enabled,
     look,
     ...(f.type === 'flash' && { holdMs: f.holdMs }),
+    ...(f.resetAfterMs !== null && { resetAfterMs: f.resetAfterMs }),
   }
   const checked = ruleSchema.safeParse(rule)
   if (!checked.success) return { problems: checked.error.issues.map(i => i.message) }

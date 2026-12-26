@@ -12,7 +12,9 @@ import {
   insertLightProfile,
   listLightProfiles,
   setBoardProfile,
-  setEffectEnabled,
+  setEffect,
+  getLightReset,
+  setLightReset,
   setProfileSeatColors,
   getLightsEnabled,
   insertWledDevice,
@@ -107,10 +109,10 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('wled lights', () => {
     it('on the built-in profile it is kept on the board, both ways, and only for that effect', async () => {
       const shipped = DEFAULT_PROFILE.rules.map(r => r.enabled)
       expect(await enabledOf()).toEqual(shipped)
-      expect(await setEffectEnabled(db, 'b1', turnOther, false)).toBe(true)
-      expect(await setEffectEnabled(db, 'b1', lobby, true)).toBe(true) // Lobby ships off
+      expect(await setEffect(db, 'b1', turnOther, { enabled: false })).toBe('ok')
+      expect(await setEffect(db, 'b1', lobby, { enabled: true })).toBe('ok') // Lobby ships off
       expect(await enabledOf()).toEqual(shipped.map((on, i) => (i === turnOther ? false : i === lobby ? true : on)))
-      expect(await setEffectEnabled(db, 'b1', turnOther, true)).toBe(true)
+      expect(await setEffect(db, 'b1', turnOther, { enabled: true })).toBe('ok')
       expect((await enabledOf())[turnOther]).toBe(true)
       // The shipped profile itself is untouched
       expect(DEFAULT_PROFILE.rules.map(r => r.enabled)).toEqual(shipped)
@@ -121,17 +123,17 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('wled lights', () => {
       const overrides = async () =>
         (await db.selectFrom('boards').select('light_effect_overrides').where('id', '=', 'b1').executeTakeFirstOrThrow())
           .light_effect_overrides
-      await setEffectEnabled(db, 'b1', turnOther, false)
-      await setEffectEnabled(db, 'b1', lobby, true)
+      await setEffect(db, 'b1', turnOther, { enabled: false })
+      await setEffect(db, 'b1', lobby, { enabled: true })
       expect(await overrides()).toEqual({
-        [ruleKey(DEFAULT_PROFILE.rules[turnOther])]: false,
-        [ruleKey(DEFAULT_PROFILE.rules[lobby])]: true,
+        [ruleKey(DEFAULT_PROFILE.rules[turnOther])]: { enabled: false },
+        [ruleKey(DEFAULT_PROFILE.rules[lobby])]: { enabled: true },
       })
-      await setEffectEnabled(db, 'b1', turnOther, true) // back to the default: its key goes, the other stays
-      expect(await overrides()).toEqual({ [ruleKey(DEFAULT_PROFILE.rules[lobby])]: true })
-      await setEffectEnabled(db, 'b1', lobby, false) // the last one: no overrides at all
+      await setEffect(db, 'b1', turnOther, { enabled: true }) // back to the default: its key goes, the other stays
+      expect(await overrides()).toEqual({ [ruleKey(DEFAULT_PROFILE.rules[lobby])]: { enabled: true } })
+      await setEffect(db, 'b1', lobby, { enabled: false }) // the last one: no overrides at all
       expect(await overrides()).toBeNull()
-      await setEffectEnabled(db, 'b1', lobby, false) // already the default, and nothing to remove
+      await setEffect(db, 'b1', lobby, { enabled: false }) // already the default, and nothing to remove
       expect(await overrides()).toBeNull()
     })
 
@@ -143,7 +145,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('wled lights', () => {
         rules: DEFAULT_PROFILE.rules,
       })
       await setBoardProfile(db, 'b1', own.id)
-      expect(await setEffectEnabled(db, 'b1', 2, false)).toBe(true)
+      expect(await setEffect(db, 'b1', 2, { enabled: false })).toBe('ok')
       expect((await getBoardProfile(db, 'b1')).rules.map(r => r.enabled)).toEqual(
         DEFAULT_PROFILE.rules.map((r, i) => (i === 2 ? false : r.enabled)),
       )
@@ -157,10 +159,74 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('wled lights', () => {
       await deleteLightProfile(db, 'u1', own.id)
     })
 
+    it('sets an effect’s reset like its switch: kept on the board for the built-in profile, in the profile for one’s own', async () => {
+      const turnMine = DEFAULT_PROFILE.rules.findIndex(r => ruleKey(r) === 'turn|mine||')
+      const resetOf = async () => (await getBoardProfile(db, 'b1')).rules.map(r => r.resetAfterMs)
+      // Shipped: only the seat colour resets the board
+      expect(await resetOf()).toEqual(DEFAULT_PROFILE.rules.map((_, i) => (i === turnMine ? 1500 : undefined)))
+      expect(await setEffect(db, 'b1', turnMine, { resetAfterMs: null })).toBe('ok')
+      expect(await setEffect(db, 'b1', lobby, { resetAfterMs: 2000 })).toBe('ok')
+      expect((await resetOf())[turnMine]).toBeUndefined()
+      expect((await resetOf())[lobby]).toBe(2000)
+      expect(await setEffect(db, 'b1', turnMine, { resetAfterMs: 1500 })).toBe('ok') // the default again
+      expect(await setEffect(db, 'b1', lobby, { resetAfterMs: null })).toBe('ok')
+      expect(
+        (await db.selectFrom('boards').select('light_effect_overrides').where('id', '=', 'b1').executeTakeFirstOrThrow())
+          .light_effect_overrides,
+      ).toBeNull()
+
+      const own = await insertLightProfile(db, {
+        ownerUserId: 'u1',
+        name: 'Resets',
+        seatColors: DEFAULT_SEAT_COLORS,
+        rules: DEFAULT_PROFILE.rules,
+      })
+      await setBoardProfile(db, 'b1', own.id)
+      expect(await setEffect(db, 'b1', lobby, { resetAfterMs: 1000 })).toBe('ok')
+      expect((await resetOf())[lobby]).toBe(1000)
+      await setBoardProfile(db, 'b1', null)
+      await deleteLightProfile(db, 'u1', own.id)
+    })
+
+    it('refuses a reset for an effect that plays with darts on the board', async () => {
+      const bust = DEFAULT_PROFILE.rules.findIndex(r => r.when.trigger === 'bust')
+      expect(await setEffect(db, 'b1', bust, { resetAfterMs: 1500 })).toBe('cannot reset')
+      expect(await setEffect(db, 'b1', bust, { resetAfterMs: null })).toBe('ok')
+    })
+
+    it('the board resets after lights unless switched off', async () => {
+      expect(await getLightReset(db, 'b1')).toBe(true)
+      await setLightReset(db, 'b1', false)
+      expect(await getLightReset(db, 'b1')).toBe(false)
+      await setLightReset(db, 'b1', true)
+    })
+
+    it('changes sent at once all land, on the built-in profile and on one of the player’s own', async () => {
+      const flashes = DEFAULT_PROFILE.rules.flatMap((r, i) => (r.type === 'flash' ? [i] : [])).slice(0, 6)
+      const offAtOnce = () => Promise.all(flashes.map(i => setEffect(db, 'b1', i, { enabled: false })))
+      expect(await offAtOnce()).toEqual(flashes.map(() => 'ok'))
+      const builtIn = (await getBoardProfile(db, 'b1')).rules
+      expect(flashes.map(i => builtIn[i].enabled)).toEqual(flashes.map(() => false))
+      await db.updateTable('boards').set({ light_effect_overrides: null }).where('id', '=', 'b1').execute()
+
+      const own = await insertLightProfile(db, {
+        ownerUserId: 'u1',
+        name: 'At once',
+        seatColors: DEFAULT_SEAT_COLORS,
+        rules: DEFAULT_PROFILE.rules,
+      })
+      await setBoardProfile(db, 'b1', own.id)
+      await offAtOnce()
+      const mine = (await getBoardProfile(db, 'b1')).rules
+      expect(flashes.map(i => mine[i].enabled)).toEqual(flashes.map(() => false))
+      await setBoardProfile(db, 'b1', null)
+      await deleteLightProfile(db, 'u1', own.id)
+    })
+
     it('says no to an effect the profile does not have', async () => {
       for (const index of [-1, DEFAULT_PROFILE.rules.length, 1.5, Number.NaN])
-        expect(await setEffectEnabled(db, 'b1', index, false)).toBe(false)
-      expect(await setEffectEnabled(db, 'nope', 0, false)).toBe(true) // a board that is gone reads as the built-in profile; the update matches no row
+        expect(await setEffect(db, 'b1', index, { enabled: false })).toBe('not found')
+      expect(await setEffect(db, 'nope', 0, { enabled: false })).toBe('ok') // a board that is gone reads as the built-in profile; the update matches no row
     })
   })
 

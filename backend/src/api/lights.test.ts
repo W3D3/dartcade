@@ -25,7 +25,9 @@ vi.mock('../db/lights.js', () => ({
   deleteLightProfile: vi.fn(),
   setBoardProfile: vi.fn(),
   setProfileSeatColors: vi.fn(),
-  setEffectEnabled: vi.fn(),
+  setEffect: vi.fn(),
+  getLightReset: vi.fn(),
+  setLightReset: vi.fn(),
   updateLightProfile: vi.fn(),
   boardsUsingProfile: vi.fn(),
   BUILT_IN_PROFILE_ID: 'default',
@@ -61,7 +63,9 @@ beforeEach(async () => {
   vi.mocked(dbLights.deleteLightProfile).mockReset().mockResolvedValue(true)
   vi.mocked(dbLights.setBoardProfile).mockReset().mockResolvedValue(undefined)
   vi.mocked(dbLights.setProfileSeatColors).mockReset().mockResolvedValue(undefined)
-  vi.mocked(dbLights.setEffectEnabled).mockReset().mockResolvedValue(true)
+  vi.mocked(dbLights.setEffect).mockReset().mockResolvedValue('ok')
+  vi.mocked(dbLights.getLightReset).mockReset().mockResolvedValue(true)
+  vi.mocked(dbLights.setLightReset).mockReset()
   vi.mocked(dbLights.updateLightProfile).mockReset().mockResolvedValue(true)
   vi.mocked(dbLights.boardsUsingProfile).mockReset().mockResolvedValue(['board-1', 'board-2'])
   // On for everyone by default, so the rest of this file can ignore the flag; the "flag off" test
@@ -416,6 +420,16 @@ describe('PUT /api/boards/:id/lights', () => {
     expect(dbLights.setLightsEnabled).toHaveBeenCalledWith(expect.anything(), 'board-1', false)
     expect(lights.devicesChanged).toHaveBeenCalledWith('board-1')
   })
+
+  it('switches the board’s reset after lights on its own, without touching the strips', async () => {
+    vi.mocked(queries.getBoardById).mockResolvedValue(board() as any)
+    const { app, lights } = makeApp()
+    const res = await app.inject({ method: 'PUT', url: '/api/boards/board-1/lights', payload: { resetBoard: false } })
+    expect(res.statusCode).toBe(204)
+    expect(dbLights.setLightReset).toHaveBeenCalledWith(expect.anything(), 'board-1', false)
+    expect(dbLights.setLightsEnabled).not.toHaveBeenCalled()
+    expect(lights.devicesChanged).not.toHaveBeenCalled()
+  })
 })
 
 const ownRow = (id: string, name: string) => ({
@@ -433,14 +447,23 @@ describe('PUT /api/boards/:id/lights/effects/:index', () => {
   it('switches an effect off or on and tells the strips', async () => {
     const { app, lights } = makeApp()
     expect((await app.inject({ method: 'PUT', url: url(3), payload: { enabled: false } })).statusCode).toBe(204)
-    expect(dbLights.setEffectEnabled).toHaveBeenLastCalledWith(expect.anything(), 'board-1', 3, false)
+    expect(dbLights.setEffect).toHaveBeenLastCalledWith(expect.anything(), 'board-1', 3, { enabled: false })
     expect((await app.inject({ method: 'PUT', url: url(3), payload: { enabled: true } })).statusCode).toBe(204)
-    expect(dbLights.setEffectEnabled).toHaveBeenLastCalledWith(expect.anything(), 'board-1', 3, true)
+    expect(dbLights.setEffect).toHaveBeenLastCalledWith(expect.anything(), 'board-1', 3, { enabled: true })
     expect(lights.devicesChanged).toHaveBeenCalledWith('board-1')
   })
 
+  it('sets or clears an effect’s reset, and 409s one for an effect that plays with darts on the board', async () => {
+    const { app } = makeApp()
+    expect((await app.inject({ method: 'PUT', url: url(0), payload: { resetAfterMs: 2000 } })).statusCode).toBe(204)
+    expect(dbLights.setEffect).toHaveBeenLastCalledWith(expect.anything(), 'board-1', 0, { resetAfterMs: 2000 })
+    expect((await app.inject({ method: 'PUT', url: url(0), payload: { resetAfterMs: null } })).statusCode).toBe(204)
+    vi.mocked(dbLights.setEffect).mockResolvedValue('cannot reset')
+    expect((await app.inject({ method: 'PUT', url: url(8), payload: { resetAfterMs: 2000 } })).statusCode).toBe(409)
+  })
+
   it('404s an effect the profile does not have, and tells nothing', async () => {
-    vi.mocked(dbLights.setEffectEnabled).mockResolvedValue(false)
+    vi.mocked(dbLights.setEffect).mockResolvedValue('not found')
     const { app, lights } = makeApp()
     expect((await app.inject({ method: 'PUT', url: url(99), payload: { enabled: false } })).statusCode).toBe(404)
     expect(lights.devicesChanged).not.toHaveBeenCalled()
@@ -449,12 +472,13 @@ describe('PUT /api/boards/:id/lights/effects/:index', () => {
   it.each([
     ['a negative index', -1, { enabled: false }],
     ['an index that is not a number', 'x', { enabled: false }],
-    ['no enabled', 0, {}],
+    ['nothing to change', 0, {}],
+    ['a reset out of range', 0, { resetAfterMs: 100 }],
     ['an enabled that is not a boolean', 0, { enabled: 'yes' }],
   ])('400s %s and stores nothing', async (_n, index, payload) => {
     const { app } = makeApp()
     expect((await app.inject({ method: 'PUT', url: url(index), payload })).statusCode).toBe(400)
-    expect(dbLights.setEffectEnabled).not.toHaveBeenCalled()
+    expect(dbLights.setEffect).not.toHaveBeenCalled()
   })
 })
 
