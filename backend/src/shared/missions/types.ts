@@ -11,8 +11,8 @@ export const MISSION_LIMITS = {
   count: 99,
   name: 40,
   description: 280,
-  /** The longest time limit, in seconds (one hour). */
-  timeLimit: 3600,
+  /** The longest time limit, in seconds (24 hours). */
+  timeLimit: 86400,
   /** Missions one player may have made. */
   perPlayer: 50,
 } as const

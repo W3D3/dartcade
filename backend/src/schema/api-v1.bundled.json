@@ -15315,7 +15315,7 @@
           "timeLimit": {
             "type": "integer",
             "minimum": 30,
-            "maximum": 3600,
+            "maximum": 86400,
             "description": "Seconds; left out: no limit."
           },
           "onFail": {

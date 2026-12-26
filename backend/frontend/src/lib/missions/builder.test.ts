@@ -11,6 +11,8 @@ import {
   formSnapshot,
   fromMission,
   keyed,
+  LIMIT_PRESETS,
+  presetLabel,
   moveStep,
   newStep,
   newStepErrors,
@@ -37,11 +39,17 @@ describe('the form and the mission', () => {
     expect(toMission(form())).toEqual(gauntlet)
   })
 
-  it('reads a time limit as a preset or as minutes and seconds of its own', () => {
+  it('reads a time limit as a preset or as a custom number of seconds', () => {
     expect(form().limit).toBe(900)
+    expect(LIMIT_PRESETS.map(presetLabel)).toEqual(['10m', '15m', '30m', '1h'])
+    // an older preset (5 min) is no chip any more but still loads, as a custom limit
+    expect(fromMission({ ...gauntlet, timeLimit: 300 }, 'friends', false)).toMatchObject({ limit: 'custom', customSeconds: 300 })
     const custom = fromMission({ ...gauntlet, timeLimit: 750 }, 'friends', false)
-    expect(custom).toMatchObject({ limit: 'custom', customMinutes: 12, customSeconds: 30 })
+    expect(custom).toMatchObject({ limit: 'custom', customSeconds: 750 })
     expect(toMission(custom).timeLimit).toBe(750)
+    const hours = fromMission({ ...gauntlet, timeLimit: 2 * 3600 + 900 }, 'friends', false)
+    expect(toMission(hours).timeLimit).toBe(8100)
+    expect(formErrors(hours).has('timeLimit')).toBe(false)
     expect('timeLimit' in toMission({ ...custom, limit: 'none' })).toBe(false)
   })
 })
@@ -139,7 +147,8 @@ describe('checks', () => {
     const e = formErrors(form({ steps: [keyed({ ...newStep('average'), visits: 100 } as Step)] }))
     expect(e.get('steps.0.visits')).toBe('At most 99')
     expect(formErrors(form({ steps: [] })).get('steps')).toBe('Add a step')
-    expect(formErrors(form({ limit: 'custom', customMinutes: 0, customSeconds: 10 })).get('timeLimit')).toBe('At least 30')
+    expect(formErrors(form({ limit: 'custom', customSeconds: 10 })).get('timeLimit')).toBe('At least 30')
+    expect(formErrors(form({ limit: 'custom', customSeconds: 86401 })).get('timeLimit')).toBe('At most 86400')
   })
 
   it('agrees with the server on the artboard mission', () => {

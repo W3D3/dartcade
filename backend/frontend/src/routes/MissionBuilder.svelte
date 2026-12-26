@@ -19,7 +19,7 @@
   import AddStep from '$lib/components/missions/builder/AddStep.svelte'
   import BuilderPreview from '$lib/components/missions/builder/BuilderPreview.svelte'
   import Choice from '$lib/components/missions/builder/Choice.svelte'
-  import NumberField from '$lib/components/missions/builder/NumberField.svelte'
+  import { DurationInput } from '$lib/components/ui/duration-input/index.js'
   import StepCard from '$lib/components/missions/builder/StepCard.svelte'
   import { sortable, type SortableDrop } from '$lib/actions/sortable'
   import type { Direction } from '$lib/lobby/dnd'
@@ -37,6 +37,7 @@
     fromMission,
     keyed,
     LIMIT_PRESETS,
+    presetLabel,
     loadCard,
     moveStep,
     newStepErrors,
@@ -155,7 +156,7 @@
 
   const LIMITS: { value: LimitChoice; label: string }[] = [
     { value: 'none', label: 'None' },
-    ...LIMIT_PRESETS.map(s => ({ value: s, label: `${s / 60}m` })),
+    ...LIMIT_PRESETS.map(s => ({ value: s, label: presetLabel(s) })),
     { value: 'custom', label: 'Custom' },
   ]
 
@@ -346,27 +347,14 @@
               />
             </div>
             {#if form.limit === 'custom'}
-              <div class="flex items-start gap-2.5 md:ml-auto">
-                <div class="w-[120px]">
-                  <NumberField
-                    label="Minutes"
-                    unit="min"
-                    value={form.customMinutes}
-                    onchange={(v: number | undefined) => set('customMinutes', v ?? NaN)}
-                  />
-                </div>
-                <div class="w-[120px]">
-                  <NumberField
-                    label="Seconds"
-                    unit="sec"
-                    value={form.customSeconds}
-                    onchange={(v: number | undefined) => set('customSeconds', v ?? NaN)}
-                  />
-                </div>
+              <div class="md:ml-auto">
+                <DurationInput
+                  value={form.customSeconds}
+                  max={MISSION_LIMITS.timeLimit}
+                  error={errors.has('timeLimit') ? 'The time limit must be between 30 seconds and 24 hours.' : undefined}
+                  onchange={(v: number) => set('customSeconds', v)}
+                />
               </div>
-              {#if errors.get('timeLimit')}<span class="text-caption text-danger-text md:text-right"
-                  >Time limit: {errors.get('timeLimit')} seconds</span
-                >{/if}
             {/if}
             <span class="text-caption text-text-dim"
               >{ORDER_HELP[form.order]}{form.limit === 'none' ? '' : ' The clock starts when you press Start.'}</span
