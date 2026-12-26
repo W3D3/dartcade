@@ -6,6 +6,7 @@
   (admins always, whose new ones are official). Design: docs/superpowers/specs/2026-12-14-create-page.md.
 -->
 <script lang="ts">
+  import { Skeleton } from '$lib/components/ui/skeleton'
   import { Cloud } from '@lucide/svelte'
   import { push, replace } from 'svelte-spa-router'
   import Layout from '$lib/components/Layout.svelte'
@@ -221,7 +222,18 @@
       {#if failed}
         <ErrorText>Couldn't load your creations. Try again in a moment.</ErrorText>
       {:else if data === null}
-        <LoadingBlock onretry={() => void load()} />
+        <LoadingBlock label="Loading your creations" onretry={() => void load()}>
+          {#snippet skeleton()}
+            <div class="flex flex-col gap-3.5">
+              <div class="flex flex-wrap items-center gap-1.5">
+                {#each ['w-32', 'w-16', 'w-24', 'w-20', 'w-24'] as w, i (i)}<Skeleton class="h-8 rounded-full {w}" />{/each}
+              </div>
+              <div class="grid grid-cols-1 gap-2.5 md:grid-cols-2 md:gap-4 2xl:grid-cols-3">
+                {#each [0, 1, 2, 3] as i (i)}<Skeleton class="h-40 rounded-card" />{/each}
+              </div>
+            </div>
+          {/snippet}
+        </LoadingBlock>
       {:else}
         {#if unfinished.length > 0 && !$isPhone}
           <section class="flex flex-col gap-2.5" aria-labelledby="create-continue">

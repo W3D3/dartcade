@@ -4,6 +4,7 @@
   and a card per mission; a tab of Play. Behind missions.enabled: with it off the page goes to Play.
 -->
 <script lang="ts">
+  import { Skeleton } from '$lib/components/ui/skeleton'
   import { Plus } from '@lucide/svelte'
   import { push, replace } from 'svelte-spa-router'
   import Layout from '$lib/components/Layout.svelte'
@@ -83,10 +84,13 @@
 
   // The daily and weekly sets: loaded once, again when a period ends (its countdown reaches 0)
   let sets = $state<MissionSets | null>(null)
+  let setsLoading = $state(true)
   let now = $state(Date.now())
   $effect(() => {
     if (!$enabled || !$setsOn) return
-    void loadSets().then(s => (sets = s))
+    void loadSets()
+      .then(s => (sets = s))
+      .finally(() => (setsLoading = false))
     const tick = setInterval(() => (now = Date.now()), 1000)
     return () => clearInterval(tick)
   })
@@ -157,6 +161,15 @@
           <MissionSetBand set={sets.daily} streak={sets.streak} {now} compact={$isPhone} onplay={(card: MissionCard) => (playing = card)} />
           <MissionSetBand set={sets.weekly} {now} compact={$isPhone} onplay={(card: MissionCard) => (playing = card)} />
         </div>
+      {:else if $setsOn && setsLoading}
+        <LoadingBlock label="Loading the daily and weekly missions">
+          {#snippet skeleton()}
+            <div class="grid grid-cols-1 gap-3.5 md:gap-4 xl:grid-cols-2">
+              <Skeleton class="h-80 rounded-card" />
+              <Skeleton class="h-80 rounded-card" />
+            </div>
+          {/snippet}
+        </LoadingBlock>
       {/if}
       <nav aria-label="Missions" class="hidden gap-1 border-b border-surface-paused md:flex">
         {#each MISSION_FILTERS as f (f)}
@@ -191,7 +204,13 @@
       {#if failed}
         <ErrorText>Couldn't load the missions. Try again in a moment.</ErrorText>
       {:else if cards === null}
-        <LoadingBlock onretry={() => void reload()} />
+        <LoadingBlock label="Loading the missions" onretry={() => void reload()}>
+          {#snippet skeleton()}
+            <div class="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4 xl:grid-cols-3">
+              {#each [0, 1, 2, 3, 4, 5] as i (i)}<Skeleton class="h-52 rounded-card" />{/each}
+            </div>
+          {/snippet}
+        </LoadingBlock>
       {:else if cards.length === 0}
         <p class="rounded-card border border-dashed border-line-dashed px-5 py-8 text-center text-label text-text-muted">
           {emptyLine(filter, difficulty)}
