@@ -9,6 +9,7 @@
   import ErrorText from '$lib/components/ErrorText.svelte'
   import SwitchLobbyConfirm from '$lib/components/lobby/SwitchLobbyConfirm.svelte'
   import HomeSection from './HomeSection.svelte'
+  import RowsSkeleton from '$lib/components/RowsSkeleton.svelte'
   import { api } from '$lib/api'
   import { createFriendActions } from '$lib/friends/controller.svelte'
   import { Loader } from '$lib/home/loader.svelte'
@@ -36,6 +37,7 @@
   loading={lobbies.loading}
   error={lobbies.error}
 >
+  {#snippet skeleton()}<RowsSkeleton rows={2} avatar="size-10" action />{/snippet}
   {#if lobbies.data && lobbies.data.lobbies.length > 0}
     <ul class="flex flex-col gap-[10px]">
       {#each lobbies.data.lobbies as lobby (lobby.id)}

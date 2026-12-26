@@ -3,6 +3,7 @@
   import { hrefs } from '$lib/routes'
   import { Button } from '$lib/components/ui/button/index.js'
   import HomeSection from './HomeSection.svelte'
+  import RowsSkeleton from '$lib/components/RowsSkeleton.svelte'
   import { api } from '$lib/api'
   import { Loader } from '$lib/home/loader.svelte'
   import { recentRow } from '$lib/home/view'
@@ -14,6 +15,7 @@
 </script>
 
 <HomeSection title="Jump back in" link={{ label: 'History', href: hrefs.history() }} loading={games.loading} error={games.error}>
+  {#snippet skeleton()}<RowsSkeleton action />{/snippet}
   {#if rows.length > 0}
     <ul class="flex flex-col gap-[10px]">
       {#each rows as row (row.id)}

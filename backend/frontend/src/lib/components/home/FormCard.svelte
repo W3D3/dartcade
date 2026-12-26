@@ -6,6 +6,7 @@
   import Avatar from '$lib/components/Avatar.svelte'
   import AverageSpark from './AverageSpark.svelte'
   import HomeSection from './HomeSection.svelte'
+  import { Skeleton } from '$lib/components/ui/skeleton'
   import { api } from '$lib/api'
   import { currentUser } from '$lib/auth'
   import { Loader } from '$lib/home/loader.svelte'
@@ -29,6 +30,20 @@
 </script>
 
 <HomeSection title="Your form" link={fullStatsLink($statsOn)} loading={x01.loading} error={x01.error}>
+  {#snippet skeleton()}
+    <div class="flex flex-col gap-3">
+      <div class="flex items-center gap-3">
+        <Skeleton class="size-10 shrink-0 rounded-full" />
+        <span class="flex flex-col"
+          ><Skeleton class="w-32 text-body">name</Skeleton><Skeleton class="w-48 text-small">covers</Skeleton></span
+        >
+      </div>
+      <div class="grid grid-cols-2 gap-[10px] md:grid-cols-4">
+        {#each [0, 1, 2, 3] as i (i)}<Skeleton class="h-[98px] rounded-md" />{/each}
+      </div>
+      <Skeleton class="h-[98px] w-full" />
+    </div>
+  {/snippet}
   {#if $currentUser}
     <div class="flex items-center gap-3">
       <Avatar name={$currentUser.name} face={{ userId: $currentUser.id, avatar: $currentUser.avatar }} size={40} tone="accent" />
