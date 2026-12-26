@@ -1,0 +1,354 @@
+{
+  "range": "days30",
+  "games": 7,
+  "average": 186.4,
+  "best": {
+    "score": 473,
+    "gameId": "best",
+    "finishedAt": "2026-12-09T20:00:00Z"
+  },
+  "hits": 124,
+  "darts": 441,
+  "rounds": 21,
+  "scores": [
+    {
+      "score": 61,
+      "gameId": "g0",
+      "finishedAt": "2026-11-20T20:00:00Z"
+    },
+    {
+      "score": 12,
+      "gameId": "g1",
+      "finishedAt": "2026-11-22T20:00:00Z"
+    },
+    {
+      "score": 140,
+      "gameId": "g2",
+      "finishedAt": "2026-11-25T20:00:00Z"
+    },
+    {
+      "score": 190,
+      "gameId": "g3",
+      "finishedAt": "2026-11-27T20:00:00Z"
+    },
+    {
+      "score": 120,
+      "gameId": "g4",
+      "finishedAt": "2026-11-29T20:00:00Z"
+    },
+    {
+      "score": 250,
+      "gameId": "g5",
+      "finishedAt": "2026-12-01T20:00:00Z"
+    },
+    {
+      "score": 170,
+      "gameId": "g6",
+      "finishedAt": "2026-12-03T20:00:00Z"
+    },
+    {
+      "score": 290,
+      "gameId": "g7",
+      "finishedAt": "2026-12-05T20:00:00Z"
+    },
+    {
+      "score": 180,
+      "gameId": "g8",
+      "finishedAt": "2026-12-07T20:00:00Z"
+    },
+    {
+      "score": 473,
+      "gameId": "g9",
+      "finishedAt": "2026-12-09T20:00:00Z"
+    },
+    {
+      "score": 210,
+      "gameId": "g10",
+      "finishedAt": "2026-12-11T20:00:00Z"
+    },
+    {
+      "score": 197,
+      "gameId": "g11",
+      "finishedAt": "2026-12-13T20:00:00Z"
+    }
+  ],
+  "doubles": [
+    {
+      "target": 1,
+      "hits": 8,
+      "darts": 21
+    },
+    {
+      "target": 2,
+      "hits": 6,
+      "darts": 21
+    },
+    {
+      "target": 3,
+      "hits": 7,
+      "darts": 21
+    },
+    {
+      "target": 4,
+      "hits": 7,
+      "darts": 21
+    },
+    {
+      "target": 5,
+      "hits": 5,
+      "darts": 21
+    },
+    {
+      "target": 6,
+      "hits": 6,
+      "darts": 21
+    },
+    {
+      "target": 7,
+      "hits": 5,
+      "darts": 21
+    },
+    {
+      "target": 8,
+      "hits": 6,
+      "darts": 21
+    },
+    {
+      "target": 9,
+      "hits": 5,
+      "darts": 21
+    },
+    {
+      "target": 10,
+      "hits": 6,
+      "darts": 21
+    },
+    {
+      "target": 11,
+      "hits": 5,
+      "darts": 21
+    },
+    {
+      "target": 12,
+      "hits": 6,
+      "darts": 21
+    },
+    {
+      "target": 13,
+      "hits": 6,
+      "darts": 21
+    },
+    {
+      "target": 14,
+      "hits": 5,
+      "darts": 21
+    },
+    {
+      "target": 15,
+      "hits": 5,
+      "darts": 21
+    },
+    {
+      "target": 16,
+      "hits": 9,
+      "darts": 21
+    },
+    {
+      "target": 17,
+      "hits": 5,
+      "darts": 21
+    },
+    {
+      "target": 18,
+      "hits": 6,
+      "darts": 21
+    },
+    {
+      "target": 19,
+      "hits": 5,
+      "darts": 21
+    },
+    {
+      "target": 20,
+      "hits": 8,
+      "darts": 21
+    },
+    {
+      "target": 25,
+      "hits": 3,
+      "darts": 21
+    }
+  ],
+  "bestDouble": 16,
+  "weakestDouble": null,
+  "ends": {
+    "finished": 4,
+    "out": [
+      {
+        "from": 1,
+        "to": 5,
+        "games": 1
+      },
+      {
+        "from": 6,
+        "to": 10,
+        "games": 1
+      },
+      {
+        "from": 11,
+        "to": 15,
+        "games": 1
+      },
+      {
+        "from": 16,
+        "to": 25,
+        "games": 0
+      }
+    ]
+  },
+  "bestGame": {
+    "score": 473,
+    "rounds": [
+      {
+        "target": 1,
+        "darts": 3,
+        "hits": 1,
+        "delta": 2
+      },
+      {
+        "target": 2,
+        "darts": 3,
+        "hits": 1,
+        "delta": 4
+      },
+      {
+        "target": 3,
+        "darts": 3,
+        "hits": 1,
+        "delta": 6
+      },
+      {
+        "target": 4,
+        "darts": 3,
+        "hits": 2,
+        "delta": 16
+      },
+      {
+        "target": 5,
+        "darts": 3,
+        "hits": 1,
+        "delta": 10
+      },
+      {
+        "target": 6,
+        "darts": 3,
+        "hits": 1,
+        "delta": 12
+      },
+      {
+        "target": 7,
+        "darts": 3,
+        "hits": 1,
+        "delta": 14
+      },
+      {
+        "target": 8,
+        "darts": 3,
+        "hits": 1,
+        "delta": 16
+      },
+      {
+        "target": 9,
+        "darts": 3,
+        "hits": 2,
+        "delta": 36
+      },
+      {
+        "target": 10,
+        "darts": 3,
+        "hits": 1,
+        "delta": 20
+      },
+      {
+        "target": 11,
+        "darts": 3,
+        "hits": 0,
+        "delta": -22
+      },
+      {
+        "target": 12,
+        "darts": 3,
+        "hits": 2,
+        "delta": 48
+      },
+      {
+        "target": 13,
+        "darts": 3,
+        "hits": 1,
+        "delta": 26
+      },
+      {
+        "target": 14,
+        "darts": 3,
+        "hits": 1,
+        "delta": 28
+      },
+      {
+        "target": 15,
+        "darts": 3,
+        "hits": 1,
+        "delta": 30
+      },
+      {
+        "target": 16,
+        "darts": 3,
+        "hits": 0,
+        "delta": -32
+      },
+      {
+        "target": 17,
+        "darts": 3,
+        "hits": 2,
+        "delta": 68
+      },
+      {
+        "target": 18,
+        "darts": 3,
+        "hits": 1,
+        "delta": 36
+      },
+      {
+        "target": 19,
+        "darts": 3,
+        "hits": 1,
+        "delta": 38
+      },
+      {
+        "target": 20,
+        "darts": 3,
+        "hits": 1,
+        "delta": 40
+      },
+      {
+        "target": 25,
+        "darts": 3,
+        "hits": 1,
+        "delta": 50
+      }
+    ]
+  },
+  "insights": [
+    {
+      "lead": "D16",
+      "text": "is your best double: 43% of your darts hit it."
+    },
+    {
+      "lead": "14%",
+      "text": "of your darts hit the inner bull. Each one adds 50; a bull round without one takes 50 off."
+    },
+    {
+      "lead": "+41",
+      "text": "on your average score over your last 3 games, against the 3 before."
+    }
+  ]
+}
