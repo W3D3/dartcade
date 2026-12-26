@@ -253,7 +253,20 @@ func redact(err error, token string) error {
 	return errors.New(msg)
 }
 
-func (t *Transport) runConn(ctx context.Context, conn *websocket.Conn) {
+var errHeartbeat = errors.New("no ack or pong from the backend in time")
+
+// runConn runs one backend connection until it drops. A drop is logged once, with why, how long the
+// connection was up and when the backend last sent a frame: on a stalled link that is the only trace.
+func (t *Transport) runConn(ctx context.Context, conn *websocket.Conn) (err error) {
+	up := time.Now()
+	// When the backend last sent a frame (unix nanoseconds); 0 while it sent none
+	var lastFrame atomic.Int64
+	defer func() {
+		if err != nil && ctx.Err() == nil {
+			log.Warn("backend connection dropped", dropFields(err, up, lastFrame.Load(), time.Now())...)
+		}
+	}()
+
 	// Send bridge.hello on every connect (not seq-numbered, not in outbox).
 	lvl := level
 	data := schema.BridgeHelloData{
@@ -277,7 +290,7 @@ func (t *Transport) runConn(ctx context.Context, conn *websocket.Conn) {
 	}
 	hello := map[string]any{"kind": "bridge.hello", "data": data}
 	if err := write(ctx, conn, hello); err != nil {
-		return
+		return err
 	}
 	// Stills queued for the previous connection are stale now
 	for drained := false; !drained; {
@@ -309,7 +322,7 @@ func (t *Transport) runConn(ctx context.Context, conn *websocket.Conn) {
 
 	for _, e := range snapshot {
 		if err := write(ctx, conn, e); err != nil {
-			return
+			return err
 		}
 	}
 
@@ -328,14 +341,15 @@ func (t *Transport) runConn(ctx context.Context, conn *websocket.Conn) {
 				readErr <- err
 				return
 			}
+			lastFrame.Store(time.Now().UnixNano())
 			if t.handleMessage(msg) {
 				deadline.Reset(deadAfter)
 			}
 		}
 	}()
 
-	// flush sends the outbox entries not sent on this connection yet; false when the write failed
-	flush := func() bool {
+	// flush sends the outbox entries not sent on this connection yet
+	flush := func() error {
 		t.mu.Lock()
 		var toSend []Envelope
 		for _, e := range t.outbox {
@@ -349,42 +363,40 @@ func (t *Transport) runConn(ctx context.Context, conn *websocket.Conn) {
 		t.mu.Unlock()
 		for _, e := range toSend {
 			if err := write(ctx, conn, e); err != nil {
-				return false
+				return err
 			}
 		}
-		return true
+		return nil
 	}
 
 	for {
 		select {
 		case <-ctx.Done():
-			return
+			return nil
 		case err := <-readErr:
 			if websocket.CloseStatus(err) == statusUnauthorized {
 				log.Error("backend rejected the bridge token (board removed or token changed): delete token from bridge.toml " +
 					"(or drop --token / DARTCADE_TOKEN) and restart the bridge to pair it again")
-			} else {
-				log.Warn("backend read error", "err", err)
+				return nil
 			}
-			return
+			return fmt.Errorf("read: %w", err)
 		case <-deadline.C:
-			log.Warn("backend heartbeat timeout")
-			return
+			return errHeartbeat
 		case <-heartbeat.C:
 			if err := write(ctx, conn, map[string]string{"ping": "1"}); err != nil {
-				return
+				return err
 			}
 		case st := <-t.stills:
 			// Events first: a dart waiting in the outbox never queues behind a picture
-			if !flush() {
-				return
+			if err := flush(); err != nil {
+				return err
 			}
 			if err := write(ctx, conn, st); err != nil {
-				return
+				return err
 			}
 		case <-t.wake:
-			if !flush() {
-				return
+			if err := flush(); err != nil {
+				return err
 			}
 		}
 	}
@@ -395,12 +407,23 @@ func (t *Transport) runConn(ctx context.Context, conn *websocket.Conn) {
 func write(ctx context.Context, conn *websocket.Conn, v any) error {
 	ctx, cancel := context.WithTimeout(ctx, writeTimeout)
 	defer cancel()
-	err := wsjson.Write(ctx, conn, v)
-	// Logged here: the connection ends on it, and the network dropping shows up as nothing else
-	if err != nil && ctx.Err() != context.Canceled {
-		log.Warn("backend write failed, reconnecting", "err", err)
+	if err := wsjson.Write(ctx, conn, v); err != nil {
+		return fmt.Errorf("write: %w", err)
 	}
-	return err
+	return nil
+}
+
+// dropFields are the log fields of a dropped connection: the error, its close code when the
+// backend sent one, how long it was up and how long since the backend's last frame.
+func dropFields(err error, up time.Time, lastFrame int64, now time.Time) []any {
+	fields := []any{"err", err, "up", now.Sub(up).Round(time.Second)}
+	if code := websocket.CloseStatus(err); code != -1 {
+		fields = append(fields, "code", int(code))
+	}
+	if lastFrame == 0 {
+		return append(fields, "since_last_frame", "never")
+	}
+	return append(fields, "since_last_frame", now.Sub(time.Unix(0, lastFrame)).Round(100*time.Millisecond))
 }
 
 func (t *Transport) enqueue(evs []differ.Event) uint64 {
