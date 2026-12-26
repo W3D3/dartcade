@@ -1,7 +1,7 @@
 <!--
   Choose a course (design: Play-Minigolf's dialog): the official courses, the ones the player played
   lately and their own, each with its thumbnail, and the Mixed course; the course picked here shows
-  hole by hole beside the list (above it on a phone). Use this course hands it to the game's
+  beside the list (above it on a phone): what it is (CourseSummary), then hole by hole. Use this course hands it to the game's
   settings. Browse all opens the Browse page, which finds every course the player may play.
 -->
 <script lang="ts">
@@ -13,6 +13,7 @@
   import ErrorText from '$lib/components/ErrorText.svelte'
   import HoleThumb from '../editor/HoleThumb.svelte'
   import CoursePreviewPane from './CoursePreviewPane.svelte'
+  import CourseSummary from './CourseSummary.svelte'
   import { hrefs } from '$lib/routes'
   import { plural } from '$lib/fmt'
   import { buildCourseHref } from '$lib/minigolf/userCourses'
@@ -53,6 +54,8 @@
       else ({ groups, total } = r)
     })
   })
+  // The picked course's card is known from the list at once; its holes load after
+  const pickedCard = $derived(groups?.flatMap(g => g.courses).find(c => c.id === picked) ?? null)
   $effect(() => {
     const id = picked
     preview = null
@@ -70,8 +73,11 @@
       <a href={hrefs.minigolfBrowse()} class="ml-auto text-small font-semibold">Browse all{total ? ` · ${total}` : ''}</a>
       {#if $buildCourseHref}<a href={$buildCourseHref} class="text-small font-semibold text-ink-2">+ Build a course</a>{/if}
     </div>
-    <div class="grid gap-3 md:h-[340px] md:grid-cols-[minmax(200px,250px)_1fr]">
-      {#key picked}<CoursePreviewPane {preview} mixed={picked === MIXED_COURSE} class="h-[300px] md:order-last md:h-full" />{/key}
+    <div class="grid gap-3 md:h-[460px] md:grid-cols-[minmax(200px,250px)_1fr]">
+      <div class="flex min-h-0 flex-col gap-3 md:order-last">
+        {#if pickedCard}<CourseSummary course={pickedCard} title />{/if}
+        {#key picked}<CoursePreviewPane {preview} mixed={picked === MIXED_COURSE} class="h-[300px] md:h-auto md:min-h-0 md:grow" />{/key}
+      </div>
       {#if failed}
         <ErrorText>Couldn't load the courses.</ErrorText>
       {:else if !groups}

@@ -38,7 +38,14 @@ const CourseSelector = (await import('../components/minigolf/courses/CourseSelec
 const MinigolfBrowse = (await import('../../routes/MinigolfBrowse.svelte')).default
 
 const greenway = card('greenway', { name: 'Greenway', holeCount: 3, par: 7, difficulty: 1 })
-const garden = card('garden', { name: "Lena's Garden", source: 'friends', authorName: 'lena', ownerUserId: 'lena', par: 9 })
+const garden = card('garden', {
+  name: "Lena's Garden",
+  source: 'friends',
+  authorName: 'lena',
+  ownerUserId: 'lena',
+  par: 9,
+  description: 'Flower beds all round.',
+})
 
 let app: ReturnType<typeof mount> | undefined
 const settle = async () => {
@@ -177,7 +184,11 @@ describe('the Browse page', () => {
     byText('button', 'Preview')!.click()
     await settle()
     const dialog = document.body.querySelector('[role="dialog"]')!
-    expect(dialog.textContent).toContain('by lena · 3 holes · par 9 · Medium')
+    expect(dialog.textContent).toContain('3 holes · par 9')
+    // The course's own words sit above its holes, once, not over the hole
+    expect(dialog.textContent).toContain('by lena')
+    expect(dialog.textContent.split('Flower beds all round.').length).toBe(2)
+    expect(dialog.querySelector('[role="img"]')?.parentElement?.textContent).not.toContain('Flower beds')
     expect(dialog.textContent).toContain('Hole 1 of 3 · par 3')
     expect(byText('a', 'Play this course')?.getAttribute('href')).toBe('#/play?course=garden')
     expect(byText('button', 'Make a copy')).toBeDefined()

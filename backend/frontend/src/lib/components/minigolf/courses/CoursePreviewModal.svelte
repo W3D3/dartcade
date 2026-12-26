@@ -8,9 +8,10 @@
   import Modal from '$lib/components/ui/modal/modal.svelte'
   import { Button, buttonVariants } from '$lib/components/ui/button/index.js'
   import CoursePreviewPane from './CoursePreviewPane.svelte'
+  import CourseSummary from './CourseSummary.svelte'
   import { plural } from '$lib/fmt'
   import { hrefs } from '$lib/routes'
-  import { authorLine, courseLine, featureLabel, loadPreview, type CourseCard, type CoursePreview } from '$lib/minigolf/catalog'
+  import { featureLabel, loadPreview, type CourseCard, type CoursePreview } from '$lib/minigolf/catalog'
 
   let {
     course,
@@ -38,15 +39,16 @@
 
 <Modal
   title={course.name}
-  subtitle={`${authorLine(course)} · ${courseLine(course)}`}
+  subtitle={`${plural(course.holeCount, 'hole')} · par ${course.par}`}
   {onclose}
   widthClass="md:max-w-[760px]"
   class="max-md:h-dvh max-md:max-h-dvh max-md:rounded-none"
 >
+  <CourseSummary {course} />
   {#if missing}
     <p class="text-label text-text-muted">This course isn't available any more.</p>
   {:else}
-    <CoursePreviewPane {preview} class="h-[300px] shrink-0 md:h-[380px]" />
+    <CoursePreviewPane {preview} class="h-[340px] shrink-0 md:h-[420px]" />
   {/if}
   <dl class="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">
     {#each [['Holes', String(course.holeCount)], ['Par', String(course.par)], ['Played', plural(course.plays, 'time')], ['Published', course.publishedAt ? date(course.publishedAt) : '—']] as [term, value] (term)}
