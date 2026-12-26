@@ -1,0 +1,324 @@
+/* Dartcade's look: the app's tokens (backend/frontend/src/app.css, the design canvas's
+   project/ds/dartcade/tokens.json) mapped onto Infima. The app is dark only, so is this site: the variables
+   are set on [data-theme='dark'] too, where Docusaurus sets its own dark defaults. */
+
+:root,
+html[data-theme='dark'] {
+  --dc-bg: #0f100e;
+  --dc-bg-deep: #0a0b09;
+  --dc-surface-rail: #131511;
+  --dc-surface-panel: #151713;
+  --dc-surface-card: #181a16;
+  --dc-surface-active: #1b1e17;
+  --dc-surface-inset: #1f221c;
+  --dc-surface-chip: #242820;
+  --dc-line-subtle: #2a2d27;
+  --dc-line: #2e322b;
+  --dc-line-strong: #65685f;
+  --dc-ink: #efeee6;
+  --dc-ink-2: #c9c9bf;
+  --dc-ink-muted: #a3a498;
+  --dc-ink-subtle: #8f9085;
+  --dc-accent: #c6f24e;
+  --dc-accent-hover: #dcff7a;
+  --dc-accent-tint: #2b3417;
+  --dc-accent-line: #44521f;
+  --dc-on-accent: #0f100e;
+  --dc-danger-text: #ff7a70;
+  --dc-danger-line: #4a2e2b;
+  --dc-live-soft: #3a1a17;
+  --dc-warn: #e6cf7a;
+  --dc-warn-panel: #1d1c12;
+  --dc-warn-line: #5a5128;
+  --dc-ice: #9ec8ff;
+  --dc-ice-soft: #17202e;
+  --dc-ice-line: #2f4a6e;
+
+  --ifm-color-primary: var(--dc-accent);
+  --ifm-color-primary-dark: #b8e93a;
+  --ifm-color-primary-darker: #b0e22f;
+  --ifm-color-primary-darkest: #98c71c;
+  --ifm-color-primary-light: #cff46a;
+  --ifm-color-primary-lighter: #d6f67a;
+  --ifm-color-primary-lightest: var(--dc-accent-hover);
+  --ifm-color-content: var(--dc-ink);
+  --ifm-color-content-secondary: var(--dc-ink-muted);
+  --ifm-font-color-base: var(--dc-ink);
+  --ifm-font-color-base-inverse: var(--dc-on-accent);
+  --ifm-font-color-secondary: var(--dc-ink-muted);
+  --ifm-heading-color: var(--dc-ink);
+  --ifm-background-color: var(--dc-bg);
+  --ifm-background-surface-color: var(--dc-surface-rail);
+  --ifm-hover-overlay: var(--dc-surface-active);
+  --ifm-color-emphasis-100: var(--dc-surface-card);
+  --ifm-color-emphasis-200: var(--dc-line-subtle);
+  --ifm-color-emphasis-300: var(--dc-line);
+  --ifm-color-emphasis-600: var(--dc-ink-subtle);
+  --ifm-color-emphasis-700: var(--dc-ink-muted);
+  --ifm-color-emphasis-800: var(--dc-ink-2);
+  --ifm-toc-border-color: var(--dc-line);
+  --ifm-table-border-color: var(--dc-line);
+  --ifm-table-stripe-background: var(--dc-surface-panel);
+  --ifm-table-head-background: var(--dc-surface-card);
+
+  --ifm-font-size-base: 100%;
+  --ifm-line-height-base: 1.6;
+  --ifm-heading-font-weight: 700;
+  --ifm-h1-font-size: 2.5rem;
+  --ifm-h2-font-size: 1.75rem;
+  --ifm-h3-font-size: 1.25rem;
+
+  --ifm-link-color: var(--dc-accent);
+  --ifm-link-hover-color: var(--dc-accent-hover);
+  --ifm-link-decoration: none;
+  --ifm-link-hover-decoration: underline;
+
+  --ifm-global-radius: 10px;
+  --ifm-card-border-radius: 14px;
+  --ifm-code-border-radius: 6px;
+  --ifm-code-background: var(--dc-surface-chip);
+  --ifm-code-font-size: 90%;
+  --ifm-pre-background: var(--dc-bg-deep);
+  --ifm-global-shadow-lw: none;
+  --ifm-global-shadow-md: 0 24px 60px rgba(0, 0, 0, 0.55);
+
+  --ifm-navbar-background-color: rgb(15 16 14 / 0.88);
+  --ifm-navbar-shadow: none;
+  --ifm-navbar-link-color: var(--dc-ink-2);
+  --ifm-navbar-link-hover-color: var(--dc-ink);
+  --ifm-footer-background-color: var(--dc-bg-deep);
+  --ifm-footer-color: var(--dc-ink-muted);
+  --ifm-footer-link-color: var(--dc-ink-2);
+  --ifm-footer-link-hover-color: var(--dc-accent);
+  --ifm-footer-title-color: var(--dc-ink);
+  --ifm-menu-color: var(--dc-ink-2);
+  --ifm-menu-color-active: var(--dc-accent);
+  --ifm-menu-color-background-active: var(--dc-surface-active);
+  --ifm-menu-color-background-hover: var(--dc-surface-card);
+  --ifm-dropdown-background-color: var(--dc-surface-card);
+
+  --docusaurus-highlighted-code-line-bg: var(--dc-accent-tint);
+  --docsearch-primary-color: var(--dc-accent);
+  --search-local-modal-background: var(--dc-surface-panel);
+  --search-local-hit-background: var(--dc-surface-card);
+  --search-local-hit-color: var(--dc-ink);
+  --search-local-hit-active-color: var(--dc-on-accent);
+  --search-local-muted-color: var(--dc-ink-muted);
+  --search-local-highlight-color: var(--dc-accent);
+  color-scheme: dark;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.markdown h2 {
+  margin-top: 2.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--dc-line-subtle);
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--dc-accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+.navbar {
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--dc-line-subtle);
+}
+.navbar__title {
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.navbar__logo {
+  height: 1.75rem;
+}
+
+.menu {
+  font-size: 0.9375rem;
+}
+.menu__link--active:not(.menu__link--sublist) {
+  box-shadow: inset 2px 0 0 var(--dc-accent);
+}
+.theme-doc-sidebar-container {
+  border-right-color: var(--dc-line-subtle) !important;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  border-radius: 999px;
+}
+.button--primary {
+  --ifm-button-color: var(--dc-on-accent);
+}
+.button--primary:hover {
+  color: var(--dc-on-accent);
+  background-color: var(--dc-accent-hover);
+  border-color: var(--dc-accent-hover);
+}
+.button.button--secondary {
+  --ifm-button-color: var(--dc-ink);
+  --ifm-button-background-color: transparent;
+  --ifm-button-border-color: var(--dc-line-strong);
+  background: transparent;
+  color: var(--dc-ink);
+  border-color: var(--dc-line-strong);
+}
+.button.button--secondary:hover {
+  background: var(--dc-surface-active);
+  color: var(--dc-ink);
+}
+
+.markdown img {
+  border: 1px solid var(--dc-line);
+  border-radius: 12px;
+  background: var(--dc-bg-deep);
+}
+
+table {
+  display: table;
+  width: 100%;
+  font-size: 0.9375rem;
+}
+@media (max-width: 996px) {
+  table {
+    display: block;
+    overflow-x: auto;
+  }
+}
+table thead tr {
+  border-bottom: 1px solid var(--dc-line-strong);
+}
+table th {
+  font-weight: 600;
+  text-align: left;
+}
+
+code {
+  border: 1px solid var(--dc-line);
+}
+pre code,
+.prism-code code {
+  border: 0;
+}
+div[class*='codeBlockContainer'] {
+  border: 1px solid var(--dc-line);
+  box-shadow: none;
+}
+div[class*='codeBlockTitle'] {
+  border-bottom: 1px solid var(--dc-line) !important;
+  font-size: 0.8125rem;
+}
+
+/* Admonitions: the app's notice colours, a tinted fill with a bright left edge. */
+.alert {
+  --ifm-alert-border-width: 1px;
+  --ifm-alert-border-left-width: 4px;
+  --ifm-alert-foreground-color: var(--dc-ink);
+  border-radius: 12px;
+  box-shadow: none;
+}
+.alert a {
+  color: var(--dc-accent);
+  text-decoration-color: currentColor;
+}
+.alert--success,
+.alert--secondary {
+  --ifm-alert-background-color: var(--dc-accent-tint);
+  --ifm-alert-border-color: var(--dc-accent-line);
+  border-left-color: var(--dc-accent);
+}
+.alert--info {
+  --ifm-alert-background-color: var(--dc-ice-soft);
+  --ifm-alert-border-color: var(--dc-ice-line);
+  border-left-color: var(--dc-ice);
+}
+.alert--warning {
+  --ifm-alert-background-color: var(--dc-warn-panel);
+  --ifm-alert-border-color: var(--dc-warn-line);
+  border-left-color: var(--dc-warn);
+}
+.alert--danger {
+  --ifm-alert-background-color: var(--dc-live-soft);
+  --ifm-alert-border-color: var(--dc-danger-line);
+  border-left-color: var(--dc-danger-text);
+}
+.alert--success svg,
+.alert--secondary svg {
+  fill: var(--dc-accent);
+}
+.alert--info svg {
+  fill: var(--dc-ice);
+}
+.alert--warning svg {
+  fill: var(--dc-warn);
+}
+.alert--danger svg {
+  fill: var(--dc-danger-text);
+}
+
+.footer {
+  border-top: 1px solid var(--dc-line-subtle);
+}
+.footer__copyright {
+  font-size: 0.8125rem;
+  color: var(--dc-ink-muted);
+}
+
+.pagination-nav__link {
+  border-color: var(--dc-line);
+  border-radius: 14px;
+}
+.pagination-nav__link:hover {
+  border-color: var(--dc-accent);
+}
+
+/* The welcome page's eyebrow, lead and buttons, and the 404. */
+.dc-eyebrow {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--dc-accent);
+  margin-bottom: 0.75rem;
+}
+.dc-lede {
+  font-size: 1.1875rem;
+  color: var(--dc-ink-muted);
+  max-width: 36em;
+}
+.dc-ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 1.5rem 0 2rem;
+}
+/* MDX wraps a link's text in a paragraph when the formatter breaks it over lines */
+.dc-ctas .button p {
+  margin: 0;
+}
+.dc-404 {
+  text-align: center;
+  padding: 4rem 16px 6rem;
+}
+.dc-404 h1 {
+  font-size: clamp(3rem, 13vw, 6rem);
+}
+.dc-404 p {
+  color: var(--dc-ink-muted);
+}

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 230" role="img" aria-labelledby="t d">
+  <title id="t">How Dartcade fits together</title>
+  <desc id="d">Your board, read by Autodarts Board Manager or the bridge's own cameras, goes to the bridge next to the board. The bridge connects out to the Dartcade server over a secure WebSocket. Your browser talks to the Dartcade server.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c6f24e"/></marker>
+  </defs>
+  <style>
+    .box { fill: #181a16; stroke: #2e322b; stroke-width: 1.5; }
+    .hot { stroke: #c6f24e; }
+    .h { font: 700 18px system-ui, sans-serif; fill: #efeee6; letter-spacing: .04em; text-transform: uppercase; }
+    .s { font: 400 14px system-ui, sans-serif; fill: #a3a498; }
+    .l { font: 400 12px ui-monospace, SFMono-Regular, Consolas, monospace; fill: #c6f24e; }
+    .ln { stroke: #c6f24e; stroke-width: 2; fill: none; }
+  </style>
+  <rect class="box" x="10" y="50" width="190" height="130" rx="14"/>
+  <text class="h" x="30" y="90">YOUR BOARD</text>
+  <text class="s" x="30" y="118">Autodarts Board Manager</text>
+  <text class="s" x="30" y="140">or the bridge's own</text>
+  <text class="s" x="30" y="160">cameras</text>
+  <rect class="box" x="260" y="50" width="190" height="130" rx="14"/>
+  <text class="h" x="280" y="90">BRIDGE</text>
+  <text class="s" x="280" y="118">A small program on the</text>
+  <text class="s" x="280" y="140">machine next to the board</text>
+  <rect class="box hot" x="510" y="50" width="200" height="130" rx="14"/>
+  <text class="h" x="530" y="90">DARTCADE</text>
+  <text class="s" x="530" y="118">Runs the games, keeps</text>
+  <text class="s" x="530" y="140">every dart. play.dartca.de</text>
+  <text class="s" x="530" y="160">or your own server</text>
+  <rect class="box" x="770" y="50" width="180" height="130" rx="14"/>
+  <text class="h" x="790" y="90">YOUR BROWSER</text>
+  <text class="s" x="790" y="118">Computer, tablet</text>
+  <text class="s" x="790" y="140">or phone</text>
+  <path class="ln" d="M200 115H252" marker-end="url(#a)"/>
+  <path class="ln" d="M450 115H502" marker-end="url(#a)"/>
+  <path class="ln" d="M712 115H762" marker-start="url(#a)" marker-end="url(#a)"/>
+  <text class="l" x="420" y="214">OUTGOING WSS ONLY: NO OPEN PORTS AT THE BOARD</text>
+</svg>

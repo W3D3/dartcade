@@ -1,0 +1,58 @@
+---
+title: Welcome
+description: What Dartcade is, how its pieces fit together, and where to start.
+sidebar_position: 1
+slug: /
+---
+
+<p className="dc-eyebrow">Your dartboard, turned arcade.</p>
+
+# Dartcade docs
+
+<div className="dc-lede">
+  Dartcade puts Minigolf in real 3D, X01, Cricket and a growing list of other games on the board you already have. Play with friends,
+  against bots, at your board or across town. Free to play.
+</div>
+
+<div className="dc-ctas">
+  <a className="button button--primary" href="/getting-started">
+    Start playing
+  </a>
+  <a className="button button--secondary" href="/bridge">
+    Connect your board
+  </a>
+</div>
+
+![The Home page of Dartcade](/img/home.webp)
+
+## Who these docs are for
+
+- **Players.** You want to sign up, start a game, invite friends and connect your board. Start with [Getting started](/getting-started).
+- **Board owners.** You run an Autodarts board, or your own cameras, and want Dartcade to score it. Read [Pair your board](/bridge).
+- **Self-hosters.** You want to run your own Dartcade server with Docker. Read [Self-hosting](/self-hosting).
+- **Admins.** You run a Dartcade server and turn features on for your players. Read the [Admin guide](/admin).
+
+## How the pieces fit
+
+Dartcade has three parts. Your browser shows the game. The Dartcade server runs the games and keeps every dart. The
+**bridge** is a small program on the machine next to your board. It reads the darts and sends them to the server.
+
+![Your board goes to the bridge, the bridge connects out to the Dartcade server, and your browser talks to the server.](/img/architecture.svg)
+
+- The bridge connects **out** to the server. Your board's network needs no open ports.
+- The server never talks to your board directly. Every board command (start, stop, reset, calibrate) goes through the bridge.
+- You can play without a board. Type your darts on a keypad or tap them on the drawn board.
+
+## Where to play
+
+The official server is [play.dartca.de](https://play.dartca.de/). It needs no setup. If you want your own server, for your
+own data or network, see [Self-hosting](/self-hosting). Everything in these docs works the same on both. Replace
+`play.dartca.de` with your own address where you see it.
+
+:::info[Early access features]
+
+Some features are still being tried out. The person who runs the server turns them on per player at **Admin → Feature
+flags**. These docs mark each of them with an **Early access** box that names its flag. On play.dartca.de, an early access
+feature might not be on for your account yet.
+
+:::
