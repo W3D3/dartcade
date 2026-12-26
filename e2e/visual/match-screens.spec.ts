@@ -89,6 +89,43 @@ SCENES.push(
     play: BOBS27_RESULT,
   })),
 )
+// Dart Soccer, two sides only. Played: Anna won the ball and leads 3-0, her next turn has D16 (a goal)
+// and S20 thrown (Soccer-Duel). Ball won: Ben's bull takes it back and his D20 scores (Soccer-BallWon).
+// Defend: Ben throws without the ball (Soccer-Defend). Result: first to 3 (Soccer-Result).
+const SOCCER_OPEN = ['Outer bull, 25', 'Double 20', 'Double 5', 'next', 'Single 1', 'next']
+const SOCCER_PLAYED = [...SOCCER_OPEN, 'Double 16', 'Single 20']
+const SOCCER_BALL_WON = [...SOCCER_PLAYED, 'next', 'Outer bull, 25', 'Double 20']
+const SOCCER_DEFEND = ['Outer bull, 25', 'Double 20', 'next']
+const SOCCER_RESULT = [...SOCCER_OPEN, 'Double 16', 'finish']
+SCENES.push(
+  ...(['desktop', 'phone', 'portrait'] as const).map((view): Scene => ({ mode: 'soccer', players: 2, view })),
+  { mode: 'soccer', players: 2, view: 'desktop', keypad: true },
+  ...(['desktop', 'phone'] as const).map((view): Scene => ({
+    mode: 'soccer',
+    players: 2,
+    view,
+    name: `soccer-2p-${view}-played`,
+    play: SOCCER_PLAYED,
+  })),
+  { mode: 'soccer', players: 2, view: 'desktop', name: 'soccer-2p-desktop-ballwon', play: SOCCER_BALL_WON },
+  { mode: 'soccer', players: 2, view: 'desktop', name: 'soccer-2p-desktop-defend', play: SOCCER_DEFEND },
+  ...(['desktop', 'phone'] as const).map((view): Scene => ({
+    mode: 'soccer',
+    players: 2,
+    view,
+    config: { goals: 3 },
+    name: `soccer-2p-${view}-result`,
+    play: SOCCER_RESULT,
+  })),
+  {
+    mode: 'soccer',
+    players: 4,
+    view: 'desktop',
+    config: { format: 'teams', teams: [0, 1, 0, 1] },
+    name: 'soccer-teams-desktop',
+    play: SOCCER_PLAYED,
+  },
+)
 // Killer deals its numbers from a fresh seed each game: the scenes throw for them instead (7, 14, 11, 20), then start
 const KILLER = { numbers: 'throw' }
 const killerDraw = (players: number) => [
@@ -196,8 +233,9 @@ for (const scene of SCENES) {
           await page.getByRole('button', { name: 'Finish game' }).click()
           await expect(page.getByRole('button', { name: 'Finish game' })).toBeHidden()
         } else {
-          const [ring, number] = step.split(' ')
-          if (ring !== 'Single') await page.getByRole('button', { name: ring, exact: true }).click()
+          // The bulls ("Outer bull, 25", "Bull, 50") sit beside the ring tabs
+          const [ring] = step.split(' ')
+          if (ring === 'Double' || ring === 'Treble') await page.getByRole('button', { name: ring, exact: true }).click()
           await page.click(`button[aria-label="${step}"]`)
         }
       }
