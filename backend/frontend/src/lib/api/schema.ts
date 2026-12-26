@@ -6197,6 +6197,44 @@ export interface components {
                 result: "cut" | "none" | "bust" | "noout";
             }[];
         };
+        SoccerDetail: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            mode: "soccer";
+            /** @description The goals a side needed to win */
+            goals: number;
+            /** @description A side scored each double, and the bullseye, once */
+            unique: boolean;
+            /** @description The side (0 or 1) of every seat */
+            teamOf: number[];
+            /** @description Only in a team game */
+            teams?: components["schemas"]["TeamView"][];
+            /** @description Every turn, in the order thrown */
+            turns: {
+                seat: number;
+                side: number;
+                /** @description The side holding the ball when the turn began; null: nobody yet */
+                ballBefore: number | null;
+                /** @description The side holding the ball when it ended */
+                ballAfter: number | null;
+                darts: {
+                    /** @description S20, D16, T5, S25 (the bull), D25 (the bullseye), Miss */
+                    label: string;
+                    /**
+                     * @description ball: won the ball; goal: a double with the ball; repeat: with the ball, a double the side already scored on; wasted: a double without it; none: nothing
+                     * @enum {string}
+                     */
+                    outcome: "ball" | "goal" | "repeat" | "wasted" | "none";
+                }[];
+            }[];
+            /** @description Per side */
+            sides: {
+                place: number;
+                goals: number;
+            }[];
+        };
         DungeonDetail: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -7739,7 +7777,7 @@ export interface components {
         };
         GameDetail: {
             game: components["schemas"]["GameSummary"];
-            detail: components["schemas"]["X01Detail"] | components["schemas"]["AtcDetail"] | components["schemas"]["MinigolfDetail"] | components["schemas"]["P121Detail"] | components["schemas"]["Catch40Detail"] | components["schemas"]["HiloDetail"] | components["schemas"]["CricketDetail"] | components["schemas"]["MissionDetail"] | components["schemas"]["ShanghaiDetail"] | components["schemas"]["KillerDetail"] | components["schemas"]["DungeonDetail"] | components["schemas"]["Bobs27Detail"] | components["schemas"]["DefuseDetail"];
+            detail: components["schemas"]["X01Detail"] | components["schemas"]["AtcDetail"] | components["schemas"]["MinigolfDetail"] | components["schemas"]["P121Detail"] | components["schemas"]["Catch40Detail"] | components["schemas"]["HiloDetail"] | components["schemas"]["CricketDetail"] | components["schemas"]["MissionDetail"] | components["schemas"]["ShanghaiDetail"] | components["schemas"]["KillerDetail"] | components["schemas"]["DungeonDetail"] | components["schemas"]["Bobs27Detail"] | components["schemas"]["DefuseDetail"] | components["schemas"]["SoccerDetail"];
             stats: components["schemas"]["MatchStats"];
         };
         AdminGameDetail: {

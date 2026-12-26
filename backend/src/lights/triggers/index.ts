@@ -52,6 +52,7 @@ function gameTriggers(before: Snapshot | null, after: Snapshot): Trigger[] {
     case 'catch40':
     case 'shanghai':
     case 'bobs27':
+    case 'soccer':
       return []
   }
 }

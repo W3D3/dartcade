@@ -9,12 +9,12 @@ describe('game names', () => {
 
   it('falls back to the id for a mode this build does not know', () => {
     expect(gameTitle('atc')).toBe('Around the Clock')
-    expect(gameTitle('soccer')).toBe('soccer')
+    expect(gameTitle('darts-golf')).toBe('darts-golf')
   })
 
   it('names Dungeon Dungeons & Darts, D&D short, and falls back to the id for the short name too', () => {
     expect(GAME_NAMES.dungeon).toEqual({ title: 'Dungeons & Darts', short: 'D&D' })
     expect(gameShort('dungeon')).toBe('D&D')
-    expect(gameShort('soccer')).toBe('soccer')
+    expect(gameShort('darts-golf')).toBe('darts-golf')
   })
 })
