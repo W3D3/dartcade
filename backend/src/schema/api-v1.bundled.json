@@ -12864,7 +12864,7 @@
       ],
       "post": {
         "operationId": "reportMinigolfCourse",
-        "summary": "Report a published user course; once per person per course",
+        "summary": "Report a published user course the user may read (public or a friend's friends-only one); once per person per course",
         "tags": [
           "minigolf"
         ],
@@ -32063,71 +32063,6 @@
           }
         }
       },
-      "MinigolfBrowseCourse": {
-        "type": "object",
-        "required": [
-          "id",
-          "name",
-          "description",
-          "difficulty",
-          "authorName",
-          "holeCount",
-          "plays",
-          "thumbnail"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "description": {
-            "type": "string"
-          },
-          "difficulty": {
-            "type": "integer",
-            "enum": [
-              1,
-              2,
-              3
-            ]
-          },
-          "authorName": {
-            "type": "string",
-            "nullable": true
-          },
-          "ownerUserId": {
-            "type": "string",
-            "nullable": true
-          },
-          "holeCount": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "plays": {
-            "type": "integer",
-            "minimum": 0,
-            "description": "Games started on the course"
-          },
-          "thumbnail": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/MinigolfHole"
-              },
-              {
-                "type": "string",
-                "nullable": true,
-                "enum": [
-                  null
-                ]
-              }
-            ],
-            "description": "Its first published hole"
-          }
-        }
-      },
       "MinigolfCourseCard": {
         "type": "object",
         "required": [
@@ -32287,7 +32222,7 @@
         "additionalProperties": false,
         "properties": {
           "course": {
-            "$ref": "#/components/schemas/MinigolfBrowseCourse"
+            "$ref": "#/components/schemas/MinigolfCourseCard"
           },
           "reports": {
             "type": "array",

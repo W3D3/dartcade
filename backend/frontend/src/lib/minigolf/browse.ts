@@ -4,12 +4,12 @@ import type { components } from '$lib/api/schema'
 import { plural } from '$lib/fmt'
 import { hrefs } from '$lib/routes'
 import { limitMessage } from './editor/area'
+import type { CourseCard } from './catalog'
 
-export type BrowseCourse = components['schemas']['MinigolfBrowseCourse']
 export type ReportList = components['schemas']['MinigolfReportList']
 
 /** "by Olive · 9 holes · 12 plays" */
-export const courseMeta = (c: BrowseCourse): string =>
+export const courseMeta = (c: CourseCard): string =>
   `by ${c.authorName ?? 'a player'} · ${plural(c.holeCount, 'hole')} · ${plural(c.plays, 'play')}`
 
 /** Reports a course; the sentence to show if that did not work. */

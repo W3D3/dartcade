@@ -4789,7 +4789,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Report a published user course; once per person per course */
+        /** Report a published user course the user may read (public or a friend's friends-only one); once per person per course */
         post: operations["reportMinigolfCourse"];
         delete?: never;
         options?: never;
@@ -10090,20 +10090,6 @@ export interface components {
             /** @description The reason; blank counts as missing */
             reason: string;
         };
-        MinigolfBrowseCourse: {
-            id: string;
-            name: string;
-            description: string;
-            /** @enum {integer} */
-            difficulty: 1 | 2 | 3;
-            authorName: string | null;
-            ownerUserId?: string | null;
-            holeCount: number;
-            /** @description Games started on the course */
-            plays: number;
-            /** @description Its first published hole */
-            thumbnail: components["schemas"]["MinigolfHole"] | (null);
-        };
         MinigolfCourseCard: {
             id: string;
             ownerUserId: string | null;
@@ -10143,7 +10129,7 @@ export interface components {
             holes: components["schemas"]["MinigolfHole"][];
         };
         MinigolfReportedCourse: {
-            course: components["schemas"]["MinigolfBrowseCourse"];
+            course: components["schemas"]["MinigolfCourseCard"];
             reports: {
                 reporterName: string | null;
                 reason: string;

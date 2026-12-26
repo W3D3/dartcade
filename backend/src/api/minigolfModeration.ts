@@ -7,7 +7,6 @@ import { requireModerator } from '../auth/admin.js'
 import { requireAuth } from '../auth/middleware.js'
 import { canReadCourse, getCourse } from '../db/minigolfCourses.js'
 import {
-  type BrowseCourse,
   listModeratedCourses,
   listReportedCourses,
   moderatorAllow,
@@ -16,7 +15,7 @@ import {
   moderatorUnpublish,
   reportCourse,
 } from '../db/minigolfModeration.js'
-import { toApiHole, viewerOf } from './minigolfCourses.js'
+import { apiCard, viewerOf } from './minigolfCourses.js'
 import { ApiError, notFound } from './errors.js'
 import { fromSpec } from './spec.js'
 import type { Route } from './route.js'
@@ -38,8 +37,8 @@ export function minigolfModerationApiPlugin(app: FastifyInstance, opts: Opts, do
       const v = await viewerOf(db, req.userId)
       if (!v.userCourses) throw new ApiError(403, { error: 'forbidden' })
       const course = await getCourse(db, req.params.id)
-      // Only a published user course can be reported, and only by someone who may read it
-      if (!course || course.visibility !== 'public' || !canReadCourse(course, v)) throw notFound()
+      // Only a published user course (public or friends only) can be reported, and only by someone who may read it
+      if (!course || course.ownerUserId === null || course.published === null || !canReadCourse(course, v)) throw notFound()
       if (course.ownerUserId === req.userId) throw new ApiError(409, { error: 'your own course' })
       const reason = req.body.reason.trim()
       if (!reason) throw new ApiError(400, { error: 'invalid request', details: [{ path: 'body/reason', message: 'must not be blank' }] })
@@ -51,9 +50,9 @@ export function minigolfModerationApiPlugin(app: FastifyInstance, opts: Opts, do
   app.get<Route<'listMinigolfReports'>>(
     '/api/admin/minigolf/reports',
     { preValidation: moderatorOnly, schema: fromSpec('listMinigolfReports') },
-    async () => ({
-      courses: (await listReportedCourses(db)).map(c => ({
-        course: toApiCourse(c.course),
+    async req => ({
+      courses: (await listReportedCourses(db, req.userId)).map(c => ({
+        course: apiCard(c.course),
         reports: c.reports.map(r => ({ ...r, createdAt: r.createdAt.toISOString() })),
       })),
       moderated: (await listModeratedCourses(db)).map(m => ({ ...m, at: m.at.toISOString() })),
@@ -98,8 +97,6 @@ export function minigolfModerationApiPlugin(app: FastifyInstance, opts: Opts, do
 
   done()
 }
-
-const toApiCourse = (c: BrowseCourse) => ({ ...c, thumbnail: toApiHole(c.thumbnail) })
 
 function requireReason(reason: string): string {
   const trimmed = reason.trim()

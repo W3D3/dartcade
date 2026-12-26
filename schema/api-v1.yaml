@@ -5787,7 +5787,7 @@ paths:
       - $ref: '#/components/parameters/MinigolfCourseId'
     post:
       operationId: reportMinigolfCourse
-      summary: Report a published user course; once per person per course
+      summary: Report a published user course the user may read (public or a friend's friends-only one); once per person per course
       tags: [minigolf]
       requestBody:
         required: true
@@ -13039,24 +13039,6 @@ components:
       additionalProperties: false
       properties:
         reason: { type: string, minLength: 1, maxLength: 500, description: The reason; blank counts as missing }
-    MinigolfBrowseCourse:
-      type: object
-      required: [id, name, description, difficulty, authorName, holeCount, plays, thumbnail]
-      additionalProperties: false
-      properties:
-        id: { type: string }
-        name: { type: string }
-        description: { type: string }
-        difficulty: { type: integer, enum: [1, 2, 3] }
-        authorName: { type: string, nullable: true }
-        ownerUserId: { type: string, nullable: true }
-        holeCount: { type: integer, minimum: 0 }
-        plays: { type: integer, minimum: 0, description: Games started on the course }
-        thumbnail:
-          {
-            anyOf: [{ $ref: '#/components/schemas/MinigolfHole' }, { type: string, nullable: true, enum: [null] }],
-            description: Its first published hole,
-          }
     MinigolfCourseCard:
       type: object
       required:
@@ -13121,7 +13103,7 @@ components:
       required: [course, reports]
       additionalProperties: false
       properties:
-        course: { $ref: '#/components/schemas/MinigolfBrowseCourse' }
+        course: { $ref: '#/components/schemas/MinigolfCourseCard' }
         reports:
           type: array
           items:
