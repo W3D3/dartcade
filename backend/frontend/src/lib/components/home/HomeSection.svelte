@@ -1,7 +1,7 @@
 <script lang="ts">
   import LoadingBlock from '$lib/components/LoadingBlock.svelte'
   // One of Home's panels: a title, an optional link to the full page, and the section's content.
-  // While `loading` it shows a spinner, and a refusal in red; the content shows once there is data.
+  // While `loading` it shows its `skeleton` (the content's shape), and a refusal in red; the content shows once there is data.
   import type { Snippet } from 'svelte'
   import ErrorText from '$lib/components/ErrorText.svelte'
 
@@ -11,6 +11,7 @@
     loading = false,
     error = '',
     class: className = '',
+    skeleton,
     children,
   }: {
     title: string
@@ -18,6 +19,7 @@
     loading?: boolean
     error?: string
     class?: string
+    skeleton?: Snippet
     children: Snippet
   } = $props()
 </script>
@@ -33,7 +35,7 @@
   {#if error}
     <ErrorText>{error}</ErrorText>
   {:else if loading}
-    <LoadingBlock class="min-h-0" />
+    <LoadingBlock class="min-h-0" label="Loading {title}" {skeleton} />
   {:else}
     {@render children()}
   {/if}

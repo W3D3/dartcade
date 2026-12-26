@@ -5,6 +5,7 @@
   import { ArrowRight } from '@lucide/svelte'
   import RankBadge from '$lib/components/ranked/RankBadge.svelte'
   import HomeSection from './HomeSection.svelte'
+  import { Skeleton } from '$lib/components/ui/skeleton'
   import { api } from '$lib/api'
   import { Loader } from '$lib/home/loader.svelte'
   import { lastFive, rankProgress } from '$lib/home/view'
@@ -20,6 +21,17 @@
 </script>
 
 <HomeSection title="Ranked" link={{ label: 'Ranks', href: hrefs.ranks() }} loading={profile.loading} error={profile.error}>
+  {#snippet skeleton()}
+    <div class="flex flex-col gap-3">
+      <div class="flex items-center gap-3">
+        <Skeleton class="size-14 shrink-0 rounded-full" />
+        <span class="flex flex-col gap-1"><Skeleton class="h-[26px] w-32" /><Skeleton class="w-24 text-label">rating</Skeleton></span>
+      </div>
+      <Skeleton class="h-[30px] w-full" />
+      <Skeleton class="h-6 w-48" />
+      <Skeleton class="w-40 text-label">Find a ranked match</Skeleton>
+    </div>
+  {/snippet}
   {#if card}
     <div class="flex items-center gap-3">
       <RankBadge rank={card.rank} size={56} />

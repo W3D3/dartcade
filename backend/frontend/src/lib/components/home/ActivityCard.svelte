@@ -9,6 +9,7 @@
   import { me } from '$lib/lobby/sockets'
   import Avatar from '$lib/components/Avatar.svelte'
   import HomeSection from './HomeSection.svelte'
+  import RowsSkeleton from '$lib/components/RowsSkeleton.svelte'
   import { api } from '$lib/api'
   import { Loader } from '$lib/home/loader.svelte'
   import { activityText, relativeTime } from '$lib/home/view'
@@ -24,6 +25,7 @@
 </script>
 
 <HomeSection title="Friend activity" loading={feed.loading} error={feed.error}>
+  {#snippet skeleton()}<RowsSkeleton rows={4} avatar="size-9" line={false} />{/snippet}
   {#if feed.data && feed.data.events.length > 0}
     <ul class="flex flex-col gap-[10px]">
       {#each feed.data.events as e, i (e.id)}
