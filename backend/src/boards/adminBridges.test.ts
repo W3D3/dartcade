@@ -138,8 +138,8 @@ describe('bridgesView', () => {
   const v = bridgesView(rows, latestOf(offers), [], NOW)
 
   it('counts the totals', () => {
-    // stale: offline for more than 7 days or never connected; on latest: 0.21.0 or newer
-    expect(v.totals).toEqual({ total: 6, online: 1, stale: 3, onLatest: 2, early: 1, cameras: 1 })
+    // stale: offline for more than 7 days; on latest: 0.21.0 or newer
+    expect(v.totals).toEqual({ total: 5, online: 1, stale: 2, onLatest: 2, early: 1, cameras: 1 })
   })
 
   it('lists versions newest first, unknown and dev builds last, each against the latest release', () => {
@@ -149,31 +149,25 @@ describe('bridgesView', () => {
       ['0.19.2', 'outdated'],
       ['0.9.0', 'outdated'],
       ['dev', 'unknown'],
-      ['unknown', 'unknown'],
     ])
   })
 
   it('counts OS, detection, Board Manager versions, levels, channels and last seen', () => {
     expect(v.os).toEqual([
       { key: 'linux/arm64', count: 4 },
-      { key: 'unknown', count: 1 },
       { key: 'windows/amd64', count: 1 },
     ])
     expect(v.sources).toEqual([
       { key: 'board-manager', count: 4 },
       { key: 'cameras', count: 1 },
-      { key: 'unknown', count: 1 },
     ])
     expect(v.bmVersions).toEqual([
       { key: '0.27.4', count: 3 },
       { key: '0.27.5', count: 1 },
     ])
-    expect(v.levels).toEqual([
-      { key: '4', count: 5 },
-      { key: 'unknown', count: 1 },
-    ])
+    expect(v.levels).toEqual([{ key: '4', count: 5 }])
     expect(v.channels).toEqual([
-      { key: 'stable', count: 5 },
+      { key: 'stable', count: 4 },
       { key: 'early', count: 1 },
     ])
     expect(v.lastSeen).toEqual([
@@ -182,12 +176,28 @@ describe('bridgesView', () => {
       { key: 'week', count: 1 },
       { key: 'month', count: 1 },
       { key: 'older', count: 1 },
-      { key: 'never', count: 1 },
     ])
   })
 
-  it('sorts the table online first, then by last seen, never seen last', () => {
-    expect(v.bridges.map(r => r.id)).toEqual(['online', 'early', 'old', 'stale', 'dev', 'never'])
+  it('sorts the table online first, then by last seen', () => {
+    expect(v.bridges.map(r => r.id)).toEqual(['online', 'early', 'old', 'stale', 'dev'])
+  })
+
+  it('leaves a board whose bridge never connected out of the rows and every count', () => {
+    expect(v.bridges.map(r => r.id)).not.toContain('never')
+    expect(v.totals.total).toBe(v.bridges.length)
+  })
+
+  it('keeps an old bridge that connected once but reported nothing, as an unknown OS', () => {
+    const old = bridgeRow(
+      board('old', { diagnostics: null, diagnosticsAt: null, source: null, level: null, seenAt: ago(2) }),
+      null,
+      offers,
+      NOW,
+    )
+    const w = bridgesView([old], latestOf(offers), [], NOW)
+    expect(w.bridges).toHaveLength(1)
+    expect(w.os).toEqual([{ key: 'unknown', count: 1 }])
   })
 
   it('has no latest and no on-latest count without a release (a dev server)', () => {

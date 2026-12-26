@@ -26,7 +26,7 @@ export type LiveBridge = {
 const DAY_MS = 86_400_000
 /** Offline this long, the page counts a bridge as stale. */
 export const STALE_DAYS = 7
-export const LAST_SEEN = ['online', 'day', 'week', 'month', 'older', 'never'] as const
+export const LAST_SEEN = ['online', 'day', 'week', 'month', 'older'] as const
 
 /** The newest stable release a level 2 bridge is offered: what "latest" means on the page. */
 export const latestOf = (offers: BridgeOffers): string | null => offers.level2[DEFAULT_BRIDGE_CHANNEL]?.version ?? null
@@ -67,7 +67,8 @@ export function bridgeRow(b: BridgeBoard, live: LiveBridge | null, offers: Bridg
 
 function lastSeenOf(r: AdminBridge, now: Date): (typeof LAST_SEEN)[number] {
   if (r.online) return 'online'
-  if (r.seenAt === null) return 'never'
+  // bridgesView drops a never-connected row first; this only narrows the type
+  if (r.seenAt === null) return 'older'
   const days = (now.getTime() - Date.parse(r.seenAt)) / DAY_MS
   return days < 1 ? 'day' : days < STALE_DAYS ? 'week' : days < 30 ? 'month' : 'older'
 }
@@ -89,13 +90,15 @@ function versionState(version: string, latest: string | null): components['schem
   return semver.eq(version, latest) ? 'latest' : semver.gt(version, latest) ? 'ahead' : 'outdated'
 }
 
-/** The rows sorted for the table (online first, then the latest seen) and every count the page shows. */
+/** The rows sorted for the table (online first, then the latest seen) and every count the page shows.
+ * A board whose bridge never connected is left out of both, so tiles and rows agree. */
 export function bridgesView(
-  rows: AdminBridge[],
+  allRows: AdminBridge[],
   latest: string | null,
   onlineHourly: AdminBridges['onlineHourly'],
   now: Date,
 ): AdminBridges {
+  const rows = allRows.filter(r => r.online || r.seenAt !== null)
   const valid = (v: string | null): v is string => v !== null && semver.valid(v) !== null
   // Releases newest first, then dev builds and unknown by name
   const byVersion = (a: string, b: string): number =>
@@ -109,7 +112,7 @@ export function bridgesView(
     totals: {
       total: rows.length,
       online: rows.filter(r => r.online).length,
-      stale: rows.filter(r => ['month', 'older', 'never'].includes(lastSeenOf(r, now))).length,
+      stale: rows.filter(r => ['month', 'older'].includes(lastSeenOf(r, now))).length,
       onLatest: latest === null ? null : rows.filter(r => valid(r.version) && semver.gte(r.version, latest)).length,
       early: rows.filter(r => r.channel !== DEFAULT_BRIDGE_CHANNEL).length,
       cameras: rows.filter(r => r.source === 'cameras').length,

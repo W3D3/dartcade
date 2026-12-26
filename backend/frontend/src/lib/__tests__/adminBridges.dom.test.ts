@@ -67,8 +67,7 @@ const FULL: AdminBridges = {
   channels: [{ key: 'stable', count: 3 }],
   lastSeen: [
     { key: 'online', count: 1 },
-    { key: 'week', count: 1 },
-    { key: 'never', count: 1 },
+    { key: 'week', count: 2 },
   ],
   onlineHourly: [
     { at: '2026-12-22T10:00:00Z', bridges: 1 },
