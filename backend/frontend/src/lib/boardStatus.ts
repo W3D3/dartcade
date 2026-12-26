@@ -2,6 +2,7 @@
 // Manager's words: on the camera source the bridge answers the same status call (Running, Stopped, ...).
 import type { Board, BoardStatus } from '$lib/api'
 import { hrefs } from '$lib/routes'
+import { BRIDGE_DISCONNECTED } from '$shared/boardErrors.js'
 
 export type DotColor = 'green' | 'yellow' | 'purple' | 'red' | 'gray'
 
@@ -42,8 +43,9 @@ export function boardStatusOf(board: Source & Pick<Board, 'bmReachable'>, polled
 export const calibrateHref = (board: Source & Pick<Board, 'id'>): string | null =>
   onCameras(board) ? hrefs.settings('boards', `board=${board.id}&calibrate`) : null
 
-/** The toast for a board command (Start, Stop, Reset, Calibrate) that failed with this HTTP status. */
-export function commandError(board: Source, httpStatus: number | undefined): string {
+/** The toast for a board command (Start, Stop, Reset, Calibrate) that failed with this HTTP status and error. */
+export function commandError(board: Source, httpStatus: number | undefined, error?: string): string {
+  if (error === BRIDGE_DISCONNECTED) return error
   if (httpStatus === 502 && onCameras(board))
     return "The board's bridge can't do this yet. Update the bridge on the Boards page, then try again."
   if (httpStatus === 502) return 'The Board Manager did not do it. Is it running? Check the board, then try again.'

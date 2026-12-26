@@ -3,6 +3,7 @@
 import { warn } from '../log.js'
 import { z } from 'zod'
 import { bridgeConnections, type BmRequest, type BmResponse } from '../bridge-gw/connections.js'
+import { NO_ANSWER_ERROR } from '../shared/boardErrors.js'
 
 /** How long the bridge may take to answer a Board Manager call (its own HTTP timeout is 10 s). */
 export const BM_TIMEOUT_MS = 12_000
@@ -20,9 +21,9 @@ export type BmAnswer = { ok: true; res: BmResponse & { status: number } } | { ok
 
 /** Has the board's bridge make a Board Manager call; a failure says which HTTP code and text to answer with. */
 export async function askBoard(id: string, req: BmRequest, timeoutMs: number): Promise<BmAnswer> {
-  if (!bridgeConnections.isOnline(id)) return { ok: false, code: 503, error: 'board offline' }
+  if (!bridgeConnections.isOnline(id)) return { ok: false, code: 503, error: NO_ANSWER_ERROR.offline }
   const res = await bridgeConnections.request(id, req, timeoutMs)
-  if (!res) return { ok: false, code: 503, error: 'board did not answer (update its bridge)' }
+  if (typeof res === 'string') return { ok: false, code: 503, error: NO_ANSWER_ERROR[res] }
   if (res.status === undefined) {
     // Kept to the log: the bridge's error names hosts on the board's network
     warn('Board Manager call failed', { boardId: id, op: req.op, error: res.error })

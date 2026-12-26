@@ -5,6 +5,7 @@ import type { components } from '../schema/api.js'
 import { requireAuth } from '../auth/middleware.js'
 import { findOwnBoard } from '../boards/own.js'
 import { bridgeConnections, type VisionRequest, type VisionResponse } from '../bridge-gw/connections.js'
+import { NO_ANSWER_ERROR, type NoAnswer } from '../shared/boardErrors.js'
 import { requireFlag } from './flagGate.js'
 import { fromSpec } from './spec.js'
 import type { Route } from './route.js'
@@ -66,11 +67,14 @@ export function boardVisionApiPlugin(app: FastifyInstance, opts: Opts, done: (er
     return true
   }
 
+  // A bridge asked here has the level for it, so a timeout is no hint to update it
+  const noAnswer = (why: NoAnswer) => (why === 'timeout' ? "the board's bridge didn't answer" : NO_ANSWER_ERROR[why])
+
   /** The bridge's answer to req when it did it; otherwise sends why and returns null. */
   async function ask(id: string, req: VisionRequest, reply: FastifyReply): Promise<VisionResponse | null> {
     const res = await bridgeConnections.vision(id, req, TIMEOUT_MS[req.op])
-    if (!res) {
-      reply.code(503).send({ error: "the board's bridge didn't answer" })
+    if (typeof res === 'string') {
+      reply.code(503).send({ error: noAnswer(res) })
       return null
     }
     if (res.status !== 200) {
@@ -95,7 +99,7 @@ export function boardVisionApiPlugin(app: FastifyInstance, opts: Opts, done: (er
       const { id } = req.params
       if (!(await bridgeOf(id, req.userId, reply))) return reply
       const res = await bridgeConnections.switchSource(id, req.body.source, TIMEOUT_MS.source)
-      if (!res) return reply.code(503).send({ error: "the board's bridge didn't answer" })
+      if (typeof res === 'string') return reply.code(503).send({ error: noAnswer(res) })
       if (res.error) return reply.code(409).send({ error: res.error })
       return reply.code(204).send()
     },

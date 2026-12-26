@@ -7,7 +7,7 @@ import fastifyWebsocket from '@fastify/websocket'
 // Node's own WebSocket can't send headers
 import { WebSocket as WsClient } from 'ws'
 import { log } from '../log.js'
-import { BRIDGE_SILENCE_MS, BridgeConnections } from './connections.js'
+import { BRIDGE_SILENCE_MS, BridgeConnections, PING_LEVEL } from './connections.js'
 import { visionPart } from '../test/visionSamples.js'
 import { CameraStills, MAX_STILL_BYTES } from '../camera/store.js'
 import { LightsStore } from '../lights/store.js'
@@ -243,6 +243,7 @@ class FakeSocket extends EventEmitter {
   close = vi.fn()
   send = vi.fn()
   terminate = vi.fn()
+  ping = vi.fn()
 }
 
 const flush = () => new Promise(r => setImmediate(r))
@@ -671,6 +672,57 @@ describe('a bridge that goes silent', () => {
     expect(bridgeConnections.isOnline('board-silent')).toBe(false)
     expect(onBoardStatus).toHaveBeenLastCalledWith('u-silent', 'board-silent', false)
   })
+
+  const helloAt = async (boardId: string, level: number) => {
+    vi.mocked(queries.getBoardByTokenHash).mockResolvedValue({ id: boardId, hardware_id: null, owner_user_id: 'u-slow' } as any)
+    const socket = new FakeSocket()
+    socket.terminate.mockImplementation(() => socket.emit('close'))
+    handleBridgeConnection(socket as any, { token: 'tok' }, { db: {} as any, engine: { onBoardPresence: vi.fn() } as any })
+    socket.emit('message', Buffer.from(JSON.stringify({ kind: 'bridge.hello', data: { level } })))
+    await flush()
+    return socket
+  }
+
+  it("stays online while it answers the sweep's pings, though no message of its gets through", async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      const socket = await helloAt('board-slow', PING_LEVEL)
+      const start = Date.now()
+      for (const at of [20_000, 40_000, 60_000, 80_000, 100_000]) {
+        vi.setSystemTime(start + at)
+        bridgeConnections.closeSilent()
+        socket.emit('pong')
+      }
+      expect(socket.ping).toHaveBeenCalledTimes(5)
+      expect(socket.terminate).not.toHaveBeenCalled()
+      expect(bridgeConnections.isOnline('board-slow')).toBe(true)
+
+      vi.setSystemTime(start + 100_000 + BRIDGE_SILENCE_MS + 1)
+      bridgeConnections.closeSilent()
+      expect(socket.terminate).toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('never pings a bridge below the ping level, whose one-frame stills could hold the pong too long', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    try {
+      const socket = await helloAt('board-old', PING_LEVEL - 1)
+      const start = Date.now()
+      vi.setSystemTime(start + 40_000)
+      bridgeConnections.closeSilent()
+      expect(socket.ping).not.toHaveBeenCalled()
+      expect(socket.terminate).not.toHaveBeenCalled()
+
+      vi.setSystemTime(start + BRIDGE_SILENCE_MS + 1)
+      bridgeConnections.closeSilent()
+      expect(socket.ping).not.toHaveBeenCalled()
+      expect(socket.terminate).toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })
 
 describe("a camera board's training samples", () => {
@@ -785,7 +837,7 @@ describe('camera stills from the bridge', () => {
 describe('BridgeConnections silence sweep', () => {
   const conn = () =>
     ({
-      ws: { readyState: 1, OPEN: 1, close: vi.fn(), terminate: vi.fn(), send: vi.fn() },
+      ws: { readyState: 1, OPEN: 1, close: vi.fn(), terminate: vi.fn(), ping: vi.fn(), send: vi.fn() },
       boardDbId: null,
       hardwareBoardId: null,
       bridgeId: null,
@@ -1102,7 +1154,7 @@ describe('Board Manager calls through the bridge (bm.request / bm.response)', ()
     const other = await connect('board-bm3')
     const pending = bridgeConnections.request('board-bm2', { op: 'state' }, 50)
     await answer(other, { id: sentRequest(socket).data.id, status: 200 })
-    await expect(pending).resolves.toBeNull()
+    await expect(pending).resolves.toBe('timeout')
   })
 
   it('settles the answer while an earlier event is still being applied to the game', async () => {
@@ -1142,12 +1194,14 @@ describe('Board Manager calls through the bridge (bm.request / bm.response)', ()
     await expect(switching).resolves.toEqual({ id: told.data.id })
   })
 
-  it('resolves null when the bridge drops before answering, or is not connected', async () => {
+  it('says the bridge disconnected when it drops before answering, offline when it is not connected', async () => {
     const socket = await connect('board-bm4')
     const pending = bridgeConnections.request('board-bm4', { op: 'camera', cam: 0 }, 10_000)
+    const calibrating = bridgeConnections.vision('board-bm4', { op: 'state' }, 10_000)
     socket.emit('close')
-    await expect(pending).resolves.toBeNull()
-    await expect(bridgeConnections.request('board-none', { op: 'start' }, 10_000)).resolves.toBeNull()
+    await expect(pending).resolves.toBe('disconnected')
+    await expect(calibrating).resolves.toBe('disconnected')
+    await expect(bridgeConnections.request('board-none', { op: 'start' }, 10_000)).resolves.toBe('offline')
   })
 })
 

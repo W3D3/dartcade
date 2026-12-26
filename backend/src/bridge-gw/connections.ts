@@ -13,6 +13,8 @@ import {
   type VisionResponseMessageSchema,
 } from '../schema/zod.js'
 import { bmRequestDuration } from '../telemetry/metrics.js'
+import { log } from '../log.js'
+import type { NoAnswer } from '../shared/boardErrors.js'
 
 export type BridgeConn = {
   ws: WebSocket
@@ -58,7 +60,7 @@ export type Answer =
   | z.infer<typeof VisionResponseMessageSchema>
   | z.infer<typeof BridgeSourceResultMessageSchema>
 
-type PendingRequest = { conn: BridgeConn; settle: (res: Answer | null) => void }
+type PendingRequest = { conn: BridgeConn; settle: (res: Answer | NoAnswer) => void }
 
 /** An event of the Boards page live feed (BoardEvent in schema/api-v1.yaml). */
 export type FeedEvent = components['schemas']['BoardEvent']
@@ -71,8 +73,14 @@ function isFeedKind(k: string): k is FeedEvent['kind'] {
 }
 const FEED_LIMIT = 50
 
-/** Bridges ping every 20 s: one silent for this long is wedged, though its socket may stay open. */
+/** A bridge that sent nothing for this long is wedged, though its socket may stay open. From PING_LEVEL a pong to
+ *  the sweep's WebSocket ping counts too: its messages wait behind its send loop and a slow uplink, while its reader
+ *  answers a ping at once. */
 export const BRIDGE_SILENCE_MS = 60_000
+
+/** The adbridge level from which a bridge answers a WebSocket ping in time: older ones send a still or a live JPEG
+ *  as one frame, which can hold the pong past its 5 s deadline on a slow uplink and drop the connection. */
+export const PING_LEVEL = 5
 
 export class BridgeConnections {
   private byBoard: Map<string, BridgeConn> = new Map()
@@ -86,14 +94,28 @@ export class BridgeConnections {
     this.lastSeen.set(conn, now)
   }
 
-  /** The bridge sent something: it is alive. */
+  /** The bridge sent something (a message or a pong): it is alive. */
   seen(conn: BridgeConn, now = Date.now()): void {
     if (this.lastSeen.has(conn)) this.lastSeen.set(conn, now)
   }
 
-  /** Drops the bridges that sent nothing for BRIDGE_SILENCE_MS, so a wedged one shows offline instead of online. */
+  /** Drops the bridges that sent nothing for BRIDGE_SILENCE_MS, so a wedged one shows offline instead of online, and
+   *  pings the others from PING_LEVEL, whose pong counts as seen. */
   closeSilent(now = Date.now()): void {
-    for (const [conn, at] of this.lastSeen) if (now - at > BRIDGE_SILENCE_MS) conn.ws.terminate()
+    for (const [conn, at] of this.lastSeen) {
+      if (now - at <= BRIDGE_SILENCE_MS) {
+        if ((conn.bridgeLevel ?? 1) >= PING_LEVEL) conn.ws.ping()
+        continue
+      }
+      log.info({ boardId: conn.boardDbId, silentMs: now - at, connectedMs: now - conn.connectedAt.getTime() }, 'bridge silent, dropping it')
+      conn.ws.terminate()
+    }
+  }
+
+  /** Milliseconds since the bridge last sent anything; null for one never added (not authenticated). */
+  silentFor(conn: BridgeConn, now = Date.now()): number | null {
+    const at = this.lastSeen.get(conn)
+    return at === undefined ? null : now - at
   }
 
   register(conn: BridgeConn, boardDbId: string): void {
@@ -111,7 +133,7 @@ export class BridgeConnections {
     this.lastSeen.delete(conn)
     // A replaced connection closes after its successor registered: keep the successor
     if (conn.boardDbId && this.byBoard.get(conn.boardDbId) === conn) this.byBoard.delete(conn.boardDbId)
-    for (const p of this.pending.values()) if (p.conn === conn) p.settle(null)
+    for (const p of this.pending.values()) if (p.conn === conn) p.settle('disconnected')
   }
 
   get(boardDbId: string): BridgeConn | undefined {
@@ -144,11 +166,10 @@ export class BridgeConnections {
   }
 
   /** Has the board's bridge call its Board Manager (the backend never reaches the board's network
-   *  itself): its answer, or null when the bridge isn't connected, drops or doesn't answer in time
-   *  (bridges before bm.request ignore it). */
-  request(boardDbId: string, req: BmRequest, timeoutMs: number): Promise<BmResponse | null> {
+   *  itself): its answer, or why there is none (bridges before bm.request ignore it: a timeout). */
+  request(boardDbId: string, req: BmRequest, timeoutMs: number): Promise<BmResponse | NoAnswer> {
     const started = performance.now()
-    const took = (outcome: 'ok' | 'error' | 'timeout' | 'offline') =>
+    const took = (outcome: 'ok' | 'error' | NoAnswer) =>
       bmRequestDuration.record((performance.now() - started) / 1000, { 'bm.op': req.op, outcome })
     return this.ask(
       boardDbId,
@@ -156,46 +177,46 @@ export class BridgeConnections {
       req,
       timeoutMs,
       a => (a.kind === 'bm.response' ? a.data : null),
-      res => took(res === 'offline' ? 'offline' : res === null ? 'timeout' : res.error ? 'error' : 'ok'),
+      res => took(typeof res === 'string' ? res : res.error ? 'error' : 'ok'),
     )
   }
 
-  /** Has the board's bridge calibrate its cameras: its answer, or null as for request (bridges
-   *  below level 3 ignore it: ask only those at 3 or above). */
-  vision(boardDbId: string, req: VisionRequest, timeoutMs: number): Promise<VisionResponse | null> {
+  /** Has the board's bridge calibrate its cameras: its answer, or why there is none as for request
+   *  (bridges below level 3 ignore it: ask only those at 3 or above). */
+  vision(boardDbId: string, req: VisionRequest, timeoutMs: number): Promise<VisionResponse | NoAnswer> {
     return this.ask(boardDbId, 'vision.request', req, timeoutMs, a => (a.kind === 'vision.response' ? a.data : null))
   }
 
-  /** Has the board's bridge switch its source: its answer, or null as for request (level 3 and above). */
-  switchSource(boardDbId: string, source: 'board-manager' | 'cameras', timeoutMs: number): Promise<SourceResult | null> {
+  /** Has the board's bridge switch its source: its answer, or why there is none as for request (level 3 and above). */
+  switchSource(boardDbId: string, source: 'board-manager' | 'cameras', timeoutMs: number): Promise<SourceResult | NoAnswer> {
     return this.ask(boardDbId, 'bridge.source', { source }, timeoutMs, a => (a.kind === 'bridge.source.result' ? a.data : null))
   }
 
   /** Sends `kind` with a new id and waits for the answer carrying it; `pick` takes its data from
-   *  the answer of the right kind (another kind settles it as null). `done` hears how it went. */
+   *  the answer of the right kind (another kind settles it as a timeout). `done` hears how it went. */
   private ask<T>(
     boardDbId: string,
     kind: string,
     data: object,
     timeoutMs: number,
     pick: (answer: Answer) => T | null,
-    done: (res: T | null | 'offline') => void = () => {},
-  ): Promise<T | null> {
+    done: (res: T | NoAnswer) => void = () => {},
+  ): Promise<T | NoAnswer> {
     const conn = this.byBoard.get(boardDbId)
     const id = randomUUID()
     if (!conn || !this.send(boardDbId, { kind, data: { id, ...data } })) {
       done('offline')
-      return Promise.resolve(null)
+      return Promise.resolve('offline')
     }
     return new Promise(resolve => {
-      const settle = (answer: Answer | null) => {
+      const settle = (answer: Answer | NoAnswer) => {
         clearTimeout(timer)
         this.pending.delete(id)
-        const res = answer && pick(answer)
+        const res = typeof answer === 'string' ? answer : (pick(answer) ?? 'timeout')
         done(res)
         resolve(res)
       }
-      const timer = setTimeout(() => settle(null), timeoutMs)
+      const timer = setTimeout(() => settle('timeout'), timeoutMs)
       this.pending.set(id, { conn, settle })
     })
   }
