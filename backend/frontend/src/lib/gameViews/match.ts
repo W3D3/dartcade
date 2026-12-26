@@ -12,6 +12,7 @@ import ShanghaiScreen from '$lib/components/match/screens/ShanghaiScreen.svelte'
 import KillerScreen from '$lib/components/match/screens/KillerScreen.svelte'
 import Bobs27Screen from '$lib/components/match/screens/Bobs27Screen.svelte'
 import DefuseScreen from '$lib/components/match/screens/DefuseScreen.svelte'
+import SoccerScreen from '$lib/components/match/screens/SoccerScreen.svelte'
 import P121Screen from '$lib/components/match/screens/P121Screen.svelte'
 import type { MatchProps } from '$lib/components/match/types'
 
@@ -30,4 +31,5 @@ export const MATCH_SCREENS: Record<GameId, Component<MatchProps>> = {
   dungeon: DungeonScene,
   bobs27: Bobs27Screen,
   defuse: DefuseScreen,
+  soccer: SoccerScreen,
 }

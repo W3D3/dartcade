@@ -101,6 +101,7 @@ export type {
   HiloGame,
   ShanghaiGame,
   Bobs27Game,
+  SoccerGame,
   KillerGame,
   KillerDart,
   KillerEffect,

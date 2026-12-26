@@ -27,6 +27,7 @@ const rows = {
   mission: { display: [], sounds: dartSounds },
   shanghai: { display: [], sounds: wins(dartSounds) },
   bobs27: { display: [], sounds: wins(dartSounds) },
+  soccer: { display: [], sounds: wins(dartSounds) },
   killer: { display: [], sounds: wins(dartSounds) },
   dungeon: { display: [], sounds: dartSounds },
   // A bust is the wrong wire; co-op has no winner to play a win sound for
