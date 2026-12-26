@@ -8,7 +8,7 @@ import type { Physics } from '../physics.js'
 import { pointInPolygon } from '../geometry.js'
 import { BALL_R, type Bumper, type Hole, type OtherBall, type PathPt, type Pt, type Shot, type ShotResult } from '../types.js'
 import { CUP_DEPTH, G, cupMesh, groundMesh, heightAt } from './ground.js'
-import { BRIDGE_RAIL_THICKNESS, itemMesh, itemRails, surfaceAt } from './items.js'
+import { itemMesh, itemRails, surfaceAt } from './items.js'
 
 const M = 1 / 1000
 /** How finely rails follow the ground's height, mm. */
@@ -115,7 +115,7 @@ export function buildWorld(hole: Hole, physics: Physics) {
     solid.add(c.handle)
     bumpers.set(c.handle, b)
   }
-  for (const r of itemRails(hole)) cuboid(r.a, r.b, BRIDGE_RAIL_THICKNESS, physics.wallRestitution, r.lo, r.hi)
+  for (const r of itemRails(hole)) cuboid(r.a, r.b, r.thickness, physics.wallRestitution, r.lo, r.hi)
 
   return { world, solid, bumpers }
 }

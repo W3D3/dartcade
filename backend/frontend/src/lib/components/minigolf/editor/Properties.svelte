@@ -7,6 +7,8 @@
   import { Button } from '$lib/components/ui/button/index.js'
   import { Slider } from '$lib/components/ui/slider/index.js'
   import { G } from '$shared/minigolf/3d/ground'
+  import { LOOP_MOUTH } from '$shared/minigolf/3d/items/loop'
+  import { LOOP_TRACK } from '$shared/minigolf/hole'
   import type { ElementRef } from '$shared/minigolf/checks'
   import { DEFAULT_PHYSICS } from '$shared/minigolf/physics'
   import { BOUNCE, BUMPER_R, CUP, WALL } from '$shared/minigolf/presets'
@@ -20,6 +22,7 @@
     setCupSize,
     setRadialHeight,
     updateBridge,
+    updateLoop,
     updateBumper,
     updateSlope,
     updateTerrain,
@@ -103,6 +106,7 @@
   const canDuplicate = $derived(!!selection && ['bumper', 'wall', 'slope', 'terrain', 'item'].includes(selection.kind))
   const canDelete = $derived(canDuplicate || selection?.kind === 'circle' || (selection?.kind === 'outline' && corners.length > 3))
   const circle = $derived(selection?.kind === 'circle' ? hole.shape?.circles[selection.index] : undefined)
+  const item = $derived(selection?.kind === 'item' ? hole.items?.[selection.index] : undefined)
 
   // The page drops a selection its element is gone from (undo), so indices here are valid
   const slope = $derived(selection?.kind === 'slope' ? hole.slopes[selection.index] : null)
@@ -124,6 +128,8 @@
         return hole.bumpers[i].at
       case 'circle':
         return circle?.center ?? null
+      case 'item':
+        return item && 'loop' in item ? item.loop.at : null
       default:
         return radial?.center ?? null
     }
@@ -154,6 +160,7 @@
   const title = $derived.by(() => {
     if (!selection) return ''
     if (selection.kind === 'slope') return bump ? 'Ridge' : radial && radial.strength < 0 ? 'Dip' : 'Hill'
+    if (item && 'loop' in item) return `Loop ${selection.index + 1}`
     const numbered = ['outline', 'edge', 'bumper', 'wall', 'circle', 'item'].includes(selection.kind)
     return numbered ? `${TITLES[selection.kind]} ${selection.index + 1}` : TITLES[selection.kind]
   })
@@ -273,8 +280,19 @@
       {@render segmented('Ramps down to the', SIDES, side, v =>
         onedit(updateTerrain(hole, i, { mesa: { ...mesa, edges: plateauEdges(v) } })),
       )}
-    {:else if selection.kind === 'item' && hole.items?.[i]}
-      {@const b = hole.items[i].bridge}
+    {:else if item && 'loop' in item}
+      {@render field('Radius (mm)', item.loop.radius, v => {
+        if (positive(v)) onedit(updateLoop(hole, i, { radius: v }))
+      })}
+      {@render field(`Way in (mm, ${LOOP_TRACK.min}–${LOOP_TRACK.max})`, item.loop.width ?? LOOP_MOUTH, v => {
+        if (Number.isFinite(v)) onedit(updateLoop(hole, i, { width: Math.min(LOOP_TRACK.max, Math.max(LOOP_TRACK.min, v)) }))
+      })}
+      <p class="text-sm text-text-muted">
+        Guide rails funnel the ball in from the way in's width, so a dart has more to aim at. The ball comes out one lane to the right. A
+        bigger loop needs a harder putt.
+      </p>
+    {:else if item && 'bridge' in item}
+      {@const b = item.bridge}
       <div class="grid grid-cols-3 gap-2">
         {@render field('Width (mm)', b.width, v => {
           if (positive(v)) onedit(updateBridge(hole, i, { width: v }))
@@ -330,6 +348,11 @@
     <p class="text-sm text-text-muted">
       A raised track with a ramp at each end. Drag from one end to the other; balls roll over it, and under it where a lane crosses. Without
       rails a ball can fall off. Snaps to a 50 mm grid and 45°.
+    </p>
+  {:else if tool === 'loop'}
+    <p class="text-sm text-text-muted">
+      A loop-the-loop. Drag from its foot the way the ball runs in; it comes out one lane to the right. Too slow, the ball falls off the top
+      and rolls back out, so leave a straight run-up in front of it. Snaps to a 50 mm grid and 45°.
     </p>
   {:else if tool === 'terrain'}
     <p class="text-[14px] text-text-muted">Shape the ground under the felt.</p>
