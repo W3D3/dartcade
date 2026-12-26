@@ -37,6 +37,8 @@ export type Creation = {
   /** A mission opens the start dialog (a draft only ever starts a test run), a hole its Test putt, a published course the Play page; null: nothing to play yet. */
   play: { kind: 'mission'; card: MissionCard } | { kind: 'test'; id: string } | { kind: 'link'; href: string } | null
   preview: { kind: 'steps'; steps: string[] } | { kind: 'holes'; holes: Hole[] }
+  /** A published course's ratings as its author sees them; undefined while ratings are off or for anything else. */
+  rating?: components['schemas']['MinigolfRatingStats'] | null
 }
 
 /** A friend's creation under Shared with you: who made it and how to copy it (a mission in the builder, a course or hole made at once). */
@@ -144,6 +146,7 @@ export function courseCreation(row: CourseRow, holes: ReadonlyMap<string, Hole>,
     editHref: hrefs.minigolfCourse(row.id, official),
     play: row.published ? { kind: 'link', href: hrefs.play(`course=${row.id}`) } : null,
     preview: { kind: 'holes', holes: its.slice(0, 4) },
+    ...(row.published && row.ratingStats !== undefined && { rating: row.ratingStats }),
   }
 }
 

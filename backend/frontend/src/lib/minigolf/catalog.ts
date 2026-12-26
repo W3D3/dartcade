@@ -34,8 +34,11 @@ export const SORT_LABEL: Record<CatalogSort, string> = {
   newest: 'Newest',
   name: 'Name',
   recent: 'Played recently',
+  rating: 'Top rated',
 }
-export const SORTS: readonly CatalogSort[] = ['popular', 'newest', 'name', 'recent']
+/** `rating` only while minigolf.ratings.enabled is on: `sortsFor`. */
+export const SORTS: readonly CatalogSort[] = ['popular', 'newest', 'name', 'recent', 'rating']
+export const sortsFor = (ratings: boolean): readonly CatalogSort[] => (ratings ? SORTS : SORTS.filter(s => s !== 'rating'))
 
 /** Course lengths to filter by, in holes. */
 export const HOLE_RANGES = {

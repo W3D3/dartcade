@@ -19,6 +19,7 @@
   import { profileOf } from '$lib/progress/profiles'
   import { cardColors } from '$lib/progress/look'
   import type { Competitor, WinButton, WinView } from '$lib/winScreen'
+  import type { Snippet } from 'svelte'
 
   let {
     view,
@@ -36,6 +37,7 @@
     ranked = null,
     rankedExtras = null,
     rankedGame = false,
+    children,
   }: {
     view: WinView
     title: string
@@ -61,6 +63,8 @@
     /** The online average and record cards, once the profile loaded. */
     rankedExtras?: RankedExtras | null
     rankedGame?: boolean
+    /** Above the XP chip: a mode's own ask after the game (Minigolf's course rating). */
+    children?: Snippet
   } = $props()
 
   const winnerProfile = $derived(winnerId ? profileOf(winnerId) : null)
@@ -395,8 +399,11 @@
         </aside>
       </div>
     {/if}
-    {#if xpSessionId}
-      <div class="rise r5 mt-auto w-full max-w-[460px] self-center"><GameXpChip sessionId={xpSessionId} /></div>
+    {#if xpSessionId || children}
+      <div class="rise r5 mt-auto flex w-full max-w-[460px] flex-col gap-3 self-center">
+        {@render children?.()}
+        {#if xpSessionId}<GameXpChip sessionId={xpSessionId} />{/if}
+      </div>
     {/if}
   </main>
 

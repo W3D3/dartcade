@@ -37,6 +37,7 @@
     NO_FILTERS,
     PAGE_SIZE,
     SORTS,
+    sortsFor,
     SORT_LABEL,
     SOURCE_LABEL,
     USER_SOURCES,
@@ -51,6 +52,7 @@
   } from '$lib/minigolf/catalog'
 
   const userCourses = flag('minigolf.userCourses.enabled')
+  const ratings = flag('minigolf.ratings.enabled')
   const sources = $derived<CourseSource[]>($userCourses || $currentUser?.isAdmin ? ['official', ...USER_SOURCES] : ['official'])
 
   // The address is the one source of truth for the filters
@@ -178,7 +180,7 @@
       <Select
         label="Sort"
         value={filters.sort}
-        options={SORTS.map(o => ({ value: o, label: SORT_LABEL[o] }))}
+        options={sortsFor($ratings).map(o => ({ value: o, label: SORT_LABEL[o] }))}
         onchange={v => set({ sort: SORTS.find(o => o === v) ?? 'popular' })}
       />
     </div>

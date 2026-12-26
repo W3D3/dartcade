@@ -23,6 +23,7 @@
   import GuestClaimDialog from '$lib/components/guestClaims/GuestClaimDialog.svelte'
   import { loadGuestClaims, type GuestClaims } from '$lib/guestClaims/actions'
   import MinigolfSection from '$lib/components/details/MinigolfSection.svelte'
+  import RateCourse from '$lib/components/minigolf/ratings/RateCourse.svelte'
   import Layout from '$lib/components/Layout.svelte'
   import ErrorText from '$lib/components/ErrorText.svelte'
   import { Button } from '$lib/components/ui/button/index.js'
@@ -261,7 +262,13 @@
                   <StatBars rows={d.stats.rows} {sides} />
                 </div>
                 <div class="grow min-w-0 flex flex-col gap-4 md:gap-6">
-                  {#if d.game.mode === 'minigolf'}<MinigolfSection detail={d} />{/if}
+                  {#if d.game.mode === 'minigolf'}
+                    {@const course = d.game.config.course}
+                    <MinigolfSection detail={d} />
+                    {#if d.game.mySeat !== null && typeof course === 'string'}
+                      <RateCourse courseId={course} sessionId={d.game.id} variant="inline" />
+                    {/if}
+                  {/if}
                   {#if d.game.mode === 'cricket'}<CricketSection detail={d} />{/if}
                   {#if d.game.mode === 'shanghai'}<ShanghaiSection detail={d} />{/if}
                   {#if d.game.mode === 'killer'}<KillerSection detail={d} />{/if}

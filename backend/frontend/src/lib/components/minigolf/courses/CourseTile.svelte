@@ -4,6 +4,7 @@
   import { Button, buttonVariants } from '$lib/components/ui/button/index.js'
   import HoleThumb from '../editor/HoleThumb.svelte'
   import DifficultyPill from './DifficultyPill.svelte'
+  import CourseRating from '../ratings/CourseRating.svelte'
   import { plural } from '$lib/fmt'
   import { hrefs } from '$lib/routes'
   import { authorLine, type CourseCard } from '$lib/minigolf/catalog'
@@ -27,6 +28,7 @@
       >{plural(course.holeCount, 'hole')} · par {course.par} · {plural(course.plays, 'play')}</span
     >
     <span class="truncate text-small {course.source === 'official' ? 'text-text-muted' : 'text-accent'}">{authorLine(course)}</span>
+    {#if course.rating !== undefined}<CourseRating rating={course.rating} myRating={course.myRating} />{/if}
     {#if course.description}<p class="mt-1 line-clamp-2 text-small text-text-muted">{course.description}</p>{/if}
   </div>
   <div class="flex gap-2">

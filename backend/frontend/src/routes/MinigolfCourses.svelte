@@ -7,6 +7,7 @@
 -->
 <script lang="ts">
   import { Skeleton } from '$lib/components/ui/skeleton'
+  import RatingBreakdown from '$lib/components/minigolf/ratings/RatingBreakdown.svelte'
   import LoadingBlock from '$lib/components/LoadingBlock.svelte'
   import { RadioGroup, RadioGroupItem } from '$lib/components/ui/radio-group/index.js'
   import ErrorText from '$lib/components/ErrorText.svelte'
@@ -363,6 +364,7 @@
                 again.
               </p>
             {/if}
+            {#if selected?.published && selected.ratingStats !== undefined}<RatingBreakdown stats={selected.ratingStats} />{/if}
             <div class="flex flex-col gap-2">
               <label class="flex flex-col gap-1">
                 <span class="text-[11px] label-caps text-text-dim">Course name</span>
