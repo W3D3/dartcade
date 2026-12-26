@@ -2,6 +2,9 @@
   // A profile's Friends section: their friends, mutual ones first and marked, with the mutual
   // count in the header and an Add friend action per person. Without the list (a stranger, or
   // Only me) only the count shows.
+  import RowsSkeleton from '$lib/components/RowsSkeleton.svelte'
+  import { Skeleton } from '$lib/components/ui/skeleton'
+  import { loadingGate } from '$lib/loadingGate.svelte'
   import { plural } from '$lib/fmt'
   import { hrefs } from '$lib/routes'
   import Avatar from '$lib/components/Avatar.svelte'
@@ -19,18 +22,28 @@
   // Requests sent from this list, before the next load says so
   let sent = $state(new Set<string>())
   let error = $state('')
+  let loading = $state(true)
 
   $effect(() => {
     const id = userId
     data = null
+    loading = true
     lastSeen = undefined
     sent = new Set()
-    void api.GET('/api/users/{id}/friends', { params: { path: { id } } }).then(r => {
-      if (id !== userId) return
-      data = r.data ?? null
-      lastSeen = r.data?.lastSeen
-    })
+    void api
+      .GET('/api/users/{id}/friends', { params: { path: { id } } })
+      .then(r => {
+        if (id !== userId) return
+        data = r.data ?? null
+        lastSeen = r.data?.lastSeen
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (id === userId) loading = false
+      })
   })
+
+  const gate = loadingGate(() => loading)
 
   const mutual = (n: number) => plural(n, 'mutual friend')
 
@@ -42,7 +55,17 @@
   }
 </script>
 
-{#if data && (data.friends || data.mutualCount > 0)}
+<!-- Your own list always shows, so its card holds its place while it loads; someone else's may not show at all -->
+{#if self && gate.holding}
+  <section
+    aria-label="Friends"
+    aria-busy="true"
+    class="card box-border flex flex-col gap-3 p-[18px] md:p-[22px] {gate.revealed ? '' : 'invisible'}"
+  >
+    <Skeleton class="w-16 text-caption">Friends</Skeleton>
+    <RowsSkeleton rows={3} avatar="size-9" line={false} class="gap-4" />
+  </section>
+{:else if data && (data.friends || data.mutualCount > 0)}
   <section aria-label="Friends" class="card box-border flex flex-col gap-3 p-[18px] md:p-[22px]">
     <div class="flex items-baseline justify-between">
       <span class="text-[12px] label-caps text-text-dim">Friends</span>

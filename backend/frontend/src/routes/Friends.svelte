@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Skeleton } from '$lib/components/ui/skeleton'
   import LoadingBlock from '$lib/components/LoadingBlock.svelte'
   // Friends (Friends, Tablet-Friends and Friends-Phone boards): your friends and what they do,
   // live from /ws/me, requests, and adding a friend by name. Tablets and desktops have tabs and a
@@ -61,7 +62,8 @@
   }
 </script>
 
-{#snippet onlineCount()}<span class="pr-1 text-[13px] text-text-muted whitespace-nowrap">{counts.online} online</span>{/snippet}
+{#snippet onlineCount()}{#if loaded}<span class="pr-1 text-[13px] text-text-muted whitespace-nowrap">{counts.online} online</span
+    >{/if}{/snippet}
 
 <Layout title="Friends" headerAction={onlineCount}>
   <main
@@ -73,8 +75,12 @@
       <div class="hidden md:block">
         <PageHeader title="Friends">
           {#snippet sub()}
-            <strong class="text-text font-semibold">{counts.online} online</strong> · {counts.all}
-            {counts.all === 1 ? 'friend' : 'friends'} <span class="hidden xl:inline">· invite them to your lobby from here.</span>
+            {#if loaded}
+              <strong class="text-text font-semibold">{counts.online} online</strong> · {counts.all}
+              {counts.all === 1 ? 'friend' : 'friends'} <span class="hidden xl:inline">· invite them to your lobby from here.</span>
+            {:else}
+              <Skeleton class="inline-block w-56">0 online · 0 friends</Skeleton>
+            {/if}
           {/snippet}
           {#snippet actions()}<FriendsTabs {counts} />{/snippet}
         </PageHeader>
@@ -94,7 +100,14 @@
         <!-- One panel whatever the tab (phones show every list stacked); it follows the selected tab -->
         <Tabs.Content value={tab} id="friends-panel" class="order-2 lg:order-0 lg:col-start-1 flex flex-col gap-[14px] md:gap-5 min-w-0">
           {#if !loaded}
-            <LoadingBlock rows={5} label="Loading your friends" />
+            <LoadingBlock label="Loading your friends">
+              {#snippet skeleton()}
+                <div class="flex flex-col gap-[6px] md:gap-2">
+                  <Skeleton class="w-24 text-caption md:text-small">Online</Skeleton>
+                  {#each [0, 1, 2, 3, 4] as i (i)}<Skeleton class="h-[58px] rounded-lg md:h-[68px]" />{/each}
+                </div>
+              {/snippet}
+            </LoadingBlock>
           {:else if list.friends.length === 0}
             <div class={tab === 'requests' ? 'md:hidden' : ''}>
               <EmptyState
@@ -158,18 +171,22 @@
               >
                 Requests<span class="md:hidden">{` · ${list.incoming.length} for you · ${list.outgoing.length} sent`}</span>
               </h2>
-              <span class="hidden md:inline text-[12px] text-text-dim">{list.incoming.length} for you · {list.outgoing.length} sent</span>
+              {#if loaded}<span class="hidden md:inline text-[12px] text-text-dim"
+                  >{list.incoming.length} for you · {list.outgoing.length} sent</span
+                >{/if}
             </div>
-            <RequestsPanel
-              incoming={list.incoming}
-              outgoing={list.outgoing}
-              {now}
-              headings={false}
-              emptyText="No requests for you right now."
-              {busy}
-              onanswer={actions.answer}
-              oncancel={actions.cancel}
-            />
+            {#if !loaded}
+              <Skeleton class="w-3/4 text-small md:text-label">No requests for you right now.</Skeleton>
+            {:else}<RequestsPanel
+                incoming={list.incoming}
+                outgoing={list.outgoing}
+                {now}
+                headings={false}
+                emptyText="No requests for you right now."
+                {busy}
+                onanswer={actions.answer}
+                oncancel={actions.cancel}
+              />{/if}
           </section>
         </aside>
       </div>
