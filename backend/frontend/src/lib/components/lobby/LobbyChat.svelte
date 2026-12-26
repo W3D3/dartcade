@@ -2,7 +2,7 @@
   // The lobby's chat (Lobby-Chat board): everyone in the lobby, the lines and what happened (joined,
   // ready, the game changed) in time order, Mute, Chat options (report, chat settings), the lobby's
   // quick replies and the box. While it is shown its new lines are read at once and never toast.
-  import { Bell, BellOff, Ellipsis, MessagesSquare } from '@lucide/svelte'
+  import { Bell, BellOff, Ellipsis, MessagesSquare, Minus } from '@lucide/svelte'
   import type { Lobby } from '$lib/api/lobby-ws'
   import ReasonModal from '$lib/components/admin/ReasonModal.svelte'
   import ChatComposer from '$lib/components/chat/ChatComposer.svelte'
@@ -18,7 +18,16 @@
   import { activityLine, feedTime } from '$lib/lobby/format'
   import { hrefs } from '$lib/routes'
 
-  let { lobby, viewerId }: { lobby: Lobby; viewerId: string | null } = $props()
+  let {
+    lobby,
+    viewerId,
+    onminimize,
+  }: {
+    lobby: Lobby
+    viewerId: string | null
+    /** In the dock (LobbyChatDock): what folds it back to its button. */
+    onminimize?: () => void
+  } = $props()
 
   const arrivals = new Arrivals()
   let chatId = $state<string | null>(null)
@@ -95,6 +104,11 @@
         />
       {/snippet}
     </PopoverMenu>
+    {#if onminimize}
+      <button type="button" aria-label="Hide lobby chat" title="Hide" class={iconBtn} onclick={onminimize}>
+        <Minus size={18} strokeWidth={1.8} />
+      </button>
+    {/if}
   </header>
 
   <div
