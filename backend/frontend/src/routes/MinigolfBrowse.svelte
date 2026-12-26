@@ -243,7 +243,7 @@
     <CoursePreviewModal
       course={c}
       oncopy={c.source === 'friends' || c.source === 'community' ? () => void copy(c) : null}
-      onreport={c.source === 'community' ? () => ((previewing = null), (reporting = c)) : null}
+      onreport={c.source === 'friends' || c.source === 'community' ? () => ((previewing = null), (reporting = c)) : null}
       onclose={() => (previewing = null)}
     />
   {/if}

@@ -1,62 +1,10 @@
-// Browsing published user courses, reporting them, and what moderators do about reports (migration
+// Reporting published user courses and what moderators do about reports (migration
 // 060). Moderator actions write an admin_audit row, like the games moderation.
 import { sql, type Kysely } from 'kysely'
 import { ulid } from 'ulid'
 import type { Database } from './schema.js'
-import { holeSchema } from '../shared/minigolf/holeSchema.js'
-import type { Hole } from '../shared/minigolf/types.js'
 import { CourseContentSchema, parsedJson, unpublishCourse } from './minigolfCourses.js'
-
-export type BrowseCourse = {
-  id: string
-  ownerUserId: string | null
-  name: string
-  description: string
-  difficulty: 1 | 2 | 3
-  authorName: string | null
-  holeCount: number
-  plays: number
-  /** The course's first published hole. */
-  thumbnail: Hole | null
-}
-
-/** These published user courses (never the official ones), as cards: the most played first, then the newest. */
-async function browseRows(db: Kysely<Database>, ids: string[]): Promise<BrowseCourse[]> {
-  const rows = await db
-    .selectFrom('minigolf_courses as c')
-    .leftJoin('user as u', 'u.id', 'c.owner_user_id')
-    .select(['c.id', 'c.owner_user_id', 'c.published', 'u.name as author_name'])
-    .select(
-      sql<number>`(SELECT count(*)::int FROM game_sessions g WHERE g.game_id = 'minigolf' AND g.config->>'course' = c.id)`.as('plays'),
-    )
-    .where('c.visibility', '=', 'public')
-    .where('c.published', 'is not', null)
-    .where('c.id', 'in', ids)
-    .orderBy('plays', 'desc')
-    .orderBy('c.published_at', 'desc')
-    .execute()
-
-  const courses = rows.flatMap(r => {
-    const content = parsedJson(CourseContentSchema, r.published)
-    return content ? [{ row: r, content }] : []
-  })
-  const firstIds = courses.flatMap(c => (c.content.holeIds[0] ? [c.content.holeIds[0]] : []))
-  const holeRows = firstIds.length
-    ? await db.selectFrom('minigolf_holes').select(['id', 'published']).where('id', 'in', firstIds).execute()
-    : []
-  const holes = new Map(holeRows.map(h => [h.id, parsedJson(holeSchema, h.published)]))
-  return courses.map(({ row, content }) => ({
-    id: row.id,
-    ownerUserId: row.owner_user_id,
-    name: content.name,
-    description: content.description,
-    difficulty: content.difficulty,
-    authorName: row.author_name,
-    holeCount: content.holeIds.length,
-    plays: row.plays,
-    thumbnail: holes.get(content.holeIds[0] ?? '') ?? null,
-  }))
-}
+import { catalogCourses, type CourseCard } from './minigolfCatalog.js'
 
 /** Files the report; 'duplicate' if this person has an open report on the course already. */
 export async function reportCourse(
@@ -75,12 +23,12 @@ export async function reportCourse(
 }
 
 export type ReportedCourse = {
-  course: BrowseCourse
+  course: CourseCard
   reports: { reporterName: string | null; reason: string; createdAt: Date }[]
 }
 
-/** Published user courses with open reports, the most reported first. */
-export async function listReportedCourses(db: Kysely<Database>): Promise<ReportedCourse[]> {
+/** Published courses with open reports, the most reported first; `moderatorId` reads every one of them. */
+export async function listReportedCourses(db: Kysely<Database>, moderatorId: string): Promise<ReportedCourse[]> {
   const reports = await db
     .selectFrom('minigolf_course_reports as r')
     .leftJoin('user as u', 'u.id', 'r.reporter_user_id')
@@ -95,7 +43,9 @@ export async function listReportedCourses(db: Kysely<Database>): Promise<Reporte
     byCourse.set(r.course_id, list)
   }
   if (byCourse.size === 0) return []
-  const courses = await browseRows(db, [...byCourse.keys()])
+  const ids = [...byCourse.keys()]
+  const moderator = { id: moderatorId, admin: true, userCourses: true, friendIds: new Set<string>() }
+  const { courses } = await catalogCourses(db, moderator, { ids, limit: ids.length })
   return courses.map(course => ({ course, reports: byCourse.get(course.id) ?? [] })).sort((a, b) => b.reports.length - a.reports.length)
 }
 

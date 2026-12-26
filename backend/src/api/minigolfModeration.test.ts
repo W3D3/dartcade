@@ -92,6 +92,22 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('minigolf user course browsing a
       expect((await report(asMod)).statusCode).toBe(404)
     })
 
+    it('can be filed on a friends-only course by a friend of its author, never by anyone else', async () => {
+      const id = await publishedCourse()
+      await call('POST', `/api/minigolf/courses/${id}/publish?visibility=friends`, asOwner)
+      const report = () => call('POST', `/api/minigolf/courses/${id}/report`, asOther, { reason: 'Rude' })
+      expect((await report()).statusCode).toBe(404)
+      await db
+        .insertInto('friendships')
+        .values({ id: 'f-report', requester_id: 'owner', addressee_id: 'other', status: 'accepted' })
+        .execute()
+      try {
+        expect((await report()).statusCode).toBe(204)
+      } finally {
+        await db.deleteFrom('friendships').where('id', '=', 'f-report').execute()
+      }
+    })
+
     it('show to moderators and admins, not to players', async () => {
       const id = await publishedCourse()
       await call('POST', `/api/minigolf/courses/${id}/report`, asOther, { reason: 'Rude' })

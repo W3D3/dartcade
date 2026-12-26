@@ -26,15 +26,17 @@ test('minigolf: browse, report, moderate and the author sees why', async ({ brow
 
   const phil = await open(browser, 'phil', VIEW.desktop)
   const pp = phil.page
-  await pp.goto('/#/minigolf/browse')
+  await pp.goto('/#/play/minigolf/courses')
   await expect(pp.getByText('Luke’s garage links')).toBeVisible()
   await shot(pp, 'minigolf-course-moderation/browse-desktop.png', { settle: 1500 })
-  // Make a copy: a draft of Phil's own, with copies of the holes, open in the editor
+  // Make a copy (in the course's preview): a draft of Phil's own, with copies of the holes, open in the editor
+  await pp.getByRole('button', { name: 'Preview Luke’s garage links' }).click()
   await pp.getByRole('button', { name: 'Make a copy' }).click()
   await pp.waitForURL(/\/minigolf\/courses\/[^/]+$/)
   await expect(pp.locator('label:has-text("Course name") input')).toHaveValue('Luke’s garage links (copy)')
   await shot(pp, 'minigolf-course-moderation/copy-desktop.png', { settle: 1500 })
-  await pp.goto('/#/minigolf/browse')
+  await pp.goto('/#/play/minigolf/courses')
+  await pp.getByRole('button', { name: 'Preview Luke’s garage links' }).click()
   await pp.getByRole('button', { name: 'Report', exact: true }).click()
   await pp.getByRole('textbox').fill('The name is a joke at someone’s expense')
   await shot(pp, 'minigolf-course-moderation/report-dialog-desktop.png')

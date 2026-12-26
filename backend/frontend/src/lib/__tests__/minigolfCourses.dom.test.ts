@@ -181,6 +181,6 @@ describe('the Browse page', () => {
     expect(dialog.textContent).toContain('Hole 1 of 3 · par 3')
     expect(byText('a', 'Play this course')?.getAttribute('href')).toBe('#/play?course=garden')
     expect(byText('button', 'Make a copy')).toBeDefined()
-    expect(byText('button', 'Report')).toBeUndefined()
+    expect(byText('button', 'Report')).toBeDefined()
   })
 })

@@ -1,23 +1,12 @@
 import { describe, it, expect } from 'vitest'
-import { courseMeta, type BrowseCourse } from '$lib/minigolf/browse'
+import { courseMeta } from '$lib/minigolf/browse'
+import { card } from './fixtures/minigolfCourses'
 import { courseStatus, type CourseRow } from '$lib/minigolf/editor/course'
-
-const browse = (extra: Partial<BrowseCourse> = {}): BrowseCourse => ({
-  id: 'c',
-  name: 'Links',
-  description: '',
-  difficulty: 1,
-  authorName: 'Olive',
-  holeCount: 9,
-  plays: 1,
-  thumbnail: null,
-  ...extra,
-})
 
 describe('courseMeta', () => {
   it('says author, holes and plays, with the singular where it is one', () => {
-    expect(courseMeta(browse())).toBe('by Olive · 9 holes · 1 play')
-    expect(courseMeta(browse({ authorName: null, holeCount: 1, plays: 0 }))).toBe('by a player · 1 hole · 0 plays')
+    expect(courseMeta(card('c', { authorName: 'Olive', holeCount: 9, plays: 1 }))).toBe('by Olive · 9 holes · 1 play')
+    expect(courseMeta(card('c', { authorName: null, holeCount: 1, plays: 0 }))).toBe('by a player · 1 hole · 0 plays')
   })
 })
 

@@ -106226,7 +106226,7 @@
       ],
       "post": {
         "operationId": "reportMinigolfCourse",
-        "summary": "Report a published user course; once per person per course",
+        "summary": "Report a published user course the user may read (public or a friend's friends-only one); once per person per course",
         "tags": [
           "minigolf"
         ],
@@ -106527,18 +106527,37 @@
                             "type": "object",
                             "required": [
                               "id",
+                              "ownerUserId",
+                              "source",
                               "name",
                               "description",
                               "difficulty",
                               "authorName",
                               "holeCount",
+                              "par",
                               "plays",
+                              "publishedAt",
+                              "lastPlayedAt",
+                              "features",
                               "thumbnail"
                             ],
                             "additionalProperties": false,
                             "properties": {
                               "id": {
                                 "type": "string"
+                              },
+                              "ownerUserId": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "source": {
+                                "type": "string",
+                                "enum": [
+                                  "official",
+                                  "mine",
+                                  "friends",
+                                  "community"
+                                ]
                               },
                               "name": {
                                 "type": "string"
@@ -106558,18 +106577,37 @@
                                 "type": "string",
                                 "nullable": true
                               },
-                              "ownerUserId": {
-                                "type": "string",
-                                "nullable": true
-                              },
                               "holeCount": {
                                 "type": "integer",
                                 "minimum": 0
+                              },
+                              "par": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "description": "The holes' pars added up"
                               },
                               "plays": {
                                 "type": "integer",
                                 "minimum": 0,
                                 "description": "Games started on the course"
+                              },
+                              "publishedAt": {
+                                "type": "string",
+                                "format": "date-time",
+                                "nullable": true
+                              },
+                              "lastPlayedAt": {
+                                "type": "string",
+                                "format": "date-time",
+                                "nullable": true,
+                                "description": "The user's last game on it, null if never"
+                              },
+                              "features": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                },
+                                "description": "Hole elements (walls, bumpers, slopes, terrain) and item kinds on any hole"
                               },
                               "thumbnail": {
                                 "anyOf": [
@@ -178801,499 +178839,6 @@
           }
         }
       },
-      "MinigolfBrowseCourse": {
-        "type": "object",
-        "required": [
-          "id",
-          "name",
-          "description",
-          "difficulty",
-          "authorName",
-          "holeCount",
-          "plays",
-          "thumbnail"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "description": {
-            "type": "string"
-          },
-          "difficulty": {
-            "type": "integer",
-            "enum": [
-              1,
-              2,
-              3
-            ]
-          },
-          "authorName": {
-            "type": "string",
-            "nullable": true
-          },
-          "ownerUserId": {
-            "type": "string",
-            "nullable": true
-          },
-          "holeCount": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "plays": {
-            "type": "integer",
-            "minimum": 0,
-            "description": "Games started on the course"
-          },
-          "thumbnail": {
-            "anyOf": [
-              {
-                "type": "object",
-                "description": "A hole's geometry (see backend/src/shared/minigolf/types.ts).",
-                "required": [
-                  "id",
-                  "name",
-                  "par",
-                  "outline",
-                  "walls",
-                  "bumpers",
-                  "slopes",
-                  "tee",
-                  "cup"
-                ],
-                "additionalProperties": false,
-                "properties": {
-                  "id": {
-                    "type": "string"
-                  },
-                  "name": {
-                    "type": "string"
-                  },
-                  "par": {
-                    "type": "integer",
-                    "minimum": 1
-                  },
-                  "outline": {
-                    "type": "array",
-                    "items": {
-                      "type": "array",
-                      "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
-                      "items": {
-                        "type": "number"
-                      },
-                      "minItems": 2,
-                      "maxItems": 2
-                    }
-                  },
-                  "walls": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "required": [
-                        "points"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "points": {
-                          "type": "array",
-                          "items": {
-                            "type": "array",
-                            "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
-                            "items": {
-                              "type": "number"
-                            },
-                            "minItems": 2,
-                            "maxItems": 2
-                          }
-                        },
-                        "closed": {
-                          "type": "boolean"
-                        },
-                        "restitution": {
-                          "type": "number"
-                        },
-                        "thickness": {
-                          "type": "number",
-                          "description": "This wall only; the physics default (20 mm) otherwise"
-                        }
-                      }
-                    }
-                  },
-                  "bumpers": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "required": [
-                        "at",
-                        "r"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "at": {
-                          "type": "array",
-                          "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
-                          "items": {
-                            "type": "number"
-                          },
-                          "minItems": 2,
-                          "maxItems": 2
-                        },
-                        "r": {
-                          "type": "number"
-                        },
-                        "restitution": {
-                          "type": "number"
-                        },
-                        "kick": {
-                          "type": "number"
-                        }
-                      }
-                    }
-                  },
-                  "slopes": {
-                    "type": "array",
-                    "items": {
-                      "anyOf": [
-                        {
-                          "type": "object",
-                          "required": [
-                            "radial"
-                          ],
-                          "additionalProperties": false,
-                          "properties": {
-                            "radial": {
-                              "type": "object",
-                              "required": [
-                                "center",
-                                "radius",
-                                "strength"
-                              ],
-                              "additionalProperties": false,
-                              "properties": {
-                                "center": {
-                                  "type": "array",
-                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
-                                  "items": {
-                                    "type": "number"
-                                  },
-                                  "minItems": 2,
-                                  "maxItems": 2
-                                },
-                                "radius": {
-                                  "type": "number"
-                                },
-                                "strength": {
-                                  "type": "number"
-                                }
-                              }
-                            }
-                          }
-                        },
-                        {
-                          "type": "object",
-                          "required": [
-                            "bump"
-                          ],
-                          "additionalProperties": false,
-                          "properties": {
-                            "bump": {
-                              "type": "object",
-                              "required": [
-                                "from",
-                                "to",
-                                "width",
-                                "strength"
-                              ],
-                              "additionalProperties": false,
-                              "properties": {
-                                "from": {
-                                  "type": "array",
-                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
-                                  "items": {
-                                    "type": "number"
-                                  },
-                                  "minItems": 2,
-                                  "maxItems": 2
-                                },
-                                "to": {
-                                  "type": "array",
-                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
-                                  "items": {
-                                    "type": "number"
-                                  },
-                                  "minItems": 2,
-                                  "maxItems": 2
-                                },
-                                "width": {
-                                  "type": "number"
-                                },
-                                "strength": {
-                                  "type": "number"
-                                }
-                              }
-                            }
-                          }
-                        }
-                      ]
-                    }
-                  },
-                  "terrain": {
-                    "type": "array",
-                    "description": "Shaped by height ($shared/minigolf/3d/ground.ts)",
-                    "items": {
-                      "type": "object",
-                      "required": [
-                        "mesa"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "mesa": {
-                          "type": "object",
-                          "required": [
-                            "from",
-                            "to",
-                            "height",
-                            "edges"
-                          ],
-                          "additionalProperties": false,
-                          "properties": {
-                            "from": {
-                              "type": "array",
-                              "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
-                              "items": {
-                                "type": "number"
-                              },
-                              "minItems": 2,
-                              "maxItems": 2
-                            },
-                            "to": {
-                              "type": "array",
-                              "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
-                              "items": {
-                                "type": "number"
-                              },
-                              "minItems": 2,
-                              "maxItems": 2
-                            },
-                            "height": {
-                              "type": "number"
-                            },
-                            "edges": {
-                              "type": "array",
-                              "items": {
-                                "type": "number"
-                              },
-                              "minItems": 4,
-                              "maxItems": 4
-                            }
-                          }
-                        }
-                      }
-                    }
-                  },
-                  "items": {
-                    "type": "array",
-                    "description": "Course pieces on the ground ($shared/minigolf/3d/items.ts)",
-                    "items": {
-                      "type": "object",
-                      "required": [
-                        "bridge"
-                      ],
-                      "additionalProperties": false,
-                      "properties": {
-                        "bridge": {
-                          "type": "object",
-                          "description": "A raised track from `from` to `to` with a ramp at each end; a ball can roll under its deck",
-                          "required": [
-                            "from",
-                            "to",
-                            "width",
-                            "height",
-                            "ramp",
-                            "rails"
-                          ],
-                          "additionalProperties": false,
-                          "properties": {
-                            "from": {
-                              "type": "array",
-                              "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
-                              "items": {
-                                "type": "number"
-                              },
-                              "minItems": 2,
-                              "maxItems": 2
-                            },
-                            "to": {
-                              "type": "array",
-                              "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
-                              "items": {
-                                "type": "number"
-                              },
-                              "minItems": 2,
-                              "maxItems": 2
-                            },
-                            "width": {
-                              "type": "number"
-                            },
-                            "height": {
-                              "type": "number",
-                              "description": "The deck's height above the flat felt, mm"
-                            },
-                            "ramp": {
-                              "type": "number",
-                              "description": "Each ramp's length, mm"
-                            },
-                            "rails": {
-                              "type": "boolean"
-                            }
-                          }
-                        }
-                      }
-                    }
-                  },
-                  "shape": {
-                    "type": "object",
-                    "description": "The outline's editable source (corners, curved edges, circles); baked into `outline`.",
-                    "required": [
-                      "corners",
-                      "curves",
-                      "circles"
-                    ],
-                    "additionalProperties": false,
-                    "properties": {
-                      "corners": {
-                        "type": "array",
-                        "items": {
-                          "type": "array",
-                          "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
-                          "items": {
-                            "type": "number"
-                          },
-                          "minItems": 2,
-                          "maxItems": 2
-                        }
-                      },
-                      "curves": {
-                        "type": "array",
-                        "description": "One per edge from corners[i] to corners[i + 1] (wrapping); null is straight. The server refuses a shape with a different count.",
-                        "items": {
-                          "anyOf": [
-                            {
-                              "type": "object",
-                              "description": "A curved outline edge's two control points (a cubic Bézier alongside its corners).",
-                              "required": [
-                                "c1",
-                                "c2"
-                              ],
-                              "additionalProperties": false,
-                              "properties": {
-                                "c1": {
-                                  "type": "array",
-                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
-                                  "items": {
-                                    "type": "number"
-                                  },
-                                  "minItems": 2,
-                                  "maxItems": 2
-                                },
-                                "c2": {
-                                  "type": "array",
-                                  "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
-                                  "items": {
-                                    "type": "number"
-                                  },
-                                  "minItems": 2,
-                                  "maxItems": 2
-                                }
-                              }
-                            },
-                            {
-                              "type": "string",
-                              "nullable": true,
-                              "enum": [
-                                null
-                              ]
-                            }
-                          ]
-                        }
-                      },
-                      "circles": {
-                        "type": "array",
-                        "items": {
-                          "type": "object",
-                          "required": [
-                            "center",
-                            "r"
-                          ],
-                          "additionalProperties": false,
-                          "properties": {
-                            "center": {
-                              "type": "array",
-                              "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
-                              "items": {
-                                "type": "number"
-                              },
-                              "minItems": 2,
-                              "maxItems": 2
-                            },
-                            "r": {
-                              "type": "number",
-                              "description": "The server refuses r <= 0 on save"
-                            }
-                          }
-                        }
-                      }
-                    }
-                  },
-                  "tee": {
-                    "type": "array",
-                    "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
-                    "items": {
-                      "type": "number"
-                    },
-                    "minItems": 2,
-                    "maxItems": 2
-                  },
-                  "cup": {
-                    "type": "object",
-                    "required": [
-                      "at",
-                      "r"
-                    ],
-                    "additionalProperties": false,
-                    "properties": {
-                      "at": {
-                        "type": "array",
-                        "description": "A point in course space, [x, y]: millimetres, x right, y down. A ball's spot on a hole with items adds its centre's height: [x, y, height].",
-                        "items": {
-                          "type": "number"
-                        },
-                        "minItems": 2,
-                        "maxItems": 2
-                      },
-                      "r": {
-                        "type": "number"
-                      }
-                    }
-                  }
-                }
-              },
-              {
-                "type": "string",
-                "nullable": true,
-                "enum": [
-                  null
-                ]
-              }
-            ],
-            "description": "Its first published hole"
-          }
-        }
-      },
       "MinigolfCourseCard": {
         "type": "object",
         "required": [
@@ -181368,18 +180913,37 @@
             "type": "object",
             "required": [
               "id",
+              "ownerUserId",
+              "source",
               "name",
               "description",
               "difficulty",
               "authorName",
               "holeCount",
+              "par",
               "plays",
+              "publishedAt",
+              "lastPlayedAt",
+              "features",
               "thumbnail"
             ],
             "additionalProperties": false,
             "properties": {
               "id": {
                 "type": "string"
+              },
+              "ownerUserId": {
+                "type": "string",
+                "nullable": true
+              },
+              "source": {
+                "type": "string",
+                "enum": [
+                  "official",
+                  "mine",
+                  "friends",
+                  "community"
+                ]
               },
               "name": {
                 "type": "string"
@@ -181399,18 +180963,37 @@
                 "type": "string",
                 "nullable": true
               },
-              "ownerUserId": {
-                "type": "string",
-                "nullable": true
-              },
               "holeCount": {
                 "type": "integer",
                 "minimum": 0
+              },
+              "par": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "The holes' pars added up"
               },
               "plays": {
                 "type": "integer",
                 "minimum": 0,
                 "description": "Games started on the course"
+              },
+              "publishedAt": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true
+              },
+              "lastPlayedAt": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true,
+                "description": "The user's last game on it, null if never"
+              },
+              "features": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Hole elements (walls, bumpers, slopes, terrain) and item kinds on any hole"
               },
               "thumbnail": {
                 "anyOf": [
@@ -181906,18 +181489,37 @@
                   "type": "object",
                   "required": [
                     "id",
+                    "ownerUserId",
+                    "source",
                     "name",
                     "description",
                     "difficulty",
                     "authorName",
                     "holeCount",
+                    "par",
                     "plays",
+                    "publishedAt",
+                    "lastPlayedAt",
+                    "features",
                     "thumbnail"
                   ],
                   "additionalProperties": false,
                   "properties": {
                     "id": {
                       "type": "string"
+                    },
+                    "ownerUserId": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "source": {
+                      "type": "string",
+                      "enum": [
+                        "official",
+                        "mine",
+                        "friends",
+                        "community"
+                      ]
                     },
                     "name": {
                       "type": "string"
@@ -181937,18 +181539,37 @@
                       "type": "string",
                       "nullable": true
                     },
-                    "ownerUserId": {
-                      "type": "string",
-                      "nullable": true
-                    },
                     "holeCount": {
                       "type": "integer",
                       "minimum": 0
+                    },
+                    "par": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "description": "The holes' pars added up"
                     },
                     "plays": {
                       "type": "integer",
                       "minimum": 0,
                       "description": "Games started on the course"
+                    },
+                    "publishedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true
+                    },
+                    "lastPlayedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "nullable": true,
+                      "description": "The user's last game on it, null if never"
+                    },
+                    "features": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Hole elements (walls, bumpers, slopes, terrain) and item kinds on any hole"
                     },
                     "thumbnail": {
                       "anyOf": [
