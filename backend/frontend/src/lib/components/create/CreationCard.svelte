@@ -9,6 +9,8 @@
   import { DropdownMenu } from 'bits-ui'
   import CreationPreview from './CreationPreview.svelte'
   import CreationTags from './CreationTags.svelte'
+  import RatingBreakdown from '$lib/components/minigolf/ratings/RatingBreakdown.svelte'
+  import { fmtAverage } from '$lib/minigolf/ratings'
   import { editedWhen, type Creation } from '$lib/create/view'
 
   let {
@@ -38,7 +40,12 @@
       <span class="truncate text-label font-semibold" title={item.name}>{item.name}</span>
       <span class="flex items-center gap-1.5"><CreationTags kind={item.kind} status={item.status} /></span>
     </span>
-    <span class="w-[76px] text-right text-micro text-text-dim">{item.stat ?? `edited ${editedWhen(item.updatedAt, now)}`}</span>
+    <span class="flex w-[76px] flex-col items-end gap-0.5 text-right text-micro text-text-dim">
+      {item.stat ?? `edited ${editedWhen(item.updatedAt, now)}`}
+      {#if item.rating}<span class="font-semibold text-text-muted"
+          ><span class="text-gold" aria-hidden="true">★</span> {fmtAverage(item.rating.average)}</span
+        >{/if}
+    </span>
   </a>
 {:else}
   <article class="flex flex-col gap-3 rounded-2xl border border-line bg-surface-panel p-3">
@@ -50,6 +57,7 @@
       </div>
       <h3 class="truncate type-section-title leading-none" title={item.name}>{item.name}</h3>
       <p class="text-small text-text-muted">{item.facts}</p>
+      {#if item.rating !== undefined}<RatingBreakdown stats={item.rating} compact />{/if}
     </div>
     <div class="flex gap-2 px-1 pb-1">
       <a href={item.editHref} class="{BUTTON} border border-line-strong text-text"><Pencil size={15} />Edit</a>

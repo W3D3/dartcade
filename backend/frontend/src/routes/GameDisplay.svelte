@@ -50,6 +50,7 @@
   import { createToast } from '$lib/toast'
   import { Toast } from '$lib/components/ui/toast/index.js'
   import { cameraStillUrl, type CameraVersions } from '$lib/camera'
+  import RateCourse from '$lib/components/minigolf/ratings/RateCourse.svelte'
   import WinScreen from '../lib/components/WinScreen.svelte'
   import GameAchievements from '../lib/components/achievements/GameAchievements.svelte'
   import { gameUnlocks } from '../lib/achievements/toasts.js'
@@ -573,7 +574,11 @@
         rankedGame={!!snapshot.ranked}
         ranked={rankedResult}
         rankedExtras={rankedExtrasView}
-      />
+      >
+        {#if minigolf && snapshot.mySeats.length > 0}
+          <RateCourse courseId={minigolf.config.course} {sessionId} variant="prompt" />
+        {/if}
+      </WinScreen>
     {:else}
       <GameHeader
         title={bullOff ? 'Bull-off' : view.title}

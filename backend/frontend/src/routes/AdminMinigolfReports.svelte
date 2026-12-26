@@ -1,4 +1,4 @@
-<!-- Reported player courses (`#/admin/minigolf/reports`), for admins and moderators: unpublish or remove with a reason the author sees (unpublish), dismiss, or allow a taken-down course again. -->
+<!-- Reported player courses (`#/admin/minigolf/reports`), for admins and moderators: unpublish or remove with a reason the author sees (unpublish), dismiss, or allow a taken-down course again; and the course ratings, to remove one. -->
 <script lang="ts">
   import LoadingBlock from '$lib/components/LoadingBlock.svelte'
   import { onMount } from 'svelte'
@@ -9,6 +9,7 @@
   import ErrorText from '$lib/components/ErrorText.svelte'
   import ReasonModal from '$lib/components/admin/ReasonModal.svelte'
   import HoleThumb from '$lib/components/minigolf/editor/HoleThumb.svelte'
+  import RatingsModeration from '$lib/components/admin/minigolf/RatingsModeration.svelte'
   import { Button } from '$lib/components/ui/button/index.js'
   import { currentUser } from '$lib/auth'
   import { minigolfReportsTrail } from '$lib/admin/breadcrumbs'
@@ -51,7 +52,7 @@
         as="div"
         trail={minigolfReportsTrail()}
         title="Course reports"
-        sub="Player courses people reported, and the ones taken down"
+        sub="Player courses people reported, the ones taken down, and who rated which course"
       />
       {#if error}<ErrorText>{error}</ErrorText>{/if}
 
@@ -104,6 +105,8 @@
           {/each}
         </section>
       {/if}
+
+      <RatingsModeration />
     </PageMain>
     {#if asking}
       <ReasonModal

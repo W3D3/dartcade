@@ -4,6 +4,7 @@
   Minigolf game on it. A player's course can be copied to edit, a community course reported.
 -->
 <script lang="ts">
+  import CourseRating from '../ratings/CourseRating.svelte'
   import { Copy, Flag } from '@lucide/svelte'
   import Modal from '$lib/components/ui/modal/modal.svelte'
   import { Button, buttonVariants } from '$lib/components/ui/button/index.js'
@@ -58,6 +59,7 @@
       </div>
     {/each}
   </dl>
+  {#if course.rating !== undefined}<CourseRating rating={course.rating} myRating={course.myRating} />{/if}
   {#if course.features.length || course.lastPlayedAt}
     <div class="flex flex-wrap items-center gap-2 text-small text-text-muted">
       {#each course.features as f (f)}<span class="rounded-sm border border-line-2 px-2 py-[2px] text-ink-2">{featureLabel(f)}</span>{/each}
