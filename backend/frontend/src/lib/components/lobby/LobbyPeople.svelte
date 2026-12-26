@@ -54,6 +54,7 @@
       <BoardChip
         person={p}
         choices={boardChoices(lobby, p, viewerId, boards)}
+        own={boards}
         gameId={lobby.nextGame?.gameId}
         onpick={(boardId: string | null) => void onupdate(p.id, { boardId })}
         onopen={onboardsopen}
