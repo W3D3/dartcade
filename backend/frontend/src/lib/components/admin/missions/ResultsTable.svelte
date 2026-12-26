@@ -6,13 +6,12 @@
   import { createColumnHelper, renderSnippet, type SortingState } from '@tanstack/svelte-table'
   import { DataTable, type Features } from '$lib/components/ui/data-table/index.js'
   import MissionPill from '$lib/components/missions/MissionPill.svelte'
-  import { DIFFICULTY_LABEL, DIFFICULTY_TONE, fmtClock } from '$lib/missions/view'
-  import { PERIOD_LABEL, SET_DIFFICULTIES, clearedLine, shortDate, type AdminSlot } from '$lib/admin/missionSets'
+  import { DIFFICULTY_LABEL, DIFFICULTY_TONE } from '$lib/missions/view'
+  import { PERIOD_LABEL, SET_DIFFICULTIES, avgLine, clearedLine, shortDate, type AdminSlot } from '$lib/admin/missionSets'
 
   let { slots }: { slots: AdminSlot[] } = $props()
 
   let sorting = $state<SortingState>([{ id: 'slot', desc: true }])
-  const avg = (s: AdminSlot) => (s.avgTimeMs === null ? '—' : fmtClock(s.avgTimeMs))
 
   const helper = createColumnHelper<Features, AdminSlot>()
   const columns = helper.columns([
@@ -29,7 +28,7 @@
       header: 'Cleared',
       cell: info => clearedLine(info.row.original) ?? '—',
     }),
-    helper.accessor(s => s.avgTimeMs ?? Infinity, { id: 'avg', header: 'Avg time', cell: info => avg(info.row.original) }),
+    helper.accessor(s => s.avgTimeMs ?? Infinity, { id: 'avg', header: 'Avg time', cell: info => avgLine(info.row.original.avgTimeMs) }),
   ])
 </script>
 
@@ -46,7 +45,7 @@
     {@render slotCell(s)}
     <span class="font-semibold">{s.mission?.mission.name ?? 'No mission'}</span>
     <span class="flex flex-wrap gap-x-3 text-small text-text-muted">
-      <span>{s.players} players</span><span>{clearedLine(s) ?? 'nobody cleared yet'}</span><span>{avg(s)} avg</span>
+      <span>{s.players} players</span><span>{clearedLine(s) ?? 'nobody cleared yet'}</span><span>{avgLine(s.avgTimeMs)} avg</span>
     </span>
   </span>
 {/snippet}
