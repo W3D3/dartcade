@@ -2,6 +2,7 @@
   // The Tournaments page (Tournaments, Tournaments-Phone): Browse, My tournaments and Teams, as
   // underlined tabs on a desktop and a segmented control on a phone, and the Create tournament
   // button for those who may create one. Behind tournaments.enabled.
+  import { Skeleton } from '$lib/components/ui/skeleton'
   import { Plus } from '@lucide/svelte'
   import Layout from '$lib/components/Layout.svelte'
   import PageHeader from '$lib/components/PageHeader.svelte'
@@ -120,7 +121,13 @@
         {:else if mineFailed}
           <ErrorText>Couldn't load your tournaments. Try again in a moment.</ErrorText>
         {:else}
-          <LoadingBlock onretry={() => void reloadMine()} />
+          <LoadingBlock label="Loading your tournaments" onretry={() => void reloadMine()}>
+            {#snippet skeleton()}
+              <div class="flex flex-col gap-3">
+                {#each [0, 1, 2] as i (i)}<Skeleton class="h-24 rounded-card" />{/each}
+              </div>
+            {/snippet}
+          </LoadingBlock>
         {/if}
       </section>
       {#if mayCreate}
