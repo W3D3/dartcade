@@ -2,6 +2,7 @@
   // Settings' Sounds: the sounds a leg and a match win play, the built-in ones or an MP3 of the player's
   // own, and the storage they share with the caller's voice packs (what each takes). The switch follows
   // the account, the volume is the device's. Only this player ever hears their uploads.
+  import { Skeleton } from '$lib/components/ui/skeleton'
   import { onMount } from 'svelte'
   import { Trash, Upload } from '@lucide/svelte'
   import SettingsCard from '$lib/components/settings/SettingsCard.svelte'
@@ -71,7 +72,8 @@
   description="A sound when a leg or the match is won. Upload an MP3 of your own (up to 10 seconds, 1 MB); only you hear it."
   class="gap-5"
 >
-  {#if $voiceLibrary.loaded && $voiceLibrary.usage.limitBytes > 0}<StorageBar usage={$voiceLibrary.usage} breakdown />{/if}
+  {#if !$voiceLibrary.loaded && !$voiceLibrary.error}<Skeleton class="h-[62px] w-full" />
+  {:else if $voiceLibrary.usage.limitBytes > 0}<StorageBar usage={$voiceLibrary.usage} breakdown />{/if}
   <SettingSwitch
     id="pref-winSounds"
     label="Win sounds"
