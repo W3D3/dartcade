@@ -894,3 +894,5 @@ a throwaway key and keeps the files as the run's artifact.
 cd backend
 POSTGRES_PASSWORD=secret BRIDGE_SECRET=secret docker compose up --build
 ```
+
+The social cover `backend/frontend/public/og-image.png` is rendered from `scripts/og-image.html`: `cd e2e && node ../scripts/og-image.mjs` (the mark is `docs/brand/mark.svg`, the Classic finish).
