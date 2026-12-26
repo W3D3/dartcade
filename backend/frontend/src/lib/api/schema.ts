@@ -6702,6 +6702,8 @@ export interface components {
                 value: number;
                 /** Format: date-time */
                 finishedAt: string;
+                /** @description The game it was reached in */
+                gameId: string;
             } | null;
         };
         CoachLegRow: {

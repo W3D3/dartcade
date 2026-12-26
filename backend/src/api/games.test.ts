@@ -208,10 +208,10 @@ describe('GET /api/games/best', () => {
   })
 
   it('returns the seeded best', async () => {
-    vi.mocked(history.getBestStat).mockResolvedValue({ value: 131, finishedAt: new Date('2026-10-02T00:00:00Z') })
+    vi.mocked(history.getBestStat).mockResolvedValue({ value: 131, finishedAt: new Date('2026-10-02T00:00:00Z'), gameId: 'g-1' })
     const res = await makeApp().inject({ method: 'GET', url: '/api/games/best?mode=p121&stat=highestMade' })
     expect(res.statusCode).toBe(200)
-    expect(res.json()).toEqual({ best: { value: 131, finishedAt: '2026-10-02T00:00:00.000Z' } })
+    expect(res.json()).toEqual({ best: { value: 131, finishedAt: '2026-10-02T00:00:00.000Z', gameId: 'g-1' } })
     expect(history.getBestStat).toHaveBeenCalledWith(expect.anything(), 'user-1', 'p121', 'highestMade')
   })
 

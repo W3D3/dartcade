@@ -215,7 +215,7 @@ export async function getBestStat(
   userId: string,
   mode: string,
   key: string,
-): Promise<{ value: number; finishedAt: Date } | null> {
+): Promise<{ value: number; finishedAt: Date; gameId: string } | null> {
   const value = sql<number>`(me.stats->>${key})::float8`
   const row = await finishedGames(db)
     .innerJoin('game_players as me', 'me.session_id', 'gs.id')
@@ -228,7 +228,7 @@ export async function getBestStat(
     .orderBy('gs.finished_at', 'asc')
     .limit(1)
     .executeTakeFirst()
-  return row ? { value: row.value, finishedAt: row.finished_at } : null
+  return row ? { value: row.value, finishedAt: row.finished_at, gameId: row.id } : null
 }
 
 /** A finished game the user may see: they hold a seat, or it is public. An invalidated one is still shown, marked as such. */

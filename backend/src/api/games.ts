@@ -105,7 +105,7 @@ export function gamesApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: Er
 
   app.get<Route<'getBestStat'>>('/api/games/best', { preValidation: requireAuth, schema: fromSpec('getBestStat') }, async req => {
     const best = await getBestStat(db, req.userId, req.query.mode, req.query.stat)
-    return { best: best && { value: best.value, finishedAt: best.finishedAt.toISOString() } }
+    return { best: best && { value: best.value, finishedAt: best.finishedAt.toISOString(), gameId: best.gameId } }
   })
 
   app.get<Route<'getGame'>>('/api/games/:id', { preValidation: requireAuth, schema: fromSpec('getGame') }, async (req, reply) => {
