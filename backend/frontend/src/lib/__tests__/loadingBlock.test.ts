@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { createRawSnippet } from 'svelte'
 import { render } from 'svelte/server'
 import LoadingBlock from '../components/LoadingBlock.svelte'
 import { Spinner } from '../components/ui/spinner'
@@ -52,5 +53,21 @@ describe('LoadingBlock', () => {
   it('draws skeleton rows for a list', () => {
     const html = render(LoadingBlock, { props: { rows: 3, times: { delay: 0 } } }).body
     expect(html.match(/(?<![:\w-])animate-skeleton(?![-\w])/g)).toHaveLength(3)
+  })
+
+  const skeleton = createRawSnippet(() => ({ render: () => '<div class="h-40">shape</div>' }))
+
+  it("reserves a skeleton's space, invisible, before the delay", () => {
+    const html = render(LoadingBlock, { props: { skeleton } }).body
+    expect(html).toContain('class="invisible"')
+    expect(html).toContain('shape')
+    expect(html).not.toContain('min-h-24')
+  })
+
+  it('shows the skeleton once the delay has passed, and the Retry instead when slow', () => {
+    expect(render(LoadingBlock, { props: { skeleton, times: { delay: 0 } } }).body).not.toContain('invisible')
+    const slow = render(LoadingBlock, { props: { skeleton, times: { delay: 0, timeout: 0 } } }).body
+    expect(slow).toContain('Retry')
+    expect(slow).not.toContain('shape')
   })
 })
