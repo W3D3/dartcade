@@ -29,10 +29,23 @@ export async function startFlags(userId: string | null): Promise<void> {
   }
 }
 
-/** The signed-in user changed (sign-in, sign-out, the dev user switch): the provider refetches. */
-export async function setFlagUser(userId: string | null): Promise<void> {
+let switching: Promise<void> = Promise.resolve()
+
+/** The signed-in user changed (sign-in, sign-out, the dev user switch): the provider refetches. Asked again
+ *  for the same user, it returns the refetch already under way, so a sign-in can wait for it. */
+export function setFlagUser(userId: string | null): Promise<void> {
+  if (userId === currentUserId) return switching
   currentUserId = userId
-  await OpenFeature.setContext(contextOf(userId))
+  switching = OpenFeature.setContext(contextOf(userId))
+  return switching
+}
+
+/** The longest a screen waits for the flags before showing anyway (a stuck request). */
+const FLAGS_WAIT_MS = 3000
+
+/** Settles when `loading` does, or after FLAGS_WAIT_MS; never rejects. */
+export function waitForFlags(loading: Promise<void>): Promise<void> {
+  return Promise.race([loading.catch(() => undefined), new Promise<void>(done => setTimeout(done, FLAGS_WAIT_MS))])
 }
 
 /** Makes the provider refetch right away, e.g. right after an admin saves a flag override. */

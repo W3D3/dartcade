@@ -48,6 +48,24 @@ describe('refreshFlags()', () => {
   })
 })
 
+describe('setFlagUser()', () => {
+  afterEach(() => OpenFeature.clearProviders())
+
+  it('asked again for the same user, gives the refetch under way instead of starting another', async () => {
+    const seen: (EvaluationContext | undefined)[] = []
+    class RecordingProvider extends TypedInMemoryProvider implements Pick<Provider, 'onContextChange'> {
+      onContextChange(_oldContext: EvaluationContext, newContext: EvaluationContext) {
+        seen.push(newContext)
+      }
+    }
+    await OpenFeature.setProviderAndWait(new RecordingProvider({}))
+    const first = setFlagUser('bob')
+    expect(setFlagUser('bob')).toBe(first)
+    await first
+    expect(seen.filter(c => c?.targetingKey === 'bob')).toHaveLength(1)
+  })
+})
+
 describe('numberFlag()', () => {
   afterEach(() => OpenFeature.clearProviders())
 
