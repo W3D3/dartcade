@@ -1,5 +1,6 @@
 <!-- Courses players made (`#/minigolf/browse`, behind minigolf.userCourses.enabled): search by name, play counts, a copy to edit, and a way to report one. -->
 <script lang="ts">
+  import { Skeleton } from '$lib/components/ui/skeleton'
   import LoadingBlock from '$lib/components/LoadingBlock.svelte'
   import { hrefs } from '$lib/routes'
   import { debounced, SEARCH_DEBOUNCE_MS } from '$lib/utils'
@@ -74,7 +75,13 @@
     {#if notice}<p role="status" class="text-[14px] text-text-muted">{notice}</p>{/if}
 
     {#if courses === null}
-      <LoadingBlock rows={4} label="Loading courses" onretry={() => void refresh()} />
+      <LoadingBlock label="Loading courses" onretry={() => void refresh()}>
+        {#snippet skeleton()}
+          <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {#each [0, 1, 2, 3, 4, 5] as i (i)}<Skeleton class="h-64 rounded-card" />{/each}
+          </div>
+        {/snippet}
+      </LoadingBlock>
     {:else if courses.length === 0}
       <p class="text-[14px] text-text-muted">
         {search.trim() ? 'No course has that name.' : 'No player has published a course yet. Make the first one under My courses.'}
