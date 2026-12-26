@@ -3,12 +3,12 @@
   // Bracket / Players / Rules, your match with Back to the match, Watch on the live matches you are
   // not in, and the schedule. The setup comes from the API, the running state from /ws/tournament.
   // `code`: an invite link's, for someone who holds no spot in it. Behind tournaments.enabled.
+  import TournamentSkeleton from '$lib/components/tournaments/TournamentSkeleton.svelte'
   import { onDestroy } from 'svelte'
   import { ChevronLeft, Trophy } from '@lucide/svelte'
   import { querystring } from 'svelte-spa-router'
   import Avatar from '$lib/components/Avatar.svelte'
   import Layout from '$lib/components/Layout.svelte'
-  import LoadingBlock from '$lib/components/LoadingBlock.svelte'
   import EmptyState from '$lib/components/lobby/EmptyState.svelte'
   import SegmentedControl from '$lib/components/stats/SegmentedControl.svelte'
   import BracketTab from '$lib/components/tournaments/live/BracketTab.svelte'
@@ -71,7 +71,7 @@
         {#snippet icon()}<Trophy size={24} />{/snippet}
       </EmptyState>
     {:else if !t || !m || !head}
-      <LoadingBlock />
+      <TournamentSkeleton />
     {:else}
       <header class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between md:gap-5">
         <div class="flex min-w-0 flex-col gap-2">

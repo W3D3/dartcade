@@ -2,10 +2,10 @@
   // The organizer page of an in-person tournament (Tournament-Onsite, Tournament-Onsite-Teams,
   // `#/tournaments/:id/manage`): the header with Edit, Open tournament mode, the players or teams
   // with their claim links, the devices in tournament mode, and how claim links work. Behind tournaments.enabled; organizers only.
+  import TournamentSkeleton from '$lib/components/tournaments/TournamentSkeleton.svelte'
   import { ChevronLeft, Info, Pencil, TvMinimal } from '@lucide/svelte'
   import { replace } from 'svelte-spa-router'
   import Layout from '$lib/components/Layout.svelte'
-  import LoadingBlock from '$lib/components/LoadingBlock.svelte'
   import OnsiteParticipants from '$lib/components/tournaments/OnsiteParticipants.svelte'
   import OrganizersCard from '$lib/components/tournaments/OrganizersCard.svelte'
   import DevicesCard from '$lib/components/tournaments/mode/DevicesCard.svelte'
@@ -58,7 +58,7 @@
     </a>
 
     {#if !$flagsLoaded || t === undefined}
-      <LoadingBlock />
+      <TournamentSkeleton />
     {:else if !$enabled}
       <p class="text-body text-text-muted">Tournaments aren't available yet.</p>
     {:else if !t}
