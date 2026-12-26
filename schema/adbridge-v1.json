@@ -3,8 +3,8 @@
   "$id": "adbridge/v1",
   "title": "adbridge/v1 — bridge → backend envelope",
   "description": "Every message the autodarts-bridge sends to the backend over WSS. The `kind` field is the discriminator; `data` shape depends on it. Raw BM frames are forwarded separately as bm.frame. See diff-rules.md for how the bridge derives dart/takeout/visit events from consecutive BM state snapshots.",
-  "x-adbridge-level": 4,
-  "$comment": "x-adbridge-level: the features of adbridge/v1 this schema describes. Raise it when the server gains something a bridge may rely on; that bridge then raises min_server_level in bridge/compat.json. The server keeps serving every lower level. 1: before bridge releases were split. 2: bridge.hello.level, bridge.update.tag. 3: bridge.source, vision.request. 4: samples.collect, vision.sample. See docs/superpowers/specs/2026-12-04-bridge-releases-design.md.",
+  "x-adbridge-level": 5,
+  "$comment": "x-adbridge-level: the features of adbridge/v1 this schema describes. Raise it when the server gains something a bridge may rely on; that bridge then raises min_server_level in bridge/compat.json. The server keeps serving every lower level. 1: before bridge releases were split. 2: bridge.hello.level, bridge.update.tag. 3: bridge.source, vision.request. 4: samples.collect, vision.sample. 5: the bridge answers the server's WebSocket ping within its 5 s deadline (it sends frames of 32 KB at most), so the server pings it and counts the pong as a sign of life. See docs/superpowers/specs/2026-12-04-bridge-releases-design.md.",
 
   "$defs": {
     "BridgeCloseCode": {
