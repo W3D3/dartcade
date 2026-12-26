@@ -1,7 +1,7 @@
 <script lang="ts">
   // Under the next game (Lobby, Lobby-New, Tablet-Lobby boards): two tabs, "Friends · N online"
   // with every friend and Invite, and the lobby history. The host also sets who can join here. With
-  // chat on, a third tab holds the lobby chat below 2xl (from 2xl up it is the page's right column).
+  // chat on, a third tab holds the lobby chat below lg (from lg up it is the page's dock, LobbyChatDock).
   import { hrefs } from '$lib/routes'
   import { querystring } from 'svelte-spa-router'
   import { readParam, setParam } from '$lib/urlState'
@@ -29,7 +29,7 @@
     lobby: Lobby
     viewerId: string | null
     host: boolean
-    /** The lobby chat as a third tab: chat is on and the page has no chat column (below 2xl). */
+    /** The lobby chat as a third tab: chat is on and the page has no chat dock (below lg). */
     chatTab?: boolean
     oninvite: (userId: string) => Promise<boolean>
     onaccess: (access: LobbyAccess) => void
@@ -37,7 +37,7 @@
 
   // The tab is in the URL (#/lobby?panel=history); Friends is no param
   const picked = $derived(readParam($querystring, 'panel', ['history', 'chat'] as const, 'friends'))
-  // From 2xl up the chat is the page's own column, not a tab here
+  // From lg up the chat is the page's dock, not a tab here
   const tab = $derived(picked === 'chat' && !chatTab ? 'friends' : picked)
   const friends = $derived($me?.friends?.friends ?? [])
   const loaded = $derived($me?.friends != null)

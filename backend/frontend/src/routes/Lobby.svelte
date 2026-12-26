@@ -15,7 +15,7 @@
   import LobbyPeople from '$lib/components/lobby/LobbyPeople.svelte'
   import GameRunningBar from '$lib/components/lobby/GameRunningBar.svelte'
   import { MediaQuery } from 'svelte/reactivity'
-  import LobbyChat from '$lib/components/lobby/LobbyChat.svelte'
+  import LobbyChatDock from '$lib/components/lobby/LobbyChatDock.svelte'
   import { flag } from '$lib/flags'
   import LobbySidePanel from '$lib/components/lobby/LobbySidePanel.svelte'
   import NextGameCard from '$lib/components/lobby/NextGameCard.svelte'
@@ -38,7 +38,6 @@
   const chatOn = flag('chat.ingame.enabled')
   const sharingOn = flag('boards.sharing.enabled')
   // Decided here, not by CSS: a hidden chat would still count as on screen (its lines read, no toast)
-  const wide = new MediaQuery('min-width: 1536px')
   const lgUp = new MediaQuery('min-width: 1024px')
   let ended = $state<LobbyEnd | null>(null)
   // failed: the lobby couldn't be loaded (not a 404, which is "not in a lobby")
@@ -241,7 +240,12 @@
 
 <Layout title="Lobby">
   <div class="flex grow min-h-0 min-w-0">
-    <main class="flex grow min-h-0 flex-col gap-4 md:gap-[22px] box-border min-w-0 overflow-y-auto p-4 md:p-8 xl:px-11">
+    <!-- lg:pb-24 with the chat dock: room for its button under the side panel -->
+    <main
+      class="flex grow min-h-0 flex-col gap-4 md:gap-[22px] box-border min-w-0 overflow-y-auto p-4 md:p-8 xl:px-11 {$chatOn
+        ? 'lg:pb-24'
+        : ''}"
+    >
       {#if ended}
         <EmptyState
           title={ended === 'closed' ? 'The lobby was closed' : "You're no longer in the lobby"}
@@ -320,7 +324,7 @@
             lobby={l}
             {viewerId}
             {host}
-            chatTab={$chatOn && !wide.current}
+            chatTab={$chatOn && !lgUp.current}
             oninvite={invite}
             onaccess={(access: LobbyAccess) => void updateLobby({ access })}
           />
@@ -329,12 +333,9 @@
         <LoadingBlock label="Loading the lobby" onretry={() => void load()} />
       {/if}
     </main>
-    {#if $chatOn && lobby && wide.current}
-      <!-- Lobby-Chat: from 2xl up the chat is the page's right column (the lobby's own xl columns need the
-         width below that); below, a tab of the side panel -->
-      <aside class="flex w-[380px] shrink-0 flex-col border-l border-surface-paused">
-        <LobbyChat {lobby} {viewerId} />
-      </aside>
+    {#if $chatOn && lobby && lgUp.current}
+      <!-- Lobby-Chat: from lg up a dock at the bottom right that floats over the lobby; below, a tab of the side panel -->
+      <LobbyChatDock {lobby} {viewerId} />
     {/if}
   </div>
 </Layout>
