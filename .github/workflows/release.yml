@@ -67,3 +67,17 @@ jobs:
       ref: ${{ inputs.tag || github.ref_name }}
       version: ${{ inputs.tag || github.ref_name }}
       dry_run: ${{ inputs.dry_run || false }}
+
+  # The docs site (docs.dartca.de) describes released behaviour: Cloudflare Pages deploys the docs-live
+  # branch to production, and this moves that branch to the tag's commit. Every other branch and PR gets a
+  # preview deploy only. Forced, so re-tagging or releasing an older line moves it back too
+  docs-live:
+    if: github.event_name == 'push' && github.repository == 'W3D3/dartcade'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ env.TAG }}
+      - run: git push --force origin HEAD:refs/heads/docs-live
