@@ -69,7 +69,7 @@ geometry and would carry over badly between boards.
 - **A kill switch, not a gate**: the flag `detection.collect.enabled` (`defaultRule: 'everyone'`,
   evaluated for the board's owner) lets an admin stop collection at `#/admin/flags` without a
   deploy, and hides the board setting. A self-hosted deployment collects too, but only into its own
-  database: nothing is sent to us.
+  database: nothing is sent to us. Board Manager boards additionally need the flag `detection.collect.boardmanager.enabled` (`defaultRule: 'nobody'`): collection from them is off until an admin turns it on; camera boards' frames only need `detection.collect.enabled`.
 - **One sample per camera dart**: the before and after warped still of each of the three cameras,
   plus a link to the dart. Manual darts have no images and are not kept. Boards with fewer than
   three cameras give no samples for now.

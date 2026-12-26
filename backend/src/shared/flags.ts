@@ -177,8 +177,14 @@ export const FLAG_META = {
   'detection.collect.enabled': {
     kind: 'boolean',
     description:
-      "Keeps each camera dart's before and after stills as training data for the dart detection model, on boards whose owner has it on; shows that setting on their Boards page. Off stops collecting at once.",
+      "Keeps a Dartcade Vision camera board's own frames of each dart as training data, on boards whose owner has it on (and boards.vision.enabled). For Board Manager boards it only shows the board setting, the stills themselves also need detection.collect.boardmanager.enabled. Off stops collecting at once.",
     defaultRule: 'everyone',
+  },
+  'detection.collect.boardmanager.enabled': {
+    kind: 'boolean',
+    description:
+      "Keeps each Board Manager board's camera darts (before and after stills) as training data for the dart detection model, on boards whose owner has it on (also needs detection.collect.enabled). Off (the default) stores nothing from Board Manager boards, whatever a board's own setting; Vision camera boards and already stored samples are unaffected.",
+    defaultRule: 'nobody',
   },
   'coach.enabled': {
     kind: 'boolean',

@@ -6,9 +6,18 @@
 // docs/superpowers/specs/2026-12-13-vision-training-export.md
 import type { Warn } from '../log.js'
 import type { DetectionSource } from '../bridge-gw/connections.js'
+import type { FlagKey } from '../shared/flags.js'
 import { z } from 'zod'
 import { CAMS, SamplePairing, type Sample } from './pairing.js'
 import { VisionPairing, type VisionPart } from './visionPairing.js'
+
+/** The flags a source's samples need for the board's owner: both sources need the global one, Board Manager boards a flag of their own (off by default), camera boards the vision flag. */
+export async function collectFlagsOn(source: DetectionSource, isOn: (key: FlagKey) => Promise<boolean>): Promise<boolean> {
+  return (
+    (await isOn('detection.collect.enabled')) &&
+    (await isOn(source === 'cameras' ? 'boards.vision.enabled' : 'detection.collect.boardmanager.enabled'))
+  )
+}
 
 type Opts = {
   /** Whether the board's samples are kept now (its setting, the flags for its owner). */
