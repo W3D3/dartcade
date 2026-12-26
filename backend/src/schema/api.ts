@@ -4308,7 +4308,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Courses with their status. A player sees the published official courses, the published user courses (visibility `public`, with the author's name) and their own courses with their drafts; user courses are left out unless `minigolf.userCourses.enabled` is on for them. Admins see everything */
+        /** Courses with their status. A player sees the published official courses, the published user courses (visibility `public`, with the author's name) and their own courses with their drafts; user courses are left out unless `minigolf.userCourses.enabled` is on for them. Admins see everything. With `minigolf.ratings.enabled` each course carries its `rating` and `myRating` (and its owner and admins its `ratingStats`) */
         get: operations["listMinigolfCourses"];
         put?: never;
         /** A new course, draft only. An admin makes an official course; a player (with `minigolf.userCourses.enabled`) a private one of their own, using only their own holes */
@@ -4798,6 +4798,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/minigolf/courses/{id}/rating": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["MinigolfCourseId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Rate a published course, 1 to 5 stars, replacing your earlier rating (`minigolf.ratings.enabled`)
+         * @description Only someone who played a seat in a finished, valid game on the course, and never its author. Ratings are anonymous: other players and the author see only the averages
+         */
+        put: operations["rateMinigolfCourse"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/minigolf/courses/{id}/report": {
         parameters: {
             query?: never;
@@ -4916,6 +4938,65 @@ export interface paths {
          * @description Clears the moderation reason. Writes a minigolf.allow audit entry.
          */
         post: operations["allowMinigolfCoursePublish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/minigolf/ratings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every rated course, the most rated first, with its counted ratings (admin or moderator) */
+        get: operations["listMinigolfRatings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/minigolf/courses/{id}/ratings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["MinigolfCourseId"];
+            };
+            cookie?: never;
+        };
+        /** Who rated the course and how, newest first (admin or moderator); never shown to players or the author */
+        get: operations["listMinigolfCourseRaters"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/minigolf/courses/{id}/ratings/{userId}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["MinigolfCourseId"];
+                userId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove one player's rating of a course (admin or moderator)
+         * @description Writes a minigolf.rating.remove audit entry with the stars and the optional reason. The player may rate the course again.
+         */
+        post: operations["removeMinigolfRating"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9914,11 +9995,56 @@ export interface components {
                 /** Format: date-time */
                 at: string;
             } | null;
+            /** @description The average and count of the ratings that count; null below 3 of them. Only with `minigolf.ratings.enabled` */
+            rating?: components["schemas"]["MinigolfRating"] | (null);
+            /** @description Your own stars, null if you did not rate it. Only with `minigolf.ratings.enabled` */
+            myRating?: number | null;
+            /** @description Every counted rating, also below 3: owner and admins only, with `minigolf.ratings.enabled`; null when none */
+            ratingStats?: components["schemas"]["MinigolfRatingStats"] | (null);
+            /** @description You finished a game on it and it is not yours (a single course, with `minigolf.ratings.enabled`) */
+            canRate?: boolean;
             version: number;
             /** Format: date-time */
             updatedAt: string;
             /** Format: date-time */
             publishedAt: string | null;
+        };
+        /** @description A course's average stars (1 to 5) and how many ratings it is of */
+        MinigolfRating: {
+            average: number;
+            count: number;
+        };
+        MinigolfRatingStats: {
+            average: number;
+            count: number;
+            /** @description How many gave 1, 2, 3, 4 and 5 stars */
+            distribution: number[];
+        };
+        MinigolfRatingRequest: {
+            stars: number;
+        };
+        MinigolfRatedCourseList: {
+            courses: {
+                id: string;
+                name: string;
+                /** @description null for an official course */
+                authorName: string | null;
+                /** @description Every rating, also those that do not count */
+                ratings: number;
+                /** @description The ratings that count; null when none does */
+                stats: components["schemas"]["MinigolfRatingStats"] | (null);
+            }[];
+        };
+        MinigolfRaterList: {
+            ratings: {
+                userId: string;
+                name: string;
+                stars: number;
+                /** @description Their finished, valid game on the course still stands, so the rating counts */
+                counts: boolean;
+                /** Format: date-time */
+                updatedAt: string;
+            }[];
         };
         MinigolfCourseList: {
             courses: components["schemas"]["MinigolfCourse"][];
@@ -10191,6 +10317,10 @@ export interface components {
             features: string[];
             /** @description Its first published hole */
             thumbnail: components["schemas"]["MinigolfHole"] | (null);
+            /** @description The average and count of the ratings that count; null below 3 of them. Only with `minigolf.ratings.enabled` */
+            rating?: components["schemas"]["MinigolfRating"] | (null);
+            /** @description Your own stars, null if you did not rate it. Only with `minigolf.ratings.enabled` */
+            myRating?: number | null;
         };
         MinigolfCourseCardList: {
             courses: components["schemas"]["MinigolfCourseCard"][];
@@ -18180,7 +18310,10 @@ export interface operations {
                 features?: string;
                 /** @description Only courses the user played (true) or never played (false) */
                 played?: boolean;
-                sort?: "popular" | "newest" | "name" | "recent";
+                /** @description `rating` (with `minigolf.ratings.enabled`, else popular): the best shown average first, then the most ratings, courses without a shown average last */
+                sort?: "popular" | "newest" | "name" | "recent" | "rating";
+                /** @description With `minigolf.ratings.enabled`: only courses whose shown average (`rating.average`) is at least this; a course without one never passes */
+                minRating?: number;
                 limit?: number;
                 offset?: number;
             };
@@ -18837,6 +18970,45 @@ export interface operations {
             403: components["responses"]["Forbidden"];
         };
     };
+    rateMinigolfCourse: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["MinigolfCourseId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MinigolfRatingRequest"];
+            };
+        };
+        responses: {
+            /** @description The course with your rating */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MinigolfCourse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            /** @description It is your own course (`your own course`), or you have not finished a game on it (`not played`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
     reportMinigolfCourse: {
         parameters: {
             query?: never;
@@ -18998,6 +19170,87 @@ export interface operations {
                 };
                 content?: never;
             };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listMinigolfRatings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The rated courses */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MinigolfRatedCourseList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listMinigolfCourseRaters: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["MinigolfCourseId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The ratings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MinigolfRaterList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    removeMinigolfRating: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["MinigolfCourseId"];
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description Optional; kept in the audit log */
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];

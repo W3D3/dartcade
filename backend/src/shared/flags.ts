@@ -39,6 +39,12 @@ export const FLAG_META = {
     description: 'Lets players make, publish and play their own Minigolf courses (on top of the Minigolf game mode).',
     defaultRule: 'admins',
   },
+  'minigolf.ratings.enabled': {
+    kind: 'boolean',
+    description:
+      'Lets players rate a Minigolf course (1 to 5 stars) once they finished a game on it, and shows the average on course cards and to its author.',
+    defaultRule: 'admins',
+  },
   'gamemode.p121.enabled': {
     kind: 'boolean',
     description: 'Shows 121, the checkout drill, on the Play page.',

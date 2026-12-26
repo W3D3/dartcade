@@ -18,4 +18,6 @@ export const RATE = {
   feedback: { max: 5, timeWindow: '1 hour', hook: 'preHandler', keyGenerator: (req: { userId: string }) => req.userId },
   /** Mails a claim link to an address a signed-in user typed: few per user, whatever the IP. */
   supporterClaim: { max: 5, timeWindow: '1 hour', hook: 'preHandler', keyGenerator: (req: { userId: string }) => req.userId },
+  /** Rating a minigolf course: a change of mind or two, per signed-in user. */
+  rating: { max: 20, timeWindow: '1 minute', hook: 'preHandler', keyGenerator: (req: { userId: string }) => req.userId },
 } as const

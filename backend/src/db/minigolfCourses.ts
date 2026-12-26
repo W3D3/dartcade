@@ -16,8 +16,8 @@ export type CourseVisibility = 'official' | 'private' | 'friends' | 'public'
 /** Who a player's published course is for. */
 export type SharedVisibility = 'friends' | 'public'
 
-/** Who is asking: `userCourses` is minigolf.userCourses.enabled for them (an admin always may); `friendIds` their accepted friends. */
-export type CourseViewer = { id: string; admin: boolean; userCourses: boolean; friendIds: ReadonlySet<string> }
+/** Who is asking: `userCourses` is minigolf.userCourses.enabled for them (an admin always may), `ratings` minigolf.ratings.enabled; `friendIds` their accepted friends. */
+export type CourseViewer = { id: string; admin: boolean; userCourses: boolean; ratings: boolean; friendIds: ReadonlySet<string> }
 
 export type CourseContent = { name: string; description: string; difficulty: 1 | 2 | 3; holeIds: string[] }
 export type CourseRow = {

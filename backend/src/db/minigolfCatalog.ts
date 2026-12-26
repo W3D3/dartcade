@@ -7,10 +7,11 @@ import type { Database } from './schema.js'
 import { CourseContentSchema, parsedJson, readableCourse, type CourseContent, type CourseViewer } from './minigolfCourses.js'
 import { holeSchema } from '../shared/minigolf/holeSchema.js'
 import type { Hole } from '../shared/minigolf/types.js'
+import { RATING_MIN_COUNT } from '../shared/minigolf/ratings.js'
 
 /** Whose course it is, from the viewer's side. */
 export type CourseSource = 'official' | 'mine' | 'friends' | 'community'
-export type CatalogSort = 'popular' | 'newest' | 'name' | 'recent'
+export type CatalogSort = 'popular' | 'newest' | 'name' | 'recent' | 'rating'
 
 export type CatalogFilter = {
   source?: CourseSource
@@ -22,6 +23,8 @@ export type CatalogFilter = {
   /** Every one of these must be on some hole (courseFeatures' names). */
   features?: string[]
   played?: boolean
+  /** Only courses whose shown average (RATING_MIN_COUNT ratings that count and up) is at least this. */
+  minRating?: number
   sort?: CatalogSort
   limit?: number
   offset?: number
@@ -54,6 +57,10 @@ const courseHoleIds = sql`(SELECT jsonb_array_elements_text(c.published->'holeId
 const holeCount = sql<number>`jsonb_array_length(c.published->'holeIds')`
 const par = sql<number>`(SELECT coalesce(sum((h.published->>'par')::int), 0)::int FROM minigolf_holes h WHERE h.id IN ${courseHoleIds})`
 const plays = sql<number>`(SELECT count(*)::int FROM game_sessions g WHERE g.game_id = 'minigolf' AND g.config->>'course' = c.id)`
+/** The shown average of the ratings that count; null below RATING_MIN_COUNT of them. */
+const ratingAverage = sql<number | null>`(SELECT CASE WHEN count(*) >= ${RATING_MIN_COUNT} THEN avg(r.stars) END
+  FROM minigolf_counted_ratings r WHERE r.course_id = c.id)`
+const ratingCount = sql<number>`(SELECT count(*)::int FROM minigolf_counted_ratings r WHERE r.course_id = c.id)`
 const lastPlayed = (userId: string) =>
   sql<Date | null>`(SELECT max(g.created_at) FROM game_sessions g JOIN game_players p ON p.session_id = g.id
     WHERE g.game_id = 'minigolf' AND g.config->>'course' = c.id AND p.user_id = ${userId})`
@@ -97,7 +104,7 @@ function sourceWhere(eb: Eb, source: CourseSource, v: CourseViewer) {
 
 /** The published courses `v` may read that match `f`, without paging. */
 function matching(db: Kysely<Database>, v: CourseViewer, f: Omit<CatalogFilter, 'sort' | 'limit' | 'offset'>) {
-  const { source, ids, difficulty, minHoles, maxHoles, features, played } = f
+  const { source, ids, difficulty, minHoles, maxHoles, features, played, minRating } = f
   const search = f.search?.trim()
   let q = db
     .selectFrom('minigolf_courses as c')
@@ -111,6 +118,7 @@ function matching(db: Kysely<Database>, v: CourseViewer, f: Omit<CatalogFilter, 
   if (minHoles !== undefined) q = q.where(sql<SqlBool>`${holeCount} >= ${minHoles}`)
   if (maxHoles !== undefined) q = q.where(sql<SqlBool>`${holeCount} <= ${maxHoles}`)
   if (features?.length) q = q.where(sql<SqlBool>`${courseFeatures} @> ${sql.val(features)}::text[]`)
+  if (minRating !== undefined) q = q.where(sql<SqlBool>`${ratingAverage} >= ${minRating}`)
   if (played !== undefined) q = q.where(sql<SqlBool>`${lastPlayed(v.id)} IS ${played ? sql`NOT NULL` : sql`NULL`}`)
   return q
 }
@@ -132,6 +140,11 @@ export async function catalogCourses(
       if (sort === 'newest') return q.orderBy('c.published_at', 'desc')
       if (sort === 'name') return q.orderBy(sql`lower(c.published->>'name')`)
       if (sort === 'recent') return q.orderBy(sql`last_played DESC NULLS LAST`).orderBy('plays', 'desc')
+      if (sort === 'rating')
+        return q
+          .orderBy(sql`${ratingAverage} DESC NULLS LAST`)
+          .orderBy(sql`${ratingCount} DESC`)
+          .orderBy('plays', 'desc')
       return q.orderBy('plays', 'desc').orderBy('c.published_at', 'desc')
     })
     .orderBy('c.id')

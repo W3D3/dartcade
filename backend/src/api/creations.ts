@@ -11,7 +11,7 @@ import { flagEnabled, loadFlagUser } from '../flags/index.js'
 import { listMissions } from '../db/missions.js'
 import { draftedHoleIds, getHole, listCourses, listHoles, ownedCourses } from '../db/minigolfCourses.js'
 import { viewerOf as missionViewerOf, toCard } from './missions.js'
-import { viewerOf as courseViewerOf, serializeCourse, serializeHoleRow } from './minigolfCourses.js'
+import { viewerOf as courseViewerOf, ratingsOf, serializeCourse, serializeHoleRow } from './minigolfCourses.js'
 import { requireFlag } from './flagGate.js'
 import { fromSpec } from './spec.js'
 import type { Route } from './route.js'
@@ -39,12 +39,19 @@ async function golfOf(db: Kysely<Database>, userId: string) {
   // The friends' published courses (for friends or everyone) and the holes in them, published content only
   const shared = readable.filter(c => c.ownerUserId !== null && v.friendIds.has(c.ownerUserId) && c.published !== null)
   const holeIds = [...new Set(shared.flatMap(c => c.published?.holeIds ?? []))]
-  const sharedHoles = (await Promise.all(holeIds.map(id => getHole(db, id)))).flatMap(h => (h?.published ? [h] : []))
+  const [sharedHoles, ratings] = await Promise.all([
+    Promise.all(holeIds.map(id => getHole(db, id))).then(rows => rows.flatMap(h => (h?.published ? [h] : []))),
+    ratingsOf(
+      db,
+      v,
+      [...courses, ...shared].map(c => c.id),
+    ),
+  ])
   return {
     holes: holes.map(h => serializeHoleRow(h, v)),
-    courses: courses.map(c => serializeCourse(c, v, drafted)),
+    courses: courses.map(c => serializeCourse(c, v, drafted, ratings)),
     coursePlays: Object.fromEntries(courses.map(c => [c.id, c.plays])),
-    sharedCourses: shared.map(c => serializeCourse(c, v, drafted)),
+    sharedCourses: shared.map(c => serializeCourse(c, v, drafted, ratings)),
     sharedHoles: sharedHoles.map(h => serializeHoleRow(h, v)),
   }
 }

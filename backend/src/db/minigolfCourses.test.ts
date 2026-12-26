@@ -26,8 +26,8 @@ import { greenhornCourse } from '../shared/minigolf/courses/greenhorn.js'
 import { testCourse } from '../shared/minigolf/courses/test.js'
 import type { Hole } from '../shared/minigolf/types.js'
 
-const ADMIN = { id: 'admin', admin: true, userCourses: true, friendIds: new Set<string>() }
-const PLAYER = { id: 'player', admin: false, userCourses: false, friendIds: new Set<string>() }
+const ADMIN = { id: 'admin', admin: true, userCourses: true, ratings: false, friendIds: new Set<string>() }
+const PLAYER = { id: 'player', admin: false, userCourses: false, ratings: false, friendIds: new Set<string>() }
 
 describe.skipIf(!process.env.TEST_DATABASE_URL)('minigolf courses and holes', () => {
   let db: Kysely<Database>

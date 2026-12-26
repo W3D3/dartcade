@@ -10,6 +10,9 @@ import { isAdmin } from '../auth/admin.js'
 import { requireAuth } from '../auth/middleware.js'
 import { flagEnabled, loadFlagUser } from '../flags/index.js'
 import { friendIdsOf } from '../db/friends.js'
+import { finishedOn, myRatings, ratingStats, setRating } from '../db/minigolfRatings.js'
+import { RATE } from './rateLimits.js'
+import { publicRating, type RatingStats } from '../shared/minigolf/ratings.js'
 import {
   listCourses,
   getCourse,
@@ -76,8 +79,12 @@ type Opts = FastifyPluginOptions & { db: Kysely<Database> }
 export async function viewerOf(db: Kysely<Database>, userId: string): Promise<CourseViewer> {
   const user = await loadFlagUser(db, userId)
   const admin = !!user && isAdmin(user)
-  const [userCourses, friendIds] = await Promise.all([flagEnabled('minigolf.userCourses.enabled', user), friendIdsOf(db, userId)])
-  return { id: userId, admin, userCourses: admin || userCourses, friendIds: new Set(friendIds) }
+  const [userCourses, ratings, friendIds] = await Promise.all([
+    flagEnabled('minigolf.userCourses.enabled', user),
+    flagEnabled('minigolf.ratings.enabled', user),
+    friendIdsOf(db, userId),
+  ])
+  return { id: userId, admin, userCourses: admin || userCourses, ratings, friendIds: new Set(friendIds) }
 }
 
 const forbidden = () => new ApiError(403, { error: 'forbidden' })
@@ -132,13 +139,38 @@ type ApiCourse = Omit<CourseRow, 'updatedAt' | 'publishedAt' | 'draft' | 'modera
   draft?: CourseRow['draft']
   hasChanges?: boolean
   builtIn?: boolean
+  rating?: { average: number; count: number } | null
+  myRating?: number | null
+  ratingStats?: RatingStats | null
+  canRate?: boolean
+}
+
+/** The ratings of a list of courses as one viewer sees them (minigolf.ratings.enabled). */
+export type CourseRatings = { stats: Map<string, RatingStats>; mine: Map<string, number> }
+
+/** The ratings of `courseIds` as `v` sees them; undefined while minigolf.ratings.enabled is off for them, so no rating field goes out. */
+export async function ratingsOf(db: Kysely<Database>, v: CourseViewer, courseIds: string[]): Promise<CourseRatings | undefined> {
+  if (!v.ratings) return undefined
+  const [stats, mine] = await Promise.all([ratingStats(db, courseIds), myRatings(db, v.id, courseIds)])
+  return { stats, mine }
+}
+
+/** A course's rating fields: everyone the shown average and their own stars; its owner and admins also every count. */
+function ratingFields(row: CourseRow, v: CourseViewer, ratings: CourseRatings | undefined) {
+  if (!ratings) return {}
+  const stats = ratings.stats.get(row.id)
+  return {
+    rating: publicRating(stats),
+    myRating: ratings.mine.get(row.id) ?? null,
+    ...(seesDraft(row.ownerUserId, v) && { ratingStats: stats ?? null }),
+  }
 }
 
 /**
  * A course row as the API returns it. Its owner and admins get `draft`, `hasChanges` (its own
  * draft, or a draft of one of its holes: `drafted`, from draftedHoleIds) and `builtIn`; others none.
  */
-export function serializeCourse(row: CourseRow, v: CourseViewer, drafted: Set<string>): ApiCourse {
+export function serializeCourse(row: CourseRow, v: CourseViewer, drafted: Set<string>, ratings?: CourseRatings): ApiCourse {
   const base = {
     id: row.id,
     ownerUserId: row.ownerUserId,
@@ -148,6 +180,7 @@ export function serializeCourse(row: CourseRow, v: CourseViewer, drafted: Set<st
     version: row.version,
     updatedAt: row.updatedAt.toISOString(),
     publishedAt: row.publishedAt?.toISOString() ?? null,
+    ...ratingFields(row, v, ratings),
   }
   if (!seesDraft(row.ownerUserId, v)) return base
   const hasChanges = row.draft !== null || (row.published?.holeIds ?? []).some(id => drafted.has(id))
@@ -155,12 +188,22 @@ export function serializeCourse(row: CourseRow, v: CourseViewer, drafted: Set<st
   return { ...base, draft: row.draft, hasChanges, builtIn: isBuiltInCourse(row.id), moderation }
 }
 
-/** The course after a write, read again so it carries the author's name. */
+/** The course after a write, read again so it carries the author's name; with ratings on, also whether the viewer may rate it. */
 async function respondCourse(db: Kysely<Database>, id: string, v: CourseViewer): Promise<ApiCourse> {
   const row = await getCourse(db, id)
   if (!row) throw notFound()
-  return serializeCourse(visibleTo(row, v), v, await draftedHoleIds(db))
+  return respondRow(db, row, v)
 }
+
+async function respondRow(db: Kysely<Database>, row: CourseRow, v: CourseViewer): Promise<ApiCourse> {
+  const [drafted, ratings] = await Promise.all([draftedHoleIds(db), ratingsOf(db, v, [row.id])])
+  const course = serializeCourse(visibleTo(row, v), v, drafted, ratings)
+  return ratings ? { ...course, canRate: await mayRate(db, row, v.id) } : course
+}
+
+/** Whether `userId` may rate the course: not its author, and they finished a game on it. */
+const mayRate = async (db: Kysely<Database>, row: CourseRow, userId: string) =>
+  row.ownerUserId !== userId && (await finishedOn(db, row.id, userId))
 
 type ApiHoleRow = Omit<HoleRow, 'updatedAt' | 'publishedAt' | 'published' | 'draft'> & {
   published: ApiHole | null
@@ -184,12 +227,13 @@ export function serializeHoleRow(row: HoleRow & { usedBy?: number }, v: CourseVi
   }
 }
 
-/** A catalog card as the API returns it. */
-export const apiCard = (c: CourseCard) => ({
+/** A catalog card as the API returns it; with `ratings`, also its shown average and the viewer's own stars. */
+export const apiCard = (c: CourseCard, ratings?: CourseRatings) => ({
   ...c,
   publishedAt: c.publishedAt?.toISOString() ?? null,
   lastPlayedAt: c.lastPlayedAt?.toISOString() ?? null,
   thumbnail: toApiHole(c.thumbnail),
+  ...(ratings && { rating: publicRating(ratings.stats.get(c.id)), myRating: ratings.mine.get(c.id) ?? null }),
 })
 
 /** Courses and holes. Reads: every signed-in user (user courses need the flag). Writes: a course's or hole's owner with the flag, and admins. */
@@ -202,8 +246,15 @@ export function minigolfCoursesApiPlugin(app: FastifyInstance, opts: Opts, done:
     async req => {
       const v = await viewerOf(db, req.userId)
       const rows = await listCourses(db, v)
-      const drafted = await draftedHoleIds(db)
-      return { courses: rows.map(r => serializeCourse(r, v, drafted)) }
+      const [drafted, ratings] = await Promise.all([
+        draftedHoleIds(db),
+        ratingsOf(
+          db,
+          v,
+          rows.map(r => r.id),
+        ),
+      ])
+      return { courses: rows.map(r => serializeCourse(r, v, drafted, ratings)) }
     },
   )
 
@@ -212,10 +263,17 @@ export function minigolfCoursesApiPlugin(app: FastifyInstance, opts: Opts, done:
     { preValidation: requireAuth, schema: fromSpec('browseMinigolfCourses') },
     async req => {
       const v = await viewerOf(db, req.userId)
-      const { features, ...q } = req.query
-      const filter = { ...q, features: features?.split(',') }
+      const { features, minRating, sort, ...q } = req.query
+      // Rating sort and filter only while ratings are on for the viewer
+      const byRating = v.ratings ? { minRating, sort } : { sort: sort === 'rating' ? undefined : sort }
+      const filter = { ...q, ...byRating, features: features?.split(',') }
       const [page, chips] = await Promise.all([catalogCourses(db, v, filter), q.offset ? undefined : catalogFeatures(db, v, q.source)])
-      return { courses: page.courses.map(apiCard), total: page.total, ...(chips && { features: chips }) }
+      const ratings = await ratingsOf(
+        db,
+        v,
+        page.courses.map(c => c.id),
+      )
+      return { courses: page.courses.map(c => apiCard(c, ratings)), total: page.total, ...(chips && { features: chips }) }
     },
   )
 
@@ -227,7 +285,7 @@ export function minigolfCoursesApiPlugin(app: FastifyInstance, opts: Opts, done:
       const card = (await catalogCourses(db, v, { ids: [req.params.id], limit: 1 })).courses.at(0)
       const course = card && (await publishedCourse(db, card.id))
       if (!card || !course) throw notFound()
-      return { course: apiCard(card), holes: course.holes.flatMap(h => toApiHole(h) ?? []) }
+      return { course: apiCard(card, await ratingsOf(db, v, [card.id])), holes: course.holes.flatMap(h => toApiHole(h) ?? []) }
     },
   )
 
@@ -254,7 +312,22 @@ export function minigolfCoursesApiPlugin(app: FastifyInstance, opts: Opts, done:
       const v = await viewerOf(db, req.userId)
       const row = await getCourse(db, req.params.id)
       if (!row || !canReadCourse(row, v)) throw notFound()
-      return serializeCourse(visibleTo(row, v), v, await draftedHoleIds(db))
+      return respondRow(db, row, v)
+    },
+  )
+
+  app.put<Route<'rateMinigolfCourse'>>(
+    '/api/minigolf/courses/:id/rating',
+    { preValidation: requireAuth, schema: fromSpec('rateMinigolfCourse'), config: { rateLimit: RATE.rating } },
+    async req => {
+      const v = await viewerOf(db, req.userId)
+      if (!v.ratings) throw notFound()
+      const row = await getCourse(db, req.params.id)
+      if (!row || !canReadCourse(row, v) || row.published === null) throw notFound()
+      if (row.ownerUserId === req.userId) throw new ApiError(409, { error: 'your own course' })
+      if (!(await finishedOn(db, row.id, req.userId))) throw new ApiError(409, { error: 'not played' })
+      await setRating(db, row.id, req.userId, req.body.stars)
+      return respondRow(db, row, v)
     },
   )
 

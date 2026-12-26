@@ -44,7 +44,7 @@ export async function listReportedCourses(db: Kysely<Database>, moderatorId: str
   }
   if (byCourse.size === 0) return []
   const ids = [...byCourse.keys()]
-  const moderator = { id: moderatorId, admin: true, userCourses: true, friendIds: new Set<string>() }
+  const moderator = { id: moderatorId, admin: true, userCourses: true, ratings: false, friendIds: new Set<string>() }
   const { courses } = await catalogCourses(db, moderator, { ids, limit: ids.length })
   return courses.map(course => ({ course, reports: byCourse.get(course.id) ?? [] })).sort((a, b) => b.reports.length - a.reports.length)
 }

@@ -636,17 +636,17 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('minigolf courses API', { timeou
       const friendsHole = (await createHoleAs(asOwner, validHole('f'))).json()
       const friendsOnly = (await createCourseAs(asOwner, content([friendsHole.id], 'Friends only'))).json()
       await call('POST', `/api/minigolf/courses/${friendsOnly.id}/publish?visibility=friends`, asOwner)
-      const all = await listCourses(db, { id: 'admin', admin: true, userCourses: true, friendIds: new Set<string>() })
-      const friend = { id: 'other', admin: false, userCourses: true, friendIds: new Set(['owner']) }
+      const all = await listCourses(db, { id: 'admin', admin: true, userCourses: true, ratings: false, friendIds: new Set<string>() })
+      const friend = { id: 'other', admin: false, userCourses: true, ratings: false, friendIds: new Set(['owner']) }
       expect((await listCourses(db, friend)).map(c => c.id)).toContain(friendsOnly.id)
       expect((await listCourses(db, { ...friend, friendIds: new Set<string>() })).map(c => c.id)).not.toContain(friendsOnly.id)
       for (const viewer of [
         friend,
-        { id: 'owner', admin: false, userCourses: true, friendIds: new Set<string>() },
-        { id: 'owner', admin: false, userCourses: false, friendIds: new Set<string>() },
-        { id: 'other', admin: false, userCourses: true, friendIds: new Set<string>() },
-        { id: 'other', admin: false, userCourses: false, friendIds: new Set<string>() },
-        { id: 'admin', admin: true, userCourses: false, friendIds: new Set<string>() },
+        { id: 'owner', admin: false, userCourses: true, ratings: false, friendIds: new Set<string>() },
+        { id: 'owner', admin: false, userCourses: false, ratings: false, friendIds: new Set<string>() },
+        { id: 'other', admin: false, userCourses: true, ratings: false, friendIds: new Set<string>() },
+        { id: 'other', admin: false, userCourses: false, ratings: false, friendIds: new Set<string>() },
+        { id: 'admin', admin: true, userCourses: false, ratings: false, friendIds: new Set<string>() },
       ]) {
         const listed = (await listCourses(db, viewer)).map(c => c.id).sort()
         expect(listed).toEqual(

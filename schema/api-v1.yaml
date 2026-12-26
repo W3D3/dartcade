@@ -5135,7 +5135,8 @@ paths:
         Courses with their status. A player sees the published official courses, the published
         user courses (visibility `public`, with the author's name) and their own courses with their
         drafts; user courses are left out unless `minigolf.userCourses.enabled` is on for them.
-        Admins see everything
+        Admins see everything. With `minigolf.ratings.enabled` each course carries its `rating`
+        and `myRating` (and its owner and admins its `ratingStats`)
       tags: [minigolf]
       responses:
         '200':
@@ -5346,7 +5347,16 @@ paths:
             schema: { type: boolean },
             description: Only courses the user played (true) or never played (false),
           }
-        - { name: sort, in: query, required: false, schema: { type: string, enum: [popular, newest, name, recent], default: popular } }
+        - name: sort
+          in: query
+          required: false
+          description: '`rating` (with `minigolf.ratings.enabled`, else popular): the best shown average first, then the most ratings, courses without a shown average last'
+          schema: { type: string, enum: [popular, newest, name, recent, rating], default: popular }
+        - name: minRating
+          in: query
+          required: false
+          description: 'With `minigolf.ratings.enabled`: only courses whose shown average (`rating.average`) is at least this; a course without one never passes'
+          schema: { type: number, minimum: 1, maximum: 5 }
         - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 48, default: 24 } }
         - { name: offset, in: query, required: false, schema: { type: integer, minimum: 0, default: 0 } }
       responses:
@@ -5803,6 +5813,37 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
 
+  /api/minigolf/courses/{id}/rating:
+    parameters:
+      - $ref: '#/components/parameters/MinigolfCourseId'
+    put:
+      operationId: rateMinigolfCourse
+      summary: Rate a published course, 1 to 5 stars, replacing your earlier rating (`minigolf.ratings.enabled`)
+      description: >-
+        Only someone who played a seat in a finished, valid game on the course, and never its
+        author. Ratings are anonymous: other players and the author see only the averages
+      tags: [minigolf]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MinigolfRatingRequest' }
+      responses:
+        '200':
+          description: The course with your rating
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MinigolfCourse' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: 'It is your own course (`your own course`), or you have not finished a game on it (`not played`)'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorResponse' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
   /api/minigolf/courses/{id}/report:
     parameters:
       - $ref: '#/components/parameters/MinigolfCourseId'
@@ -5910,6 +5951,65 @@ paths:
       tags: [admin]
       responses:
         '204': { description: Allowed }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/admin/minigolf/ratings:
+    get:
+      operationId: listMinigolfRatings
+      summary: Every rated course, the most rated first, with its counted ratings (admin or moderator)
+      tags: [admin]
+      responses:
+        '200':
+          description: The rated courses
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MinigolfRatedCourseList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/admin/minigolf/courses/{id}/ratings:
+    parameters:
+      - $ref: '#/components/parameters/MinigolfCourseId'
+    get:
+      operationId: listMinigolfCourseRaters
+      summary: Who rated the course and how, newest first (admin or moderator); never shown to players or the author
+      tags: [admin]
+      responses:
+        '200':
+          description: The ratings
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MinigolfRaterList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/admin/minigolf/courses/{id}/ratings/{userId}/remove:
+    parameters:
+      - $ref: '#/components/parameters/MinigolfCourseId'
+      - { name: userId, in: path, required: true, schema: { type: string, minLength: 1 } }
+    post:
+      operationId: removeMinigolfRating
+      summary: Remove one player's rating of a course (admin or moderator)
+      description: Writes a minigolf.rating.remove audit entry with the stars and the optional reason. The player may rate the course again.
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              additionalProperties: false
+              properties:
+                reason: { type: string, maxLength: 500, description: Optional; kept in the audit log }
+      responses:
+        '204': { description: Removed }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -12843,9 +12943,88 @@ components:
           properties:
             reason: { type: string }
             at: { type: string, format: date-time }
+        rating:
+          anyOf: [{ $ref: '#/components/schemas/MinigolfRating' }, { type: string, nullable: true, enum: [null] }]
+          description: 'The average and count of the ratings that count; null below 3 of them. Only with `minigolf.ratings.enabled`'
+        myRating:
+          {
+            type: integer,
+            minimum: 1,
+            maximum: 5,
+            nullable: true,
+            description: 'Your own stars, null if you did not rate it. Only with `minigolf.ratings.enabled`',
+          }
+        ratingStats:
+          anyOf: [{ $ref: '#/components/schemas/MinigolfRatingStats' }, { type: string, nullable: true, enum: [null] }]
+          description: 'Every counted rating, also below 3: owner and admins only, with `minigolf.ratings.enabled`; null when none'
+        canRate:
+          { type: boolean, description: 'You finished a game on it and it is not yours (a single course, with `minigolf.ratings.enabled`)' }
         version: { type: integer, minimum: 0 }
         updatedAt: { type: string, format: date-time }
         publishedAt: { type: string, format: date-time, nullable: true }
+    MinigolfRating:
+      type: object
+      description: A course's average stars (1 to 5) and how many ratings it is of
+      required: [average, count]
+      additionalProperties: false
+      properties:
+        average: { type: number, minimum: 1, maximum: 5 }
+        count: { type: integer, minimum: 1 }
+    MinigolfRatingStats:
+      type: object
+      required: [average, count, distribution]
+      additionalProperties: false
+      properties:
+        average: { type: number, minimum: 1, maximum: 5 }
+        count: { type: integer, minimum: 1 }
+        distribution:
+          type: array
+          description: How many gave 1, 2, 3, 4 and 5 stars
+          minItems: 5
+          maxItems: 5
+          items: { type: integer, minimum: 0 }
+    MinigolfRatingRequest:
+      type: object
+      required: [stars]
+      additionalProperties: false
+      properties:
+        stars: { type: integer, minimum: 1, maximum: 5 }
+    MinigolfRatedCourseList:
+      type: object
+      required: [courses]
+      additionalProperties: false
+      properties:
+        courses:
+          type: array
+          items:
+            type: object
+            required: [id, name, authorName, ratings, stats]
+            additionalProperties: false
+            properties:
+              id: { type: string }
+              name: { type: string }
+              authorName: { type: string, nullable: true, description: null for an official course }
+              ratings: { type: integer, minimum: 1, description: 'Every rating, also those that do not count' }
+              stats:
+                anyOf: [{ $ref: '#/components/schemas/MinigolfRatingStats' }, { type: string, nullable: true, enum: [null] }]
+                description: The ratings that count; null when none does
+    MinigolfRaterList:
+      type: object
+      required: [ratings]
+      additionalProperties: false
+      properties:
+        ratings:
+          type: array
+          items:
+            type: object
+            required: [userId, name, stars, counts, updatedAt]
+            additionalProperties: false
+            properties:
+              userId: { type: string }
+              name: { type: string }
+              stars: { type: integer, minimum: 1, maximum: 5 }
+              counts: { type: boolean, description: 'Their finished, valid game on the course still stands, so the rating counts' }
+              updatedAt: { type: string, format: date-time }
     MinigolfCourseList:
       type: object
       required: [courses]
@@ -13198,6 +13377,17 @@ components:
           {
             anyOf: [{ $ref: '#/components/schemas/MinigolfHole' }, { type: string, nullable: true, enum: [null] }],
             description: Its first published hole,
+          }
+        rating:
+          anyOf: [{ $ref: '#/components/schemas/MinigolfRating' }, { type: string, nullable: true, enum: [null] }]
+          description: 'The average and count of the ratings that count; null below 3 of them. Only with `minigolf.ratings.enabled`'
+        myRating:
+          {
+            type: integer,
+            minimum: 1,
+            maximum: 5,
+            nullable: true,
+            description: 'Your own stars, null if you did not rate it. Only with `minigolf.ratings.enabled`',
           }
     MinigolfCourseCardList:
       type: object
