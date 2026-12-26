@@ -25,6 +25,8 @@
   import type { DrawSetup } from '$shared/tournaments/run'
   import { SPOT_NAME_MAX } from '$shared/tournaments/participants'
   import { TEAM_LIMITS } from '$shared/teams'
+  import { readableOn } from '$lib/contrast'
+  import { THEME } from '$lib/theme'
   import EditTeamDialog from './EditTeamDialog.svelte'
   import ParticipantsAdd from './ParticipantsAdd.svelte'
   import SpotPill from './SpotPill.svelte'
@@ -127,7 +129,7 @@
               title="Team tag, 2–4 letters"
               {disabled}
               class="w-14 shrink-0 px-2 text-center font-mono uppercase"
-              style="color:{t.color}"
+              style="color:{readableOn(t.color, THEME.surfacePanel)}"
             />
             <Input bind:value={t.name} aria-label="Team {i + 1} name" maxlength={TEAM_LIMITS.nameMax + 8} {disabled} class="min-w-0 grow" />
             <Button variant="ghost" size="icon-sm" aria-label="Edit {t.name}" {disabled} onclick={() => (editing = i)}

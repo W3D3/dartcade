@@ -111,9 +111,13 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('in-person participants API', ()
   it('moves spots between teams and says which team still has an empty spot', async () => {
     const team = (name: string, tag: string, ...players: Entry['players']): Entry => ({ name, tag, color: '#9b7bff', players })
     const first = (
-      await put('pairs', [team('Treble Trouble', 'tt', { name: 'Anna' }, { name: 'Jonas' }), team('Oche Owls', 'OWL', { name: 'Mia' })])
+      await put('pairs', [
+        { ...team('Treble Trouble', 'tt', { name: 'Anna' }, { name: 'Jonas' }), color: '#A1B2C3' },
+        team('Oche Owls', 'OWL', { name: 'Mia' }),
+      ])
     ).json<Participants>()
-    expect(first.entries[0]).toMatchObject({ name: 'Treble Trouble', tag: 'TT', color: '#9b7bff' })
+    expect(first.entries[0]).toMatchObject({ name: 'Treble Trouble', tag: 'TT', color: '#a1b2c3' })
+    expect((await put('pairs', [{ ...team('Treble Trouble', 'tt', { name: 'Anna' }), color: 'red' }])).statusCode).toBe(400)
     expect(first.startBlocker).toBe('Oche Owls still needs a 2nd player before you can start.')
     const [tt, owls] = first.entries
     const [anna, jonas] = tt.players

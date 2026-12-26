@@ -60,8 +60,9 @@
 >
   <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
     <span
-      class="inline-flex items-center h-[30px] px-3 box-border rounded-sm font-display font-bold text-[18px] tracking-wordmark uppercase whitespace-nowrap
-                 {team.active ? 'bg-accent text-accent-fg' : 'border-2 border-text text-text'}">{ranked?.label ?? team.name}</span
+      class="inline-block max-w-full truncate h-[30px] px-3 box-border rounded-sm font-display font-bold text-[18px] tracking-wordmark uppercase
+                 {team.active ? 'leading-[30px] bg-accent text-accent-fg' : 'leading-[26px] border-2 border-text text-text'}"
+      >{ranked?.label ?? team.name}</span
     >
     {#if ranked?.rating != null}<TeamRatingChip rating={ranked.rating} />{/if}
     <span class="ml-auto flex items-center gap-3">

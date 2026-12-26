@@ -5,8 +5,7 @@ import type { components } from '$lib/api/schema'
 import type { TeamInvite } from '$lib/api/lobby-ws'
 
 export type Team = components['schemas']['Team']
-export type TeamColor = components['schemas']['TeamColor']
-export type TeamFields = { name: string; tag: string; color: TeamColor }
+export type TeamFields = { name: string; tag: string; color: string }
 
 const reason = (res: { error?: { error: string } }): string | null => res.error?.error ?? null
 

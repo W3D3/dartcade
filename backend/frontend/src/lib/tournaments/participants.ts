@@ -7,7 +7,7 @@ import { plural } from '$lib/fmt'
 import { hrefs } from '$lib/routes'
 import { FORMAT_LONG, gameLine } from './browse'
 import type { Tournament } from './create'
-import { TEAM_COLORS, type TeamColor } from '$shared/teams'
+import { TEAM_COLORS } from '$shared/teams'
 import { cleanEntries, participantProblems, startBlocker, type EntryInput } from '$shared/tournaments/participants'
 import type { DrawSetup } from '$shared/tournaments/run'
 
@@ -28,7 +28,7 @@ export interface DraftEntry {
   id?: string
   name: string
   tag: string
-  color: TeamColor
+  color: string
   players: DraftSpot[]
 }
 

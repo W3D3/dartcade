@@ -8667,8 +8667,8 @@ export interface components {
                 badge?: string;
             };
         };
-        /** @enum {string} */
-        TeamColor: "#9b7bff" | "#4fd1c5" | "#ff8a4a" | "#3fb6e8" | "#eac24f" | "#7fd18f" | "#ff6b9a" | "#c6f24e";
+        /** @description A preset or custom colour, #rrggbb; stored and sent in lower case */
+        TeamColor: string;
         /**
          * TeamInvite
          * @description An invite to a named team, waiting for the viewer's answer (Teams tab; pushed on /ws/me).
@@ -9163,11 +9163,8 @@ export interface components {
             id: string;
             name: string;
             tag: string | null;
-            /**
-             * @description A TeamColor, or none
-             * @enum {string|null}
-             */
-            color: "#9b7bff" | "#4fd1c5" | "#ff8a4a" | "#3fb6e8" | "#eac24f" | "#7fd18f" | "#ff6b9a" | "#c6f24e" | null;
+            /** @description A team colour, or none */
+            color: string | null;
             players: components["schemas"]["TournamentSpot"][];
         };
         TournamentClaim: {
@@ -9202,15 +9199,12 @@ export interface components {
         TournamentParticipantsInput: {
             entries: {
                 id?: string;
-                /** @description Teams: 3-24 characters, unique; solo: ignored */
+                /** @description Teams: 3-30 characters, unique; solo: ignored */
                 name: string;
                 /** @description Teams: 2-4 letters */
                 tag: string | null;
-                /**
-                 * @description A TeamColor, or none
-                 * @enum {string|null}
-                 */
-                color: "#9b7bff" | "#4fd1c5" | "#ff8a4a" | "#3fb6e8" | "#eac24f" | "#7fd18f" | "#ff6b9a" | "#c6f24e" | null;
+                /** @description A team colour (#rrggbb, stored in lower case), or none */
+                color: string | null;
                 players: {
                     id?: string;
                     /** @description 1-24 characters, unique in the tournament ignoring case */
@@ -16591,7 +16585,7 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
-                    /** @description 3 to 24 characters once trimmed; unique ignoring case */
+                    /** @description 3 to 30 characters once trimmed; unique ignoring case */
                     name: string;
                     /** @description 2 to 4 letters, stored in capitals */
                     tag: string;

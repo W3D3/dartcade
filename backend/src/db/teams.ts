@@ -5,7 +5,6 @@ import type { Database, TeamsTable } from './schema.js'
 import type { TeamInvite } from '../schema/lobby-ws.js'
 import type { components } from '../schema/api.js'
 import { PLACEMENT_MATCHES } from '../shared/ranked.js'
-import type { TeamColor } from '../shared/teams.js'
 import { recentX01Averages } from './ranked.js'
 import { toAvatar } from './users.js'
 
@@ -93,17 +92,13 @@ export async function placesTaken(db: Kysely<Database>, teamId: string): Promise
 /** A new team with its captain as the first member (the captain's key is deferred to the commit). */
 export async function insertTeam(
   db: Kysely<Database>,
-  t: { id: string; name: string; tag: string; color: TeamColor; captainUserId: string },
+  t: { id: string; name: string; tag: string; color: string; captainUserId: string },
 ): Promise<void> {
   await db.insertInto('teams').values({ id: t.id, name: t.name, tag: t.tag, color: t.color, captain_user_id: t.captainUserId }).execute()
   await db.insertInto('team_members').values({ team_id: t.id, user_id: t.captainUserId }).execute()
 }
 
-export async function updateTeam(
-  db: Kysely<Database>,
-  id: string,
-  patch: { name?: string; tag?: string; color?: TeamColor },
-): Promise<void> {
+export async function updateTeam(db: Kysely<Database>, id: string, patch: { name?: string; tag?: string; color?: string }): Promise<void> {
   await db.updateTable('teams').set(patch).where('id', '=', id).execute()
 }
 

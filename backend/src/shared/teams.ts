@@ -10,14 +10,13 @@ export const TEAM_LIMITS = {
   teamsPerPlayer: 5,
   inviteDays: 7,
   nameMin: 3,
-  nameMax: 24,
+  nameMax: 30,
 } as const
 
-/** The colours a team picks from, in the board's order. */
+/** The preset colours, in the board's order. A team may also pick any other #rrggbb. */
 export const TEAM_COLORS = ['#9b7bff', '#4fd1c5', '#ff8a4a', '#3fb6e8', '#eac24f', '#7fd18f', '#ff6b9a', '#c6f24e'] as const
-export type TeamColor = (typeof TEAM_COLORS)[number]
-/** What the colour picker reads out. */
-export const TEAM_COLOR_NAMES: Record<TeamColor, string> = {
+/** What the colour picker reads out for a preset. */
+export const TEAM_COLOR_NAMES: Record<string, string> = {
   '#9b7bff': 'Violet',
   '#4fd1c5': 'Teal',
   '#ff8a4a': 'Orange',
@@ -27,6 +26,11 @@ export const TEAM_COLOR_NAMES: Record<TeamColor, string> = {
   '#ff6b9a': 'Pink',
   '#c6f24e': 'Lime',
 }
+
+/** A team colour as stored: lower case. */
+export const cleanTeamColor = (raw: string): string => raw.toLowerCase()
+
+export const isTeamColor = (color: string): boolean => /^#[0-9a-f]{6}$/.test(color)
 
 /** The name as stored and compared (unique ignoring case): trimmed, NFC, inner runs of spaces as one. */
 export const cleanTeamName = (raw: string): string => normalizeName(raw).replace(/\s+/gu, ' ')

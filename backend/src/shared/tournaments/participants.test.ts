@@ -19,9 +19,22 @@ describe('cleanEntries', () => {
   it('cleans a team tag to capitals', () => {
     expect(cleanEntries([{ ...team(' Bar  Flies ', 'Sven'), tag: 'bf' }], 2)[0]).toMatchObject({ name: 'Bar Flies', tag: 'BF' })
   })
+
+  it('keeps a team colour in lower case', () => {
+    expect(cleanEntries([{ ...team('Bar Flies', 'Sven'), color: '#A1B2C3' }], 2)[0].color).toBe('#a1b2c3')
+  })
 })
 
 describe('participantProblems', () => {
+  it('takes team names up to 30 characters and colours as #rrggbb', () => {
+    const t = { teamSize: 2, maxEntries: 8 }
+    expect(participantProblems([team('a'.repeat(30), 'Sven')], t)).toEqual([])
+    expect(participantProblems([team('a'.repeat(31), 'Sven')], t)).toEqual([{ path: 'body/entries/0/name', message: '3 to 30 characters' }])
+    expect(participantProblems([{ ...team('Bar Flies', 'Sven'), color: 'red' }], t)).toEqual([
+      { path: 'body/entries/0/color', message: 'a #rrggbb colour' },
+    ])
+  })
+
   it('accepts a clean list', () => {
     expect(participantProblems(solo('Anna', 'Jonas'), { teamSize: 1, maxEntries: 8 })).toEqual([])
   })
