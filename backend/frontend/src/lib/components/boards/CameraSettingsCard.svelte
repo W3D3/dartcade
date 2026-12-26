@@ -2,6 +2,8 @@
   // The Camera settings card of a board scoring from its bridge's own cameras: which cameras score and
   // in which order, frame rate and size, and the exposure lock. The bridge keeps them; this card shows
   // its last report (reloaded with the board) and sends a change, which the bridge applies in seconds.
+  import LoadingBlock from '$lib/components/LoadingBlock.svelte'
+  import { Skeleton } from '$lib/components/ui/skeleton'
   import { api, type Board } from '$lib/api'
   import { ChevronDown, ChevronUp, SlidersHorizontal } from '@lucide/svelte'
   import SectionCard from './SectionCard.svelte'
@@ -19,6 +21,8 @@
   let draft = $state<CameraSettings | null>(null)
   let saving = $state(false)
   let failed = $state<string | null>(null)
+  // The board whose cameras have answered at least once: until then a camera board shows the card's skeleton
+  let answeredFor = $state<string | null>(null)
 
   // Reloaded whenever the board list refreshes (its poll and the owner's status push), so a report the
   // bridge sends after a change shows up here; an unsaved draft is kept
@@ -35,6 +39,7 @@
     const next = data?.cameras ?? null
     if (!dirty || !next) draft = next && draftOf(next)
     report = next
+    answeredFor = id
   }
 
   async function save() {
@@ -53,7 +58,11 @@
   const dirty = $derived(!!report && !!draft && changed(report, draft))
 </script>
 
-{#if report && draft}
+{#if board.online && board.detectionSource === 'cameras' && answeredFor !== board.id}
+  <LoadingBlock label="Loading the camera settings" class={className}>
+    {#snippet skeleton()}<Skeleton class="h-96 rounded-card" />{/snippet}
+  </LoadingBlock>
+{:else if report && draft}
   {@const d = draft}
   <SectionCard title="Camera settings" icon={SlidersHorizontal} class={className}>
     {#snippet aside()}
