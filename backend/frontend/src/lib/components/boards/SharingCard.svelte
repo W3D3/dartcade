@@ -1,6 +1,7 @@
 <script lang="ts">
   // The board's Shared with card (boards.sharing.enabled): the friends its owner lets play on it, and
   // adding or removing one. A friend only picks the board for a game; the settings stay the owner's.
+  import { Skeleton } from '$lib/components/ui/skeleton'
   import { Users, X } from '@lucide/svelte'
   import { api, type Board } from '$lib/api'
   import type { Friend } from '$lib/api/lobby-ws'
@@ -64,6 +65,8 @@
       </ul>
     {/if}
     <FriendCombobox label="Share with a friend" exclude={shares.map(s => s.userId)} onpick={(f: Friend) => change(f.id, true)} />
+  {:else}
+    <Skeleton class="h-11 rounded-lg md:h-9" />
   {/if}
   {#if error}<ErrorText class="text-small">{error}</ErrorText>{/if}
 </SectionCard>

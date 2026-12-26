@@ -2,6 +2,8 @@
   // Settings' Lights section (Settings-Lights board): pick a board, turn its lights on or off,
   // manage its paired WLED devices and the ones the bridge found, and its light profile with the
   // rule editor. Pairing and editing a device open PairWledDialog, which reloads this section on save.
+  import LoadingBlock from '$lib/components/LoadingBlock.svelte'
+  import { Skeleton } from '$lib/components/ui/skeleton'
   import { onDestroy, onMount } from 'svelte'
   import { querystring } from 'svelte-spa-router'
   import { RotateCcw } from '@lucide/svelte'
@@ -518,6 +520,15 @@
           />
         </div>
       </div>
+    {:else}
+      <LoadingBlock label="Loading the lights">
+        {#snippet skeleton()}
+          <div class="grid grid-cols-1 xl:grid-cols-[1fr_1.08fr] gap-[18px] items-start">
+            <Skeleton class="h-56 rounded-card" />
+            <Skeleton class="h-96 rounded-card" />
+          </div>
+        {/snippet}
+      </LoadingBlock>
     {/if}
   </div>
   {#if importResult}
