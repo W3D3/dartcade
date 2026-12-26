@@ -1,4 +1,4 @@
-// Browsing and reporting user-made minigolf courses (schema/api-v1.yaml, tag minigolf), and what moderators do about reports.
+// Reporting and copying user-made minigolf courses (schema/api-v1.yaml, tag minigolf), and what moderators do about reports.
 import { api } from '$lib/api'
 import type { components } from '$lib/api/schema'
 import { plural } from '$lib/fmt'
@@ -8,18 +8,9 @@ import { limitMessage } from './editor/area'
 export type BrowseCourse = components['schemas']['MinigolfBrowseCourse']
 export type ReportList = components['schemas']['MinigolfReportList']
 
-export const DIFFICULTY_LABEL = { 1: 'Easy', 2: 'Medium', 3: 'Hard' } as const
-
 /** "by Olive · 9 holes · 12 plays" */
 export const courseMeta = (c: BrowseCourse): string =>
   `by ${c.authorName ?? 'a player'} · ${plural(c.holeCount, 'hole')} · ${plural(c.plays, 'play')}`
-
-/** The courses matching `search`, most played first; null if the request failed. */
-export async function loadBrowse(search: string): Promise<BrowseCourse[] | null> {
-  const q = search.trim()
-  const res = await api.GET('/api/minigolf/browse', { params: { query: q ? { search: q } : {} } })
-  return res.data?.courses ?? null
-}
 
 /** Reports a course; the sentence to show if that did not work. */
 export async function reportCourse(id: string, reason: string): Promise<{ ok: true } | { error: string }> {

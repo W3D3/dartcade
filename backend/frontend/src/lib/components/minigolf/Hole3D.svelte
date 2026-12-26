@@ -2,7 +2,8 @@
   A minigolf hole in 3D, drawn with three.js in a light cartoon look: toon shading in a few flat
   tones, the ground's real heights ($shared/minigolf/3d/ground.ts), soft shadows. Draws the balls in
   their colours, the aim dial and reach rings (`aim`) and the shot preview's lines (`aims`) on the
-  ground. The camera looks over the whole hole, tilted; with `orbit` it circles a cup (a hole just
+  ground. The camera looks over the whole hole, tilted; with `overview` straight down on its middle
+  (a course preview, never following the ball); with `orbit` it circles a cup (a hole just
   played out); with `follow` it frames the ball and the
   next stretch of its roll from behind and above (chaseStep), and glides back when it's over.
   `freeCamera` hands the camera to OrbitControls (drag to orbit, wheel to zoom) and glides it back
@@ -28,6 +29,7 @@
     framing,
     heightTint,
     orbitPose,
+    overviewPose,
     startRenderer,
     type ChaseCam,
     type Insets,
@@ -46,6 +48,7 @@
     follow = null,
     orbit = null,
     freeCamera = false,
+    overview = false,
     wallThickness = 20,
     felt = 'checker',
     shading = 'toon',
@@ -71,6 +74,8 @@
     orbit?: Pt | null
     /** Bench only: mouse/touch (OrbitControls) drives the camera instead of the automatic one. */
     freeCamera?: boolean
+    /** A course preview: straight down on the middle of the hole, north up as in 2D, the whole hole in view (overviewPose). */
+    overview?: boolean
     wallThickness?: number
     /** Bench only: the ground's pattern, the 2D view's diagonal stripes or a checkerboard. */
     felt?: 'stripes' | 'checker'
@@ -578,7 +583,13 @@
         chaseCam = null
       } else {
         if (controlsOn) controls.enabled = controlsOn = false
-        if (orbit) {
+        if (overview) {
+          chaseCam = null
+          orbitAngle = null
+          const pose = overviewPose(hole.outline, view.aspect, camera.fov)
+          look.set(pose.look[0], 0, pose.look[1])
+          eye.set(pose.eye[0], pose.eye[2] * view.scale, pose.eye[1])
+        } else if (orbit) {
           chaseCam = null
           const cup: [number, number, number] = [orbit[0], orbit[1], heightAt(hole, orbit) * relief]
           // Round from wherever the camera is, gliding onto the circle
@@ -623,6 +634,8 @@
           look.lerp(wantLook, k)
         }
         camera.position.copy(eye)
+        // Looking straight down needs its own up: the course's -y, the top of the 2D map
+        camera.up.set(0, overview ? 0 : 1, overview ? -1 : 0)
         camera.lookAt(look)
       }
       first = false

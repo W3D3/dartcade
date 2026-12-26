@@ -89,7 +89,7 @@ export const hrefs = {
   adminDungeon: (tab?: string) => at(tab ? `/admin/dungeon/${tab}` : '/admin/dungeon'),
   adminMinigolfReports: () => at('/admin/minigolf/reports'),
   adminMinigolfCourses: () => at('/admin/minigolf/courses'),
-  minigolfBrowse: () => at('/minigolf/browse'),
+  minigolfBrowse: (query?: string) => at('/play/minigolf/courses', query),
   minigolfCourses: () => at('/minigolf/courses'),
   create: () => at('/create'),
   /** A hole or course in the editor; an official one (no owner) in the admins' area. */
@@ -101,6 +101,7 @@ export const hrefs = {
 const MOVED: [from: string, to: string][] = [
   ['/matchmaking', '/play/ranked'],
   ['/history', '/stats/history'],
+  ['/minigolf/browse', '/play/minigolf/courses'],
 ]
 
 /** Where an old page's path lives now (query kept by the caller); null when it never moved. */
