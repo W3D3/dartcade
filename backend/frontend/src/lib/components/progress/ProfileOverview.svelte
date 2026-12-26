@@ -112,7 +112,7 @@
       </section>
     {/if}
 
-    <ProfileFriends userId={p.id} {self} bind:lastSeen />
+    <ProfileFriends userId={p.id} {self} friend={p.relation === 'friend'} bind:lastSeen />
 
     {#if p.headToHead}
       <section aria-label="Head-to-head" class="card box-border flex flex-col gap-2 p-[18px] md:p-[22px]">

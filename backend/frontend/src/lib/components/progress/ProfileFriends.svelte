@@ -16,7 +16,12 @@
   import type { LastSeen } from '$lib/friends/view'
   type PlayerFriends = components['schemas']['PlayerFriends']
 
-  let { userId, self, lastSeen = $bindable() }: { userId: string; self: boolean; lastSeen?: LastSeen } = $props()
+  let {
+    userId,
+    self,
+    friend = false,
+    lastSeen = $bindable(),
+  }: { userId: string; self: boolean; friend?: boolean; lastSeen?: LastSeen } = $props()
 
   let data = $state<PlayerFriends | null>(null)
   // Requests sent from this list, before the next load says so
@@ -55,8 +60,9 @@
   }
 </script>
 
-<!-- Your own list always shows, so its card holds its place while it loads; someone else's may not show at all -->
-{#if self && gate.holding}
+<!-- Your own list and a friend's (unless they hid it) show, so their card holds its place while it loads; a stranger's
+     may not show at all -->
+{#if (self || friend) && gate.holding}
   <section
     aria-label="Friends"
     aria-busy="true"
