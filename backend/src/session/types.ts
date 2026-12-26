@@ -23,6 +23,7 @@ import type {
   ShanghaiModuleView,
   Bobs27ModuleView,
   DefuseView,
+  SoccerModuleView,
   KillerModuleView,
   X01ModuleView,
 } from './views.js'
@@ -123,6 +124,7 @@ export type HiloDetail = components['schemas']['HiloDetail']
 export type ShanghaiDetail = components['schemas']['ShanghaiDetail']
 export type Bobs27Detail = components['schemas']['Bobs27Detail']
 export type DefuseDetail = components['schemas']['DefuseDetail']
+export type SoccerDetail = components['schemas']['SoccerDetail']
 export type KillerDetail = components['schemas']['KillerDetail']
 export type CricketDetail = components['schemas']['CricketDetail']
 export type MissionDetail = components['schemas']['MissionDetail']
@@ -285,6 +287,7 @@ export type AnyGameModule =
   | GameModule<unknown, GameConfig, DungeonView, 'dungeon', DungeonDetail>
   | GameModule<unknown, GameConfig, Bobs27ModuleView, 'bobs27', Bobs27Detail>
   | GameModule<unknown, GameConfig, DefuseView, 'defuse', DefuseDetail>
+  | GameModule<unknown, GameConfig, SoccerModuleView, 'soccer', SoccerDetail>
 
 /** A game's config as the API and the database carry it (a JSON object). */
 export type GameConfig = Record<string, unknown>

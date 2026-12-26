@@ -318,7 +318,7 @@ describe('bot scheduler', () => {
 })
 
 describe('bot scheduler: the classic modes', () => {
-  it.each(['atc', 'p121', 'catch40', 'hilo', 'shanghai', 'bobs27'])('two bots play a game of %s to its end', async gameId => {
+  it.each(['atc', 'p121', 'catch40', 'hilo', 'shanghai', 'bobs27', 'soccer'])('two bots play a game of %s to its end', async gameId => {
     // The game's rng seed comes from Math.random (newSeed): pin it so the game is the same every run
     vi.spyOn(Math, 'random').mockReturnValue(0.5)
     const engine = new SessionEngine(makeStore(), vi.fn())
