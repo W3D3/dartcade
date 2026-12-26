@@ -69,6 +69,7 @@
   const lightsOn = flag('lights.enabled')
   const bigScreenOn = flag('bigscreen.enabled')
   const detectionOn = flag('detection.collect.enabled')
+  const bmCollectOn = flag('detection.collect.boardmanager.enabled')
   const visionOn = flag('boards.vision.enabled')
   const channelsOn = flag('bridge.channels.enabled')
   const sharingOn = flag('boards.sharing.enabled')
@@ -760,7 +761,7 @@
             {#if $bigScreenOn}
               <BigScreenSetup board={selected} blocked={busy !== null} onchanged={refetchBoards} class="max-md:order-1" />
             {/if}
-            {#if $detectionOn}
+            {#if $detectionOn && (selected.detectionSource === 'cameras' || $bmCollectOn)}
               <DetectionCard board={selected} onchanged={refetchBoards} class="max-md:order-6" />
             {/if}
             {#if $channelsOn}

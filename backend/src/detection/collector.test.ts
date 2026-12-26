@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { SampleCollector, maxSampleBytes } from './collector.js'
+import { SampleCollector, collectFlagsOn, maxSampleBytes } from './collector.js'
 import type { DetectionSource } from '../bridge-gw/connections.js'
 import { visionPart } from '../test/visionSamples.js'
 
@@ -79,5 +79,21 @@ describe('maxSampleBytes', () => {
     expect(maxSampleBytes({ DART_SAMPLES_MAX_GB: '0.5' })).toBe(512 * 1024 ** 2)
     expect(maxSampleBytes({ DART_SAMPLES_MAX_GB: '0' })).toBe(0)
     expect(maxSampleBytes({ DART_SAMPLES_MAX_GB: 'lots' })).toBe(0)
+  })
+})
+
+describe('collectFlagsOn', () => {
+  const on =
+    (...keys: string[]) =>
+    (key: string) =>
+      Promise.resolve(keys.includes(key))
+
+  it('keeps a Board Manager board only with its own flag, a camera board with the vision flag', async () => {
+    const global = 'detection.collect.enabled'
+    expect(await collectFlagsOn('board-manager', on(global))).toBe(false)
+    expect(await collectFlagsOn('board-manager', on(global, 'detection.collect.boardmanager.enabled'))).toBe(true)
+    expect(await collectFlagsOn('cameras', on(global, 'boards.vision.enabled'))).toBe(true)
+    expect(await collectFlagsOn('cameras', on(global, 'detection.collect.boardmanager.enabled'))).toBe(false)
+    expect(await collectFlagsOn('cameras', on('boards.vision.enabled'))).toBe(false)
   })
 })

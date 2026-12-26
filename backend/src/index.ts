@@ -53,7 +53,7 @@ import { getFinishedGame } from './db/history.js'
 import { gameDetailBody } from './api/games.js'
 import { backfillCoachLegs, buildCoachLegs } from './coach/store.js'
 import { backfillX01Legs, storeX01Legs } from './stats/x01LegRows.js'
-import { SampleCollector, maxSampleBytes } from './detection/collector.js'
+import { SampleCollector, collectFlagsOn, maxSampleBytes } from './detection/collector.js'
 import { boardShares, insertSample, pruneSamples } from './db/dartSamples.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -365,11 +365,7 @@ const samples =
           const owner = await boardOwner(db, boardId)
           if (owner === null) return false
           const user = await loadFlagUser(db, owner)
-          return (
-            (await flagEnabled('detection.collect.enabled', user)) &&
-            (source !== 'cameras' || (await flagEnabled('boards.vision.enabled', user))) &&
-            (await boardShares(db, boardId))
-          )
+          return (await collectFlagsOn(source, key => flagEnabled(key, user))) && (await boardShares(db, boardId))
         },
         save: sample => insertSample(db, sample),
         // Bridges below adbridge level 4 don't know samples.collect
