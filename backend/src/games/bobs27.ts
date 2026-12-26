@@ -204,7 +204,7 @@ export const bobs27Game: GameModule<Bobs27State, Bobs27Config, Bobs27View, 'bobs
         score: seat.score,
         out: seat.out,
         place: finished ? placements[i] : null,
-        visits: visitsOf(s, i).map(v => ({ round: v.round, hits: v.hits, delta: v.delta })),
+        visits: visitsOf(s, i).map(v => ({ round: v.round, darts: v.darts, hits: v.hits, delta: v.delta })),
       })),
     }
   },
