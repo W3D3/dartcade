@@ -32,6 +32,6 @@ describe('unlistedModes', () => {
 
   it('leaves out modes that are not playable yet', () => {
     const shown = visibleModes(GAME_MODES, () => true)
-    expect(unlistedModes(shown, [])).not.toContain('soccer')
+    expect(unlistedModes(shown, [])).not.toContain('halveit')
   })
 })
