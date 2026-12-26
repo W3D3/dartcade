@@ -1,7 +1,7 @@
 <!--
-  One course hole by hole (design: Play-Minigolf's Choose a course): the hole drawn big, the course's
-  description and difficulty over it, a strip of numbered holes to step through (arrow keys too) and
-  the hole's line. 3D loads the hole's 3D view, seen from straight above, only when asked for (it brings three.js). `preview`
+  One course hole by hole (design: Play-Minigolf's Choose a course): the hole drawn big, a strip of
+  numbered holes to step through (arrow keys too) and the hole's line; nothing about the course
+  itself (CourseSummary shows that, outside the pane). 3D loads the hole's 3D view, seen from straight above, only when asked for (it brings three.js). `preview`
   null: still loading. `mixed`: the random course, which has no holes to show.
 -->
 <script lang="ts">
@@ -10,7 +10,6 @@
   import HoleThumb from '../editor/HoleThumb.svelte'
   import LoadingBlock from '$lib/components/LoadingBlock.svelte'
   import { Skeleton } from '$lib/components/ui/skeleton/index.js'
-  import DifficultyPill from './DifficultyPill.svelte'
   import { toHole } from '$lib/minigolf/editor/store.svelte'
   import { holeLine, teeToCup, type CoursePreview } from '$lib/minigolf/catalog'
 
@@ -65,8 +64,7 @@
   {:else}
     <div class="relative grow overflow-hidden rounded-md bg-surface-inset">
       {#if shown && view === '3d'}
-        <!-- The 2D view's inset, so the description line stays clear of the hole -->
-        <div class="absolute inset-0 px-2 pb-2 pt-[30px]">
+        <div class="absolute inset-0 p-2">
           {#await import('$lib/components/minigolf/Hole3D.svelte')}
             <LoadingBlock label="Loading the 3D view" class="h-full" />
           {:then { default: Hole3D }}
@@ -75,20 +73,10 @@
         </div>
       {:else if shown}
         <!-- pointer-events-none: HoleView's svg is touch-none, which would stop a phone scrolling the sheet -->
-        <div
-          class="pointer-events-none absolute inset-0 px-2 pb-2 pt-[30px]"
-          role="img"
-          aria-label={`${preview.course.name}, ${holeLine(holes, at)}`}
-        >
+        <div class="pointer-events-none absolute inset-0 p-2" role="img" aria-label={`${preview.course.name}, ${holeLine(holes, at)}`}>
           <HoleView hole={shown} ball={shown.tee} halo={false} />
         </div>
       {/if}
-      {#if preview.course.description}
-        <span class="pointer-events-none absolute left-3 right-28 top-2 truncate text-caption text-text-muted"
-          >{preview.course.description}</span
-        >
-      {/if}
-      <DifficultyPill difficulty={preview.course.difficulty} class="absolute right-[10px] top-2" />
     </div>
     {#if holes.length > 0}
       <div bind:this={strip} class="flex gap-1" role="group" aria-label="Holes">
