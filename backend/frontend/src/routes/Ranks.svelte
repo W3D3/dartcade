@@ -2,6 +2,8 @@
   // Ranks (MM-Ranks board): your rank in each mode with its progress to the next stage, how ranks
   // move, and every tier and stage with the RP it starts at, in six columns from Wood to Elite.
   // Your stages are filled and marked 1v1 / 2v2 on the ladder.
+  import { Skeleton } from '$lib/components/ui/skeleton'
+  import { loadingGate } from '$lib/loadingGate.svelte'
   import { hrefs } from '$lib/routes'
   import { onMount } from 'svelte'
   import { ChevronLeft } from '@lucide/svelte'
@@ -22,10 +24,14 @@
   const cards = $derived((ratings ?? []).map(r => ({ mode: r.mode, ...ratingCard(r), rankIndex: r.rankIndex })))
 
   onMount(async () => {
-    const { data, error: err } = await api.GET('/api/ranked/me')
+    const { data, error: err } = await api
+      .GET('/api/ranked/me')
+      .catch(() => ({ data: undefined, error: { error: "Couldn't load your ranks." } }))
     if (data) ratings = data.ratings
     else error = err.error
   })
+
+  const gate = loadingGate(() => ratings === null && !error)
 
   const modesAt = (index: number) => cards.filter(c => c.rankIndex === index).map(c => c.mode)
 
@@ -59,42 +65,46 @@
     {#if error}<ErrorText>{error}</ErrorText>{/if}
 
     <div class="grid gap-[14px] md:grid-cols-2 xl:grid-cols-[1fr_1fr_1.4fr]">
-      {#each cards as c (c.mode)}
-        <section
-          aria-label="Your rank · {c.mode}: {c.title}"
-          class="flex items-center gap-4 rounded-card border border-line bg-surface-panel px-[18px] py-4 xl:gap-[18px] xl:px-5"
-        >
-          <RankBadge rank={c.rank} size={66} />
-          <div class="flex min-w-0 grow flex-col gap-[6px]">
-            <span class="text-[12px] label-caps text-text-muted">Your rank · {c.mode}</span>
-            <span class="flex items-baseline gap-3">
-              <span
-                class="whitespace-nowrap font-display text-[26px] font-bold uppercase leading-none xl:text-[30px]"
-                style:color={c.rank ? TIER_TEXT[c.rank.tier] : undefined}>{c.title}</span
-              >
-              <span class="whitespace-nowrap text-[15px]">{c.rating} <span class="text-text-dim">{c.unit}</span></span>
-            </span>
-            {#if c.bar && c.rank}
-              <div
-                role="progressbar"
-                aria-label="Progress to {c.bar.next.name}"
-                aria-valuenow={c.bar.percent}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                class="h-2 overflow-hidden rounded-[4px] bg-surface-active"
-              >
-                <span class="block h-full rounded-[4px]" style:width="{c.bar.percent}%" style:background={TIER_TEXT[c.rank.tier]}></span>
-              </div>
-              <span class="flex justify-between gap-2 whitespace-nowrap text-[12px] text-text-dim">
-                <span>{c.bar.from}</span>
-                <span><strong class="font-semibold text-text">{c.bar.missing}</strong> to {c.bar.next.name}</span>
+      {#if gate.holding}
+        {#each ['1v1', '2v2'] as mode (mode)}<Skeleton class="h-[98px] rounded-card {gate.revealed ? '' : 'invisible'}" />{/each}
+      {:else}
+        {#each cards as c (c.mode)}
+          <section
+            aria-label="Your rank · {c.mode}: {c.title}"
+            class="flex items-center gap-4 rounded-card border border-line bg-surface-panel px-[18px] py-4 xl:gap-[18px] xl:px-5"
+          >
+            <RankBadge rank={c.rank} size={66} />
+            <div class="flex min-w-0 grow flex-col gap-[6px]">
+              <span class="text-[12px] label-caps text-text-muted">Your rank · {c.mode}</span>
+              <span class="flex items-baseline gap-3">
+                <span
+                  class="whitespace-nowrap font-display text-[26px] font-bold uppercase leading-none xl:text-[30px]"
+                  style:color={c.rank ? TIER_TEXT[c.rank.tier] : undefined}>{c.title}</span
+                >
+                <span class="whitespace-nowrap text-[15px]">{c.rating} <span class="text-text-dim">{c.unit}</span></span>
               </span>
-            {:else}
-              <span class="text-[12px] text-text-dim">{c.progress.replace(/^· /, '')}</span>
-            {/if}
-          </div>
-        </section>
-      {/each}
+              {#if c.bar && c.rank}
+                <div
+                  role="progressbar"
+                  aria-label="Progress to {c.bar.next.name}"
+                  aria-valuenow={c.bar.percent}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  class="h-2 overflow-hidden rounded-[4px] bg-surface-active"
+                >
+                  <span class="block h-full rounded-[4px]" style:width="{c.bar.percent}%" style:background={TIER_TEXT[c.rank.tier]}></span>
+                </div>
+                <span class="flex justify-between gap-2 whitespace-nowrap text-[12px] text-text-dim">
+                  <span>{c.bar.from}</span>
+                  <span><strong class="font-semibold text-text">{c.bar.missing}</strong> to {c.bar.next.name}</span>
+                </span>
+              {:else}
+                <span class="text-[12px] text-text-dim">{c.progress.replace(/^· /, '')}</span>
+              {/if}
+            </div>
+          </section>
+        {/each}
+      {/if}
       <section class="flex flex-col gap-2 rounded-card border border-line bg-surface-panel px-[18px] py-4 md:col-span-2 xl:col-span-1">
         {#each rules as r (r.title)}
           <p class="text-[13px] text-ink-2"><strong class="font-semibold text-text">{r.title}</strong> · {r.text}</p>

@@ -3,6 +3,7 @@
   // the Find a match panel (Searching while your search runs: MM-Searching, MM-Duo), and your last
   // ranked games. A found match is prompted app-wide (MatchFound in App.svelte).
   // Design: docs/superpowers/specs/2026-10-14-matchmaking-design.md
+  import { Skeleton } from '$lib/components/ui/skeleton'
   import { hrefs } from '$lib/routes'
   import { fmtAvg } from '$lib/playerStats'
   import { onMount } from 'svelte'
@@ -121,7 +122,16 @@
     {#if search && !profile}<SearchPanel />{/if}
 
     {#if !profile && !error}
-      <LoadingBlock />
+      <LoadingBlock label="Loading your ranked profile">
+        {#snippet skeleton()}
+          <div class="flex flex-col gap-4 md:gap-6">
+            <div class="grid grid-cols-2 gap-[10px] md:gap-[14px] lg:grid-cols-[1.15fr_1.15fr_1fr_0.9fr]">
+              {#each [0, 1, 2, 3] as i (i)}<Skeleton class="h-28 rounded-card md:h-36" />{/each}
+            </div>
+            <Skeleton class="h-80 rounded-card" />
+          </div>
+        {/snippet}
+      </LoadingBlock>
     {:else if profile && rec}
       <div class="grid grid-cols-2 gap-[10px] md:gap-[14px] lg:grid-cols-[1.15fr_1.15fr_1fr_0.9fr]">
         {#each cards as card (card.label)}
