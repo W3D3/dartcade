@@ -20,14 +20,14 @@ import { fmtClock, type MissionCard, type MissionVisibility } from './view'
 
 export type DraftStep = { key: string; step: Step }
 
-/** The time limit's choices: none, a preset in seconds, or minutes and seconds of the player's own. */
-export const LIMIT_PRESETS = [300, 600, 900, 1800] as const
+/** The time limit's choices: none, a preset in seconds, or hours, minutes and seconds of the player's own. */
+export const LIMIT_PRESETS = [600, 900, 1800, 3600] as const
 export type LimitChoice = 'none' | (typeof LIMIT_PRESETS)[number] | 'custom'
 
 export type BuilderForm = Omit<Mission, 'steps' | 'timeLimit'> & {
   steps: DraftStep[]
   limit: LimitChoice
-  customMinutes: number
+  /** The custom limit in seconds (the duration input's value). */
   customSeconds: number
   visibility: MissionVisibility
   /** An official mission ("by Dartcade"): set by an admin, always everyone's. */
@@ -49,8 +49,7 @@ export function newForm(): BuilderForm {
     rankBy: 'time',
     steps: [],
     limit: 'none',
-    customMinutes: 10,
-    customSeconds: 0,
+    customSeconds: 600,
     visibility: 'friends',
     official: false,
   }
@@ -63,16 +62,15 @@ export function fromMission(m: Mission, visibility: MissionVisibility, official:
     ...rest,
     steps: steps.map(keyed),
     limit: timeLimit === undefined ? 'none' : (preset ?? 'custom'),
-    customMinutes: timeLimit === undefined ? 10 : Math.floor(timeLimit / 60),
-    customSeconds: timeLimit === undefined ? 0 : timeLimit % 60,
+    customSeconds: timeLimit ?? 600,
     visibility,
     official,
   }
 }
 
-export function timeLimitOf(form: Pick<BuilderForm, 'limit' | 'customMinutes' | 'customSeconds'>): number | undefined {
+export function timeLimitOf(form: Pick<BuilderForm, 'limit' | 'customSeconds'>): number | undefined {
   if (form.limit === 'none') return undefined
-  return form.limit === 'custom' ? form.customMinutes * 60 + form.customSeconds : form.limit
+  return form.limit === 'custom' ? form.customSeconds : form.limit
 }
 
 /** The mission the form describes, as the API takes it (not checked yet). */
@@ -90,6 +88,9 @@ export function toMission(form: BuilderForm): Mission {
     steps: form.steps.map(s => s.step),
   }
 }
+
+/** A preset's chip: `10m`, `1h`. */
+export const presetLabel = (s: number): string => (s % 3600 === 0 ? `${s / 3600}h` : `${s / 60}m`)
 
 // ── Steps ─────────────────────────────────────────────────────────────────
 
@@ -340,9 +341,8 @@ export function toComplete(m: Pick<Mission, 'steps' | 'order' | 'timeLimit' | 'o
 
 /** Compared to tell whether the form has changes nobody saved. */
 export function formSnapshot(form: BuilderForm): string {
-  const { name, description, difficulty, order, onFail, pause, rankBy, steps, limit, customMinutes, customSeconds, visibility, official } =
-    form
-  const fields = [name, description, difficulty, order, onFail, pause, rankBy, limit, customMinutes, customSeconds, visibility, official]
+  const { name, description, difficulty, order, onFail, pause, rankBy, steps, limit, customSeconds, visibility, official } = form
+  const fields = [name, description, difficulty, order, onFail, pause, rankBy, limit, customSeconds, visibility, official]
   return JSON.stringify([...fields, steps.map(s => s.step)])
 }
 

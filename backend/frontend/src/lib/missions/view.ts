@@ -1,5 +1,6 @@
 // What the Missions list and the Mission-Play screen show, as pure functions of the API's cards and
 // the snapshot's MissionGame (docs/superpowers/specs/2026-11-24-missions-design.md).
+import { durationText } from '$lib/components/ui/duration-input/duration.js'
 import type { components } from '$lib/api/schema'
 import type { MissionGame, MissionRun, MissionStep } from '$lib/api/game-ws'
 import { dec1, plural } from '$lib/fmt'
@@ -53,9 +54,8 @@ export function fmtClock(ms: number): string {
   return `${h > 0 ? `${h}:` : ''}${mm}:${String(r).padStart(2, '0')}`
 }
 
-/** A time limit as a pill: "15 MIN", "45 S". */
-const limitLabel = (seconds: number) =>
-  seconds % 60 === 0 ? `${seconds / 60} min` : seconds < 60 ? `${seconds} s` : `${Math.round(seconds / 60)} min`
+/** A time limit as a pill: "15 MIN", "1 H", "1 H 15 MIN", "45 S". */
+const limitLabel = (seconds: number) => durationText(seconds)
 
 /** The pills under a card's name: Draft (and Not tested yet), steps, the order (more than one step), official, the time limit. */
 export function cardPills(card: Pick<MissionCard, 'mission' | 'official'> & Partial<Pick<MissionCard, 'draft' | 'tested'>>): Pill[] {
