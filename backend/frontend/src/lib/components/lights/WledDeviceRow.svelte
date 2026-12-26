@@ -8,7 +8,7 @@
   import PopoverPanel from '$lib/components/lobby/PopoverPanel.svelte'
   import MenuItem from '$lib/components/lobby/MenuItem.svelte'
   import type { WledDevice } from '$lib/api'
-  import { deviceSummary, since } from '$lib/lights/view'
+  import { deviceSummary, ROLE_LABEL, since } from '$lib/lights/view'
 
   let {
     device,
@@ -66,7 +66,7 @@
     {#if device.reachable === false}
       <span class="text-[12px] text-live-text truncate">Not answering · {since(device.since, now)}</span>
     {:else}
-      <span class="text-[12px] text-text-muted truncate">{deviceSummary(device)}</span>
+      <span class="text-[12px] text-text-muted truncate">{ROLE_LABEL[device.role]} · {deviceSummary(device)}</span>
     {/if}
   </div>
   <!-- Below md: Blink and the menu drop to their own row, so the text column above gets the
