@@ -197,6 +197,7 @@
     '/invites': Invites,
     '/settings': Settings,
     '/settings/:section': Settings,
+    '/settings/:section/:mode': Settings,
     '/voice-packs/:id': VoicePackDetails,
     '/friends': Friends,
     '/support': Support,

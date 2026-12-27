@@ -1,7 +1,7 @@
 <script lang="ts">
-  // Settings' Caller: whether the caller is on, its voice and volume (Settings-Caller board). On and
+  // Settings' Caller & sounds, Caller: whether the caller is on, its voice and volume (Settings-Caller board). On and
   // the voice follow the account; a match's game settings drawer still changes them on that device.
-  // The volume is the device's (sound effects have their own, under Sounds).
+  // The volume is the device's (sound effects have their own, below).
   import SettingsCard from '$lib/components/settings/SettingsCard.svelte'
   import type { GameSettings } from '$lib/gameSettings.js'
   import { voiceLibrary } from '$lib/caller/voices.js'
@@ -55,5 +55,5 @@
     />
   </div>
   <VolumeSlider bind:value={settings.volume} label="Caller volume" />
-  <p class="m-0 -mt-3 text-[12px] text-text-dim">Set on each device. Sound effects have their own volume under Sounds.</p>
+  <p class="m-0 -mt-3 text-[12px] text-text-dim">Set on each device. Sound effects have their own volume, below.</p>
 </SettingsCard>

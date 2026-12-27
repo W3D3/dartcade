@@ -35,7 +35,8 @@ export const hrefs = {
   lobby: (query?: string) => at('/lobby', query),
   join: (code?: string, query?: string) => at(code ? `/join/${code}` : '/join', query),
   invites: () => at('/invites'),
-  settings: (section?: SettingsSection, query?: string) => at(section ? `/settings/${section}` : '/settings', query),
+  settings: (section?: SettingsSection, query?: string, mode?: string) =>
+    at(section ? `/settings/${section}${mode ? `/${mode}` : ''}` : '/settings', query),
   voicePack: (id: string) => at(`/voice-packs/${id}`),
   friends: () => at('/friends'),
   /** Support Dartcade: the donation links (only when a SUPPORT_*_URL provider is set, SUPPORT_PROVIDERS). */

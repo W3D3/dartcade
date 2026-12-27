@@ -47,7 +47,7 @@
   id="sound-effects"
   title="Sound effects"
   description="Volume is set on each device and plays quieter while the caller speaks; the switches follow your account."
-  class="gap-5 max-w-[720px]"
+  class="gap-5"
 >
   <VolumeSlider bind:value={settings.effectsVolume} label="Effects volume" />
   {#if packs}

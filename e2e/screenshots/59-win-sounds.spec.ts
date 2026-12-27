@@ -2,8 +2,8 @@ import { test, expect } from '@playwright/test'
 import { makeMp3 } from '../../backend/src/caller/mp3Fixture.js'
 import { BASE, VIEW, open, shot, hostLobby, addGuest, startLobbyGame, entryMode, dart, endGame, leaveLobby } from './helpers.js'
 
-// Win sounds (docs/superpowers/specs/2026-12-14-win-sounds.md): the card in Settings > Sounds with the
-// storage it shares with the caller, an upload and a refused one, the link left in Settings > Caller,
+// Win sounds (docs/superpowers/specs/2026-12-14-win-sounds.md): the card in Settings > Caller & sounds with the
+// storage it shares with the caller, an upload and a refused one, the old Sounds address redirecting,
 // and the Wins switch in a match's settings drawer. WIN_SHOTS=before takes both sections as they were,
 // on the code before the change.
 const before = process.env.WIN_SHOTS === 'before'
@@ -29,7 +29,7 @@ test('win sounds: settings, upload, a refused file and the match drawer', async 
   // A clean start: no sound left from an earlier run
   for (const kind of ['leg', 'match']) await desk.page.request.delete(`/api/me/win-sounds/${kind}`, { headers: { Origin: BASE } })
 
-  await desk.page.goto('/#/settings/sounds')
+  await desk.page.goto('/#/settings/caller')
   const card = desk.page.getByRole('region', { name: 'Win sounds' })
   await expect(card.getByText('Built-in')).toHaveCount(2)
 
@@ -49,12 +49,9 @@ test('win sounds: settings, upload, a refused file and the match drawer', async 
   await expect(card.getByText('Not an MP3 file')).toBeVisible()
   await shot(desk.page, 'win-sounds/refused-desktop.png')
 
-  // Settings > Caller keeps the total and links to the win sounds
-  await desk.page.goto('/#/settings/caller')
-  await expect(desk.page.getByRole('link', { name: /Win sounds/ })).toBeVisible()
-  await shot(desk.page, 'win-sounds/caller-desktop.png')
-
+  // The old Sounds address opens Caller & sounds, where the win sounds sit
   await phone.page.goto('/#/settings/sounds')
+  await expect(phone.page).toHaveURL(/#\/settings\/caller$/)
   await expect(phone.page.getByRole('region', { name: 'Win sounds' }).getByText(/Your sound · /)).toBeVisible()
   await shot(phone.page, 'win-sounds/sounds-phone-390.png')
   await phone.ctx.close()

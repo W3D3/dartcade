@@ -1,12 +1,13 @@
 <script lang="ts">
-  // Settings (Settings, Settings-Game, Settings-Caller, Settings-Boards-Empty, Settings-Phone boards):
-  // a section nav over Profile, Game preferences, Boards, Lights and Caller, each its own
+  // Settings (Settings, Settings-Game, Settings-Caller (Caller & sounds), Settings-Boards-Empty, Settings-Phone boards):
+  // a section nav over Profile, Game preferences, Boards, Lights and Caller & sounds, each its own
   // route (`#/settings/<section>`). Lights only shows behind its flag. Tablets and desktops open
   // on Profile; phones get a list of the sections first.
+  import { replace } from 'svelte-spa-router'
   import { hrefs } from '$lib/routes'
   import { deviceStore } from '$lib/storage'
   import { onMount, untrack, type Component } from 'svelte'
-  import { ChevronLeft, ChevronRight, Lightbulb, Mic, Monitor, SlidersHorizontal, User, Volume2 } from '@lucide/svelte'
+  import { ChevronLeft, ChevronRight, Lightbulb, Mic, Monitor, SlidersHorizontal, User } from '@lucide/svelte'
   import Layout from '$lib/components/Layout.svelte'
   import PageMain from '$lib/components/PageMain.svelte'
   import PageHeader from '$lib/components/PageHeader.svelte'
@@ -29,13 +30,13 @@
   import { loadVoiceLibrary } from '$lib/caller/voices.js'
   import { loadSettings, saveSettings } from '$lib/gameSettings.js'
   import { accountSettings, writeThrough } from '$lib/accountSettings'
-  import { SETTINGS_SECTIONS, sectionOf } from '$lib/settings/sections'
+  import { SETTINGS_SECTIONS, movedSection, sectionOf } from '$lib/settings/sections'
   import { sectionVisible } from '$lib/lights/view'
   import { commitUrl, serverVersion, shortCommit } from '$lib/version'
   import ConsentLink from '$lib/components/ConsentLink.svelte'
   import { rumUrl } from '$lib/consent'
 
-  let { params = {} }: { params?: { section?: string } } = $props()
+  let { params = {} }: { params?: { section?: string; mode?: string } } = $props()
 
   const lightsOn = flag('lights.enabled')
   const winSoundsOn = flag('winsounds.enabled')
@@ -56,16 +57,20 @@
     boards: Monitor,
     lights: Lightbulb,
     caller: Mic,
-    sounds: Volume2,
   }
   // The phone list's line under each section
   const SUBS = $derived({
     profile: $currentUser ? `@${$currentUser.name} · how friends see you` : 'How friends see you',
-    game: 'Checkout suggestions, new game defaults',
+    game: 'General options and settings for each game mode',
     boards: 'Pair and manage your Autodarts boards',
     lights: 'Board lights that react to your game',
-    caller: 'Voices and the caller in X01',
-    sounds: 'Hits, misses, busts, sound packs and win sounds',
+    caller: 'Voices, the caller, sound effects and win sounds',
+  })
+
+  // An old section's address (`#/settings/sounds`) is replaced by where it lives now
+  $effect(() => {
+    const moved = movedSection(params.section)
+    if (moved) void replace(hrefs.settings(moved).slice(1))
   })
 
   // The game settings: the account's (once loaded) over this device's; changes go to both
@@ -149,34 +154,22 @@
           </div>
         </div>
       {:else if shown === 'game'}
-        <GamePrefs bind:settings />
+        <GamePrefs bind:settings focus={params.mode} />
       {:else if shown === 'boards'}
         <BoardsSection />
       {:else if shown === 'lights'}
         <LightsSection />
       {:else if shown === 'caller'}
-        <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_360px] gap-4 md:gap-5 items-start">
-          <CallerVoices current={settings.callerVoice} volume={settings.volume} />
+        <!-- Caller (on, voice, volume) and its voice packs, then the sound effects and win sounds -->
+        <div class="grid grid-cols-1 xl:grid-cols-2 gap-4 md:gap-5 items-start">
           <div class="flex flex-col gap-4 md:gap-5">
             <CallerDefaults bind:settings />
-            {#if $winSoundsOn}
-              <a
-                href={hrefs.settings('sounds')}
-                class="flex items-center gap-[14px] p-4 card no-underline text-text! hover:bg-surface-active"
-              >
-                <span class="flex flex-col gap-[2px] flex-1 min-w-0">
-                  <span class="text-body font-semibold">Win sounds</span>
-                  <span class="text-small text-text-dim">The leg and match win sounds and their uploads are under Sounds</span>
-                </span>
-                <ChevronRight size={18} class="text-text-muted shrink-0" />
-              </a>
-            {/if}
+            <CallerVoices current={settings.callerVoice} volume={settings.volume} />
           </div>
-        </div>
-      {:else if shown === 'sounds'}
-        <div class="flex flex-col gap-4 md:gap-5 max-w-[720px]">
-          <SoundEffects bind:settings packs={$progression} />
-          {#if $winSoundsOn}<WinSounds bind:settings />{/if}
+          <div class="flex flex-col gap-4 md:gap-5">
+            <SoundEffects bind:settings packs={$progression} />
+            {#if $winSoundsOn}<WinSounds bind:settings />{/if}
+          </div>
         </div>
       {/if}
     </div>
