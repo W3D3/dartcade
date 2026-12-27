@@ -7,6 +7,8 @@ import { isGameId, type GameId } from '$shared/gameNames'
 import { COURSES } from '$shared/minigolf/courses/index'
 import { killerRules } from '../killer/view.js'
 import { bobs27Rules } from '../bobs27/view.js'
+import { defuseRules } from '../defuse/view.js'
+import { BombSpecSchema } from '$shared/defuse'
 import { atcRules, catch40Rules, cricketRules, hiloRules, minigolfRules, p121Rules, shanghaiRules, x01Rules } from './meta.js'
 
 const int = z.number().int()
@@ -31,6 +33,7 @@ const Bobs27ConfigSchema = z.object({ bull: z.boolean(), belowZero: z.enum(['out
 const KillerConfigSchema = z.object({ lives: int, ring: z.enum(['double', 'treble', 'segment']) })
 const CricketConfigSchema = z.object({ mode: z.enum(['standard', 'cutthroat']), firstTo: int })
 const DungeonConfigSchema = z.object({ difficulty: z.enum(['easy', 'medium', 'hard', 'expert']), floors: int })
+const DefuseConfigSchema = z.object({ difficulty: z.enum(['easy', 'normal', 'hard', 'custom']), custom: BombSpecSchema })
 const MissionConfigSchema = z.object({
   mission: z.object({ name: z.string(), order: z.enum(['any', 'in_order']), steps: z.array(z.unknown()) }),
 })
@@ -113,6 +116,11 @@ const RULES = {
   killer: config => {
     const c = KillerConfigSchema.safeParse(config)
     return c.success ? killerRules(c.data) : ''
+  },
+  // "Solo · Normal · 6 wires · 3:45"
+  defuse: (config, players) => {
+    const c = DefuseConfigSchema.safeParse(config)
+    return c.success ? defuseRules(c.data, players) : ''
   },
   // "Medium · 9 floors"
   dungeon: config => {

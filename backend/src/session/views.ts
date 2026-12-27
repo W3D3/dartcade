@@ -11,6 +11,7 @@ import type {
   ShanghaiGame,
   KillerGame,
   Bobs27Game,
+  DefuseGame,
   X01Game,
 } from '../schema/game-ws.js'
 
@@ -76,6 +77,9 @@ export type CricketModuleView = CricketView & BullOffViewField
 
 /** What missionModule.view() returns. */
 export type MissionView = Omit<MissionGame, EngineViewField>
+
+/** What defuseModule.view() returns. */
+export type DefuseView = Omit<DefuseGame, EngineViewField>
 
 /** What dungeonModule.view() returns. */
 export type DungeonView = Omit<DungeonGame, EngineViewField>

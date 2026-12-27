@@ -59,6 +59,7 @@ export function callGame(s: Snapshot): CallGame | null {
     case 'mission':
     case 'dungeon':
     case 'killer':
+    case 'defuse':
       return null
   }
 }

@@ -58,6 +58,7 @@ export const GAMES: SampleGame[] = [
   ...COACH_GAMES.map(({ players, config, script }): SampleGame => ({ game: 'x01', config, players, script })),
   { game: 'x01', config: { startScore: 501, firstTo: 1 }, players: ['admin', 'luke', 'gerwyn', 'phil'] },
   { game: 'dungeon', config: { difficulty: 'easy', floors: 5 }, players: ['admin', 'luke'] },
+  { game: 'defuse', players: ['admin', 'phil'] },
 ]
 
 const TAKEOUT: UserAction = { type: 'takeout' }
@@ -91,7 +92,8 @@ function aim(session: Session, up: number, thrown: number): Point | UserAction {
     case 'hilo':
     case 'shanghai':
     case 'killer':
-    case 'bobs27': {
+    case 'bobs27':
+    case 'defuse': {
       const target = m.botTarget?.(session.currentState, up, thrown)
       return !target || target === 'takeout' ? TAKEOUT : target
     }

@@ -617,6 +617,7 @@ export function winView(snapshot: Snapshot | null, detail: GameDetail | null): W
     // A mission gets its own result screen (Missions part 2), a Dungeon run its summary
     case 'mission':
     case 'dungeon':
+    case 'defuse':
       return null
     case 'killer':
       return killerWin(snapshot)

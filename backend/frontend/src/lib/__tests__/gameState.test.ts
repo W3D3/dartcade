@@ -49,6 +49,7 @@ const none = {
   killer: null,
   dungeon: null,
   bobs27: null,
+  defuse: null,
 }
 
 describe('gameState', () => {

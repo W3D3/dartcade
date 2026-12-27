@@ -44,6 +44,7 @@ export type Snapshot =
   | KillerSnapshot
   | DungeonSnapshot
   | Bobs27Snapshot
+  | DefuseSnapshot
 export type X01Snapshot = SnapshotBase & {
   gameId: 'x01'
   game: X01Game
@@ -1059,6 +1060,102 @@ export type Bobs27Game = EngineGameFields & {
     }[]
   }[]
   bullOff: BullOffView | null
+}
+export type DefuseSnapshot = SnapshotBase & {
+  gameId: 'defuse'
+  game: DefuseGame
+}
+/**
+ * Bomb Defusal view plus the engine's per-session fields: one bomb and one clock for every seat.
+ */
+export type DefuseGame = EngineGameFields & {
+  cfg: {
+    difficulty: 'easy' | 'normal' | 'hard' | 'custom'
+    penaltyS: 0 | 10 | 15 | 30
+    bullValue: '25_50' | '50_50'
+    /**
+     * The bomb's time, in seconds.
+     */
+    timeS: number
+  }
+  phase: 'game' | 'finished'
+  wires: {
+    colour: 'grey' | 'blue' | 'yellow'
+    /**
+     * What the last dart of a cut must be: anything that scores, a double or the bull, a treble.
+     */
+    finish: 'any' | 'double' | 'treble'
+    number: number
+    cut: boolean
+    /**
+     * The seat that cut it.
+     */
+    cutBy: number | null
+    /**
+     * When it was cut, in ms since the clock started.
+     */
+    cutAt: number | null
+    /**
+     * What's left of it in this visit; null unless it is the live wire.
+     */
+    left: number | null
+    /**
+     * Busts on this wire so far.
+     */
+    busts: number
+  }[]
+  /**
+   * The wire to cut now; null once defused.
+   */
+  live: number | null
+  /**
+   * The darts that cut the live wire with the darts left in the visit (S20, D20, T20, 25, Bull); null when none can.
+   */
+  route: string[] | null
+  /**
+   * The open visit's darts (at most three): the wire each went at, what it took off and what it did.
+   */
+  visit: {
+    wire: number
+    points: number
+    result: 'scored' | 'cut' | 'bust'
+  }[]
+  /**
+   * Server time (ms since the epoch) of the first dart; null before it.
+   */
+  startedAt: number | null
+  /**
+   * Server time the bomb goes off: the start plus the time, minus every bust's penalty.
+   */
+  deadline: number | null
+  /**
+   * Server time of the latest input the game heard.
+   */
+  serverNow: number | null
+  /**
+   * The time left when the game ended; null while it runs.
+   */
+  timeLeftMs: number | null
+  outcome: 'defused' | 'boom' | null
+  /**
+   * Where the bomb went off: the wire and what was left of it.
+   */
+  boom: {
+    wire: number
+    left: number
+  } | null
+  busts: number
+  /**
+   * The seats in throwing order.
+   */
+  order: number[]
+  currentPlayer: number
+  nextPlayer: number | null
+  /**
+   * 0 once the game is over (co-op: everyone shares the result in `outcome`).
+   */
+  winner: number | null
+  visitLocked: boolean
 }
 
 /**

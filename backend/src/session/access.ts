@@ -111,6 +111,9 @@ export function authorizeAction(session: Session, userId: string, action: UserAc
   if (SEAT_ACTIONS.has(action.type)) {
     return session.seats[currentSeat(session)].controllerUserId === userId ? action : null
   }
+  // Bomb Defusal's countdown reached 0 on someone's screen: the server only reads its own time, so any player may ask
+  if (action.type === 'defuse_clock')
+    return isHost(userId, session) || session.seats.some(s => s.controllerUserId === userId) ? action : null
   if (action.type === 'forfeit') {
     const live = session.seats.flatMap((s, i) => (session.forfeited.includes(i) ? [] : [{ s, i }]))
     const mine = live.filter(x => x.s.controllerUserId === userId).map(x => x.i)

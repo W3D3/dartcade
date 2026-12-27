@@ -26,6 +26,7 @@ export function gameState(s: Snapshot | null): GameState {
     killer: s?.gameId === 'killer' ? s.game : null,
     dungeon: s?.gameId === 'dungeon' ? s.game : null,
     bobs27: s?.gameId === 'bobs27' ? s.game : null,
+    defuse: s?.gameId === 'defuse' ? s.game : null,
   }
 }
 

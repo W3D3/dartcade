@@ -82,6 +82,8 @@ function seatCountOf(snap: Snapshot): number {
     case 'killer':
     case 'bobs27':
       return snap.game.seats.length
+    case 'defuse':
+      return snap.game.order.length
     case 'minigolf':
       return snap.game.balls.length
     case 'cricket':
