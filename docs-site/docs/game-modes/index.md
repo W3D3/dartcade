@@ -22,6 +22,7 @@ solo, with friends at one board, or with players at their own boards.
 | [Shanghai](/game-modes/shanghai)                 | Round n aims at n. A single, double and treble wins at once. Early access. | 1+      | Yes  |
 | [Bob's 27](/game-modes/bobs-27)                  | The doubles routine from 27 points. Early access.                          | 1+      | Yes  |
 | [Killer](/game-modes/killer)                     | Everyone owns a number. Become a killer and take lives. Early access.      | 2 to 20 | Yes  |
+| [Bomb Defusal](/game-modes/bomb-defusal)         | Cut every wire before the clock runs out, alone or together. Early access. | 1 to 4  | Yes  |
 | [Missions](/game-modes/missions)                 | Practice goals built from steps. Early access.                             | 1+      | No   |
 
 Many modes can start with a [bull off](/features/bull-off) to decide who throws first. X01 and Cricket can be played in
