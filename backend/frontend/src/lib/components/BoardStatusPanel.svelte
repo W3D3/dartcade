@@ -104,8 +104,11 @@
   {#if open}
     <div class="fixed inset-0 z-40" onclick={() => (open = false)} aria-hidden="true"></div>
 
+    <!-- On a phone the header's buttons sit anywhere along it: the menu spans the screen under the header instead of hanging off its button -->
     <div
-      class="absolute right-0 top-full mt-2 w-[min(260px,calc(100vw-32px))] z-50 rounded-card border border-line-3
+      class="{compact
+        ? 'fixed inset-x-4 top-14'
+        : 'absolute right-0 top-full mt-2 w-[min(260px,calc(100vw-32px))]'} z-50 rounded-card border border-line-3
                 bg-[#191c17] [box-shadow:0_8px_32px_rgba(0,0,0,0.6)] overflow-hidden"
     >
       <!-- Header -->
