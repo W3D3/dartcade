@@ -11,7 +11,7 @@
   import Tooltip from '$lib/components/Tooltip.svelte'
   import { DurationInput } from '$lib/components/ui/duration-input'
   import { bestStat } from '$lib/p121/best'
-  import { DIFFICULTY_LABEL, FINISH_LABEL, WIRE_INK, bombLine } from '$lib/defuse/view'
+  import { DIFFICULTY_LABEL, FINISH_LABEL, WIRE_INK, bombLine, presetTimes } from '$lib/defuse/view'
   import { fmtClock } from '$lib/missions/view'
   import {
     DIFFICULTIES,
@@ -45,11 +45,12 @@
     set: (key: string, value: unknown) => void
   } = $props()
 
+  const times = presetTimes()
   const difficulty = $derived<Difficulty>(DIFFICULTIES.find(d => d === config.difficulty) ?? 'normal')
   const custom = $derived(BombSpecSchema.safeParse(config.custom).data ?? PRESETS.normal)
   const bull = $derived(config.bullValue === '50_50' ? '50_50' : '25_50')
   const problem = $derived(difficulty === 'custom' ? specProblem(custom, bull) : null)
-  const preset = $derived(difficulty === 'custom' ? null : PRESETS[difficulty])
+  const preset = $derived(difficulty === 'custom' ? null : { ...PRESETS[difficulty], timeS: $times[difficulty] })
   const best = $derived(difficulty === 'custom' ? null : bestStat('defuse', `${difficulty}TimeLeftMs`))
   $effect(() => {
     void best?.refresh()
@@ -146,16 +147,17 @@
                 ? 'border-accent text-text'
                 : 'border-line text-text-muted'}"
               onclick={() => toggleColour(c)}
-              ><span class="size-[10px] rounded-full" style:background={WIRE_INK[c].main}></span>{FINISH_LABEL[RULE_OF[c].finish]}</button
             >
+              <span class="size-[10px] rounded-full" style:background={WIRE_INK[c].main}></span>{FINISH_LABEL[RULE_OF[c].finish]}
+            </button>
           {/each}
         </div>
       {/if}
       {#each used as c (c)}
         <div class="flex items-center justify-between gap-3 flex-wrap">
-          <span class="flex items-center gap-2 text-small text-text-muted"
-            ><span class="size-[10px] rounded-full" style:background={WIRE_INK[c].main}></span>{FINISH_LABEL[RULE_OF[c].finish]} numbers</span
-          >
+          <span class="flex items-center gap-2 text-small text-text-muted">
+            <span class="size-[10px] rounded-full" style:background={WIRE_INK[c].main}></span>{FINISH_LABEL[RULE_OF[c].finish]} numbers
+          </span>
           <span class="flex items-center gap-2">
             <Stepper
               value={custom.ranges[c].min}
@@ -177,8 +179,11 @@
       {/each}
       <div class="flex justify-between items-center">
         <span class="field-label">Time</span>
-        {#if readonly}<span class="font-display text-2xl">{fmtClock(custom.timeS * 1000)}</span>
-        {:else}<DurationInput value={custom.timeS} max={TIME_LIMITS.max} onchange={setTime} />{/if}
+        {#if readonly}
+          <span class="font-display text-2xl">{fmtClock(custom.timeS * 1000)}</span>
+        {:else}
+          <DurationInput value={custom.timeS} max={TIME_LIMITS.max} onchange={setTime} />
+        {/if}
       </div>
       {#if problem}<p role="alert" class="text-small text-danger-text">{problem}</p>{/if}
     </div>

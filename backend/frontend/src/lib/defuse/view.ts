@@ -1,6 +1,8 @@
 // Bomb Defusal's words for the screens: the rules line and the header (Defuse-Solo, Defuse-Coop).
 import type { DefuseGame } from '$lib/api/game-ws'
-import { specOf, type BombSpec, type Difficulty } from '$shared/defuse'
+import { derived, get, type Readable } from 'svelte/store'
+import { PRESET_TIME_FLAGS, PRESETS, resolvePresetTime, specOf, type BombSpec, type Difficulty, type Preset } from '$shared/defuse'
+import { numberFlag } from '../flags.js'
 import { fmtClock } from '../missions/view.js'
 
 export const DIFFICULTY_LABEL: Record<Difficulty, string> = { easy: 'Easy', normal: 'Normal', hard: 'Hard', custom: 'Custom' }
@@ -9,9 +11,24 @@ export const DIFFICULTY_LABEL: Record<Difficulty, string> = { easy: 'Easy', norm
 export const bombLine = (difficulty: Difficulty, wires: number, timeS: number, players: number): string =>
   [players > 1 ? `Co-op · ${players} players` : 'Solo', DIFFICULTY_LABEL[difficulty], `${wires} wires`, fmtClock(timeS * 1000)].join(' · ')
 
-/** The rules line from a game's config. */
-export const defuseRules = (cfg: { difficulty: Difficulty; custom: BombSpec }, players: number): string => {
-  const spec = specOf(cfg)
+const timeFlag = (p: Preset) => numberFlag(PRESET_TIME_FLAGS[p], PRESETS[p].timeS)
+
+let times: Readable<Record<Preset, number>> | undefined
+
+/** What the presets' times are now (the admin-tunable flags), for a game not started yet. Built on first use, so importing this file reads no flag. */
+export const presetTimes = (): Readable<Record<Preset, number>> =>
+  (times ??= derived([timeFlag('easy'), timeFlag('normal'), timeFlag('hard')], ([easy, normal, hard]) => ({
+    easy: resolvePresetTime('easy', easy),
+    normal: resolvePresetTime('normal', normal),
+    hard: resolvePresetTime('hard', hard),
+  })))
+
+/** The rules line from a game's config; a stored one has its time, a lobby's reads the flags. */
+export const defuseRules = (cfg: { difficulty: Difficulty; custom: BombSpec; presetTimeS?: number }, players: number): string => {
+  const spec = specOf({
+    ...cfg,
+    presetTimeS: cfg.presetTimeS ?? (cfg.difficulty === 'custom' ? undefined : get(presetTimes())[cfg.difficulty]),
+  })
   return bombLine(cfg.difficulty, spec.wires.length, spec.timeS, players)
 }
 

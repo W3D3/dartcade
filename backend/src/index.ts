@@ -1,6 +1,6 @@
 import { join, dirname } from 'path'
 import { createChatService } from './chat/create.js'
-import { flagEnabled, loadFlagUser, modeAvailable, setOverrides } from './flags/index.js'
+import { flagEnabled, flagNumber, loadFlagUser, modeAvailable, setOverrides } from './flags/index.js'
 import { loadOverrides } from './db/flagOverrides.js'
 import { fileURLToPath } from 'url'
 import { db, takeInstanceLock, url as dbUrl } from './db/index.js'
@@ -9,6 +9,8 @@ import { pruneActivity } from './db/activity.js'
 import { pruneChats } from './db/chat.js'
 import { pruneSupporters } from './db/supporters.js'
 import { listOfficialCourses, publishedCourse, publishedOfficialHoles, seedOfficialCourses } from './db/minigolfCourses.js'
+import { setPresetTimes } from './games/defusePresetTimes.js'
+import { PRESET_TIME_FLAGS, PRESETS, resolvePresetTime } from './shared/defuse.js'
 import { setCourseSource } from './games/minigolfCourseSource.js'
 import { setDungeonContent } from './games/dungeonContent.js'
 import { savedContent } from './db/dungeonContent.js'
@@ -98,6 +100,9 @@ setCourseSource({
   // Official only; the picker's group for user courses is part C
   officialCourses: async () => (await listOfficialCourses(db)).flatMap(c => (c.published ? [{ id: c.id, name: c.published.name }] : [])),
 })
+const presetTime = (preset: keyof typeof PRESETS) => async () =>
+  resolvePresetTime(preset, await flagNumber(PRESET_TIME_FLAGS[preset], PRESETS[preset].timeS, null))
+setPresetTimes({ easy: presetTime('easy'), normal: presetTime('normal'), hard: presetTime('hard') })
 setDungeonContent(resolveContent(await savedContent(db)))
 await seedDev()
 await bootstrapAdmin(db)

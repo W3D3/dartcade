@@ -1,5 +1,6 @@
 // What the admin flags page shows for each flag, and the type of a flag key. Plain data, so the SPA
 // imports FlagKey too; the evaluation rules are in flags/definitions.ts.
+import { PRESETS } from './defuse.js'
 import { ACCEPT_SECONDS, RESERVE_SECONDS, VISIT_SECONDS } from './ranked.js'
 
 /** The defaults of the lobby.idleMinutes.* flags: minutes of inactivity before a lobby closes. */
@@ -87,6 +88,27 @@ export const FLAG_META = {
     description:
       'Shows Bomb Defusal on the Play page: a co-op bomb whose coloured wires are cut in order by checking out each one under its out rule before the clock runs out. Off, no Bomb Defusal game can start.',
     defaultRule: 'nobody',
+  },
+  'defuse.time.easy': {
+    kind: 'number',
+    description:
+      'The time on the clock of a new Bomb Defusal game on Easy, in seconds (a multiple of 15). Games already started keep theirs. A value that is out of range or not a multiple of 15 plays the default.',
+    range: [60, 600],
+    defaultNumber: PRESETS.easy.timeS,
+  },
+  'defuse.time.normal': {
+    kind: 'number',
+    description:
+      'The time on the clock of a new Bomb Defusal game on Normal, in seconds (a multiple of 15). Games already started keep theirs. A value that is out of range or not a multiple of 15 plays the default.',
+    range: [60, 600],
+    defaultNumber: PRESETS.normal.timeS,
+  },
+  'defuse.time.hard': {
+    kind: 'number',
+    description:
+      'The time on the clock of a new Bomb Defusal game on Hard, in seconds (a multiple of 15). Games already started keep theirs. A value that is out of range or not a multiple of 15 plays the default.',
+    range: [60, 600],
+    defaultNumber: PRESETS.hard.timeS,
   },
   'gamemode.dungeon.enabled': {
     kind: 'boolean',

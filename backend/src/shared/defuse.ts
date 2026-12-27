@@ -150,8 +150,15 @@ export const PRESETS: Record<Preset, BombSpec> = {
 }
 
 /** The bomb a game deals: its preset's, or the Custom one. */
-export const specOf = (cfg: { difficulty: Difficulty; custom: BombSpec }): BombSpec =>
-  cfg.difficulty === 'custom' ? cfg.custom : PRESETS[cfg.difficulty]
+export const specOf = (cfg: { difficulty: Difficulty; custom: BombSpec; presetTimeS?: number }): BombSpec =>
+  cfg.difficulty === 'custom' ? cfg.custom : { ...PRESETS[cfg.difficulty], timeS: cfg.presetTimeS ?? PRESETS[cfg.difficulty].timeS }
+
+/** The number flags an admin tunes each preset's time with (seconds); the code default is `PRESETS`'. */
+export const PRESET_TIME_FLAGS = { easy: 'defuse.time.easy', normal: 'defuse.time.normal', hard: 'defuse.time.hard' } as const
+
+/** A flag's value as a preset's time: the value if it is a legal bomb time, else the preset's default. */
+export const resolvePresetTime = (preset: Preset, value: number): number =>
+  BombSpecSchema.shape.timeS.safeParse(value).success ? value : PRESETS[preset].timeS
 
 /** The colours a bomb can deal: the picked ones, plus the allowed ones when a wire is random. */
 const coloursOf = (spec: BombSpec): WireColour[] => [...new Set(spec.wires.flatMap(w => (w === 'random' ? spec.colours : [w])))]
