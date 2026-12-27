@@ -11083,8 +11083,10 @@
                                     "enum": [
                                       "cut",
                                       "none",
-                                      "bust"
-                                    ]
+                                      "bust",
+                                      "noout"
+                                    ],
+                                    "description": "noout: the darts left could no longer cut the wire"
                                   }
                                 }
                               }
@@ -39222,8 +39224,10 @@
                                     "enum": [
                                       "cut",
                                       "none",
-                                      "bust"
-                                    ]
+                                      "bust",
+                                      "noout"
+                                    ],
+                                    "description": "noout: the darts left could no longer cut the wire"
                                   }
                                 }
                               }
@@ -136349,8 +136353,10 @@
                   "enum": [
                     "cut",
                     "none",
-                    "bust"
-                  ]
+                    "bust",
+                    "noout"
+                  ],
+                  "description": "noout: the darts left could no longer cut the wire"
                 }
               }
             }
@@ -150951,8 +150957,10 @@
                           "enum": [
                             "cut",
                             "none",
-                            "bust"
-                          ]
+                            "bust",
+                            "noout"
+                          ],
+                          "description": "noout: the darts left could no longer cut the wire"
                         }
                       }
                     }
@@ -154340,8 +154348,10 @@
                           "enum": [
                             "cut",
                             "none",
-                            "bust"
-                          ]
+                            "bust",
+                            "noout"
+                          ],
+                          "description": "noout: the darts left could no longer cut the wire"
                         }
                       }
                     }
@@ -194347,8 +194357,10 @@
                       "enum": [
                         "cut",
                         "none",
-                        "bust"
-                      ]
+                        "bust",
+                        "noout"
+                      ],
+                      "description": "noout: the darts left could no longer cut the wire"
                     }
                   }
                 }

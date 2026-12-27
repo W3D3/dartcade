@@ -22,15 +22,17 @@ Only the first wire not yet cut is live. Your visit counts down from its number,
 exactly 0 with a last dart the wire's colour allows and the wire is cut. The rest of your visit goes at the next wire,
 from its full number.
 
-| Wire   | The last dart must be |
-| ------ | --------------------- |
-| Grey   | anything that scores  |
-| Blue   | a double or the bull  |
-| Yellow | a treble              |
+| Wire   | Rule       | The last dart must be          |
+| ------ | ---------- | ------------------------------ |
+| Grey   | Single out | anything that scores           |
+| Blue   | Master out | a double, a treble or the bull |
+| Yellow | Double out | a double or the bull           |
 
 - A visit without a cut puts the wire back to its full number for the next visit.
-- **Wrong wire** (a bust): going below 0, being left on a number the wire can't be cut from (1 on blue, 1 or 2 on
-  yellow), or reaching 0 on the wrong last dart. The clock loses the bust penalty and your visit ends.
+- **No outshot**: once the darts you have left can no longer cut the wire (say 150 left with two darts on yellow), the
+  visit ends there and the caller says "No score". The wire goes back to its full number. It costs no time.
+- **Wrong wire** (a bust): going below 0, being left on 1 on a blue or yellow wire, or reaching 0 on the wrong last
+  dart. The clock loses the bust penalty and your visit ends.
 - A miss scores nothing and is never a bust.
 - Sounds play only for what happens while you watch, never on a page reload. A cut wire snips and chimes (the hit
   sound switch in the settings drawer). The last 20 seconds beep once a second, faster in the last five, and the bomb

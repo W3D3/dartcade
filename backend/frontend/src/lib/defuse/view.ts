@@ -39,13 +39,22 @@ type Wire = DefuseGame['wires'][number]
 export type Finish = Wire['finish']
 
 /** The wire's out rule, as the legend and the live wire card name it. */
-export const FINISH_LABEL: Record<Finish, string> = { any: 'Straight out', double: 'Double out', treble: 'Treble out' }
+export const FINISH_LABEL: Record<Finish, string> = { any: 'Straight out', master: 'Master out', double: 'Double out' }
 
 /** What the last dart must be, in words. */
 export const FINISH_HINT: Record<Finish, string> = {
   any: 'Any scoring dart cuts it',
-  double: 'Finish on a double',
-  treble: 'Finish on a treble',
+  master: 'Finish on a double, a treble or the bull',
+  double: 'Finish on a double or the bull',
+}
+
+/** The last dart a wire needs, for "needs …". */
+export const FINISH_NEEDS: Record<Finish, string> = { any: 'any dart', master: 'a double, treble or bull', double: 'a double or bull' }
+
+/** How the open visit ended before its last dart, in words: a bust or no outshot; null while it's open. */
+export function visitEnd(g: Pick<DefuseGame, 'visit'>): 'Bust' | 'No outshot' | null {
+  const last = g.visit.at(-1)?.result
+  return last === 'bust' ? 'Bust' : last === 'noout' ? 'No outshot' : null
 }
 
 /** Each colour's insulation: the wire itself and its shade (the bomb artboards' colours). */

@@ -3,7 +3,7 @@
 // and the usual ladder below that; straight and master out are computed.
 import { CHECKOUTS } from './checkoutTable.js'
 
-type OutMode = 'straight' | 'double' | 'master'
+export type OutMode = 'straight' | 'double' | 'master'
 
 /** The bull's scoring: the outer bull 25 and the inner 50, or both 50 (then no dart scores 25). */
 export type BullValue = '25_50' | '50_50'

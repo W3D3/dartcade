@@ -22,6 +22,7 @@ import {
   PRESETS,
   RULE_OF,
   deal,
+  finishable,
   routeFor,
   scoreDart,
   specOf,
@@ -48,10 +49,11 @@ export type DefuseConfig = {
 
 export type DefuseWire = { colour: WireColour; number: number; cutAt: number | null; cutBy: number | null }
 
-/** One go at a wire: the darts a seat threw at it in one visit, and how it ended. */
-export type DefuseAttempt = { seat: number; wire: number; darts: number; result: 'cut' | 'none' | 'bust' }
+/** One go at a wire: the darts a seat threw at it in one visit, and how it ended ('noout': the darts
+ *  left could no longer cut it). */
+export type DefuseAttempt = { seat: number; wire: number; darts: number; result: 'cut' | 'none' | 'bust' | 'noout' }
 
-export type DefuseDartResult = 'scored' | 'cut' | 'bust'
+export type DefuseDartResult = 'scored' | 'cut' | 'bust' | 'noout'
 
 export type DefuseState = {
   cfg: DefuseConfig
@@ -81,8 +83,13 @@ export type DefuseState = {
 
 const ruleOf = (s: DefuseState, wire: number) => RULE_OF[s.wires[wire].colour]
 const dartsIn = (s: DefuseState, wire: number) => s.visit.filter(d => d.wire === wire).length
-/** A bust ended the visit. */
-const locked = (s: DefuseState) => s.visit.at(-1)?.result === 'bust'
+/** The visit is over before its last dart: a bust, no outshot, or a cut that left too few darts for the next wire. */
+function locked(s: DefuseState): boolean {
+  const last = s.visit.at(-1)?.result
+  if (last === 'bust' || last === 'noout') return true
+  const darts = DARTS_PER_VISIT - s.visit.length
+  return last === 'cut' && s.live < s.wires.length && darts > 0 && !finishable(s.left, ruleOf(s, s.live), s.cfg.bullValue, darts)
+}
 const bustsOf = (attempts: DefuseAttempt[]) => attempts.filter(a => a.result === 'bust').length
 
 // The darts at the live wire this visit end as one attempt; one with no dart isn't one
@@ -106,9 +113,12 @@ const goOff = (s: DefuseState, at: number): DefuseState => ({
 function throwDart(s: DefuseState, dart: Parameters<typeof scoreDart>[1]): DefuseState {
   const now = s.now ?? 0
   const started: DefuseState = s.startedAt === null ? { ...s, startedAt: now, deadline: now + s.timeS * 1000 } : s
-  const after = scoreDart(started.left, dart, ruleOf(started, started.live), started.cfg.bullValue)
+  const rule = ruleOf(started, started.live)
+  const after = scoreDart(started.left, dart, rule, started.cfg.bullValue)
   const points = after === 'bust' ? 0 : started.left - after
-  const result: DefuseDartResult = after === 'bust' ? 'bust' : after === 0 ? 'cut' : 'scored'
+  const dartsLeft = DARTS_PER_VISIT - started.visit.length - 1
+  const noOut = after !== 'bust' && after > 0 && dartsLeft > 0 && !finishable(after, rule, started.cfg.bullValue, dartsLeft)
+  const result: DefuseDartResult = after === 'bust' ? 'bust' : after === 0 ? 'cut' : noOut ? 'noout' : 'scored'
   const next: DefuseState = { ...started, visit: [...started.visit, { wire: started.live, points, result }] }
 
   if (after === 'bust') {
@@ -121,6 +131,8 @@ function throwDart(s: DefuseState, dart: Parameters<typeof scoreDart>[1]): Defus
     }
     return now >= deadline ? goOff(busted, now) : busted
   }
+  // No penalty: the wire goes back to its number and the visit is over, as after a bust
+  if (noOut) return { ...next, attempts: closeAttempt(next, 'noout'), left: next.wires[next.live].number }
   if (after > 0) return { ...next, left: after }
 
   const wires = next.wires.map((w, i) => (i === next.live ? { ...w, cutAt: now, cutBy: next.currentPlayer } : w))
@@ -189,9 +201,10 @@ export const configMeta: Record<'difficulty' | 'penaltyS' | 'bullValue', ConfigF
 
 export const defuseModule: GameModule<DefuseState, DefuseConfig, DefuseView, 'defuse', DefuseDetail> = {
   id: 'defuse',
-  // 2: the presets deal a fixed mix of colours (a stored v1 game no longer replays and is aborted by the rebuild)
-  // 3: the view and detail carry elapsedMs
-  version: 3,
+  // 2: the presets deal a fixed mix of colours; 3: the view and detail carry elapsedMs; 4: blue is
+  // master out, yellow double out, and a visit ends at no outshot (each time a stored older game no
+  // longer replays and is aborted by the rebuild)
+  version: 4,
   // The last cut stops the clock and ends the game on that dart; it doesn't wait for Finish
   noFinishHold: true,
   defaultConfig: { difficulty: 'normal', custom: PRESETS.normal, penaltyS: 15, bullValue: '25_50' },
