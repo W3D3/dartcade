@@ -32,6 +32,6 @@ Win sounds needs the flag `winsounds.enabled` (on for admins by default).
 :::
 
 A sound plays when a leg (X01, Cricket) or the match is won. Use the built-in sounds, or upload your own MP3, at most
-1 MB and 10 seconds, in **Settings → Sounds**. You hear them on your own screens and on your board's big screen.
+1 MB and 10 seconds, in **Settings → Caller & sounds**. You hear them on your own screens and on your board's big screen.
 
 ![The win sounds settings](/img/win-sounds.webp)
