@@ -37,13 +37,18 @@ export function boardSharesApiPlugin(app: FastifyInstance, opts: Opts, done: (er
       await requireFlag(db, 'boards.sharing.enabled', req.userId)
       const rows = await usableShares(db, req.userId)
       return {
-        boards: rows.map(b => ({
-          id: b.id,
-          name: b.name,
-          online: bridgeConnections.isOnline(b.id),
-          ownerId: b.owner_user_id,
-          ownerName: b.owner_name,
-        })),
+        boards: rows.map(b => {
+          const conn = bridgeConnections.get(b.id)
+          return {
+            id: b.id,
+            name: b.name,
+            online: bridgeConnections.isOnline(b.id),
+            bmReachable: conn?.bmUp ?? null,
+            detectionSource: conn?.detectionSource ?? null,
+            ownerId: b.owner_user_id,
+            ownerName: b.owner_name,
+          }
+        }),
       }
     },
   )

@@ -31,12 +31,14 @@ import { cameraHealth as defaultCameraHealth, type CameraHealthStore } from '../
 import { cameraStatus as defaultCameraStatus, type CameraStatus } from '../boards/cameraStatus.js'
 import { requireFlag } from './flagGate.js'
 import { openBigScreen, stopBigScreen } from '../boards/bigScreenOpen.js'
-import { findOwnBoard } from '../boards/own.js'
+import { findControllableBoard, findOwnBoard, type PlaysAt } from '../boards/own.js'
 import { newBoardToken } from '../boards/token.js'
 import { fromSpec } from './spec.js'
 import { VISION_LEVEL } from './boardVision.js'
 import { cameraStills, type CameraStills } from '../camera/store.js'
-import { canWatchSession, noLobbies, type IsLobbyMember } from '../session/access.js'
+import { canWatchSession, noLobbies, playsAtBoard, type IsLobbyMember } from '../session/access.js'
+import { seatedInOpenLobby } from '../db/lobbies.js'
+import { RATE } from './rateLimits.js'
 import type { Session } from '../session/types.js'
 import type { Route } from './route.js'
 import { bridgeUpdateFor, NO_OFFERS, type BridgeReleases } from '../boards/bridgeRelease.js'
@@ -102,14 +104,25 @@ export function boardsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: E
     cameraStatus = defaultCameraStatus,
   } = opts
 
-  /** The board if it exists and belongs to the user; otherwise sends 404/403 and returns null. */
-  async function ownBoard(id: string, userId: string, reply: { code(n: number): { send(b: { error: string }): unknown } }) {
-    const own = await findOwnBoard(db, id, userId)
-    if ('board' in own) return own.board
-    if (own.problem === 'not_found') reply.code(404).send({ error: 'not found' })
+  type Reply = { code(n: number): { send(b: { error: string }): unknown } }
+  /** The board found, else sends 404/403 and returns null. */
+  function boardOr(found: Awaited<ReturnType<typeof findOwnBoard>>, reply: Reply) {
+    if ('board' in found) return found.board
+    if (found.problem === 'not_found') reply.code(404).send({ error: 'not found' })
     else reply.code(403).send({ error: 'forbidden' })
     return null
   }
+
+  /** The board if it exists and belongs to the user; otherwise sends 404/403 and returns null. */
+  const ownBoard = async (id: string, userId: string, reply: Reply) => boardOr(await findOwnBoard(db, id, userId), reply)
+
+  const playsAt: PlaysAt = async (boardId, userId) => {
+    const session = getSessionByBoard(boardId)
+    return (session !== undefined && playsAtBoard(userId, session, boardId)) || seatedInOpenLobby(db, boardId, userId)
+  }
+  /** The board if the user may run its commands (findControllableBoard); otherwise sends 404/403 and returns null. */
+  const controllableBoard = async (id: string, userId: string, reply: Reply) =>
+    boardOr(await findControllableBoard(db, id, userId, playsAt), reply)
 
   /** The channel a board is offered: its own while its owner has bridge.channels.enabled, else the default. */
   async function channelFor(userId: string): Promise<(stored: string) => BridgeChannel> {
@@ -343,7 +356,7 @@ export function boardsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: E
     { preValidation: requireAuth, schema: fromSpec('getBoardStatus') },
     async (req, reply) => {
       const { id } = req.params
-      if (!(await ownBoard(id, req.userId, reply))) return reply
+      if (!(await controllableBoard(id, req.userId, reply))) return reply
       const res = await callBoard(id, { op: 'state' }, BM_TIMEOUT_MS, reply)
       if (!res) return reply
       const state = stateOf(res)
@@ -437,14 +450,16 @@ export function boardsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: E
     },
   )
 
-  // Per-board BM actions
+  // Per-board BM actions: the owner's, and a friend's playing at a shared board (findControllableBoard)
   for (const [operationId, action] of ACTIONS) {
     app.post<Route<typeof operationId>>(
       `/api/boards/:id/${action}`,
-      { preValidation: requireAuth, schema: fromSpec(operationId) },
+      { preValidation: requireAuth, schema: fromSpec(operationId), config: { rateLimit: RATE.boardCommand } },
       async (req, reply) => {
         const { id } = req.params
-        if (!(await ownBoard(id, req.userId, reply))) return reply
+        const board = await controllableBoard(id, req.userId, reply)
+        if (!board) return reply
+        req.log.info({ boardId: id, action, byOwner: board.owner_user_id === req.userId }, 'board command')
         const res = await callBoard(id, { op: action }, BM_TIMEOUT_MS, reply)
         if (!res) return reply
         if (res.status < 200 || res.status >= 300) return reply.code(502).send({ error: `Board Manager answered ${res.status}` })

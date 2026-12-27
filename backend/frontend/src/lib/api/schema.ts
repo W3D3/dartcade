@@ -7908,6 +7908,13 @@ export interface components {
                 name: string;
                 /** @description Whether the board's bridge is connected */
                 online: boolean;
+                /** @description Whether the online bridge reaches its Board Manager (Board.bmReachable) */
+                bmReachable: boolean | null;
+                /**
+                 * @description Where the online bridge's darts come from (Board.detectionSource); null when offline
+                 * @enum {string|null}
+                 */
+                detectionSource: "board-manager" | "cameras" | null;
                 ownerId: string;
                 ownerName: string;
             }[];

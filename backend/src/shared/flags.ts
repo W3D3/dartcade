@@ -241,7 +241,7 @@ export const FLAG_META = {
   'boards.sharing.enabled': {
     kind: 'boolean',
     description:
-      "Board sharing: a board's owner lets friends play on it (the Shared with card in the board's settings), and a friend picks a board shared with them for a lobby seat. They never manage it. Checked for whoever shares or uses the board.",
+      "Board sharing: a board's owner lets friends play on it (the Shared with card in the board's settings), and a friend picks a board shared with them for a lobby seat and, while playing at it, starts, stops, resets and calibrates it. They never manage it. Checked for whoever shares or uses the board.",
     defaultRule: 'admins',
   },
   'watch.enabled': {

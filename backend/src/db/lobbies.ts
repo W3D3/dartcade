@@ -444,6 +444,19 @@ export async function boardInOpenLobby(db: Kysely<Database>, boardId: string): P
   return row !== undefined
 }
 
+/** Whether the user sits at the board in an open lobby. */
+export async function seatedInOpenLobby(db: Kysely<Database>, boardId: string, userId: string): Promise<boolean> {
+  const row = await db
+    .selectFrom('lobby_people as p')
+    .innerJoin('lobbies as l', 'l.id', 'p.lobby_id')
+    .select('p.id')
+    .where('p.board_id', '=', boardId)
+    .where('p.user_id', '=', userId)
+    .where('l.closed_at', 'is', null)
+    .executeTakeFirst()
+  return row !== undefined
+}
+
 /** A board is going away: everyone on it in any lobby goes to Manual. Returns the lobbies changed. */
 export async function releaseBoard(db: Kysely<Database>, boardId: string): Promise<string[]> {
   const rows = await db

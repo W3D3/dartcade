@@ -13,6 +13,11 @@ export function canAccessSession(userId: string, session: Session): boolean {
   )
 }
 
+/** The user plays a seat of the game at this board: the seat's player or its controller. */
+export function playsAtBoard(userId: string, session: Session, boardId: string): boolean {
+  return session.seats.some(s => s.boardId === boardId && (s.userId === userId || s.controllerUserId === userId))
+}
+
 /** Ranked and tournament games have no host: neither side may decide for the other. */
 export const hasHost = (session: Session): boolean => !session.ranked && session.tournamentMatchId === null
 
