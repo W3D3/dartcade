@@ -18,7 +18,7 @@ import type {
 import type { HiloView } from '../session/views.js'
 import { withBullOff } from '../session/withBullOff.js'
 import { safeHigh, safeLow } from '../shared/hilo.js'
-import { effectiveDartScore } from './outRules.js'
+import { effectiveDartScore } from '../shared/darts.js'
 import { row, values } from './matchStats.js'
 import { rankSeats } from './ranking.js'
 import { validateOptions } from './configMeta.js'

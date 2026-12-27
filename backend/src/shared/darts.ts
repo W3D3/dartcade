@@ -16,3 +16,18 @@ export function visitTier(score: number): VisitTier | null {
   if (score >= 100) return 'ton'
   return null
 }
+
+/** What scoring needs of a dart; the backend's detected dart and the SPA's both fit. */
+export type ScoredDart = { segment: { number: number; multiplier: number }; score: number }
+
+/** A dart's points under the bull's scoring: under 50/50 the outer bull counts 50 too. */
+export function effectiveDartScore(dart: ScoredDart, bullValue: '25_50' | '50_50'): number {
+  const { number, multiplier } = dart.segment
+  if (multiplier === 0) return 0
+  if (number === 25 && bullValue === '50_50') return 50
+  return dart.score
+}
+
+// The bull counts as a double however it is reported (Board Manager and manual
+// entry send number 50 with multiplier 1; its score is 50 either way).
+export const isDouble = (dart: ScoredDart) => dart.segment.multiplier === 2 || dart.segment.number === 50
