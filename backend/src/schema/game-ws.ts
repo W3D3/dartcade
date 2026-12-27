@@ -526,6 +526,10 @@ export type DefuseGame = EngineGameFields & {
    * The time left when the game ended; null while it runs.
    */
   timeLeftMs: number | null
+  /**
+   * Wall-clock ms from the first dart to the end of the game (busts take time off the clock, not off this); null while it runs.
+   */
+  elapsedMs: number | null
   outcome: 'defused' | 'boom' | null
   /**
    * Where the bomb went off: the wire and what was left of it.

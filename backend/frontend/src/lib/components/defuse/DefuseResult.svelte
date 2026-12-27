@@ -10,7 +10,7 @@
   import DefuseBomb from './DefuseBomb.svelte'
   import { bestStat } from '$lib/p121/best'
   import { DIFFICULTY_LABEL, FINISH_LABEL, WIRE_INK } from '$lib/defuse/view'
-  import { leftLine, timeWent, wireTimes } from '$lib/defuse/result'
+  import { extremes, leftLine, timeWent, wireTimes } from '$lib/defuse/result'
   import { fmtClock } from '$lib/missions/view'
   import { sum } from '$shared/math'
 
@@ -25,6 +25,7 @@
   const coop = $derived(game.order.length > 1)
   const times = $derived(wireTimes(game))
   const went = $derived(timeWent(game))
+  const mark = $derived(extremes(times, game.wires))
   const darts = $derived(sum(game.totalDarts))
   const cut = $derived(game.wires.filter(w => w.cut).length)
   const last = $derived(game.wires.at(-1))
@@ -92,10 +93,10 @@
         class="px-[18px] py-[14px] rounded-2xl bg-surface-panel border border-line"
       >
         <div class="flex justify-between text-caption label-caps text-text-dim pb-1">
-          <span>{defused ? 'Wire · cut by' : 'Wire'}</span><span>{defused ? 'Time on wire' : ''}</span>
+          <span>{defused ? 'Wire · cut by' : 'Wire'}</span><span>Time on wire</span>
         </div>
         {#each game.wires as w, i (i)}
-          <div class="grid grid-cols-[26px_44px_1fr_auto] items-center gap-[10px] h-9 border-b border-line last:border-b-0 text-body">
+          <div class="grid grid-cols-[26px_44px_1fr_auto_44px] items-center gap-[10px] h-9 border-b border-line last:border-b-0 text-body">
             <span
               class="size-[22px] rounded-full text-accent-fg flex items-center justify-center font-display font-bold text-small"
               style:background={WIRE_INK[w.colour].main}>{i + 1}</span
@@ -103,13 +104,26 @@
             <span class="font-display font-bold text-xl">{w.number}</span>
             {#if defused}
               <span class="text-ink-2 truncate">{w.cutBy === null ? '' : (who[w.cutBy]?.name ?? '')}</span>
-              <span class="text-text-dim font-mono text-small">{times[i] === null ? '' : fmtClock(times[i] ?? 0)}</span>
+              <span></span>
             {:else}
-              <span class="text-ink-2">{FINISH_LABEL[w.finish]}</span>
-              <span class="text-small {w.cut ? 'text-accent' : i === game.boom?.wire ? 'text-live-text font-semibold' : 'text-text-dim'}"
-                >{w.cut ? 'Cut' : i === game.boom?.wire ? `Boom · ${game.boom.left} left` : 'Not reached'}</span
+              <span class="text-ink-2 truncate">{FINISH_LABEL[w.finish]}</span>
+              <span
+                class="text-small whitespace-nowrap {w.cut
+                  ? 'text-accent'
+                  : i === game.boom?.wire
+                    ? 'text-live-text font-semibold'
+                    : 'text-text-dim'}">{w.cut ? 'Cut' : i === game.boom?.wire ? `Not cut · ${game.boom.left} left` : 'Not reached'}</span
               >
             {/if}
+            <span
+              class="text-right font-mono text-small {i === mark.fastest
+                ? 'text-accent font-semibold'
+                : i === mark.slowest
+                  ? 'text-live-text font-semibold'
+                  : 'text-text-dim'}"
+              title={i === mark.fastest ? 'Fastest wire' : i === mark.slowest ? 'Slowest wire' : undefined}
+              >{times[i] === null ? '' : fmtClock(times[i] ?? 0)}</span
+            >
           </div>
         {/each}
       </section>

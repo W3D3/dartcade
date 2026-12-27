@@ -6167,6 +6167,8 @@ export interface components {
              */
             outcome: "defused" | "boom" | null;
             timeLeftMs: number | null;
+            /** @description Wall-clock ms from the first dart to the end (busts take time off the clock, not off this) */
+            elapsedMs: number | null;
             busts: number;
             /** @description Where the bomb went off, the wire and what was left of it */
             boom: {
