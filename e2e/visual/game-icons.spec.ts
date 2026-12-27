@@ -79,6 +79,8 @@ const radiiOf = async (el: Locator, rightSquare = false): Promise<Radii> =>
 
 for (const [size, viewport] of Object.entries(SIZES)) {
   test(`game art is centred in its tiles (${size})`, async ({ browser }) => {
+    // A fresh page per playable mode: it grows with every mode added
+    test.slow()
     // A new context each time: the picked game is remembered, which turns the cards into rows
     const play = async () => {
       const ctx = await browser.newContext({ viewport, reducedMotion: 'reduce' })

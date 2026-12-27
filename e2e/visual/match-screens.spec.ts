@@ -89,6 +89,15 @@ SCENES.push(
     play: BOBS27_RESULT,
   })),
 )
+const DEFUSE = {
+  difficulty: 'custom',
+  custom: {
+    wires: ['grey', 'blue', 'blue', 'grey', 'yellow', 'blue'],
+    colours: [],
+    ranges: { grey: { min: 32, max: 32 }, blue: { min: 40, max: 40 }, yellow: { min: 51, max: 51 } },
+    timeS: 240,
+  },
+}
 // Killer deals its numbers from a fresh seed each game: the scenes throw for them instead (7, 14, 11, 20), then start
 const KILLER = { numbers: 'throw' }
 const killerDraw = (players: number) => [
@@ -127,6 +136,11 @@ SCENES.push(
     name: `killer-4p-${view}-result`,
     play: [...killerDraw(4), 'Double 7', 'Double 14', 'next', 'next', 'Double 20', 'Double 11', 'next', 'next', 'Double 7', 'finish'],
   })),
+  // Bomb Defusal before its first dart (the clock shows the bomb's whole time; once it starts, the server's clock
+  // moves it): a custom bomb with every number fixed, so each game deals the same wires
+  ...(['desktop', 'phone', 'portrait'] as const).map((view): Scene => ({ mode: 'defuse', players: 1, view, config: DEFUSE })),
+  { mode: 'defuse', players: 3, view: 'desktop', config: DEFUSE },
+  { mode: 'defuse', players: 1, view: 'desktop', keypad: true, config: DEFUSE },
   // Two players: the duel win screen. Anna takes Ben's three lives on D14 after becoming a killer
   {
     mode: 'killer',

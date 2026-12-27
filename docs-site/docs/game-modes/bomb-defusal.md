@@ -1,0 +1,51 @@
+---
+title: Bomb Defusal
+description: Cut the bomb's wires in order by checking out each one under its colour's rule, before the clock runs out.
+sidebar_position: 12
+---
+
+# Bomb Defusal
+
+:::info[Early access]
+
+This mode needs the flag `gamemode.defuse.enabled` (off for everyone by default; an admin turns it on at Admin › Feature flags). Until it is on for you, it doesn't show on the Play page.
+
+:::
+
+A bomb with coloured wires and one countdown. Cut the wires in order, each by checking out its number within a visit,
+before the clock hits zero. Play it alone or together: in co-op everyone shares one bomb and one clock, takes turns by
+visit, and wins or loses together.
+
+## Cutting a wire
+
+Only the first wire not yet cut is live. Your visit counts down from its number, as X01 does from your score. Reach
+exactly 0 with a last dart the wire's colour allows and the wire is cut. The rest of your visit goes at the next wire,
+from its full number.
+
+| Wire   | The last dart must be |
+| ------ | --------------------- |
+| Grey   | anything that scores  |
+| Blue   | a double or the bull  |
+| Yellow | a treble              |
+
+- A visit without a cut puts the wire back to its full number for the next visit.
+- **Wrong wire** (a bust): going below 0, being left on a number the wire can't be cut from (1 on blue, 1 or 2 on
+  yellow), or reaching 0 on the wrong last dart. The clock loses the bust penalty and your visit ends.
+- A miss scores nothing and is never a bust.
+
+## The clock
+
+The clock starts with the first dart and runs without stopping: through takeouts and between players. The last cut
+stops it. At 0:00 the bomb goes off. Corrections never give time back. The screen shows the route to cut the live wire
+with the darts you have left.
+
+## Options
+
+| Option       | Choices                    | Default | What it does                                                                                                         |
+| ------------ | -------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------- |
+| Difficulty   | Easy, Normal, Hard, Custom | Normal  | Easy: 5 grey wires, 3:00. Normal: 6 grey and blue wires, 3:45. Hard: 7 wires of every colour, the last yellow, 4:30. |
+| Custom bomb  | 4–8 wires                  | –       | Each wire's colour or Random, the numbers each colour is dealt from, and the time (1:00 to 10:00).                   |
+| Bust penalty | None, 10 s, 15 s, 30 s     | 15 s    | What a wrong wire takes off the clock.                                                                               |
+| Bull         | 25/50, 50/50               | 25/50   | How the bull scores, as in X01.                                                                                      |
+
+Bots can play it. A game doesn't count for stats or ratings; your fastest defuse of each preset is kept as your best.
