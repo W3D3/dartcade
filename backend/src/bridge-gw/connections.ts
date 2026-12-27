@@ -11,6 +11,8 @@ import {
   type BridgeSourceResultMessageSchema,
   type VisionRequestDataSchema,
   type VisionResponseMessageSchema,
+  type WebhookResultMessageSchema,
+  type WebhookSendDataSchema,
 } from '../schema/zod.js'
 import { bmRequestDuration } from '../telemetry/metrics.js'
 import { log } from '../log.js'
@@ -54,11 +56,16 @@ export type VisionRequest = Omit<z.infer<typeof VisionRequestDataSchema>, 'id'>
 export type VisionResponse = z.infer<typeof VisionResponseMessageSchema>['data']
 /** The bridge's answer to a bridge.source. */
 export type SourceResult = z.infer<typeof BridgeSourceResultMessageSchema>['data']
+/** A player's local webhook for the bridge to send (webhook.send without its id). */
+export type WebhookSend = Omit<z.infer<typeof WebhookSendDataSchema>, 'id'>
+/** The bridge's answer to it. */
+export type WebhookResult = z.infer<typeof WebhookResultMessageSchema>['data']
 /** An answer a bridge sends to a request of the backend's, as its message: its data carries the request's id. */
 export type Answer =
   | z.infer<typeof BmResponseMessageSchema>
   | z.infer<typeof VisionResponseMessageSchema>
   | z.infer<typeof BridgeSourceResultMessageSchema>
+  | z.infer<typeof WebhookResultMessageSchema>
 
 type PendingRequest = { conn: BridgeConn; settle: (res: Answer | NoAnswer) => void }
 
@@ -185,6 +192,11 @@ export class BridgeConnections {
    *  (bridges below level 3 ignore it: ask only those at 3 or above). */
   vision(boardDbId: string, req: VisionRequest, timeoutMs: number): Promise<VisionResponse | NoAnswer> {
     return this.ask(boardDbId, 'vision.request', req, timeoutMs, a => (a.kind === 'vision.response' ? a.data : null))
+  }
+
+  /** Has the board's bridge send a player's local webhook on its own network: its result, or why there is none as for request (level 6 and above). */
+  webhook(boardDbId: string, req: WebhookSend, timeoutMs: number): Promise<WebhookResult | NoAnswer> {
+    return this.ask(boardDbId, 'webhook.send', req, timeoutMs, a => (a.kind === 'webhook.result' ? a.data : null))
   }
 
   /** Has the board's bridge switch its source: its answer, or why there is none as for request (level 3 and above). */

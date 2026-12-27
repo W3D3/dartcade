@@ -6,8 +6,9 @@ import http from 'node:http'
 import https from 'node:https'
 import net from 'node:net'
 import ipaddr from 'ipaddr.js'
+import type { Method } from '../shared/webhooks/rules.js'
 
-export type OutgoingRequest = { method: string; url: string; headers: Record<string, string>; body: string | null; timeoutMs: number }
+export type OutgoingRequest = { method: Method; url: string; headers: Record<string, string>; body: string | null; timeoutMs: number }
 
 export type Outcome = {
   ok: boolean

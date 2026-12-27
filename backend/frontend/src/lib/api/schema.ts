@@ -8063,6 +8063,8 @@ export interface components {
             detectionSource: "board-manager" | "cameras" | null;
             /** @description The online bridge can switch its source and calibrate its cameras from the app (adbridge level 3) */
             canSwitchSource: boolean;
+            /** @description The board's bridge (the connected one, else the last one seen) can send local webhooks (adbridge level 6) */
+            canSendWebhooks: boolean;
             /**
              * Format: date-time
              * @description When the board was paired

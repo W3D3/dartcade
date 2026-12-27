@@ -174,6 +174,13 @@ const webhooks: WebhooksService = new WebhooksService({
   getSnapshot: id => engine.getSnapshot(id),
   sessionOnBoard: b => engine.getSessionByBoard(b)?.id ?? null,
   sendRemote: req => sendRemote(req, remoteOpts),
+  local: {
+    levelOf: b => {
+      const conn = bridgeConnections.get(b)
+      return conn ? (conn.bridgeLevel ?? 1) : null
+    },
+    webhook: (b, req, timeoutMs) => bridgeConnections.webhook(b, req, timeoutMs),
+  },
   now: Date.now,
   sleep: ms => new Promise(resolve => setTimeout(resolve, ms)),
   warn,

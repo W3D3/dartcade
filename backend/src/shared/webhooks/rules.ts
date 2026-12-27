@@ -20,6 +20,7 @@ export const WEBHOOK_LIMITS = {
 } as const
 
 export const METHODS = ['POST', 'GET', 'PUT', 'PATCH'] as const
+export type Method = (typeof METHODS)[number]
 export const BODY_TYPES = ['json', 'form', 'text', 'none'] as const
 export type BodyType = (typeof BODY_TYPES)[number]
 export const COMPARISONS = ['>', '>=', '=', '<=', '<'] as const

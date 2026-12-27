@@ -16063,6 +16063,7 @@
                           "bmVersion",
                           "detectionSource",
                           "canSwitchSource",
+                          "canSendWebhooks",
                           "createdAt",
                           "ip",
                           "bmUrl",
@@ -16118,6 +16119,10 @@
                           "canSwitchSource": {
                             "type": "boolean",
                             "description": "The online bridge can switch its source and calibrate its cameras from the app (adbridge level 3)"
+                          },
+                          "canSendWebhooks": {
+                            "type": "boolean",
+                            "description": "The board's bridge (the connected one, else the last one seen) can send local webhooks (adbridge level 6)"
                           },
                           "createdAt": {
                             "type": "string",
@@ -160982,6 +160987,7 @@
           "bmVersion",
           "detectionSource",
           "canSwitchSource",
+          "canSendWebhooks",
           "createdAt",
           "ip",
           "bmUrl",
@@ -161037,6 +161043,10 @@
           "canSwitchSource": {
             "type": "boolean",
             "description": "The online bridge can switch its source and calibrate its cameras from the app (adbridge level 3)"
+          },
+          "canSendWebhooks": {
+            "type": "boolean",
+            "description": "The board's bridge (the connected one, else the last one seen) can send local webhooks (adbridge level 6)"
           },
           "createdAt": {
             "type": "string",
@@ -162402,6 +162412,7 @@
                 "bmVersion",
                 "detectionSource",
                 "canSwitchSource",
+                "canSendWebhooks",
                 "createdAt",
                 "ip",
                 "bmUrl",
@@ -162457,6 +162468,10 @@
                 "canSwitchSource": {
                   "type": "boolean",
                   "description": "The online bridge can switch its source and calibrate its cameras from the app (adbridge level 3)"
+                },
+                "canSendWebhooks": {
+                  "type": "boolean",
+                  "description": "The board's bridge (the connected one, else the last one seen) can send local webhooks (adbridge level 6)"
                 },
                 "createdAt": {
                   "type": "string",

@@ -10332,6 +10332,7 @@ components:
           bmVersion,
           detectionSource,
           canSwitchSource,
+          canSendWebhooks,
           createdAt,
           ip,
           bmUrl,
@@ -10365,6 +10366,11 @@ components:
           {
             type: boolean,
             description: 'The online bridge can switch its source and calibrate its cameras from the app (adbridge level 3)',
+          }
+        canSendWebhooks:
+          {
+            type: boolean,
+            description: "The board's bridge (the connected one, else the last one seen) can send local webhooks (adbridge level 6)",
           }
         createdAt: { type: string, format: date-time, description: When the board was paired }
         games: { type: integer, description: Finished games with a seat thrown on this board }
