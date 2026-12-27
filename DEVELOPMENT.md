@@ -846,6 +846,45 @@ gh release edit vX.Y.Z --draft=false --latest
 # The bridge: see Cutting a bridge release below
 ```
 
+### Dev image and the dev server
+
+Every commit on `main` that passes CI is built by `.github/workflows/dev-image.yml` as
+`ghcr.io/w3d3/dartcade:main` and `:main-<sha7>`, amd64 only, stamped `APP_VERSION=main-<sha7>` with
+the full commit as `APP_COMMIT`. A commit that changes nothing under `backend/` (the image's
+context) since the commit the dev server reports on `/api/version` builds nothing. A newer commit cancels an older one's run. Release images are untouched:
+`release.yml` and `image.yml` still build `vX.Y.Z` and `latest` from tags only.
+
+The dev server (hades, `https://play-dev.dartca.de`, a dev database, never production) follows it.
+The workflow's `deploy` job never pushes to hades-server's `main`: it pins `:main-<sha7>@<digest>` in
+`docker-compose/work/dartcade-dev.docker-compose.yaml` on a branch `dev-follow/main-<sha7>`, opens a
+PR, closes any older `dev-follow/` PR still open (the newer pin replaces it), and merges it by rebase:
+auto-merge when hades-server has required checks, else at once, as GitHub refuses auto-merge on a PR
+with nothing to wait for. doco-cd deploys the merge as it deploys any other change there. The job then
+waits up to 15 minutes for `/api/version` to report the commit. If it doesn't, it reverts the pin
+through a PR `dev-follow/revert-<sha7>` landed the same way (or closes the pin PR if it never
+merged), so doco-cd brings the previous image back, and fails, which mails the owner. Migrations run
+on each deploy; the previous image still boots on the newer schema (migrations never run backwards
+and unknown applied ones are ignored), unless a migration dropped something the older code reads.
+
+Setup, once:
+
+1. Create a GitHub App under your account (Settings → Developer settings → GitHub Apps): no webhook,
+   repository permissions Contents: Read and write and Pull requests: Read and write, nothing else.
+   Install it on W3D3/hades-server only, and generate a private key.
+2. In this repository create a `hades` environment (Settings → Environments) limited to the `main`
+   branch, with the secrets `HADES_APP_ID` (the App's id) and `HADES_APP_PRIVATE_KEY` (the `.pem`).
+   Each run mints a one-hour installation token for hades-server alone with just those two
+   permissions. Without the secrets the `deploy` job fails with a message naming them; the image is
+   still built.
+3. In W3D3/hades-server tick Settings → General → Allow auto-merge (used once hades-server has
+   required checks; without branch protection, which the free plan lacks for private repositories,
+   the job merges at once). PRs opened with the App's token do trigger hades-server's workflows (ones
+   opened with a `GITHUB_TOKEN` would not); none of them deploys a branch, and doco-cd only deploys
+   `main`.
+
+To pause following `main`, disable the workflow (`gh workflow disable dev-image.yml`) and pin a
+release in hades-server by hand.
+
 ### Cutting a bridge release (stable and early access)
 
 A board is offered bridge releases from its channel (the list in `backend/src/shared/bridgeChannels.ts`,
