@@ -4,7 +4,7 @@
 import { z } from 'zod'
 import { checkoutHint, type BullValue } from './checkout.js'
 import { effectiveDartScore, isDouble, type ScoredDart } from './darts.js'
-import { pick, type Rng } from './rng.js'
+import { pick, shuffle, type Rng } from './rng.js'
 
 export const WIRE_COLOURS = ['grey', 'blue', 'yellow'] as const
 export type WireColour = (typeof WIRE_COLOURS)[number]
@@ -128,6 +128,8 @@ export const BombSpecSchema = z
       .max(WIRE_LIMITS.max),
     colours: z.array(z.enum(WIRE_COLOURS)),
     ranges: z.object({ grey: Range, blue: Range, yellow: Range }),
+    /** How many of the first wires' colours are dealt in a shuffled order (a preset's fixed mix). */
+    shuffle: z.number().int().min(0).max(WIRE_LIMITS.max).optional(),
     timeS: z.number().int().min(TIME_LIMITS.min).max(TIME_LIMITS.max).multipleOf(TIME_LIMITS.step),
   })
   .strict()
@@ -140,10 +142,13 @@ const RANGES: BombSpec['ranges'] = { grey: { min: 2, max: 60 }, blue: { min: 2, 
 /** One minute per wire and 30 s for the takeouts; bot runs in games/defuse.bots.test.ts show what that is worth. */
 export const PRESETS: Record<Preset, BombSpec> = {
   easy: { wires: times(5, 'grey'), colours: ['grey'], ranges: { ...RANGES, grey: { min: 2, max: 40 } }, timeS: 330 },
-  normal: { wires: times(6, 'random'), colours: ['grey', 'blue'], ranges: RANGES, timeS: 390 },
+  // 3 grey and 3 blue: at most three doubles, in any order
+  normal: { wires: [...times(3, 'grey'), ...times(3, 'blue')], colours: [], ranges: RANGES, shuffle: 6, timeS: 390 },
+  // 3 grey, 2 blue and 2 treble wires, the last one always yellow
   hard: {
-    wires: [...times(6, 'random'), 'yellow'],
-    colours: ['grey', 'blue', 'yellow'],
+    wires: [...times(3, 'grey'), ...times(2, 'blue'), ...times(2, 'yellow')],
+    colours: [],
+    shuffle: 6,
     ranges: { grey: { min: 41, max: 100 }, blue: { min: 41, max: 100 }, yellow: { min: 3, max: 120 } },
     timeS: 450,
   },
@@ -151,7 +156,9 @@ export const PRESETS: Record<Preset, BombSpec> = {
 
 /** The bomb a game deals: its preset's, or the Custom one. */
 export const specOf = (cfg: { difficulty: Difficulty; custom: BombSpec; presetTimeS?: number }): BombSpec =>
-  cfg.difficulty === 'custom' ? cfg.custom : { ...PRESETS[cfg.difficulty], timeS: cfg.presetTimeS ?? PRESETS[cfg.difficulty].timeS }
+  cfg.difficulty === 'custom'
+    ? { ...cfg.custom, shuffle: undefined } // Custom starts as a copy of Normal: its wires keep the order the editor shows
+    : { ...PRESETS[cfg.difficulty], timeS: cfg.presetTimeS ?? PRESETS[cfg.difficulty].timeS }
 
 /** The number flags an admin tunes each preset's time with (seconds); the code default is `PRESETS`'. */
 export const PRESET_TIME_FLAGS = { easy: 'defuse.time.easy', normal: 'defuse.time.normal', hard: 'defuse.time.hard' } as const
@@ -179,9 +186,12 @@ export function specProblem(spec: unknown, bullValue: BullValue): string | null 
 export type DealtWire = { colour: WireColour; number: number }
 
 /** The bomb's wires in order, drawn from `rng`: a replay with the same seed deals the same bomb. */
-export const deal = (spec: BombSpec, bullValue: BullValue, rng: Rng): DealtWire[] =>
-  spec.wires.map(w => {
+export const deal = (spec: BombSpec, bullValue: BullValue, rng: Rng): DealtWire[] => {
+  const n = spec.shuffle ?? 0
+  const order = [...shuffle(spec.wires.slice(0, n), rng), ...spec.wires.slice(n)]
+  return order.map(w => {
     const colour = w === 'random' ? spec.colours[pick(rng, spec.colours.length)] : w
     const numbers = dealable(spec, colour, bullValue)
     return { colour, number: numbers[pick(rng, numbers.length)] }
   })
+}

@@ -166,7 +166,7 @@ export const configMeta: Record<'difficulty' | 'penaltyS' | 'bullValue', ConfigF
   difficulty: {
     label: 'Difficulty',
     tooltip:
-      'Easy: 5 grey wires, 5:30. Normal: 6 grey and blue wires, 6:30. Hard: 7 wires of every colour, the last one yellow, 7:30. Custom: your own bomb.',
+      'Easy: 5 grey wires, 5:30. Normal: 3 grey and 3 blue wires in any order, 6:30. Hard: 3 grey, 2 blue and 2 yellow wires, the last one yellow, 7:30. Custom: your own bomb.',
     options: DIFFICULTIES.map(d => ({ value: d, label: d[0].toUpperCase() + d.slice(1) })),
   },
   penaltyS: {
@@ -186,7 +186,8 @@ export const configMeta: Record<'difficulty' | 'penaltyS' | 'bullValue', ConfigF
 
 export const defuseModule: GameModule<DefuseState, DefuseConfig, DefuseView, 'defuse', DefuseDetail> = {
   id: 'defuse',
-  version: 1,
+  // 2: the presets deal a fixed mix of colours (a stored v1 game no longer replays and is aborted by the rebuild)
+  version: 2,
   // The last cut stops the clock and ends the game on that dart; it doesn't wait for Finish
   noFinishHold: true,
   defaultConfig: { difficulty: 'normal', custom: PRESETS.normal, penaltyS: 15, bullValue: '25_50' },
