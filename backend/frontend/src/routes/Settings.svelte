@@ -7,7 +7,7 @@
   import { hrefs } from '$lib/routes'
   import { deviceStore } from '$lib/storage'
   import { onMount, untrack, type Component } from 'svelte'
-  import { ChevronLeft, ChevronRight, Lightbulb, Mic, Monitor, SlidersHorizontal, User } from '@lucide/svelte'
+  import { ChevronLeft, ChevronRight, Lightbulb, Mic, Monitor, SlidersHorizontal, User, Webhook } from '@lucide/svelte'
   import Layout from '$lib/components/Layout.svelte'
   import PageMain from '$lib/components/PageMain.svelte'
   import PageHeader from '$lib/components/PageHeader.svelte'
@@ -25,6 +25,7 @@
   import YourCard from '$lib/components/settings/YourCard.svelte'
   import BoardsSection from '$lib/components/boards/BoardsSection.svelte'
   import LightsSection from '$lib/components/lights/LightsSection.svelte'
+  import WebhooksSection from '$lib/components/settings/webhooks/WebhooksSection.svelte'
   import { currentUser } from '$lib/auth'
   import { flag } from '$lib/flags'
   import { loadVoiceLibrary } from '$lib/caller/voices.js'
@@ -39,15 +40,18 @@
   let { params = {} }: { params?: { section?: string; mode?: string } } = $props()
 
   const lightsOn = flag('lights.enabled')
+  const webhooksOn = flag('webhooks.enabled')
   const winSoundsOn = flag('winsounds.enabled')
   const passkeysOn = flag('auth.passkeys.enabled')
   // Sound packs are progression rewards
   const progression = flag('progression.enabled')
-  const visible = $derived(SETTINGS_SECTIONS.filter(s => sectionVisible(s, { 'lights.enabled': $lightsOn })))
+  const visible = $derived(
+    SETTINGS_SECTIONS.filter(s => sectionVisible(s, { 'lights.enabled': $lightsOn, 'webhooks.enabled': $webhooksOn })),
+  )
 
   const rawSection = $derived(sectionOf(params.section))
-  // Lights with the flag off falls back to the bare route, same as any other unknown section
-  const section = $derived(rawSection === 'lights' && !$lightsOn ? null : rawSection)
+  // A section whose flag is off falls back to the bare route, same as any other unknown section
+  const section = $derived(visible.some(s => s.id === rawSection) ? rawSection : null)
   const shown = $derived(section ?? 'profile')
   const title = $derived(SETTINGS_SECTIONS.find(s => s.id === section)?.label ?? 'Settings')
 
@@ -57,6 +61,7 @@
     boards: Monitor,
     lights: Lightbulb,
     caller: Mic,
+    webhooks: Webhook,
   }
   // The phone list's line under each section
   const SUBS = $derived({
@@ -65,6 +70,7 @@
     boards: 'Pair and manage your Autodarts boards',
     lights: 'Board lights that react to your game',
     caller: 'Voices, the caller, sound effects and win sounds',
+    webhooks: 'Send game events to Home Assistant and more',
   })
 
   // An old section's address (`#/settings/sounds`) is replaced by where it lives now
@@ -159,6 +165,8 @@
         <BoardsSection />
       {:else if shown === 'lights'}
         <LightsSection />
+      {:else if shown === 'webhooks'}
+        <WebhooksSection />
       {:else if shown === 'caller'}
         <!-- Caller (on, voice, volume) and its voice packs, then the sound effects and win sounds -->
         <div class="grid grid-cols-1 xl:grid-cols-2 gap-4 md:gap-5 items-start">
