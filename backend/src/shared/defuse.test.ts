@@ -4,6 +4,7 @@ import {
   PRESETS,
   RULE_OF,
   deal,
+  specOf,
   dealable,
   deadEnd,
   finishable,
@@ -172,4 +173,42 @@ describe('bombs', () => {
     expect(specProblem({ ...custom, wires: ['random', 'grey', 'grey', 'grey'], colours: [] }, '25_50')).not.toBeNull()
     expect(specProblem({ ...custom, wires: [...custom.wires], timeS: 61 }, '25_50')).not.toBeNull()
   })
+})
+
+describe('the presets deal a fixed mix of colours', () => {
+  const mix = (preset: 'easy' | 'normal' | 'hard', seed: number) => {
+    const wires = deal(PRESETS[preset], '25_50', seededRng(seed))
+    return { wires, count: (c: string) => wires.filter(w => w.colour === c).length }
+  }
+
+  it('Normal: exactly 3 blue and 3 grey, in whatever order', () => {
+    const orders = new Set<string>()
+    for (let seed = 1; seed <= 40; seed++) {
+      const { wires, count } = mix('normal', seed)
+      expect([count('blue'), count('grey')]).toEqual([3, 3])
+      orders.add(wires.map(w => w.colour).join())
+    }
+    expect(orders.size).toBeGreaterThan(1)
+  })
+
+  it('Hard: 3 grey, 2 blue, 2 yellow, the last wire yellow', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+      const { wires, count } = mix('hard', seed)
+      expect([count('grey'), count('blue'), count('yellow')]).toEqual([3, 2, 2])
+      expect(wires.at(-1)?.colour).toBe('yellow')
+    }
+  })
+
+  it('a Custom bomb copied from Normal keeps its wire order', () => {
+    const custom = {
+      ...PRESETS.normal,
+      wires: ['yellow' as const, 'grey' as const, 'grey' as const, 'grey' as const, 'grey' as const, 'blue' as const],
+    }
+    for (let seed = 1; seed <= 20; seed++) {
+      const colours = deal(specOf({ difficulty: 'custom', custom }), '25_50', seededRng(seed)).map(w => w.colour)
+      expect(colours).toEqual(custom.wires)
+    }
+  })
+
+  it('Easy stays five grey wires', () => expect(mix('easy', 1).count('grey')).toBe(5))
 })
