@@ -1,0 +1,155 @@
+import { describe, expect, it } from 'vitest'
+import type { DefuseGame } from '../api/game-ws'
+import { calloutFor } from '../callouts'
+import { eventCalls } from '../caller/calls'
+import { defuseSlots } from '../dartSlots'
+import { leavesBefore, msLeft, nextOffset, urgency } from '../defuse/view'
+import { timeWent, wireTimes } from '../defuse/result'
+import { parseSnapshot, type Snapshot } from '../ws'
+import fixture from './fixtures/x01-snapshot.json'
+
+const base = parseSnapshot(fixture)!
+const wire = (
+  colour: 'grey' | 'blue' | 'yellow',
+  number: number,
+  o: Partial<DefuseGame['wires'][number]> = {},
+): DefuseGame['wires'][number] => ({
+  colour,
+  finish: colour === 'grey' ? 'any' : colour === 'blue' ? 'double' : 'treble',
+  number,
+  cut: false,
+  cutBy: null,
+  cutAt: null,
+  left: null,
+  busts: 0,
+  ...o,
+})
+const game = (o: Partial<DefuseGame> = {}): DefuseGame => ({
+  currentVisitDarts: [],
+  totalDarts: [0, 0],
+  totalVisits: [0, 0],
+  cfg: { difficulty: 'normal', penaltyS: 15, bullValue: '25_50', timeS: 225 },
+  phase: 'game',
+  wires: [wire('grey', 32), wire('blue', 57, { left: 57 }), wire('grey', 18)],
+  live: 1,
+  route: ['S17', 'D20'],
+  visit: [],
+  startedAt: 1_000,
+  deadline: 226_000,
+  serverNow: 1_000,
+  timeLeftMs: null,
+  outcome: null,
+  boom: null,
+  busts: 0,
+  order: [0, 1],
+  currentPlayer: 0,
+  nextPlayer: 1,
+  winner: null,
+  visitLocked: false,
+  ...o,
+})
+const snap = (g: DefuseGame): Snapshot => ({ ...base, gameId: 'defuse', game: g })
+const dart = (name: string, number: number, multiplier: 0 | 1 | 2 | 3) => ({
+  segment: { name, number, bed: 'SingleOuter' as const, multiplier },
+  score: number * multiplier,
+})
+
+describe('the clock', () => {
+  it('shows the full time before the first dart, the result once over', () => {
+    expect(msLeft(game({ startedAt: null, deadline: null }), 5_000)).toBe(225_000)
+    expect(msLeft(game(), 100_000)).toBe(126_000)
+    expect(msLeft(game(), 300_000)).toBe(0)
+    expect(msLeft(game({ outcome: 'defused', timeLeftMs: 4_000 }), 300_000)).toBe(4_000)
+  })
+  it('counts down on the server time when the clock of this device is off', () => {
+    // The device runs 20 s behind: a dart the server timed at 100 s arrives at the device's 80 s
+    const offset = nextOffset(null, 100_000, 80_000, 0)
+    expect(offset).toBe(20_000)
+    expect(msLeft(game(), 80_000 + offset)).toBe(126_000)
+    // Ahead by 20 s, the screen would hit 0 early without it
+    expect(msLeft(game(), 246_000 + nextOffset(null, 226_000, 246_000, 0))).toBe(0)
+    expect(msLeft(game(), 236_000 + nextOffset(null, 216_000, 236_000, 0))).toBe(10_000)
+  })
+  it('learns the offset only from a snapshot a new input caused', () => {
+    expect(nextOffset(undefined, 100_000, 400_000, 0)).toBe(0)
+    expect(nextOffset(100_000, 100_000, 400_000, 5_000)).toBe(5_000)
+    expect(nextOffset(100_000, null, 400_000, 5_000)).toBe(5_000)
+    expect(nextOffset(100_000, 130_000, 125_000, 5_000)).toBe(5_000)
+    expect(nextOffset(100_000, 130_000, 120_000, 5_000)).toBe(10_000)
+  })
+  it('turns urgent in the last 30 s, then the last 10 s', () => {
+    expect([31_000, 30_000, 10_001, 10_000].map(urgency)).toEqual(['calm', 'hurry', 'hurry', 'final'])
+  })
+})
+
+describe('the slots', () => {
+  it('say what each dart did, then the route at the live wire', () => {
+    const g = game({
+      visit: [
+        { wire: 0, points: 32, result: 'cut' },
+        { wire: 1, points: 17, result: 'scored' },
+      ],
+    })
+    const slots = defuseSlots({
+      darts: [dart('D16', 16, 2), dart('S17', 17, 1)],
+      visit: g.visit,
+      before: leavesBefore(g),
+      live: 1,
+      route: ['D20'],
+      locked: false,
+    })
+    expect(slots.map(s => [s.label, s.points, s.foot])).toEqual([
+      ['D16', 'Wire 1 cut', ''],
+      ['S17', '57 → 40', ''],
+      ['D20', '', 'Dart 3 · wire 2'],
+    ])
+  })
+  it('end the visit on a bust', () => {
+    const slots = defuseSlots({
+      darts: [dart('T20', 20, 3)],
+      visit: [{ wire: 1, points: 0, result: 'bust' }],
+      before: [57],
+      live: 1,
+      route: null,
+      locked: true,
+    })
+    expect(slots[0]).toMatchObject({ points: 'Bust', alert: true })
+    expect(slots.slice(1).every(s => s.label === '')).toBe(true)
+  })
+})
+
+describe('the result', () => {
+  it('times each wire from the cut before it, the boom wire to the end', () => {
+    const g = game({
+      outcome: 'boom',
+      deadline: 211_000,
+      boom: { wire: 1, left: 24 },
+      wires: [wire('grey', 32, { cut: true, cutAt: 20_000 }), wire('blue', 57, { busts: 2 }), wire('grey', 18)],
+    })
+    expect(wireTimes(g)).toEqual([20_000, 190_000, null])
+    expect(timeWent(g)).toEqual({ cut: 'Wires 1–1 · 0:20', boom: 'Wire 2 · 3:10, 2 busts' })
+  })
+})
+
+describe('callouts and calls', () => {
+  it('plays Defused or Boom once, on the step that ends the bomb', () => {
+    const before = game()
+    const done = game({ outcome: 'defused', timeLeftMs: 4_000, wires: before.wires.map(w => ({ ...w, cut: true, cutBy: 1 })), live: null })
+    expect(calloutFor(snap(before), snap(done))).toMatchObject({ kind: 'defused', timeLeft: '0:04', wires: '3/3' })
+    expect(calloutFor(snap(done), snap(done))).toBeNull()
+    expect(calloutFor(snap(before), snap(game({ outcome: 'boom', boom: { wire: 1, left: 24 } })))).toMatchObject({
+      kind: 'boom',
+      wire: 2,
+      line: 'Double out · 24 of 57 left',
+    })
+  })
+  it('calls a cut, the wrong wire and the end', () => {
+    const before = game()
+    expect(eventCalls(snap(before), snap(game({ wires: [wire('grey', 32, { cut: true }), ...before.wires.slice(1)] })))).toEqual([
+      ['wire_cut'],
+    ])
+    expect(eventCalls(snap(before), snap(game({ visit: [{ wire: 1, points: 0, result: 'bust' }] })))).toEqual([['wrong_wire']])
+    expect(eventCalls(snap(before), snap(game({ outcome: 'boom' })))).toEqual([['boom']])
+    expect(eventCalls(snap(before), snap(game({ totalVisits: [1, 0] })))).toEqual([['require_57']])
+  })
+})

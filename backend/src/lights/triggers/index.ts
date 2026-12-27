@@ -2,6 +2,7 @@ import type { Snapshot } from '../../schema/game-ws.js'
 import type { Trigger } from '../../shared/lights/index.js'
 import { cricketTriggers } from './cricket.js'
 import { dungeonTriggers } from './dungeon.js'
+import { defuseTriggers } from './defuse.js'
 import { commonTriggers } from './common.js'
 import { hiloTriggers } from './hilo.js'
 import { killerTriggers } from './killer.js'
@@ -18,11 +19,12 @@ export function triggersFor(before: Snapshot | null, after: Snapshot): Trigger[]
   // drop the common one fired later, at takeout, so Matchshot plays once. A round-limit win (no
   // checkout, backend/src/games/x01.ts's roundLimitWinner) never fires it from x01Triggers, so the
   // common one here is the only one and must stay.
-  // Dungeon ends in Victory or Defeat of its own (dungeonTriggers): a lost run sets a winner too.
+  // Dungeon and Bomb Defusal end in an outcome of their own (dungeonTriggers, defuseTriggers): a lost game sets a winner too.
   const checkedOut = after.gameId === 'x01' && after.game.winner !== null && after.game.scores[after.game.winner] === 0
   // A mission ends when every run is over, completed or not: only a completed one is a win
   const lost = after.gameId === 'mission' && !missionWon(after.game)
-  const filtered = checkedOut || lost || after.gameId === 'dungeon' ? common.filter(t => t.kind !== 'game.won') : common
+  const filtered =
+    checkedOut || lost || after.gameId === 'dungeon' || after.gameId === 'defuse' ? common.filter(t => t.kind !== 'game.won') : common
   return [...gameTriggers(prev, after), ...filtered]
 }
 
@@ -44,11 +46,12 @@ function gameTriggers(before: Snapshot | null, after: Snapshot): Trigger[] {
       return killerTriggers(before?.gameId === 'killer' ? before.game : null, after.game)
     case 'mission':
       return missionTriggers(before?.gameId === 'mission' ? before.game : null, after.game)
+    case 'defuse':
+      return defuseTriggers(before?.gameId === 'defuse' ? before.game : null, after.game)
     case 'atc':
     case 'catch40':
     case 'shanghai':
     case 'bobs27':
-    case 'defuse':
       return []
   }
 }

@@ -25,6 +25,10 @@ export const TRIGGER_GAME: Record<TriggerKind, GameId | null> = {
   'dungeon.hurt': 'dungeon',
   'dungeon.victory': 'dungeon',
   'dungeon.defeat': 'dungeon',
+  'defuse.cut': 'defuse',
+  'defuse.bust': 'defuse',
+  'defuse.defused': 'defuse',
+  'defuse.boom': 'defuse',
 }
 
 /** The order of the groups in the effects list: General first, then the games. A game with no effect has no group. */

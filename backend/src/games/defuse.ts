@@ -184,7 +184,6 @@ export const configMeta: Record<'difficulty' | 'penaltyS' | 'bullValue', ConfigF
 export const defuseModule: GameModule<DefuseState, DefuseConfig, DefuseView, 'defuse', DefuseDetail> = {
   id: 'defuse',
   version: 1,
-  scoreBased: true,
   // The last cut stops the clock and ends the game on that dart; it doesn't wait for Finish
   noFinishHold: true,
   defaultConfig: { difficulty: 'normal', custom: PRESETS.normal, penaltyS: 15, bullValue: '25_50' },

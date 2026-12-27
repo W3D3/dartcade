@@ -1,7 +1,7 @@
 // What the caller says, decided from the previous and the new snapshot. The server decides the
 // game; this only picks words. How a visit ended is read in $shared/visitOutcome (the lights read it too).
 
-import type { Snapshot, X01Game } from '$lib/api/game-ws'
+import type { DefuseGame, Snapshot, X01Game } from '$lib/api/game-ws'
 import { finishRoute } from '$shared/checkout.js'
 import { sum } from '$shared/math.js'
 import { targetOf, valueOf } from '$lib/bobs27/view'
@@ -70,6 +70,7 @@ export function callGame(s: Snapshot): CallGame | null {
  * last one standing. A clip-based voice can't say whose number, so names are left out.
  */
 export function eventCalls(before: Snapshot, after: Snapshot): Call {
+  if (after.gameId === 'defuse' && before.gameId === 'defuse') return defuseCalls(before.game, after.game)
   if (after.gameId !== 'killer' || before.gameId !== 'killer') return []
   const was = before.game.seats
   const call: Call = after.game.seats.flatMap((s, i): Call => {
@@ -192,4 +193,18 @@ export function pickClips<T>(
     for (const k of typeof choice === 'string' ? [choice] : choice) out.push(clips[k][pick(clips[k].length)])
   }
   return out
+}
+
+/**
+ * Bomb Defusal: "Defused" or "Boom" at the end, "Wire cut" for each cut before it, "Wrong wire" for a
+ * bust, and at a new visit what the live wire requires when its rule can cut it in three darts.
+ */
+function defuseCalls(before: DefuseGame, after: DefuseGame): Call {
+  if (after.outcome !== null) return before.outcome === null ? [[after.outcome]] : []
+  const cut = (g: DefuseGame) => g.wires.filter(w => w.cut).length
+  if (cut(after) > cut(before)) return [['wire_cut']]
+  if (after.visit.at(-1)?.result === 'bust' && before.visit.at(-1)?.result !== 'bust') return [['wrong_wire']]
+  const wire = after.live === null ? null : after.wires[after.live]
+  const newVisit = sum(after.totalVisits) > sum(before.totalVisits) && after.visit.length === 0
+  return newVisit && wire && after.route ? [[`require_${wire.left ?? wire.number}`]] : []
 }
