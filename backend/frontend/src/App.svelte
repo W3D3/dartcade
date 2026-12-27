@@ -87,7 +87,7 @@
   import { syncTimeZone } from '$lib/progress/timeZone'
   import ProgressToasts from '$lib/components/progress/ProgressToasts.svelte'
   import { setFlagUser, startFlags, waitForFlags } from '$lib/flags'
-  import { gameModes } from '$lib/gameModes'
+  import { gameModes, keepGameModesCurrent } from '$lib/gameModes'
   import { me } from '$lib/lobby/sockets'
   import { rememberReturn, sessionStore } from '$lib/returnTo'
   import { isBigScreenRoute, isPublicRoute } from '$lib/publicRoutes'
@@ -331,6 +331,9 @@
     }
     flagUser = id
   })
+
+  // A flag turned on for this user without a reload: the game list is fetched again, so the new tile has its settings
+  $effect(() => keepGameModesCurrent())
 
   // Every 401 handler (API, sockets, voice import) sends the user to the login page by setting
   // the hash only, so whoever was signed in stays in the store. Nobody is signed in on the

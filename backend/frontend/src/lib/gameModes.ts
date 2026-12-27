@@ -249,6 +249,25 @@ export const gameModes = loadOnce<GameInfo[]>(async () => {
   return data.modes
 }, [])
 
+/** The playable modes the client shows (its flags are on) that the backend's list lacks: the list was
+ *  loaded before the mode's flag turned on for this user, e.g. an admin override saved without a reload. */
+export function unlistedModes(shown: readonly GameMode[], listed: readonly { id: string }[]): string[] {
+  return shown.filter(m => m.available && !listed.some(g => g.id === m.id)).map(m => m.id)
+}
+
+/** Reloads the backend's list when the tiles show a mode it lacks, once per distinct set of such modes
+ *  (a mode the backend never lists must not loop). Returns the unsubscribe. */
+export function keepGameModesCurrent(): () => void {
+  let asked = ''
+  return derived([shownModes, gameModes], ([shown, listed]) => (listed.length > 0 ? unlistedModes(shown, listed).join() : '')).subscribe(
+    missing => {
+      if (!missing || missing === asked) return
+      asked = missing
+      void gameModes.refresh()
+    },
+  )
+}
+
 /** A mode's settings: the saved ones over its defaults, so every field the form reads exists. */
 export function withDefaults(saved: Record<string, unknown>, defaults: Record<string, unknown> | undefined): Record<string, unknown> {
   return { ...(defaults ?? {}), ...saved }
