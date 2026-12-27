@@ -38,6 +38,8 @@ services:
       FEEDBACK_EMAIL: reports@test.local
       # Killer and Bomb Defusal are off for everyone by default (gamemode.killer.enabled, gamemode.defuse.enabled): their specs and visual scenes need it
       FLAGS_ON: gamemode.killer.enabled,gamemode.defuse.enabled
+      # Webhooks' e2e test calls the backend's own /health on the stack's network
+      WEBHOOKS_ALLOW_PRIVATE: '1'
     ports:
       - '${E2E_BACKEND_PORT:-3001}:3000'
     depends_on:

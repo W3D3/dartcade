@@ -58,6 +58,22 @@ const WEBHOOKS = [
   },
 ]
 
+const LOCAL = {
+  ...base,
+  id: 'w4',
+  name: 'Garage lights on a bull',
+  event: 'dart.bull',
+  target: 'local',
+  boardId: 'b-garage',
+  timeoutMs: 3000,
+  url: 'http://192.168.0.123:8123/api/webhook/dartcade-bull',
+  body: '{ "player": "{{player}}" }',
+}
+const BOARDS = [
+  { id: 'b-living', name: 'Living room', online: true, canSendWebhooks: true },
+  { id: 'b-garage', name: 'Garage', online: true, canSendWebhooks: false },
+]
+
 const DELIVERIES = [
   {
     id: '5',
@@ -110,6 +126,8 @@ const DELIVERIES = [
 ]
 
 async function mock(page: Page, webhooks: object[]): Promise<void> {
+  // Only the fields the webhooks section reads; the boards page isn't opened here
+  await page.route('**/api/boards', route => route.fulfill({ json: { boards: BOARDS } }))
   await page.route('**/api/webhooks', route => route.fulfill({ json: { webhooks, limit: 20 } }))
   await page.route('**/api/webhooks/*/deliveries', route => route.fulfill({ json: { deliveries: DELIVERIES } }))
   await page.route('**/api/webhooks/test', route =>
@@ -129,7 +147,7 @@ for (const [size, view] of [
     await shot(page, `webhooks/empty-${size}.png`)
 
     await page.unroute('**/api/webhooks')
-    await mock(page, WEBHOOKS)
+    await mock(page, [...WEBHOOKS, LOCAL])
     await openHash(page, '/settings/webhooks')
     await expect(page.getByText('Flash the lights on 140+')).toBeVisible()
     await shot(page, `webhooks/list-${size}.png`)
@@ -146,6 +164,12 @@ for (const [size, view] of [
     await page.getByRole('tab', { name: 'Log' }).click()
     await expect(page.getByTestId('webhook-log')).toBeVisible()
     await shot(page, `webhooks/log-${size}.png`)
+
+    await page.keyboard.press('Escape')
+    await page.getByText('Garage lights on a bull').click()
+    await page.getByRole('tab', { name: 'Request' }).click()
+    await expect(page.getByTestId('webhook-bridge-old')).toBeVisible()
+    await shot(page, `webhooks/local-bridge-old-${size}.png`)
     await ctx.close()
   })
 }
