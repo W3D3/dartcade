@@ -247,21 +247,6 @@
         opacity=".3"
         transform="translate(0,-2.2)"
       />
-      {#if live}
-        {@const tagY = y - 40 < 190 ? y + 44 : y - 40}
-        <rect x="534" y={tagY} width="180" height="26" rx="13" fill="#c6f24e" />
-        <text
-          x="624"
-          y={tagY + 13.5}
-          text-anchor="middle"
-          dominant-baseline="central"
-          font-family="Instrument Sans, sans-serif"
-          font-size="12.5"
-          font-weight="700"
-          letter-spacing="1"
-          fill="#0f100e">{liveTag(w)}</text
-        >
-      {/if}
     {/if}
     <!-- Its label: the colour, its place in the order and its number, crossed out once cut -->
     <rect
@@ -298,6 +283,26 @@
     <path d="M106 {y}h6" stroke={ink.main} stroke-width="5" />
     {#if w.cut && cutBy[i]}
       <text x="40" y={y - 24} font-family="Instrument Sans, sans-serif" font-size="12" font-weight="600" fill="#a3a498">{cutBy[i]}</text>
+    {/if}
+  {/each}
+
+  <!-- Last, so no wire is drawn over it -->
+  {#each game.wires as w, i (i)}
+    {@const y = yOf(i)}
+    {#if i === game.live && game.outcome === null && !w.cut}
+      {@const tagY = y - 40 < 190 ? y + 44 : y - 40}
+      <rect x="534" y={tagY} width="180" height="26" rx="13" fill="#c6f24e" />
+      <text
+        x="624"
+        y={tagY + 13.5}
+        text-anchor="middle"
+        dominant-baseline="central"
+        font-family="Instrument Sans, sans-serif"
+        font-size="12.5"
+        font-weight="700"
+        letter-spacing="1"
+        fill="#0f100e">{liveTag(w)}</text
+      >
     {/if}
   {/each}
 </svg>
