@@ -27,7 +27,7 @@ const (
 	outboxMax     = 1000
 	schemaVersion = "adbridge/1.0"
 	// The adbridge level this bridge implements: x-adbridge-level in schema/adbridge-v1.json (pinned by a test)
-	level = 5
+	level = 6
 	// How long one write to the backend may take before the connection is dropped
 	writeTimeout = 10 * time.Second
 	// The largest frame write sends: a third of a second at 100 KB/s

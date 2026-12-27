@@ -130,6 +130,8 @@ async function genZod() {
     BridgeSourceResultMessageSchema: ab.$defs.BridgeSourceResultMessage,
     VisionRequestDataSchema: ab.$defs.VisionRequestData,
     VisionResponseMessageSchema: ab.$defs.VisionResponseMessage,
+    WebhookSendDataSchema: ab.$defs.WebhookSendData,
+    WebhookResultMessageSchema: ab.$defs.WebhookResultMessage,
     BridgeUpdateStatusMessageSchema: ab.$defs.BridgeUpdateStatusMessage,
     CamerasStatusMessageSchema: ab.$defs.CamerasStatusMessage,
     FeedEventDataSchema: api.components.schemas.BoardEvent.properties.data,
