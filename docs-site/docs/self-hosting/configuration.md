@@ -57,13 +57,14 @@ Without mail, there is no verification, password reset or account deletion mail,
 
 ## Features and limits
 
-| Variable                 | Default | What it does                                                                                                                                 |
-| ------------------------ | ------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `FLAGS_ON`               | unset   | Comma-separated [feature flags](/self-hosting/feature-flags) turned on for everyone, such as `lights.enabled`.                               |
-| `FLAG_VALUES`            | unset   | Comma-separated `key=number` pairs for number flags, such as `matchmaking.visitSeconds=45`. An unknown key or a non-number stops the server. |
-| `VOICE_STORAGE_LIMIT_MB` | `50`    | Caller voice pack storage per player, in MB. `0` turns imports off.                                                                          |
-| `DART_SAMPLES_MAX_GB`    | `20`    | How much of the database dart detection training images may take, in GB. `0` keeps none.                                                     |
-| `DISCORD_INVITE_URL`     | unset   | Your community's Discord invite, an `https` URL. Shows a **Join our Discord** link in the nav and on Home.                                   |
+| Variable                 | Default | What it does                                                                                                                                                                                                           |
+| ------------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FLAGS_ON`               | unset   | Comma-separated [feature flags](/self-hosting/feature-flags) turned on for everyone, such as `lights.enabled`.                                                                                                         |
+| `FLAG_VALUES`            | unset   | Comma-separated `key=number` pairs for number flags, such as `matchmaking.visitSeconds=45`. An unknown key or a non-number stops the server.                                                                           |
+| `VOICE_STORAGE_LIMIT_MB` | `50`    | Caller voice pack storage per player, in MB. `0` turns imports off.                                                                                                                                                    |
+| `DART_SAMPLES_MAX_GB`    | `20`    | How much of the database dart detection training images may take, in GB. `0` keeps none.                                                                                                                               |
+| `WEBHOOKS_ALLOW_PRIVATE` | unset   | `1` lets [webhooks](/features/webhooks) sent from the server reach private addresses (your own network). Off, the server sends them to public addresses only. Local webhooks, sent by a board's bridge, don't need it. |
+| `DISCORD_INVITE_URL`     | unset   | Your community's Discord invite, an `https` URL. Shows a **Join our Discord** link in the nav and on Home.                                                                                                             |
 
 ## Support page
 

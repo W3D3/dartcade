@@ -118,6 +118,15 @@ answer is stored with your account, so it applies on your other devices too.
   provider (for example Ko-fi or Liberapay). We do not receive your payment data. The provider's own
   privacy policy applies once you open its page.
 
+- **Addresses set in Webhooks** (Settings → Webhooks). A webhook sends the events its owner picked
+  (for example a visit, its score and the player names of that game) to the address they entered:
+  from our server for a Remote webhook, from their board's bridge on their own network for a Local
+  one. What happens there is up to whoever runs that address. Your own webhooks send nothing until
+  you make one, and deleting one stops it.
+- **The same, set by someone you play with.** When you play in a game with someone who has a
+  webhook, or on their board, that game's events go to the address they set, including your name,
+  your darts and scores and your place. No account data (such as your email) is ever included.
+
 Nobody else receives your data. It isn't sold, rented or used for advertising.
 
 ## 6. How long
