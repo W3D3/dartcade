@@ -7,6 +7,7 @@
   // picking Off there turns this back off.
   import SegmentedControl from '$lib/components/SegmentedControl.svelte'
   import CourseSelector from '$lib/components/minigolf/courses/CourseSelector.svelte'
+  import DefuseSettings from '$lib/components/defuse/DefuseSettings.svelte'
   import Stepper from '$lib/components/Stepper.svelte'
   import Tooltip from '$lib/components/Tooltip.svelte'
   import type { ConfigFieldMeta } from '$lib/api'
@@ -374,6 +375,8 @@
 
     {@render toggles(SHANGHAI_TOGGLE_ORDER)}
   </div>
+{:else if gameId === 'defuse'}
+  <DefuseSettings {config} {defaults} {meta} {readonly} {root} {set} />
 {:else if gameId === 'bobs27'}
   <div class={root}>
     {@render toggles(BOBS27_TOGGLE_ORDER)}
