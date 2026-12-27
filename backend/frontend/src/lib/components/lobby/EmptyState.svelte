@@ -6,8 +6,12 @@
 </script>
 
 <div class="flex flex-col items-start gap-3 max-w-[480px]">
-  {#if icon}<span class="size-14 rounded-full bg-surface-row text-text-muted flex items-center justify-center">{@render icon()}</span>{/if}
-  <h2 class="font-display font-bold text-[30px] md:text-[34px] uppercase leading-none">{title}</h2>
+  <div class="flex items-center gap-3">
+    {#if icon}<span class="size-11 shrink-0 rounded-full bg-surface-row text-text-muted flex items-center justify-center"
+        >{@render icon()}</span
+      >{/if}
+    <h2 class="font-display font-bold text-[26px] md:text-[30px] uppercase leading-none">{title}</h2>
+  </div>
   <p class="text-[15px] leading-[1.45] text-text-muted">{text}</p>
   {#if actions}<div class="flex flex-wrap gap-2">{@render actions()}</div>{/if}
 </div>

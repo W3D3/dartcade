@@ -97,4 +97,17 @@ describe('Stats page loading', () => {
     expect(header?.contains($('[aria-label="Period"]'))).toBe(true)
     expect(header?.contains($('nav[aria-label="Game mode"]'))).toBe(false)
   })
+
+  it('shows an empty mode as an icon beside its title, a Play button to the game and a way to all time', async () => {
+    open()
+    answers.get('days30')?.({ data: { range: 'days30', games: 0 } })
+    await vi.advanceTimersByTimeAsync(1000)
+    const h2 = $('h2')
+    expect(h2?.textContent).toBe('No Cricket in the last 30 days')
+    expect(h2?.parentElement?.querySelector('svg')).not.toBeNull()
+    const play = [...document.body.querySelectorAll('a')].find(a => a.textContent.trim() === 'Play Cricket')
+    expect(play?.getAttribute('href')).toBe('#/play/cricket')
+    const all = [...document.body.querySelectorAll('a')].find(a => a.textContent.trim() === 'Show all time')
+    expect(all?.getAttribute('href')).toBe('#/stats/cricket?range=all')
+  })
 })
