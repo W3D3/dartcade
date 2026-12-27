@@ -1,0 +1,155 @@
+<!-- Settings › Webhooks (behind webhooks.enabled): the player's webhooks, the editor, a new signing
+     secret shown once. Design: docs/superpowers/specs/2026-12-26-webhooks-design.md -->
+<script lang="ts">
+  import { onMount } from 'svelte'
+  import { Copy, Plus, Webhook as WebhookIcon } from '@lucide/svelte'
+  import { Button } from '$lib/components/ui/button/index.js'
+  import { Modal } from '$lib/components/ui/modal'
+  import LoadingBlock from '$lib/components/LoadingBlock.svelte'
+  import ErrorText from '$lib/components/ErrorText.svelte'
+  import SettingsCard from '$lib/components/settings/SettingsCard.svelte'
+  import {
+    blankDraft,
+    deleteWebhook,
+    draftOf,
+    duplicateWebhook,
+    listWebhooks,
+    setWebhookEnabled,
+    type Draft,
+    type Webhook,
+  } from '$lib/webhooks/model'
+  import WebhookRow from './WebhookRow.svelte'
+  import WebhookEditor from './WebhookEditor.svelte'
+
+  let webhooks = $state<Webhook[] | null>(null)
+  let limit = $state(20)
+  let failed = $state(false)
+  let error: string | null = $state(null)
+  let editing: { id: string | null; draft: Draft } | null = $state(null)
+  let secret: string | null = $state(null)
+  let deleting: Webhook | null = $state(null)
+
+  async function load() {
+    failed = false
+    try {
+      const r = await listWebhooks()
+      webhooks = r.webhooks
+      limit = r.limit
+    } catch {
+      failed = true
+    }
+  }
+  onMount(load)
+
+  const full = $derived((webhooks?.length ?? 0) >= limit)
+
+  function replace(w: Webhook) {
+    webhooks = webhooks?.some(x => x.id === w.id) ? webhooks.map(x => (x.id === w.id ? w : x)) : [...(webhooks ?? []), w]
+  }
+
+  function saved(w: Webhook, signingSecret: string | null) {
+    replace(w)
+    editing = null
+    secret = signingSecret
+  }
+
+  async function toggle(w: Webhook, on: boolean) {
+    error = null
+    const r = await setWebhookEnabled(w.id, on)
+    if (r) replace(r)
+    else error = 'Couldn’t change it. Try again.'
+  }
+
+  async function duplicate(w: Webhook) {
+    error = null
+    const r = await duplicateWebhook(w.id)
+    if ('error' in r) error = r.error
+    else saved(r.webhook, r.signingSecret)
+  }
+
+  async function remove(w: Webhook) {
+    deleting = null
+    if (await deleteWebhook(w.id)) webhooks = webhooks?.filter(x => x.id !== w.id) ?? null
+    else error = 'Couldn’t delete it. Try again.'
+  }
+</script>
+
+<SettingsCard
+  id="webhooks-title"
+  title="Webhooks"
+  description="Send your game’s events to your own addresses: flash Home Assistant’s lights on a 140, post a win to a chat."
+>
+  {#if failed}
+    <ErrorText
+      >Couldn’t load your webhooks. <button
+        type="button"
+        class="underline bg-transparent border-0 p-0 text-inherit cursor-pointer"
+        onclick={load}>Try again</button
+      ></ErrorText
+    >
+  {:else if webhooks === null}
+    <LoadingBlock label="Loading your webhooks" rows={3} onretry={load} />
+  {:else if webhooks.length === 0}
+    <div class="flex flex-col items-start gap-3 py-2" data-testid="webhooks-empty">
+      <WebhookIcon size={28} class="text-text-muted" aria-hidden="true" />
+      <p class="text-body text-text-muted">
+        A webhook sends a request when something happens in your game. For example: when you score 140 or more, call your Home Assistant,
+        which flashes the living room lights.
+      </p>
+      <Button variant="accent" onclick={() => (editing = { id: null, draft: blankDraft() })}><Plus size={16} />New webhook</Button>
+    </div>
+  {:else}
+    <ul class="p-0 flex flex-col" aria-label="Your webhooks">
+      {#each webhooks as w (w.id)}
+        <WebhookRow
+          webhook={w}
+          boardName={null}
+          ontoggle={(on: boolean) => toggle(w, on)}
+          onedit={() => (editing = { id: w.id, draft: draftOf(w) })}
+          onduplicate={() => duplicate(w)}
+          ondelete={() => (deleting = w)}
+        />
+      {/each}
+    </ul>
+    <div class="flex items-center gap-3">
+      <Button variant="outline" disabled={full} onclick={() => (editing = { id: null, draft: blankDraft() })}
+        ><Plus size={16} />New webhook</Button
+      >
+      {#if full}<span class="text-small text-text-dim">You have the most webhooks you can ({limit})</span>{/if}
+    </div>
+  {/if}
+  {#if error}<ErrorText>{error}</ErrorText>{/if}
+</SettingsCard>
+
+{#if editing}
+  <WebhookEditor
+    id={editing.id}
+    initial={editing.draft}
+    onclose={() => (editing = null)}
+    onsaved={saved}
+    onsecret={(s: string) => (secret = s)}
+  />
+{/if}
+
+{#if secret}
+  <Modal title="Signing secret" subtitle="Copy it now: it isn’t shown again." onclose={() => (secret = null)}>
+    <code data-testid="webhook-secret" class="block p-3 rounded-sm bg-surface-2 type-mono-sm break-all">{secret}</code>
+    <p class="text-small text-text-dim">
+      Each request carries <code>X-Dartcade-Signature: t=…,v1=…</code>, the HMAC-SHA256 of <code>t.body</code> with this secret.
+    </p>
+    {#snippet footer()}
+      <Button variant="ghost" onclick={() => void navigator.clipboard.writeText(secret ?? '')}><Copy size={16} />Copy</Button>
+      <Button variant="accent" onclick={() => (secret = null)}>Done</Button>
+    {/snippet}
+  </Modal>
+{/if}
+
+{#if deleting}
+  {@const w = deleting}
+  <Modal title="Delete webhook" subtitle="“{w.name}” and its log go for good." onclose={() => (deleting = null)}>
+    {#snippet footer()}
+      <Button variant="ghost" onclick={() => (deleting = null)}>Cancel</Button>
+      <Button variant="danger" onclick={() => remove(w)}>Delete</Button>
+    {/snippet}
+  </Modal>
+{/if}

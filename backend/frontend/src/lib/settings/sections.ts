@@ -5,6 +5,7 @@ export const SETTINGS_SECTIONS = [
   { id: 'boards', label: 'Boards' },
   { id: 'lights', label: 'Lights', flag: 'lights.enabled' },
   { id: 'caller', label: 'Caller & sounds' },
+  { id: 'webhooks', label: 'Webhooks', flag: 'webhooks.enabled' },
 ] as const
 
 /** Old section ids and where they live now: the address still opens, and Settings replaces it. */

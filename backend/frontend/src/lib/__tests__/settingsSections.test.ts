@@ -12,9 +12,10 @@ import SoundEffects from '../components/settings/SoundEffects.svelte'
 import BoardsEmpty from '../components/boards/BoardsEmpty.svelte'
 
 describe('Settings sections', () => {
-  it("lists the sections in the design's order, Lights behind its flag", () => {
-    expect(SETTINGS_SECTIONS.map(s => s.id)).toEqual(['profile', 'game', 'boards', 'lights', 'caller'])
+  it("lists the sections in the design's order, Lights and Webhooks behind their flags", () => {
+    expect(SETTINGS_SECTIONS.map(s => s.id)).toEqual(['profile', 'game', 'boards', 'lights', 'caller', 'webhooks'])
     expect(SETTINGS_SECTIONS.find(s => s.id === 'lights')).toMatchObject({ flag: 'lights.enabled' })
+    expect(SETTINGS_SECTIONS.find(s => s.id === 'webhooks')).toMatchObject({ flag: 'webhooks.enabled' })
   })
 
   it('opens a known section; the bare route and unknown ones are none', () => {
