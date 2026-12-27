@@ -132,13 +132,21 @@
     defaultsApplied = true
     untrack(() => {
       // A saved mode that's no longer offered (its flag is off for you) falls back to one that is
-      selectedMode = listedMode(selectedMode, games)
+      // A mode the tiles show stays picked even if the list predates its flag: the list reloads (keepGameModesCurrent)
+      if (!$shownModes.some(m => m.available && m.id === selectedMode)) selectedMode = listedMode(selectedMode, games)
       config = { ...(gameDefaults[selectedMode] ?? {}), ...(savedConfigs[selectedMode] ?? {}) }
       if (courseFromLink && games.some(g => g.id === 'minigolf')) {
         selectMode('minigolf')
         config = { ...config, course: courseFromLink }
       }
     })
+  })
+
+  // The picked mode's defaults arrived after it was picked (its flag turned on after the list loaded)
+  $effect(() => {
+    const defaults = gameDefaults[selectedMode]
+    if (defaults && untrack(() => Object.keys(config).length === 0))
+      config = { ...defaults, ...(untrack(() => savedConfigs)[selectedMode] ?? {}) }
   })
 
   // Your lobby, as /ws/me sums it up: the server decides which button you get
