@@ -11,6 +11,7 @@ import { hashBoardToken } from '../boards/token.js'
 import { BigScreenState } from '../boards/bigScreenState.js'
 import { MotionState } from '../boards/motionState.js'
 import { CameraHealthStore } from '../boards/cameraHealth.js'
+import rateLimit from '@fastify/rate-limit'
 
 const request = vi.hoisted(() => vi.fn())
 const { send } = vi.hoisted(() => ({ send: vi.fn().mockReturnValue(true) }))
@@ -40,6 +41,9 @@ vi.mock('../db/queries.js', () => ({
   hasActiveSessionOnBoard: vi.fn().mockResolvedValue(false),
 }))
 
+vi.mock('../db/boardShares.js', () => ({ usableShares: vi.fn().mockResolvedValue([]) }))
+vi.mock('../db/lobbies.js', () => ({ seatedInOpenLobby: vi.fn().mockResolvedValue(false) }))
+
 vi.mock('../flags/index.js', () => ({
   flagEnabled: vi.fn().mockResolvedValue(true),
   loadFlagUser: vi.fn().mockResolvedValue(null),
@@ -48,12 +52,16 @@ vi.mock('../flags/index.js', () => ({
 import * as flags from '../flags/index.js'
 import * as queries from '../db/queries.js'
 import * as connections from '../bridge-gw/connections.js'
+import * as shares from '../db/boardShares.js'
+import * as lobbies from '../db/lobbies.js'
 import * as middleware from '../auth/middleware.js'
 import { BRIDGE_DISCONNECTED } from '../shared/boardErrors.js'
 
 beforeEach(() => {
   vi.clearAllMocks()
   vi.mocked(flags.flagEnabled).mockResolvedValue(true)
+  vi.mocked(shares.usableShares).mockResolvedValue([])
+  vi.mocked(lobbies.seatedInOpenLobby).mockResolvedValue(false)
 })
 afterEach(() => vi.unstubAllGlobals())
 
@@ -579,6 +587,75 @@ describe('Board Manager calls, relayed by the bridge', () => {
     owned()
     online({ id: 'x', status: 400 })
     expect((await makeApp().inject({ method: 'GET', url: '/api/boards/b1/camera/1/live' })).statusCode).toBe(502)
+  })
+})
+
+describe('board commands on a shared board', () => {
+  const board = { id: 'b1', owner_user_id: 'owner' }
+  const shared = () =>
+    vi.mocked(shares.usableShares).mockResolvedValue([{ id: 'b1', name: 'Garage', owner_user_id: 'owner', owner_name: 'Owner' }])
+  // user-1 is the signed-in friend (test/authAs.ts)
+  const game = (seat: Partial<{ userId: string | null; controllerUserId: string; boardId: string | null }>) =>
+    ({ seats: [{ userId: null, controllerUserId: 'owner', boardId: 'b1', ...seat }] }) as unknown as Session
+  const run = (app: ReturnType<typeof makeApp>, op: string) => app.inject({ method: 'POST', url: `/api/boards/b1/${op}` })
+  beforeEach(() => {
+    vi.mocked(queries.getBoardById).mockResolvedValue(board as any)
+    vi.mocked(connections.bridgeConnections).isOnline.mockReturnValue(true)
+    request.mockResolvedValue({ id: 'x', status: 200, state: { status: 'Throw', running: true, event: null } })
+  })
+
+  it('a friend playing a seat at it in its running game runs every command and reads its status', async () => {
+    shared()
+    const app = makeApp({ getSessionByBoard: () => game({ userId: 'user-1' }) })
+    for (const op of ['start', 'stop', 'reset', 'calibrate']) {
+      expect((await run(app, op)).statusCode).toBe(200)
+      expect(request).toHaveBeenLastCalledWith('b1', { op }, expect.any(Number))
+    }
+    expect((await app.inject({ method: 'GET', url: '/api/boards/b1/status' })).statusCode).toBe(200)
+  })
+
+  it("a friend controlling a guest's seat at it counts as playing at it", async () => {
+    shared()
+    expect((await run(makeApp({ getSessionByBoard: () => game({ controllerUserId: 'user-1' }) }), 'reset')).statusCode).toBe(200)
+  })
+
+  it('a friend sitting at it in an open lobby runs its commands', async () => {
+    shared()
+    vi.mocked(lobbies.seatedInOpenLobby).mockResolvedValue(true)
+    expect((await run(makeApp(), 'start')).statusCode).toBe(200)
+    expect(lobbies.seatedInOpenLobby).toHaveBeenCalledWith(expect.anything(), 'b1', 'user-1')
+  })
+
+  it('a share alone is not enough: no seat, or a seat at another board, gets 403', async () => {
+    shared()
+    expect((await run(makeApp(), 'start')).statusCode).toBe(403)
+    expect((await run(makeApp({ getSessionByBoard: () => game({ userId: 'someone' }) }), 'start')).statusCode).toBe(403)
+    expect((await run(makeApp({ getSessionByBoard: () => game({ userId: 'user-1', boardId: 'b2' }) }), 'start')).statusCode).toBe(403)
+    expect((await makeApp().inject({ method: 'GET', url: '/api/boards/b1/status' })).statusCode).toBe(403)
+    expect(request).not.toHaveBeenCalled()
+  })
+
+  it('a seat without a share (a stranger, or the share ended) gets 403, and so does a friend without the flag', async () => {
+    vi.mocked(lobbies.seatedInOpenLobby).mockResolvedValue(true)
+    const app = makeApp({ getSessionByBoard: () => game({ userId: 'user-1' }) })
+    expect((await run(app, 'start')).statusCode).toBe(403)
+    shared()
+    vi.mocked(flags.flagEnabled).mockResolvedValue(false)
+    expect((await run(app, 'start')).statusCode).toBe(403)
+    expect(request).not.toHaveBeenCalled()
+  })
+
+  it('caps the commands per board, whoever presses them', async () => {
+    shared()
+    const app = createFastify()
+    await app.register(rateLimit, { global: false })
+    await app.register(boardsApiPlugin, {
+      db: {} as any,
+      bigScreen: { revoke: vi.fn() },
+      getSessionByBoard: () => game({ userId: 'user-1' }),
+    })
+    for (let i = 0; i < 20; i++) expect((await run(app, 'reset')).statusCode).toBe(200)
+    expect((await run(app, 'reset')).statusCode).toBe(429)
   })
 })
 

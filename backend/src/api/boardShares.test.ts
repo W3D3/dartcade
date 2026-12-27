@@ -4,10 +4,11 @@ import { sql, type Kysely } from 'kysely'
 import type { Database } from '../db/schema.js'
 import { openTestSchema } from '../db/testSchema.js'
 import { setupFlags } from '../flags/index.js'
-import { findUsableBoard } from '../boards/own.js'
+import { findControllableBoard, findUsableBoard } from '../boards/own.js'
+import { seatedInOpenLobby } from '../db/lobbies.js'
 import { FriendsService } from '../friends/service.js'
 import { LobbyHub } from '../lobby/hub.js'
-import { insertBoard, insertUsers } from '../test/fixtures.js'
+import { insertBoard, insertLobby, insertUsers } from '../test/fixtures.js'
 import { createFastify } from './fastify.js'
 import { boardSharesApiPlugin } from './boardShares.js'
 
@@ -55,7 +56,9 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('board sharing', () => {
     expect((await call('chris', 'GET', '/api/boards/garage/shares')).json().shares).toEqual([
       { userId: 'lena', name: 'lena', sharedAt: expect.any(String) },
     ])
-    expect(await sharedWith('lena')).toEqual([{ id: 'garage', name: 'Garage', online: false, ownerId: 'chris', ownerName: 'chris' }])
+    expect(await sharedWith('lena')).toEqual([
+      { id: 'garage', name: 'Garage', online: false, bmReachable: null, detectionSource: null, ownerId: 'chris', ownerName: 'chris' },
+    ])
     expect(await usable('lena')).toBe(true)
     expect(await usable('chris')).toBe(true)
     expect(await usable('max')).toBe(false)
@@ -96,6 +99,33 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('board sharing', () => {
     expect(await sharedWith('max')).toEqual([])
     await db.deleteFrom('chat_blocks').execute()
     expect(await usable('max')).toBe(true)
+  })
+
+  it("runs the board's commands only while seated at it in an open lobby, and only while the share lasts", async () => {
+    const controls = async (user: string) =>
+      'board' in (await findControllableBoard(db, 'garage', user, (board, u) => seatedInOpenLobby(db, board, u)))
+    await insertLobby(db, { id: 'lob', host_user_id: 'lena' })
+    const seat = (user: string, board: string | null) =>
+      db
+        .insertInto('lobby_people')
+        .values({ id: `p-${user}`, lobby_id: 'lob', user_id: user, added_by_user_id: user, name: user, board_id: board, position: 0 })
+        .execute()
+    await share('chris', 'lena')
+    await share('chris', 'max')
+    expect(await controls('chris')).toBe(true)
+    expect(await controls('lena')).toBe(false)
+    await seat('lena', 'garage')
+    await seat('stranger', 'garage')
+    await seat('max', null)
+    expect(await controls('lena')).toBe(true)
+    expect(await controls('stranger')).toBe(false)
+    expect(await controls('max')).toBe(false)
+
+    await db.updateTable('lobbies').set({ closed_at: new Date() }).execute()
+    expect(await controls('lena')).toBe(false)
+    await db.updateTable('lobbies').set({ closed_at: null }).execute()
+    await call('chris', 'DELETE', '/api/boards/garage/shares/lena')
+    expect(await controls('lena')).toBe(false)
   })
 
   it('without boards.sharing.enabled there is nothing to share or use', async () => {

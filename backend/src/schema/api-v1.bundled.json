@@ -24256,6 +24256,8 @@
                 "id",
                 "name",
                 "online",
+                "bmReachable",
+                "detectionSource",
                 "ownerId",
                 "ownerName"
               ],
@@ -24270,6 +24272,21 @@
                 "online": {
                   "type": "boolean",
                   "description": "Whether the board's bridge is connected"
+                },
+                "bmReachable": {
+                  "type": "boolean",
+                  "nullable": true,
+                  "description": "Whether the online bridge reaches its Board Manager (Board.bmReachable)"
+                },
+                "detectionSource": {
+                  "type": "string",
+                  "enum": [
+                    "board-manager",
+                    "cameras",
+                    null
+                  ],
+                  "nullable": true,
+                  "description": "Where the online bridge's darts come from (Board.detectionSource); null when offline"
                 },
                 "ownerId": {
                   "type": "string"

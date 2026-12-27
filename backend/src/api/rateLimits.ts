@@ -20,4 +20,12 @@ export const RATE = {
   supporterClaim: { max: 5, timeWindow: '1 hour', hook: 'preHandler', keyGenerator: (req: { userId: string }) => req.userId },
   /** Rating a minigolf course: a change of mind or two, per signed-in user. */
   rating: { max: 20, timeWindow: '1 minute', hook: 'preHandler', keyGenerator: (req: { userId: string }) => req.userId },
+  /** A board command (Start, Stop, Reset, Calibrate), owner's and friends' together: per board, whoever presses it. */
+  boardCommand: {
+    max: 20,
+    timeWindow: '1 minute',
+    hook: 'preHandler',
+    // The route's params are the board's id: the same key for everyone pressing it
+    keyGenerator: (req: { params: unknown }) => `board:${JSON.stringify(req.params)}`,
+  },
 } as const
