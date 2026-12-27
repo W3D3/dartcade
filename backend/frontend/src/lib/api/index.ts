@@ -2,6 +2,10 @@ import type { components } from './schema'
 
 type Schemas = components['schemas']
 export type Board = Schemas['Board']
+/** A board a friend shared with the viewer (GET /api/boards/shared). */
+export type SharedBoard = Schemas['SharedBoardList']['boards'][number]
+/** A board in the match screen's board menu: the viewer's own, or one shared with them they play at. */
+export type PanelBoard = Board | SharedBoard
 export type VisionState = Schemas['VisionState']
 export type VisionCamera = Schemas['VisionCamera']
 export type BoardStatus = Schemas['BoardStatus']

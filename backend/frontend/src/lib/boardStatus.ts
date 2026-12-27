@@ -46,6 +46,8 @@ export const calibrateHref = (board: Source & Pick<Board, 'id'>): string | null 
 /** The toast for a board command (Start, Stop, Reset, Calibrate) that failed with this HTTP status and error. */
 export function commandError(board: Source, httpStatus: number | undefined, error?: string): string {
   if (error === BRIDGE_DISCONNECTED) return error
+  // Only a friend's shared board answers 403: the owner's always lets them
+  if (httpStatus === 403) return "You can't run this board any more: its owner stopped sharing it, or you're no longer playing at it."
   if (httpStatus === 502 && onCameras(board))
     return "The board's bridge can't do this yet. Update the bridge on the Boards page, then try again."
   if (httpStatus === 502) return 'The Board Manager did not do it. Is it running? Check the board, then try again.'

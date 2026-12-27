@@ -1,14 +1,17 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { mount, unmount, flushSync } from 'svelte'
 import { writable } from 'svelte/store'
-import type { Board } from '$lib/api'
+import type { Board, PanelBoard, SharedBoard } from '$lib/api'
 
 const api = vi.hoisted(() => ({ fetchBoardStatus: vi.fn(), runBoardAction: vi.fn(), api: { POST: vi.fn() } }))
 vi.mock('$lib/api', () => api)
 const visionOn = writable(true)
+const bigScreenOn = writable(false)
 vi.mock('$lib/flags', async () => {
   const { readable } = await import('svelte/store')
-  return { flag: (key: string) => (key === 'boards.vision.enabled' ? visionOn : readable(false)) }
+  return {
+    flag: (key: string) => (key === 'boards.vision.enabled' ? visionOn : key === 'bigscreen.enabled' ? bigScreenOn : readable(false)),
+  }
 })
 const { default: BoardStatusPanel } = await import('../components/BoardStatusPanel.svelte')
 
@@ -29,10 +32,11 @@ afterEach(() => {
   document.body.innerHTML = ''
   location.hash = ''
   visionOn.set(true)
+  bigScreenOn.set(false)
   vi.clearAllMocks()
 })
 
-async function open(b: Board) {
+async function open(b: PanelBoard) {
   app = mount(BoardStatusPanel, { target: document.body, props: { board: b } })
   flushSync()
   ;(document.querySelector('button') as HTMLButtonElement).click()
@@ -80,5 +84,46 @@ describe('BoardStatusPanel on a camera board', () => {
     await open(board('board-manager'))
     button('Calibrate')!.click()
     await vi.waitFor(() => expect(api.runBoardAction).toHaveBeenCalledWith(expect.objectContaining({ id: 'b1' }), 'calibrate'))
+  })
+})
+
+describe('BoardStatusPanel on a board a friend shared', () => {
+  const sharedBoard = (detectionSource: SharedBoard['detectionSource']): SharedBoard => ({
+    id: 'b1',
+    name: 'Garage',
+    online: true,
+    bmReachable: true,
+    detectionSource,
+    ownerId: 'chris',
+    ownerName: 'Chris',
+  })
+
+  it("runs the board's commands like the owner, says whose it is and leaves out the big screen", async () => {
+    bigScreenOn.set(true)
+    api.fetchBoardStatus.mockResolvedValue({ status: 'Throw', running: true, event: null })
+    api.runBoardAction.mockResolvedValue(null)
+    await open(sharedBoard('board-manager'))
+    expect(document.body.textContent).toContain('Shared by Chris')
+    for (const label of ['Start', 'Stop', 'Reset', 'Calibrate']) expect(button(label)).toBeDefined()
+    expect(document.body.textContent).not.toMatch(/big screen/i)
+    button('Calibrate')!.click()
+    await vi.waitFor(() => expect(api.runBoardAction).toHaveBeenCalledWith(expect.objectContaining({ id: 'b1' }), 'calibrate'))
+  })
+
+  it("has no Calibrate on a camera board: its calibration is the owner's", async () => {
+    api.fetchBoardStatus.mockResolvedValue({ status: 'Running', running: true, event: null })
+    await open(sharedBoard('cameras'))
+    expect(button('Calibrate')).toBeUndefined()
+    expect(button('Reset')).toBeDefined()
+  })
+
+  it('says plainly when the server no longer lets them', async () => {
+    api.fetchBoardStatus.mockResolvedValue({ status: 'Throw', running: true, event: null })
+    api.runBoardAction.mockResolvedValue(
+      "You can't run this board any more: its owner stopped sharing it, or you're no longer playing at it.",
+    )
+    await open(sharedBoard('board-manager'))
+    button('Reset')!.click()
+    await vi.waitFor(() => expect(document.body.textContent).toContain('its owner stopped sharing it'))
   })
 })

@@ -1,6 +1,6 @@
 <script lang="ts">
   // The board's Shared with card (boards.sharing.enabled): the friends its owner lets play on it, and
-  // adding or removing one. A friend only picks the board for a game; the settings stay the owner's.
+  // adding or removing one. A friend picks the board for a game and runs its commands while playing at it; the settings stay the owner's.
   import { Skeleton } from '$lib/components/ui/skeleton'
   import { Users, X } from '@lucide/svelte'
   import { api, type Board } from '$lib/api'
@@ -42,8 +42,8 @@
 
 <SectionCard title="Shared with" icon={Users} class={className}>
   <p class="text-small text-text-muted">
-    Friends you share {board.name} with can pick it for their games. They can't change its settings. Remove someone any time; a game they're playing
-    still finishes.
+    Friends you share {board.name} with can pick it for their games, and while they play at it they can start, stop, reset and calibrate it. They
+    can't change its settings. Remove someone any time; a game they're playing still finishes.
   </p>
   {#if shares !== null}
     {#if sharedFriends.length > 0}
