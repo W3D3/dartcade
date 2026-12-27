@@ -69,9 +69,9 @@ export function callGame(s: Snapshot): CallGame | null {
  * Killer calls "Killer" when a player becomes one, "Out" when one goes out, then "Game shot" for the
  * last one standing. A clip-based voice can't say whose number, so names are left out.
  */
-export function eventCalls(before: Snapshot, after: Snapshot): Call {
-  if (after.gameId === 'defuse' && before.gameId === 'defuse') return defuseCalls(before.game, after.game)
-  if (after.gameId !== 'killer' || before.gameId !== 'killer') return []
+export function eventCalls(before: Snapshot | null, after: Snapshot): Call {
+  if (after.gameId === 'defuse' && (before === null || before.gameId === 'defuse')) return defuseCalls(before?.game ?? null, after.game)
+  if (after.gameId !== 'killer' || before?.gameId !== 'killer') return []
   const was = before.game.seats
   const call: Call = after.game.seats.flatMap((s, i): Call => {
     if (s.out && !was[i].out) return [['killer_out']]
@@ -196,15 +196,24 @@ export function pickClips<T>(
 }
 
 /**
- * Bomb Defusal: "Defused" or "Boom" at the end, "Wire cut" for each cut before it, "Wrong wire" for a
- * bust, and at a new visit what the live wire requires when its rule can cut it in three darts.
+ * Bomb Defusal: "Defused" or "Boom" at the end, "Wire cut" for each cut before it, a bust like X01's
+ * (the pack's "Wrong wire", else "Busted", else "No score"), and what the live wire requires at the start,
+ * after a cut with darts left and at each new visit, when its rule can cut it in the darts left.
+ * `before` is null on a fresh page or a new game: only a game not yet started is announced then.
  */
-function defuseCalls(before: DefuseGame, after: DefuseGame): Call {
+function defuseCalls(before: DefuseGame | null, after: DefuseGame): Call {
+  const require = (): Call => {
+    const wire = after.live === null ? null : after.wires[after.live]
+    return wire && after.route ? [requirePart(wire.left ?? wire.number)] : []
+  }
+  if (before === null) {
+    const pristine = after.outcome === null && after.startedAt === null && after.visit.length === 0 && sum(after.totalVisits) === 0
+    return pristine ? require() : []
+  }
   if (after.outcome !== null) return before.outcome === null ? [[after.outcome]] : []
   const cut = (g: DefuseGame) => g.wires.filter(w => w.cut).length
-  if (cut(after) > cut(before)) return [['wire_cut']]
-  if (after.visit.at(-1)?.result === 'bust' && before.visit.at(-1)?.result !== 'bust') return [['wrong_wire']]
-  const wire = after.live === null ? null : after.wires[after.live]
+  if (cut(after) > cut(before)) return [['wire_cut'], ...(after.visit.length < 3 ? require() : [])]
+  if (after.visit.at(-1)?.result === 'bust' && before.visit.at(-1)?.result !== 'bust') return [['wrong_wire', 'busted', '0']]
   const newVisit = sum(after.totalVisits) > sum(before.totalVisits) && after.visit.length === 0
-  return newVisit && wire && after.route ? [[`require_${wire.left ?? wire.number}`]] : []
+  return newVisit ? require() : []
 }
