@@ -65,6 +65,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('webhooks API', () => {
         sent.push(req)
         return Promise.resolve(answer)
       },
+      local: { levelOf: () => null, webhook: () => Promise.resolve('offline') },
       now: Date.now,
       sleep: () => Promise.resolve(),
       warn: () => {},

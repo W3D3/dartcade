@@ -18,6 +18,7 @@ import {
   BmResponseMessageSchema,
   BridgeSourceResultMessageSchema,
   VisionResponseMessageSchema,
+  WebhookResultMessageSchema,
   BridgeUpdateStatusMessageSchema,
   CameraHealthMessageSchema,
   VisionSampleMessageSchema,
@@ -155,7 +156,12 @@ export function parseHello(data: unknown): {
 }
 
 // The bridge's answers to the backend's requests: each settles its request at once
-const AnswerSchema = z.discriminatedUnion('kind', [BmResponseMessageSchema, VisionResponseMessageSchema, BridgeSourceResultMessageSchema])
+const AnswerSchema = z.discriminatedUnion('kind', [
+  BmResponseMessageSchema,
+  VisionResponseMessageSchema,
+  BridgeSourceResultMessageSchema,
+  WebhookResultMessageSchema,
+])
 const ANSWER_KINDS = new Set<string>(AnswerSchema.options.map(o => o.shape.kind.value))
 
 // The bridge's keepalive (bridge/internal/transport): not an event, never acked. Only our

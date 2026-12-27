@@ -5,6 +5,7 @@ import { openTestSchema } from '../db/testSchema.js'
 import { insertWebhook, PAUSE_AFTER, pruneDeliveries, recordDelivery, type WebhookFields } from '../db/webhooks.js'
 import type { Snapshot } from '../schema/game-ws.js'
 import { insertBoard, insertUsers } from '../test/fixtures.js'
+import type { WebhookSend } from '../bridge-gw/connections.js'
 import type { OutgoingRequest, Outcome } from './remote.js'
 import { LIMITS, WebhooksService, type WebhooksDeps } from './service.js'
 
@@ -70,6 +71,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('WebhooksService', () => {
   })
 
   function setup(o: { answers?: Outcome[]; enabled?: (u: string) => boolean } = {}) {
+    const local: { boardId: string; send: WebhookSend }[] = []
     let snap: Snapshot = x01([], [501, 501])
     let clock = 1_000_000
     const sent: { req: OutgoingRequest; at: number }[] = []
@@ -92,6 +94,13 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('WebhooksService', () => {
         sent.push({ req, at: clock })
         return Promise.resolve(answers.shift() ?? { ok: true, status: 200, durationMs: 5, error: null, excerpt: null, retryable: false })
       },
+      local: {
+        levelOf: () => 6,
+        webhook: (boardId, send) => {
+          local.push({ boardId, send })
+          return Promise.resolve({ id: 'x', status: 204, duration_ms: 12 })
+        },
+      },
       now: () => clock,
       sleep: ms => {
         slept.push(ms)
@@ -105,7 +114,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('WebhooksService', () => {
       snap = next
       await service.onPush('g1')
     }
-    return { service, push, sent, slept, tick: (ms: number) => (clock += ms) }
+    return { service, push, sent, slept, local, tick: (ms: number) => (clock += ms) }
   }
 
   /** A visit of 140 by Anna, from the start of the game. */
@@ -135,6 +144,25 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('WebhooksService', () => {
       { p: 'Anna', s: 140 },
       { p: 'Anna', s: 140 },
     ])
+  })
+
+  it('sends a local webhook through its board’s bridge and logs it as local', async () => {
+    await insertWebhook(
+      db,
+      'anna',
+      hook({ target: 'local', board_id: 'board-a', url: 'http://192.168.0.123:8123/api/webhook/x', timeout_ms: 3000, retries: 1 }),
+    )
+    const { push, sent, local } = setup()
+    await visit140(push)
+    await vi.waitFor(async () => expect(await deliveries()).toHaveLength(1))
+    expect(sent).toEqual([])
+    expect(local).toEqual([
+      {
+        boardId: 'board-a',
+        send: expect.objectContaining({ url: 'http://192.168.0.123:8123/api/webhook/x', body: '{"p": "Anna", "s": 140}', retry: true }),
+      },
+    ])
+    expect((await deliveries())[0]).toMatchObject({ via: 'local', ok: true, status: 204 })
   })
 
   it('sends nothing for an owner without the flag', async () => {

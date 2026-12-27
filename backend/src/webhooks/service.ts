@@ -12,6 +12,7 @@ import { matches } from '../shared/webhooks/rules.js'
 import type { Envelope } from '../shared/webhooks/template.js'
 import { eventsFor } from './events.js'
 import type { OutgoingRequest, Outcome } from './remote.js'
+import { sendLocal, type LocalBridges } from './local.js'
 import { buildRequest, redact, type RequestSpec } from './request.js'
 
 export const LIMITS = {
@@ -39,10 +40,15 @@ export type WebhooksDeps = {
   getSnapshot: (sessionId: string) => Snapshot | undefined
   sessionOnBoard: (boardId: string) => string | null
   sendRemote: (req: OutgoingRequest) => Promise<Outcome>
+  /** The boards' bridges, for local webhooks. */
+  local: LocalBridges
   now: () => number
   sleep: (ms: number) => Promise<void>
   warn: Warn
 }
+
+/** What a delivery needs of a webhook: its request, retries and where it's sent from. */
+type Deliverable = RequestSpec & Pick<WebhookRow, 'retries' | 'target' | 'board_id'>
 
 export type TestResult = Pick<Outcome, 'ok' | 'status' | 'durationMs' | 'error' | 'excerpt'>
 
@@ -125,7 +131,6 @@ export class WebhooksService {
     const rows = await firingWebhooks(this.deps.db, people, [...new Set(events.map(e => e.kind))])
     const flags = new Map<string, Promise<boolean>>()
     for (const row of rows) {
-      if (row.target !== 'remote') continue
       let on = flags.get(row.user_id)
       if (!on) flags.set(row.user_id, (on = this.deps.enabled(row.user_id)))
       if (!(await on)) continue
@@ -199,10 +204,12 @@ export class WebhooksService {
       })
   }
 
-  /** Sends with the webhook's retries; returns the last try's outcome. */
-  async deliver(w: RequestSpec & { retries: number }, env: Envelope): Promise<Outcome> {
+  /** Sends from the server or the board's bridge, with the webhook's retries; the last try's outcome. */
+  async deliver(w: Deliverable, env: Envelope): Promise<Outcome> {
     const req = buildRequest(w, env, this.deps.now())
     if ('error' in req) return { ok: false, status: null, durationMs: 0, error: req.error, excerpt: null, retryable: false }
+    // The bridge makes its own one retry
+    if (w.target === 'local') return sendLocal(this.deps.local, w.board_id, req, w.retries > 0)
     let outcome = await this.deps.sendRemote(req)
     for (let i = 0; i < w.retries && !outcome.ok && outcome.retryable; i++) {
       await this.deps.sleep(LIMITS.backoffMs[i] ?? LIMITS.backoffMs[LIMITS.backoffMs.length - 1])
@@ -212,10 +219,10 @@ export class WebhooksService {
   }
 
   /** A sample event through the real path (Send test); logged when the webhook is saved. */
-  async test(w: RequestSpec & { id: string | null }, env: Envelope): Promise<TestResult> {
+  async test(w: Deliverable & { id: string | null }, env: Envelope): Promise<TestResult> {
     const o = await this.deliver({ ...w, retries: 0 }, env)
     const shown = { ok: o.ok, status: o.status, durationMs: o.durationMs, error: redact(o.error, w), excerpt: redact(o.excerpt, w) }
-    if (w.id) await recordDelivery(this.deps.db, w.id, { ...shown, event: env.event, test: true, counts: false, via: 'remote' })
+    if (w.id) await recordDelivery(this.deps.db, w.id, { ...shown, event: env.event, test: true, counts: false, via: w.target })
     return shown
   }
 
@@ -225,7 +232,7 @@ export class WebhooksService {
         event,
         test: false,
         counts,
-        via: 'remote',
+        via: row.target,
         ok: o.ok,
         status: o.status,
         durationMs: o.durationMs,

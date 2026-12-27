@@ -35,6 +35,7 @@ import { findControllableBoard, findOwnBoard, type PlaysAt } from '../boards/own
 import { newBoardToken } from '../boards/token.js'
 import { fromSpec } from './spec.js'
 import { VISION_LEVEL } from './boardVision.js'
+import { LOCAL_LEVEL } from '../webhooks/local.js'
 import { cameraStills, type CameraStills } from '../camera/store.js'
 import { canWatchSession, noLobbies, playsAtBoard, type IsLobbyMember } from '../session/access.js'
 import { seatedInOpenLobby } from '../db/lobbies.js'
@@ -176,6 +177,7 @@ export function boardsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: E
           bmVersion: conn?.bmVersion ?? null,
           detectionSource: conn?.detectionSource ?? null,
           canSwitchSource: (conn?.bridgeLevel ?? 1) >= VISION_LEVEL,
+          canSendWebhooks: (conn?.bridgeLevel ?? b.bridge_level ?? 1) >= LOCAL_LEVEL,
           createdAt: new Date(b.created_at).toISOString(),
           games: games.get(b.id) ?? 0,
           ip: bm?.hostname ?? null,

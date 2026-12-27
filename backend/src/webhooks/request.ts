@@ -1,13 +1,13 @@
 // A webhook and an event turned into the request to send, the same for remote and local delivery
 // (spec: Escaping, Signature), and the redaction of what comes back.
 import { createHmac, randomBytes, randomUUID } from 'node:crypto'
-import { CONTENT_TYPES, WEBHOOK_LIMITS, type BodyType } from '../shared/webhooks/rules.js'
+import { CONTENT_TYPES, WEBHOOK_LIMITS, type BodyType, type Method } from '../shared/webhooks/rules.js'
 import { render, type Envelope } from '../shared/webhooks/template.js'
 import type { OutgoingRequest } from './remote.js'
 
 /** What a request is built from: a saved webhook's fields, or the editor's unsaved form. */
 export type RequestSpec = {
-  method: string
+  method: Method
   url: string
   headers: { name: string; value: string }[]
   body_type: BodyType
