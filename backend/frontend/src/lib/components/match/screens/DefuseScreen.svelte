@@ -22,6 +22,7 @@
     send,
     keypad,
     viewOnly,
+    settings,
   }: MatchProps = $props()
   const game = $derived(gameState(snapshot).defuse)
   const player = $derived(snapshot.seats.some(s => s.controllerUserId === $currentUser?.id))
@@ -48,5 +49,6 @@
     {player}
     {keypad}
     {viewOnly}
+    {settings}
   />
 {/if}

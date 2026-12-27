@@ -30,7 +30,16 @@ const x01 = (o: Record<string, unknown>) =>
 
 function setup(prefs: Record<string, unknown>, kiosk = false) {
   const caller = { say: vi.fn(), stop: vi.fn() }
-  const sounds = { hit: vi.fn(), treble: vi.fn(), miss: vi.fn(), bust: vi.fn(), switchPlayer: vi.fn() }
+  const sounds = {
+    hit: vi.fn(),
+    treble: vi.fn(),
+    miss: vi.fn(),
+    bust: vi.fn(),
+    switchPlayer: vi.fn(),
+    cut: vi.fn(),
+    boom: vi.fn(),
+    beep: vi.fn(),
+  }
   const winBuiltin = { legWin: vi.fn(), matchWin: vi.fn() }
   const loadWinSounds = vi.fn(() => Promise.resolve(null))
   const audio = createBigScreenAudio({

@@ -1,6 +1,8 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
+import { countdownBeep } from '../defuse/view.js'
 import { dartEvent, type EventGame, dartSound, snapshotEvent } from '../dartEvents.js'
 import type { Snapshot } from '../api/game-ws.js'
+import { playDartSound } from '../caller/snapshotCaller.js'
 import { SOUND_PACKS } from '../soundPacks.js'
 import { PERKS } from '$shared/progression.js'
 
@@ -131,5 +133,62 @@ describe('dartSound', () => {
     expect(dartSound('hit', { ...all, soundHit: false })).toBeNull()
     expect(dartSound('miss', { ...all, soundMiss: false })).toBeNull()
     expect(dartSound('bust', { ...all, soundBust: false })).toBeNull()
+  })
+})
+
+describe('a cut wire', () => {
+  const before = game({ cuts: 1, currentVisitDarts: [dart(20, 1)] })
+  const after = game({ cuts: 2, currentVisitDarts: [dart(20, 1), dart(10, 2)] })
+
+  it('is one event on the dart that cuts it, over hit and double, and not again', () => {
+    expect(dartEvent(before, after)).toEqual({ kind: 'cut', seat: 1 })
+    expect(dartEvent(after, after)).toBeNull()
+    expect(dartEvent(after, before)).toBeNull()
+  })
+
+  it('plays the cut sound once with the hit switch on, nothing with it off', () => {
+    const sounds = { hit: vi.fn(), treble: vi.fn(), miss: vi.fn(), bust: vi.fn(), switchPlayer: vi.fn(), cut: vi.fn(), boom: vi.fn() }
+    const on = { soundHit: true, soundTreble: false, trebleAbove: 6, soundMiss: true, soundBust: true, soundSwitch: true }
+    playDartSound(dartEvent(before, after), on, sounds)
+    expect(sounds.cut).toHaveBeenCalledTimes(1)
+    expect(sounds.hit).not.toHaveBeenCalled()
+    playDartSound(dartEvent(before, after), { ...on, soundHit: false }, sounds)
+    expect(sounds.cut).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('the bomb', () => {
+  it('goes off once, and plays one boom unless the bust sound is off', () => {
+    const live = game({ boom: false })
+    const off = game({ boom: true })
+    expect(dartEvent(live, off)).toEqual({ kind: 'boom', seat: 1 })
+    expect(dartEvent(off, off)).toBeNull()
+    const sounds = { hit: vi.fn(), treble: vi.fn(), miss: vi.fn(), bust: vi.fn(), switchPlayer: vi.fn(), cut: vi.fn(), boom: vi.fn() }
+    const on = { soundHit: true, soundTreble: false, trebleAbove: 6, soundMiss: true, soundBust: true, soundSwitch: true }
+    playDartSound(dartEvent(live, off), on, sounds)
+    playDartSound(dartEvent(live, off), { ...on, soundBust: false }, sounds)
+    expect(sounds.boom).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('the countdown', () => {
+  // Plays a bomb of 25 s in 250 ms ticks the way the match screen does
+  const run = (from: number, running = (ms: number) => ms > 0) => {
+    const beeps: number[] = []
+    let last: number | null = null
+    for (let ms = from; ms >= -1000; ms -= 250) {
+      const s = countdownBeep(Math.max(0, ms), last, running(ms))
+      if (s === null) continue
+      last = s
+      beeps.push(s)
+    }
+    return beeps
+  }
+  it('beeps once a second from 20 down to 1, then stops', () => {
+    expect(run(25_000)).toEqual(Array.from({ length: 20 }, (_, i) => 20 - i))
+  })
+  it('starts at the current second on a page opened below 20, and is silent when the clock is not running', () => {
+    expect(run(7_400)).toEqual([8, 7, 6, 5, 4, 3, 2, 1])
+    expect(run(25_000, () => false)).toEqual([])
   })
 })

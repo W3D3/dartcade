@@ -32,7 +32,7 @@ export function createSettingsMemo(): (s: GameSettings) => GameSettings {
 export interface BigScreenAudioOptions {
   settings: GameSettings
   caller?: Parameters<typeof createSnapshotCaller>[0]['caller'] & { stop(): void }
-  sounds?: Pick<ReturnType<typeof createSounds>, 'hit' | 'treble' | 'miss' | 'bust' | 'switchPlayer'>
+  sounds?: Pick<ReturnType<typeof createSounds>, 'hit' | 'treble' | 'miss' | 'bust' | 'switchPlayer' | 'cut' | 'boom'>
   loadClips?: (voice: string | null) => Promise<Clips>
   loadWinSounds?: () => Promise<WinSounds | null>
   winBuiltin?: Pick<ReturnType<typeof createSounds>, 'legWin' | 'matchWin'>
