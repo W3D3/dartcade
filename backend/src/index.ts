@@ -35,6 +35,9 @@ import { boardInOpenLobby } from './db/lobbies.js'
 import { handOverTournamentsOf, withdrawEntriesOf } from './db/tournamentAccount.js'
 import { releaseTeamsOf } from './db/teams.js'
 import { LightsService } from './lights/service.js'
+import { WebhooksService } from './webhooks/service.js'
+import { sendRemote } from './webhooks/remote.js'
+import { pruneDeliveries } from './db/webhooks.js'
 import { BigScreenService } from './bigscreen/service.js'
 import { boardStatus } from './boards/bmState.js'
 import { autoStartBoards } from './boards/autoStart.js'
@@ -161,6 +164,20 @@ const lights: LightsService = new LightsService({
   later: (ms, fn) => void setTimeout(fn, ms),
   warn,
 })
+// Webhooks: reads the engine lazily like lights. WEBHOOKS_ALLOW_PRIVATE=1 lets a self-hosted server reach
+// its own network (off: public addresses only, the SSRF guard in webhooks/remote.ts)
+const remoteOpts = process.env.WEBHOOKS_ALLOW_PRIVATE === '1' ? { allow: () => true } : {}
+const webhooks: WebhooksService = new WebhooksService({
+  db,
+  enabled: async userId => flagEnabled('webhooks.enabled', await loadFlagUser(db, userId)),
+  getSession: id => engine.getSession(id),
+  getSnapshot: id => engine.getSnapshot(id),
+  sessionOnBoard: b => engine.getSessionByBoard(b)?.id ?? null,
+  sendRemote: req => sendRemote(req, remoteOpts),
+  now: Date.now,
+  sleep: ms => new Promise(resolve => setTimeout(resolve, ms)),
+  warn,
+})
 // Big screen: follows boards for /ws/board; reads the engine lazily like lights
 const bigScreen = new BigScreenService({
   activeOn: id => engine.getSessionByBoard(id)?.id,
@@ -188,6 +205,9 @@ const engine: SessionEngine = new SessionEngine(
     })
     lights.onPush(sessionId).catch((err: unknown) => {
       warn('lights push failed', { sessionId, err })
+    })
+    webhooks.onPush(sessionId).catch((err: unknown) => {
+      warn('webhooks push failed', { sessionId, err })
     })
   },
   (message, details) => {
@@ -269,6 +289,7 @@ const engine: SessionEngine = new SessionEngine(
     forgotten: id => {
       forgetSession(id)
       lights.onForgotten(id)
+      webhooks.onForgotten(id)
     },
     nextPlayer: boardId => {
       resetBoardOnNext(db, boardId, () => engine.getSessionByBoard(boardId)?.openDarts.length === 0, warn)
@@ -364,6 +385,7 @@ const sweeps: [what: string, run: () => Promise<unknown>][] = [
   ['chat', () => pruneChats(db, new Date())],
   // Unmatched donations a year, claim links an hour (db/supporters.ts)
   ['supporter donation', () => pruneSupporters(db)],
+  ['webhook delivery', () => pruneDeliveries(db)],
 ]
 // Camera darts kept as training data for the dart detection model, on boards that share, while the
 // flag is on for the board's owner (and, for a camera board's own frames, the vision flag);
@@ -425,6 +447,7 @@ const app = await buildApp({
   friends,
   chat,
   lights,
+  webhooks,
   bigScreen,
   samples,
   matchmaking,

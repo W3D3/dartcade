@@ -5509,6 +5509,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/webhooks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The signed-in player's webhooks
+         * @description Header values and signing secrets are never returned (behind webhooks.enabled, else 404).
+         */
+        get: operations["listWebhooks"];
+        put?: never;
+        /** Add a webhook */
+        post: operations["createWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/webhooks/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a sample event through the real path
+         * @description For a saved webhook or the editor's unsaved form. With `id`, a header without a value takes the saved one, and the result is logged.
+         */
+        post: operations["testWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/webhooks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save a webhook
+         * @description A header sent without a value keeps the saved value of the header with that name.
+         */
+        put: operations["updateWebhook"];
+        post?: never;
+        /** Delete a webhook and its log */
+        delete: operations["deleteWebhook"];
+        options?: never;
+        head?: never;
+        /**
+         * Turn a webhook on or off
+         * @description Turning it on clears a pause after failures.
+         */
+        patch: operations["setWebhookEnabled"];
+        trace?: never;
+    };
+    "/api/webhooks/{id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Copy a webhook with its saved header values, off */
+        post: operations["duplicateWebhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/webhooks/{id}/secret": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make a new signing secret, answered this once */
+        post: operations["rotateWebhookSecret"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/webhooks/{id}/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        /**
+         * A webhook's last 50 deliveries, newest first
+         * @description Errors and response excerpts have header values, the secret and the address's long parts replaced by •••.
+         */
+        get: operations["listWebhookDeliveries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -10724,6 +10852,113 @@ export interface components {
             error: "invalid";
             problems: components["schemas"]["MinigolfPublishProblem"][];
         };
+        WebhookConditions: {
+            /** @description The event's subject: me, any player, or a seat (from 1) */
+            player: ("me" | "any") | {
+                seat: number;
+            };
+            /** @description Game modes; null: every mode */
+            modes: string[] | null;
+            /** @description Only events on a board the player owns */
+            myBoard: boolean;
+            value: {
+                field: string;
+                /** @enum {string} */
+                op: ">" | ">=" | "=" | "<=" | "<";
+                value: number;
+            } | null;
+        };
+        WebhookFields: {
+            name: string;
+            enabled: boolean;
+            /** @description One of WEBHOOK_EVENTS in backend/src/shared/webhooks/events.ts */
+            event: string;
+            conditions: components["schemas"]["WebhookConditions"];
+            /** @enum {string} */
+            target: "remote" | "local";
+            /** @description A local webhook's sending board */
+            boardId: string | null;
+            /** @enum {string} */
+            method: "POST" | "GET" | "PUT" | "PATCH";
+            url: string;
+            /** @enum {string} */
+            bodyType: "json" | "form" | "text" | "none";
+            body: string;
+            timeoutMs: number;
+            retries: number;
+            cooldownS: number;
+            signing: boolean;
+        };
+        WebhookInput: components["schemas"]["WebhookFields"] & {
+            headers: {
+                name: string;
+                /** @description Absent: keep the saved value */
+                value?: string;
+            }[];
+        };
+        Webhook: components["schemas"]["WebhookFields"] & {
+            id: string;
+            headers: {
+                name: string;
+                /** @enum {boolean} */
+                set: true;
+            }[];
+            /** Format: date-time */
+            createdAt: string;
+            state: {
+                /** @enum {string|null} */
+                paused: "failing" | null;
+                /** @description Failed deliveries in a row */
+                failures: number;
+                /** Format: date-time */
+                lastAt: string | null;
+                lastOk: boolean | null;
+                lastStatus: number | null;
+                lastError: string | null;
+            };
+        };
+        WebhookSaved: {
+            webhook: components["schemas"]["Webhook"];
+            /** @description Shown this once; null: none was made now */
+            signingSecret: string | null;
+        };
+        WebhookList: {
+            webhooks: components["schemas"]["Webhook"][];
+            /** @description The most webhooks a player may have */
+            limit: number;
+        };
+        WebhookTestInput: {
+            webhook: components["schemas"]["WebhookInput"];
+            /** @description The saved webhook the form edits */
+            id: string | null;
+        };
+        WebhookTestResult: {
+            ok: boolean;
+            status: number | null;
+            durationMs: number;
+            error: string | null;
+            /** @description The start of the response body, redacted */
+            excerpt: string | null;
+        };
+        WebhookDelivery: {
+            id: string;
+            /** Format: date-time */
+            at: string;
+            event: string;
+            test: boolean;
+            /** @enum {string} */
+            via: "remote" | "local";
+            ok: boolean;
+            status: number | null;
+            durationMs: number;
+            error: string | null;
+            excerpt: string | null;
+        };
+        WebhookProblem: {
+            /** @description The field, e.g. conditions.value.field or headers.0.name */
+            path: string;
+            message: string;
+        };
         /**
          * TeamId
          * @enum {string}
@@ -11071,6 +11306,19 @@ export interface components {
         };
     };
     responses: {
+        /** @description The webhook doesn't hold up (the fields and why) */
+        WebhookInvalid: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    error: "invalid";
+                    problems: components["schemas"]["WebhookProblem"][];
+                };
+            };
+        };
         /** @description The request doesn't match the spec */
         BadRequest: {
             headers: {
@@ -20489,6 +20737,250 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listWebhooks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The webhooks, oldest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    createWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WebhookInput"];
+            };
+        };
+        responses: {
+            /** @description The webhook, and its signing secret this once */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookSaved"];
+                };
+            };
+            400: components["responses"]["WebhookInvalid"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    testWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WebhookTestInput"];
+            };
+        };
+        responses: {
+            /** @description How the request went */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookTestResult"];
+                };
+            };
+            400: components["responses"]["WebhookInvalid"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    updateWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WebhookInput"];
+            };
+        };
+        responses: {
+            /** @description The webhook, and a signing secret when signing was just turned on */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookSaved"];
+                };
+            };
+            400: components["responses"]["WebhookInvalid"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    deleteWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    setWebhookEnabled: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    enabled: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description The webhook */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Webhook"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    duplicateWebhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The copy, and its own signing secret this once */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WebhookSaved"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    rotateWebhookSecret: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The new secret */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        signingSecret: string;
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listWebhookDeliveries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The deliveries */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        deliveries: components["schemas"]["WebhookDelivery"][];
+                    };
+                };
+            };
+            401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
             429: components["responses"]["TooManyRequests"];
         };

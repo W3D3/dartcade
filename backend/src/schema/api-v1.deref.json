@@ -139,6 +139,10 @@
     {
       "name": "bridge",
       "description": "Operations the Go bridge depends on"
+    },
+    {
+      "name": "webhooks",
+      "description": "A player's own requests sent on game events, from the server or the board's bridge (behind webhooks.enabled)"
     }
   ],
   "paths": {
@@ -127350,6 +127354,3476 @@
           }
         }
       }
+    },
+    "/api/webhooks": {
+      "get": {
+        "operationId": "listWebhooks",
+        "summary": "The signed-in player's webhooks",
+        "description": "Header values and signing secrets are never returned (behind webhooks.enabled, else 404).",
+        "tags": [
+          "webhooks"
+        ],
+        "responses": {
+          "200": {
+            "description": "The webhooks, oldest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "webhooks",
+                    "limit"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "webhooks": {
+                      "type": "array",
+                      "items": {
+                        "allOf": [
+                          {
+                            "type": "object",
+                            "required": [
+                              "name",
+                              "enabled",
+                              "event",
+                              "conditions",
+                              "target",
+                              "boardId",
+                              "method",
+                              "url",
+                              "bodyType",
+                              "body",
+                              "timeoutMs",
+                              "retries",
+                              "cooldownS",
+                              "signing"
+                            ],
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "enabled": {
+                                "type": "boolean"
+                              },
+                              "event": {
+                                "type": "string",
+                                "description": "One of WEBHOOK_EVENTS in backend/src/shared/webhooks/events.ts"
+                              },
+                              "conditions": {
+                                "type": "object",
+                                "required": [
+                                  "player",
+                                  "modes",
+                                  "myBoard",
+                                  "value"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                  "player": {
+                                    "description": "The event's subject: me, any player, or a seat (from 1)",
+                                    "oneOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "me",
+                                          "any"
+                                        ]
+                                      },
+                                      {
+                                        "type": "object",
+                                        "required": [
+                                          "seat"
+                                        ],
+                                        "additionalProperties": false,
+                                        "properties": {
+                                          "seat": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 12
+                                          }
+                                        }
+                                      }
+                                    ]
+                                  },
+                                  "modes": {
+                                    "type": "array",
+                                    "nullable": true,
+                                    "items": {
+                                      "type": "string"
+                                    },
+                                    "description": "Game modes; null: every mode"
+                                  },
+                                  "myBoard": {
+                                    "type": "boolean",
+                                    "description": "Only events on a board the player owns"
+                                  },
+                                  "value": {
+                                    "type": "object",
+                                    "nullable": true,
+                                    "required": [
+                                      "field",
+                                      "op",
+                                      "value"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "field": {
+                                        "type": "string"
+                                      },
+                                      "op": {
+                                        "type": "string",
+                                        "enum": [
+                                          ">",
+                                          ">=",
+                                          "=",
+                                          "<=",
+                                          "<"
+                                        ]
+                                      },
+                                      "value": {
+                                        "type": "number"
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              "target": {
+                                "type": "string",
+                                "enum": [
+                                  "remote",
+                                  "local"
+                                ]
+                              },
+                              "boardId": {
+                                "type": "string",
+                                "nullable": true,
+                                "description": "A local webhook's sending board"
+                              },
+                              "method": {
+                                "type": "string",
+                                "enum": [
+                                  "POST",
+                                  "GET",
+                                  "PUT",
+                                  "PATCH"
+                                ]
+                              },
+                              "url": {
+                                "type": "string"
+                              },
+                              "bodyType": {
+                                "type": "string",
+                                "enum": [
+                                  "json",
+                                  "form",
+                                  "text",
+                                  "none"
+                                ]
+                              },
+                              "body": {
+                                "type": "string"
+                              },
+                              "timeoutMs": {
+                                "type": "integer"
+                              },
+                              "retries": {
+                                "type": "integer"
+                              },
+                              "cooldownS": {
+                                "type": "integer"
+                              },
+                              "signing": {
+                                "type": "boolean"
+                              }
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "headers",
+                              "state",
+                              "createdAt"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "headers": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "required": [
+                                    "name",
+                                    "set"
+                                  ],
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "name": {
+                                      "type": "string"
+                                    },
+                                    "set": {
+                                      "type": "boolean",
+                                      "enum": [
+                                        true
+                                      ]
+                                    }
+                                  }
+                                }
+                              },
+                              "createdAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "state": {
+                                "type": "object",
+                                "required": [
+                                  "paused",
+                                  "failures",
+                                  "lastAt",
+                                  "lastOk",
+                                  "lastStatus",
+                                  "lastError"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                  "paused": {
+                                    "type": "string",
+                                    "nullable": true,
+                                    "enum": [
+                                      "failing",
+                                      null
+                                    ]
+                                  },
+                                  "failures": {
+                                    "type": "integer",
+                                    "description": "Failed deliveries in a row"
+                                  },
+                                  "lastAt": {
+                                    "type": "string",
+                                    "format": "date-time",
+                                    "nullable": true
+                                  },
+                                  "lastOk": {
+                                    "type": "boolean",
+                                    "nullable": true
+                                  },
+                                  "lastStatus": {
+                                    "type": "integer",
+                                    "nullable": true
+                                  },
+                                  "lastError": {
+                                    "type": "string",
+                                    "nullable": true
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    },
+                    "limit": {
+                      "type": "integer",
+                      "description": "The most webhooks a player may have"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createWebhook",
+        "summary": "Add a webhook",
+        "tags": [
+          "webhooks"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "name",
+                      "enabled",
+                      "event",
+                      "conditions",
+                      "target",
+                      "boardId",
+                      "method",
+                      "url",
+                      "bodyType",
+                      "body",
+                      "timeoutMs",
+                      "retries",
+                      "cooldownS",
+                      "signing"
+                    ],
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "enabled": {
+                        "type": "boolean"
+                      },
+                      "event": {
+                        "type": "string",
+                        "description": "One of WEBHOOK_EVENTS in backend/src/shared/webhooks/events.ts"
+                      },
+                      "conditions": {
+                        "type": "object",
+                        "required": [
+                          "player",
+                          "modes",
+                          "myBoard",
+                          "value"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "player": {
+                            "description": "The event's subject: me, any player, or a seat (from 1)",
+                            "oneOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "me",
+                                  "any"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "required": [
+                                  "seat"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                  "seat": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 12
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          "modes": {
+                            "type": "array",
+                            "nullable": true,
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Game modes; null: every mode"
+                          },
+                          "myBoard": {
+                            "type": "boolean",
+                            "description": "Only events on a board the player owns"
+                          },
+                          "value": {
+                            "type": "object",
+                            "nullable": true,
+                            "required": [
+                              "field",
+                              "op",
+                              "value"
+                            ],
+                            "additionalProperties": false,
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "op": {
+                                "type": "string",
+                                "enum": [
+                                  ">",
+                                  ">=",
+                                  "=",
+                                  "<=",
+                                  "<"
+                                ]
+                              },
+                              "value": {
+                                "type": "number"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "target": {
+                        "type": "string",
+                        "enum": [
+                          "remote",
+                          "local"
+                        ]
+                      },
+                      "boardId": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "A local webhook's sending board"
+                      },
+                      "method": {
+                        "type": "string",
+                        "enum": [
+                          "POST",
+                          "GET",
+                          "PUT",
+                          "PATCH"
+                        ]
+                      },
+                      "url": {
+                        "type": "string"
+                      },
+                      "bodyType": {
+                        "type": "string",
+                        "enum": [
+                          "json",
+                          "form",
+                          "text",
+                          "none"
+                        ]
+                      },
+                      "body": {
+                        "type": "string"
+                      },
+                      "timeoutMs": {
+                        "type": "integer"
+                      },
+                      "retries": {
+                        "type": "integer"
+                      },
+                      "cooldownS": {
+                        "type": "integer"
+                      },
+                      "signing": {
+                        "type": "boolean"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "headers"
+                    ],
+                    "properties": {
+                      "headers": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "name"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "value": {
+                              "type": "string",
+                              "description": "Absent: keep the saved value"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The webhook, and its signing secret this once",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "webhook",
+                    "signingSecret"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "webhook": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "name",
+                            "enabled",
+                            "event",
+                            "conditions",
+                            "target",
+                            "boardId",
+                            "method",
+                            "url",
+                            "bodyType",
+                            "body",
+                            "timeoutMs",
+                            "retries",
+                            "cooldownS",
+                            "signing"
+                          ],
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "enabled": {
+                              "type": "boolean"
+                            },
+                            "event": {
+                              "type": "string",
+                              "description": "One of WEBHOOK_EVENTS in backend/src/shared/webhooks/events.ts"
+                            },
+                            "conditions": {
+                              "type": "object",
+                              "required": [
+                                "player",
+                                "modes",
+                                "myBoard",
+                                "value"
+                              ],
+                              "additionalProperties": false,
+                              "properties": {
+                                "player": {
+                                  "description": "The event's subject: me, any player, or a seat (from 1)",
+                                  "oneOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "me",
+                                        "any"
+                                      ]
+                                    },
+                                    {
+                                      "type": "object",
+                                      "required": [
+                                        "seat"
+                                      ],
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "seat": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 12
+                                        }
+                                      }
+                                    }
+                                  ]
+                                },
+                                "modes": {
+                                  "type": "array",
+                                  "nullable": true,
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "description": "Game modes; null: every mode"
+                                },
+                                "myBoard": {
+                                  "type": "boolean",
+                                  "description": "Only events on a board the player owns"
+                                },
+                                "value": {
+                                  "type": "object",
+                                  "nullable": true,
+                                  "required": [
+                                    "field",
+                                    "op",
+                                    "value"
+                                  ],
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "field": {
+                                      "type": "string"
+                                    },
+                                    "op": {
+                                      "type": "string",
+                                      "enum": [
+                                        ">",
+                                        ">=",
+                                        "=",
+                                        "<=",
+                                        "<"
+                                      ]
+                                    },
+                                    "value": {
+                                      "type": "number"
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "target": {
+                              "type": "string",
+                              "enum": [
+                                "remote",
+                                "local"
+                              ]
+                            },
+                            "boardId": {
+                              "type": "string",
+                              "nullable": true,
+                              "description": "A local webhook's sending board"
+                            },
+                            "method": {
+                              "type": "string",
+                              "enum": [
+                                "POST",
+                                "GET",
+                                "PUT",
+                                "PATCH"
+                              ]
+                            },
+                            "url": {
+                              "type": "string"
+                            },
+                            "bodyType": {
+                              "type": "string",
+                              "enum": [
+                                "json",
+                                "form",
+                                "text",
+                                "none"
+                              ]
+                            },
+                            "body": {
+                              "type": "string"
+                            },
+                            "timeoutMs": {
+                              "type": "integer"
+                            },
+                            "retries": {
+                              "type": "integer"
+                            },
+                            "cooldownS": {
+                              "type": "integer"
+                            },
+                            "signing": {
+                              "type": "boolean"
+                            }
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "headers",
+                            "state",
+                            "createdAt"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "headers": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "required": [
+                                  "name",
+                                  "set"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "set": {
+                                    "type": "boolean",
+                                    "enum": [
+                                      true
+                                    ]
+                                  }
+                                }
+                              }
+                            },
+                            "createdAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "state": {
+                              "type": "object",
+                              "required": [
+                                "paused",
+                                "failures",
+                                "lastAt",
+                                "lastOk",
+                                "lastStatus",
+                                "lastError"
+                              ],
+                              "additionalProperties": false,
+                              "properties": {
+                                "paused": {
+                                  "type": "string",
+                                  "nullable": true,
+                                  "enum": [
+                                    "failing",
+                                    null
+                                  ]
+                                },
+                                "failures": {
+                                  "type": "integer",
+                                  "description": "Failed deliveries in a row"
+                                },
+                                "lastAt": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "nullable": true
+                                },
+                                "lastOk": {
+                                  "type": "boolean",
+                                  "nullable": true
+                                },
+                                "lastStatus": {
+                                  "type": "integer",
+                                  "nullable": true
+                                },
+                                "lastError": {
+                                  "type": "string",
+                                  "nullable": true
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "signingSecret": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Shown this once; null: none was made now"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The webhook doesn't hold up (the fields and why)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error",
+                    "problems"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid"
+                      ]
+                    },
+                    "problems": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string",
+                            "description": "The field, e.g. conditions.value.field or headers.0.name"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/webhooks/test": {
+      "post": {
+        "operationId": "testWebhook",
+        "summary": "Send a sample event through the real path",
+        "description": "For a saved webhook or the editor's unsaved form. With `id`, a header without a value takes the saved one, and the result is logged.",
+        "tags": [
+          "webhooks"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "webhook",
+                  "id"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "webhook": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "enabled",
+                          "event",
+                          "conditions",
+                          "target",
+                          "boardId",
+                          "method",
+                          "url",
+                          "bodyType",
+                          "body",
+                          "timeoutMs",
+                          "retries",
+                          "cooldownS",
+                          "signing"
+                        ],
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "enabled": {
+                            "type": "boolean"
+                          },
+                          "event": {
+                            "type": "string",
+                            "description": "One of WEBHOOK_EVENTS in backend/src/shared/webhooks/events.ts"
+                          },
+                          "conditions": {
+                            "type": "object",
+                            "required": [
+                              "player",
+                              "modes",
+                              "myBoard",
+                              "value"
+                            ],
+                            "additionalProperties": false,
+                            "properties": {
+                              "player": {
+                                "description": "The event's subject: me, any player, or a seat (from 1)",
+                                "oneOf": [
+                                  {
+                                    "type": "string",
+                                    "enum": [
+                                      "me",
+                                      "any"
+                                    ]
+                                  },
+                                  {
+                                    "type": "object",
+                                    "required": [
+                                      "seat"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                      "seat": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 12
+                                      }
+                                    }
+                                  }
+                                ]
+                              },
+                              "modes": {
+                                "type": "array",
+                                "nullable": true,
+                                "items": {
+                                  "type": "string"
+                                },
+                                "description": "Game modes; null: every mode"
+                              },
+                              "myBoard": {
+                                "type": "boolean",
+                                "description": "Only events on a board the player owns"
+                              },
+                              "value": {
+                                "type": "object",
+                                "nullable": true,
+                                "required": [
+                                  "field",
+                                  "op",
+                                  "value"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                  "field": {
+                                    "type": "string"
+                                  },
+                                  "op": {
+                                    "type": "string",
+                                    "enum": [
+                                      ">",
+                                      ">=",
+                                      "=",
+                                      "<=",
+                                      "<"
+                                    ]
+                                  },
+                                  "value": {
+                                    "type": "number"
+                                  }
+                                }
+                              }
+                            }
+                          },
+                          "target": {
+                            "type": "string",
+                            "enum": [
+                              "remote",
+                              "local"
+                            ]
+                          },
+                          "boardId": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "A local webhook's sending board"
+                          },
+                          "method": {
+                            "type": "string",
+                            "enum": [
+                              "POST",
+                              "GET",
+                              "PUT",
+                              "PATCH"
+                            ]
+                          },
+                          "url": {
+                            "type": "string"
+                          },
+                          "bodyType": {
+                            "type": "string",
+                            "enum": [
+                              "json",
+                              "form",
+                              "text",
+                              "none"
+                            ]
+                          },
+                          "body": {
+                            "type": "string"
+                          },
+                          "timeoutMs": {
+                            "type": "integer"
+                          },
+                          "retries": {
+                            "type": "integer"
+                          },
+                          "cooldownS": {
+                            "type": "integer"
+                          },
+                          "signing": {
+                            "type": "boolean"
+                          }
+                        }
+                      },
+                      {
+                        "type": "object",
+                        "required": [
+                          "headers"
+                        ],
+                        "properties": {
+                          "headers": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "name"
+                              ],
+                              "additionalProperties": false,
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "value": {
+                                  "type": "string",
+                                  "description": "Absent: keep the saved value"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "The saved webhook the form edits"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "How the request went",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "status",
+                    "durationMs",
+                    "error",
+                    "excerpt"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "status": {
+                      "type": "integer",
+                      "nullable": true
+                    },
+                    "durationMs": {
+                      "type": "integer"
+                    },
+                    "error": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "excerpt": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "The start of the response body, redacted"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The webhook doesn't hold up (the fields and why)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error",
+                    "problems"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid"
+                      ]
+                    },
+                    "problems": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string",
+                            "description": "The field, e.g. conditions.value.field or headers.0.name"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/webhooks/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "put": {
+        "operationId": "updateWebhook",
+        "summary": "Save a webhook",
+        "description": "A header sent without a value keeps the saved value of the header with that name.",
+        "tags": [
+          "webhooks"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "type": "object",
+                    "required": [
+                      "name",
+                      "enabled",
+                      "event",
+                      "conditions",
+                      "target",
+                      "boardId",
+                      "method",
+                      "url",
+                      "bodyType",
+                      "body",
+                      "timeoutMs",
+                      "retries",
+                      "cooldownS",
+                      "signing"
+                    ],
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "enabled": {
+                        "type": "boolean"
+                      },
+                      "event": {
+                        "type": "string",
+                        "description": "One of WEBHOOK_EVENTS in backend/src/shared/webhooks/events.ts"
+                      },
+                      "conditions": {
+                        "type": "object",
+                        "required": [
+                          "player",
+                          "modes",
+                          "myBoard",
+                          "value"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "player": {
+                            "description": "The event's subject: me, any player, or a seat (from 1)",
+                            "oneOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "me",
+                                  "any"
+                                ]
+                              },
+                              {
+                                "type": "object",
+                                "required": [
+                                  "seat"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                  "seat": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 12
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          "modes": {
+                            "type": "array",
+                            "nullable": true,
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Game modes; null: every mode"
+                          },
+                          "myBoard": {
+                            "type": "boolean",
+                            "description": "Only events on a board the player owns"
+                          },
+                          "value": {
+                            "type": "object",
+                            "nullable": true,
+                            "required": [
+                              "field",
+                              "op",
+                              "value"
+                            ],
+                            "additionalProperties": false,
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "op": {
+                                "type": "string",
+                                "enum": [
+                                  ">",
+                                  ">=",
+                                  "=",
+                                  "<=",
+                                  "<"
+                                ]
+                              },
+                              "value": {
+                                "type": "number"
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "target": {
+                        "type": "string",
+                        "enum": [
+                          "remote",
+                          "local"
+                        ]
+                      },
+                      "boardId": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "A local webhook's sending board"
+                      },
+                      "method": {
+                        "type": "string",
+                        "enum": [
+                          "POST",
+                          "GET",
+                          "PUT",
+                          "PATCH"
+                        ]
+                      },
+                      "url": {
+                        "type": "string"
+                      },
+                      "bodyType": {
+                        "type": "string",
+                        "enum": [
+                          "json",
+                          "form",
+                          "text",
+                          "none"
+                        ]
+                      },
+                      "body": {
+                        "type": "string"
+                      },
+                      "timeoutMs": {
+                        "type": "integer"
+                      },
+                      "retries": {
+                        "type": "integer"
+                      },
+                      "cooldownS": {
+                        "type": "integer"
+                      },
+                      "signing": {
+                        "type": "boolean"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "headers"
+                    ],
+                    "properties": {
+                      "headers": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "required": [
+                            "name"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "value": {
+                              "type": "string",
+                              "description": "Absent: keep the saved value"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The webhook, and a signing secret when signing was just turned on",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "webhook",
+                    "signingSecret"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "webhook": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "name",
+                            "enabled",
+                            "event",
+                            "conditions",
+                            "target",
+                            "boardId",
+                            "method",
+                            "url",
+                            "bodyType",
+                            "body",
+                            "timeoutMs",
+                            "retries",
+                            "cooldownS",
+                            "signing"
+                          ],
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "enabled": {
+                              "type": "boolean"
+                            },
+                            "event": {
+                              "type": "string",
+                              "description": "One of WEBHOOK_EVENTS in backend/src/shared/webhooks/events.ts"
+                            },
+                            "conditions": {
+                              "type": "object",
+                              "required": [
+                                "player",
+                                "modes",
+                                "myBoard",
+                                "value"
+                              ],
+                              "additionalProperties": false,
+                              "properties": {
+                                "player": {
+                                  "description": "The event's subject: me, any player, or a seat (from 1)",
+                                  "oneOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "me",
+                                        "any"
+                                      ]
+                                    },
+                                    {
+                                      "type": "object",
+                                      "required": [
+                                        "seat"
+                                      ],
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "seat": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 12
+                                        }
+                                      }
+                                    }
+                                  ]
+                                },
+                                "modes": {
+                                  "type": "array",
+                                  "nullable": true,
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "description": "Game modes; null: every mode"
+                                },
+                                "myBoard": {
+                                  "type": "boolean",
+                                  "description": "Only events on a board the player owns"
+                                },
+                                "value": {
+                                  "type": "object",
+                                  "nullable": true,
+                                  "required": [
+                                    "field",
+                                    "op",
+                                    "value"
+                                  ],
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "field": {
+                                      "type": "string"
+                                    },
+                                    "op": {
+                                      "type": "string",
+                                      "enum": [
+                                        ">",
+                                        ">=",
+                                        "=",
+                                        "<=",
+                                        "<"
+                                      ]
+                                    },
+                                    "value": {
+                                      "type": "number"
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "target": {
+                              "type": "string",
+                              "enum": [
+                                "remote",
+                                "local"
+                              ]
+                            },
+                            "boardId": {
+                              "type": "string",
+                              "nullable": true,
+                              "description": "A local webhook's sending board"
+                            },
+                            "method": {
+                              "type": "string",
+                              "enum": [
+                                "POST",
+                                "GET",
+                                "PUT",
+                                "PATCH"
+                              ]
+                            },
+                            "url": {
+                              "type": "string"
+                            },
+                            "bodyType": {
+                              "type": "string",
+                              "enum": [
+                                "json",
+                                "form",
+                                "text",
+                                "none"
+                              ]
+                            },
+                            "body": {
+                              "type": "string"
+                            },
+                            "timeoutMs": {
+                              "type": "integer"
+                            },
+                            "retries": {
+                              "type": "integer"
+                            },
+                            "cooldownS": {
+                              "type": "integer"
+                            },
+                            "signing": {
+                              "type": "boolean"
+                            }
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "headers",
+                            "state",
+                            "createdAt"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "headers": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "required": [
+                                  "name",
+                                  "set"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "set": {
+                                    "type": "boolean",
+                                    "enum": [
+                                      true
+                                    ]
+                                  }
+                                }
+                              }
+                            },
+                            "createdAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "state": {
+                              "type": "object",
+                              "required": [
+                                "paused",
+                                "failures",
+                                "lastAt",
+                                "lastOk",
+                                "lastStatus",
+                                "lastError"
+                              ],
+                              "additionalProperties": false,
+                              "properties": {
+                                "paused": {
+                                  "type": "string",
+                                  "nullable": true,
+                                  "enum": [
+                                    "failing",
+                                    null
+                                  ]
+                                },
+                                "failures": {
+                                  "type": "integer",
+                                  "description": "Failed deliveries in a row"
+                                },
+                                "lastAt": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "nullable": true
+                                },
+                                "lastOk": {
+                                  "type": "boolean",
+                                  "nullable": true
+                                },
+                                "lastStatus": {
+                                  "type": "integer",
+                                  "nullable": true
+                                },
+                                "lastError": {
+                                  "type": "string",
+                                  "nullable": true
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "signingSecret": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Shown this once; null: none was made now"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The webhook doesn't hold up (the fields and why)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error",
+                    "problems"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string",
+                      "enum": [
+                        "invalid"
+                      ]
+                    },
+                    "problems": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string",
+                            "description": "The field, e.g. conditions.value.field or headers.0.name"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "setWebhookEnabled",
+        "summary": "Turn a webhook on or off",
+        "description": "Turning it on clears a pause after failures.",
+        "tags": [
+          "webhooks"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "enabled"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The webhook",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "type": "object",
+                      "required": [
+                        "name",
+                        "enabled",
+                        "event",
+                        "conditions",
+                        "target",
+                        "boardId",
+                        "method",
+                        "url",
+                        "bodyType",
+                        "body",
+                        "timeoutMs",
+                        "retries",
+                        "cooldownS",
+                        "signing"
+                      ],
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "enabled": {
+                          "type": "boolean"
+                        },
+                        "event": {
+                          "type": "string",
+                          "description": "One of WEBHOOK_EVENTS in backend/src/shared/webhooks/events.ts"
+                        },
+                        "conditions": {
+                          "type": "object",
+                          "required": [
+                            "player",
+                            "modes",
+                            "myBoard",
+                            "value"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "player": {
+                              "description": "The event's subject: me, any player, or a seat (from 1)",
+                              "oneOf": [
+                                {
+                                  "type": "string",
+                                  "enum": [
+                                    "me",
+                                    "any"
+                                  ]
+                                },
+                                {
+                                  "type": "object",
+                                  "required": [
+                                    "seat"
+                                  ],
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "seat": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 12
+                                    }
+                                  }
+                                }
+                              ]
+                            },
+                            "modes": {
+                              "type": "array",
+                              "nullable": true,
+                              "items": {
+                                "type": "string"
+                              },
+                              "description": "Game modes; null: every mode"
+                            },
+                            "myBoard": {
+                              "type": "boolean",
+                              "description": "Only events on a board the player owns"
+                            },
+                            "value": {
+                              "type": "object",
+                              "nullable": true,
+                              "required": [
+                                "field",
+                                "op",
+                                "value"
+                              ],
+                              "additionalProperties": false,
+                              "properties": {
+                                "field": {
+                                  "type": "string"
+                                },
+                                "op": {
+                                  "type": "string",
+                                  "enum": [
+                                    ">",
+                                    ">=",
+                                    "=",
+                                    "<=",
+                                    "<"
+                                  ]
+                                },
+                                "value": {
+                                  "type": "number"
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "target": {
+                          "type": "string",
+                          "enum": [
+                            "remote",
+                            "local"
+                          ]
+                        },
+                        "boardId": {
+                          "type": "string",
+                          "nullable": true,
+                          "description": "A local webhook's sending board"
+                        },
+                        "method": {
+                          "type": "string",
+                          "enum": [
+                            "POST",
+                            "GET",
+                            "PUT",
+                            "PATCH"
+                          ]
+                        },
+                        "url": {
+                          "type": "string"
+                        },
+                        "bodyType": {
+                          "type": "string",
+                          "enum": [
+                            "json",
+                            "form",
+                            "text",
+                            "none"
+                          ]
+                        },
+                        "body": {
+                          "type": "string"
+                        },
+                        "timeoutMs": {
+                          "type": "integer"
+                        },
+                        "retries": {
+                          "type": "integer"
+                        },
+                        "cooldownS": {
+                          "type": "integer"
+                        },
+                        "signing": {
+                          "type": "boolean"
+                        }
+                      }
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "headers",
+                        "state",
+                        "createdAt"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "headers": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "name",
+                              "set"
+                            ],
+                            "additionalProperties": false,
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "set": {
+                                "type": "boolean",
+                                "enum": [
+                                  true
+                                ]
+                              }
+                            }
+                          }
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "state": {
+                          "type": "object",
+                          "required": [
+                            "paused",
+                            "failures",
+                            "lastAt",
+                            "lastOk",
+                            "lastStatus",
+                            "lastError"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "paused": {
+                              "type": "string",
+                              "nullable": true,
+                              "enum": [
+                                "failing",
+                                null
+                              ]
+                            },
+                            "failures": {
+                              "type": "integer",
+                              "description": "Failed deliveries in a row"
+                            },
+                            "lastAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "nullable": true
+                            },
+                            "lastOk": {
+                              "type": "boolean",
+                              "nullable": true
+                            },
+                            "lastStatus": {
+                              "type": "integer",
+                              "nullable": true
+                            },
+                            "lastError": {
+                              "type": "string",
+                              "nullable": true
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteWebhook",
+        "summary": "Delete a webhook and its log",
+        "tags": [
+          "webhooks"
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/webhooks/{id}/duplicate": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "duplicateWebhook",
+        "summary": "Copy a webhook with its saved header values, off",
+        "tags": [
+          "webhooks"
+        ],
+        "responses": {
+          "201": {
+            "description": "The copy, and its own signing secret this once",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "webhook",
+                    "signingSecret"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "webhook": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "required": [
+                            "name",
+                            "enabled",
+                            "event",
+                            "conditions",
+                            "target",
+                            "boardId",
+                            "method",
+                            "url",
+                            "bodyType",
+                            "body",
+                            "timeoutMs",
+                            "retries",
+                            "cooldownS",
+                            "signing"
+                          ],
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "enabled": {
+                              "type": "boolean"
+                            },
+                            "event": {
+                              "type": "string",
+                              "description": "One of WEBHOOK_EVENTS in backend/src/shared/webhooks/events.ts"
+                            },
+                            "conditions": {
+                              "type": "object",
+                              "required": [
+                                "player",
+                                "modes",
+                                "myBoard",
+                                "value"
+                              ],
+                              "additionalProperties": false,
+                              "properties": {
+                                "player": {
+                                  "description": "The event's subject: me, any player, or a seat (from 1)",
+                                  "oneOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "me",
+                                        "any"
+                                      ]
+                                    },
+                                    {
+                                      "type": "object",
+                                      "required": [
+                                        "seat"
+                                      ],
+                                      "additionalProperties": false,
+                                      "properties": {
+                                        "seat": {
+                                          "type": "integer",
+                                          "minimum": 1,
+                                          "maximum": 12
+                                        }
+                                      }
+                                    }
+                                  ]
+                                },
+                                "modes": {
+                                  "type": "array",
+                                  "nullable": true,
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "description": "Game modes; null: every mode"
+                                },
+                                "myBoard": {
+                                  "type": "boolean",
+                                  "description": "Only events on a board the player owns"
+                                },
+                                "value": {
+                                  "type": "object",
+                                  "nullable": true,
+                                  "required": [
+                                    "field",
+                                    "op",
+                                    "value"
+                                  ],
+                                  "additionalProperties": false,
+                                  "properties": {
+                                    "field": {
+                                      "type": "string"
+                                    },
+                                    "op": {
+                                      "type": "string",
+                                      "enum": [
+                                        ">",
+                                        ">=",
+                                        "=",
+                                        "<=",
+                                        "<"
+                                      ]
+                                    },
+                                    "value": {
+                                      "type": "number"
+                                    }
+                                  }
+                                }
+                              }
+                            },
+                            "target": {
+                              "type": "string",
+                              "enum": [
+                                "remote",
+                                "local"
+                              ]
+                            },
+                            "boardId": {
+                              "type": "string",
+                              "nullable": true,
+                              "description": "A local webhook's sending board"
+                            },
+                            "method": {
+                              "type": "string",
+                              "enum": [
+                                "POST",
+                                "GET",
+                                "PUT",
+                                "PATCH"
+                              ]
+                            },
+                            "url": {
+                              "type": "string"
+                            },
+                            "bodyType": {
+                              "type": "string",
+                              "enum": [
+                                "json",
+                                "form",
+                                "text",
+                                "none"
+                              ]
+                            },
+                            "body": {
+                              "type": "string"
+                            },
+                            "timeoutMs": {
+                              "type": "integer"
+                            },
+                            "retries": {
+                              "type": "integer"
+                            },
+                            "cooldownS": {
+                              "type": "integer"
+                            },
+                            "signing": {
+                              "type": "boolean"
+                            }
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "headers",
+                            "state",
+                            "createdAt"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "headers": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "required": [
+                                  "name",
+                                  "set"
+                                ],
+                                "additionalProperties": false,
+                                "properties": {
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "set": {
+                                    "type": "boolean",
+                                    "enum": [
+                                      true
+                                    ]
+                                  }
+                                }
+                              }
+                            },
+                            "createdAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "state": {
+                              "type": "object",
+                              "required": [
+                                "paused",
+                                "failures",
+                                "lastAt",
+                                "lastOk",
+                                "lastStatus",
+                                "lastError"
+                              ],
+                              "additionalProperties": false,
+                              "properties": {
+                                "paused": {
+                                  "type": "string",
+                                  "nullable": true,
+                                  "enum": [
+                                    "failing",
+                                    null
+                                  ]
+                                },
+                                "failures": {
+                                  "type": "integer",
+                                  "description": "Failed deliveries in a row"
+                                },
+                                "lastAt": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "nullable": true
+                                },
+                                "lastOk": {
+                                  "type": "boolean",
+                                  "nullable": true
+                                },
+                                "lastStatus": {
+                                  "type": "integer",
+                                  "nullable": true
+                                },
+                                "lastError": {
+                                  "type": "string",
+                                  "nullable": true
+                                }
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    },
+                    "signingSecret": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Shown this once; null: none was made now"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflicts with the current state",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/webhooks/{id}/secret": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "rotateWebhookSecret",
+        "summary": "Make a new signing secret, answered this once",
+        "tags": [
+          "webhooks"
+        ],
+        "responses": {
+          "200": {
+            "description": "The new secret",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "signingSecret"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "signingSecret": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/webhooks/{id}/deliveries": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "listWebhookDeliveries",
+        "summary": "A webhook's last 50 deliveries, newest first",
+        "description": "Errors and response excerpts have header values, the secret and the address's long parts replaced by •••.",
+        "tags": [
+          "webhooks"
+        ],
+        "responses": {
+          "200": {
+            "description": "The deliveries",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "deliveries"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "deliveries": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "at",
+                          "event",
+                          "test",
+                          "via",
+                          "ok",
+                          "status",
+                          "durationMs",
+                          "error",
+                          "excerpt"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "at": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "event": {
+                            "type": "string"
+                          },
+                          "test": {
+                            "type": "boolean"
+                          },
+                          "via": {
+                            "type": "string",
+                            "enum": [
+                              "remote",
+                              "local"
+                            ]
+                          },
+                          "ok": {
+                            "type": "boolean"
+                          },
+                          "status": {
+                            "type": "integer",
+                            "nullable": true
+                          },
+                          "durationMs": {
+                            "type": "integer"
+                          },
+                          "error": {
+                            "type": "string",
+                            "nullable": true
+                          },
+                          "excerpt": {
+                            "type": "string",
+                            "nullable": true
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit exceeded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "ErrorResponse",
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    },
+                    "details": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "path",
+                          "message"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "path": {
+                            "type": "string"
+                          },
+                          "message": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -127715,6 +131189,49 @@
       }
     },
     "responses": {
+      "WebhookInvalid": {
+        "description": "The webhook doesn't hold up (the fields and why)",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": [
+                "error",
+                "problems"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "error": {
+                  "type": "string",
+                  "enum": [
+                    "invalid"
+                  ]
+                },
+                "problems": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "path",
+                      "message"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "path": {
+                        "type": "string",
+                        "description": "The field, e.g. conditions.value.field or headers.0.name"
+                      },
+                      "message": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
       "BadRequest": {
         "description": "The request doesn't match the spec",
         "content": {
@@ -193038,6 +196555,1501 @@
                 }
               }
             }
+          }
+        }
+      },
+      "WebhookConditions": {
+        "type": "object",
+        "required": [
+          "player",
+          "modes",
+          "myBoard",
+          "value"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "player": {
+            "description": "The event's subject: me, any player, or a seat (from 1)",
+            "oneOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "me",
+                  "any"
+                ]
+              },
+              {
+                "type": "object",
+                "required": [
+                  "seat"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "seat": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 12
+                  }
+                }
+              }
+            ]
+          },
+          "modes": {
+            "type": "array",
+            "nullable": true,
+            "items": {
+              "type": "string"
+            },
+            "description": "Game modes; null: every mode"
+          },
+          "myBoard": {
+            "type": "boolean",
+            "description": "Only events on a board the player owns"
+          },
+          "value": {
+            "type": "object",
+            "nullable": true,
+            "required": [
+              "field",
+              "op",
+              "value"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "field": {
+                "type": "string"
+              },
+              "op": {
+                "type": "string",
+                "enum": [
+                  ">",
+                  ">=",
+                  "=",
+                  "<=",
+                  "<"
+                ]
+              },
+              "value": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      },
+      "WebhookFields": {
+        "type": "object",
+        "required": [
+          "name",
+          "enabled",
+          "event",
+          "conditions",
+          "target",
+          "boardId",
+          "method",
+          "url",
+          "bodyType",
+          "body",
+          "timeoutMs",
+          "retries",
+          "cooldownS",
+          "signing"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "event": {
+            "type": "string",
+            "description": "One of WEBHOOK_EVENTS in backend/src/shared/webhooks/events.ts"
+          },
+          "conditions": {
+            "type": "object",
+            "required": [
+              "player",
+              "modes",
+              "myBoard",
+              "value"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "player": {
+                "description": "The event's subject: me, any player, or a seat (from 1)",
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "me",
+                      "any"
+                    ]
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "seat"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "seat": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 12
+                      }
+                    }
+                  }
+                ]
+              },
+              "modes": {
+                "type": "array",
+                "nullable": true,
+                "items": {
+                  "type": "string"
+                },
+                "description": "Game modes; null: every mode"
+              },
+              "myBoard": {
+                "type": "boolean",
+                "description": "Only events on a board the player owns"
+              },
+              "value": {
+                "type": "object",
+                "nullable": true,
+                "required": [
+                  "field",
+                  "op",
+                  "value"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "field": {
+                    "type": "string"
+                  },
+                  "op": {
+                    "type": "string",
+                    "enum": [
+                      ">",
+                      ">=",
+                      "=",
+                      "<=",
+                      "<"
+                    ]
+                  },
+                  "value": {
+                    "type": "number"
+                  }
+                }
+              }
+            }
+          },
+          "target": {
+            "type": "string",
+            "enum": [
+              "remote",
+              "local"
+            ]
+          },
+          "boardId": {
+            "type": "string",
+            "nullable": true,
+            "description": "A local webhook's sending board"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "POST",
+              "GET",
+              "PUT",
+              "PATCH"
+            ]
+          },
+          "url": {
+            "type": "string"
+          },
+          "bodyType": {
+            "type": "string",
+            "enum": [
+              "json",
+              "form",
+              "text",
+              "none"
+            ]
+          },
+          "body": {
+            "type": "string"
+          },
+          "timeoutMs": {
+            "type": "integer"
+          },
+          "retries": {
+            "type": "integer"
+          },
+          "cooldownS": {
+            "type": "integer"
+          },
+          "signing": {
+            "type": "boolean"
+          }
+        }
+      },
+      "WebhookInput": {
+        "allOf": [
+          {
+            "type": "object",
+            "required": [
+              "name",
+              "enabled",
+              "event",
+              "conditions",
+              "target",
+              "boardId",
+              "method",
+              "url",
+              "bodyType",
+              "body",
+              "timeoutMs",
+              "retries",
+              "cooldownS",
+              "signing"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "event": {
+                "type": "string",
+                "description": "One of WEBHOOK_EVENTS in backend/src/shared/webhooks/events.ts"
+              },
+              "conditions": {
+                "type": "object",
+                "required": [
+                  "player",
+                  "modes",
+                  "myBoard",
+                  "value"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "player": {
+                    "description": "The event's subject: me, any player, or a seat (from 1)",
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "me",
+                          "any"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "required": [
+                          "seat"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "seat": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 12
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "modes": {
+                    "type": "array",
+                    "nullable": true,
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Game modes; null: every mode"
+                  },
+                  "myBoard": {
+                    "type": "boolean",
+                    "description": "Only events on a board the player owns"
+                  },
+                  "value": {
+                    "type": "object",
+                    "nullable": true,
+                    "required": [
+                      "field",
+                      "op",
+                      "value"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "field": {
+                        "type": "string"
+                      },
+                      "op": {
+                        "type": "string",
+                        "enum": [
+                          ">",
+                          ">=",
+                          "=",
+                          "<=",
+                          "<"
+                        ]
+                      },
+                      "value": {
+                        "type": "number"
+                      }
+                    }
+                  }
+                }
+              },
+              "target": {
+                "type": "string",
+                "enum": [
+                  "remote",
+                  "local"
+                ]
+              },
+              "boardId": {
+                "type": "string",
+                "nullable": true,
+                "description": "A local webhook's sending board"
+              },
+              "method": {
+                "type": "string",
+                "enum": [
+                  "POST",
+                  "GET",
+                  "PUT",
+                  "PATCH"
+                ]
+              },
+              "url": {
+                "type": "string"
+              },
+              "bodyType": {
+                "type": "string",
+                "enum": [
+                  "json",
+                  "form",
+                  "text",
+                  "none"
+                ]
+              },
+              "body": {
+                "type": "string"
+              },
+              "timeoutMs": {
+                "type": "integer"
+              },
+              "retries": {
+                "type": "integer"
+              },
+              "cooldownS": {
+                "type": "integer"
+              },
+              "signing": {
+                "type": "boolean"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "headers"
+            ],
+            "properties": {
+              "headers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "name"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "string",
+                      "description": "Absent: keep the saved value"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "Webhook": {
+        "allOf": [
+          {
+            "type": "object",
+            "required": [
+              "name",
+              "enabled",
+              "event",
+              "conditions",
+              "target",
+              "boardId",
+              "method",
+              "url",
+              "bodyType",
+              "body",
+              "timeoutMs",
+              "retries",
+              "cooldownS",
+              "signing"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "enabled": {
+                "type": "boolean"
+              },
+              "event": {
+                "type": "string",
+                "description": "One of WEBHOOK_EVENTS in backend/src/shared/webhooks/events.ts"
+              },
+              "conditions": {
+                "type": "object",
+                "required": [
+                  "player",
+                  "modes",
+                  "myBoard",
+                  "value"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "player": {
+                    "description": "The event's subject: me, any player, or a seat (from 1)",
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "me",
+                          "any"
+                        ]
+                      },
+                      {
+                        "type": "object",
+                        "required": [
+                          "seat"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "seat": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 12
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "modes": {
+                    "type": "array",
+                    "nullable": true,
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Game modes; null: every mode"
+                  },
+                  "myBoard": {
+                    "type": "boolean",
+                    "description": "Only events on a board the player owns"
+                  },
+                  "value": {
+                    "type": "object",
+                    "nullable": true,
+                    "required": [
+                      "field",
+                      "op",
+                      "value"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "field": {
+                        "type": "string"
+                      },
+                      "op": {
+                        "type": "string",
+                        "enum": [
+                          ">",
+                          ">=",
+                          "=",
+                          "<=",
+                          "<"
+                        ]
+                      },
+                      "value": {
+                        "type": "number"
+                      }
+                    }
+                  }
+                }
+              },
+              "target": {
+                "type": "string",
+                "enum": [
+                  "remote",
+                  "local"
+                ]
+              },
+              "boardId": {
+                "type": "string",
+                "nullable": true,
+                "description": "A local webhook's sending board"
+              },
+              "method": {
+                "type": "string",
+                "enum": [
+                  "POST",
+                  "GET",
+                  "PUT",
+                  "PATCH"
+                ]
+              },
+              "url": {
+                "type": "string"
+              },
+              "bodyType": {
+                "type": "string",
+                "enum": [
+                  "json",
+                  "form",
+                  "text",
+                  "none"
+                ]
+              },
+              "body": {
+                "type": "string"
+              },
+              "timeoutMs": {
+                "type": "integer"
+              },
+              "retries": {
+                "type": "integer"
+              },
+              "cooldownS": {
+                "type": "integer"
+              },
+              "signing": {
+                "type": "boolean"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "id",
+              "headers",
+              "state",
+              "createdAt"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "headers": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "name",
+                    "set"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "set": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  }
+                }
+              },
+              "createdAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "state": {
+                "type": "object",
+                "required": [
+                  "paused",
+                  "failures",
+                  "lastAt",
+                  "lastOk",
+                  "lastStatus",
+                  "lastError"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "paused": {
+                    "type": "string",
+                    "nullable": true,
+                    "enum": [
+                      "failing",
+                      null
+                    ]
+                  },
+                  "failures": {
+                    "type": "integer",
+                    "description": "Failed deliveries in a row"
+                  },
+                  "lastAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "nullable": true
+                  },
+                  "lastOk": {
+                    "type": "boolean",
+                    "nullable": true
+                  },
+                  "lastStatus": {
+                    "type": "integer",
+                    "nullable": true
+                  },
+                  "lastError": {
+                    "type": "string",
+                    "nullable": true
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "WebhookSaved": {
+        "type": "object",
+        "required": [
+          "webhook",
+          "signingSecret"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "webhook": {
+            "allOf": [
+              {
+                "type": "object",
+                "required": [
+                  "name",
+                  "enabled",
+                  "event",
+                  "conditions",
+                  "target",
+                  "boardId",
+                  "method",
+                  "url",
+                  "bodyType",
+                  "body",
+                  "timeoutMs",
+                  "retries",
+                  "cooldownS",
+                  "signing"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "event": {
+                    "type": "string",
+                    "description": "One of WEBHOOK_EVENTS in backend/src/shared/webhooks/events.ts"
+                  },
+                  "conditions": {
+                    "type": "object",
+                    "required": [
+                      "player",
+                      "modes",
+                      "myBoard",
+                      "value"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "player": {
+                        "description": "The event's subject: me, any player, or a seat (from 1)",
+                        "oneOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "me",
+                              "any"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "required": [
+                              "seat"
+                            ],
+                            "additionalProperties": false,
+                            "properties": {
+                              "seat": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 12
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "modes": {
+                        "type": "array",
+                        "nullable": true,
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Game modes; null: every mode"
+                      },
+                      "myBoard": {
+                        "type": "boolean",
+                        "description": "Only events on a board the player owns"
+                      },
+                      "value": {
+                        "type": "object",
+                        "nullable": true,
+                        "required": [
+                          "field",
+                          "op",
+                          "value"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "op": {
+                            "type": "string",
+                            "enum": [
+                              ">",
+                              ">=",
+                              "=",
+                              "<=",
+                              "<"
+                            ]
+                          },
+                          "value": {
+                            "type": "number"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "target": {
+                    "type": "string",
+                    "enum": [
+                      "remote",
+                      "local"
+                    ]
+                  },
+                  "boardId": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "A local webhook's sending board"
+                  },
+                  "method": {
+                    "type": "string",
+                    "enum": [
+                      "POST",
+                      "GET",
+                      "PUT",
+                      "PATCH"
+                    ]
+                  },
+                  "url": {
+                    "type": "string"
+                  },
+                  "bodyType": {
+                    "type": "string",
+                    "enum": [
+                      "json",
+                      "form",
+                      "text",
+                      "none"
+                    ]
+                  },
+                  "body": {
+                    "type": "string"
+                  },
+                  "timeoutMs": {
+                    "type": "integer"
+                  },
+                  "retries": {
+                    "type": "integer"
+                  },
+                  "cooldownS": {
+                    "type": "integer"
+                  },
+                  "signing": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "id",
+                  "headers",
+                  "state",
+                  "createdAt"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "headers": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "name",
+                        "set"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "set": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "createdAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "state": {
+                    "type": "object",
+                    "required": [
+                      "paused",
+                      "failures",
+                      "lastAt",
+                      "lastOk",
+                      "lastStatus",
+                      "lastError"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "paused": {
+                        "type": "string",
+                        "nullable": true,
+                        "enum": [
+                          "failing",
+                          null
+                        ]
+                      },
+                      "failures": {
+                        "type": "integer",
+                        "description": "Failed deliveries in a row"
+                      },
+                      "lastAt": {
+                        "type": "string",
+                        "format": "date-time",
+                        "nullable": true
+                      },
+                      "lastOk": {
+                        "type": "boolean",
+                        "nullable": true
+                      },
+                      "lastStatus": {
+                        "type": "integer",
+                        "nullable": true
+                      },
+                      "lastError": {
+                        "type": "string",
+                        "nullable": true
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "signingSecret": {
+            "type": "string",
+            "nullable": true,
+            "description": "Shown this once; null: none was made now"
+          }
+        }
+      },
+      "WebhookList": {
+        "type": "object",
+        "required": [
+          "webhooks",
+          "limit"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "webhooks": {
+            "type": "array",
+            "items": {
+              "allOf": [
+                {
+                  "type": "object",
+                  "required": [
+                    "name",
+                    "enabled",
+                    "event",
+                    "conditions",
+                    "target",
+                    "boardId",
+                    "method",
+                    "url",
+                    "bodyType",
+                    "body",
+                    "timeoutMs",
+                    "retries",
+                    "cooldownS",
+                    "signing"
+                  ],
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "enabled": {
+                      "type": "boolean"
+                    },
+                    "event": {
+                      "type": "string",
+                      "description": "One of WEBHOOK_EVENTS in backend/src/shared/webhooks/events.ts"
+                    },
+                    "conditions": {
+                      "type": "object",
+                      "required": [
+                        "player",
+                        "modes",
+                        "myBoard",
+                        "value"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "player": {
+                          "description": "The event's subject: me, any player, or a seat (from 1)",
+                          "oneOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "me",
+                                "any"
+                              ]
+                            },
+                            {
+                              "type": "object",
+                              "required": [
+                                "seat"
+                              ],
+                              "additionalProperties": false,
+                              "properties": {
+                                "seat": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 12
+                                }
+                              }
+                            }
+                          ]
+                        },
+                        "modes": {
+                          "type": "array",
+                          "nullable": true,
+                          "items": {
+                            "type": "string"
+                          },
+                          "description": "Game modes; null: every mode"
+                        },
+                        "myBoard": {
+                          "type": "boolean",
+                          "description": "Only events on a board the player owns"
+                        },
+                        "value": {
+                          "type": "object",
+                          "nullable": true,
+                          "required": [
+                            "field",
+                            "op",
+                            "value"
+                          ],
+                          "additionalProperties": false,
+                          "properties": {
+                            "field": {
+                              "type": "string"
+                            },
+                            "op": {
+                              "type": "string",
+                              "enum": [
+                                ">",
+                                ">=",
+                                "=",
+                                "<=",
+                                "<"
+                              ]
+                            },
+                            "value": {
+                              "type": "number"
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "target": {
+                      "type": "string",
+                      "enum": [
+                        "remote",
+                        "local"
+                      ]
+                    },
+                    "boardId": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "A local webhook's sending board"
+                    },
+                    "method": {
+                      "type": "string",
+                      "enum": [
+                        "POST",
+                        "GET",
+                        "PUT",
+                        "PATCH"
+                      ]
+                    },
+                    "url": {
+                      "type": "string"
+                    },
+                    "bodyType": {
+                      "type": "string",
+                      "enum": [
+                        "json",
+                        "form",
+                        "text",
+                        "none"
+                      ]
+                    },
+                    "body": {
+                      "type": "string"
+                    },
+                    "timeoutMs": {
+                      "type": "integer"
+                    },
+                    "retries": {
+                      "type": "integer"
+                    },
+                    "cooldownS": {
+                      "type": "integer"
+                    },
+                    "signing": {
+                      "type": "boolean"
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "headers",
+                    "state",
+                    "createdAt"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "headers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "name",
+                          "set"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "set": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
+                          }
+                        }
+                      }
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "state": {
+                      "type": "object",
+                      "required": [
+                        "paused",
+                        "failures",
+                        "lastAt",
+                        "lastOk",
+                        "lastStatus",
+                        "lastError"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "paused": {
+                          "type": "string",
+                          "nullable": true,
+                          "enum": [
+                            "failing",
+                            null
+                          ]
+                        },
+                        "failures": {
+                          "type": "integer",
+                          "description": "Failed deliveries in a row"
+                        },
+                        "lastAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "nullable": true
+                        },
+                        "lastOk": {
+                          "type": "boolean",
+                          "nullable": true
+                        },
+                        "lastStatus": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "lastError": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "limit": {
+            "type": "integer",
+            "description": "The most webhooks a player may have"
+          }
+        }
+      },
+      "WebhookTestInput": {
+        "type": "object",
+        "required": [
+          "webhook",
+          "id"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "webhook": {
+            "allOf": [
+              {
+                "type": "object",
+                "required": [
+                  "name",
+                  "enabled",
+                  "event",
+                  "conditions",
+                  "target",
+                  "boardId",
+                  "method",
+                  "url",
+                  "bodyType",
+                  "body",
+                  "timeoutMs",
+                  "retries",
+                  "cooldownS",
+                  "signing"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "event": {
+                    "type": "string",
+                    "description": "One of WEBHOOK_EVENTS in backend/src/shared/webhooks/events.ts"
+                  },
+                  "conditions": {
+                    "type": "object",
+                    "required": [
+                      "player",
+                      "modes",
+                      "myBoard",
+                      "value"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "player": {
+                        "description": "The event's subject: me, any player, or a seat (from 1)",
+                        "oneOf": [
+                          {
+                            "type": "string",
+                            "enum": [
+                              "me",
+                              "any"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "required": [
+                              "seat"
+                            ],
+                            "additionalProperties": false,
+                            "properties": {
+                              "seat": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 12
+                              }
+                            }
+                          }
+                        ]
+                      },
+                      "modes": {
+                        "type": "array",
+                        "nullable": true,
+                        "items": {
+                          "type": "string"
+                        },
+                        "description": "Game modes; null: every mode"
+                      },
+                      "myBoard": {
+                        "type": "boolean",
+                        "description": "Only events on a board the player owns"
+                      },
+                      "value": {
+                        "type": "object",
+                        "nullable": true,
+                        "required": [
+                          "field",
+                          "op",
+                          "value"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                          "field": {
+                            "type": "string"
+                          },
+                          "op": {
+                            "type": "string",
+                            "enum": [
+                              ">",
+                              ">=",
+                              "=",
+                              "<=",
+                              "<"
+                            ]
+                          },
+                          "value": {
+                            "type": "number"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "target": {
+                    "type": "string",
+                    "enum": [
+                      "remote",
+                      "local"
+                    ]
+                  },
+                  "boardId": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "A local webhook's sending board"
+                  },
+                  "method": {
+                    "type": "string",
+                    "enum": [
+                      "POST",
+                      "GET",
+                      "PUT",
+                      "PATCH"
+                    ]
+                  },
+                  "url": {
+                    "type": "string"
+                  },
+                  "bodyType": {
+                    "type": "string",
+                    "enum": [
+                      "json",
+                      "form",
+                      "text",
+                      "none"
+                    ]
+                  },
+                  "body": {
+                    "type": "string"
+                  },
+                  "timeoutMs": {
+                    "type": "integer"
+                  },
+                  "retries": {
+                    "type": "integer"
+                  },
+                  "cooldownS": {
+                    "type": "integer"
+                  },
+                  "signing": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": [
+                  "headers"
+                ],
+                "properties": {
+                  "headers": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "name"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "value": {
+                          "type": "string",
+                          "description": "Absent: keep the saved value"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          },
+          "id": {
+            "type": "string",
+            "nullable": true,
+            "description": "The saved webhook the form edits"
+          }
+        }
+      },
+      "WebhookTestResult": {
+        "type": "object",
+        "required": [
+          "ok",
+          "status",
+          "durationMs",
+          "error",
+          "excerpt"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "integer",
+            "nullable": true
+          },
+          "durationMs": {
+            "type": "integer"
+          },
+          "error": {
+            "type": "string",
+            "nullable": true
+          },
+          "excerpt": {
+            "type": "string",
+            "nullable": true,
+            "description": "The start of the response body, redacted"
+          }
+        }
+      },
+      "WebhookDelivery": {
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "event",
+          "test",
+          "via",
+          "ok",
+          "status",
+          "durationMs",
+          "error",
+          "excerpt"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "event": {
+            "type": "string"
+          },
+          "test": {
+            "type": "boolean"
+          },
+          "via": {
+            "type": "string",
+            "enum": [
+              "remote",
+              "local"
+            ]
+          },
+          "ok": {
+            "type": "boolean"
+          },
+          "status": {
+            "type": "integer",
+            "nullable": true
+          },
+          "durationMs": {
+            "type": "integer"
+          },
+          "error": {
+            "type": "string",
+            "nullable": true
+          },
+          "excerpt": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "WebhookProblem": {
+        "type": "object",
+        "required": [
+          "path",
+          "message"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "The field, e.g. conditions.value.field or headers.0.name"
+          },
+          "message": {
+            "type": "string"
           }
         }
       },

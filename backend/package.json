@@ -47,6 +47,7 @@
     "better-auth": "1.7.6",
     "better-auth-vetto": "0.2.1",
     "fastify": "4.29.1",
+    "ipaddr.js": "1.9.1",
     "kysely": "0.28.17",
     "marked": "18.1.1",
     "maxmind": "5.1.0",

@@ -10,6 +10,8 @@ import type { TournamentPlay, TournamentVisibility } from '../shared/tournaments
 import type { BridgeHelloData } from '../schema/types.js'
 import type { RankedRules } from '../session/rankedClock.js'
 import type { RankedEntry } from '../session/types.js'
+import type { WebhookEventKind } from '../shared/webhooks/events.js'
+import type { BodyType, Conditions, METHODS } from '../shared/webhooks/rules.js'
 import type { Donation } from '../supporters/provider.js'
 
 type BigScreenMode = components['schemas']['BigScreenMode']
@@ -1024,6 +1026,49 @@ export interface RankedMatchesTable {
   created_at: ColumnType<Date, Date | undefined, never>
 }
 
+/** A player's webhook (migration 116); header values and the signing secret never leave the server. */
+export interface WebhooksTable {
+  id: string
+  user_id: string
+  name: string
+  enabled: Generated<boolean>
+  event: WebhookEventKind
+  conditions: ColumnType<Conditions, string, string>
+  target: 'remote' | 'local'
+  board_id: string | null
+  method: (typeof METHODS)[number]
+  url: string
+  headers: ColumnType<{ name: string; value: string }[], string, string>
+  body_type: BodyType
+  body: string
+  timeout_ms: number
+  retries: number
+  cooldown_s: number
+  signing_secret: string | null
+  consecutive_failures: Generated<number>
+  paused_reason: 'failing' | null
+  last_at: Date | null
+  last_ok: boolean | null
+  last_status: number | null
+  last_error: string | null
+  created_at: ColumnType<Date, never, never>
+  updated_at: ColumnType<Date, never, Date>
+}
+
+export interface WebhookDeliveriesTable {
+  id: Generated<string>
+  webhook_id: string
+  at: ColumnType<Date, Date | undefined, never>
+  event: string
+  test: boolean
+  via: 'remote' | 'local'
+  ok: boolean
+  status: number | null
+  duration_ms: number
+  error: string | null
+  excerpt: string | null
+}
+
 export interface Database {
   user: UserTable
   session: AuthSessionTable
@@ -1106,6 +1151,8 @@ export interface Database {
   chat_reads: ChatReadsTable
   chat_blocks: ChatBlocksTable
   chat_reports: ChatReportsTable
+  webhooks: WebhooksTable
+  webhook_deliveries: WebhookDeliveriesTable
 }
 
 /** A chat: two friends (user_a < user_b), a lobby, a game (migration 086) or a named group (090). */

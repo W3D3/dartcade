@@ -26,6 +26,7 @@ import { meApiPlugin } from './api/me.js'
 import { lobbiesApiPlugin } from './api/lobbies.js'
 import { voicesApiPlugin } from './api/voices.js'
 import { winSoundsApiPlugin } from './api/winSounds.js'
+import { webhooksApiPlugin } from './api/webhooks.js'
 import { friendsApiPlugin } from './api/friends.js'
 import { canSpectateSession } from './session/access.js'
 import { seesTournamentOfMatch, tournamentOfMatch } from './db/tournamentRun.js'
@@ -67,6 +68,7 @@ import { bridgeConnections } from './bridge-gw/connections.js'
 import { getOpenLobbyIds } from './db/lobbies.js'
 import { boardsWithWledDevices, rehostWledDevices } from './db/lights.js'
 import type { LightsService } from './lights/service.js'
+import type { WebhooksService } from './webhooks/service.js'
 import { isAdmin } from './auth/admin.js'
 import { envFlagValues, envFlagsOn, flagEnabled, loadFlagUser, setupFlags } from './flags/index.js'
 import { ofrepApiPlugin } from './api/ofrep.js'
@@ -111,6 +113,8 @@ export type AppDeps = {
   chat: ChatService
   /** Sends wled scenes/flashes as games change (see lights/service.ts); omitted in tests that don't exercise it. */
   lights?: LightsService
+  /** Fires players' webhooks (see webhooks/service.ts); omitted in tests that don't exercise it. */
+  webhooks?: WebhooksService
   /** The big screen's follow service (see bigscreen/service.ts). */
   bigScreen: BigScreenService
   /** Keeps camera darts as training data (see detection/collector.ts); omitted when collection is off. */
@@ -190,6 +194,7 @@ export async function buildApp({
   friends,
   chat,
   lights,
+  webhooks,
   bigScreen,
   samples,
   matchmaking,
@@ -289,7 +294,8 @@ export async function buildApp({
     // Returned (not discarded with `void`): callHook only catches a rejection it can see, so a
     // thrown/rejected hook is logged there instead of becoming an unhandled rejection.
     onBridgeHello: lights ? boardId => lights.onBridgeHello(boardId) : undefined,
-    onBoardEvent: lights ? (boardId, kind, data) => lights.onBoardEvent(boardId, kind, data) : undefined,
+    onBoardEvent: (boardId, kind, data) =>
+      Promise.all([lights?.onBoardEvent(boardId, kind, data), webhooks?.onBoardEvent(boardId, kind)]).then(() => {}),
     onLightsFound: lights
       ? (boardId, found) =>
           rehostWledDevices(db, boardId, found).then(changed => {
@@ -386,6 +392,7 @@ export async function buildApp({
   await app.register(pairingApiPlugin, { db })
   await app.register(voicesApiPlugin, { db })
   await app.register(winSoundsApiPlugin, { db })
+  await app.register(webhooksApiPlugin, { db, webhooks })
   await app.register(friendsApiPlugin, { friends })
   await app.register(rankedApiPlugin, { db })
   await app.register(homeApiPlugin, { db })
