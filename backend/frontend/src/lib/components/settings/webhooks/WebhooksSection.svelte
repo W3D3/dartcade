@@ -20,6 +20,7 @@
     type Webhook,
     type WebhookBoard,
   } from '$lib/webhooks/model'
+  import { PRESETS, fromPreset } from '$lib/webhooks/presets'
   import WebhookRow from './WebhookRow.svelte'
   import WebhookEditor from './WebhookEditor.svelte'
 
@@ -100,6 +101,18 @@
         A webhook sends a request when something happens in your game. For example: when you score 140 or more, call your Home Assistant,
         which flashes the living room lights.
       </p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full" role="group" aria-label="Start from a preset">
+        {#each PRESETS as p (p.id)}
+          <button
+            type="button"
+            class="flex flex-col gap-1 p-3 text-left rounded-md border border-line-2 bg-transparent text-text cursor-pointer hover:border-text-dim"
+            onclick={() => (editing = { id: null, draft: fromPreset(p, boards) })}
+          >
+            <span class="text-body font-semibold">{p.label}</span>
+            <span class="text-small text-text-dim">{p.about}</span>
+          </button>
+        {/each}
+      </div>
       <Button variant="accent" onclick={() => (editing = { id: null, draft: blankDraft() })}><Plus size={16} />New webhook</Button>
     </div>
   {:else}
