@@ -47,4 +47,6 @@ missions/builder-desktop.png missions-builder
 admin-hub/admin-desktop.png admin-hub
 admin-flags/after-desktop.png admin-flags
 soccer/match-played-desktop.png mode-soccer
+webhooks/list-desktop.png webhooks-list
+webhooks/request-desktop.png webhooks-request
 LIST
