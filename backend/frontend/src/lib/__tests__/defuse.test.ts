@@ -147,9 +147,40 @@ describe('callouts and calls', () => {
     const before = game()
     expect(eventCalls(snap(before), snap(game({ wires: [wire('grey', 32, { cut: true }), ...before.wires.slice(1)] })))).toEqual([
       ['wire_cut'],
+      ['require_57', ['you_require', '57']],
     ])
-    expect(eventCalls(snap(before), snap(game({ visit: [{ wire: 1, points: 0, result: 'bust' }] })))).toEqual([['wrong_wire']])
+    expect(eventCalls(snap(before), snap(game({ visit: [{ wire: 1, points: 0, result: 'bust' }] })))).toEqual([
+      ['wrong_wire', 'busted', '0'],
+    ])
     expect(eventCalls(snap(before), snap(game({ outcome: 'boom' })))).toEqual([['boom']])
-    expect(eventCalls(snap(before), snap(game({ totalVisits: [1, 0] })))).toEqual([['require_57']])
+    expect(eventCalls(snap(before), snap(game({ totalVisits: [1, 0] })))).toEqual([['require_57', ['you_require', '57']]])
+  })
+  it('says what the first wire needs at the start, not on a reload mid-game', () => {
+    const start = game({
+      live: 0,
+      wires: [wire('grey', 32, { left: 32 }), wire('blue', 57), wire('grey', 18)],
+      startedAt: null,
+      deadline: null,
+    })
+    expect(eventCalls(null, snap(start))).toEqual([['require_32', ['you_require', '32']]])
+    expect(eventCalls(null, snap(game({ visit: [{ wire: 1, points: 20, result: 'scored' }] })))).toEqual([])
+    expect(eventCalls(null, snap(game({ totalVisits: [1, 0] })))).toEqual([])
+    expect(eventCalls(null, snap(game({ outcome: 'boom' })))).toEqual([])
+  })
+  it('names the next wire right after a cut with darts left, not after the third dart', () => {
+    const wires = (left: number | null) => [wire('grey', 32, { cut: true }), wire('blue', 57, { left }), wire('grey', 18)]
+    const before = game({ live: 0, wires: [wire('grey', 32, { left: 12 }), wire('blue', 57), wire('grey', 18)] })
+    const cut = (visit: number) => ({
+      wires: wires(57),
+      live: 1,
+      visit: Array(visit).fill({ wire: 0, points: 12, result: 'cut' as const }),
+    })
+    expect(eventCalls(snap(before), snap(game(cut(1))))).toEqual([['wire_cut'], ['require_57', ['you_require', '57']]])
+    expect(eventCalls(snap(before), snap(game(cut(3))))).toEqual([['wire_cut']])
+  })
+  it('says the wire again for the next visit after a failed one, and nothing when the visit just ends', () => {
+    const failed = game({ visit: [1, 2, 3].map(() => ({ wire: 1, points: 10, result: 'scored' as const })), visitLocked: false })
+    expect(eventCalls(snap(game({ visit: failed.visit.slice(0, 2) })), snap(failed))).toEqual([])
+    expect(eventCalls(snap(failed), snap(game({ totalVisits: [1, 0], currentPlayer: 1 })))).toEqual([['require_57', ['you_require', '57']]])
   })
 })

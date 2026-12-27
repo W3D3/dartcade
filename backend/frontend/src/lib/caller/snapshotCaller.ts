@@ -22,7 +22,7 @@ export function createSnapshotCaller(o: {
       const newSession = prev?.sessionId !== next.sessionId
       if (newSession) checkoutMemory = createCheckoutMemory()
       if (!next.scoreBased) {
-        const call = settings.callerOn && prev && !newSession ? eventCalls(prev, next) : []
+        const call = settings.callerOn ? eventCalls(newSession ? null : prev, next) : []
         if (call.length) void o.caller.say(call, o.clips())
         return
       }
