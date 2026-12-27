@@ -42,6 +42,8 @@ The clock starts with the first dart and runs without stopping: through takeouts
 stops it. At 0:00 the bomb goes off. Corrections never give time back. The screen shows the route to cut the live wire
 with the darts you have left.
 
+The result screen and the game's details page list every wire with how long it took: from the cut before it (or the first dart) to its own cut. The fastest wire is marked green, the slowest red, and on a boom the wire it went off on shows as not cut, with the time spent on it.
+
 ## Options
 
 | Option       | Choices                    | Default | What it does                                                                                                                                                                                                                                                                                                                                                                                |
