@@ -200,6 +200,12 @@ export const FLAG_META = {
       'Win sounds: the sound that plays when a leg or a match is won, the player’s own MP3 uploads and their Settings › Sounds card and drawer switch. Off, no win sound plays, the controls are hidden and the win-sound API answers 404. Uploads are kept.',
     defaultRule: 'admins',
   },
+  'webhooks.enabled': {
+    kind: 'boolean',
+    description:
+      'Webhooks: a player’s own requests sent on game events to addresses they choose, from the server or their board’s bridge, and the Settings › Webhooks section. Off, nothing is sent, the section is hidden and the webhook API answers 404. Saved webhooks are kept.',
+    defaultRule: 'admins',
+  },
   'lobby.handicap.enabled': {
     kind: 'boolean',
     description:
