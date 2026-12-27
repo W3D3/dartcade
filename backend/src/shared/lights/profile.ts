@@ -85,6 +85,10 @@ export const DEFAULT_PROFILE: Profile = {
     flash('dungeon.hurt', { color: RED, fx: BLINK, bri: 255 }, 1000),
     flash('dungeon.victory', { preset: 'Matchshot', state: PRESET_MATCHSHOT }, 5000, { seats: 'any' }),
     flash('dungeon.defeat', { color: RED, fx: BREATHE, bri: 255, speed: 60 }, 4000, { seats: 'any' }),
+    flash('defuse.cut', { color: LIME, fx: SPARKLE, bri: 255 }, 1000),
+    flash('defuse.bust', { color: RED, fx: BLINK, bri: 255 }, 1000),
+    flash('defuse.defused', { preset: 'Matchshot', state: PRESET_MATCHSHOT }, 5000, { seats: 'any' }),
+    flash('defuse.boom', { color: RED, fx: FIREWORKS, bri: 255 }, 4000, { seats: 'any' }),
   ],
 }
 

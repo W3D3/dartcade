@@ -28,6 +28,10 @@ export type Trigger =
   | { kind: 'dungeon.hurt'; seat: number }
   | { kind: 'dungeon.victory' }
   | { kind: 'dungeon.defeat' }
+  | { kind: 'defuse.cut'; seat: number }
+  | { kind: 'defuse.bust'; seat: number }
+  | { kind: 'defuse.defused' }
+  | { kind: 'defuse.boom' }
 
 export type TriggerKind = Trigger['kind']
 

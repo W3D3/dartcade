@@ -55,6 +55,17 @@ export const CATALOGUE: CatalogueGroup[] = [
     ],
   },
   {
+    id: 'defuse',
+    title: 'Bomb Defusal',
+    hint: 'A wire cut, the wrong wire (a bust), the bomb defused or gone off',
+    keys: [
+      { key: 'wire_cut', label: 'Wire cut' },
+      { key: 'wrong_wire', label: 'Wrong wire' },
+      { key: 'defused', label: 'Defused' },
+      { key: 'boom', label: 'Boom' },
+    ],
+  },
+  {
     id: 'stitching',
     title: 'Stitching',
     hint: 'Words to build a call from when a pack has no whole clip for it: game shot, “and”, the leg number, “you require”',

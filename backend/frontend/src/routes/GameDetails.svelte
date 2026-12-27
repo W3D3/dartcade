@@ -36,6 +36,7 @@
   import ShanghaiSection from '$lib/components/details/ShanghaiSection.svelte'
   import Bobs27Details from '$lib/components/details/Bobs27Details.svelte'
   import KillerSection from '$lib/components/details/KillerSection.svelte'
+  import DefuseSection from '$lib/components/details/DefuseSection.svelte'
   import RunSummary from '$lib/components/dungeon/RunSummary.svelte'
   import RaceChart from '$lib/components/details/RaceChart.svelte'
   import HighlightPicker from '$lib/components/details/HighlightPicker.svelte'
@@ -272,6 +273,7 @@
                   {#if d.game.mode === 'cricket'}<CricketSection detail={d} />{/if}
                   {#if d.game.mode === 'shanghai'}<ShanghaiSection detail={d} />{/if}
                   {#if d.game.mode === 'killer'}<KillerSection detail={d} />{/if}
+                  {#if d.game.mode === 'defuse'}<DefuseSection detail={d} />{/if}
                   {#if d.game.mode === 'atc'}
                     <AtcTargets detail={d} />
                     {#if layout === 'party'}
