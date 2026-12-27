@@ -147,12 +147,13 @@ export const GAME_MODES: GameMode[] = [
   },
   {
     id: 'defuse',
-    ink: [0.104, 0.206, 0.896, 0.769],
+    ink: [0.171, 0.206, 0.829, 0.794],
     name: 'Bomb Defusal',
     desc: 'Cut every wire by checking out its number before the clock runs out.',
     cat: 'practice',
     img: defuseImg,
     available: true,
+    small: true,
     flag: 'gamemode.defuse.enabled',
   },
   {

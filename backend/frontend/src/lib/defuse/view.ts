@@ -17,3 +17,58 @@ export const defuseRules = (cfg: { difficulty: Difficulty; custom: BombSpec }, p
 
 /** The header line from a running game. */
 export const defuseMeta = (g: DefuseGame): string => bombLine(g.cfg.difficulty, g.wires.length, g.cfg.timeS, g.order.length)
+
+type Wire = DefuseGame['wires'][number]
+export type Finish = Wire['finish']
+
+/** The wire's out rule, as the legend and the live wire card name it. */
+export const FINISH_LABEL: Record<Finish, string> = { any: 'Straight out', double: 'Double out', treble: 'Treble out' }
+
+/** What the last dart must be, in words. */
+export const FINISH_HINT: Record<Finish, string> = {
+  any: 'Any scoring dart cuts it',
+  double: 'Finish on a double',
+  treble: 'Finish on a treble',
+}
+
+/** Each colour's insulation: the wire itself and its shade (the bomb artboards' colours). */
+export const WIRE_INK: Record<Wire['colour'], { main: string; shade: string }> = {
+  grey: { main: '#b4b5aa', shade: '#5d5e56' },
+  blue: { main: '#3d8bff', shade: '#1d4f9e' },
+  yellow: { main: '#f3c76a', shade: '#8a6a1e' },
+}
+
+/** The time left at `now` (ms since the epoch): the full time before the first dart, the result once over. */
+export function msLeft(g: Pick<DefuseGame, 'deadline' | 'startedAt' | 'timeLeftMs' | 'outcome' | 'cfg'>, now: number): number {
+  if (g.outcome !== null) return g.timeLeftMs ?? 0
+  if (g.startedAt === null || g.deadline === null) return g.cfg.timeS * 1000
+  return Math.max(0, g.deadline - now)
+}
+
+/**
+ * The server's clock minus this device's (ms), so the countdown runs on the server's time: learnt from a
+ * snapshot a new input just caused (its `serverNow`, the server's time of that input, is then the server's
+ * now), else kept. The first snapshot a page sees (`seen` undefined) can come minutes after its last input,
+ * so it teaches nothing.
+ */
+export const nextOffset = (seen: number | null | undefined, serverNow: number | null, deviceNow: number, offset: number): number =>
+  seen === undefined || serverNow === null || serverNow === seen ? offset : serverNow - deviceNow
+
+/** The clock turns urgent in the last 30 s and in the last 10 s. */
+export const urgency = (ms: number): 'calm' | 'hurry' | 'final' => (ms <= 10_000 ? 'final' : ms <= 30_000 ? 'hurry' : 'calm')
+
+/** How often the screen asks the server again once its countdown reached 0 (the server may be behind). */
+export const CLOCK_RETRY_MS = 2_000
+
+/** What's left of each wire before each dart of the open visit: the slots' "57 → 40". */
+export function leavesBefore(g: Pick<DefuseGame, 'visit' | 'wires'>): number[] {
+  const left = new Map<number, number>()
+  return g.visit.map(d => {
+    const before = left.get(d.wire) ?? g.wires[d.wire].number
+    left.set(d.wire, before - d.points)
+    return before
+  })
+}
+
+/** The live wire's tag on the bomb: "DOUBLE OUT · 40 LEFT". */
+export const liveTag = (w: Wire): string => `${FINISH_LABEL[w.finish]} · ${w.left ?? w.number} left`.toUpperCase()
