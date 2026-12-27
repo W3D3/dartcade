@@ -6,25 +6,25 @@
   import { Switch } from '$lib/components/ui/switch'
   import { buttonVariants } from '$lib/components/ui/button/index.js'
   import { cn } from '$lib/utils.js'
-  import { stateLine, summary, type Webhook } from '$lib/webhooks/model'
+  import { stateLine, summary, type Webhook, type WebhookBoard } from '$lib/webhooks/model'
 
   let {
     webhook,
-    boardName,
+    board,
     ontoggle,
     onedit,
     onduplicate,
     ondelete,
   }: {
     webhook: Webhook
-    boardName: string | null
+    board: WebhookBoard | null
     ontoggle: (on: boolean) => void
     onedit: () => void
     onduplicate: () => void
     ondelete: () => void
   } = $props()
 
-  const state = $derived(stateLine(webhook))
+  const state = $derived(stateLine(webhook, board))
   const ITEM = 'flex h-10 cursor-pointer items-center rounded-sm px-[10px] text-label outline-none data-highlighted:bg-surface-paused'
 </script>
 
@@ -38,7 +38,7 @@
     <span class="text-small text-text-dim truncate">{summary(webhook)}</span>
     <span class="flex flex-wrap items-center gap-x-3 gap-y-1 text-small">
       <span class="inline-flex items-center gap-1 text-text-muted">
-        {#if webhook.target === 'remote'}<Globe size={14} aria-hidden="true" />Remote{:else}<House size={14} aria-hidden="true" />Local · {boardName ??
+        {#if webhook.target === 'remote'}<Globe size={14} aria-hidden="true" />Remote{:else}<House size={14} aria-hidden="true" />Local · {board?.name ??
             'no board'}{/if}
       </span>
       <span

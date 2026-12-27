@@ -47,7 +47,12 @@ async function settle() {
 }
 const button = (text: string) =>
   [...document.querySelectorAll('button')].find(b => b.textContent.trim().includes(text)) as HTMLButtonElement
-const list = (webhooks: Webhook[]) => GET.mockImplementation(() => Promise.resolve({ data: { webhooks, limit: 20 } }))
+const BOARDS = [
+  { id: 'b-new', name: 'Living room', online: true, canSendWebhooks: true },
+  { id: 'b-old', name: 'Garage', online: false, canSendWebhooks: false },
+]
+const list = (webhooks: Webhook[]) =>
+  GET.mockImplementation((path: string) => Promise.resolve({ data: path === '/api/boards' ? { boards: BOARDS } : { webhooks, limit: 20 } }))
 
 it('explains webhooks when there are none and opens the editor with the 140 example', async () => {
   list([])
@@ -100,6 +105,20 @@ it('previews the body with a sample event, refuses a broken one and sends a test
   expect(PUT).not.toHaveBeenCalled()
 })
 
+it('sends a local webhook from a board, and says when its bridge is too old', async () => {
+  list([{ ...saved, id: 'w2', name: 'Garage lights', target: 'local', boardId: 'b-old', timeoutMs: 3000 }])
+  app = mount(Section, { target: document.body })
+  await settle()
+  expect(document.querySelector('[data-testid="webhook-state"]')?.textContent).toBe('Update the board’s bridge to send it')
+  expect(document.body.textContent).toContain('Local · Garage')
+  button('Garage lights').click()
+  await settle()
+  ;([...document.querySelectorAll('[role="tab"]')].find(t => t.textContent === 'Request') as HTMLElement).click()
+  await settle()
+  expect(document.querySelector('[role="radio"][data-state="checked"]')?.textContent).toContain('Local')
+  expect(document.querySelector('[data-testid="webhook-bridge-old"]')?.textContent).toContain('Update this board’s bridge')
+})
+
 it('words triggers, states and checks the way the list and editor show them', () => {
   expect(summary({ event: 'dart.thrown', conditions: { player: { seat: 2 }, modes: ['cricket'], myBoard: true, value: null } })).toBe(
     'A dart is thrown · seat 2 · Cricket · on your boards',
@@ -108,6 +127,7 @@ it('words triggers, states and checks the way the list and editor show them', ()
   expect(
     stateLine(
       { ...saved, state: { ...saved.state, lastAt: '2026-12-26T10:05:00.000Z', lastOk: false, lastStatus: 401, lastError: 'HTTP 401' } },
+      null,
       now,
     ),
   ).toEqual({

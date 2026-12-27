@@ -8,11 +8,13 @@
   import { Switch } from '$lib/components/ui/switch'
   import { BODY_TYPES, METHODS, WEBHOOK_LIMITS } from '$shared/webhooks/rules.js'
   import { VARIABLES } from '$shared/webhooks/template.js'
-  import { pick, preview, type Draft, type TestResult } from '$lib/webhooks/model'
+  import { pick, preview, type Draft, type TestResult, type WebhookBoard } from '$lib/webhooks/model'
   import Field from './Field.svelte'
+  import TargetFields from './TargetFields.svelte'
 
   let {
     draft = $bindable(),
+    boards,
     problems,
     testing,
     result,
@@ -20,6 +22,7 @@
     onrotate,
   }: {
     draft: Draft
+    boards: WebhookBoard[]
     problems: Map<string, string>
     testing: boolean
     result: TestResult | null
@@ -48,6 +51,7 @@
 </script>
 
 <div class="flex flex-col gap-4">
+  <TargetFields bind:draft {boards} {problems} />
   <div class="grid grid-cols-[auto_minmax(0,1fr)] gap-2 items-start">
     <Field label="Method" id="wh-method">
       <Select

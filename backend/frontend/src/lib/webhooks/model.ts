@@ -10,6 +10,8 @@ import { render } from '$shared/webhooks/template.js'
 
 export type Webhook = components['schemas']['Webhook']
 export type Delivery = components['schemas']['WebhookDelivery']
+/** A board a local webhook can be sent from. */
+export type WebhookBoard = Pick<components['schemas']['Board'], 'id' | 'name' | 'online' | 'canSendWebhooks'>
 export type TestResult = components['schemas']['WebhookTestResult']
 
 /** The entry of `list` a dropdown's string names, so a Select's value narrows without a cast. */
@@ -106,9 +108,10 @@ export function summary(w: Pick<Webhook, 'event' | 'conditions'>): string {
     .join(' · ')
 }
 
-/** The state line under a webhook: paused, never sent, or the last result and when. */
-export function stateLine(w: Webhook, now = Date.now()): { text: string; tone: 'ok' | 'bad' | 'idle' } {
+/** The state line under a webhook: a bridge too old to send it, paused, never sent, or the last result and when. */
+export function stateLine(w: Webhook, board: WebhookBoard | null, now = Date.now()): { text: string; tone: 'ok' | 'bad' | 'idle' } {
   const s = w.state
+  if (w.target === 'local' && board && !board.canSendWebhooks) return { text: 'Update the board’s bridge to send it', tone: 'bad' }
   if (s.paused === 'failing') return { text: `Paused after ${s.failures} failures in a row`, tone: 'bad' }
   if (!w.enabled) return { text: 'Off', tone: 'idle' }
   if (s.lastAt === null) return { text: 'Not sent yet', tone: 'idle' }
@@ -138,6 +141,12 @@ export function problemsOf(body: unknown): Map<string, string> {
 function errorOf(body: unknown): string | null {
   const r = ErrorSchema.safeParse(body)
   return r.success ? r.data.error : null
+}
+
+/** The player's boards, for a local webhook's sending board; none when they can't be loaded. */
+export async function listBoards(): Promise<WebhookBoard[]> {
+  const { data } = await api.GET('/api/boards')
+  return (data?.boards ?? []).map(b => ({ id: b.id, name: b.name, online: b.online, canSendWebhooks: b.canSendWebhooks }))
 }
 
 export async function listWebhooks() {

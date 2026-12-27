@@ -13,6 +13,7 @@ const board = (id: string, online = true): Board => ({
   bmVersion: null,
   detectionSource: null,
   canSwitchSource: false,
+  canSendWebhooks: false,
   createdAt: '2026-01-01T00:00:00Z',
   ip: null,
   bmUrl: null,
