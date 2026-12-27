@@ -57,3 +57,41 @@ test('stats atc empty', async ({ browser }) => {
     await ctx.close()
   }
 })
+
+// One game played and not finished: the finish tiles say why they are empty, and the chart's
+// caption counts the targets it averages instead of "0 games".
+test('stats atc unfinished game', async ({ browser }) => {
+  const targets = (FILLED.targets as { target: number }[]).map(t => ({
+    target: t.target,
+    darts: t.target === 1 ? 5 : null,
+    tries: t.target === 1 ? 1 : 0,
+  }))
+  const OPEN = {
+    ...FILLED,
+    games: 1,
+    finished: 0,
+    bestFinish: null,
+    averageFinish: null,
+    darts: 5,
+    hits: 1,
+    streak: null,
+    targets,
+    overall: 5,
+    finishes: [],
+    bestGame: [],
+    misses: { left: 1, right: 1, other: 2 },
+    insights: [],
+  }
+  for (const [view, size] of [
+    [VIEW.desktop, 'desktop'],
+    [VIEW.phone, 'phone'],
+  ] as const) {
+    const { ctx, page } = await open(browser, 'admin', view)
+    await mockStatsModes(page, { atc: 1 })
+    await page.route('**/api/stats/atc*', route => route.fulfill({ json: OPEN }))
+    await page.goto('/#/stats/atc')
+    await expect(page.getByText('Average over 1 target reached')).toBeVisible({ timeout: 20_000 })
+    await shot(page, `atc-stats-fix/after-${size}.png`)
+    await ctx.close()
+  }
+})

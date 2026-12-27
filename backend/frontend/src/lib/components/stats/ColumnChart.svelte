@@ -46,11 +46,11 @@
   const narrow = $derived(width < categories.length * 50)
 
   function describe(row: Row): string {
-    const parts = series.map(s => {
+    const parts = series.flatMap(s => {
       const v = value(row, s.key)
-      return `${s.label} ${v === null ? '–' : format(v)}`
+      return v === null ? [] : [`${s.label} ${format(v)}`]
     })
-    return `${row.category}: ${parts.join(', ')}`
+    return `${row.category}: ${parts.length ? parts.join(', ') : 'no data'}`
   }
   let context = $state<ColumnState | undefined>()
   const nav = createChartNav(
