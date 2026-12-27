@@ -6,7 +6,16 @@
   import * as Tabs from '$lib/components/ui/tabs'
   import { Button } from '$lib/components/ui/button/index.js'
   import ErrorText from '$lib/components/ErrorText.svelte'
-  import { draftProblems, rotateSecret, saveWebhook, testWebhook, type Draft, type TestResult, type Webhook } from '$lib/webhooks/model'
+  import {
+    draftProblems,
+    rotateSecret,
+    saveWebhook,
+    testWebhook,
+    type Draft,
+    type TestResult,
+    type Webhook,
+    type WebhookBoard,
+  } from '$lib/webhooks/model'
   import TriggerFields from './TriggerFields.svelte'
   import RequestFields from './RequestFields.svelte'
   import DeliveryLog from './DeliveryLog.svelte'
@@ -14,12 +23,14 @@
   let {
     id,
     initial,
+    boards,
     onclose,
     onsaved,
     onsecret,
   }: {
     id: string | null
     initial: Draft
+    boards: WebhookBoard[]
     onclose: () => void
     onsaved: (w: Webhook, signingSecret: string | null) => void
     onsecret: (signingSecret: string) => void
@@ -92,6 +103,7 @@
     <Tabs.Content value="request"
       ><RequestFields
         bind:draft
+        {boards}
         {problems}
         {testing}
         {result}

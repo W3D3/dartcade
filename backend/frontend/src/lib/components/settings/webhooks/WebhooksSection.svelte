@@ -13,16 +13,19 @@
     deleteWebhook,
     draftOf,
     duplicateWebhook,
+    listBoards,
     listWebhooks,
     setWebhookEnabled,
     type Draft,
     type Webhook,
+    type WebhookBoard,
   } from '$lib/webhooks/model'
   import WebhookRow from './WebhookRow.svelte'
   import WebhookEditor from './WebhookEditor.svelte'
 
   let webhooks = $state<Webhook[] | null>(null)
   let limit = $state(20)
+  let boards = $state<WebhookBoard[]>([])
   let failed = $state(false)
   let error: string | null = $state(null)
   let editing: { id: string | null; draft: Draft } | null = $state(null)
@@ -32,7 +35,8 @@
   async function load() {
     failed = false
     try {
-      const r = await listWebhooks()
+      const [r, b] = await Promise.all([listWebhooks(), listBoards()])
+      boards = b
       webhooks = r.webhooks
       limit = r.limit
     } catch {
@@ -103,7 +107,7 @@
       {#each webhooks as w (w.id)}
         <WebhookRow
           webhook={w}
-          boardName={null}
+          board={boards.find(b => b.id === w.boardId) ?? null}
           ontoggle={(on: boolean) => toggle(w, on)}
           onedit={() => (editing = { id: w.id, draft: draftOf(w) })}
           onduplicate={() => duplicate(w)}
@@ -125,6 +129,7 @@
   <WebhookEditor
     id={editing.id}
     initial={editing.draft}
+    {boards}
     onclose={() => (editing = null)}
     onsaved={saved}
     onsecret={(s: string) => (secret = s)}
