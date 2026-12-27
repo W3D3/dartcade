@@ -21,7 +21,8 @@ The server never needs to reach your boards' network. Bridges connect out to it.
 ## Run it
 
 1. Create a folder with this `docker-compose.yaml`. Use the [newest release's](https://github.com/W3D3/dartcade/releases)
-   version in the image tag.
+   version in the image tag. The `main` and `main-<commit>` tags are untested builds of every commit, for the
+   project's own dev server: they are not for production and not supported.
 
    ```yaml title="docker-compose.yaml"
    services:
