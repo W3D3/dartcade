@@ -13,10 +13,10 @@
     href={hrefs.support()}
     aria-label="Support Dartcade"
     title="Support Dartcade"
-    class="flex items-center no-underline text-ink-2 font-medium transition-colors hover:text-text
+    class="support-link flex items-center no-underline text-ink-2 font-medium transition-colors
       {variant === 'row' ? 'h-11 gap-3 px-3 rounded-sm text-label' : 'size-9 justify-center rounded-md'}"
   >
-    <Heart size={variant === 'row' ? 20 : 18} strokeWidth={1.8} />
+    <Heart class="support-heart" size={variant === 'row' ? 20 : 18} strokeWidth={1.8} />
     {#if variant === 'row'}Support Dartcade{/if}
   </a>
 {/if}
