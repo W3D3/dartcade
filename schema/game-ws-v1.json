@@ -1743,6 +1743,7 @@
             "deadline",
             "serverNow",
             "timeLeftMs",
+            "elapsedMs",
             "outcome",
             "boom",
             "busts",
@@ -1830,6 +1831,11 @@
               "type": ["integer", "null"],
               "minimum": 0,
               "description": "The time left when the game ended; null while it runs."
+            },
+            "elapsedMs": {
+              "type": ["integer", "null"],
+              "minimum": 0,
+              "description": "Wall-clock ms from the first dart to the end of the game (busts take time off the clock, not off this); null while it runs."
             },
             "outcome": { "type": ["string", "null"], "enum": ["defused", "boom", null] },
             "boom": {

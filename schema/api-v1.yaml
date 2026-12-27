@@ -7624,7 +7624,7 @@ components:
                 }
     DefuseDetail:
       type: object
-      required: [mode, difficulty, timeS, penaltyS, outcome, timeLeftMs, busts, boom, wires, attempts]
+      required: [mode, difficulty, timeS, penaltyS, outcome, timeLeftMs, elapsedMs, busts, boom, wires, attempts]
       additionalProperties: false
       properties:
         mode: { type: string, enum: [defuse] }
@@ -7633,6 +7633,13 @@ components:
         penaltyS: { type: integer, enum: [0, 10, 15, 30] }
         outcome: { type: string, enum: [defused, boom, null], nullable: true, description: Null for a game that ended early }
         timeLeftMs: { type: integer, minimum: 0, nullable: true }
+        elapsedMs:
+          {
+            type: integer,
+            minimum: 0,
+            nullable: true,
+            description: 'Wall-clock ms from the first dart to the end (busts take time off the clock, not off this)',
+          }
         busts: { type: integer, minimum: 0 }
         boom:
           type: object

@@ -2,13 +2,13 @@
 import type { DefuseGame } from '$lib/api/game-ws'
 import { fmtClock } from '../missions/view.js'
 
-type Game = Pick<DefuseGame, 'wires' | 'startedAt' | 'deadline' | 'outcome' | 'boom'>
+type Game = Pick<DefuseGame, 'wires' | 'elapsedMs' | 'outcome' | 'boom'>
 /** What the times need: the details page's wires have no live state, and it has no clock times. */
-type Timed = { wires: readonly { cutAt: number | null }[] } & Partial<Pick<Game, 'startedAt' | 'deadline' | 'outcome' | 'boom'>>
+type Timed = { wires: readonly { cutAt: number | null }[] } & Partial<Pick<Game, 'elapsedMs' | 'outcome' | 'boom'>>
 
 /** The time on each wire (ms): from the cut before it to its own cut, the boom's wire to the end; null for one not reached. */
 export function wireTimes(g: Timed): (number | null)[] {
-  const end = g.outcome === 'boom' && typeof g.deadline === 'number' && typeof g.startedAt === 'number' ? g.deadline - g.startedAt : null
+  const end = g.outcome === 'boom' ? (g.elapsedMs ?? null) : null
   let from = 0
   return g.wires.map((w, i) => {
     if (w.cutAt !== null) {
@@ -18,6 +18,17 @@ export function wireTimes(g: Timed): (number | null)[] {
     }
     return i === g.boom?.wire && end !== null ? Math.max(0, end - from) : null
   })
+}
+
+/** The fastest and slowest of the wires that were cut (indices); null unless two or more were, so a lone wire isn't both. */
+export function extremes(
+  times: (number | null)[],
+  wires: readonly { cutAt: number | null }[],
+): { fastest: number | null; slowest: number | null } {
+  const cut = times.flatMap((t, i) => (t !== null && wires[i].cutAt !== null ? [{ t, i }] : []))
+  if (cut.length < 2) return { fastest: null, slowest: null }
+  const by = cut.toSorted((a, b) => a.t - b.t)
+  return { fastest: by[0].i, slowest: by[by.length - 1].i }
 }
 
 /** Boom's "Where the time went": the wires cut together, then the wire it went off on with its busts. */

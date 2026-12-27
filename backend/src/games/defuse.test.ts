@@ -158,6 +158,7 @@ describe('the clock', () => {
     expect(at(s, 30, { type: 'defuse_clock' }).won).toBe(false)
     expect(at(s, 61, { type: 'defuse_clock' }).won).toBe(true)
     expect(view(s)).toMatchObject({ outcome: 'boom', timeLeftMs: 0, boom: { wire: 0, left: 40 } })
+    expect(view(s).elapsedMs).toBe(state(s).timeS * 1000)
   })
 
   it('keeps the darts of the open visit thrown in time when the clock runs out', () => {

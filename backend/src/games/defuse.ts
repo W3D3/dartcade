@@ -147,6 +147,9 @@ function finishVisit(s: DefuseState): DefuseState {
 const timeLeftMs = (s: DefuseState): number | null =>
   s.outcome === null || s.deadline === null || s.endedAt === null ? null : Math.max(0, s.deadline - s.endedAt)
 
+const elapsedMs = (s: DefuseState): number | null =>
+  s.outcome === null || s.startedAt === null || s.endedAt === null ? null : s.endedAt - s.startedAt
+
 const seatStats = (s: DefuseState, seat: number) => {
   const mine = s.attempts.filter(a => a.seat === seat)
   return {
@@ -187,7 +190,8 @@ export const configMeta: Record<'difficulty' | 'penaltyS' | 'bullValue', ConfigF
 export const defuseModule: GameModule<DefuseState, DefuseConfig, DefuseView, 'defuse', DefuseDetail> = {
   id: 'defuse',
   // 2: the presets deal a fixed mix of colours (a stored v1 game no longer replays and is aborted by the rebuild)
-  version: 2,
+  // 3: the view and detail carry elapsedMs
+  version: 3,
   // The last cut stops the clock and ends the game on that dart; it doesn't wait for Finish
   noFinishHold: true,
   defaultConfig: { difficulty: 'normal', custom: PRESETS.normal, penaltyS: 15, bullValue: '25_50' },
@@ -280,6 +284,7 @@ export const defuseModule: GameModule<DefuseState, DefuseConfig, DefuseView, 'de
       deadline: s.deadline,
       serverNow: s.now,
       timeLeftMs: timeLeftMs(s),
+      elapsedMs: elapsedMs(s),
       outcome: s.outcome,
       boom: s.boom,
       busts: bustsOf(s.attempts),
@@ -328,6 +333,7 @@ export const defuseModule: GameModule<DefuseState, DefuseConfig, DefuseView, 'de
       penaltyS: final.cfg.penaltyS,
       outcome: final.outcome,
       timeLeftMs: timeLeftMs(final),
+      elapsedMs: elapsedMs(final),
       busts: bustsOf(final.attempts),
       boom: final.boom,
       wires: final.wires.map(w => ({

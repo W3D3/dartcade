@@ -4,7 +4,7 @@ import { calloutFor } from '../callouts'
 import { eventCalls } from '../caller/calls'
 import { defuseSlots } from '../dartSlots'
 import { leavesBefore, msLeft, nextOffset, urgency } from '../defuse/view'
-import { timeWent, wireTimes } from '../defuse/result'
+import { extremes, timeWent, wireTimes } from '../defuse/result'
 import { parseSnapshot, type Snapshot } from '../ws'
 import fixture from './fixtures/x01-snapshot.json'
 
@@ -38,6 +38,7 @@ const game = (o: Partial<DefuseGame> = {}): DefuseGame => ({
   deadline: 226_000,
   serverNow: 1_000,
   timeLeftMs: null,
+  elapsedMs: null,
   outcome: null,
   boom: null,
   busts: 0,
@@ -122,12 +123,18 @@ describe('the result', () => {
   it('times each wire from the cut before it, the boom wire to the end', () => {
     const g = game({
       outcome: 'boom',
-      deadline: 211_000,
+      elapsedMs: 210_000,
       boom: { wire: 1, left: 24 },
       wires: [wire('grey', 32, { cut: true, cutAt: 20_000 }), wire('blue', 57, { busts: 2 }), wire('grey', 18)],
     })
     expect(wireTimes(g)).toEqual([20_000, 190_000, null])
     expect(timeWent(g)).toEqual({ cut: 'Wires 1–1 · 0:20', boom: 'Wire 2 · 3:10, 2 busts' })
+  })
+
+  it('marks the fastest and slowest cut wire, and neither for a lone one', () => {
+    const w = [wire('grey', 1, { cutAt: 50_000 }), wire('grey', 2, { cutAt: 70_000 }), wire('grey', 3, { cutAt: 160_000 }), wire('grey', 4)]
+    expect(extremes(wireTimes({ wires: w }), w)).toEqual({ fastest: 1, slowest: 2 })
+    expect(extremes([50_000, null], [w[0], w[3]])).toEqual({ fastest: null, slowest: null })
   })
 })
 

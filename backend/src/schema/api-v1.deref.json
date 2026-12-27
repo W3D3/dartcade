@@ -10929,6 +10929,7 @@
                             "penaltyS",
                             "outcome",
                             "timeLeftMs",
+                            "elapsedMs",
                             "busts",
                             "boom",
                             "wires",
@@ -10979,6 +10980,12 @@
                               "type": "integer",
                               "minimum": 0,
                               "nullable": true
+                            },
+                            "elapsedMs": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "nullable": true,
+                              "description": "Wall-clock ms from the first dart to the end (busts take time off the clock, not off this)"
                             },
                             "busts": {
                               "type": "integer",
@@ -39061,6 +39068,7 @@
                             "penaltyS",
                             "outcome",
                             "timeLeftMs",
+                            "elapsedMs",
                             "busts",
                             "boom",
                             "wires",
@@ -39111,6 +39119,12 @@
                               "type": "integer",
                               "minimum": 0,
                               "nullable": true
+                            },
+                            "elapsedMs": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "nullable": true,
+                              "description": "Wall-clock ms from the first dart to the end (busts take time off the clock, not off this)"
                             },
                             "busts": {
                               "type": "integer",
@@ -136181,6 +136195,7 @@
           "penaltyS",
           "outcome",
           "timeLeftMs",
+          "elapsedMs",
           "busts",
           "boom",
           "wires",
@@ -136231,6 +136246,12 @@
             "type": "integer",
             "minimum": 0,
             "nullable": true
+          },
+          "elapsedMs": {
+            "type": "integer",
+            "minimum": 0,
+            "nullable": true,
+            "description": "Wall-clock ms from the first dart to the end (busts take time off the clock, not off this)"
           },
           "busts": {
             "type": "integer",
@@ -150776,6 +150797,7 @@
                   "penaltyS",
                   "outcome",
                   "timeLeftMs",
+                  "elapsedMs",
                   "busts",
                   "boom",
                   "wires",
@@ -150826,6 +150848,12 @@
                     "type": "integer",
                     "minimum": 0,
                     "nullable": true
+                  },
+                  "elapsedMs": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "nullable": true,
+                    "description": "Wall-clock ms from the first dart to the end (busts take time off the clock, not off this)"
                   },
                   "busts": {
                     "type": "integer",
@@ -154158,6 +154186,7 @@
                   "penaltyS",
                   "outcome",
                   "timeLeftMs",
+                  "elapsedMs",
                   "busts",
                   "boom",
                   "wires",
@@ -154208,6 +154237,12 @@
                     "type": "integer",
                     "minimum": 0,
                     "nullable": true
+                  },
+                  "elapsedMs": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "nullable": true,
+                    "description": "Wall-clock ms from the first dart to the end (busts take time off the clock, not off this)"
                   },
                   "busts": {
                     "type": "integer",
@@ -194158,6 +194193,7 @@
               "penaltyS",
               "outcome",
               "timeLeftMs",
+              "elapsedMs",
               "busts",
               "boom",
               "wires",
@@ -194208,6 +194244,12 @@
                 "type": "integer",
                 "minimum": 0,
                 "nullable": true
+              },
+              "elapsedMs": {
+                "type": "integer",
+                "minimum": 0,
+                "nullable": true,
+                "description": "Wall-clock ms from the first dart to the end (busts take time off the clock, not off this)"
               },
               "busts": {
                 "type": "integer",
