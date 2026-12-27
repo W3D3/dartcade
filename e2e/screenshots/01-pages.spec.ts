@@ -144,7 +144,6 @@ test('admin: hub and users', async ({ browser }) => {
   await page.goto('/#/admin')
   await expect(page.getByRole('heading', { name: 'Admin' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Feature flags' })).toBeVisible()
-  await shot(page, 'admin/hub-desktop.png')
 
   // Phil verified, everyone else not: the Verified column shows both states
   const phil = await open(browser, 'phil', VIEW.desktop)

@@ -21,7 +21,7 @@ import {
 } from '@lucide/svelte'
 
 /** The hub's sections, in the order they are shown. */
-export const ADMIN_CATEGORIES = ['People & moderation', 'Content & cosmetics', 'Platform & data', 'Labs'] as const
+export const ADMIN_CATEGORIES = ['Insights', 'Moderation', 'Operations', 'Labs'] as const
 export type AdminCategory = (typeof ADMIN_CATEGORIES)[number]
 
 export type AdminTool = {
@@ -33,33 +33,33 @@ export type AdminTool = {
   /** Moderators may use it too. */ moderator?: boolean
 }
 
-/** Every admin tool, shown as a card on the Admin hub (`#/admin`). */
+/** Every admin tool, shown as a card on the Admin hub (`#/admin`); within a heading the busiest comes first. */
 export const ADMIN_TOOLS: AdminTool[] = [
   {
-    category: 'Content & cosmetics',
-    href: '/admin/minigolf/courses',
-    title: 'Minigolf courses',
-    desc: 'Edit and publish the official courses',
-    icon: MapIcon,
+    category: 'Insights',
+    href: '/admin/activity',
+    title: 'Activity',
+    desc: 'Signups, games per day, who is online and what is running',
+    icon: Activity,
+  },
+  { category: 'Insights', href: '/admin/users', title: 'Users', desc: 'Search accounts and set their role', icon: Users },
+  {
+    category: 'Insights',
+    href: '/admin/bridges',
+    title: 'Bridges',
+    desc: 'Every board bridge: versions, OS, detection and who is online',
+    icon: RadioTower,
   },
   {
-    category: 'Content & cosmetics',
-    href: '/admin/missions',
-    title: 'Daily & weekly missions',
-    desc: 'Schedule the daily and weekly mission sets and their XP',
-    icon: CalendarDays,
+    category: 'Insights',
+    href: '/admin/system',
+    title: 'System',
+    desc: 'Version, runtime, database and live connections',
+    icon: Server,
   },
-  { category: 'Labs', href: '/admin/minigolf', title: 'Minigolf bench', desc: 'Try shots and physics on any hole', icon: Flag },
+  { category: 'Insights', href: '/admin/flags', title: 'Feature flags', desc: 'Turn flags on or off at runtime', icon: ToggleRight },
   {
-    category: 'Labs',
-    href: '/admin/dungeon',
-    title: 'Dungeons & Darts',
-    desc: 'Content, art, animations, sounds and testing for the game, on tabs',
-    icon: Skull,
-  },
-  { category: 'People & moderation', href: '/admin/users', title: 'Users', desc: 'Search accounts and set their role', icon: Users },
-  {
-    category: 'People & moderation',
+    category: 'Moderation',
     href: '/admin/games',
     title: 'Games',
     desc: 'Every game on the platform, to investigate and invalidate',
@@ -67,15 +67,15 @@ export const ADMIN_TOOLS: AdminTool[] = [
     moderator: true,
   },
   {
-    category: 'People & moderation',
-    href: '/admin/ranked',
-    title: 'Ranked queue',
-    desc: 'Who is searching for a ranked match, and take someone out',
-    icon: Swords,
+    category: 'Moderation',
+    href: '/admin/chat',
+    title: 'Chat reports',
+    desc: 'Reported chat messages: remove them or dismiss the report',
+    icon: MessageSquareWarning,
     moderator: true,
   },
   {
-    category: 'People & moderation',
+    category: 'Moderation',
     href: '/admin/minigolf/reports',
     title: 'Course reports',
     desc: 'Reported player courses: unpublish, remove or dismiss',
@@ -83,12 +83,54 @@ export const ADMIN_TOOLS: AdminTool[] = [
     moderator: true,
   },
   {
-    category: 'People & moderation',
-    href: '/admin/chat',
-    title: 'Chat reports',
-    desc: 'Reported chat messages: remove them or dismiss the report',
-    icon: MessageSquareWarning,
+    category: 'Moderation',
+    href: '/admin/ranked',
+    title: 'Ranked queue',
+    desc: 'Who is searching for a ranked match, and take someone out',
+    icon: Swords,
     moderator: true,
+  },
+  {
+    category: 'Operations',
+    href: '/admin/missions',
+    title: 'Daily & weekly missions',
+    desc: 'Schedule the daily and weekly mission sets and their XP',
+    icon: CalendarDays,
+  },
+  {
+    category: 'Operations',
+    href: '/admin/minigolf/courses',
+    title: 'Minigolf courses',
+    desc: 'Edit and publish the official courses',
+    icon: MapIcon,
+  },
+  {
+    category: 'Operations',
+    href: '/admin/cosmetics',
+    title: 'Cosmetics',
+    desc: 'Every reward in the game and how it unlocks',
+    icon: Palette,
+  },
+  {
+    category: 'Operations',
+    href: '/admin/donations',
+    title: 'Donations',
+    desc: "Donations no account has yet, to hand to the donor's account",
+    icon: Heart,
+  },
+  {
+    category: 'Operations',
+    href: '/admin/maintenance',
+    title: 'Maintenance notice',
+    desc: 'Warn every user before planned downtime',
+    icon: Wrench,
+  },
+  {
+    category: 'Labs',
+    href: '/admin/dungeon',
+    title: 'Dungeons & Darts',
+    desc: 'Content, art, animations, sounds and testing for the game, on tabs',
+    icon: Skull,
   },
   {
     category: 'Labs',
@@ -97,55 +139,13 @@ export const ADMIN_TOOLS: AdminTool[] = [
     desc: 'Throw a made-up visit and see what the coach says',
     icon: GraduationCap,
   },
+  { category: 'Labs', href: '/admin/minigolf', title: 'Minigolf bench', desc: 'Try shots and physics on any hole', icon: Flag },
   {
-    category: 'Content & cosmetics',
-    href: '/admin/cosmetics',
-    title: 'Cosmetics',
-    desc: 'Every reward in the game and how it unlocks',
-    icon: Palette,
-  },
-  {
-    category: 'People & moderation',
-    href: '/admin/donations',
-    title: 'Donations',
-    desc: "Donations no account has yet, to hand to the donor's account",
-    icon: Heart,
-  },
-  {
-    category: 'Platform & data',
+    category: 'Labs',
     href: '/admin/dart-samples',
     title: 'Dart samples',
     desc: 'Training data for the dart detection model, and its download',
     icon: ScanEye,
-  },
-  { category: 'Platform & data', href: '/admin/flags', title: 'Feature flags', desc: 'Turn flags on or off at runtime', icon: ToggleRight },
-  {
-    category: 'Platform & data',
-    href: '/admin/maintenance',
-    title: 'Maintenance notice',
-    desc: 'Warn every user before planned downtime',
-    icon: Wrench,
-  },
-  {
-    category: 'Platform & data',
-    href: '/admin/activity',
-    title: 'Activity',
-    desc: 'Signups, games per day, who is online and what is running',
-    icon: Activity,
-  },
-  {
-    category: 'Platform & data',
-    href: '/admin/system',
-    title: 'System',
-    desc: 'Version, runtime, database and live connections',
-    icon: Server,
-  },
-  {
-    category: 'Platform & data',
-    href: '/admin/bridges',
-    title: 'Bridges',
-    desc: 'Every board bridge: versions, OS, detection and who is online',
-    icon: RadioTower,
   },
 ]
 
