@@ -1,0 +1,189 @@
+name: Dev image
+
+# Every commit on main that passed CI becomes ghcr.io/w3d3/dartcade:main (and :main-<sha7>),
+# amd64 only, and the dev server follows it: the image is pinned by digest in hades-server's
+# dartcade-dev stack, which doco-cd deploys on push. Release images stay with release.yml.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+# A newer commit supersedes an older one's build and deploy
+concurrency:
+  group: dev-image
+  cancel-in-progress: true
+
+permissions: {}
+
+env:
+  IMAGE: ghcr.io/w3d3/dartcade
+  SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+  DEV_URL: https://play-dev.dartca.de
+
+jobs:
+  image:
+    # Only main's own pushes: a fork's PR also completes CI, on a branch it may call main
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ env.SHA }}
+          fetch-depth: 0
+      - name: Skip when the image would not change
+        id: changes
+        # The image is built from backend/ alone; compare with the commit the dev server runs, so
+        # a commit whose deploy was cancelled or failed is still picked up by the next one
+        run: |
+          base=$(curl -fsS "$DEV_URL/api/version" | jq -r '.commit // empty') || base=
+          if [ -n "$base" ] && git cat-file -e "$base^{commit}" 2>/dev/null && git diff --quiet "$base" "$SHA" -- backend; then
+            echo "Nothing in backend/ changed since $base, the commit $DEV_URL runs"
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+        if: steps.changes.outputs.build == 'true'
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        if: steps.changes.outputs.build == 'true'
+        with:
+          registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Stamp the build
+        if: steps.changes.outputs.build == 'true'
+        run: |
+          echo "SHORT=${SHA::7}" >> "$GITHUB_ENV"
+          echo "BUILD_TIME=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
+      - name: Build and push
+        id: build
+        if: steps.changes.outputs.build == 'true'
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: backend
+          platforms: linux/amd64
+          push: true
+          build-args: |
+            VERSION=main-${{ env.SHORT }}
+            COMMIT=${{ env.SHA }}
+            BUILD_TIME=${{ env.BUILD_TIME }}
+          labels: |
+            org.opencontainers.image.revision=${{ env.SHA }}
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          tags: |
+            ${{ env.IMAGE }}:main
+            ${{ env.IMAGE }}:main-${{ env.SHORT }}
+          cache-from: type=gha,scope=dev-image
+          cache-to: type=gha,scope=dev-image,mode=max
+
+  deploy:
+    needs: image
+    if: needs.image.outputs.digest != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The GitHub App's id and key live in this environment, limited to main (DEVELOPMENT.md, Dev image)
+    environment: hades
+    permissions: {}
+    env:
+      DIGEST: ${{ needs.image.outputs.digest }}
+      REPO: W3D3/hades-server
+      STACK: docker-compose/work/dartcade-dev.docker-compose.yaml
+    steps:
+      - name: Check the GitHub App
+        env:
+          APP_ID: ${{ secrets.HADES_APP_ID }}
+          KEY: ${{ secrets.HADES_APP_PRIVATE_KEY }}
+        run: |
+          if [ -z "$APP_ID" ] || [ -z "$KEY" ]; then
+            echo "::error::HADES_APP_ID or HADES_APP_PRIVATE_KEY is not set: add the hades GitHub App's id and private key as secrets of the hades environment (DEVELOPMENT.md, Dev image)"
+            exit 1
+          fi
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: token
+        with:
+          app-id: ${{ secrets.HADES_APP_ID }}
+          private-key: ${{ secrets.HADES_APP_PRIVATE_KEY }}
+          owner: W3D3
+          repositories: hades-server
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Pin the image in a hades-server PR
+        id: pin
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+        run: |
+          land() { # branch, title: open the PR and merge it with no human step
+            gh pr create -R "$REPO" --base main --head "$1" --title "$2" --body "https://github.com/W3D3/dartcade/commit/$SHA"
+            # Auto-merge waits for required checks; with none GitHub refuses it ("clean status"), so merge now
+            gh pr merge "$1" -R "$REPO" --rebase --delete-branch --auto || gh pr merge "$1" -R "$REPO" --rebase --delete-branch
+          }
+          git clone -q --depth 1 "https://x-access-token:$GH_TOKEN@github.com/$REPO.git" hades
+          cd hades
+          git config user.name 'dartcade dev image'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          sed -i -E "s#ghcr\.io/w3d3/dartcade:[^[:space:]]+#$IMAGE:main-${SHA::7}@$DIGEST#" "$STACK"
+          if git diff --quiet; then
+            echo "Already pinned"
+            exit 0
+          fi
+          branch="dev-follow/main-${SHA::7}"
+          git checkout -qb "$branch"
+          git commit -qam "chore(dartcade-dev): follow main at ${SHA::7}" -m "https://github.com/W3D3/dartcade/commit/$SHA"
+          git push -qf origin "$branch"
+          # A newer pin replaces whatever an older bot PR still waits to land
+          gh pr list -R "$REPO" --state open --json headRefName --jq '.[].headRefName | select(startswith("dev-follow/"))' |
+            while read -r old; do
+              [ "$old" = "$branch" ] || gh pr close "$old" -R "$REPO" --delete-branch --comment "Superseded by $branch"
+            done
+          land "$branch" "chore(dartcade-dev): follow main at ${SHA::7}"
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+      - name: Wait for the dev server to run it
+        run: |
+          for _ in $(seq 60); do
+            commit=$(curl -fsS "$DEV_URL/api/version" | jq -r .commit) || true
+            if [ "$commit" = "$SHA" ]; then
+              echo "$DEV_URL runs $SHA"
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "::error::$DEV_URL did not report $SHA within 15 minutes (it reports ${commit:-nothing})"
+          exit 1
+      - name: Roll back
+        # The previous image boots on the newer schema: migrations never run backwards and the
+        # backend ignores ones it doesn't know. Only a migration dropping what it reads breaks that.
+        if: failure() && steps.pin.outputs.branch != ''
+        working-directory: hades
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          PINNED: ${{ steps.pin.outputs.branch }}
+        run: |
+          land() { # branch, title: open the PR and merge it with no human step
+            gh pr create -R "$REPO" --base main --head "$1" --title "$2" --body "https://github.com/W3D3/dartcade/commit/$SHA"
+            gh pr merge "$1" -R "$REPO" --rebase --delete-branch --auto || gh pr merge "$1" -R "$REPO" --rebase --delete-branch
+          }
+          read -r state merged < <(gh pr view "$PINNED" -R "$REPO" --json state,mergeCommit --jq '"\(.state) \(.mergeCommit.oid // "")"')
+          if [ "$state" != MERGED ]; then
+            gh pr close "$PINNED" -R "$REPO" --delete-branch --comment "dartcade ${SHA::7} did not come up on $DEV_URL"
+            echo "::error::The pin for ${SHA::7} never landed; closed it"
+            exit 1
+          fi
+          branch="dev-follow/revert-${SHA::7}"
+          git fetch -q --depth 2 origin main "$merged"
+          git checkout -qB "$branch" origin/main
+          git revert --no-edit "$merged"
+          git push -qf origin "$branch"
+          land "$branch" "chore(dartcade-dev): roll back main at ${SHA::7}"
+          echo "::error::Rolled hades back to the previous image; ${SHA::7} stays on ghcr.io as $IMAGE:main-${SHA::7}"
