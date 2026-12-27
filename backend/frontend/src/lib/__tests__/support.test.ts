@@ -26,6 +26,13 @@ describe('Support Dartcade', () => {
     expect(render(SupportButton, { props: { variant: 'small' } }).body).not.toContain('>Support Dartcade')
   })
 
+  it('marks the link and its heart for the pink hover and the fill', () => {
+    info.support = { providers: [kofi] }
+    const body = render(SupportButton).body
+    expect(body).toMatch(/class="support-link /)
+    expect(body).toMatch(/class="[^"]*support-heart/)
+  })
+
   it('lists each provider as a plain external link, in order', () => {
     info.support = { providers: [kofi, paypal, patreon] }
     const body = render(SupportPage).body

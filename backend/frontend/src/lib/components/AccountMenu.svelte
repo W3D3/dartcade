@@ -232,7 +232,9 @@
           {#if $authInfo.support}
             <DropdownMenu.Item textValue="Support Dartcade">
               {#snippet child({ props })}
-                <a {...props} href={hrefs.support()} class={ITEM}><Heart size={18} strokeWidth={1.8} />Support Dartcade</a>
+                <a {...props} href={hrefs.support()} class="support-link {ITEM}"
+                  ><Heart class="support-heart" size={18} strokeWidth={1.8} />Support Dartcade</a
+                >
               {/snippet}
             </DropdownMenu.Item>
           {/if}

@@ -97,6 +97,8 @@
   --color-ice-soft: #17202e;
   /* The Report a bug button: orange, apart from the lime accent, the red of live and danger, and the yellow of warn */
   --color-bug: #ff9a3d;
+  /* The Support Dartcade link on hover: pinkish red (about 7:1 on --color-bg) */
+  --color-support: #ff6b8a;
   /* Dungeon's purple stone and gold (the Dungeon-Pixel artboards); used only by its screens */
   --color-dg-bg: #14101a;
   --color-dg-panel: #211b2a;
@@ -659,4 +661,46 @@
   --color-line-next: #6f6285;
   --color-line-pip: var(--color-dg-line);
   --color-label: var(--color-dg-muted);
+}
+
+/* Support Dartcade: on hover or keyboard focus the link turns pinkish red and its heart fills with a short beat.
+   Hover styles only where hover exists, so a tap leaves nothing stuck. */
+.support-heart {
+  fill: transparent;
+  transition: fill 0.35s ease-out;
+}
+.support-link:focus-visible,
+.support-link:active {
+  color: var(--color-support);
+}
+.support-link:focus-visible .support-heart,
+.support-link:active .support-heart {
+  fill: currentColor;
+  animation: support-beat 0.4s ease-out;
+}
+@media (hover: hover) {
+  .support-link:hover {
+    color: var(--color-support);
+  }
+  .support-link:hover .support-heart {
+    fill: currentColor;
+    animation: support-beat 0.4s ease-out;
+  }
+}
+@keyframes support-beat {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.25);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .support-heart {
+    transition: none;
+    animation: none !important;
+  }
 }
