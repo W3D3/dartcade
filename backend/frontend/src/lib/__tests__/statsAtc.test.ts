@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AtcStats } from '$lib/api'
-import { atcTiles, chipTone, driftLine, missRows, targetSeries } from '$lib/stats/atc'
+import { atcTiles, chipTone, driftLine, finishNote, missRows, targetSeries } from '$lib/stats/atc'
 
 const stats = (over: Partial<AtcStats> = {}): AtcStats => ({
   range: 'days30',
@@ -61,5 +61,35 @@ describe('misses', () => {
 describe('chipTone', () => {
   it('sorts a target by the darts it took', () => {
     expect([0, 1, 2, 3, 4].map(chipTone)).toEqual(['skipped', 'first', 'few', 'few', 'many'])
+  })
+})
+
+describe('a game played but not finished', () => {
+  const open = stats({
+    games: 1,
+    finished: 0,
+    bestFinish: null,
+    averageFinish: null,
+    targets: [{ target: 9, darts: 5, tries: 1 }],
+    overall: 5,
+  })
+
+  it('says why the finish tiles are empty, never "0 games"', () => {
+    expect(
+      atcTiles(open)
+        .slice(0, 2)
+        .map(t => [t.value, t.sub]),
+    ).toEqual([
+      ['–', 'Finish a game to see this'],
+      ['–', 'Finish a game to see this'],
+    ])
+  })
+
+  it('counts what the chart averages: the targets reached, not the finished games', () => {
+    expect(finishNote(open)).toBe('Average over 1 target reached · dashed line = 5.0 overall')
+  })
+
+  it('counts every target reached across games', () => {
+    expect(finishNote(stats())).toBe('Average over 18 targets reached · dashed line = 2.8 overall')
   })
 })

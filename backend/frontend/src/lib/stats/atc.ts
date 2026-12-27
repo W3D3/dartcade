@@ -10,6 +10,8 @@ import { pct } from './trend'
 const BULL = 25
 export const targetName = (t: number): string => (t === BULL ? 'Bull' : String(t))
 const one = (n: number | null) => (n === null ? '–' : n.toFixed(1))
+/** Best and average finish are about complete games only; a game still open has none. */
+const NO_FINISH = 'Finish a game to see this'
 const day = (iso: string) => dayMonth(new Date(iso))
 
 export function atcTiles(s: AtcStats): ModeTile[] {
@@ -17,12 +19,12 @@ export function atcTiles(s: AtcStats): ModeTile[] {
     {
       label: 'Best finish',
       value: s.bestFinish ? String(s.bestFinish.darts) : '–',
-      sub: s.bestFinish ? `darts · ${day(s.bestFinish.finishedAt)}` : 'darts',
+      sub: s.bestFinish ? `darts · ${day(s.bestFinish.finishedAt)}` : NO_FINISH,
     },
     {
       label: 'Average finish',
       value: s.averageFinish === null ? '–' : String(Math.round(s.averageFinish)),
-      sub: `darts · ${plural(s.finished, 'game')}`,
+      sub: s.finished ? `darts · ${plural(s.finished, 'game')}` : NO_FINISH,
     },
     { label: 'Hit rate', value: pct(s.darts ? s.hits / s.darts : null), sub: `${plural(s.hits, 'target')} in ${plural(s.darts, 'dart')}` },
     {
@@ -76,5 +78,7 @@ export function driftLine(m: AtcStats['misses']): string | null {
     : 'You drift clockwise: more of your misses land on the neighbour to the right of a number than to its left.'
 }
 
+/** The chart averages every target reached, in finished and unfinished games alike, so it counts those. */
 export const finishNote = (s: AtcStats): string =>
-  s.overall === null ? '' : `Average over ${plural(s.finished, 'game')} · dashed line = ${one(s.overall)} overall`
+  s.overall === null ? '' : `Average over ${plural(sumTries(s), 'target')} reached · dashed line = ${one(s.overall)} overall`
+const sumTries = (s: AtcStats) => s.targets.reduce((n, t) => n + t.tries, 0)
