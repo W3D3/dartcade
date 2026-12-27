@@ -3,8 +3,8 @@
   "$id": "adbridge/v1",
   "title": "adbridge/v1 — bridge → backend envelope",
   "description": "Every message the autodarts-bridge sends to the backend over WSS. The `kind` field is the discriminator; `data` shape depends on it. Raw BM frames are forwarded separately as bm.frame. See diff-rules.md for how the bridge derives dart/takeout/visit events from consecutive BM state snapshots.",
-  "x-adbridge-level": 5,
-  "$comment": "x-adbridge-level: the features of adbridge/v1 this schema describes. Raise it when the server gains something a bridge may rely on; that bridge then raises min_server_level in bridge/compat.json. The server keeps serving every lower level. 1: before bridge releases were split. 2: bridge.hello.level, bridge.update.tag. 3: bridge.source, vision.request. 4: samples.collect, vision.sample. 5: the bridge answers the server's WebSocket ping within its 5 s deadline (it sends frames of 32 KB at most), so the server pings it and counts the pong as a sign of life. See docs/superpowers/specs/2026-12-04-bridge-releases-design.md.",
+  "x-adbridge-level": 6,
+  "$comment": "x-adbridge-level: the features of adbridge/v1 this schema describes. Raise it when the server gains something a bridge may rely on; that bridge then raises min_server_level in bridge/compat.json. The server keeps serving every lower level. 1: before bridge releases were split. 2: bridge.hello.level, bridge.update.tag. 3: bridge.source, vision.request. 4: samples.collect, vision.sample. 5: the bridge answers the server's WebSocket ping within its 5 s deadline (it sends frames of 32 KB at most), so the server pings it and counts the pong as a sign of life. 6: webhook.send, a player's local webhook the bridge sends on its own network and answers with webhook.result. See docs/superpowers/specs/2026-12-04-bridge-releases-design.md.",
 
   "$defs": {
     "BridgeCloseCode": {
@@ -1130,6 +1130,43 @@
         "image": { "type": "string", "contentEncoding": "base64", "description": "For frame: the JPEG frame, base64-encoded." },
         "state": { "$ref": "#/$defs/VisionState", "description": "For state, calibrate and fit: the cameras after the request." }
       }
+    },
+    "WebhookSendData": {
+      "description": "Backend → bridge (kind webhook.send, level 6): send a player's local webhook, already rendered, to an address on the bridge's own network. The bridge refuses any address off the LAN (loopback only with DARTCADE_WEBHOOK_ALLOW_LOOPBACK=1), follows no redirect, and answers with a webhook.result carrying the same id. Header values may be secrets: kept in memory for this request only, never logged.",
+      "type": "object",
+      "required": ["id", "method", "url", "headers", "timeout_ms", "retry"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "method": { "type": "string", "enum": ["POST", "GET", "PUT", "PATCH"] },
+        "url": { "type": "string", "description": "http:// or https://" },
+        "headers": { "type": "object", "additionalProperties": { "type": "string" } },
+        "body": { "type": "string", "description": "Absent: no body." },
+        "timeout_ms": { "type": "integer", "minimum": 1, "maximum": 5000 },
+        "retry": { "type": "boolean", "description": "Try once more after a network error." }
+      }
+    },
+    "WebhookResultData": {
+      "type": "object",
+      "required": ["id", "duration_ms"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "description": "The webhook.send's id." },
+        "status": {
+          "type": "integer",
+          "description": "The answer's HTTP status. Absent: no answer (refused, timed out, could not connect)."
+        },
+        "duration_ms": { "type": "integer", "minimum": 0 },
+        "error": { "type": "string", "description": "Why it failed, for the owner's delivery log." },
+        "excerpt": { "type": "string", "description": "The start of the answer's body, at most 512 bytes." }
+      }
+    },
+    "WebhookResultMessage": {
+      "description": "Bridge → backend: the answer to a webhook.send. Not an event: no envelope, no seq, never acked or stored.",
+      "type": "object",
+      "required": ["kind", "data"],
+      "additionalProperties": false,
+      "properties": { "kind": { "type": "string", "const": "webhook.result" }, "data": { "$ref": "#/$defs/WebhookResultData" } }
     },
     "VisionResponseMessage": {
       "description": "Bridge → backend: the answer to a vision.request. Not an event: no envelope, no seq, never acked or stored.",

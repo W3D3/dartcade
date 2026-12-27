@@ -28,6 +28,7 @@ import (
 	"dartcade/bridge/internal/telemetry"
 	"dartcade/bridge/internal/transport"
 	"dartcade/bridge/internal/update"
+	"dartcade/bridge/internal/webhook"
 	"dartcade/bridge/internal/wled"
 	"github.com/charmbracelet/log"
 	"github.com/kardianos/service"
@@ -302,10 +303,15 @@ func run(ctx context.Context, cfg Config, cfgPath string, pinned, inSession bool
 	bigScreen := &bigscreen.Service{Addr: helperAddr, Version: buildVersion(), Send: func(kind string, data any) bool {
 		return tr.SendMessage(map[string]any{"kind": kind, "data": data})
 	}}
+	webhooks := webhook.NewHandler(send)
 	// Waited for before run returns, so a run on a switched source can listen and connect again
 	var wg sync.WaitGroup
 	defer wg.Wait()
-	wg.Add(2)
+	wg.Add(3)
+	go func() {
+		defer wg.Done()
+		webhooks.Run(ctx)
+	}()
 	go func() {
 		defer wg.Done()
 		if err := bigScreen.Run(ctx); err != nil {
@@ -314,7 +320,7 @@ func run(ctx context.Context, cfg Config, cfgPath string, pinned, inSession bool
 	}()
 	var switched atomic.Bool
 	tr.OnMessage(func(kind string, data json.RawMessage) {
-		if bigScreen.Handle(kind, data) {
+		if bigScreen.Handle(kind, data) || webhooks.Handle(kind, data) {
 			return
 		}
 		switch kind {

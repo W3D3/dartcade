@@ -62,6 +62,10 @@ export const VisionRequestDataSchema = z.object({ "id": z.string().min(1), "op":
 
 export const VisionResponseMessageSchema = z.object({ "kind": z.literal("vision.response"), "data": z.object({ "id": z.string(), "status": z.number().int(), "error": z.string().optional(), "image": z.string().base64().optional(), "state": z.object({ "calibrating": z.boolean(), "rings": z.object({ "bull50": z.number(), "bull25": z.number(), "single": z.number(), "treble": z.number(), "outer": z.number() }).optional(), "cameras": z.array(z.object({ "input": z.string(), "width": z.number().int(), "height": z.number().int(), "calibrated": z.boolean(), "error_px": z.number().optional(), "error_mm": z.number().optional(), "edges": z.number().int().optional(), "wires": z.array(z.array(z.object({ "x": z.number(), "y": z.number() }))).optional() })) }).optional() }) })
 
+export const WebhookSendDataSchema = z.object({ "id": z.string().min(1), "method": z.enum(["POST","GET","PUT","PATCH"]), "url": z.string(), "headers": z.record(z.string(), z.string()), "body": z.string().optional(), "timeout_ms": z.number().int().gte(1).lte(5000), "retry": z.boolean() })
+
+export const WebhookResultMessageSchema = z.object({ "kind": z.literal("webhook.result"), "data": z.object({ "id": z.string(), "status": z.number().int().optional(), "duration_ms": z.number().int().gte(0), "error": z.string().optional(), "excerpt": z.string().optional() }) })
+
 export const BridgeUpdateStatusMessageSchema = z.object({ "kind": z.literal("bridge.update.status"), "data": z.object({ "version": z.string(), "phase": z.enum(["downloading","verifying","installing","restarting","failed"]), "error": z.string().optional() }) })
 
 export const CamerasStatusMessageSchema = z.object({ "kind": z.literal("cameras.status"), "data": z.object({ "devices": z.array(z.object({ "input": z.string(), "name": z.string(), "calibrated": z.boolean() })), "cameras": z.array(z.string()), "fps": z.number().int().gte(5).lte(60), "lock": z.boolean(), "size": z.string().regex(new RegExp("^[0-9]+x[0-9]+$")), "locks": z.array(z.object({ "input": z.string(), "summary": z.string() })), "error": z.string().optional() }) })

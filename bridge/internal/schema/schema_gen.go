@@ -3790,6 +3790,189 @@ func (j *VisitOpenedData) UnmarshalJSON(value []byte) error {
 	return nil
 }
 
+type WebhookResultData struct {
+	// DurationMs corresponds to the JSON schema field "duration_ms".
+	DurationMs int `json:"duration_ms" yaml:"duration_ms" mapstructure:"duration_ms"`
+
+	// Why it failed, for the owner's delivery log.
+	Error *string `json:"error,omitempty,omitzero" yaml:"error,omitempty" mapstructure:"error,omitempty"`
+
+	// The start of the answer's body, at most 512 bytes.
+	Excerpt *string `json:"excerpt,omitempty,omitzero" yaml:"excerpt,omitempty" mapstructure:"excerpt,omitempty"`
+
+	// The webhook.send's id.
+	Id string `json:"id" yaml:"id" mapstructure:"id"`
+
+	// The answer's HTTP status. Absent: no answer (refused, timed out, could not
+	// connect).
+	Status *int `json:"status,omitempty,omitzero" yaml:"status,omitempty" mapstructure:"status,omitempty"`
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *WebhookResultData) UnmarshalJSON(value []byte) error {
+	var raw map[string]interface{}
+	if err := json.Unmarshal(value, &raw); err != nil {
+		return err
+	}
+	if _, ok := raw["duration_ms"]; raw != nil && !ok {
+		return fmt.Errorf("field duration_ms in WebhookResultData: required")
+	}
+	if _, ok := raw["id"]; raw != nil && !ok {
+		return fmt.Errorf("field id in WebhookResultData: required")
+	}
+	type Plain WebhookResultData
+	var plain Plain
+	if err := json.Unmarshal(value, &plain); err != nil {
+		return err
+	}
+	if 0 > plain.DurationMs {
+		return fmt.Errorf("field %s: must be >= %v", "duration_ms", 0)
+	}
+	*j = WebhookResultData(plain)
+	return nil
+}
+
+// Bridge → backend: the answer to a webhook.send. Not an event: no envelope, no
+// seq, never acked or stored.
+type WebhookResultMessage struct {
+	// Data corresponds to the JSON schema field "data".
+	Data WebhookResultData `json:"data" yaml:"data" mapstructure:"data"`
+
+	// Kind corresponds to the JSON schema field "kind".
+	Kind string `json:"kind" yaml:"kind" mapstructure:"kind"`
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *WebhookResultMessage) UnmarshalJSON(value []byte) error {
+	var raw map[string]interface{}
+	if err := json.Unmarshal(value, &raw); err != nil {
+		return err
+	}
+	if _, ok := raw["data"]; raw != nil && !ok {
+		return fmt.Errorf("field data in WebhookResultMessage: required")
+	}
+	if _, ok := raw["kind"]; raw != nil && !ok {
+		return fmt.Errorf("field kind in WebhookResultMessage: required")
+	}
+	type Plain WebhookResultMessage
+	var plain Plain
+	if err := json.Unmarshal(value, &plain); err != nil {
+		return err
+	}
+	if plain.Kind != "webhook.result" {
+		return fmt.Errorf("field %s: must be equal to %s", "kind", "webhook.result")
+	}
+	*j = WebhookResultMessage(plain)
+	return nil
+}
+
+// Backend → bridge (kind webhook.send, level 6): send a player's local webhook,
+// already rendered, to an address on the bridge's own network. The bridge refuses
+// any address off the LAN (loopback only with DARTCADE_WEBHOOK_ALLOW_LOOPBACK=1),
+// follows no redirect, and answers with a webhook.result carrying the same id.
+// Header values may be secrets: kept in memory for this request only, never
+// logged.
+type WebhookSendData struct {
+	// Absent: no body.
+	Body *string `json:"body,omitempty,omitzero" yaml:"body,omitempty" mapstructure:"body,omitempty"`
+
+	// Headers corresponds to the JSON schema field "headers".
+	Headers WebhookSendDataHeaders `json:"headers" yaml:"headers" mapstructure:"headers"`
+
+	// Id corresponds to the JSON schema field "id".
+	Id string `json:"id" yaml:"id" mapstructure:"id"`
+
+	// Method corresponds to the JSON schema field "method".
+	Method WebhookSendDataMethod `json:"method" yaml:"method" mapstructure:"method"`
+
+	// Try once more after a network error.
+	Retry bool `json:"retry" yaml:"retry" mapstructure:"retry"`
+
+	// TimeoutMs corresponds to the JSON schema field "timeout_ms".
+	TimeoutMs int `json:"timeout_ms" yaml:"timeout_ms" mapstructure:"timeout_ms"`
+
+	// http:// or https://
+	Url string `json:"url" yaml:"url" mapstructure:"url"`
+}
+
+type WebhookSendDataHeaders map[string]string
+
+type WebhookSendDataMethod string
+
+const WebhookSendDataMethodGET WebhookSendDataMethod = "GET"
+const WebhookSendDataMethodPATCH WebhookSendDataMethod = "PATCH"
+const WebhookSendDataMethodPOST WebhookSendDataMethod = "POST"
+const WebhookSendDataMethodPUT WebhookSendDataMethod = "PUT"
+
+var enumValues_WebhookSendDataMethod = []interface{}{
+	"POST",
+	"GET",
+	"PUT",
+	"PATCH",
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *WebhookSendDataMethod) UnmarshalJSON(value []byte) error {
+	var v string
+	if err := json.Unmarshal(value, &v); err != nil {
+		return err
+	}
+	var ok bool
+	for _, expected := range enumValues_WebhookSendDataMethod {
+		if reflect.DeepEqual(v, expected) {
+			ok = true
+			break
+		}
+	}
+	if !ok {
+		return fmt.Errorf("invalid value (expected one of %#v): %#v", enumValues_WebhookSendDataMethod, v)
+	}
+	*j = WebhookSendDataMethod(v)
+	return nil
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *WebhookSendData) UnmarshalJSON(value []byte) error {
+	var raw map[string]interface{}
+	if err := json.Unmarshal(value, &raw); err != nil {
+		return err
+	}
+	if _, ok := raw["headers"]; raw != nil && !ok {
+		return fmt.Errorf("field headers in WebhookSendData: required")
+	}
+	if _, ok := raw["id"]; raw != nil && !ok {
+		return fmt.Errorf("field id in WebhookSendData: required")
+	}
+	if _, ok := raw["method"]; raw != nil && !ok {
+		return fmt.Errorf("field method in WebhookSendData: required")
+	}
+	if _, ok := raw["retry"]; raw != nil && !ok {
+		return fmt.Errorf("field retry in WebhookSendData: required")
+	}
+	if _, ok := raw["timeout_ms"]; raw != nil && !ok {
+		return fmt.Errorf("field timeout_ms in WebhookSendData: required")
+	}
+	if _, ok := raw["url"]; raw != nil && !ok {
+		return fmt.Errorf("field url in WebhookSendData: required")
+	}
+	type Plain WebhookSendData
+	var plain Plain
+	if err := json.Unmarshal(value, &plain); err != nil {
+		return err
+	}
+	if utf8.RuneCountInString(string(plain.Id)) < 1 {
+		return fmt.Errorf("field %s length: must be >= %d", "id", 1)
+	}
+	if 5000 < plain.TimeoutMs {
+		return fmt.Errorf("field %s: must be <= %v", "timeout_ms", 5000)
+	}
+	if 1 > plain.TimeoutMs {
+		return fmt.Errorf("field %s: must be >= %v", "timeout_ms", 1)
+	}
+	*j = WebhookSendData(plain)
+	return nil
+}
+
 type WledApplyData struct {
 	// DeviceId corresponds to the JSON schema field "device_id".
 	DeviceId string `json:"device_id" yaml:"device_id" mapstructure:"device_id"`
