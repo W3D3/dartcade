@@ -132,13 +132,21 @@
     defaultsApplied = true
     untrack(() => {
       // A saved mode that's no longer offered (its flag is off for you) falls back to one that is
-      selectedMode = listedMode(selectedMode, games)
+      // A mode the tiles show stays picked even if the list predates its flag: the list reloads (keepGameModesCurrent)
+      if (!$shownModes.some(m => m.available && m.id === selectedMode)) selectedMode = listedMode(selectedMode, games)
       config = { ...(gameDefaults[selectedMode] ?? {}), ...(savedConfigs[selectedMode] ?? {}) }
       if (courseFromLink && games.some(g => g.id === 'minigolf')) {
         selectMode('minigolf')
         config = { ...config, course: courseFromLink }
       }
     })
+  })
+
+  // The picked mode's defaults arrived after it was picked (its flag turned on after the list loaded)
+  $effect(() => {
+    const defaults = gameDefaults[selectedMode]
+    if (defaults && untrack(() => Object.keys(config).length === 0))
+      config = { ...defaults, ...(untrack(() => savedConfigs)[selectedMode] ?? {}) }
   })
 
   // Your lobby, as /ws/me sums it up: the server decides which button you get
@@ -237,7 +245,9 @@
 <Layout title="Play">
   <main class="flex grow min-h-0 flex-col gap-4 md:gap-[22px] box-border min-w-0 overflow-y-auto p-4 md:p-[30px_36px] xl:p-[36px_44px]">
     <!-- Phones and tablets: the way back to your invites once the toast is closed (desktops have Invites in the nav) -->
-    {#if invites > 0}<div class="xl:hidden"><InvitesBanner count={invites} /></div>{/if}
+    {#if invites > 0}
+      <div class="xl:hidden"><InvitesBanner count={invites} /></div>
+    {/if}
     <!-- Phones and tablets have no side nav, where desktops get this card -->
     <div class="xl:hidden empty:hidden"><ConnectBoardCard compact /></div>
 
@@ -245,11 +255,13 @@
     <header class="flex flex-col gap-3 md:gap-[22px] {showPanel ? 'max-md:hidden' : ''}">
       <HubTabs
         hub="play"
-        sub={!canEditGame
-          ? 'The host picks the game. You play it in the lobby.'
-          : showPanel
-            ? `Set up ${shownName}, then choose who plays in the lobby.`
-            : 'Pick a game. Players are chosen in the lobby next.'}
+        sub={
+          !canEditGame
+            ? 'The host picks the game. You play it in the lobby.'
+            : showPanel
+              ? `Set up ${shownName}, then choose who plays in the lobby.`
+              : 'Pick a game. Players are chosen in the lobby next.'
+        }
       />
     </header>
 
@@ -312,9 +324,9 @@
               {#if shown}
                 <GameModeIcon mode={shown} />
                 <span class="flex flex-col gap-1 min-w-0">
-                  <span class="text-[11px] md:text-[12px] font-semibold label-caps text-text-dim"
-                    >{GAME_CATEGORIES.find(c => c.id === shown.cat)?.name}</span
-                  >
+                  <span class="text-[11px] md:text-[12px] font-semibold label-caps text-text-dim">
+                    {GAME_CATEGORIES.find(c => c.id === shown.cat)?.name}
+                  </span>
                   <h2 class="font-display font-bold text-[26px] md:text-[38px] leading-none uppercase">{shown.name}</h2>
                   <span class="text-[13px] md:text-[14px] text-text-muted">{shown.desc}</span>
                 </span>
