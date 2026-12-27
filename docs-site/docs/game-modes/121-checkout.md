@@ -7,6 +7,8 @@ slug: /game-modes/121-checkout
 
 # 121 Checkout
 
+Play it: [https://play.dartca.de/#/play/p121](https://play.dartca.de/#/play/p121)
+
 A checkout drill. Each try is a few darts to check out the target. Check it out and the target goes up by one. Miss and
 the miss rule decides where you go next. Play solo or take turns.
 

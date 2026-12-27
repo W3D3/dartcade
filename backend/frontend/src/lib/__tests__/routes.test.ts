@@ -117,3 +117,10 @@ describe('movedTo', () => {
     expect(movedTo('/play')).toBeNull()
   })
 })
+
+describe('a game link', () => {
+  it('opens the Play page on that game', () => {
+    expect(hrefs.play(undefined, 'minigolf')).toBe('#/play/minigolf')
+    expect(hrefs.play('x=1', 'killer')).toBe('#/play/killer?x=1')
+  })
+})

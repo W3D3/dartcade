@@ -6,6 +6,8 @@ sidebar_position: 8
 
 # Shanghai
 
+Play it: [https://play.dartca.de/#/play/shanghai](https://play.dartca.de/#/play/shanghai)
+
 :::info[Early access]
 
 This mode needs the flag `gamemode.shanghai.enabled` (on for admins by default). Until it is on for you, it doesn't show on the Play page.

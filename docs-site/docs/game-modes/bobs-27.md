@@ -6,6 +6,8 @@ sidebar_position: 9
 
 # Bob's 27
 
+Play it: [https://play.dartca.de/#/play/bobs27](https://play.dartca.de/#/play/bobs27)
+
 :::info[Early access]
 
 This mode needs the flag `gamemode.bobs27.enabled` (on for admins by default). Until it is on for you, it doesn't show on the Play page.

@@ -6,6 +6,8 @@ sidebar_position: 4
 
 # Minigolf
 
+Play it: [https://play.dartca.de/#/play/minigolf](https://play.dartca.de/#/play/minigolf)
+
 Your dart is the putter. The angle on the board is the direction, and the distance from the bull is the power. Then real
 physics rolls the ball over the hole, off the walls and into the cup. Everyone plays the same hole, one stroke per
 visit, and the lowest total over the course wins.

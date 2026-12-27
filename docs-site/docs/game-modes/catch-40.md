@@ -6,6 +6,8 @@ sidebar_position: 7
 
 # Catch 40
 
+Play it: [https://play.dartca.de/#/play/catch40](https://play.dartca.de/#/play/catch40)
+
 :::info[Early access]
 
 This mode needs the flag `gamemode.catch40.enabled` (on for admins by default). Until it is on for you, it doesn't show on the Play page.

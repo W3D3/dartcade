@@ -6,6 +6,8 @@ sidebar_position: 6
 
 # Higher Lower
 
+Play it: [https://play.dartca.de/#/play/hilo](https://play.dartca.de/#/play/hilo)
+
 A game about controlling your score instead of maximising it. There are two bars, high and low. Each visit must land
 above the high bar or below the low bar, and its total moves that bar for the next player. Land between them and you
 lose a life. The last player with lives left wins. You need at least two players.

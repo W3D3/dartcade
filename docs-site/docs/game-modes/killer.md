@@ -6,6 +6,8 @@ sidebar_position: 10
 
 # Killer
 
+Play it: [https://play.dartca.de/#/play/killer](https://play.dartca.de/#/play/killer)
+
 :::info[Early access]
 
 This mode needs the flag `gamemode.killer.enabled` (off for everyone by default). Until it is on for you, it doesn't show on the Play page.

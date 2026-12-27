@@ -86,4 +86,10 @@ describe('peekReturn', () => {
     expect(peekReturn(memory())).toBeNull()
     expect(peekReturn(null)).toBeNull()
   })
+
+  it('brings a signed-out visitor back to a game link', () => {
+    const s = memory()
+    rememberReturn(s, '#/play/minigolf')
+    expect(takeReturn(s)).toBe('/play/minigolf')
+  })
 })
