@@ -16633,10 +16633,10 @@
                                         "type": "string",
                                         "enum": [
                                           "any",
-                                          "double",
-                                          "treble"
+                                          "master",
+                                          "double"
                                         ],
-                                        "description": "What the last dart of a cut must be: anything that scores, a double or the bull, a treble."
+                                        "description": "What the last dart of a cut must be: anything that scores (grey), a double, a treble or the bull (blue, master out), a double or the bull (yellow, double out)."
                                       },
                                       "number": {
                                         "type": "integer",
@@ -16721,8 +16721,10 @@
                                         "enum": [
                                           "scored",
                                           "cut",
-                                          "bust"
-                                        ]
+                                          "bust",
+                                          "noout"
+                                        ],
+                                        "description": "noout: the darts left could no longer cut the wire, so the visit ended there (no penalty)."
                                       }
                                     }
                                   }
@@ -33464,10 +33466,10 @@
                                         "type": "string",
                                         "enum": [
                                           "any",
-                                          "double",
-                                          "treble"
+                                          "master",
+                                          "double"
                                         ],
-                                        "description": "What the last dart of a cut must be: anything that scores, a double or the bull, a treble."
+                                        "description": "What the last dart of a cut must be: anything that scores (grey), a double, a treble or the bull (blue, master out), a double or the bull (yellow, double out)."
                                       },
                                       "number": {
                                         "type": "integer",
@@ -33552,8 +33554,10 @@
                                         "enum": [
                                           "scored",
                                           "cut",
-                                          "bust"
-                                        ]
+                                          "bust",
+                                          "noout"
+                                        ],
+                                        "description": "noout: the darts left could no longer cut the wire, so the visit ended there (no penalty)."
                                       }
                                     }
                                   }
@@ -50366,10 +50370,10 @@
                                             "type": "string",
                                             "enum": [
                                               "any",
-                                              "double",
-                                              "treble"
+                                              "master",
+                                              "double"
                                             ],
-                                            "description": "What the last dart of a cut must be: anything that scores, a double or the bull, a treble."
+                                            "description": "What the last dart of a cut must be: anything that scores (grey), a double, a treble or the bull (blue, master out), a double or the bull (yellow, double out)."
                                           },
                                           "number": {
                                             "type": "integer",
@@ -50454,8 +50458,10 @@
                                             "enum": [
                                               "scored",
                                               "cut",
-                                              "bust"
-                                            ]
+                                              "bust",
+                                              "noout"
+                                            ],
+                                            "description": "noout: the darts left could no longer cut the wire, so the visit ended there (no penalty)."
                                           }
                                         }
                                       }
@@ -67197,10 +67203,10 @@
                                             "type": "string",
                                             "enum": [
                                               "any",
-                                              "double",
-                                              "treble"
+                                              "master",
+                                              "double"
                                             ],
-                                            "description": "What the last dart of a cut must be: anything that scores, a double or the bull, a treble."
+                                            "description": "What the last dart of a cut must be: anything that scores (grey), a double, a treble or the bull (blue, master out), a double or the bull (yellow, double out)."
                                           },
                                           "number": {
                                             "type": "integer",
@@ -67285,8 +67291,10 @@
                                             "enum": [
                                               "scored",
                                               "cut",
-                                              "bust"
-                                            ]
+                                              "bust",
+                                              "noout"
+                                            ],
+                                            "description": "noout: the darts left could no longer cut the wire, so the visit ended there (no penalty)."
                                           }
                                         }
                                       }

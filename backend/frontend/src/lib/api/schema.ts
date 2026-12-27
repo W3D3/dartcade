@@ -6190,8 +6190,11 @@ export interface components {
                 seat: number;
                 wire: number;
                 darts: number;
-                /** @enum {string} */
-                result: "cut" | "none" | "bust";
+                /**
+                 * @description noout: the darts left could no longer cut the wire
+                 * @enum {string}
+                 */
+                result: "cut" | "none" | "bust" | "noout";
             }[];
         };
         DungeonDetail: {

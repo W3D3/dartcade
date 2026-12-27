@@ -1776,8 +1776,8 @@
                   "colour": { "type": "string", "enum": ["grey", "blue", "yellow"] },
                   "finish": {
                     "type": "string",
-                    "enum": ["any", "double", "treble"],
-                    "description": "What the last dart of a cut must be: anything that scores, a double or the bull, a treble."
+                    "enum": ["any", "master", "double"],
+                    "description": "What the last dart of a cut must be: anything that scores (grey), a double, a treble or the bull (blue, master out), a double or the bull (yellow, double out)."
                   },
                   "number": { "type": "integer", "minimum": 1, "maximum": 180 },
                   "cut": { "type": "boolean" },
@@ -1808,7 +1808,11 @@
                 "properties": {
                   "wire": { "type": "integer", "minimum": 0 },
                   "points": { "type": "integer", "minimum": 0 },
-                  "result": { "type": "string", "enum": ["scored", "cut", "bust"] }
+                  "result": {
+                    "type": "string",
+                    "enum": ["scored", "cut", "bust", "noout"],
+                    "description": "noout: the darts left could no longer cut the wire, so the visit ended there (no penalty)."
+                  }
                 }
               }
             },

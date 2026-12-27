@@ -6,6 +6,7 @@ import { defuseSlots } from '../dartSlots'
 import { leavesBefore, msLeft, nextOffset, urgency } from '../defuse/view'
 import { extremes, timeWent, wireTimes } from '../defuse/result'
 import { parseSnapshot, type Snapshot } from '../ws'
+import { RULE_OF } from '$shared/defuse'
 import fixture from './fixtures/x01-snapshot.json'
 
 const base = parseSnapshot(fixture)!
@@ -15,7 +16,7 @@ const wire = (
   o: Partial<DefuseGame['wires'][number]> = {},
 ): DefuseGame['wires'][number] => ({
   colour,
-  finish: colour === 'grey' ? 'any' : colour === 'blue' ? 'double' : 'treble',
+  finish: RULE_OF[colour].finish,
   number,
   cut: false,
   cutBy: null,
@@ -117,6 +118,21 @@ describe('the slots', () => {
     expect(slots[0]).toMatchObject({ points: 'Bust', alert: true })
     expect(slots.slice(1).every(s => s.label === '')).toBe(true)
   })
+  it('end the visit at no outshot', () => {
+    const slots = defuseSlots({
+      darts: [dart('S10', 10, 1), dart('S3', 3, 1)],
+      visit: [
+        { wire: 1, points: 10, result: 'scored' },
+        { wire: 1, points: 3, result: 'noout' },
+      ],
+      before: [36, 26],
+      live: 1,
+      route: null,
+      locked: true,
+    })
+    expect(slots.map(s => s.points)).toEqual(['36 → 26', 'No outshot', ''])
+    expect(slots[1].alert).toBe(true)
+  })
 })
 
 describe('the result', () => {
@@ -147,7 +163,7 @@ describe('callouts and calls', () => {
     expect(calloutFor(snap(before), snap(game({ outcome: 'boom', boom: { wire: 1, left: 24 } })))).toMatchObject({
       kind: 'boom',
       wire: 2,
-      line: 'Double out · 24 of 57 left',
+      line: 'Master out · 24 of 57 left',
     })
   })
   it('calls a cut, the wrong wire and the end', () => {
@@ -159,6 +175,19 @@ describe('callouts and calls', () => {
     expect(eventCalls(snap(before), snap(game({ visit: [{ wire: 1, points: 0, result: 'bust' }] })))).toEqual([
       ['wrong_wire', 'busted', '0'],
     ])
+    expect(
+      eventCalls(
+        snap(before),
+        snap(
+          game({
+            visit: [
+              { wire: 1, points: 17, result: 'scored' },
+              { wire: 1, points: 19, result: 'noout' },
+            ],
+          }),
+        ),
+      ),
+    ).toEqual([['0']])
     expect(eventCalls(snap(before), snap(game({ outcome: 'boom' })))).toEqual([['boom']])
     expect(eventCalls(snap(before), snap(game({ totalVisits: [1, 0] })))).toEqual([['require_57', ['you_require', '57']]])
   })

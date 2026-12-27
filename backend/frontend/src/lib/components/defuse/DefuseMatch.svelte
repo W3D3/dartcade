@@ -31,8 +31,10 @@
     leavesBefore,
     msLeft,
     nextOffset,
+    visitEnd,
   } from '$lib/defuse/view'
   import { fmtClock } from '$lib/missions/view'
+  import { RULE_OF } from '$shared/defuse'
   import { tick } from '$lib/now'
   import { createSounds } from '$lib/sounds'
   import type { GameSettings } from '$lib/gameSettings'
@@ -95,6 +97,7 @@
     if (settings.soundBust) sounds.beep(s <= 5)
   })
   const bust = $derived(game.visit.at(-1)?.result === 'bust')
+  const ended = $derived(visitEnd(game))
   const lastCut = $derived(game.visit.findLast(v => v.result === 'cut') ?? null)
   const live = $derived(game.live === null ? null : game.wires[game.live])
   const slots = $derived(
@@ -138,7 +141,7 @@
     {onDart}
     {onCorrect}
     {onDartMove}
-    board={{ checkoutTargets: playing && !bust ? (game.route ?? []) : [] }}
+    board={{ checkoutTargets: playing ? (game.route ?? []) : [] }}
     bind:openDart
     class={cls}
     keypadClass="min-w-0"
@@ -164,9 +167,7 @@
     <span class="flex items-center gap-[6px]"><span class="w-[18px] h-[6px] rounded-sm bg-line-strong"></span>Cut</span>
     {#each ['grey', 'blue', 'yellow'] as const as c (c)}
       <span class="flex items-center gap-[6px]"
-        ><span class="size-[10px] rounded-full" style:background={WIRE_INK[c].main}></span>{FINISH_LABEL[
-          c === 'grey' ? 'any' : c === 'blue' ? 'double' : 'treble'
-        ]}</span
+        ><span class="size-[10px] rounded-full" style:background={WIRE_INK[c].main}></span>{FINISH_LABEL[RULE_OF[c].finish]}</span
       >
     {/each}
   </div>
@@ -215,16 +216,19 @@
   {/if}
 {/snippet}
 
-<!-- What this visit did: CUT (and which wire) or BUST, while its darts are in -->
+<!-- What this visit did: CUT (and which wire), BUST or NO OUTSHOT, while its darts are in -->
 {#snippet banner()}
-  {#if bust || lastCut}
+  {#if ended || lastCut}
     <div
       role="status"
       class="relative flex items-center justify-center px-[18px] py-[10px] rounded-card bg-surface-panel border border-line"
     >
       <span class="absolute left-5 top-1/2 -translate-y-1/2 text-body label-caps text-text-muted">This visit</span>
-      <span class="type-glyph {bust ? 'text-live-text' : 'text-accent'}">{bust ? 'BUST' : 'CUT'}</span>
-      {#if !bust && lastCut}<span class="absolute right-5 top-1/2 -translate-y-1/2 text-body label-caps text-text-muted"
+      <!-- NO OUTSHOT at glyph size would run over "This visit" -->
+      <span class="{ended === 'No outshot' ? 'type-page-title' : 'type-glyph'} {ended ? 'text-live-text' : 'text-accent'}"
+        >{(ended ?? 'Cut').toUpperCase()}</span
+      >
+      {#if !ended && lastCut}<span class="absolute right-5 top-1/2 -translate-y-1/2 text-body label-caps text-text-muted"
           >wire {lastCut.wire + 1}</span
         >{/if}
     </div>

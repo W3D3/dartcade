@@ -7673,7 +7673,7 @@ components:
               seat: { type: integer, minimum: 0 }
               wire: { type: integer, minimum: 0 }
               darts: { type: integer, minimum: 0, maximum: 3 }
-              result: { type: string, enum: [cut, none, bust] }
+              result: { type: string, enum: [cut, none, bust, noout], description: 'noout: the darts left could no longer cut the wire' }
     DungeonDetail:
       type: object
       required: [mode, summary, darts]

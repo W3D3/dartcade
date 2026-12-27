@@ -1,26 +1,28 @@
 <!--
   The live wire's card (Defuse-Solo, -Bust): which wire of how many, its rule, its number, what's left
-  of it this visit and what the last dart must be. Red after a bust, until the darts come out.
+  of it this visit and what the last dart must be. Red after a bust or no outshot, until the darts come out.
 -->
 <script lang="ts">
   import type { DefuseGame } from '$lib/api/game-ws'
-  import { FINISH_HINT, FINISH_LABEL, WIRE_INK } from '$lib/defuse/view'
+  import { FINISH_HINT, FINISH_LABEL, WIRE_INK, visitEnd } from '$lib/defuse/view'
 
   let { game, compact = false }: { game: DefuseGame; compact?: boolean } = $props()
 
   const wire = $derived(game.live === null ? null : game.wires[game.live])
-  const bust = $derived(game.visit.at(-1)?.result === 'bust')
+  const ended = $derived(visitEnd(game))
+  const bust = $derived(ended !== null)
+  const title = $derived(ended ?? 'Live wire')
 </script>
 
 {#if wire && game.live !== null}
   <section
-    aria-label="{bust ? 'Bust' : 'Live wire'} {game.live + 1} of {game.wires.length}: {wire.number}, {FINISH_LABEL[wire.finish]}"
+    aria-label="{title} {game.live + 1} of {game.wires.length}: {wire.number}, {FINISH_LABEL[wire.finish]}"
     class="shrink-0 box-border rounded-2xl bg-surface-active border-2 flex flex-col {compact
       ? 'px-4 py-3 gap-2'
       : 'px-[22px] py-[18px] gap-3'} {bust ? 'border-live' : 'border-accent'}"
   >
     <div class="flex items-center gap-[10px]">
-      <span class="text-caption font-bold label-caps {bust ? 'text-live' : 'text-accent'}">{bust ? 'Bust' : 'Live wire'}</span>
+      <span class="text-caption font-bold label-caps {bust ? 'text-live' : 'text-accent'}">{title}</span>
       <span class="text-small text-text-muted">{game.live + 1} of {game.wires.length}</span>
       <span
         class="ml-auto inline-flex items-center gap-[7px] h-7 px-3 rounded-full text-small font-bold label-caps whitespace-nowrap"

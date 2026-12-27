@@ -204,7 +204,7 @@ export function missionSlots(o: { darts: ThrownDart[]; chips: readonly { gain: n
  *  live wire's route; a bust ends the visit. A dart after a cut goes at the next wire ("Dart 3 · wire 4"). */
 export function defuseSlots(o: {
   darts: ThrownDart[]
-  visit: readonly { wire: number; points: number; result: 'scored' | 'cut' | 'bust' }[]
+  visit: readonly { wire: number; points: number; result: 'scored' | 'cut' | 'bust' | 'noout' }[]
   before: readonly number[]
   live: number | null
   route: readonly string[] | null
@@ -218,9 +218,11 @@ export function defuseSlots(o: {
         ? `Wire ${v.wire + 1} cut`
         : v.result === 'bust'
           ? 'Bust'
-          : `${o.before[i]} → ${o.before[i] - v.points}`
+          : v.result === 'noout'
+            ? 'No outshot'
+            : `${o.before[i]} → ${o.before[i] - v.points}`
     const slot = thrownSlot(d, i, v !== undefined && v.result !== 'bust' && v.points > 0, text)
-    return { ...slot, aria: `Dart ${i + 1}: ${slot.label}, ${text || 'no score'}`, alert: v?.result === 'bust' }
+    return { ...slot, aria: `Dart ${i + 1}: ${slot.label}, ${text || 'no score'}`, alert: v?.result === 'bust' || v?.result === 'noout' }
   })
   if (o.locked || o.live === null) return [...done, ...notThrown(done.length)]
   const moved = o.visit.some(v => v.wire !== o.live)

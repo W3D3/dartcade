@@ -4,7 +4,7 @@ import { VIEW, open, shot, hostLobby, addGuest, dart, startLobbyGame, openHash, 
 
 // Bomb Defusal (behind gamemode.defuse.enabled, on in the screenshot stack), the artboards Defuse-Solo, -Coop,
 // -Cut, -Bust, -Phone, -Boom, -Defused and FX-Defuse-Boom, FX-Defuse-Defused: the setup, a bomb being cut, the
-// visit that cut a wire, a bust, co-op, the callouts, both results and the details page. docs/defuse/<scene>-<size>.png
+// visit that cut a wire, a bust, no outshot, a yellow wire, co-op, the callouts, both results and the details page. docs/defuse/<scene>-<size>.png
 
 test.describe.configure({ mode: 'serial' })
 
@@ -95,6 +95,33 @@ test('Bomb Defusal cut and bust, desktop', async ({ browser }) => {
   await ctx.close()
 })
 
+for (const [view, size] of [
+  [VIEW.wide, 'desktop'],
+  [VIEW.phone, 'phone'],
+] as const) {
+  test(`Bomb Defusal no outshot, ${size}`, async ({ browser }) => {
+    const { ctx, page } = await open(browser, 'admin', view)
+    await bomb(page)
+    // D16 cuts the grey 32, S17 leaves 23 on the blue 40: no one dart finishes it, so the visit is over
+    await dart(page, 'D16')
+    await dart(page, 'S17')
+    await expect(page.getByRole('region', { name: /^No outshot/ })).toBeVisible()
+    await entryMode(page, 'Board')
+    await shot(page, `defuse/match-1p-${size}-noout.png`)
+    await ctx.close()
+  })
+}
+
+test('Bomb Defusal yellow wire, desktop', async ({ browser }) => {
+  const { ctx, page } = await open(browser, 'admin', VIEW.wide)
+  await bomb(page, [], BOMB({ wires: ['yellow', 'blue', 'grey', 'grey'] }))
+  // The yellow 51: S11 leaves 40, a double out
+  await dart(page, 'S11')
+  await entryMode(page, 'Board')
+  await shot(page, 'defuse/match-1p-desktop-yellow.png')
+  await ctx.close()
+})
+
 test('Bomb Defusal co-op, desktop', async ({ browser }) => {
   const { ctx, page } = await open(browser, 'admin', VIEW.wide)
   await bomb(page, ['Anna', 'Max'])
@@ -113,7 +140,8 @@ test('Bomb Defusal defused: the callout, the result and the details', async ({ b
   const id = await bomb(page)
   for (const d of ['D16', 'D20', 'D20']) await dart(page, d)
   await next(page)
-  for (const d of ['D16', 'T17']) await dart(page, d)
+  for (const d of ['D16', 'S11', 'D20']) await dart(page, d)
+  await next(page)
   await dart(page, 'D20')
   await page.waitForTimeout(3200)
   await shot(page, 'defuse/callout-defused-desktop.png', { animations: 'allow', settle: 0 })

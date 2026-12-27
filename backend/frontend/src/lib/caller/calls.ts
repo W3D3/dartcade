@@ -197,10 +197,14 @@ export function pickClips<T>(
 
 /**
  * Bomb Defusal: "Defused" or "Boom" at the end, "Wire cut" for each cut before it, a bust like X01's
- * (the pack's "Wrong wire", else "Busted", else "No score"), and what the live wire requires at the start,
+ * (the pack's "Wrong wire", else "Busted", else "No score"), "No score" when the darts left can no longer
+ * cut the wire, and what the live wire requires at the start,
  * after a cut with darts left and at each new visit, when its rule can cut it in the darts left.
  * `before` is null on a fresh page or a new game: only a game not yet started is announced then.
  */
+// A bust like X01's (the pack's "Wrong wire", else "Busted", else "No score"); no outshot: "No score"
+const END_CALL: Record<'bust' | 'noout', string[]> = { bust: ['wrong_wire', 'busted', '0'], noout: ['0'] }
+
 function defuseCalls(before: DefuseGame | null, after: DefuseGame): Call {
   const require = (): Call => {
     const wire = after.live === null ? null : after.wires[after.live]
@@ -213,7 +217,8 @@ function defuseCalls(before: DefuseGame | null, after: DefuseGame): Call {
   if (after.outcome !== null) return before.outcome === null ? [[after.outcome]] : []
   const cut = (g: DefuseGame) => g.wires.filter(w => w.cut).length
   if (cut(after) > cut(before)) return [['wire_cut'], ...(after.visit.length < 3 ? require() : [])]
-  if (after.visit.at(-1)?.result === 'bust' && before.visit.at(-1)?.result !== 'bust') return [['wrong_wire', 'busted', '0']]
+  const last = after.visit.at(-1)?.result
+  if (last !== before.visit.at(-1)?.result && (last === 'bust' || last === 'noout')) return [END_CALL[last]]
   const newVisit = sum(after.totalVisits) > sum(before.totalVisits) && after.visit.length === 0
   return newVisit ? require() : []
 }

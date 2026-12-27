@@ -25,27 +25,31 @@ const YELLOW = RULE_OF.yellow
 describe('scoreDart', () => {
   it('counts down like X01', () => {
     expect(scoreDart(57, d(17, 1), BLUE, '25_50')).toBe(40)
-    expect(scoreDart(40, d(20, 2), BLUE, '25_50')).toBe(0)
+    expect(scoreDart(40, d(20, 2), YELLOW, '25_50')).toBe(0)
   })
 
-  it('cuts a grey wire on any dart, a blue on a double or the bull, a yellow on a treble', () => {
+  it('cuts a grey wire on any dart, a blue on a double, treble or the bull, a yellow on a double or the bull', () => {
     expect(scoreDart(20, d(20, 1), GREY, '25_50')).toBe(0)
     expect(scoreDart(20, d(10, 2), GREY, '25_50')).toBe(0)
+    expect(scoreDart(40, d(20, 2), BLUE, '25_50')).toBe(0)
+    expect(scoreDart(60, d(20, 3), BLUE, '25_50')).toBe(0)
     expect(scoreDart(50, d(50, 1), BLUE, '25_50')).toBe(0)
-    expect(scoreDart(50, d(25, 2), BLUE, '25_50')).toBe(0)
-    expect(scoreDart(60, d(20, 3), YELLOW, '25_50')).toBe(0)
+    expect(scoreDart(50, d(25, 2), YELLOW, '25_50')).toBe(0)
+    expect(scoreDart(50, d(50, 1), YELLOW, '25_50')).toBe(0)
   })
 
   it('busts on the wrong last dart', () => {
     expect(scoreDart(20, d(20, 1), BLUE, '25_50')).toBe('bust')
-    expect(scoreDart(40, d(20, 2), YELLOW, '25_50')).toBe('bust')
-    expect(scoreDart(50, d(50, 1), YELLOW, '25_50')).toBe('bust')
+    expect(scoreDart(25, d(25, 1), BLUE, '25_50')).toBe('bust')
+    expect(scoreDart(50, d(25, 1), BLUE, '50_50')).toBe('bust')
+    expect(scoreDart(60, d(20, 3), YELLOW, '25_50')).toBe('bust')
+    expect(scoreDart(20, d(20, 1), YELLOW, '25_50')).toBe('bust')
   })
 
   it('busts below 0 and on a dead end', () => {
     expect(scoreDart(10, d(11, 1), GREY, '25_50')).toBe('bust')
     expect(scoreDart(21, d(20, 1), BLUE, '25_50')).toBe('bust')
-    expect(scoreDart(22, d(20, 1), YELLOW, '25_50')).toBe('bust')
+    expect(scoreDart(22, d(20, 1), BLUE, '25_50')).toBe(2)
     expect(scoreDart(21, d(20, 1), YELLOW, '25_50')).toBe('bust')
     expect(scoreDart(21, d(20, 1), GREY, '25_50')).toBe(1)
   })
@@ -61,8 +65,8 @@ describe('scoreDart', () => {
 
   it('knows the dead ends', () => {
     expect([1, 2, 3].map(n => deadEnd(n, 'any'))).toEqual([false, false, false])
+    expect([1, 2, 3].map(n => deadEnd(n, 'master'))).toEqual([true, false, false])
     expect([1, 2, 3].map(n => deadEnd(n, 'double'))).toEqual([true, false, false])
-    expect([1, 2, 3].map(n => deadEnd(n, 'treble'))).toEqual([true, true, false])
   })
 })
 
@@ -72,8 +76,8 @@ function bruteForce(rule: WireRule, bull: '25_50' | '50_50'): number[] {
   const out = new Set<number>()
   const points = (x: (typeof BOARD)[number]) => (x.segment.number === 25 && bull === '50_50' ? 50 : x.score)
   const lastOk = (x: (typeof BOARD)[number], f: WireFinish) =>
-    f === 'any' || (f === 'double' ? x.segment.multiplier === 2 || x.segment.number === 50 : x.segment.multiplier === 3)
-  const lowest = { any: 1, double: 2, treble: 3 }[rule.finish]
+    f === 'any' || x.segment.multiplier === 2 || x.segment.number === 50 || (f === 'master' && x.segment.multiplier === 3)
+  const lowest = { any: 1, master: 2, double: 2 }[rule.finish]
   const seqs = [
     ...BOARD.map(a => [a]),
     ...BOARD.flatMap(a => BOARD.map(b => [a, b])),
@@ -99,32 +103,42 @@ describe('the number tables', () => {
     for (const bull of ['25_50', '50_50'] as const) expect(finishableNumbers(rule, bull)).toEqual(bruteForce(rule, bull))
   })
 
-  it('leaves out what blue cannot finish', () => {
+  it('leaves out what yellow cannot finish', () => {
+    const yellow = finishableNumbers(YELLOW, '25_50')
+    for (const n of [1, 159, 162, 163, 165, 166, 168, 169]) expect(yellow).not.toContain(n)
+    expect(yellow.at(-1)).toBe(170)
+  })
+
+  it('finishes blue up to 180 on trebles, never from 1', () => {
     const blue = finishableNumbers(BLUE, '25_50')
-    for (const n of [1, 159, 162, 163, 165, 166, 168, 169]) expect(blue).not.toContain(n)
-    expect(blue.at(-1)).toBe(170)
+    expect(blue[0]).toBe(2)
+    expect(blue.at(-1)).toBe(180)
+    for (const n of [179, 178, 176]) expect(blue).not.toContain(n)
   })
 
   it('counts darts', () => {
-    expect(finishable(60, YELLOW, '25_50', 1)).toBe(true)
-    expect(finishable(61, YELLOW, '25_50', 1)).toBe(false)
-    expect(finishable(180, YELLOW, '25_50', 3)).toBe(true)
-    expect(finishable(180, YELLOW, '25_50', 2)).toBe(false)
+    expect(finishable(60, BLUE, '25_50', 1)).toBe(true)
+    expect(finishable(61, BLUE, '25_50', 1)).toBe(false)
+    expect(finishable(60, YELLOW, '25_50', 1)).toBe(false)
+    expect(finishable(180, BLUE, '25_50', 3)).toBe(true)
+    expect(finishable(180, BLUE, '25_50', 2)).toBe(false)
+    expect(finishable(110, YELLOW, '25_50', 2)).toBe(true)
+    expect(finishable(111, YELLOW, '25_50', 2)).toBe(false)
   })
 })
 
 describe('routeFor', () => {
-  it('gives the X01 hints for grey and blue', () => {
-    expect(routeFor(40, BLUE, 3, '25_50')).toEqual(['D20'])
-    expect(routeFor(57, BLUE, 2, '25_50')).toEqual(['S17', 'D20'])
+  it('gives the X01 hints for grey and yellow', () => {
+    expect(routeFor(40, YELLOW, 3, '25_50')).toEqual(['D20'])
+    expect(routeFor(57, YELLOW, 2, '25_50')).toEqual(['S17', 'D20'])
     expect(routeFor(19, GREY, 1, '25_50')).toEqual(['S19'])
   })
 
-  it('finds a treble out with the fewest darts', () => {
-    expect(routeFor(60, YELLOW, 3, '25_50')).toEqual(['T20'])
-    expect(routeFor(4, YELLOW, 3, '25_50')).toEqual(['S1', 'T1'])
-    expect(routeFor(180, YELLOW, 3, '25_50')).toEqual(['T20', 'T20', 'T20'])
-    expect(routeFor(180, YELLOW, 2, '25_50')).toBeNull()
+  it('finds a master out on a treble', () => {
+    expect(routeFor(60, BLUE, 3, '25_50')).toEqual(['T20'])
+    expect(routeFor(180, BLUE, 3, '25_50')).toEqual(['T20', 'T20', 'T20'])
+    expect(routeFor(180, BLUE, 2, '25_50')).toBeNull()
+    expect(routeFor(1, BLUE, 3, '25_50')).toBeNull()
   })
 
   it('gives only routes that cut the wire', () => {

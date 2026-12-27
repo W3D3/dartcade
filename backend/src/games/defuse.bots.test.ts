@@ -63,15 +63,17 @@ describe('Bomb Defusal bots', () => {
     expect(high).toBeGreaterThan(low)
   })
 
-  // Measured over 400 games at levels 3, 10 and 18: Easy 93/100/100%, Normal 10/98/100%, Hard 1/62/100%
-  it('defuse Normal almost always at level 10, and rarely at level 3', () => {
-    expect(rate('normal', 10)).toBeGreaterThan(0.9)
+  // Measured over 200 games at levels 3, 10 and 18: Easy 94.5/100/100%, Normal 1/68.5/100%, Hard 0/41/100%
+  it('defuse Normal about seven times in ten at level 10, and rarely at level 3', () => {
+    const r = rate('normal', 10)
+    expect(r).toBeGreaterThan(0.6)
+    expect(r).toBeLessThan(0.8)
     expect(rate('normal', 3)).toBeLessThan(0.3)
   })
 
-  it('defuse Hard about six times in ten at level 10', () => {
+  it('defuse Hard about four times in ten at level 10', () => {
     const r = rate('hard', 10)
-    expect(r).toBeGreaterThan(0.5)
-    expect(r).toBeLessThan(0.75)
+    expect(r).toBeGreaterThan(0.3)
+    expect(r).toBeLessThan(0.55)
   })
 })

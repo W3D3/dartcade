@@ -472,9 +472,9 @@ export type DefuseGame = EngineGameFields & {
   wires: {
     colour: 'grey' | 'blue' | 'yellow'
     /**
-     * What the last dart of a cut must be: anything that scores, a double or the bull, a treble.
+     * What the last dart of a cut must be: anything that scores (grey), a double, a treble or the bull (blue, master out), a double or the bull (yellow, double out).
      */
-    finish: 'any' | 'double' | 'treble'
+    finish: 'any' | 'master' | 'double'
     number: number
     cut: boolean
     /**
@@ -508,7 +508,10 @@ export type DefuseGame = EngineGameFields & {
   visit: {
     wire: number
     points: number
-    result: 'scored' | 'cut' | 'bust'
+    /**
+     * noout: the darts left could no longer cut the wire, so the visit ended there (no penalty).
+     */
+    result: 'scored' | 'cut' | 'bust' | 'noout'
   }[]
   /**
    * Server time (ms since the epoch) of the first dart; null before it.

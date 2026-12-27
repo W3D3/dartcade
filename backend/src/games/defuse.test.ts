@@ -7,11 +7,11 @@ import { PRESETS, resolvePresetTime, type BombSpec } from '../shared/defuse.js'
 import { setPresetTimes } from './defusePresetTimes.js'
 import { defuseModule, type DefuseConfig, type DefuseState } from './defuse.js'
 
-// grey 40, blue 32, yellow 60, grey 40: every number fixed by its range
+// grey 40, blue 36, yellow 50, grey 40: every number fixed by its range
 const BOMB: BombSpec = {
   wires: ['grey', 'blue', 'yellow', 'grey'],
   colours: [],
-  ranges: { grey: { min: 40, max: 40 }, blue: { min: 32, max: 32 }, yellow: { min: 60, max: 60 } },
+  ranges: { grey: { min: 40, max: 40 }, blue: { min: 36, max: 36 }, yellow: { min: 50, max: 50 } },
   timeS: 60,
 }
 const cfg = (o: Partial<DefuseConfig> = {}): DefuseConfig => ({
@@ -96,8 +96,8 @@ describe('cutting wires', () => {
     play(s, 'D20 S16')
     expect(view(s).wires[0].cut).toBe(true)
     expect(view(s).live).toBe(1)
-    expect(view(s).wires[1].left).toBe(16)
-    expect(view(s).route).toEqual(['D8'])
+    expect(view(s).wires[1].left).toBe(20)
+    expect(view(s).route).toEqual(['D10'])
     expect(view(s).visit.map(d => d.result)).toEqual(['cut', 'scored'])
   })
 
@@ -118,10 +118,10 @@ describe('cutting wires', () => {
 
   it.each([
     ['below 0', 'T20', 0],
-    ['the wrong last dart (blue)', 'D20 S20 S12', 1],
-    ['a dead end (blue)', 'D20 S20 S11', 1],
-    ['the wrong last dart (yellow)', 'D20 D16 D20 | D10 D20', 2],
-    ['a dead end (yellow)', 'D20 D16 D20 | S20 S19 S19', 2],
+    ['the wrong last dart (blue)', 'D20 S20 S16', 1],
+    ['a dead end (blue)', 'D20 S20 S15', 1],
+    ['the wrong last dart (yellow)', 'D20 T12 | S20 T10', 2],
+    ['a dead end (yellow)', 'D20 T12 | S17 D16', 2],
   ])('busts on %s: the penalty, the wire back, the visit over', (_, darts, wire) => {
     const s = start()
     play(s, darts)
@@ -133,14 +133,98 @@ describe('cutting wires', () => {
     expect(state(s).attempts.at(-1)?.result).toBe('bust')
   })
 
+  it('cuts a blue wire on a double or a treble, a yellow on a double or the bull', () => {
+    for (const darts of ['D20 D18', 'D20 T12', 'D20 S16 D10']) {
+      const s = start()
+      play(s, darts)
+      expect(view(s).wires[1].cut, darts).toBe(true)
+    }
+    for (const darts of ['D20 T12 | D25', 'D20 T12 | S10 D20']) {
+      const s = start()
+      play(s, darts)
+      expect(view(s).wires[2].cut, darts).toBe(true)
+    }
+  })
+
   it('defuses on the last cut: the clock stops on that dart, the takeout ends the game', () => {
     const s = start()
-    expect(play(s, 'D20 D16 T20 | S20 S20').won).toBe(false)
+    expect(play(s, 'D20 T12 D25 | S20 S20').won).toBe(false)
     expect(at(s, 90, { type: 'takeout' }).won).toBe(true)
     expect(view(s).outcome).toBe('defused')
     expect(view(s).timeLeftMs).toBe(61_000 - 6_000)
     expect(view(s).wires.map(w => w.cutBy)).toEqual([0, 0, 0, 0])
     expect(view(s).wires.map(w => w.cutAt)).toEqual([0, 1_000, 2_000, 5_000])
+  })
+})
+
+describe('no outshot: the wire can no longer be cut in this visit', () => {
+  // yellow 170 needs all three darts
+  const big = (o: Partial<BombSpec> = {}) =>
+    cfg({
+      custom: { ...BOMB, wires: ['yellow', 'grey', 'blue', 'grey'], ranges: { ...BOMB.ranges, yellow: { min: 170, max: 170 } }, ...o },
+    })
+
+  it.each([
+    ['after the first dart (yellow 170)', 'S20', 0, big()],
+    ['after the second dart (grey)', 'S17 M', 0, cfg()],
+    ['after the second dart (blue)', 'D20 | S10 S3', 1, cfg()],
+    ['after the second dart (yellow)', 'D20 T12 | S20 S19', 2, cfg()],
+  ])('%s: the visit ends, the wire goes back, no penalty', (_, darts, wire, c) => {
+    const s = start(1, c)
+    play(s, darts)
+    expect(view(s).visitLocked).toBe(true)
+    expect(view(s).visit.at(-1)?.result).toBe('noout')
+    expect(view(s).route).toBeNull()
+    expect(state(s).live).toBe(wire)
+    expect(state(s).left).toBe(state(s).wires[wire].number)
+    expect(state(s).attempts.at(-1)?.result).toBe('noout')
+    expect(view(s).busts).toBe(0)
+    expect(state(s).deadline).toBe(state(s).startedAt! + 60_000)
+  })
+
+  it('takes no more darts, and the takeout starts the next visit on the full wire', () => {
+    const s = start(2)
+    play(s, 'S17 M S3')
+    expect(state(s).visit).toHaveLength(2)
+    expect(state(s).attempts).toEqual([{ seat: 0, wire: 0, darts: 2, result: 'noout' }])
+    play(s, '|', 3)
+    expect(view(s).currentPlayer).toBe(1)
+    expect(view(s).visitLocked).toBe(false)
+    expect(view(s).wires[0].left).toBe(40)
+    expect(view(s).route).not.toBeNull()
+  })
+
+  it('reopens the visit when a correction makes the wire cuttable again, and gives no time back', () => {
+    const s = start()
+    play(s, 'S17 M')
+    at(s, 30, { type: 'correct_dart', visitIndex: 1, segment: { name: 'S3', number: 3, bed: 'SingleOuter', multiplier: 1 } })
+    expect(view(s).visitLocked).toBe(false)
+    expect(view(s).visit.map(d => d.result)).toEqual(['scored', 'scored'])
+    expect(view(s).route).not.toBeNull()
+    expect(state(s).attempts).toEqual([])
+    expect(state(s).deadline).toBe(61_000)
+  })
+
+  it('ends the visit without a no outshot when a cut leaves too few darts for the next wire', () => {
+    const s = start(
+      1,
+      cfg({ custom: { ...BOMB, wires: ['grey', 'yellow', 'grey', 'grey'], ranges: { ...BOMB.ranges, yellow: { min: 170, max: 170 } } } }),
+    )
+    play(s, 'D20')
+    expect(view(s).visitLocked).toBe(true)
+    expect(view(s).visit.map(d => d.result)).toEqual(['cut'])
+    expect(view(s).route).toBeNull()
+    expect(state(s).attempts).toEqual([{ seat: 0, wire: 0, darts: 1, result: 'cut' }])
+    play(s, 'T20 |', 1)
+    expect(state(s).visit).toEqual([])
+    expect(view(s).wires[1].left).toBe(170)
+  })
+
+  it('a bust is still a bust, not a no outshot', () => {
+    const s = start()
+    play(s, 'S20 T10')
+    expect(view(s).visit.at(-1)?.result).toBe('bust')
+    expect(view(s).busts).toBe(1)
   })
 })
 
@@ -166,7 +250,7 @@ describe('the clock', () => {
     play(s, 'D20 S10')
     expect(at(s, 70, { type: 'defuse_clock' }).won).toBe(true)
     expect(view(s).wires[0].cut).toBe(true)
-    expect(view(s).boom).toEqual({ wire: 1, left: 22 })
+    expect(view(s).boom).toEqual({ wire: 1, left: 26 })
     expect(state(s).attempts.map(a => [a.wire, a.darts, a.result])).toEqual([
       [0, 1, 'cut'],
       [1, 1, 'none'],
@@ -181,7 +265,7 @@ describe('the clock', () => {
   it('counts no dart that arrives after the deadline', () => {
     const s = start()
     play(s, 'D20 S16 |')
-    expect(at(s, 70, add('D8')).won).toBe(true)
+    expect(at(s, 70, add('D18')).won).toBe(true)
     expect(view(s).outcome).toBe('boom')
     expect(view(s).wires[1].cut).toBe(false)
   })
@@ -217,7 +301,7 @@ describe('the clock', () => {
 describe('co-op', () => {
   it('alternates seats by visit in lobby order, sharing one bomb', () => {
     const s = start(3)
-    play(s, 'D20 S1 S1 | D16 | S1 |')
+    play(s, 'D20 S2 S2 | T12 | S1 |')
     expect(state(s).attempts.map(a => [a.seat, a.wire, a.result])).toEqual([
       [0, 0, 'cut'],
       [0, 1, 'none'],
@@ -230,7 +314,7 @@ describe('co-op', () => {
 
   it('shares the result: every seat places first', () => {
     const s = start(2)
-    play(s, 'D20 D16 T20 | S20 S20')
+    play(s, 'D20 T12 D25 | S20 S20')
     const results = defuseModule.summarize(state(s), { totalDarts: [5, 0], totalVisits: [2, 0] })
     expect(results.map(r => r.placement)).toEqual([1, 1])
     expect(results[0].stats).toMatchObject({ victory: 1, wiresCut: 4, cuts: 3, darts: 3 })
@@ -239,7 +323,7 @@ describe('co-op', () => {
 
   it('keeps a best per preset, none for a custom bomb', () => {
     const s = start()
-    play(s, 'D20 D16 T20 | S20 S20')
+    play(s, 'D20 T12 D25 | S20 S20')
     expect(defuseModule.summarize(state(s), { totalDarts: [5], totalVisits: [2] })[0].stats).not.toHaveProperty('customTimeLeftMs')
     const normal = defuseModule.init(cfg({ difficulty: 'normal' }), [{ name: 'A' }])
     const done: DefuseState = { ...normal, outcome: 'defused', phase: 'finished', startedAt: 0, deadline: 240_000, endedAt: 100_000 }
@@ -257,7 +341,7 @@ describe('the record', () => {
 
   it('replays to the same state', () => {
     const s = start(2)
-    const { rows } = play(s, 'D20 S1 S1 | D16 T20 | T20 | S20 S20')
+    const { rows } = play(s, 'D20 S1 S1 | T12 S17 | D25 S20 S20')
     const again = start(2)
     replay(again, rows, () => undefined)
     expect(again.currentState).toEqual(s.currentState)
@@ -265,12 +349,12 @@ describe('the record', () => {
 
   it('details who cut each wire', () => {
     const s = start()
-    play(s, 'D20 D16 T20 | S20 S20')
+    play(s, 'D20 T12 D25 | S20 S20')
     const detail = defuseModule.detail([], state(s))
     expect(detail.wires.map(w => [w.colour, w.number, w.cutBy])).toEqual([
       ['grey', 40, 0],
-      ['blue', 32, 0],
-      ['yellow', 60, 0],
+      ['blue', 36, 0],
+      ['yellow', 50, 0],
       ['grey', 40, 0],
     ])
     expect(detail.attempts).toHaveLength(4)
