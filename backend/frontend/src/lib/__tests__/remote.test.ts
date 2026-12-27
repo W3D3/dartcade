@@ -9,6 +9,7 @@ import {
   isRemoteGame,
   myBoard,
   myBoardsInUse,
+  sharedBoardsInUse,
   noticeLines,
   rowSub,
   seatLines,
@@ -163,6 +164,16 @@ describe('myBoardsInUse', () => {
   it('none without a snapshot, or when none of the owner boards are in use', () => {
     expect(myBoardsInUse(null, [boardA])).toEqual([])
     expect(myBoardsInUse(remote(), [boardC])).toEqual([])
+  })
+})
+
+describe('sharedBoardsInUse', () => {
+  const garage = { id: 'board-a', name: 'Garage', online: true, ownerName: 'Chris' }
+
+  it("only a shared board at one of the viewer's own seats: the server lets them run nothing else", () => {
+    expect(sharedBoardsInUse(remote(), [garage])).toEqual([garage])
+    expect(sharedBoardsInUse(remote({ mySeats: [1] }), [garage])).toEqual([])
+    expect(sharedBoardsInUse(null, [garage])).toEqual([])
   })
 })
 

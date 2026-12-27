@@ -120,6 +120,10 @@ describe('commandError', () => {
     expect(commandError(autodarts, undefined)).toMatch(/try again/i)
   })
 
+  it("tells a friend on a shared board that it isn't theirs to run any more (403)", () => {
+    expect(commandError(autodarts, 403)).toMatch(/owner stopped sharing it/)
+  })
+
   it("says the bridge disconnected when the server says so, not that it didn't answer", () => {
     expect(commandError(autodarts, 503, BRIDGE_DISCONNECTED)).toBe(BRIDGE_DISCONNECTED)
     expect(commandError(autodarts, 503, 'board did not answer (update its bridge)')).toMatch(/did not answer/)

@@ -10,7 +10,7 @@
   import MaintenanceChip from '$lib/components/maintenance/MaintenanceChip.svelte'
   import WatchingPill from '$lib/components/watch/WatchingPill.svelte'
   import SettingsDrawer from '$lib/components/SettingsDrawer.svelte'
-  import type { Board } from '$lib/api'
+  import type { PanelBoard } from '$lib/api'
   import type { GameSettings } from '$lib/gameSettings.js'
   import type { MyBoard } from '$lib/remote'
 
@@ -40,8 +40,8 @@
     /** The phone header's name: the full one overflows next to its buttons. */
     shortTitle?: string
     meta?: string
-    /** The viewer's own boards currently in use in this game (whoever's seat they're on). */
-    boards: Board[]
+    /** The viewer's own boards currently in use in this game (whoever's seat they're on), then the shared ones they play at. */
+    boards: PanelBoard[]
     gameId: string
     /** The game has a score the caller announces: the drawer shows the caller. */
     scoreBased?: boolean
@@ -227,5 +227,11 @@
 {/if}
 
 {#if showSettings}
-  <SettingsDrawer bind:settings {gameId} {scoreBased} bigScreenBoardId={boards[0]?.id ?? null} onclose={() => (showSettings = false)} />
+  <SettingsDrawer
+    bind:settings
+    {gameId}
+    {scoreBased}
+    bigScreenBoardId={boards.find(b => !('ownerName' in b))?.id ?? null}
+    onclose={() => (showSettings = false)}
+  />
 {/if}

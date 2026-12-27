@@ -2,7 +2,7 @@
   import { Spinner } from '$lib/components/ui/spinner'
   import { hrefs } from '$lib/routes'
   import { Play, RotateCcw, SlidersHorizontal, Square, Sun } from '@lucide/svelte'
-  import { fetchBoardStatus, runBoardAction, type Board, type BoardAction, type BoardStatus } from '$lib/api'
+  import { fetchBoardStatus, runBoardAction, type BoardAction, type BoardStatus, type PanelBoard } from '$lib/api'
   import BoardStatusDot from './BoardStatusDot.svelte'
   import { DOT_TEXT, bmDotColor, bmStatusLabel, boardStatusOf, calibrateHref } from '$lib/boardStatus'
   import { createToast } from '$lib/toast'
@@ -16,7 +16,8 @@
     board,
     compact = false,
   }: {
-    board: Board
+    /** The viewer's own board, or a friend's shared one they play at: its commands only, the rest stays the owner's. */
+    board: PanelBoard
     /** The phone header: a 44 px button with only the status dot. */
     compact?: boolean
   } = $props()
@@ -25,6 +26,7 @@
   let busy = $state<string | null>(null)
   let polled = $state<BoardStatus | null>(null)
   const bmStatus = $derived(boardStatusOf(board, polled))
+  const owned = $derived('ownerName' in board ? null : board)
 
   // Primitives, so a new board object with the same id and status (every snapshot) doesn't restart polling
   const boardId = $derived(board.id)
@@ -116,6 +118,9 @@
           {bmLabel}
         </span>
       </div>
+      {#if 'ownerName' in board}
+        <p class="px-4 pt-3 text-caption text-text-muted">Shared by {board.ownerName}</p>
+      {/if}
 
       <!-- Controls -->
       <div class="p-3 flex flex-col gap-2">
@@ -171,8 +176,8 @@
           Reset
         </button>
 
-        <!-- Calibrate: a camera board's needs the Calibration tab, behind boards.vision.enabled -->
-        {#if !calibrateAt || $visionOn}
+        <!-- Calibrate: a camera board's needs the Calibration tab, behind boards.vision.enabled; that tab is the owner's -->
+        {#if !calibrateAt || ($visionOn && owned)}
           <button
             type="button"
             onclick={() => runAction('calibrate', 'calibrate')}
@@ -190,8 +195,8 @@
           </button>
         {/if}
 
-        <BigScreenButton {board} blocked={busy !== null} />
-        {#if $bigScreenOn}
+        {#if owned}<BigScreenButton board={owned} blocked={busy !== null} />{/if}
+        {#if owned && $bigScreenOn}
           <a
             href={hrefs.bigScreen(board.id)}
             class="text-[13px] text-center text-text-muted! underline underline-offset-4 hover:text-text!"

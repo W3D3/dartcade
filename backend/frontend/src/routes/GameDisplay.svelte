@@ -39,14 +39,24 @@
   import { labelToSegment } from '../lib/dartUtils.js'
   import { me } from '$lib/lobby/sockets'
   import { debounced } from '$lib/utils'
-  import { api, type Board, type Segment, type UserAction } from '$lib/api'
+  import { api, type Board, type SharedBoard, type Segment, type UserAction } from '$lib/api'
   import { isNarrowMatch, isPhone, isPortrait } from '$lib/viewport'
   import { matchLayout } from '$lib/matchLayout'
   import { matchView } from '$lib/matchView'
   import { canThrowNow, isMyTurn } from '$lib/turn'
   import type { NoticeMessage } from '$lib/api/game-ws'
   import { authClient } from '$lib/auth'
-  import { centerState, turnStatus, picksView, isManualTurn, myBoard, myBoardsInUse, noticeLines, startsOnKeypad } from '$lib/remote'
+  import {
+    centerState,
+    turnStatus,
+    picksView,
+    isManualTurn,
+    myBoard,
+    myBoardsInUse,
+    sharedBoardsInUse,
+    noticeLines,
+    startsOnKeypad,
+  } from '$lib/remote'
   import NotTurnToast from '../lib/components/NotTurnToast.svelte'
   import { createToast } from '$lib/toast'
   import { Toast } from '$lib/components/ui/toast/index.js'
@@ -125,11 +135,15 @@
   // The viewer's own boards (fetched once), for the status/controls panel on whichever of
   // them are playing in this game (see myBoards below)
   let myOwnBoards = $state<Board[]>([])
+  // The boards friends shared with the viewer (boards.sharing.enabled): the ones they play at get the panel too
+  let sharedBoards = $state<SharedBoard[]>([])
+  const sharingOn = flag('boards.sharing.enabled')
   let unsubBoardStatus: (() => void) | undefined
   async function loadOwnBoards() {
     try {
-      const { data } = await api.GET('/api/boards')
-      if (data) myOwnBoards = data.boards
+      const [own, shared] = await Promise.all([api.GET('/api/boards'), $sharingOn ? api.GET('/api/boards/shared') : null])
+      if (own.data) myOwnBoards = own.data.boards
+      if (shared?.data) sharedBoards = shared.data.boards
     } catch {
       /* keep the list */
     }
@@ -265,8 +279,8 @@
   // ── Game state ────────────────────────────────────────────────────────────
   const gameId = $derived(snapshot?.gameId ?? '')
   const boardId = $derived(snapshot?.boardId ?? null)
-  // The viewer's own boards actually playing in this game, for the status/controls panel in the header
-  const myBoards = $derived(myBoardsInUse(snapshot, myOwnBoards))
+  // The viewer's own boards actually playing in this game, then the shared ones they play at, for the status/controls panel in the header
+  const myBoards = $derived([...myBoardsInUse(snapshot, myOwnBoards), ...sharedBoardsInUse(snapshot, sharedBoards)])
   const players = $derived(snapshot?.players ?? [])
   // The snapshot's game narrowed by game id; both null for a game this page doesn't know
   const current = $derived(gameState(snapshot))

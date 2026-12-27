@@ -62,6 +62,14 @@ export function myBoardsInUse<T extends { id: string; online: boolean }>(snap: S
   return ownBoards.filter(b => online.has(b.id)).map(b => ({ ...b, online: online.get(b.id) === true }))
 }
 
+/** Of the boards friends shared with the viewer, the ones at the viewer's own seats in this game:
+ *  the only shared boards whose commands the server lets them run (findControllableBoard). */
+export function sharedBoardsInUse<T extends { id: string; online: boolean }>(snap: Snapshot | null, shared: T[]): T[] {
+  if (!snap) return []
+  const online = new Map(snap.seats.filter((s, i) => s.boardId !== null && snap.mySeats.includes(i)).map(s => [s.boardId, s.boardOnline]))
+  return shared.filter(b => online.has(b.id)).map(b => ({ ...b, online: online.get(b.id) === true }))
+}
+
 /** What the centre column shows. */
 export type CenterState =
   /** Your turn, or a local game: as always. */
