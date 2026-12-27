@@ -7,7 +7,7 @@ import { fmtClock } from '../missions/view.js'
 
 export const DIFFICULTY_LABEL: Record<Difficulty, string> = { easy: 'Easy', normal: 'Normal', hard: 'Hard', custom: 'Custom' }
 
-/** "Solo · Normal · 6 wires · 3:45", "Co-op · 3 players · Hard · 7 wires · 4:30" */
+/** "Solo · Normal · 6 wires · 6:30", "Co-op · 3 players · Hard · 7 wires · 7:30" */
 export const bombLine = (difficulty: Difficulty, wires: number, timeS: number, players: number): string =>
   [players > 1 ? `Co-op · ${players} players` : 'Solo', DIFFICULTY_LABEL[difficulty], `${wires} wires`, fmtClock(timeS * 1000)].join(' · ')
 

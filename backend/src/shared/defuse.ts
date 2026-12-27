@@ -137,15 +137,15 @@ const times = <const T>(n: number, x: T): T[] => Array.from({ length: n }, () =>
 
 const RANGES: BombSpec['ranges'] = { grey: { min: 2, max: 60 }, blue: { min: 2, max: 80 }, yellow: { min: 3, max: 120 } }
 
-/** First guesses from the issue, timed with bot runs (games/defuse.bots.test.ts). */
+/** One minute per wire and 30 s for the takeouts; bot runs in games/defuse.bots.test.ts show what that is worth. */
 export const PRESETS: Record<Preset, BombSpec> = {
-  easy: { wires: times(5, 'grey'), colours: ['grey'], ranges: { ...RANGES, grey: { min: 2, max: 40 } }, timeS: 180 },
-  normal: { wires: times(6, 'random'), colours: ['grey', 'blue'], ranges: RANGES, timeS: 225 },
+  easy: { wires: times(5, 'grey'), colours: ['grey'], ranges: { ...RANGES, grey: { min: 2, max: 40 } }, timeS: 330 },
+  normal: { wires: times(6, 'random'), colours: ['grey', 'blue'], ranges: RANGES, timeS: 390 },
   hard: {
     wires: [...times(6, 'random'), 'yellow'],
     colours: ['grey', 'blue', 'yellow'],
     ranges: { grey: { min: 41, max: 100 }, blue: { min: 41, max: 100 }, yellow: { min: 3, max: 120 } },
-    timeS: 270,
+    timeS: 450,
   },
 }
 
