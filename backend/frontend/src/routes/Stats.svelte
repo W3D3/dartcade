@@ -9,6 +9,8 @@
   import { querystring, replace } from 'svelte-spa-router'
   import Layout from '$lib/components/Layout.svelte'
   import HubTabs from '$lib/components/HubTabs.svelte'
+  import { Play } from '@lucide/svelte'
+  import { Button } from '$lib/components/ui/button'
   import { Chip } from '$lib/components/ui/chip'
   import { Select } from '$lib/components/ui/select'
   import { Skeleton } from '$lib/components/ui/skeleton'
@@ -30,7 +32,7 @@
   import { readParam, setParam } from '$lib/urlState'
   import { plural } from '$lib/fmt'
   import { StatsData, type StatsRequest } from '$lib/stats/data.svelte'
-  import { DEFAULT_PERIOD, PERIOD_IDS, modeName } from '$lib/stats/modes'
+  import { DEFAULT_PERIOD, PERIOD_IDS, modeHref, modeName } from '$lib/stats/modes'
   import { KINDS, KIND_IDS, OUT_IDS, OUT_LABELS, RANGE_IDS, compareNote, rangeNoun } from '$lib/stats/view'
   import { isStatsMode, type StatsMode } from '$shared/statsModes'
 
@@ -92,6 +94,8 @@
       ? { title: 'No stats yet', text: `Finish a game of ${name} and your numbers show up here.` }
       : { title: `No ${name} in ${rangeNoun(range)}`, text: `Try a longer period, or play a game of ${name}.` }
   })
+
+  const playLabel = $derived(`Play ${modeName(mode ?? 'x01')}`)
 
   const param = (key: string, value: string | null) => setParam('/stats', $querystring, key, value)
   const pickStart = (v: string) => param('start', v)
@@ -159,7 +163,12 @@
         >
           {#if empty}
             <StatsState kind="empty" title={emptyCopy.title} text={emptyCopy.text}>
-              {#snippet action()}<a class="underline" href={hrefs.play()}>Play</a>{/snippet}
+              {#snippet action()}
+                <Button href={hrefs.play(undefined, mode ?? 'x01')} variant="accent"><Play size={16} />{playLabel}</Button>
+                {#if mode && mode !== 'x01' && range !== 'all'}
+                  <Button href={modeHref(mode, 'all')} variant="outline">Show all time</Button>
+                {/if}
+              {/snippet}
             </StatsState>
           {:else if shown.mode === 'x01'}
             {@const note = compareNote(shown.stats.applied.range, shown.stats.before)}
