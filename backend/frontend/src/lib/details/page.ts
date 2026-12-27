@@ -112,6 +112,7 @@ const HEADLINE = {
   hilo: () => NO_HEADLINE,
   mission: () => NO_HEADLINE,
   dungeon: () => NO_HEADLINE,
+  defuse: () => NO_HEADLINE,
   killer: (d, sides) => {
     if (d.detail.mode !== 'killer') return NO_HEADLINE
     const taken = sides.map(s => (Object.hasOwn(s.values, 'livesTaken') ? s.values.livesTaken : 0))

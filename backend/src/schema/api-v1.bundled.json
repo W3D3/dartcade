@@ -17532,6 +17532,170 @@
           }
         }
       },
+      "DefuseDetail": {
+        "type": "object",
+        "required": [
+          "mode",
+          "difficulty",
+          "timeS",
+          "penaltyS",
+          "outcome",
+          "timeLeftMs",
+          "busts",
+          "boom",
+          "wires",
+          "attempts"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "defuse"
+            ]
+          },
+          "difficulty": {
+            "type": "string",
+            "enum": [
+              "easy",
+              "normal",
+              "hard",
+              "custom"
+            ]
+          },
+          "timeS": {
+            "type": "integer",
+            "minimum": 60,
+            "description": "The bomb's time in seconds"
+          },
+          "penaltyS": {
+            "type": "integer",
+            "enum": [
+              0,
+              10,
+              15,
+              30
+            ]
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "defused",
+              "boom",
+              null
+            ],
+            "nullable": true,
+            "description": "Null for a game that ended early"
+          },
+          "timeLeftMs": {
+            "type": "integer",
+            "minimum": 0,
+            "nullable": true
+          },
+          "busts": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "boom": {
+            "type": "object",
+            "nullable": true,
+            "description": "Where the bomb went off, the wire and what was left of it",
+            "required": [
+              "wire",
+              "left"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "wire": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "left": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "wires": {
+            "type": "array",
+            "description": "The bomb's wires in order",
+            "items": {
+              "type": "object",
+              "required": [
+                "colour",
+                "number",
+                "cutBy",
+                "cutAt"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "colour": {
+                  "type": "string",
+                  "enum": [
+                    "grey",
+                    "blue",
+                    "yellow"
+                  ]
+                },
+                "number": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 180
+                },
+                "cutBy": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "nullable": true,
+                  "description": "The seat that cut it"
+                },
+                "cutAt": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "nullable": true,
+                  "description": "When it was cut, in ms since the clock started"
+                }
+              }
+            }
+          },
+          "attempts": {
+            "type": "array",
+            "description": "Every go at a wire, in the order thrown: a seat's darts at one wire in one visit",
+            "items": {
+              "type": "object",
+              "required": [
+                "seat",
+                "wire",
+                "darts",
+                "result"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "seat": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "wire": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "darts": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 3
+                },
+                "result": {
+                  "type": "string",
+                  "enum": [
+                    "cut",
+                    "none",
+                    "bust"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
       "DungeonDetail": {
         "type": "object",
         "required": [
@@ -23546,6 +23710,9 @@
               },
               {
                 "$ref": "#/components/schemas/Bobs27Detail"
+              },
+              {
+                "$ref": "#/components/schemas/DefuseDetail"
               }
             ],
             "discriminator": {
@@ -23562,7 +23729,8 @@
                 "shanghai": "#/components/schemas/ShanghaiDetail",
                 "killer": "#/components/schemas/KillerDetail",
                 "dungeon": "#/components/schemas/DungeonDetail",
-                "bobs27": "#/components/schemas/Bobs27Detail"
+                "bobs27": "#/components/schemas/Bobs27Detail",
+                "defuse": "#/components/schemas/DefuseDetail"
               }
             }
           },

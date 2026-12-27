@@ -6149,6 +6149,49 @@ export interface components {
                 out: number | null;
             }[];
         };
+        DefuseDetail: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            mode: "defuse";
+            /** @enum {string} */
+            difficulty: "easy" | "normal" | "hard" | "custom";
+            /** @description The bomb's time in seconds */
+            timeS: number;
+            /** @enum {integer} */
+            penaltyS: 0 | 10 | 15 | 30;
+            /**
+             * @description Null for a game that ended early
+             * @enum {string|null}
+             */
+            outcome: "defused" | "boom" | null;
+            timeLeftMs: number | null;
+            busts: number;
+            /** @description Where the bomb went off, the wire and what was left of it */
+            boom: {
+                wire: number;
+                left: number;
+            } | null;
+            /** @description The bomb's wires in order */
+            wires: {
+                /** @enum {string} */
+                colour: "grey" | "blue" | "yellow";
+                number: number;
+                /** @description The seat that cut it */
+                cutBy: number | null;
+                /** @description When it was cut, in ms since the clock started */
+                cutAt: number | null;
+            }[];
+            /** @description Every go at a wire, in the order thrown: a seat's darts at one wire in one visit */
+            attempts: {
+                seat: number;
+                wire: number;
+                darts: number;
+                /** @enum {string} */
+                result: "cut" | "none" | "bust";
+            }[];
+        };
         DungeonDetail: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -7691,7 +7734,7 @@ export interface components {
         };
         GameDetail: {
             game: components["schemas"]["GameSummary"];
-            detail: components["schemas"]["X01Detail"] | components["schemas"]["AtcDetail"] | components["schemas"]["MinigolfDetail"] | components["schemas"]["P121Detail"] | components["schemas"]["Catch40Detail"] | components["schemas"]["HiloDetail"] | components["schemas"]["CricketDetail"] | components["schemas"]["MissionDetail"] | components["schemas"]["ShanghaiDetail"] | components["schemas"]["KillerDetail"] | components["schemas"]["DungeonDetail"] | components["schemas"]["Bobs27Detail"];
+            detail: components["schemas"]["X01Detail"] | components["schemas"]["AtcDetail"] | components["schemas"]["MinigolfDetail"] | components["schemas"]["P121Detail"] | components["schemas"]["Catch40Detail"] | components["schemas"]["HiloDetail"] | components["schemas"]["CricketDetail"] | components["schemas"]["MissionDetail"] | components["schemas"]["ShanghaiDetail"] | components["schemas"]["KillerDetail"] | components["schemas"]["DungeonDetail"] | components["schemas"]["Bobs27Detail"] | components["schemas"]["DefuseDetail"];
             stats: components["schemas"]["MatchStats"];
         };
         AdminGameDetail: {

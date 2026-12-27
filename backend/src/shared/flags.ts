@@ -82,6 +82,12 @@ export const FLAG_META = {
       'Shows Killer on the Play page: a party game where everyone owns a number, becomes a killer on their own double and takes the others’ lives. Off, no Killer game can start.',
     defaultRule: 'nobody',
   },
+  'gamemode.defuse.enabled': {
+    kind: 'boolean',
+    description:
+      'Shows Bomb Defusal on the Play page: a co-op bomb whose coloured wires are cut in order by checking out each one under its out rule before the clock runs out. Off, no Bomb Defusal game can start.',
+    defaultRule: 'nobody',
+  },
   'gamemode.dungeon.enabled': {
     kind: 'boolean',
     description:

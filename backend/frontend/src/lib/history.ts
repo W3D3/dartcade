@@ -102,6 +102,14 @@ const LIST_STAT = {
       ? null
       : { value: String(cleared), label: `${cleared === 1 ? 'room' : 'rooms'} · ${stat(me, 'victory') ? 'victory' : 'defeat'}` }
   },
+  // "Defused · 0:41 left", "Boom · 4/6 wires"
+  defuse: me => {
+    const cut = stat(me, 'wiresCut')
+    if (cut === undefined) return null
+    return stat(me, 'victory')
+      ? { value: 'Defused', label: `${fmtClock(stat(me, 'timeLeftMs') ?? 0)} left` }
+      : { value: 'Boom', label: `${cut}/${stat(me, 'wires') ?? cut} wires` }
+  },
   cricket: me => {
     const mpr = stat(me, 'mpr')
     return mpr === undefined ? null : { value: mpr.toFixed(1), label: 'MPR' }
@@ -227,6 +235,7 @@ const MODE_TILES = {
   // Practice modes count for no stats
   mission: () => [],
   dungeon: () => [],
+  defuse: () => [],
 } satisfies Record<GameId, (s: GameStats) => Tile[]>
 
 const COLUMNS_KEY = 'dartcade_history_columns_v1'

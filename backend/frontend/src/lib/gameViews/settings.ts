@@ -29,6 +29,8 @@ const rows = {
   bobs27: { display: [], sounds: wins(dartSounds) },
   killer: { display: [], sounds: wins(dartSounds) },
   dungeon: { display: [], sounds: dartSounds },
+  // A bust is the wrong wire; co-op has no winner to play a win sound for
+  defuse: { display: [], sounds: withBust },
 } satisfies Record<GameId, DrawerRows>
 
 export const drawerRows = (gameId: string): DrawerRows => (isGameId(gameId) ? rows[gameId] : { display: [], sounds: dartSounds })

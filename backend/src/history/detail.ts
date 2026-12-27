@@ -15,6 +15,7 @@ import type {
   ShanghaiDetail,
   KillerDetail,
   Bobs27Detail,
+  DefuseDetail,
   X01Detail,
 } from '../session/types.js'
 import { getFinishedGame, getGameDetails, saveGameDetail, type HistoryGame } from '../db/history.js'
@@ -35,6 +36,7 @@ export type Detail =
   | KillerDetail
   | Bobs27Detail
   | DungeonDetail
+  | DefuseDetail
 type Built = { detail: Detail; stats: MatchStats }
 
 // Bump when a mode's detail() or matchStats() output changes without its module version: every

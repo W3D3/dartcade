@@ -1725,6 +1725,157 @@
       ],
       "unevaluatedProperties": false
     },
+    "DefuseGame": {
+      "title": "DefuseGame",
+      "description": "Bomb Defusal view plus the engine's per-session fields: one bomb and one clock for every seat.",
+      "allOf": [
+        { "$ref": "#/$defs/EngineGameFields" },
+        {
+          "type": "object",
+          "required": [
+            "cfg",
+            "phase",
+            "wires",
+            "live",
+            "route",
+            "visit",
+            "startedAt",
+            "deadline",
+            "serverNow",
+            "timeLeftMs",
+            "outcome",
+            "boom",
+            "busts",
+            "order",
+            "currentPlayer",
+            "nextPlayer",
+            "winner",
+            "visitLocked"
+          ],
+          "properties": {
+            "cfg": {
+              "type": "object",
+              "required": ["difficulty", "penaltyS", "bullValue", "timeS"],
+              "additionalProperties": false,
+              "properties": {
+                "difficulty": { "type": "string", "enum": ["easy", "normal", "hard", "custom"] },
+                "penaltyS": { "type": "integer", "enum": [0, 10, 15, 30] },
+                "bullValue": { "type": "string", "enum": ["25_50", "50_50"] },
+                "timeS": { "type": "integer", "minimum": 60, "maximum": 600, "description": "The bomb's time, in seconds." }
+              }
+            },
+            "phase": { "type": "string", "enum": ["game", "finished"] },
+            "wires": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["colour", "finish", "number", "cut", "cutBy", "cutAt", "left", "busts"],
+                "additionalProperties": false,
+                "properties": {
+                  "colour": { "type": "string", "enum": ["grey", "blue", "yellow"] },
+                  "finish": {
+                    "type": "string",
+                    "enum": ["any", "double", "treble"],
+                    "description": "What the last dart of a cut must be: anything that scores, a double or the bull, a treble."
+                  },
+                  "number": { "type": "integer", "minimum": 1, "maximum": 180 },
+                  "cut": { "type": "boolean" },
+                  "cutBy": { "type": ["integer", "null"], "minimum": 0, "description": "The seat that cut it." },
+                  "cutAt": { "type": ["integer", "null"], "minimum": 0, "description": "When it was cut, in ms since the clock started." },
+                  "left": {
+                    "type": ["integer", "null"],
+                    "minimum": 0,
+                    "description": "What's left of it in this visit; null unless it is the live wire."
+                  },
+                  "busts": { "type": "integer", "minimum": 0, "description": "Busts on this wire so far." }
+                }
+              }
+            },
+            "live": { "type": ["integer", "null"], "minimum": 0, "description": "The wire to cut now; null once defused." },
+            "route": {
+              "type": ["array", "null"],
+              "items": { "type": "string" },
+              "description": "The darts that cut the live wire with the darts left in the visit (S20, D20, T20, 25, Bull); null when none can."
+            },
+            "visit": {
+              "type": "array",
+              "description": "The open visit's darts (at most three): the wire each went at, what it took off and what it did.",
+              "items": {
+                "type": "object",
+                "required": ["wire", "points", "result"],
+                "additionalProperties": false,
+                "properties": {
+                  "wire": { "type": "integer", "minimum": 0 },
+                  "points": { "type": "integer", "minimum": 0 },
+                  "result": { "type": "string", "enum": ["scored", "cut", "bust"] }
+                }
+              }
+            },
+            "startedAt": {
+              "type": ["integer", "null"],
+              "minimum": 0,
+              "description": "Server time (ms since the epoch) of the first dart; null before it."
+            },
+            "deadline": {
+              "type": ["integer", "null"],
+              "minimum": 0,
+              "description": "Server time the bomb goes off: the start plus the time, minus every bust's penalty."
+            },
+            "serverNow": {
+              "type": ["integer", "null"],
+              "minimum": 0,
+              "description": "Server time of the latest input the game heard."
+            },
+            "timeLeftMs": {
+              "type": ["integer", "null"],
+              "minimum": 0,
+              "description": "The time left when the game ended; null while it runs."
+            },
+            "outcome": { "type": ["string", "null"], "enum": ["defused", "boom", null] },
+            "boom": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "required": ["wire", "left"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "wire": { "type": "integer", "minimum": 0 },
+                    "left": { "type": "integer", "minimum": 0 }
+                  }
+                },
+                { "type": "null" }
+              ],
+              "description": "Where the bomb went off: the wire and what was left of it."
+            },
+            "busts": { "type": "integer", "minimum": 0 },
+            "order": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "description": "The seats in throwing order." },
+            "currentPlayer": { "type": "integer", "minimum": 0 },
+            "nextPlayer": { "type": ["integer", "null"], "minimum": 0 },
+            "winner": {
+              "type": ["integer", "null"],
+              "description": "0 once the game is over (co-op: everyone shares the result in `outcome`)."
+            },
+            "visitLocked": { "type": "boolean" }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    "DefuseSnapshot": {
+      "title": "DefuseSnapshot",
+      "allOf": [
+        { "$ref": "#/$defs/SnapshotBase" },
+        {
+          "type": "object",
+          "required": ["gameId", "game"],
+          "properties": {
+            "gameId": { "const": "defuse" },
+            "game": { "$ref": "#/$defs/DefuseGame" }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
     "KillerEffect": {
       "title": "KillerEffect",
       "description": "What one dart did: nothing, a step towards becoming a killer, lives taken from a seat (the thrower itself for its own number), or lives healed.",
@@ -3078,6 +3229,9 @@
         },
         {
           "$ref": "#/$defs/Bobs27Snapshot"
+        },
+        {
+          "$ref": "#/$defs/DefuseSnapshot"
         }
       ]
     },
@@ -3285,6 +3439,18 @@
             }
           },
           "description": "Mission: the screen's countdown reached 0; the server checks the time itself."
+        },
+        {
+          "title": "DefuseClockAction",
+          "type": "object",
+          "required": ["type"],
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "const": "defuse_clock"
+            }
+          },
+          "description": "Bomb Defusal: the screen's countdown reached 0; the server checks the time itself."
         },
         {
           "title": "DungeonPickClassAction",

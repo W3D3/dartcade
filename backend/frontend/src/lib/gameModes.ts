@@ -14,6 +14,7 @@ import minigolfImg from './assets/games/minigolf.svg'
 import dungeonImg from './assets/games/dungeon.svg'
 import p121Img from './assets/games/p121.svg'
 import bobsImg from './assets/games/bobs.svg'
+import defuseImg from './assets/games/defuse.svg'
 import soccerImg from './assets/games/soccer.svg'
 import hiloImg from './assets/games/hilo.svg'
 import catch40Img from './assets/games/catch40.svg'
@@ -143,6 +144,16 @@ export const GAME_MODES: GameMode[] = [
     img: bobsImg,
     available: true,
     flag: 'gamemode.bobs27.enabled',
+  },
+  {
+    id: 'defuse',
+    ink: [0.104, 0.206, 0.896, 0.769],
+    name: 'Bomb Defusal',
+    desc: 'Cut every wire by checking out its number before the clock runs out.',
+    cat: 'practice',
+    img: defuseImg,
+    available: true,
+    flag: 'gamemode.defuse.enabled',
   },
   {
     id: 'soccer',
