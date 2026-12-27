@@ -2,6 +2,8 @@
      schema as you type, saved together. A new signing secret is shown once by the section. -->
 <script lang="ts">
   import { SvelteMap } from 'svelte/reactivity'
+  import Select from '$lib/components/ui/select/select.svelte'
+  import { PRESETS, fromPreset } from '$lib/webhooks/presets'
   import { Modal } from '$lib/components/ui/modal'
   import * as Tabs from '$lib/components/ui/tabs'
   import { Button } from '$lib/components/ui/button/index.js'
@@ -93,6 +95,17 @@
 </script>
 
 <Modal {onclose} title={id ? 'Edit webhook' : 'New webhook'} widthClass="max-w-2xl" class="md:p-6">
+  {#if id === null}
+    <Select
+      label="Start from"
+      value=""
+      onchange={(picked: string) => {
+        const p = PRESETS.find(x => x.id === picked)
+        if (p) draft = fromPreset(p, boards)
+      }}
+      options={[{ value: '', label: 'Start from a preset…' }, ...PRESETS.map(p => ({ value: p.id, label: p.label }))]}
+    />
+  {/if}
   <Tabs.Root bind:value={tab} class="flex flex-col gap-4">
     <Tabs.List aria-label="Webhook" class="flex border-b border-line-2">
       <Tabs.Trigger variant="line" value="trigger">Trigger</Tabs.Trigger>
