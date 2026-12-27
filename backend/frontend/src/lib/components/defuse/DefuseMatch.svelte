@@ -22,9 +22,20 @@
   import DefuseLiveWire from './DefuseLiveWire.svelte'
   import { bestStat } from '$lib/p121/best'
   import { defuseSlots } from '$lib/dartSlots'
-  import { CLOCK_RETRY_MS, DIFFICULTY_LABEL, FINISH_LABEL, WIRE_INK, leavesBefore, msLeft, nextOffset } from '$lib/defuse/view'
+  import {
+    CLOCK_RETRY_MS,
+    DIFFICULTY_LABEL,
+    FINISH_LABEL,
+    WIRE_INK,
+    countdownBeep,
+    leavesBefore,
+    msLeft,
+    nextOffset,
+  } from '$lib/defuse/view'
   import { fmtClock } from '$lib/missions/view'
   import { tick } from '$lib/now'
+  import { createSounds } from '$lib/sounds'
+  import type { GameSettings } from '$lib/gameSettings'
 
   let {
     game,
@@ -46,6 +57,7 @@
     turn = null,
     send = () => {},
     player = false,
+    settings,
   }: {
     game: DefuseGame
     who: Who[]
@@ -53,6 +65,7 @@
     send?: (action: UserAction) => void
     /** The viewer plays in this game: their screen tells the server when the countdown reaches 0. */
     player?: boolean
+    settings: Pick<GameSettings, 'soundBust' | 'effectsVolume'>
   } & MatchControls = $props()
 
   const cp = $derived(game.currentPlayer)
@@ -72,6 +85,15 @@
     seen = serverNow
   })
   const ms = $derived(msLeft(game, $tick + offset))
+  // A beep a second in the last 20, on the same corrected clock as the display (never on a finished game)
+  const sounds = createSounds(() => settings.effectsVolume)
+  let lastBeep: number | null = null
+  $effect(() => {
+    const s = countdownBeep(ms, lastBeep, playing && game.deadline !== null)
+    if (s === null) return
+    lastBeep = s
+    if (settings.soundBust) sounds.beep(s <= 5)
+  })
   const bust = $derived(game.visit.at(-1)?.result === 'bust')
   const lastCut = $derived(game.visit.findLast(v => v.result === 'cut') ?? null)
   const live = $derived(game.live === null ? null : game.wires[game.live])

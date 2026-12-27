@@ -32,6 +32,9 @@ from its full number.
 - **Wrong wire** (a bust): going below 0, being left on a number the wire can't be cut from (1 on blue, 1 or 2 on
   yellow), or reaching 0 on the wrong last dart. The clock loses the bust penalty and your visit ends.
 - A miss scores nothing and is never a bust.
+- Sounds play only for what happens while you watch, never on a page reload. A cut wire snips and chimes (the hit
+  sound switch in the settings drawer). The last 20 seconds beep once a second, faster in the last five, and the bomb
+  going off booms (both the bust sound switch). Every sound follows the sound effects volume.
 
 ## The clock
 

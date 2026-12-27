@@ -57,6 +57,18 @@ export const nextOffset = (seen: number | null | undefined, serverNow: number | 
 /** The clock turns urgent in the last 30 s and in the last 10 s. */
 export const urgency = (ms: number): 'calm' | 'hurry' | 'final' => (ms <= 10_000 ? 'final' : ms <= 30_000 ? 'hurry' : 'calm')
 
+/** The countdown beeps in the last this many seconds. */
+export const BEEP_FROM_S = 20
+
+/**
+ * The second to beep for at `ms` left, or null: one beep per whole second from 20 down to 1, never twice for
+ * the same second (`last`), none while the clock isn't running or once it reached 0 (the boom takes over).
+ */
+export function countdownBeep(ms: number, last: number | null, running: boolean): number | null {
+  const s = Math.ceil(ms / 1000)
+  return running && ms > 0 && s <= BEEP_FROM_S && s !== last ? s : null
+}
+
 /** How often the screen asks the server again once its countdown reached 0 (the server may be behind). */
 export const CLOCK_RETRY_MS = 2_000
 

@@ -92,6 +92,35 @@ export function createSounds(volume: () => number) {
     knock: () => tone(1400, 0.035, 'triangle', TARGET),
     /** The ball dropping into the cup: a falling plop. */
     cup: () => glide(700, 180, 0.22, 'sine', TARGET),
+    /** A wire cut: a crisp snip, then a small rising chime. */
+    cut: () => {
+      glide(3200, 900, 0.04, 'square', TARGET / 2)
+      ;[1319, 1760, 2349].forEach((f, i) => tone(f, i === 2 ? 0.3 : 0.1, 'sine', TARGET / 2, 0.06 + i * 0.07))
+    },
+    /** The countdown's beep, once a second; higher in the last five. */
+    beep: (urgent: boolean) => tone(urgent ? 1760 : 1175, 0.07, 'square', TARGET / 3),
+    /** The bomb going off: a low thump under a burst of noise that closes down. */
+    boom: () => {
+      glide(110, 35, 0.6, 'sine', TARGET)
+      const gainValue = TARGET * effectsGain(volume())
+      const ctx = audioContext()
+      if (gainValue <= 0 || !ctx) return
+      const len = Math.floor(ctx.sampleRate * 1.4)
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate)
+      const data = buf.getChannelData(0)
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1
+      const src = ctx.createBufferSource()
+      const lowpass = ctx.createBiquadFilter()
+      const gain = ctx.createGain()
+      src.buffer = buf
+      lowpass.type = 'lowpass'
+      lowpass.frequency.setValueAtTime(5000, ctx.currentTime)
+      lowpass.frequency.exponentialRampToValueAtTime(120, ctx.currentTime + 1.3)
+      gain.gain.setValueAtTime(gainValue, ctx.currentTime)
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.4)
+      src.connect(lowpass).connect(gain).connect(effectsBus(ctx))
+      src.start()
+    },
     /** A leg won: a quick rising major triad, the top note held. */
     legWin: () => [523, 659, 784].forEach((f, i) => tone(f, i === 2 ? 0.45 : 0.12, 'triangle', TARGET, i * 0.09)),
     /** The match won: a fanfare up to the octave, then the chord rung out. */

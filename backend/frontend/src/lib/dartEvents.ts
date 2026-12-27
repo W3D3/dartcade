@@ -7,7 +7,7 @@ import { isHit, targetOf } from './bobs27/view.js'
 
 export type DartSound = 'hit' | 'double' | 'treble' | 'miss' | 'bust'
 /** `number` is the segment of a treble, which decides whether it gets the treble sound. */
-export type DartEvent = { kind: DartSound | 'switch'; seat: number; number?: number }
+export type DartEvent = { kind: DartSound | 'switch' | 'cut' | 'boom'; seat: number; number?: number }
 /** What the events read of a game: the seat up, the open visit's darts, the seat whose visit just
  *  went bust (null for none), and which darts hit (left out: a dart that scores is a hit). */
 export type EventGame = {
@@ -15,6 +15,10 @@ export type EventGame = {
   currentVisitDarts: Dart[]
   bust?: number | null
   currentVisitHits?: boolean[]
+  /** Bomb Defusal: wires cut so far; one more is the event, whatever else the dart did. */
+  cuts?: number
+  /** Bomb Defusal: the bomb went off. */
+  boom?: boolean
 }
 
 /** How each game mode reads as dart events; a mode added to the snapshot must say how it sounds here. */
@@ -56,7 +60,13 @@ function eventGame(s: Snapshot): EventGame {
     // A dart that took something off the wire is a hit; the wrong wire is the bust
     case 'defuse': {
       const { visit, currentPlayer } = s.game
-      return { ...s.game, bust: visit.at(-1)?.result === 'bust' ? currentPlayer : null, currentVisitHits: visit.map(d => d.points > 0) }
+      return {
+        ...s.game,
+        bust: visit.at(-1)?.result === 'bust' ? currentPlayer : null,
+        currentVisitHits: visit.map(d => d.points > 0),
+        cuts: s.game.wires.filter(w => w.cut).length,
+        boom: s.game.outcome === 'boom',
+      }
     }
     case 'mission': {
       // A hit is a dart that moved its step on (the open visit's chips, in dart order)
@@ -89,6 +99,8 @@ export function dartSound(
 export function dartEvent(before: EventGame, after: EventGame): DartEvent | null {
   const seat = after.currentPlayer
   if (after.bust != null && before.bust == null) return { kind: 'bust', seat: after.bust }
+  if (after.boom && !before.boom) return { kind: 'boom', seat }
+  if (after.cuts !== undefined && after.cuts > (before.cuts ?? 0)) return { kind: 'cut', seat }
   const now = after.currentVisitDarts
   if (now.length > before.currentVisitDarts.length) {
     const i = now.length - 1
