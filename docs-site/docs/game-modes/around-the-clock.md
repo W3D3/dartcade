@@ -6,6 +6,8 @@ sidebar_position: 3
 
 # Around the Clock
 
+Play it: [https://play.dartca.de/#/play/atc](https://play.dartca.de/#/play/atc)
+
 Race around the board. Hit your current target to move on to the next one. The first player to hit the finishing target
 wins.
 

@@ -23,6 +23,7 @@
   import { userCourses } from '$lib/minigolf/userCourses'
   import {
     chosenGame as pickChosenGame,
+    linkedGame,
     offersNewLobby,
     playAction,
     playLabel,
@@ -30,10 +31,13 @@
     startFreshLobby,
     type PlayAction,
   } from '$lib/lobby/play'
+  import { hrefs } from '$lib/routes'
   import { loadPrefs, savePrefs } from '$lib/gamePrefs'
   import { loadSettings } from '$lib/gameSettings'
   import GameModeIcon from '$lib/components/GameModeIcon.svelte'
   import { GAME_CATEGORIES, GAME_MODES, gameModes, listedMode, shownModes, withDefaults } from '$lib/gameModes'
+
+  let { params = {} }: { params?: { mode?: string } } = $props()
 
   // ── Preference persistence ──────────────────────────────────────────────────
   const X01_DEFAULTS: Record<string, unknown> = {
@@ -71,6 +75,8 @@
   // opens on every game; the saved mode's settings are still there once it's picked again.
   let open = $state(false)
   let error = $state('')
+  // A linked game (#/play/<mode>) this account can't play: the address falls back to #/play
+  let unavailable = $state('')
   let busy = $state(false)
 
   // X01's defaults are the form's own; the other modes take theirs from the backend
@@ -113,11 +119,19 @@
     void keepFocus(`[data-game="${selectedMode}"]`)
   }
 
+  // The address follows the picked game so it can be shared (#/play/minigolf). Replaced in place,
+  // not pushed: no history entry per pick, and the router doesn't remount the page for it.
+  function linkMode(id: string) {
+    if ($querystring) return
+    history.replaceState(history.state, '', hrefs.play(undefined, id))
+  }
+
   function selectMode(id: string) {
     savedConfigs = { ...savedConfigs, [selectedMode]: { ...config } }
     selectedMode = id
     config = { ...(gameDefaults[id] ?? {}), ...(savedConfigs[id] ?? {}) }
     open = true
+    linkMode(id)
   }
 
   // Re-apply with real defaults once the modes are known (at mount when already loaded).
@@ -134,6 +148,12 @@
       // A mode the tiles show stays picked even if the list predates its flag: the list reloads (keepGameModesCurrent)
       if (!$shownModes.some(m => m.available && m.id === selectedMode)) selectedMode = listedMode(selectedMode, games)
       config = { ...(gameDefaults[selectedMode] ?? {}), ...(savedConfigs[selectedMode] ?? {}) }
+      const linked = linkedGame(params.mode, [...games, ...$shownModes.filter(m => m.available)])
+      if (linked === 'open' && params.mode) selectMode(params.mode)
+      else if (linked === 'unavailable' && params.mode) {
+        unavailable = params.mode
+        history.replaceState(history.state, '', hrefs.play())
+      }
       if (courseFromLink && games.some(g => g.id === 'minigolf')) {
         selectMode('minigolf')
         config = { ...config, course: courseFromLink }
@@ -159,7 +179,7 @@
   // known (after the defaults above), so the host's later edits here aren't overwritten by it.
   let lobbyGameApplied = false
   $effect(() => {
-    if (lobbyGameApplied || courseFromLink || !modesLoaded || action !== 'continue' || !lobbyGame) return
+    if (lobbyGameApplied || courseFromLink || params.mode || !modesLoaded || action !== 'continue' || !lobbyGame) return
     lobbyGameApplied = true
     const saved = lobbyGame
     untrack(() => {
@@ -244,6 +264,9 @@
     class="flex grow min-h-0 flex-col gap-4 md:gap-[22px] box-border min-w-0 overflow-y-auto p-4 md:p-[30px_36px] xl:p-[36px_44px] pb-8 md:pb-10 xl:pb-10"
   >
     <!-- Phones and tablets: the way back to your invites once the toast is closed (desktops have Invites in the nav) -->
+    {#if unavailable}<p role="status" class="text-small text-text-muted">
+        {GAME_MODES.find(m => m.id === unavailable)?.name ?? `“${unavailable}”`} isn't available for your account.
+      </p>{/if}
     {#if invites > 0}<div class="xl:hidden"><InvitesBanner count={invites} /></div>{/if}
     <!-- Phones and tablets have no side nav, where desktops get this card -->
     <div class="xl:hidden empty:hidden"><ConnectBoardCard compact /></div>

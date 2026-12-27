@@ -6,6 +6,8 @@ sidebar_position: 2
 
 # Cricket
 
+Play it: [https://play.dartca.de/#/play/cricket](https://play.dartca.de/#/play/cricket)
+
 Only 15 to 20 and the bull count. Hit each one three times to close it. Once you have closed a number, more hits on it
 score points, until every opponent has closed it too.
 

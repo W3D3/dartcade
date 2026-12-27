@@ -11,7 +11,8 @@ const at = (path: string, query?: string): string => `#${path}${query ? `?${quer
 
 export const hrefs = {
   home: () => at('/'),
-  play: (query?: string) => at('/play', query),
+  /** The Play page; `mode`: straight to that game's setup (`#/play/minigolf`). */
+  play: (query?: string, mode?: string) => at(mode ? `/play/${mode}` : '/play', query),
   missions: (filter?: MissionFilter) => at(filter && filter !== 'all' ? `/play/missions/${filter}` : '/play/missions'),
   /** The mission builder; `from`: a copy of that mission. */
   missionNew: (from?: string) => at('/play/missions/new', from ? `from=${encodeURIComponent(from)}` : undefined),

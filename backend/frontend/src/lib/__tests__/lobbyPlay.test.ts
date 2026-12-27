@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { chosenGame, offersNewLobby, playAction, playLabel } from '../lobby/play.js'
+import { chosenGame, linkedGame, offersNewLobby, playAction, playLabel } from '../lobby/play.js'
 
 describe('playLabel', () => {
   it("Choose players with or without a lobby of your own; Open lobby in someone else's", () => {
@@ -169,4 +169,14 @@ describe('chosenGame', () => {
   it('null when the backend has no games', () => {
     expect(chosenGame([], 'x01', {})).toBeNull()
   })
+})
+
+describe('linkedGame', () => {
+  const games = [{ id: 'x01' }, { id: 'minigolf' }]
+  it('opens a game the account lists', () => expect(linkedGame('minigolf', games)).toBe('open'))
+  it('falls back for an unknown mode or one whose flag is off (not in the list)', () => {
+    expect(linkedGame('nope', games)).toBe('unavailable')
+    expect(linkedGame('dungeon', games)).toBe('unavailable')
+  })
+  it('is null without a link', () => expect(linkedGame(undefined, games)).toBeNull())
 })

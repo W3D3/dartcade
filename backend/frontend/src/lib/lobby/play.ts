@@ -75,3 +75,9 @@ export async function startFreshLobby(lobbyId: string, game: NextGame): Promise<
   if (error) return describeConflict(error)
   return saveNextGame(null, game)
 }
+
+/** What a game link (#/play/<mode>) asks of the Play page: open that game, or fall back to #/play because this account's list lacks it (unknown id, flag off); null: no link. */
+export function linkedGame(mode: string | undefined, games: readonly { id: string }[]): 'open' | 'unavailable' | null {
+  if (!mode) return null
+  return games.some(g => g.id === mode) ? 'open' : 'unavailable'
+}

@@ -169,6 +169,8 @@
     '/play/ranked': Matchmaking,
     '/create': CreatePage,
     '/play/ranked/ranks': Ranks,
+    // Last of the /play/* routes: a game's id (#/play/minigolf) opens the Play page on that game
+    '/play/:mode': CreateSession,
     '/session/:id': GameDisplay,
     '/watch/:id': Watch,
     '/login': Login,

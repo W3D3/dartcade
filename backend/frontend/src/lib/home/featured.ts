@@ -24,7 +24,7 @@ export const FEATURED: FeaturedSlide[] = [
     badge: 'NEW GAME MODE',
     title: 'Minigolf',
     text: 'Your dart is the putter: angle aims, distance is power. Play the courses with your friends, one hole at a time.',
-    primary: { label: 'Play minigolf', href: hrefs.play() },
+    primary: { label: 'Play minigolf', href: hrefs.play(undefined, 'minigolf') },
     flag: 'gamemode.minigolf.enabled',
     img: minigolfImg,
   },
