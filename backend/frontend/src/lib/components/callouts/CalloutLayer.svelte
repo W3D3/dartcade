@@ -9,6 +9,8 @@
   import Callout180 from './Callout180.svelte'
   import CalloutLeg from './CalloutLeg.svelte'
   import CalloutMatch from './CalloutMatch.svelte'
+  import CalloutBoom from './CalloutBoom.svelte'
+  import CalloutDefused from './CalloutDefused.svelte'
 
   let {
     snapshot,
@@ -54,8 +56,12 @@
         <Callout180 callout={playing.callout} {lite} />
       {:else if playing.callout.kind === 'leg'}
         <CalloutLeg callout={playing.callout} {lite} />
-      {:else}
+      {:else if playing.callout.kind === 'match'}
         <CalloutMatch callout={playing.callout} {lite} />
+      {:else if playing.callout.kind === 'defused'}
+        <CalloutDefused callout={playing.callout} {lite} />
+      {:else}
+        <CalloutBoom callout={playing.callout} {lite} />
       {/if}
     </div>
   {/key}

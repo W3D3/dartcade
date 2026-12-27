@@ -15,6 +15,7 @@
   import PracticeSummaryScreen from '$lib/components/practice/PracticeSummaryScreen.svelte'
   import { hasPracticeSummary } from '$lib/practice'
   import MissionResult from '$lib/components/missions/MissionResult.svelte'
+  import DefuseResult from '$lib/components/defuse/DefuseResult.svelte'
   import RunSummary from '$lib/components/dungeon/RunSummary.svelte'
   import { pendingRoll } from '$lib/minigolf/match'
   import { loadSettings, saveSettings, type GameSettings } from '../lib/gameSettings.js'
@@ -279,6 +280,9 @@
   // A mission ends on its own result screen (MissionResult)
   const mission = $derived(current.mission)
   const missionFinished = $derived(mission !== null && snapshot?.status === 'finished')
+  // A bomb ends on its own result screen (DefuseResult)
+  const defuse = $derived(current.defuse)
+  const defuseFinished = $derived(defuse !== null && snapshot?.status === 'finished')
   const view = $derived(getGameView(gameId))
   const winner = $derived(game?.winner ?? null)
   // Until the session ends: a winning visit (Around the Clock names its winner on the dart)
@@ -588,6 +592,7 @@
           !minigolf &&
           !practiceFinished &&
           !missionFinished &&
+          !defuseFinished &&
           !dungeonSummary &&
           picksView(remote) &&
           manualEntry}
@@ -662,6 +667,13 @@
             </RunSummary>
           </div>
         </main>
+      {:else if defuse && defuseFinished}
+        <DefuseResult
+          game={defuse}
+          who={whoOf(snapshot)}
+          primary={unlocksButton ?? winPrimaryButton}
+          secondary={unlocksButton ? null : winSecondaryButton}
+        />
       {:else if mission && missionFinished}
         {@const seat = snapshot.mySeats[0] ?? Math.max(0, mission.winner ?? 0)}
         <MissionResult

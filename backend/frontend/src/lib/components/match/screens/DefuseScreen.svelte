@@ -1,18 +1,52 @@
-<!--
-  Bomb Defusal's match screen. shortcut: a placeholder while the mode is behind its flag with no Play
-  card; the screen built from the Defuse-* artboards replaces it in the client PR.
--->
 <script lang="ts">
+  import DefuseMatch from '$lib/components/defuse/DefuseMatch.svelte'
+  import { currentUser } from '$lib/auth'
+  import { whoOf } from '$lib/face'
   import { gameState } from '$lib/gameState'
   import type { MatchProps } from '../types'
 
-  let { snapshot }: MatchProps = $props()
+  let {
+    snapshot,
+    layout,
+    turn,
+    canThrow,
+    locked,
+    canUndo,
+    next,
+    onUndo,
+    onNext,
+    onBoardClick,
+    onCorrect,
+    onDartMove,
+    onDart,
+    send,
+    keypad,
+    viewOnly,
+  }: MatchProps = $props()
   const game = $derived(gameState(snapshot).defuse)
+  const player = $derived(snapshot.seats.some(s => s.controllerUserId === $currentUser?.id))
 </script>
 
 {#if game}
-  <main class="grow min-h-0 flex flex-col items-center justify-center gap-2 p-6 text-center">
-    <h2 class="text-body font-semibold">Bomb Defusal</h2>
-    <p class="text-small text-text-muted">This screen is still being built.</p>
-  </main>
+  <DefuseMatch
+    {game}
+    who={whoOf(snapshot)}
+    darts={game.currentVisitDarts}
+    {layout}
+    {turn}
+    {canThrow}
+    {locked}
+    {canUndo}
+    {next}
+    {onUndo}
+    {onNext}
+    {onBoardClick}
+    {onCorrect}
+    {onDartMove}
+    onDart={canThrow ? onDart : () => {}}
+    {send}
+    {player}
+    {keypad}
+    {viewOnly}
+  />
 {/if}

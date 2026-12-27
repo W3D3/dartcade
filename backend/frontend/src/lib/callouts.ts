@@ -5,7 +5,9 @@
 import { MAX_VISIT } from '$shared/darts.js'
 import { sum } from '$shared/math.js'
 import { legsOf, visitOutcome } from '$shared/visitOutcome.js'
-import type { X01Game } from './api/game-ws.js'
+import type { DefuseGame, X01Game } from './api/game-ws.js'
+import { FINISH_LABEL } from './defuse/view.js'
+import { fmtClock } from './missions/view.js'
 import type { GameSettings } from './gameSettings.js'
 import type { Snapshot } from './ws.js'
 
@@ -43,16 +45,45 @@ export type Callout =
       score: string
       stats: { label: string; value: string }[]
     }
+  | {
+      kind: 'defused'
+      /** Co-op: who cut the last wire; null solo. */
+      name: string | null
+      /** The dart that cut it, as the board names it. */
+      dart: string
+      wire: number
+      timeLeft: string
+      wires: string
+      darts: number
+    }
+  | {
+      kind: 'boom'
+      /** The wire it went off on, 1-based, of how many. */
+      wire: number
+      of: number
+      /** "Double out · 24 of 66 left" */
+      line: string
+      cut: number
+      darts: number
+      busts: number
+    }
 
 /** How long each callout plays, in ms (its keyframes' duration). */
-export const CALLOUT_MS: Record<Callout['kind'], number> = { max: 4600, leg: 4200, match: 6600 }
+export const CALLOUT_MS: Record<Callout['kind'], number> = { max: 4600, leg: 4200, match: 6600, defused: 6600, boom: 5200 }
 
 type CalloutKey = 'callout180' | 'calloutLeg' | 'calloutMatch'
-/** The setting that turns each callout off. */
-const SETTING: Record<Callout['kind'], CalloutKey> = { max: 'callout180', leg: 'calloutLeg', match: 'calloutMatch' }
+/** The setting that turns each callout off: a bomb's end is its match's. */
+const SETTING: Record<Callout['kind'], CalloutKey> = {
+  max: 'callout180',
+  leg: 'calloutLeg',
+  match: 'calloutMatch',
+  defused: 'calloutMatch',
+  boom: 'calloutMatch',
+}
 
 /** The callout a step from `prev` to `next` reveals, if any. */
 export function calloutFor(prev: Snapshot | null, next: Snapshot): Callout | null {
+  if (prev?.sessionId === next.sessionId && prev.gameId === 'defuse' && next.gameId === 'defuse') return defuseCallout(prev.game, next)
   if (prev?.sessionId !== next.sessionId || prev.gameId !== 'x01' || next.gameId !== 'x01') return null
   // Only the step of the dart that made it: not a reconnect that missed darts, nor a resent snapshot
   if (sum(next.game.totalDarts) !== sum(prev.game.totalDarts) + 1) return null
@@ -102,6 +133,37 @@ export function calloutFor(prev: Snapshot | null, next: Snapshot): Callout | nul
     score,
     won: legs[mine],
     firstTo: g.firstTo,
+  }
+}
+
+/** The bomb's end, on the step that ended it: the last cut, or the clock (no dart) or a bust that ran it out. */
+function defuseCallout(prev: DefuseGame, next: Snapshot & { game: DefuseGame }): Callout | null {
+  const g = next.game
+  if (prev.outcome !== null || g.outcome === null) return null
+  const darts = sum(g.totalDarts) + g.currentVisitDarts.length
+  if (g.outcome === 'defused') {
+    const last = g.wires.length - 1
+    const by = g.wires[last].cutBy
+    return {
+      kind: 'defused',
+      name: g.order.length > 1 && by !== null ? (next.players[by]?.name ?? null) : null,
+      dart: g.currentVisitDarts.at(-1)?.segment.name ?? '',
+      wire: g.wires.length,
+      timeLeft: fmtClock(g.timeLeftMs ?? 0),
+      wires: `${g.wires.length}/${g.wires.length}`,
+      darts,
+    }
+  }
+  const at = g.boom?.wire ?? g.wires.findIndex(w => !w.cut)
+  const wire = g.wires.at(at)
+  return {
+    kind: 'boom',
+    wire: at + 1,
+    of: g.wires.length,
+    line: wire ? `${FINISH_LABEL[wire.finish]} · ${g.boom?.left ?? wire.number} of ${wire.number} left` : '',
+    cut: g.wires.filter(w => w.cut).length,
+    darts,
+    busts: g.busts,
   }
 }
 
