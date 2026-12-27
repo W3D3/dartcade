@@ -31,7 +31,8 @@ invite them from your friends list.
 **Do I need to open ports on my router?** No. The bridge connects out to Dartcade over a secure WebSocket.
 
 **Can I use a board on my friend's account?** With board sharing (early access, flag `boards.sharing.enabled`), a
-board's owner can let friends pick the board for their games.
+board's owner can let friends pick the board for their games. While you play at a friend's board, its menu on the match
+screen has Start, Stop, Reset and Calibrate, as for your own; its settings stay the owner's.
 
 **Can I score without Autodarts?** With [Dartcade Vision](/vision) (early access), the bridge scores from its own
 cameras, on Linux and Windows.
