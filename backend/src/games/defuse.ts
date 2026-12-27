@@ -166,7 +166,7 @@ export const configMeta: Record<'difficulty' | 'penaltyS' | 'bullValue', ConfigF
   difficulty: {
     label: 'Difficulty',
     tooltip:
-      'Easy: 5 grey wires, 3:00. Normal: 6 grey and blue wires, 3:45. Hard: 7 wires of every colour, the last one yellow, 4:30. Custom: your own bomb.',
+      'Easy: 5 grey wires, 5:30. Normal: 6 grey and blue wires, 6:30. Hard: 7 wires of every colour, the last one yellow, 7:30. Custom: your own bomb.',
     options: DIFFICULTIES.map(d => ({ value: d, label: d[0].toUpperCase() + d.slice(1) })),
   },
   penaltyS: {
