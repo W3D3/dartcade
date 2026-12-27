@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { applyInput } from '../session/apply.js'
 import { newSession, replay, type LoggedInput } from '../session/replay.js'
 import type { AnyGameModule, Session, UserAction } from '../session/types.js'
 import { seededRng } from '../session/rng.js'
-import { PRESETS, type BombSpec } from '../shared/defuse.js'
+import { PRESETS, resolvePresetTime, type BombSpec } from '../shared/defuse.js'
+import { setPresetTimes } from './defusePresetTimes.js'
 import { defuseModule, type DefuseConfig, type DefuseState } from './defuse.js'
 
 // grey 40, blue 32, yellow 60, grey 40: every number fixed by its range
@@ -272,5 +273,43 @@ describe('the record', () => {
       ['grey', 40, 0],
     ])
     expect(detail.attempts).toHaveLength(4)
+  })
+})
+
+describe('preset times from the flags', () => {
+  const normal = cfg({ difficulty: 'normal' })
+  const withTimes = (secs: number) =>
+    setPresetTimes({ easy: () => Promise.resolve(secs), normal: () => Promise.resolve(secs), hard: () => Promise.resolve(secs) })
+  afterEach(() =>
+    setPresetTimes({
+      easy: () => Promise.resolve(PRESETS.easy.timeS),
+      normal: () => Promise.resolve(PRESETS.normal.timeS),
+      hard: () => Promise.resolve(PRESETS.hard.timeS),
+    }),
+  )
+
+  it('a new game takes the time the flag has now', async () => {
+    withTimes(300)
+    const prepared = await defuseModule.prepareConfig?.(normal, seededRng(1))
+    expect(prepared?.presetTimeS).toBe(300)
+    expect(defuseModule.init(prepared ?? normal, [{ name: 'A' }]).timeS).toBe(300)
+  })
+
+  it('a stored game keeps its time when the flag changes later', async () => {
+    withTimes(300)
+    const stored = await defuseModule.prepareConfig?.(normal, seededRng(1))
+    withTimes(90)
+    expect(defuseModule.init(stored ?? normal, [{ name: 'A' }]).timeS).toBe(300)
+  })
+
+  it('without a stored time the preset plays its default, and Custom is left alone', async () => {
+    expect(defuseModule.init(normal, [{ name: 'A' }]).timeS).toBe(PRESETS.normal.timeS)
+    expect(await defuseModule.prepareConfig?.(cfg(), seededRng(1))).toEqual(cfg())
+  })
+
+  it('an illegal flag value plays the default', () => {
+    expect(resolvePresetTime('hard', 100)).toBe(PRESETS.hard.timeS)
+    expect(resolvePresetTime('hard', 30)).toBe(PRESETS.hard.timeS)
+    expect(resolvePresetTime('hard', 600)).toBe(600)
   })
 })

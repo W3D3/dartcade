@@ -30,6 +30,7 @@ import {
   type Difficulty,
   type WireColour,
 } from '../shared/defuse.js'
+import { presetTimes } from './defusePresetTimes.js'
 import { seededRng, type Rng } from '../session/rng.js'
 import { validateOptions } from './configMeta.js'
 import { row, values } from './matchStats.js'
@@ -39,6 +40,8 @@ export type DefuseConfig = {
   difficulty: Difficulty
   /** The bomb Custom deals; the presets ignore it. */
   custom: BombSpec
+  /** A preset's time as the flags had it when the game started (prepareConfig), so a replay keeps it. */
+  presetTimeS?: number
   penaltyS: 0 | 10 | 15 | 30
   bullValue: BullValue
 }
@@ -192,6 +195,12 @@ export const defuseModule: GameModule<DefuseState, DefuseConfig, DefuseView, 'de
   validate(cfg: DefuseConfig, players: Player[]): string | null {
     if (players.length < 1 || players.length > 4) return 'Bomb Defusal is for 1 to 4 players'
     return validateOptions(cfg, configMeta) ?? specProblem(specOf(cfg), cfg.bullValue)
+  },
+
+  // Always from the flag, over anything a client or a rematch brings along
+  async prepareConfig(cfg) {
+    if (cfg.difficulty === 'custom') return cfg
+    return { ...cfg, presetTimeS: await presetTimes()[cfg.difficulty]() }
   },
 
   init(cfg: DefuseConfig, players: Player[], rng: Rng = seededRng(1)): DefuseState {

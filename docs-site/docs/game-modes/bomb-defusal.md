@@ -41,11 +41,11 @@ with the darts you have left.
 
 ## Options
 
-| Option       | Choices                    | Default | What it does                                                                                                         |
-| ------------ | -------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------- |
-| Difficulty   | Easy, Normal, Hard, Custom | Normal  | Easy: 5 grey wires, 3:00. Normal: 6 grey and blue wires, 3:45. Hard: 7 wires of every colour, the last yellow, 4:30. |
-| Custom bomb  | 4–8 wires                  | –       | Each wire's colour or Random, the numbers each colour is dealt from, and the time (1:00 to 10:00).                   |
-| Bust penalty | None, 10 s, 15 s, 30 s     | 15 s    | What a wrong wire takes off the clock.                                                                               |
-| Bull         | 25/50, 50/50               | 25/50   | How the bull scores, as in X01.                                                                                      |
+| Option       | Choices                    | Default | What it does                                                                                                                                                                                                                                                                           |
+| ------------ | -------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Difficulty   | Easy, Normal, Hard, Custom | Normal  | Easy: 5 grey wires, 3:00. Normal: 6 grey and blue wires, 3:45. Hard: 7 wires of every colour, the last yellow, 4:30. An admin can change each preset's time (the flags `defuse.time.easy`, `.normal` and `.hard`, in seconds, multiples of 15); a game keeps the time it started with. |
+| Custom bomb  | 4–8 wires                  | –       | Each wire's colour or Random, the numbers each colour is dealt from, and the time (1:00 to 10:00).                                                                                                                                                                                     |
+| Bust penalty | None, 10 s, 15 s, 30 s     | 15 s    | What a wrong wire takes off the clock.                                                                                                                                                                                                                                                 |
+| Bull         | 25/50, 50/50               | 25/50   | How the bull scores, as in X01.                                                                                                                                                                                                                                                        |
 
 Bots can play it. A game doesn't count for stats or ratings; your fastest defuse of each preset is kept as your best.
