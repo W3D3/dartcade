@@ -23,3 +23,24 @@ for (const size of ['d1440', 'p390'] as const) {
     await ctx.close()
   })
 }
+
+// A tile's description is never cut off with an ellipsis (phones show none on full cards: display none has no width to measure).
+// 320 wide is left out: the strip rows there fit about 25 characters, which is a copy rewrite of several modes.
+for (const width of [1440, 1280, 1024, 768, 390]) {
+  test(`no Play tile's description is truncated__w${width}`, async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' })
+    const page = await ctx.newPage()
+    expect((await page.request.post('/api/auth/sign-in/email', { data: ACCOUNT, headers: HEADERS })).ok()).toBeTruthy()
+    await page.goto('/#/play')
+    await page.locator('[data-game="defuse"]').waitFor()
+    const cut = await page
+      .locator('[data-game] .desc')
+      .evaluateAll(els =>
+        els
+          .filter(el => el.clientWidth > 0 && el.scrollWidth > el.clientWidth)
+          .map(el => `${el.closest('[data-game]')?.getAttribute('data-game')}: ${el.textContent}`),
+      )
+    expect(cut, 'descriptions cut off').toEqual([])
+    await ctx.close()
+  })
+}
