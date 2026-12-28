@@ -30,4 +30,10 @@ describe('nextButton', () => {
     expect(nextButton({ ...base, dartCount: 3, endsRound: true })).toEqual({ label: 'End turn', prominent: true, enabled: true })
     expect(nextButton({ ...base, dartCount: 1, endsRound: true }).label).toBe('Skip to next')
   })
+  it('says See result once the game is decided and only waits for the takeout', () =>
+    expect(nextButton({ ...base, dartCount: 2, locked: true, seeResult: true })).toEqual({
+      label: 'See result',
+      prominent: true,
+      enabled: true,
+    }))
 })

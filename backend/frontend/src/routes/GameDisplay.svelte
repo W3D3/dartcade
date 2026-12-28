@@ -390,6 +390,7 @@
       finish: finishPending,
       legWon,
       endsRound: current.dungeon !== null && endsRound(current.dungeon),
+      seeResult: defuse !== null && defuse.outcome !== null,
     }),
   )
   const addManualDart = (segment: Segment) => send({ type: 'add_dart', segment })

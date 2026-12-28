@@ -98,7 +98,7 @@ test('bomb defusal: cut every grey wire in order and defuse the bomb', async ({ 
     // Up to 60: up to three singles
     for (const n of [20, 20, 20].map((_, i) => Math.min(20, number - 20 * i)).filter(n => n > 0))
       await page.click(`button[aria-label="Single ${n}"]`)
-    await page.getByRole('button', { name: /^(Next|Finish)/ }).click()
+    await page.getByRole('button', { name: /^(Next|Finish|See result)/ }).click()
   }
 
   // Its own result screen: every wire cut, the time left

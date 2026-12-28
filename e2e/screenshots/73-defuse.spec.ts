@@ -23,7 +23,7 @@ const BOMB = (o: object = {}) => ({
 })
 
 const keypad = (page: Page) => page.getByRole('button', { name: /^(Enter|Enter darts by number)$/ }).click()
-const next = (page: Page) => page.getByRole('button', { name: /^(Next player|Skip to next|Next|Finish game)/ }).click()
+const next = (page: Page) => page.getByRole('button', { name: /^(Next player|Skip to next|Next|Finish game|See result)/ }).click()
 
 async function endGames(page: Page): Promise<void> {
   const { sessions } = (await (await page.request.get('/api/sessions')).json()) as { sessions: { id: string; status: string }[] }
