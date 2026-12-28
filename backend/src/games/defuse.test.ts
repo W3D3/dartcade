@@ -233,6 +233,16 @@ describe('the clock', () => {
     expect(view(s).elapsedMs).toBe(state(s).timeS * 1000)
   })
 
+  it.each([
+    ['S1', 4],
+    ['S1 S1', 5],
+  ])("counts the open visit's darts in the bomb's darts when it goes off mid-visit (%s)", (visit, darts) => {
+    const s = start()
+    play(s, `S1 S1 S1 | ${visit}`)
+    expect(at(s, 70, { type: 'defuse_clock' }).won).toBe(true)
+    expect(view(s).darts).toBe(darts)
+  })
+
   it('keeps the darts of the open visit thrown in time when the clock runs out', () => {
     const s = start()
     play(s, 'D20 | S10')

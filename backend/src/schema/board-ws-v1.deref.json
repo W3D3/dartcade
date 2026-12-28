@@ -16548,6 +16548,7 @@
                                 "outcome",
                                 "boom",
                                 "busts",
+                                "darts",
                                 "order",
                                 "currentPlayer",
                                 "nextPlayer",
@@ -16802,6 +16803,11 @@
                                 "busts": {
                                   "type": "integer",
                                   "minimum": 0
+                                },
+                                "darts": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "description": "Every dart thrown at the bomb, the open visit's too (a boom ends the game inside a visit that never commits)."
                                 },
                                 "order": {
                                   "type": "array",
@@ -34567,6 +34573,7 @@
                                 "outcome",
                                 "boom",
                                 "busts",
+                                "darts",
                                 "order",
                                 "currentPlayer",
                                 "nextPlayer",
@@ -34821,6 +34828,11 @@
                                 "busts": {
                                   "type": "integer",
                                   "minimum": 0
+                                },
+                                "darts": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "description": "Every dart thrown at the bomb, the open visit's too (a boom ends the game inside a visit that never commits)."
                                 },
                                 "order": {
                                   "type": "array",
@@ -52657,6 +52669,7 @@
                                     "outcome",
                                     "boom",
                                     "busts",
+                                    "darts",
                                     "order",
                                     "currentPlayer",
                                     "nextPlayer",
@@ -52911,6 +52924,11 @@
                                     "busts": {
                                       "type": "integer",
                                       "minimum": 0
+                                    },
+                                    "darts": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "description": "Every dart thrown at the bomb, the open visit's too (a boom ends the game inside a visit that never commits)."
                                     },
                                     "order": {
                                       "type": "array",
@@ -70676,6 +70694,7 @@
                                     "outcome",
                                     "boom",
                                     "busts",
+                                    "darts",
                                     "order",
                                     "currentPlayer",
                                     "nextPlayer",
@@ -70930,6 +70949,11 @@
                                     "busts": {
                                       "type": "integer",
                                       "minimum": 0
+                                    },
+                                    "darts": {
+                                      "type": "integer",
+                                      "minimum": 0,
+                                      "description": "Every dart thrown at the bomb, the open visit's too (a boom ends the game inside a visit that never commits)."
                                     },
                                     "order": {
                                       "type": "array",

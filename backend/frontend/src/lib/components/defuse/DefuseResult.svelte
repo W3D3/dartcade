@@ -12,7 +12,6 @@
   import { DIFFICULTY_LABEL, TIER_LABEL, WIRE_INK } from '$lib/defuse/view'
   import { extremes, leftLine, timeWent, wireTimes } from '$lib/defuse/result'
   import { fmtClock } from '$lib/missions/view'
-  import { sum } from '$shared/math'
 
   let {
     game,
@@ -26,7 +25,7 @@
   const times = $derived(wireTimes(game))
   const went = $derived(timeWent(game))
   const mark = $derived(extremes(times, game.wires))
-  const darts = $derived(sum(game.totalDarts))
+  const darts = $derived(game.darts)
   const cut = $derived(game.wires.filter(w => w.cut).length)
   const last = $derived(game.wires.at(-1))
   const lastBy = $derived(last?.cutBy === null || last?.cutBy === undefined ? null : (who[last.cutBy]?.name ?? null))
