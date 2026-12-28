@@ -45,7 +45,7 @@ tell them apart without the colours:
 
 The clock starts with the first dart and runs without stopping: through takeouts and between players. The last cut
 stops it. At 0:00 the bomb goes off. Corrections never give time back. The screen shows the route to cut the live wire
-with the darts you have left.
+with the darts you have left: the cheapest one, as its colour promises (S20 S20 for a grey 40, not D20).
 
 The result screen and the game's details page list every wire with how long it took: from the cut before it (or the first dart) to its own cut. The fastest wire is marked green, the slowest red, and on a boom the wire it went off on shows as not cut, with the time spent on it.
 
@@ -61,11 +61,11 @@ whose wires add up to its budget, so no bomb is much luckier than another. It is
 
 | Difficulty | For an average of | Wires                           | Most a wire scores             | Budget | Time |
 | ---------- | ----------------- | ------------------------------- | ------------------------------ | ------ | ---- |
-| Easy       | 30                | 5 grey                          | 3 (up to 60)                   | 8–10   | 5:30 |
-| Normal     | 40                | 3 grey, 3 blue                  | 5 (up to 80, no treble needed) | 18–19  | 6:30 |
-| Medium     | 50                | 2 grey, 4 blue                  | 6 (up to 100)                  | 24–26  | 6:30 |
-| Hard       | 60                | 2 grey, 4 blue, 1 yellow (last) | 8 (up to 120)                  | 30–32  | 7:30 |
-| Extreme    | 70                | 1 grey, 4 blue, 3 yellow (last) | 8 (up to 120)                  | 45–47  | 8:30 |
+| Easy       | 30                | 5 grey                          | 3 (up to 60)                   | 8–10   | 6:15 |
+| Normal     | 40                | 3 grey, 3 blue                  | 5 (up to 80, no treble needed) | 18–19  | 9:00 |
+| Medium     | 50                | 2 grey, 4 blue                  | 6 (up to 100)                  | 24–26  | 7:30 |
+| Hard       | 60                | 2 grey, 4 blue, 1 yellow (last) | 8 (up to 120)                  | 30–32  | 7:45 |
+| Extreme    | 70                | 1 grey, 4 blue, 3 yellow (last) | 8 (up to 120)                  | 45–47  | 9:00 |
 
 A Custom bomb has no budget. Each of its wires is a colour (any number of that tier), Random (one of the colours
 you allow) or a number you pick. The editor shows the bomb's difficulty on the same scale, next to the presets'

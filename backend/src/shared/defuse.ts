@@ -4,7 +4,7 @@
 // presets deal a fixed mix of colours under a per-wire maximum and a budget for the whole bomb.
 // Spec: issue #963 (v1); v2 (#964) adds rules.
 import { z } from 'zod'
-import { checkoutHint, type BullValue } from './checkout.js'
+import type { BullValue } from './checkout.js'
 import { effectiveDartScore, type ScoredDart } from './darts.js'
 import { pick, shuffle, type Rng } from './rng.js'
 
@@ -119,9 +119,16 @@ export function finishableNumbers(bullValue: BullValue): readonly number[] {
   return table
 }
 
-/** The darts to cut the wire from `left` with `darts` darts, or null when they can't: X01's checkout hints. */
+/** The darts to cut the wire from `left` with `darts` darts, or null when they can't: the gauge's cheapest
+ *  cut, the route its colour promises (a grey 40 is S20 S20, not X01's D20). */
 export const routeFor = (left: number, darts: number, bullValue: BullValue): string[] | null =>
-  checkoutHint(left, 'straight', darts, undefined, bullValue)
+  cheapest(left, bullValue, darts)
+    ?.route.slice()
+    .sort((a, b) => (THROW_RANK.get(a) ?? 0) - (THROW_RANK.get(b) ?? 0)) ?? null
+
+// The order to throw a route in: the doubles, trebles and bulls first, then the singles, each the biggest
+// first. Any order scores the same, and a single left last keeps the cut as cheap as the gauge found it
+const THROW_RANK = new Map(BOARD.map(d => [labelOf(d), (bedOf(d) === 'single' ? 1000 : 0) - d.score]))
 
 export const TIME_LIMITS = { min: 60, max: 600, step: 15 } as const
 export const WIRE_LIMITS = { min: 4, max: 8 } as const
@@ -145,22 +152,24 @@ export type SpecWire = BombSpec['wires'][number]
 
 const times = <const T>(n: number, x: T): T[] => Array.from({ length: n }, () => x)
 
-/** A preset's bomb: its colours in a random order (the last ones after `shuffle` stay last), a minute per
- *  wire and 30 s for the takeouts. games/defuse.bots.test.ts calibrates `GAUGE.presets` against them. */
-const preset = (wires: WireColour[], shuffled = wires.length): BombSpec => ({
+/** A preset's bomb: its colours in a random order (the last ones after `shuffle` stay last) and its time.
+ *  games/defuse.bots.test.ts calibrates the times and `GAUGE.presets` against them: each preset's own bot
+ *  level, aiming at the gauge's cheapest cuts, defuses about 70 % of bombs in its time. */
+const preset = (wires: WireColour[], timeS: number, shuffled = wires.length): BombSpec => ({
   wires,
   colours: [],
   shuffle: shuffled,
-  timeS: wires.length * 60 + 30,
+  timeS,
 })
 
 export const PRESETS: Record<Preset, BombSpec> = {
-  easy: preset(times(5, 'grey')),
-  normal: preset([...times(3, 'grey'), ...times(3, 'blue')]),
-  medium: preset([...times(2, 'grey'), ...times(4, 'blue')]),
+  easy: preset(times(5, 'grey'), 375),
+  // the most time for its wires: its blues are cut through a double, and a missed double often scores nothing
+  normal: preset([...times(3, 'grey'), ...times(3, 'blue')], 540),
+  medium: preset([...times(2, 'grey'), ...times(4, 'blue')], 450),
   // the last wire always yellow
-  hard: preset([...times(2, 'grey'), ...times(4, 'blue'), 'yellow'], 6),
-  extreme: preset(['grey', ...times(4, 'blue'), ...times(3, 'yellow')], 7),
+  hard: preset([...times(2, 'grey'), ...times(4, 'blue'), 'yellow'], 465, 6),
+  extreme: preset(['grey', ...times(4, 'blue'), ...times(3, 'yellow')], 540, 7),
 }
 
 /** The bomb a game deals: its preset's, or the Custom one. */
