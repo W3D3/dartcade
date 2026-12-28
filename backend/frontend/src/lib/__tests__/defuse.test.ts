@@ -42,6 +42,7 @@ const game = (o: Partial<DefuseGame> = {}): DefuseGame => ({
   outcome: null,
   boom: null,
   busts: 0,
+  darts: 0,
   order: [0, 1],
   currentPlayer: 0,
   nextPlayer: 1,

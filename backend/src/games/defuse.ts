@@ -298,6 +298,7 @@ export const defuseModule: GameModule<DefuseState, DefuseConfig, DefuseView, 'de
       outcome: s.outcome,
       boom: s.boom,
       busts: bustsOf(s.attempts),
+      darts: s.attempts.reduce((n, a) => n + a.darts, 0) + (locked(s) ? 0 : s.visit.length),
       order: s.order,
       currentPlayer: s.currentPlayer,
       nextPlayer: upNext(s, finishVisit),

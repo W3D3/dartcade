@@ -542,6 +542,10 @@ export type DefuseGame = EngineGameFields & {
   } | null
   busts: number
   /**
+   * Every dart thrown at the bomb, the open visit's too (a boom ends the game inside a visit that never commits).
+   */
+  darts: number
+  /**
    * The seats in throwing order.
    */
   order: number[]
