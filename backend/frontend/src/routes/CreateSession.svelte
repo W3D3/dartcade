@@ -243,7 +243,9 @@
 </script>
 
 <Layout title="Play">
-  <main class="flex grow min-h-0 flex-col gap-4 md:gap-[22px] box-border min-w-0 overflow-y-auto p-4 md:p-[30px_36px] xl:p-[36px_44px]">
+  <main
+    class="flex grow min-h-0 flex-col gap-4 md:gap-[22px] box-border min-w-0 overflow-y-auto p-4 md:p-[30px_36px] xl:p-[36px_44px] pb-8 md:pb-10 xl:pb-10"
+  >
     <!-- Phones and tablets: the way back to your invites once the toast is closed (desktops have Invites in the nav) -->
     {#if invites > 0}<div class="xl:hidden"><InvitesBanner count={invites} /></div>{/if}
     <!-- Phones and tablets have no side nav, where desktops get this card -->
@@ -262,7 +264,7 @@
     </header>
 
     <!-- Every game; once one is picked, a list beside its settings from lg (only the settings below) -->
-    <div class="flex flex-col lg:flex-row gap-[14px] md:gap-4 lg:gap-5 xl:gap-6 lg:grow lg:min-h-0">
+    <div class="flex flex-col lg:flex-row gap-[14px] md:gap-4 lg:gap-5 xl:gap-6 lg:grow {showPanel ? 'lg:min-h-0' : ''}">
       <section
         aria-label="Games"
         bind:this={gamesEl}
