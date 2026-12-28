@@ -12,7 +12,7 @@
   import Tooltip from '$lib/components/Tooltip.svelte'
   import { DurationInput } from '$lib/components/ui/duration-input'
   import { bestStat } from '$lib/p121/best'
-  import { DIFFICULTY_LABEL, PRESET_KEYS, TIER_LABEL, bombLine, expectedScore, presetTimes } from '$lib/defuse/view'
+  import { DIFFICULTY_LABEL, PRESET_KEYS, TIER_LABEL, expectedScore, presetLine, presetTimes } from '$lib/defuse/view'
   import { fmtClock } from '$lib/missions/view'
   import {
     DIFFICULTIES,
@@ -120,11 +120,9 @@
 <div class="flex flex-col gap-[18px]">
   <!-- Six choices don't fit a phone's row: two rows of three there -->
   {@render field('difficulty', 'Difficulty', 'max-sm:grid max-sm:grid-cols-3 [&>button]:min-h-11')}
-  {#if preset}
+  {#if preset && difficulty !== 'custom'}
     <p class="text-small text-text-muted -mt-2">
-      {bombLine(difficulty, preset.wires.length, preset.timeS, 1).replace('Solo · ', '')}{$best
-        ? ` · your best: ${fmtClock($best.value)} left`
-        : ''}
+      {presetLine(difficulty, preset.timeS)}{$best ? ` · your best: ${fmtClock($best.value)} left` : ''}
     </p>
   {:else}
     <div class="flex flex-col gap-3 p-4 rounded-xl border border-line bg-surface-panel">

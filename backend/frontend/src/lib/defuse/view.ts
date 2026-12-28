@@ -5,6 +5,7 @@ import {
   DIFFICULTIES,
   PRESET_TIME_FLAGS,
   PRESETS,
+  WIRE_COLOURS,
   dealable,
   resolvePresetTime,
   specOf,
@@ -50,6 +51,19 @@ export const bombLine = (difficulty: Difficulty, wires: number, timeS: number, p
 
 /** The presets in the order the setup lists them. */
 export const PRESET_KEYS = DIFFICULTIES.filter((d): d is Preset => d !== 'custom')
+
+/** The 3-dart average each preset is made for (games/defuse.bots.test.ts calibrates them against it). */
+export const PRESET_AVERAGE: Record<Preset, number> = { easy: 30, normal: 40, medium: 50, hard: 60, extreme: 70 }
+
+/** The setup's line for a preset: "3 grey, 3 blue · for an average of about 40 · 9:00". */
+export function presetLine(preset: Preset, timeS: number): string {
+  const wires = PRESETS[preset].wires
+  const mix = WIRE_COLOURS.map(c => [c, wires.filter(w => w === c).length] as const)
+    .filter(([, n]) => n > 0)
+    .map(([c, n]) => `${n} ${c}`)
+    .join(', ')
+  return `${mix} · for an average of about ${PRESET_AVERAGE[preset]} · ${fmtClock(timeS * 1000)}`
+}
 
 const timeFlag = (p: Preset) => numberFlag(PRESET_TIME_FLAGS[p], PRESETS[p].timeS)
 

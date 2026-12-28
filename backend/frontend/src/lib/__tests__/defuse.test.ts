@@ -3,7 +3,7 @@ import type { DefuseGame } from '../api/game-ws'
 import { calloutFor } from '../callouts'
 import { defuseClockCall, eventCalls } from '../caller/calls'
 import { defuseSlots } from '../dartSlots'
-import { expectedScore, leavesBefore, liveTag, msLeft, nextOffset, tierPath, timeCall, urgency } from '../defuse/view'
+import { expectedScore, leavesBefore, liveTag, msLeft, nextOffset, presetLine, tierPath, timeCall, urgency } from '../defuse/view'
 import { extremes, timeWent, wireTimes } from '../defuse/result'
 import { parseSnapshot, type Snapshot } from '../ws'
 import { PRESETS } from '$shared/defuse'
@@ -259,5 +259,12 @@ describe('expectedScore', () => {
     expect(expectedScore({ ...PRESETS.normal, wires: ['grey', 60, 60, 60] }, '25_50')).toBe(11)
     // a random wire averages its colours
     expect(expectedScore({ ...PRESETS.normal, wires: ['random', 60, 60, 60], colours: ['grey'] }, '25_50')).toBe(11)
+  })
+})
+
+describe('the setup line', () => {
+  it("says a preset's wires, its players' average and its time", () => {
+    expect(presetLine('normal', 540)).toBe('3 grey, 3 blue · for an average of about 40 · 9:00')
+    expect(presetLine('extreme', 540)).toBe('1 grey, 4 blue, 3 yellow · for an average of about 70 · 9:00')
   })
 })
