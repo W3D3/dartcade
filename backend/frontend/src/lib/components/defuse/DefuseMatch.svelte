@@ -198,11 +198,14 @@
             ? 'bg-surface-active border-2 border-accent'
             : 'bg-surface-panel border border-line'}"
         >
-          <Avatar name={who[seat]?.name ?? ''} face={who[seat]?.face ?? null} tone={up ? 'accent' : 'quiet'} size={30} />
+          <!-- Four seats leave no room for faces beside THROWING -->
+          {#if game.order.length < 4}
+            <Avatar name={who[seat]?.name ?? ''} face={who[seat]?.face ?? null} tone={up ? 'accent' : 'quiet'} size={30} />
+          {/if}
           <span class="flex flex-col min-w-0">
             <span class="text-body font-semibold truncate {up ? 'text-text' : 'text-ink-2'}">{who[seat]?.name}</span>
-            {#if up}<span class="text-caption font-bold label-caps text-accent">throwing</span>
-            {:else}<span class="text-caption text-text-muted">cut {cutsBy[k]}</span>{/if}
+            {#if up}<span class="text-caption font-bold label-caps text-accent truncate">throwing</span>
+            {:else}<span class="text-caption text-text-muted truncate">cut {cutsBy[k]}</span>{/if}
           </span>
         </div>
       {/each}
