@@ -1,6 +1,6 @@
 ---
 title: Bomb Defusal
-description: Cut the bomb's wires in order by checking out each one under its colour's rule, before the clock runs out.
+description: Cut the bomb's wires in order by checking out each one's number within a visit, before the clock runs out.
 sidebar_position: 12
 ---
 
@@ -23,14 +23,15 @@ exactly 0, with any dart, and the wire is cut. Cutting a wire ends your visit: p
 goes live at its full number for the next visit (yours in solo, the next player's in co-op). Cutting the last wire
 defuses the bomb at once.
 
-A wire's colour tells you how hard its number is to cut in one visit. Each tier also has its own shape, so you can
-tell them apart without the colours:
+A wire's colour tells you what its number takes to cut in one visit, named on the bomb and in the lists by what it
+needs. A big dart is a double, a treble or a bull. Each tier also has its own shape, so you can tell them apart
+without the colours:
 
-| Wire   | Shape   | Tier   | Numbers on a preset | Needs                                  |
-| ------ | ------- | ------ | ------------------- | -------------------------------------- |
-| Grey   | circle  | Easy   | 1–60                | singles only                           |
-| Blue   | square  | Medium | 61–100              | one double or one treble (S14 D20 S20) |
-| Yellow | diamond | Hard   | 101–120             | a treble and a double (D20 T20 S20)    |
+| Wire   | Shape   | Tier        | Numbers on a preset | Needs                                  |
+| ------ | ------- | ----------- | ------------------- | -------------------------------------- |
+| Grey   | circle  | Singles     | 1–60                | singles only (S20 S20 for 40)          |
+| Blue   | square  | 1 big dart  | 61–100              | one double or one treble (D20 S20 S14) |
+| Yellow | diamond | 2 big darts | 101–120             | a treble and a double (T20 D20 S20)    |
 
 - A visit without a cut puts the wire back to its full number for the next visit.
 - **No outshot**: once the darts you have left can no longer cut the wire (say 130 left with two darts), the
