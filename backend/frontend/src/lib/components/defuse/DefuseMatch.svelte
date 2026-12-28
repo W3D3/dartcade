@@ -154,7 +154,7 @@
 
 {#snippet bomb(cls: string)}
   <div class="relative min-h-0 flex justify-center {cls}">
-    <DefuseBomb {game} {ms} {cutBy} class="w-full" />
+    <DefuseBomb {game} {ms} {cutBy} idle={ended !== null || lastCut !== null} class="w-full" />
     {#if bust && game.cfg.penaltyS > 0}
       <span
         role="status"

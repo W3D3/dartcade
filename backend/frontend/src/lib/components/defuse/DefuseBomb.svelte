@@ -13,6 +13,7 @@
     game,
     ms,
     cutBy = [],
+    idle = false,
     class: cls = '',
   }: {
     game: Pick<DefuseGame, 'wires' | 'live' | 'outcome'>
@@ -20,6 +21,8 @@
     ms: number
     /** Co-op: the name on each cut wire's label, by wire. */
     cutBy?: (string | null)[]
+    /** The visit is over (a cut, a bust, no outshot): no wire is lit as the one to cut until the next visit starts. */
+    idle?: boolean
     class?: string
   } = $props()
 
@@ -192,7 +195,7 @@
   {#each game.wires as w, i (i)}
     {@const y = yOf(i)}
     {@const ink = WIRE_INK[w.colour]}
-    {@const live = i === game.live && game.outcome === null}
+    {@const live = i === game.live && game.outcome === null && !idle}
     <circle cx="127" cy={y} r="8" fill="url(#{uid}screw)" />
     <circle cx="759" cy={y} r="8" fill="url(#{uid}screw)" />
     {#if w.cut}
@@ -289,7 +292,7 @@
   <!-- Last, so no wire is drawn over it -->
   {#each game.wires as w, i (i)}
     {@const y = yOf(i)}
-    {#if i === game.live && game.outcome === null && !w.cut}
+    {#if i === game.live && game.outcome === null && !idle && !w.cut}
       {@const tagY = y - 40 < 190 ? y + 44 : y - 40}
       <rect x="534" y={tagY} width="180" height="26" rx="13" fill="#c6f24e" />
       <text
