@@ -147,7 +147,7 @@ export const GAME_MODES: GameMode[] = [
   },
   {
     id: 'defuse',
-    ink: [0.524, 0.115, 0.960, 0.885],
+    ink: [0.524, 0.115, 0.96, 0.885],
     name: 'Bomb Defusal',
     desc: 'Cut every wire by checking out its number before the clock runs out.',
     cat: 'arcade',
