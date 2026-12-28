@@ -157,7 +157,7 @@ export const GAME_MODES: GameMode[] = [
   },
   {
     id: 'soccer',
-    ink: [0.528, 0.074, 0.983, 0.926],
+    ink: [0.454, 0.153, 0.989, 0.847],
     name: GAME_NAMES.soccer.title,
     desc: 'Win the ball, then hit the goal zone.',
     cat: 'arcade',
