@@ -44,7 +44,7 @@ export function expectedScore(spec: BombSpec, bull: BullValue): number {
   return spec.wires.reduce<number>((sum, w) => sum + one(w), 0)
 }
 
-/** "Solo · Normal · 6 wires · 6:30", "Co-op · 3 players · Hard · 7 wires · 7:30" */
+/** "Solo · Normal · 6 wires · 9:00", "Co-op · 3 players · Hard · 7 wires · 7:45" */
 export const bombLine = (difficulty: Difficulty, wires: number, timeS: number, players: number): string =>
   [players > 1 ? `Co-op · ${players} players` : 'Solo', DIFFICULTY_LABEL[difficulty], `${wires} wires`, fmtClock(timeS * 1000)].join(' · ')
 
