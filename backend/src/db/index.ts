@@ -11,6 +11,8 @@ const SLOW_QUERY_MS = Number(process.env.DB_SLOW_QUERY_MS ?? 500)
 
 export function createDb(url: string): Kysely<Database> {
   const pool = new pg.Pool({ connectionString: url })
+  // An idle connection dropped by a Postgres restart is an 'error' on the pool; unhandled, it exits Node
+  pool.on('error', err => log.error({ err }, 'idle database connection lost'))
   const db = new Kysely<Database>({
     dialect: new PostgresDialect({ pool }),
     log: event => {
