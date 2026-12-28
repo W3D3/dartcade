@@ -345,6 +345,17 @@
   }
   .pc:not([aria-disabled='true']):is(:hover, :focus-visible) {
     border-color: var(--color-accent);
+  }
+  /* The strips' second ring is drawn over the children: an inset shadow sits under the opaque icon cell, which left the highlight thinner there */
+  .pc::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  .pc.mini:not([aria-disabled='true']):is(:hover, :focus-visible)::after,
+  .pc.open:not([aria-disabled='true']):is(:hover, :focus-visible)::after {
     box-shadow: inset 0 0 0 1px var(--color-accent);
   }
   .pc:not([aria-disabled='true']):is(:hover, :focus-visible) .tint {
