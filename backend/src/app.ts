@@ -71,6 +71,8 @@ import { envFlagValues, envFlagsOn, flagEnabled, loadFlagUser, setupFlags } from
 import { ofrepApiPlugin } from './api/ofrep.js'
 import { previewApiPlugin } from './api/preview.js'
 import { parsePreview } from './preview.js'
+import { devSignInApiPlugin } from './api/devSignIn.js'
+import { devPassword } from './auth/devAccounts.js'
 import { authInfoApiPlugin, discordInviteUrl } from './api/authInfo.js'
 import { supportInfo } from './support/config.js'
 import { feedbackAddress, feedbackApiPlugin } from './api/feedback.js'
@@ -341,6 +343,12 @@ export async function buildApp({
   await app.register(gamesApiPlugin, { db })
   await app.register(ofrepApiPlugin, { db })
   await app.register(previewApiPlugin, { preview: parsePreview(process.env) })
+  // Where seedDev creates the dev accounts (auth/seed.ts), the SPA's dev buttons sign in without a password
+  if (process.env.NODE_ENV === 'development')
+    await app.register(devSignInApiPlugin, {
+      signIn: async (email, headers) =>
+        (await auth.api.signInEmail({ body: { email, password: devPassword(email) ?? '' }, headers, returnHeaders: true })).headers,
+    })
   const feedbackTo = feedbackAddress(process.env)
   await app.register(authInfoApiPlugin, {
     mail: mailConfig.smtpUrl !== null,

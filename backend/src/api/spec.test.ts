@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import type { RouteOptions } from 'fastify'
 import { buildApp } from '../app.js'
 import { specRoutes } from './spec.js'
@@ -8,6 +8,8 @@ const EXCLUDED = [/^\/api\/auth\//, /^\/api\/docs/]
 
 async function registeredRoutes() {
   const routes: { method: string; path: string; operationId?: string }[] = []
+  // Development registers every route the spec describes, POST /api/dev/sign-in too
+  vi.stubEnv('NODE_ENV', 'development')
   const app = await buildApp({
     engine: {} as any,
     bigScreen: {} as any,
@@ -27,6 +29,7 @@ async function registeredRoutes() {
   })
   await app.ready()
   await app.close()
+  vi.unstubAllEnvs()
   return routes.filter(
     r => (r.path.startsWith('/api/') || r.path.startsWith('/ofrep/') || r.path === '/health') && !EXCLUDED.some(x => x.test(r.path)),
   )

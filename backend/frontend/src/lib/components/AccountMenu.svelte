@@ -26,6 +26,7 @@
   import Flag from './Flag.svelte'
   import Avatar from './Avatar.svelte'
   import DevUserSwitch from './DevUserSwitch.svelte'
+  import { devSignIn } from '$lib/devUsers'
   import ErrorText from './ErrorText.svelte'
   import NavBadge from './NavBadge.svelte'
   import StatusOption from './friends/StatusOption.svelte'
@@ -247,7 +248,7 @@
           <LogOut size={17} />
           Sign out
         </DropdownMenu.Item>
-        {#if import.meta.env.DEV}
+        {#if $devSignIn}
           <DevUserSwitch label="Dev: switch to" />
         {/if}
       </DropdownMenu.Content>
