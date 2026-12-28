@@ -1747,6 +1747,7 @@
             "outcome",
             "boom",
             "busts",
+            "darts",
             "order",
             "currentPlayer",
             "nextPlayer",
@@ -1857,6 +1858,11 @@
               "description": "Where the bomb went off: the wire and what was left of it."
             },
             "busts": { "type": "integer", "minimum": 0 },
+            "darts": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Every dart thrown at the bomb, the open visit's too (a boom ends the game inside a visit that never commits)."
+            },
             "order": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "description": "The seats in throwing order." },
             "currentPlayer": { "type": "integer", "minimum": 0 },
             "nextPlayer": { "type": ["integer", "null"], "minimum": 0 },
