@@ -1,5 +1,7 @@
 import type { FastifyInstance, FastifyPluginOptions } from 'fastify'
 import { fromNodeHeaders } from 'better-auth/node'
+import { onPreview } from '../preview.js'
+import { PREVIEW_REFUSAL } from '../shared/devAccounts.js'
 import type { Kysely } from 'kysely'
 import type { Database } from '../db/schema.js'
 import { isAdmin, isModerator } from '../auth/admin.js'
@@ -118,6 +120,7 @@ export function meApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: Error
     { preValidation: requireAuth, schema: fromSpec('deleteMe'), config: { rateLimit: { max: 3, timeWindow: '1 minute' } } },
     async (req, reply) => {
       if (typeof req.impersonatedBy === 'string') throw new ApiError(403, { error: "You can't delete an account you're viewing as" })
+      if (onPreview()) throw new ApiError(403, { error: PREVIEW_REFUSAL })
       const result = await opts.deleteAccount(fromNodeHeaders(req.headers))
       if (!result.deleted) {
         switch (result.reason) {

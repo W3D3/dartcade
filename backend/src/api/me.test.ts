@@ -165,6 +165,17 @@ describe('/api/me', () => {
       expect((await app().inject({ method: 'DELETE', url: '/api/me' })).statusCode).toBe(403)
       expect(deleteAccount).not.toHaveBeenCalled()
     })
+
+    it('refuses on a PR preview', async () => {
+      deleteAccount.mockReset()
+      vi.stubEnv('PREVIEW_PR', '969')
+      vi.stubEnv('PREVIEW_PR_URL', 'https://github.com/W3D3/dartcade/pull/969')
+      const res = await app().inject({ method: 'DELETE', url: '/api/me' })
+      vi.unstubAllEnvs()
+      expect(res.json()).toEqual({ error: 'Not available on preview deployments' })
+      expect(res.statusCode).toBe(403)
+      expect(deleteAccount).not.toHaveBeenCalled()
+    })
   })
 
   it('tells admins they are', async () => {

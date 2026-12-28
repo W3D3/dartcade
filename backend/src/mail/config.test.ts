@@ -4,6 +4,14 @@ import { resolveMailConfig } from './config.js'
 const smtp = { SMTP_URL: 'smtp://mailpit:1025', MAIL_FROM: 'Dartcade <noreply@x.org>' }
 
 describe('resolveMailConfig', () => {
+  it('never sends mail from a PR preview, even with SMTP set', () => {
+    const preview = { PREVIEW_PR: '969', PREVIEW_PR_URL: 'https://github.com/W3D3/dartcade/pull/969' }
+    expect(resolveMailConfig({ ...smtp, ...preview, EMAIL_VERIFICATION: 'required' })).toEqual({
+      smtpUrl: null,
+      from: null,
+      verification: false,
+    })
+  })
   it('turns verification on when SMTP is set', () => {
     expect(resolveMailConfig(smtp)).toEqual({ smtpUrl: smtp.SMTP_URL, from: smtp.MAIL_FROM, verification: true })
   })

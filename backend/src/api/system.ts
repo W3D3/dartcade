@@ -6,7 +6,7 @@ import { requireAdmin } from '../auth/admin.js'
 import { requireAuth } from '../auth/middleware.js'
 import { bridgeBreakdown } from '../db/boardDiagnostics.js'
 import { buildInfo, configInfo, databaseInfo, runtimeInfo, type AdminSystem } from '../system/info.js'
-import { parsePreview } from './preview.js'
+import { parsePreview } from '../preview.js'
 import { fromSpec } from './spec.js'
 import type { Route } from './route.js'
 
