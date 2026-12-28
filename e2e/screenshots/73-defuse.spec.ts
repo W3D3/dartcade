@@ -192,3 +192,25 @@ for (const [view, size] of [
     await ctx.close()
   })
 }
+
+for (const [view, size] of [
+  [VIEW.wide, 'desktop'],
+  [VIEW.phone, 'phone'],
+] as const) {
+  test(`Bomb Defusal the last 30 seconds, ${size}`, async ({ browser }) => {
+    const { ctx, page } = await open(browser, 'admin', view)
+    // A minute and busts of 15 s: two leave under 30 s (amber), a third the last 10 (red)
+    await bomb(page, [], BOMB({ timeS: 60 }))
+    for (let i = 0; i < 2; i++) {
+      await dart(page, 'T20')
+      await next(page)
+    }
+    await page.waitForTimeout(1000)
+    await shot(page, `defuse/clock-hurry-${size}.png`, { animations: 'allow', settle: 0 })
+    await dart(page, 'T20')
+    await next(page)
+    await page.waitForTimeout(500)
+    await shot(page, `defuse/clock-final-${size}.png`, { animations: 'allow', settle: 0 })
+    await ctx.close()
+  })
+}
