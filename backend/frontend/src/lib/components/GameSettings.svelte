@@ -376,7 +376,7 @@
     {@render toggles(SHANGHAI_TOGGLE_ORDER)}
   </div>
 {:else if gameId === 'defuse'}
-  <DefuseSettings {config} {defaults} {meta} {readonly} {root} {set} />
+  <DefuseSettings {config} {defaults} {meta} {readonly} {set} />
 {:else if gameId === 'bobs27'}
   <div class={root}>
     {@render toggles(BOBS27_TOGGLE_ORDER)}
