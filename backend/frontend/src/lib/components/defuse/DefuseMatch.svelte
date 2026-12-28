@@ -78,6 +78,8 @@
   // at full size, so the live wire card shrinks and the hint goes, leaving the board the room
   let vh = $state(900)
   const short = $derived(vh < 800)
+  // A phone this low takes the slots' short form, so they still fit under the entry
+  const tight = $derived(vh < 700)
   const cp = $derived(game.currentPlayer)
   const playing = $derived(game.phase === 'game')
   const coop = $derived(game.order.length > 1)
@@ -114,7 +116,6 @@
   const bust = $derived(game.visit.at(-1)?.result === 'bust')
   const ended = $derived(visitEnd(game))
   const lastCut = $derived(game.visit.findLast(v => v.result === 'cut') ?? null)
-  const live = $derived(game.live === null ? null : game.wires[game.live])
   const slots = $derived(
     defuseSlots({ darts, visit: game.visit, before: leavesBefore(game), live: game.live, route: game.route, locked: game.visitLocked }),
   )
@@ -292,15 +293,13 @@
 {/snippet}
 
 {#snippet phoneLayout()}
-  <p class="text-small text-text-muted">
-    {coop ? `Co-op · ${who[cp]?.name} throwing` : `Solo · ${DIFFICULTY_LABEL[game.cfg.difficulty]}`}{live && game.live !== null
-      ? ` · wire ${game.live + 1} of ${game.wires.length}`
-      : ''}
-  </p>
-  {@render bomb('shrink-0')}
-  <DefuseLiveWire {game} compact />
+  <!-- Solo: the header says it all, and the live wire card which wire this is -->
+  {#if coop}<p class="text-small text-text-muted">Co-op · {who[cp]?.name} throwing</p>{/if}
+  <!-- The bomb takes the height the rest leaves, so the clock, the entry and the slots fit the screen -->
+  {@render bomb('shrink min-h-[96px]')}
+  <DefuseLiveWire {game} row />
   {@render board('mt-auto min-h-[160px] min-w-0')}
-  {@render visit(true)}
+  {@render visit(true, tight)}
 {/snippet}
 
 <svelte:window bind:innerHeight={vh} />

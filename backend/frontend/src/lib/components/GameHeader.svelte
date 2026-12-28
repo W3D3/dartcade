@@ -84,9 +84,10 @@
     >
       <ChevronLeft size={18} />
     </button>
-    <div class="flex flex-col gap-[3px] min-w-0">
+    <!-- Clipped, so the title and its chip give way to the buttons on the narrowest phones -->
+    <div class="flex flex-col gap-[3px] min-w-0 overflow-hidden">
       <span class="flex items-center gap-[6px] min-w-0">
-        <h1 class="font-display font-bold text-[20px] leading-none uppercase tracking-section whitespace-nowrap">{shortTitle}</h1>
+        <h1 class="min-w-0 truncate font-display font-bold text-[20px] leading-none uppercase tracking-section">{shortTitle}</h1>
         {#if paused}
           <span
             class="h-[18px] px-[6px] shrink-0 inline-flex items-center gap-1 rounded-full bg-surface-paused text-ink-2 text-[10px] font-bold tracking-[0.1em]"
@@ -98,7 +99,7 @@
             role="status"
             class="h-[18px] px-[6px] shrink-0 inline-flex items-center gap-1 rounded-full border border-warn-line bg-warn-soft text-warn text-[10px] font-bold tracking-section whitespace-nowrap"
           >
-            <span class="size-[6px] box-border rounded-full border-[1.5px] border-warn"></span>BOARD OFFLINE
+            <span class="size-[6px] box-border rounded-full border-[1.5px] border-warn"></span><span class="sr-only">Board </span>OFFLINE
           </span>
         {:else if ranked}
           <RankedPill />
