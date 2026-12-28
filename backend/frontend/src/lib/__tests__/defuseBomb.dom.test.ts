@@ -54,14 +54,14 @@ describe('the live wire card', () => {
   it('shows the live wire with what cuts it while the visit is open', () => {
     mounted = mount(DefuseLiveWire, { target: document.body, props: { game: game([], 1) } })
     flushSync()
-    expect(card().getAttribute('aria-label')).toBe('Live wire 2 of 2: 57, Medium')
+    expect(card().getAttribute('aria-label')).toBe('Live wire 2 of 2: 57, 1 big dart')
     expect(card().textContent).toContain('To cut')
   })
 
   it('after a cut shows the wire just cut as done, not the next wire or how to cut it', () => {
     mounted = mount(DefuseLiveWire, { target: document.body, props: { game: game([{ wire: 0, points: 32, result: 'cut' }], 1) } })
     flushSync()
-    expect(card().getAttribute('aria-label')).toBe('Wire cut 1 of 2: 32, Easy')
+    expect(card().getAttribute('aria-label')).toBe('Wire cut 1 of 2: 32, Singles')
     expect(card().textContent).not.toContain('57')
     expect(card().textContent).not.toContain('To cut')
     expect(card().className).toContain('border-accent')
@@ -70,7 +70,7 @@ describe('the live wire card', () => {
   it('after a bust shows the live wire in red, with no hint', () => {
     mounted = mount(DefuseLiveWire, { target: document.body, props: { game: game([{ wire: 1, points: 0, result: 'bust' }], 1) } })
     flushSync()
-    expect(card().getAttribute('aria-label')).toBe('Bust 2 of 2: 57, Medium')
+    expect(card().getAttribute('aria-label')).toBe('Bust 2 of 2: 57, 1 big dart')
     expect(card().className).toContain('border-live')
     expect(card().textContent).not.toContain('To cut')
   })

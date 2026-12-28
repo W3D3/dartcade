@@ -82,8 +82,9 @@ export const defuseMeta = (g: DefuseGame): string => bombLine(g.cfg.difficulty, 
 
 type Wire = DefuseGame['wires'][number]
 
-/** How hard a wire of each colour is to cut in one visit, as the legend and the lists name it. */
-export const TIER_LABEL: Record<WireColour, string> = { grey: 'Easy', blue: 'Medium', yellow: 'Hard' }
+/** What a wire of each colour takes to cut in one visit, as the legend and the lists name it: singles only,
+ *  one big dart (a double, a treble or a bull), two. Not the presets' words: an Extreme bomb has grey wires. */
+export const TIER_LABEL: Record<WireColour, string> = { grey: 'Singles', blue: '1 big dart', yellow: '2 big darts' }
 
 /** Each colour's own shape around (cx, cy), so a tier reads without its colour: a circle, a square, a diamond. */
 export function tierPath(colour: WireColour, cx: number, cy: number, r: number): string {
@@ -151,5 +152,5 @@ export function leavesBefore(g: Pick<DefuseGame, 'visit' | 'wires'>): number[] {
   })
 }
 
-/** The live wire's tag on the bomb: "MEDIUM · 72 LEFT". */
+/** The live wire's tag on the bomb: "1 BIG DART · 72 LEFT". */
 export const liveTag = (w: Wire): string => `${TIER_LABEL[w.colour]} · ${w.left ?? w.number} left`.toUpperCase()

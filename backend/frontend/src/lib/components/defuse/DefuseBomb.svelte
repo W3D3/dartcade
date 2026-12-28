@@ -294,7 +294,7 @@
     {@const y = yOf(i)}
     {#if i === game.live && game.outcome === null && !idle && !w.cut}
       {@const tagY = y - 40 < 190 ? y + 44 : y - 40}
-      <rect x="534" y={tagY} width="180" height="26" rx="13" fill="#c6f24e" />
+      <rect x="514" y={tagY} width="220" height="26" rx="13" fill="#c6f24e" />
       <text
         x="624"
         y={tagY + 13.5}

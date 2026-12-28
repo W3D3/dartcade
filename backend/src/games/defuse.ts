@@ -178,12 +178,12 @@ export const configMeta: Record<'difficulty' | 'penaltyS' | 'bullValue', ConfigF
   difficulty: {
     label: 'Difficulty',
     tooltip:
-      'The colour of a wire says how hard its number is to cut in one visit: grey takes singles only, blue a double or a treble, yellow more. Easy: 5 grey wires. Normal: 3 grey and 3 blue up to 80, no treble needed. Medium: 2 grey and 4 blue. Hard: 2 grey, 4 blue and a yellow last. Extreme: 1 grey, 4 blue and 3 yellow, the last one yellow. Easy is for a 3-dart average of about 30, then 40, 50, 60 and 70. A minute a wire and 30 s more. Custom: your own bomb.',
+      'The colour of a wire says what its number takes to cut in one visit: grey singles only, blue one big dart (a double, a treble or a bull), yellow two. Easy: 5 grey wires. Normal: 3 grey and 3 blue up to 80, no treble needed. Medium: 2 grey and 4 blue. Hard: 2 grey, 4 blue and a yellow last. Extreme: 1 grey, 4 blue and 3 yellow, the last one yellow. Easy is for a 3-dart average of about 30, then 40, 50, 60 and 70. Custom: your own bomb.',
     options: DIFFICULTIES.map(d => ({ value: d, label: d[0].toUpperCase() + d.slice(1) })),
   },
   penaltyS: {
     label: 'Bust penalty',
-    tooltip: 'The seconds a bust (the wrong wire) takes off the clock.',
+    tooltip: 'The seconds a bust (scoring past 0) takes off the clock.',
     options: [0, 10, 15, 30].map(v => ({ value: v, label: v === 0 ? 'None' : `${v} s` })),
   },
   bullValue: {

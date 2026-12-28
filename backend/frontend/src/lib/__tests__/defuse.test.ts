@@ -173,7 +173,7 @@ describe('callouts and calls', () => {
     expect(calloutFor(snap(before), snap(game({ outcome: 'boom', boom: { wire: 1, left: 24 } })))).toMatchObject({
       kind: 'boom',
       wire: 2,
-      line: 'Medium · 24 of 57 left',
+      line: '1 big dart · 24 of 57 left',
     })
   })
   it('calls a cut, the wrong wire and the end', () => {
@@ -228,7 +228,7 @@ describe('callouts and calls', () => {
 })
 
 describe('tiers', () => {
-  it('names a wire by how hard it is', () => expect(liveTag(wire('yellow', 120, { left: 60 }))).toBe('HARD · 60 LEFT'))
+  it('names a wire by how hard it is', () => expect(liveTag(wire('yellow', 120, { left: 60 }))).toBe('2 BIG DARTS · 60 LEFT'))
 
   it('gives each colour its own shape', () => {
     const shapes = (['grey', 'blue', 'yellow'] as const).map(c => tierPath(c, 6, 6, 5))
