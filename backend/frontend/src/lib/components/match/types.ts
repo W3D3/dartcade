@@ -6,6 +6,7 @@ import type { MatchLayout } from '$lib/matchLayout'
 import type { matchView } from '$lib/matchView'
 import type { CenterState, TurnStatus } from '$lib/remote'
 import type { Snapshot } from '$lib/ws'
+import type { Call } from '$lib/caller/calls'
 
 type Hit = { segment: Segment; coords: { x: number; y: number } }
 
@@ -43,6 +44,8 @@ export type MatchProps = {
   /** No board attached: darts come in by hand. */
   manual: boolean
   send: (action: UserAction) => void
+  /** Says a call the screen decides from its own clock (Bomb Defusal's warnings); the big screen has none. */
+  say?: (call: Call) => void
   onUndo: () => void
   onNext: () => void
   onDart: (segment: Segment) => void

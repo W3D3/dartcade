@@ -33,6 +33,30 @@ describe('the live wire tag', () => {
   })
 })
 
+describe('the clock in the last 30 s', () => {
+  const frame = (ms: number, outcome: 'boom' | null = null) => {
+    mounted = mount(DefuseBomb, { target: document.body, props: { game: { wires: [wire('grey', false)], live: 0, outcome }, ms } })
+    flushSync()
+    const svg = document.querySelector('svg')!
+    const bezel = svg.querySelector('rect[x="182"]')!
+    const pulse = [...bezel.classList].find(c => c.startsWith('defuse-')) ?? ''
+    return { stroke: bezel.getAttribute('stroke'), pulse, alarm: svg.classList.contains('defuse-alarm') }
+  }
+  const at = (ms: number, outcome: 'boom' | null = null) => {
+    const f = frame(ms, outcome)
+    void unmount(mounted!)
+    mounted = null
+    return f
+  }
+
+  it('turns the frame amber, then red with the bomb glowing, and calm again once the game is over', () => {
+    expect(at(31_000)).toEqual({ stroke: '#4a4c47', pulse: '', alarm: false })
+    expect(at(25_000)).toEqual({ stroke: '#ffb020', pulse: 'defuse-bezel', alarm: false })
+    expect(at(9_000)).toEqual({ stroke: '#ff3b30', pulse: 'defuse-bezel-final', alarm: true })
+    expect(at(0, 'boom')).toEqual({ stroke: '#4a4c47', pulse: '', alarm: false })
+  })
+})
+
 describe('the live wire card', () => {
   const game = (visit: { wire: number; points: number; result: 'scored' | 'cut' | 'bust' | 'noout' }[], live: number) => ({
     wires: [

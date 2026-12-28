@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { DefuseGame } from '../api/game-ws'
 import { calloutFor } from '../callouts'
-import { eventCalls } from '../caller/calls'
+import { defuseClockCall, eventCalls } from '../caller/calls'
 import { defuseSlots } from '../dartSlots'
-import { expectedScore, leavesBefore, liveTag, msLeft, nextOffset, tierPath, urgency } from '../defuse/view'
+import { expectedScore, leavesBefore, liveTag, msLeft, nextOffset, tierPath, timeCall, urgency } from '../defuse/view'
 import { extremes, timeWent, wireTimes } from '../defuse/result'
 import { parseSnapshot, type Snapshot } from '../ws'
 import { PRESETS } from '$shared/defuse'
@@ -82,6 +82,21 @@ describe('the clock', () => {
   it('turns urgent in the last 30 s, then the last 10 s', () => {
     expect([31_000, 30_000, 10_001, 10_000].map(urgency)).toEqual(['calm', 'hurry', 'hurry', 'final'])
   })
+
+  it('calls 30 and 10 seconds once each, as the clock passes them', () => {
+    expect(timeCall(30_400, 29_900, true)).toBe(30)
+    expect(timeCall(29_900, 29_400, true)).toBeNull()
+    expect(timeCall(10_050, 9_990, true)).toBe(10)
+    expect(timeCall(40_000, 35_000, true)).toBeNull()
+  })
+
+  it('calls nothing on a page opened under 30 s, after a penalty jumps past it, or once the clock stopped', () => {
+    expect(timeCall(null, 25_000, true)).toBeNull()
+    expect(timeCall(35_000, 20_000, true)).toBeNull()
+    expect(timeCall(30_400, 29_900, false)).toBeNull()
+  })
+
+  it("says the pack's warning, else the number", () => expect(defuseClockCall(30)).toEqual([['seconds_30', '30']]))
 })
 
 describe('the slots', () => {
