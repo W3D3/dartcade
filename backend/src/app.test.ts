@@ -39,6 +39,27 @@ const deps = () => ({
   bigScreen: {} as any,
 })
 
+describe('POST /api/dev/sign-in', () => {
+  const post = async () => {
+    const app = await buildApp(deps())
+    const res = await app.inject({ method: 'POST', url: '/api/dev/sign-in', payload: { email: 'someone@x.org' } })
+    await app.close()
+    return res.statusCode
+  }
+
+  it('does not exist outside development (production, the e2e stack)', async () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    expect(await post()).toBe(404)
+    vi.unstubAllEnvs()
+  })
+
+  it('exists where the dev accounts are seeded (local dev, every PR preview)', async () => {
+    vi.stubEnv('NODE_ENV', 'development')
+    expect(await post()).toBe(403)
+    vi.unstubAllEnvs()
+  })
+})
+
 describe('unmatched routes', () => {
   it("POST /api/nope returns 404 with our ErrorResponse shape, not Fastify's default", async () => {
     const app = await buildApp(deps())

@@ -7,39 +7,59 @@ vi.mock('../auth.js', () => ({
       calls.push('signOut')
       return Promise.resolve({})
     }),
-    signIn: {
-      email: vi.fn((c: { email: string }) => {
-        calls.push(`signIn ${c.email}`)
-        return Promise.resolve({ error: null })
-      }),
-    },
   },
-  currentUser: {
-    refresh: vi.fn(() => {
-      calls.push('refresh user')
-      return Promise.resolve()
+}))
+vi.mock('../enterApp.js', () => ({
+  enterApp: vi.fn(() => {
+    calls.push('enter app')
+    return Promise.resolve()
+  }),
+}))
+let ok = true
+vi.mock('$lib/api', () => ({
+  api: {
+    POST: vi.fn((path: string, init: { body: { email: string } }) => {
+      calls.push(`POST ${path} ${init.body.email}`)
+      return Promise.resolve(
+        ok ? { response: { ok: true } } : { response: { ok: false }, error: { error: 'Only the dev accounts sign in here' } },
+      )
     }),
   },
 }))
 
-const { DEV_USERS, signInAs } = await import('../devUsers.js')
+const { devAccountNamed, signInAs } = await import('../devUsers.js')
+const { DEV_ACCOUNTS } = await import('$shared/devAccounts')
 
 describe('dev users', () => {
-  const win = { location: { hash: '#/login' } }
   beforeEach(() => {
     calls.length = 0
-    vi.stubGlobal('window', win)
+    ok = true
   })
 
   it('lists Admin and the darters, each with a distinct email', () => {
-    expect(DEV_USERS.map(u => u.name)).toEqual(['Admin', 'Luke', 'Phil', 'Michael', 'Gerwyn'])
-    expect(new Set(DEV_USERS.map(u => u.email)).size).toBe(DEV_USERS.length)
+    expect(DEV_ACCOUNTS.map(u => u.name)).toEqual(['Admin', 'Luke', 'Phil', 'Michael', 'Gerwyn'])
+    expect(new Set(DEV_ACCOUNTS.map(u => u.email)).size).toBe(DEV_ACCOUNTS.length)
   })
 
-  it('switches user: signs out, signs in as them, reloads who is signed in, goes home', async () => {
-    const luke = DEV_USERS[1]
-    expect(await signInAs(luke)).toBeNull()
-    expect(calls).toEqual(['signOut', 'signIn luke@dartcade.local', 'refresh user'])
-    expect(win.location.hash).toBe('#/')
+  it('carries no password: the server signs them in', () => {
+    for (const user of DEV_ACCOUNTS) expect(Object.keys(user).sort()).toEqual(['email', 'name'])
+  })
+
+  it('switches user: signs out, signs in through the server, then goes where they were headed', async () => {
+    expect(await signInAs(DEV_ACCOUNTS[1])).toBeNull()
+    expect(calls).toEqual(['signOut', 'POST /api/dev/sign-in luke@dartcade.local', 'enter app'])
+  })
+
+  it("answers the server's refusal and stays put", async () => {
+    ok = false
+    expect(await signInAs(DEV_ACCOUNTS[0])).toBe('Only the dev accounts sign in here')
+    expect(calls).not.toContain('enter app')
+  })
+
+  it('finds the user ?as= names, any case', () => {
+    expect(devAccountNamed('ADMIN')?.email).toBe('admin@dartcade.local')
+    expect(devAccountNamed('luke')?.email).toBe('luke@dartcade.local')
+    expect(devAccountNamed('nobody')).toBeUndefined()
+    expect(devAccountNamed(null)).toBeUndefined()
   })
 })

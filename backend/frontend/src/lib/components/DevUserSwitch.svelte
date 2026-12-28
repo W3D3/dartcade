@@ -1,7 +1,7 @@
 <script lang="ts">
-  // Dev builds only: one tap signs in as a seeded user (Admin and the darters).
-  // Wrap it in {#if import.meta.env.DEV} where it's used.
-  import { DEV_USERS, signInAs, type DevUser } from '$lib/devUsers'
+  // One tap signs in as a seeded user (Admin and the darters). Wrap it in {#if $devSignIn} where it's used.
+  import { signInAs } from '$lib/devUsers'
+  import { DEV_ACCOUNTS, type DevAccount } from '$shared/devAccounts'
   import { currentUser } from '$lib/auth'
 
   // `markCurrent` off (login page): nobody counts as signed in, so every button works
@@ -10,7 +10,7 @@
   let busy = $state<string | null>(null)
   let error = $state('')
 
-  async function pick(user: DevUser) {
+  async function pick(user: DevAccount) {
     busy = user.email
     error = ''
     try {
@@ -24,7 +24,7 @@
 <div class="flex flex-col gap-2">
   <span class="text-[12px] uppercase tracking-cta text-text-dim">{label}</span>
   <div class="flex flex-wrap gap-2">
-    {#each DEV_USERS as user (user.email)}
+    {#each DEV_ACCOUNTS as user (user.email)}
       {@const current = markCurrent && $currentUser?.email === user.email}
       <button
         type="button"

@@ -19,6 +19,9 @@
   import { sessionStore, peekReturn } from '$lib/returnTo'
   import { verifyCallback, rememberCredentials } from '$lib/verify'
   import DevUserSwitch from '$lib/components/DevUserSwitch.svelte'
+  import PreviewSignIn from '$lib/components/PreviewSignIn.svelte'
+  import { preview } from '$lib/preview'
+  import { takeAsParam } from '$lib/devUsers'
   import AuthFooter from '$lib/components/AuthFooter.svelte'
   import BanNotice from '$lib/components/BanNotice.svelte'
   import { banFromSignIn, type Ban } from '$lib/bans'
@@ -29,6 +32,7 @@
   const justDeleted = new URLSearchParams($querystring ?? '').get('deleted') === '1'
   // A failed Sign in with Discord comes back here (authRedirect moves its ?error= into the hash)
   const discordError = new URLSearchParams($querystring ?? '').get('error')
+  const autoUser = takeAsParam($querystring ?? '')
 
   let email = $state('')
   let password = $state('')
@@ -119,6 +123,10 @@
         <p class="hidden md:block text-body-lg text-text-muted">Welcome back. Your boards are waiting.</p>
       </div>
 
+      {#if $preview}
+        <PreviewSignIn pr={$preview.pr} auto={autoUser} />
+      {/if}
+
       {#if justReset}
         <p class="text-[14px] text-accent">Password changed. Sign in with the new one.</p>
       {/if}
@@ -200,7 +208,7 @@
         {/if}
         <DiscordSignIn />
 
-        {#if import.meta.env.DEV}
+        {#if import.meta.env.DEV && !$preview}
           <DevUserSwitch markCurrent={false} />
         {/if}
       </div>
