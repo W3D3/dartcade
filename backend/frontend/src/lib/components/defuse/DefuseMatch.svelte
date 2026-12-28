@@ -239,7 +239,7 @@
   {/if}
 {/snippet}
 
-{#snippet controls(compact: boolean, hint = !compact)}
+{#snippet controls(compact: boolean, tight: boolean)}
   {#if !keypad && !viewOnly}
     {#if turn}
       <TurnStatusBar status={turn} {compact} />
@@ -247,15 +247,15 @@
       <div class="flex items-center gap-[10px]">
         <ControlBar {compact} {canUndo} label={next.label} prominent={next.prominent} enabled={next.enabled} {onUndo} {onNext} />
       </div>
-      {#if hint}<p class="text-small text-text-dim">Corrections never give time back</p>{/if}
+      {#if !compact && !tight}<p class="text-small text-text-dim">Corrections never give time back</p>{/if}
     {/if}
   {/if}
 {/snippet}
 
-{#snippet visit(compact: boolean, hint = !compact, tight = false)}
+{#snippet visit(compact: boolean, tight = false)}
   {#if !compact}{@render banner()}{/if}
   <div class="shrink-0"><DartSlots {slots} {onCorrect} bind:openDart showPopover={!keypad || !compact} short={tight} /></div>
-  {@render controls(compact, hint)}
+  {@render controls(compact, tight)}
 {/snippet}
 
 {#snippet sideLayout()}
@@ -265,12 +265,12 @@
   </div>
   <aside
     aria-label="Live wire and board"
-    class="w-[440px] xl:w-[500px] shrink-0 min-h-0 flex flex-col gap-[14px] [@media(max-height:800px)]:gap-[10px]"
+    class="w-[440px] xl:w-[500px] shrink-0 min-h-0 flex flex-col {short ? 'gap-[10px]' : 'gap-[14px]'}"
   >
     {@render players()}
     <DefuseLiveWire {game} compact={short} />
     {@render board('grow min-h-[160px] min-w-0')}
-    <div class="mt-auto flex flex-col gap-[10px]">{@render visit(false, !short, short)}</div>
+    <div class="mt-auto flex flex-col gap-[10px]">{@render visit(false, short)}</div>
   </aside>
 {/snippet}
 
