@@ -1,7 +1,8 @@
 // Bomb Defusal: a bomb of coloured wires and one countdown. Each wire is cut, in order, by checking
 // out its number within a visit under its colour's out rule (shared/defuse.ts). Cut them all before
 // the clock hits zero or the bomb goes off. Solo or co-op: one bomb and one clock, seats alternate by
-// visit. The clock is the server's time of each input (onClock), from the first dart. Issue #963.
+// visit, and a cut, a bust or no outshot ends the visit. The clock is the server's time of each input
+// (onClock), from the first dart. Issue #963.
 import type {
   BoardEvent,
   CommittedVisit,
@@ -61,7 +62,7 @@ export type DefuseState = {
   wires: DefuseWire[]
   /** The first wire not yet cut; the wires' length once defused. */
   live: number
-  /** What's left of the live wire in this visit. */
+  /** What's left of the live wire in this visit; after a cut, the next wire's full number. */
   left: number
   order: number[]
   turn: number
@@ -83,12 +84,10 @@ export type DefuseState = {
 
 const ruleOf = (s: DefuseState, wire: number) => RULE_OF[s.wires[wire].colour]
 const dartsIn = (s: DefuseState, wire: number) => s.visit.filter(d => d.wire === wire).length
-/** The visit is over before its last dart: a bust, no outshot, or a cut that left too few darts for the next wire. */
+/** The visit is over before its last dart: a cut, a bust or no outshot. */
 function locked(s: DefuseState): boolean {
   const last = s.visit.at(-1)?.result
-  if (last === 'bust' || last === 'noout') return true
-  const darts = DARTS_PER_VISIT - s.visit.length
-  return last === 'cut' && s.live < s.wires.length && darts > 0 && !finishable(s.left, ruleOf(s, s.live), s.cfg.bullValue, darts)
+  return last === 'cut' || last === 'bust' || last === 'noout'
 }
 const bustsOf = (attempts: DefuseAttempt[]) => attempts.filter(a => a.result === 'bust').length
 
@@ -202,9 +201,9 @@ export const configMeta: Record<'difficulty' | 'penaltyS' | 'bullValue', ConfigF
 export const defuseModule: GameModule<DefuseState, DefuseConfig, DefuseView, 'defuse', DefuseDetail> = {
   id: 'defuse',
   // 2: the presets deal a fixed mix of colours; 3: the view and detail carry elapsedMs; 4: blue is
-  // master out, yellow double out, and a visit ends at no outshot (each time a stored older game no
-  // longer replays and is aborted by the rebuild)
-  version: 4,
+  // master out, yellow double out, and a visit ends at no outshot; 5: a cut ends the visit (each time
+  // a stored older game no longer replays and is aborted by the rebuild)
+  version: 5,
   // The last cut stops the clock and ends the game on that dart; it doesn't wait for Finish
   noFinishHold: true,
   defaultConfig: { difficulty: 'normal', custom: PRESETS.normal, penaltyS: 15, bullValue: '25_50' },

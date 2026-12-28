@@ -86,14 +86,9 @@ describe('the clock', () => {
 
 describe('the slots', () => {
   it('say what each dart did, then the route at the live wire', () => {
-    const g = game({
-      visit: [
-        { wire: 0, points: 32, result: 'cut' },
-        { wire: 1, points: 17, result: 'scored' },
-      ],
-    })
+    const g = game({ visit: [{ wire: 1, points: 17, result: 'scored' }] })
     const slots = defuseSlots({
-      darts: [dart('D16', 16, 2), dart('S17', 17, 1)],
+      darts: [dart('S17', 17, 1)],
       visit: g.visit,
       before: leavesBefore(g),
       live: 1,
@@ -101,9 +96,24 @@ describe('the slots', () => {
       locked: false,
     })
     expect(slots.map(s => [s.label, s.points, s.foot])).toEqual([
-      ['D16', 'Wire 1 cut', ''],
       ['S17', '57 → 40', ''],
-      ['D20', '', 'Dart 3 · wire 2'],
+      ['D20', '', 'Dart 2'],
+      ['', '', ''],
+    ])
+  })
+  it('end the visit on a cut: no route and no next wire for the darts left', () => {
+    const slots = defuseSlots({
+      darts: [dart('D16', 16, 2)],
+      visit: [{ wire: 0, points: 32, result: 'cut' }],
+      before: [32],
+      live: 1,
+      route: null,
+      locked: true,
+    })
+    expect(slots[0]).toMatchObject({ points: 'Wire 1 cut', alert: false })
+    expect(slots.slice(1).map(s => [s.label, s.foot])).toEqual([
+      ['', ''],
+      ['', ''],
     ])
   })
   it('end the visit on a bust', () => {
@@ -170,7 +180,6 @@ describe('callouts and calls', () => {
     const before = game()
     expect(eventCalls(snap(before), snap(game({ wires: [wire('grey', 32, { cut: true }), ...before.wires.slice(1)] })))).toEqual([
       ['wire_cut'],
-      ['require_57', ['you_require', '57']],
     ])
     expect(eventCalls(snap(before), snap(game({ visit: [{ wire: 1, points: 0, result: 'bust' }] })))).toEqual([
       ['wrong_wire', 'busted', '0'],
@@ -203,16 +212,13 @@ describe('callouts and calls', () => {
     expect(eventCalls(null, snap(game({ totalVisits: [1, 0] })))).toEqual([])
     expect(eventCalls(null, snap(game({ outcome: 'boom' })))).toEqual([])
   })
-  it('names the next wire right after a cut with darts left, not after the third dart', () => {
-    const wires = (left: number | null) => [wire('grey', 32, { cut: true }), wire('blue', 57, { left }), wire('grey', 18)]
+  it('says only the cut when a wire is cut, and names the next wire when the next visit starts', () => {
     const before = game({ live: 0, wires: [wire('grey', 32, { left: 12 }), wire('blue', 57), wire('grey', 18)] })
-    const cut = (visit: number) => ({
-      wires: wires(57),
-      live: 1,
-      visit: Array(visit).fill({ wire: 0, points: 12, result: 'cut' as const }),
-    })
-    expect(eventCalls(snap(before), snap(game(cut(1))))).toEqual([['wire_cut'], ['require_57', ['you_require', '57']]])
-    expect(eventCalls(snap(before), snap(game(cut(3))))).toEqual([['wire_cut']])
+    const wires = [wire('grey', 32, { cut: true }), wire('blue', 57, { left: 57 }), wire('grey', 18)]
+    const cut = game({ wires, live: 1, route: null, visitLocked: true, visit: [{ wire: 0, points: 12, result: 'cut' }] })
+    expect(eventCalls(snap(before), snap(cut))).toEqual([['wire_cut']])
+    const next = game({ wires, live: 1, totalVisits: [1, 0], currentPlayer: 1 })
+    expect(eventCalls(snap(cut), snap(next))).toEqual([['require_57', ['you_require', '57']]])
   })
   it('says the wire again for the next visit after a failed one, and nothing when the visit just ends', () => {
     const failed = game({ visit: [1, 2, 3].map(() => ({ wire: 1, points: 10, result: 'scored' as const })), visitLocked: false })

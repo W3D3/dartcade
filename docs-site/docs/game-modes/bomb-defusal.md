@@ -19,8 +19,9 @@ visit, and wins or loses together.
 ## Cutting a wire
 
 Only the first wire not yet cut is live. Your visit counts down from its number, as X01 does from your score. Reach
-exactly 0 with a last dart the wire's colour allows and the wire is cut. The rest of your visit goes at the next wire,
-from its full number.
+exactly 0 with a last dart the wire's colour allows and the wire is cut. Cutting a wire ends your visit: pull your
+darts, and the next wire goes live at its full number for the next visit (yours in solo, the next player's in co-op).
+Cutting the last wire defuses the bomb at once.
 
 | Wire   | Rule       | The last dart must be          |
 | ------ | ---------- | ------------------------------ |

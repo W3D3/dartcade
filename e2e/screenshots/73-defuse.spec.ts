@@ -79,21 +79,28 @@ for (const [view, size] of [
   })
 }
 
-test('Bomb Defusal cut and bust, desktop', async ({ browser }) => {
-  const { ctx, page } = await open(browser, 'admin', VIEW.wide)
-  await bomb(page)
-  // Defuse-Cut: D16 cuts the grey 32, S20 goes at the blue 40
-  await dart(page, 'D16')
-  await dart(page, 'S20')
-  await entryMode(page, 'Board')
-  await shot(page, 'defuse/match-1p-desktop-cut.png')
-  await entryMode(page, 'Enter')
-  // Defuse-Bust: S20 reaches 0 on a single, the blue wire needs a double
-  await dart(page, 'S20')
-  await entryMode(page, 'Board')
-  await shot(page, 'defuse/match-1p-desktop-bust.png')
-  await ctx.close()
-})
+for (const [view, size] of [
+  [VIEW.wide, 'desktop'],
+  [VIEW.phone, 'phone'],
+] as const) {
+  test(`Bomb Defusal cut and bust, ${size}`, async ({ browser }) => {
+    const { ctx, page } = await open(browser, 'admin', view)
+    await bomb(page)
+    // Defuse-Cut: D16 cuts the grey 32 and ends the visit
+    await dart(page, 'D16')
+    await expect(page.getByRole('region', { name: /^Wire cut 1 of/ })).toBeVisible()
+    await entryMode(page, 'Board')
+    await shot(page, `defuse/match-1p-${size}-cut.png`)
+    await entryMode(page, 'Enter')
+    // Defuse-Bust: on the blue 40, S20 S20 reaches 0 on a single, the blue wire needs a double
+    await next(page)
+    await dart(page, 'S20')
+    await dart(page, 'S20')
+    await entryMode(page, 'Board')
+    await shot(page, `defuse/match-1p-${size}-bust.png`)
+    await ctx.close()
+  })
+}
 
 for (const [view, size] of [
   [VIEW.wide, 'desktop'],
@@ -102,9 +109,11 @@ for (const [view, size] of [
   test(`Bomb Defusal no outshot, ${size}`, async ({ browser }) => {
     const { ctx, page } = await open(browser, 'admin', view)
     await bomb(page)
-    // D16 cuts the grey 32, S17 leaves 23 on the blue 40: no one dart finishes it, so the visit is over
+    // D16 cuts the grey 32; S20 S1 leave 19 on the blue 40: no one dart finishes it, so the visit is over
     await dart(page, 'D16')
-    await dart(page, 'S17')
+    await next(page)
+    await dart(page, 'S20')
+    await dart(page, 'S1')
     await expect(page.getByRole('region', { name: /^No outshot/ })).toBeVisible()
     await entryMode(page, 'Board')
     await shot(page, `defuse/match-1p-${size}-noout.png`)
@@ -138,10 +147,11 @@ test('Bomb Defusal co-op, desktop', async ({ browser }) => {
 test('Bomb Defusal defused: the callout, the result and the details', async ({ browser }) => {
   const { ctx, page } = await open(browser, 'admin', VIEW.wide)
   const id = await bomb(page)
-  for (const d of ['D16', 'D20', 'D20']) await dart(page, d)
-  await next(page)
-  for (const d of ['D16', 'S11', 'D20']) await dart(page, d)
-  await next(page)
+  // A cut ends the visit: one wire a visit, the yellow 51 in two darts
+  for (const visit of [['D16'], ['D20'], ['D20'], ['D16'], ['S11', 'D20']]) {
+    for (const d of visit) await dart(page, d)
+    await next(page)
+  }
   await dart(page, 'D20')
   await page.waitForTimeout(3200)
   await shot(page, 'defuse/callout-defused-desktop.png', { animations: 'allow', settle: 0 })
@@ -168,6 +178,7 @@ for (const [view, size] of [
       await next(page)
     }
     await dart(page, 'D16')
+    await next(page)
     await dart(page, 'S20')
     await dart(page, 'T20')
     await page.waitForTimeout(2600)

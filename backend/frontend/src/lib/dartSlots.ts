@@ -201,7 +201,7 @@ export function missionSlots(o: { darts: ThrownDart[]; chips: readonly { gain: n
 }
 
 /** Bomb Defusal: each dart with what it did to its wire ("57 → 40", "Wire 3 cut", "Bust"), then the
- *  live wire's route; a bust ends the visit. A dart after a cut goes at the next wire ("Dart 3 · wire 4"). */
+ *  live wire's route; a cut, a bust or no outshot ends the visit. */
 export function defuseSlots(o: {
   darts: ThrownDart[]
   visit: readonly { wire: number; points: number; result: 'scored' | 'cut' | 'bust' | 'noout' }[]
@@ -225,13 +225,11 @@ export function defuseSlots(o: {
     return { ...slot, aria: `Dart ${i + 1}: ${slot.label}, ${text || 'no score'}`, alert: v?.result === 'bust' || v?.result === 'noout' }
   })
   if (o.locked || o.live === null) return [...done, ...notThrown(done.length)]
-  const moved = o.visit.some(v => v.wire !== o.live)
-  const foot = (i: number) => `Dart ${done.length + i + 1}${moved ? ` · wire ${(o.live ?? 0) + 1}` : ''}`
   return [
     ...done,
     ...openSlots(
       done.length,
-      (o.route ?? []).map((label, i) => ({ label, foot: foot(i) })),
+      (o.route ?? []).map((label, i) => ({ label, foot: `Dart ${done.length + i + 1}` })),
     ),
   ]
 }

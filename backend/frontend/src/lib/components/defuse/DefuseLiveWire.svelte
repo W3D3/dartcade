@@ -1,29 +1,34 @@
 <!--
   The live wire's card (Defuse-Solo, -Bust): which wire of how many, its rule, its number, what's left
   of it this visit and what the last dart must be. Red after a bust or no outshot, until the darts come out.
+  A cut ends the visit: until the darts come out it shows the wire just cut, done, not the next one.
 -->
 <script lang="ts">
   import type { DefuseGame } from '$lib/api/game-ws'
   import { FINISH_HINT, FINISH_LABEL, WIRE_INK, visitEnd } from '$lib/defuse/view'
 
-  let { game, compact = false }: { game: DefuseGame; compact?: boolean } = $props()
+  let { game, compact = false }: { game: Pick<DefuseGame, 'wires' | 'live' | 'visit'>; compact?: boolean } = $props()
 
-  const wire = $derived(game.live === null ? null : game.wires[game.live])
+  const last = $derived(game.visit.at(-1))
+  const cut = $derived(last?.result === 'cut')
+  const index = $derived(cut && last ? last.wire : game.live)
+  const wire = $derived(index === null ? null : game.wires[index])
   const ended = $derived(visitEnd(game))
   const bust = $derived(ended !== null)
-  const title = $derived(ended ?? 'Live wire')
+  const title = $derived(cut ? 'Wire cut' : (ended ?? 'Live wire'))
+  const left = $derived(cut ? 0 : (wire?.left ?? wire?.number))
 </script>
 
-{#if wire && game.live !== null}
+{#if wire && index !== null}
   <section
-    aria-label="{title} {game.live + 1} of {game.wires.length}: {wire.number}, {FINISH_LABEL[wire.finish]}"
+    aria-label="{title} {index + 1} of {game.wires.length}: {wire.number}, {FINISH_LABEL[wire.finish]}"
     class="shrink-0 box-border rounded-2xl bg-surface-active border-2 flex flex-col {compact
       ? 'px-4 py-3 gap-2'
       : 'px-[22px] py-[18px] gap-3'} {bust ? 'border-live' : 'border-accent'}"
   >
     <div class="flex items-center gap-[10px]">
       <span class="text-caption font-bold label-caps {bust ? 'text-live' : 'text-accent'}">{title}</span>
-      <span class="text-small text-text-muted">{game.live + 1} of {game.wires.length}</span>
+      <span class="text-small text-text-muted">{index + 1} of {game.wires.length}</span>
       <span
         class="ml-auto inline-flex items-center gap-[7px] h-7 px-3 rounded-full text-small font-bold label-caps whitespace-nowrap"
         style:background="color-mix(in srgb, {WIRE_INK[wire.colour].main} 18%, var(--color-surface-panel))"
@@ -39,9 +44,9 @@
       </div>
       <div class="flex flex-col gap-[2px]">
         <span class="text-caption label-caps text-text-muted">Left</span>
-        <span class="font-display {compact ? 'text-glyph' : 'text-hero'} text-text">{wire.left ?? wire.number}</span>
+        <span class="font-display {compact ? 'text-glyph' : 'text-hero'} {cut ? 'text-accent' : 'text-text'}">{left}</span>
       </div>
-      {#if !bust}
+      {#if !bust && !cut}
         <div class="ml-auto flex flex-col items-end gap-1 max-w-[170px]">
           <span class="text-caption label-caps text-text-muted">To cut</span>
           <span class="text-body font-semibold text-text text-right">{FINISH_HINT[wire.finish]}</span>
