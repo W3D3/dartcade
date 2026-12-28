@@ -3,17 +3,14 @@ import { applyInput } from '../session/apply.js'
 import { newSession, replay, type LoggedInput } from '../session/replay.js'
 import type { AnyGameModule, Session, UserAction } from '../session/types.js'
 import { seededRng } from '../session/rng.js'
-import { PRESETS, resolvePresetTime, type BombSpec } from '../shared/defuse.js'
+import { PRESETS, resolvePresetTime, type BombSpec, type Preset } from '../shared/defuse.js'
+
+const PRESET_KEYS: Preset[] = ['easy', 'normal', 'medium', 'hard', 'extreme']
 import { setPresetTimes } from './defusePresetTimes.js'
 import { defuseModule, type DefuseConfig, type DefuseState } from './defuse.js'
 
-// grey 40, blue 36, yellow 50, grey 40: every number fixed by its range
-const BOMB: BombSpec = {
-  wires: ['grey', 'blue', 'yellow', 'grey'],
-  colours: [],
-  ranges: { grey: { min: 40, max: 40 }, blue: { min: 36, max: 36 }, yellow: { min: 50, max: 50 } },
-  timeS: 60,
-}
+// 40, 36, 50, 40: every number fixed
+const BOMB: BombSpec = { wires: [40, 36, 50, 40], colours: [], timeS: 60 }
 const cfg = (o: Partial<DefuseConfig> = {}): DefuseConfig => ({
   difficulty: 'custom',
   custom: BOMB,
@@ -135,10 +132,7 @@ describe('cutting wires', () => {
 
   it.each([
     ['below 0', 'T20', 0],
-    ['the wrong last dart (blue)', 'D20 | S20 S16', 1],
-    ['a dead end (blue)', 'D20 | S20 S15', 1],
-    ['the wrong last dart (yellow)', 'D20 | T12 | S20 T10', 2],
-    ['a dead end (yellow)', 'D20 | T12 | S17 D16', 2],
+    ['below 0 on the next wire', 'D20 | D20', 1],
   ])('busts on %s: the penalty, the wire back, the visit over', (_, darts, wire) => {
     const s = start()
     play(s, darts)
@@ -150,16 +144,11 @@ describe('cutting wires', () => {
     expect(state(s).attempts.at(-1)?.result).toBe('bust')
   })
 
-  it('cuts a blue wire on a double or a treble, a yellow on a double or the bull', () => {
-    for (const darts of ['D20 | D18', 'D20 | T12', 'D20 | S16 D10']) {
+  it('cuts a wire on any last dart', () => {
+    for (const darts of ['D20 | D18', 'D20 | T12', 'D20 | S20 S16']) {
       const s = start()
       play(s, darts)
       expect(view(s).wires[1].cut, darts).toBe(true)
-    }
-    for (const darts of ['D20 | T12 | D25', 'D20 | T12 | S10 D20']) {
-      const s = start()
-      play(s, darts)
-      expect(view(s).wires[2].cut, darts).toBe(true)
     }
   })
 
@@ -175,17 +164,14 @@ describe('cutting wires', () => {
 })
 
 describe('no outshot: the wire can no longer be cut in this visit', () => {
-  // yellow 170 needs all three darts
-  const big = (o: Partial<BombSpec> = {}) =>
-    cfg({
-      custom: { ...BOMB, wires: ['yellow', 'grey', 'blue', 'grey'], ranges: { ...BOMB.ranges, yellow: { min: 170, max: 170 } }, ...o },
-    })
+  // 170 needs all three darts
+  const big = () => cfg({ custom: { ...BOMB, wires: [170, 40, 36, 40] } })
 
   it.each([
-    ['after the first dart (yellow 170)', 'S20', 0, big()],
-    ['after the second dart (grey)', 'S17 M', 0, cfg()],
-    ['after the second dart (blue)', 'D20 | S10 S3', 1, cfg()],
-    ['after the second dart (yellow)', 'D20 | T12 | S20 S19', 2, cfg()],
+    ['after the first dart (170)', 'S20', 0, big()],
+    ['after the second dart (40)', 'S17 M', 0, cfg()],
+    ['after the second dart (36)', 'D20 | S10 S3', 1, cfg()],
+    ['after the second dart (50)', 'D20 | T12 | S1 S2', 2, cfg()],
   ])('%s: the visit ends, the wire goes back, no penalty', (_, darts, wire, c) => {
     const s = start(1, c)
     play(s, darts)
@@ -359,8 +345,8 @@ describe('the record', () => {
     const detail = defuseModule.detail([], state(s))
     expect(detail.wires.map(w => [w.colour, w.number, w.cutBy])).toEqual([
       ['grey', 40, 0],
-      ['blue', 36, 0],
-      ['yellow', 50, 0],
+      ['grey', 36, 0],
+      ['grey', 50, 0],
       ['grey', 40, 0],
     ])
     expect(detail.attempts).toHaveLength(4)
@@ -369,15 +355,10 @@ describe('the record', () => {
 
 describe('preset times from the flags', () => {
   const normal = cfg({ difficulty: 'normal' })
-  const withTimes = (secs: number) =>
-    setPresetTimes({ easy: () => Promise.resolve(secs), normal: () => Promise.resolve(secs), hard: () => Promise.resolve(secs) })
-  afterEach(() =>
-    setPresetTimes({
-      easy: () => Promise.resolve(PRESETS.easy.timeS),
-      normal: () => Promise.resolve(PRESETS.normal.timeS),
-      hard: () => Promise.resolve(PRESETS.hard.timeS),
-    }),
-  )
+  const times = (secs: (p: Preset) => number) =>
+    setPresetTimes(Object.fromEntries(PRESET_KEYS.map(p => [p, () => Promise.resolve(secs(p))])) as Record<Preset, () => Promise<number>>)
+  const withTimes = (secs: number) => times(() => secs)
+  afterEach(() => times(p => PRESETS[p].timeS))
 
   it('a new game takes the time the flag has now', async () => {
     withTimes(300)

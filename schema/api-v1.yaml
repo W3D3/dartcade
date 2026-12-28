@@ -7628,7 +7628,7 @@ components:
       additionalProperties: false
       properties:
         mode: { type: string, enum: [defuse] }
-        difficulty: { type: string, enum: [easy, normal, hard, custom] }
+        difficulty: { type: string, enum: [easy, normal, medium, hard, extreme, custom] }
         timeS: { type: integer, minimum: 60, description: "The bomb's time in seconds" }
         penaltyS: { type: integer, enum: [0, 10, 15, 30] }
         outcome: { type: string, enum: [defused, boom, null], nullable: true, description: Null for a game that ended early }

@@ -86,7 +86,7 @@ export const FLAG_META = {
   'gamemode.defuse.enabled': {
     kind: 'boolean',
     description:
-      'Shows Bomb Defusal on the Play page: a co-op bomb whose coloured wires are cut in order by checking out each one under its out rule before the clock runs out. Off, no Bomb Defusal game can start.',
+      'Shows Bomb Defusal on the Play page: a co-op bomb whose wires are cut in order by checking out each one in a visit before the clock runs out. Off, no Bomb Defusal game can start.',
     defaultRule: 'nobody',
   },
   'defuse.time.easy': {
@@ -103,12 +103,26 @@ export const FLAG_META = {
     range: [60, 600],
     defaultNumber: PRESETS.normal.timeS,
   },
+  'defuse.time.medium': {
+    kind: 'number',
+    description:
+      'The time on the clock of a new Bomb Defusal game on Medium, in seconds (a multiple of 15). Games already started keep theirs. A value that is out of range or not a multiple of 15 plays the default.',
+    range: [60, 600],
+    defaultNumber: PRESETS.medium.timeS,
+  },
   'defuse.time.hard': {
     kind: 'number',
     description:
       'The time on the clock of a new Bomb Defusal game on Hard, in seconds (a multiple of 15). Games already started keep theirs. A value that is out of range or not a multiple of 15 plays the default.',
     range: [60, 600],
     defaultNumber: PRESETS.hard.timeS,
+  },
+  'defuse.time.extreme': {
+    kind: 'number',
+    description:
+      'The time on the clock of a new Bomb Defusal game on Extreme, in seconds (a multiple of 15). Games already started keep theirs. A value that is out of range or not a multiple of 15 plays the default.',
+    range: [60, 600],
+    defaultNumber: PRESETS.extreme.timeS,
   },
   'gamemode.dungeon.enabled': {
     kind: 'boolean',

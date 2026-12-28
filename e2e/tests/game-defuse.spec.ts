@@ -90,12 +90,14 @@ test('bomb defusal: cut every grey wire in order and defuse the bomb', async ({ 
     },
   })
 
-  // Easy is five grey wires: any dart that reaches 0 cuts one. Each wire's number is on its card
+  // Easy is five grey wires, each cut by singles: any dart that reaches 0 cuts one. Each wire's number is on its card
   for (let wire = 1; wire <= 5; wire++) {
     const card = page.getByRole('region', { name: new RegExp(`^Live wire ${wire} of 5: \\d+`) })
     const label = (await card.getAttribute('aria-label')) ?? ''
     const number = Number(/: (\d+),/.exec(label)?.[1])
-    for (const n of number > 20 ? [20, number - 20] : [number]) await page.click(`button[aria-label="Single ${n}"]`)
+    // Up to 60: up to three singles
+    for (const n of [20, 20, 20].map((_, i) => Math.min(20, number - 20 * i)).filter(n => n > 0))
+      await page.click(`button[aria-label="Single ${n}"]`)
     await page.getByRole('button', { name: /^(Next|Finish)/ }).click()
   }
 

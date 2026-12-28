@@ -92,9 +92,9 @@ SCENES.push(
 const DEFUSE = {
   difficulty: 'custom',
   custom: {
-    wires: ['grey', 'blue', 'blue', 'grey', 'yellow', 'blue'],
+    // grey, blue, blue, grey, yellow, blue: a number's colour is how hard it is
+    wires: [32, 72, 90, 40, 120, 64],
     colours: [],
-    ranges: { grey: { min: 32, max: 32 }, blue: { min: 40, max: 40 }, yellow: { min: 51, max: 51 } },
     timeS: 240,
   },
 }

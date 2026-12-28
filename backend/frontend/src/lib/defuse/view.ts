@@ -1,15 +1,55 @@
 // Bomb Defusal's words for the screens: the rules line and the header (Defuse-Solo, Defuse-Coop).
 import type { DefuseGame } from '$lib/api/game-ws'
 import { derived, get, type Readable } from 'svelte/store'
-import { PRESET_TIME_FLAGS, PRESETS, resolvePresetTime, specOf, type BombSpec, type Difficulty, type Preset } from '$shared/defuse'
+import {
+  DIFFICULTIES,
+  PRESET_TIME_FLAGS,
+  PRESETS,
+  dealable,
+  resolvePresetTime,
+  specOf,
+  wireScore,
+  type BombSpec,
+  type Difficulty,
+  type Preset,
+  type SpecWire,
+  type WireColour,
+} from '$shared/defuse'
+import type { BullValue } from '$shared/checkout'
 import { numberFlag } from '../flags.js'
 import { fmtClock } from '../missions/view.js'
 
-export const DIFFICULTY_LABEL: Record<Difficulty, string> = { easy: 'Easy', normal: 'Normal', hard: 'Hard', custom: 'Custom' }
+export const DIFFICULTY_LABEL: Record<Difficulty, string> = {
+  easy: 'Easy',
+  normal: 'Normal',
+  medium: 'Medium',
+  hard: 'Hard',
+  extreme: 'Extreme',
+  custom: 'Custom',
+}
+
+/** A Custom bomb's average total score, to set against the presets' budgets: a fixed number's own score,
+ *  a colour's average over the numbers it deals, a random wire's average over its colours. */
+export function expectedScore(spec: BombSpec, bull: BullValue): number {
+  const average = (c: WireColour) => {
+    const numbers = dealable(c, bull)
+    return numbers.reduce((sum, n) => sum + (wireScore(n, bull)?.score ?? 0), 0) / numbers.length
+  }
+  const one = (w: SpecWire) =>
+    typeof w === 'number'
+      ? (wireScore(w, bull)?.score ?? 0)
+      : w === 'random'
+        ? spec.colours.reduce((s, c) => s + average(c), 0) / (spec.colours.length || 1)
+        : average(w)
+  return spec.wires.reduce<number>((sum, w) => sum + one(w), 0)
+}
 
 /** "Solo · Normal · 6 wires · 6:30", "Co-op · 3 players · Hard · 7 wires · 7:30" */
 export const bombLine = (difficulty: Difficulty, wires: number, timeS: number, players: number): string =>
   [players > 1 ? `Co-op · ${players} players` : 'Solo', DIFFICULTY_LABEL[difficulty], `${wires} wires`, fmtClock(timeS * 1000)].join(' · ')
+
+/** The presets in the order the setup lists them. */
+export const PRESET_KEYS = DIFFICULTIES.filter((d): d is Preset => d !== 'custom')
 
 const timeFlag = (p: Preset) => numberFlag(PRESET_TIME_FLAGS[p], PRESETS[p].timeS)
 
@@ -17,11 +57,16 @@ let times: Readable<Record<Preset, number>> | undefined
 
 /** What the presets' times are now (the admin-tunable flags), for a game not started yet. Built on first use, so importing this file reads no flag. */
 export const presetTimes = (): Readable<Record<Preset, number>> =>
-  (times ??= derived([timeFlag('easy'), timeFlag('normal'), timeFlag('hard')], ([easy, normal, hard]) => ({
-    easy: resolvePresetTime('easy', easy),
-    normal: resolvePresetTime('normal', normal),
-    hard: resolvePresetTime('hard', hard),
-  })))
+  (times ??= derived(
+    [timeFlag('easy'), timeFlag('normal'), timeFlag('medium'), timeFlag('hard'), timeFlag('extreme')],
+    ([easy, normal, medium, hard, extreme]) => ({
+      easy: resolvePresetTime('easy', easy),
+      normal: resolvePresetTime('normal', normal),
+      medium: resolvePresetTime('medium', medium),
+      hard: resolvePresetTime('hard', hard),
+      extreme: resolvePresetTime('extreme', extreme),
+    }),
+  ))
 
 /** The rules line from a game's config; a stored one has its time, a lobby's reads the flags. */
 export const defuseRules = (cfg: { difficulty: Difficulty; custom: BombSpec; presetTimeS?: number }, players: number): string => {
@@ -36,20 +81,18 @@ export const defuseRules = (cfg: { difficulty: Difficulty; custom: BombSpec; pre
 export const defuseMeta = (g: DefuseGame): string => bombLine(g.cfg.difficulty, g.wires.length, g.cfg.timeS, g.order.length)
 
 type Wire = DefuseGame['wires'][number]
-export type Finish = Wire['finish']
 
-/** The wire's out rule, as the legend and the live wire card name it. */
-export const FINISH_LABEL: Record<Finish, string> = { any: 'Straight out', master: 'Master out', double: 'Double out' }
+/** How hard a wire of each colour is to cut in one visit, as the legend and the lists name it. */
+export const TIER_LABEL: Record<WireColour, string> = { grey: 'Easy', blue: 'Medium', yellow: 'Hard' }
 
-/** What the last dart must be, in words. */
-export const FINISH_HINT: Record<Finish, string> = {
-  any: 'Any scoring dart cuts it',
-  master: 'Finish on a double, a treble or the bull',
-  double: 'Finish on a double or the bull',
+/** Each colour's own shape around (cx, cy), so a tier reads without its colour: a circle, a square, a diamond. */
+export function tierPath(colour: WireColour, cx: number, cy: number, r: number): string {
+  if (colour === 'grey') return `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`
+  const k = colour === 'blue' ? r * 0.88 : r * 1.2
+  return colour === 'blue'
+    ? `M${cx - k} ${cy - k}h${2 * k}v${2 * k}h${-2 * k}Z`
+    : `M${cx} ${cy - k}L${cx + k} ${cy}L${cx} ${cy + k}L${cx - k} ${cy}Z`
 }
-
-/** The last dart a wire needs, for "needs …". */
-export const FINISH_NEEDS: Record<Finish, string> = { any: 'any dart', master: 'a double, treble or bull', double: 'a double or bull' }
 
 /** How the open visit ended before its last dart, in words: a bust or no outshot; null while it's open. */
 export function visitEnd(g: Pick<DefuseGame, 'visit'>): 'Bust' | 'No outshot' | null {
@@ -108,5 +151,5 @@ export function leavesBefore(g: Pick<DefuseGame, 'visit' | 'wires'>): number[] {
   })
 }
 
-/** The live wire's tag on the bomb: "DOUBLE OUT · 40 LEFT". */
-export const liveTag = (w: Wire): string => `${FINISH_LABEL[w.finish]} · ${w.left ?? w.number} left`.toUpperCase()
+/** The live wire's tag on the bomb: "MEDIUM · 72 LEFT". */
+export const liveTag = (w: Wire): string => `${TIER_LABEL[w.colour]} · ${w.left ?? w.number} left`.toUpperCase()

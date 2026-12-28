@@ -9,7 +9,7 @@
   import type { WinButton } from '$lib/winScreen'
   import DefuseBomb from './DefuseBomb.svelte'
   import { bestStat } from '$lib/p121/best'
-  import { DIFFICULTY_LABEL, FINISH_LABEL, FINISH_NEEDS, WIRE_INK } from '$lib/defuse/view'
+  import { DIFFICULTY_LABEL, TIER_LABEL, WIRE_INK } from '$lib/defuse/view'
   import { extremes, leftLine, timeWent, wireTimes } from '$lib/defuse/result'
   import { fmtClock } from '$lib/missions/view'
   import { sum } from '$shared/math'
@@ -61,7 +61,7 @@
       <h2 class="type-page-title">Boom</h2>
       <span class="text-body-lg text-text-muted"
         >{cut} of {game.wires.length} wires cut{boomWire && game.boom
-          ? ` · wire ${game.boom.wire + 1} was on ${game.boom.left} of ${boomWire.number} · needs ${FINISH_NEEDS[boomWire.finish]}`
+          ? ` · wire ${game.boom.wire + 1} was on ${game.boom.left} of ${boomWire.number}`
           : ''}</span
       >
     {/if}
@@ -106,7 +106,7 @@
               <span class="text-ink-2 truncate">{w.cutBy === null ? '' : (who[w.cutBy]?.name ?? '')}</span>
               <span></span>
             {:else}
-              <span class="text-ink-2 truncate">{FINISH_LABEL[w.finish]}</span>
+              <span class="text-ink-2 truncate">{TIER_LABEL[w.colour]}</span>
               <span
                 class="text-small whitespace-nowrap {w.cut
                   ? 'text-accent'

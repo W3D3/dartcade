@@ -1,5 +1,5 @@
-// Bots defusing whole bombs against the clock, through the reducer: this is where the presets' times
-// are tuned (a minute per wire and 30 s for takeouts; the measured rates are below).
+// Bots defusing whole bombs against the clock, through the reducer: this is where the presets' gauge
+// (GAUGE.presets in shared/defuse.ts) is calibrated, each preset against the bot of its players' average.
 import { describe, expect, it } from 'vitest'
 import { throwAt } from '../bots/accuracy.js'
 import { sigmaForLevel } from '../bots/levels.js'
@@ -52,28 +52,32 @@ const rate = (difficulty: Preset, level: number, games = 200) => {
   return won / games
 }
 
+/** The win rate a preset's own bot level should reach. Bots finish better than people of the same average
+ *  (they never tire or hesitate), so a person of that average wins less often than this: retune here. */
+const TARGET = 0.7
+
+/** Each preset's players' 3-dart average (30, 40, 50, 60, 70) as a bot level: level n averages 15 + 5n (shared/botLevels.ts). */
+const CALIBRATION: Record<Preset, number> = { easy: 3, normal: 5, medium: 7, hard: 9, extreme: 11 }
+const PRESET_KEYS = Object.keys(CALIBRATION) as Preset[]
+
+// Measured over 200 games at levels 3, 5, 7, 9, 11 (a preset's own level in brackets):
+// Easy [77.5] 95 100 100 100, Normal 16.5 [69] 92 99.5 100, Medium 0.5 25 [63] 93.5 99.5,
+// Hard 0 8.5 39.5 [76.5] 92.5, Extreme 0 0 8.5 28.5 [69.5]
 describe('Bomb Defusal bots', () => {
   it('can be seated', () => expect(supportsBots('defuse')).toBe(true))
 
   // Seeded, so always the same games: never flaky
-  it.each(['easy', 'normal', 'hard'] as const)('defuse %s more often the higher their level', difficulty => {
-    const [low, mid, high] = [3, 10, 18].map(level => rate(difficulty, level, 100))
-    expect(mid).toBeGreaterThanOrEqual(low)
-    expect(high).toBeGreaterThanOrEqual(mid)
-    expect(high).toBeGreaterThan(low)
+  it.each(PRESET_KEYS)('defuse %s about as often as TARGET at its own level', preset =>
+    expect(Math.abs(rate(preset, CALIBRATION[preset]) - TARGET)).toBeLessThan(0.15),
+  )
+
+  it.each([3, 7, 11])('at level %i, win less often the harder the preset', level => {
+    const rates = PRESET_KEYS.map(p => rate(p, level))
+    for (let i = 1; i < rates.length; i++) expect(rates[i], PRESET_KEYS[i]).toBeLessThanOrEqual(rates[i - 1])
   })
 
-  // Measured over 200 games at levels 3, 10 and 18: Easy 94.5/100/100%, Normal 1/68.5/100%, Hard 0/41/100%
-  it('defuse Normal about seven times in ten at level 10, and rarely at level 3', () => {
-    const r = rate('normal', 10)
-    expect(r).toBeGreaterThan(0.6)
-    expect(r).toBeLessThan(0.8)
-    expect(rate('normal', 3)).toBeLessThan(0.3)
-  })
-
-  it('defuse Hard about four times in ten at level 10', () => {
-    const r = rate('hard', 10)
-    expect(r).toBeGreaterThan(0.3)
-    expect(r).toBeLessThan(0.55)
+  it('at level 7, win strictly less often on each harder preset', () => {
+    const rates = PRESET_KEYS.map(p => rate(p, 7))
+    for (let i = 1; i < rates.length; i++) expect(rates[i], PRESET_KEYS[i]).toBeLessThan(rates[i - 1])
   })
 })

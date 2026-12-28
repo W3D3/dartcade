@@ -1,41 +1,20 @@
-// Bomb Defusal's rules, shared by the game and the SPA: a wire's colour says how it must be finished,
-// a dart scores against what's left of the live wire, and the bomb's numbers come from tables built
-// by playing every dart through scoreDart itself. Spec: issue #963 (v1); v2 (#964) adds rules.
+// Bomb Defusal's rules, shared by the game and the SPA: every wire is cut single out within one visit, a
+// dart scores against what's left of the live wire, and a wire's colour is how hard its number is to cut
+// (the gauge: each number's cheapest cut, found by playing every dart through scoreDart itself). The
+// presets deal a fixed mix of colours under a per-wire maximum and a budget for the whole bomb.
+// Spec: issue #963 (v1); v2 (#964) adds rules.
 import { z } from 'zod'
-import { checkoutHint, type BullValue, type OutMode } from './checkout.js'
-import { effectiveDartScore, isDouble, type ScoredDart } from './darts.js'
+import { checkoutHint, type BullValue } from './checkout.js'
+import { effectiveDartScore, type ScoredDart } from './darts.js'
 import { pick, shuffle, type Rng } from './rng.js'
 
-export const WIRE_COLOURS = ['grey', 'blue', 'yellow'] as const
-export type WireColour = (typeof WIRE_COLOURS)[number]
+/** How a wire must be cut. Every wire is single out today; v2 (#964) adds its rules here (stripes, bull out). */
+export type WireRule = { finish: 'any' }
 
-export type WireFinish = 'any' | 'master' | 'double'
-
-/** How a wire must be cut. An object, so a later rule on every dart of the attempt is a new field. */
-export type WireRule = { finish: WireFinish }
-
-export const RULE_OF: Record<WireColour, WireRule> = {
-  grey: { finish: 'any' },
-  blue: { finish: 'master' },
-  yellow: { finish: 'double' },
-}
-
-/** The dart may be the last one of a cut under `finish`: X01's master out takes a double, a treble or the bull. */
-export function meetsFinish(dart: ScoredDart, finish: WireFinish): boolean {
-  if (finish === 'any') return true
-  return isDouble(dart) || (finish === 'master' && dart.segment.multiplier === 3)
-}
-
-/** Left on 1, a blue or yellow wire can't be cut any more: a bust. */
-export const deadEnd = (n: number, finish: WireFinish): boolean => n === 1 && finish !== 'any'
-
-/** What's left of the wire after `dart`, or 'bust' (below 0, a dead end, or 0 on a dart the rule
- *  doesn't finish on). A miss scores 0 and never busts. */
-export function scoreDart(left: number, dart: ScoredDart, rule: WireRule, bullValue: BullValue): number | 'bust' {
+/** What's left of the wire after `dart`, or 'bust' below 0. A miss scores 0 and never busts. */
+export function scoreDart(left: number, dart: ScoredDart, bullValue: BullValue): number | 'bust' {
   const next = left - effectiveDartScore(dart, bullValue)
-  if (next === left) return left
-  if (next < 0 || deadEnd(next, rule.finish) || (next === 0 && !meetsFinish(dart, rule.finish))) return 'bust'
-  return next
+  return next < 0 ? 'bust' : next
 }
 
 /** Every scoring dart on the board. */
@@ -52,75 +31,136 @@ const BOARD: ScoredDart[] = [
 /** The most three darts can score: three treble 20s. */
 export const MAX_NUMBER = 180
 
-const memo = new Map<string, boolean>()
+export const WIRE_COLOURS = ['grey', 'blue', 'yellow'] as const
+export type WireColour = (typeof WIRE_COLOURS)[number]
 
-/** The wire can be cut from `n` within `darts` darts. */
-export function finishable(n: number, rule: WireRule, bullValue: BullValue, darts = 3): boolean {
-  if (n <= 0 || darts < 1) return false
-  const key = `${rule.finish}:${bullValue}:${n}:${darts}`
-  const known = memo.get(key)
-  if (known !== undefined) return known
-  const can = BOARD.some(d => {
-    const r = scoreDart(n, d, rule, bullValue)
-    return r === 0 || (r !== 'bust' && r < n && finishable(r, rule, bullValue, darts - 1))
-  })
-  memo.set(key, can)
-  return can
-}
+/** A preset's rules for its bomb: no wire scores above `wireMax`, and the wires' scores add up to within `budget`. */
+export type PresetGauge = { wireMax: number; budget: { min: number; max: number } }
 
-/** Every number a wire of this rule can be cut from in three darts, ascending. */
-export const finishableNumbers = (rule: WireRule, bullValue: BullValue): number[] =>
-  Array.from({ length: MAX_NUMBER }, (_, i) => i + 1).filter(n => finishable(n, rule, bullValue))
-
-const OUT_MODE: Record<WireFinish, OutMode> = { any: 'straight', master: 'master', double: 'double' }
-
-/** The darts to cut the wire from `left` with `darts` darts, or null when they can't: X01's checkout hints. */
-export const routeFor = (left: number, rule: WireRule, darts: number, bullValue: BullValue): string[] | null =>
-  checkoutHint(left, OUT_MODE[rule.finish], darts, undefined, bullValue)
-
-export const DIFFICULTIES = ['easy', 'normal', 'hard', 'custom'] as const
+export const DIFFICULTIES = ['easy', 'normal', 'medium', 'hard', 'extreme', 'custom'] as const
 export type Difficulty = (typeof DIFFICULTIES)[number]
 export type Preset = Exclude<Difficulty, 'custom'>
+
+/** The difficulty gauge, every number of it in one place to tune. A wire's score is its cheapest cut in one
+ *  visit: each dart costs what its bed demands, plus `finish` when the last dart must hit a double, a treble
+ *  or the bull (miss it and the visit is gone), so two or three singles are easier than one double. A wire's
+ *  colour is the first tier its score fits (`tiers`, the highest score each colour takes); a number above
+ *  the last is yellow too, but only a Custom bomb's fixed number can be one. */
+export const GAUGE = {
+  dart: { single: 1, double: 3, treble: 4, outerBull: 3, bull: 5 },
+  finish: 1,
+  tiers: { grey: 3, blue: 6, yellow: 9 },
+  presets: {
+    easy: { wireMax: 3, budget: { min: 8, max: 10 } },
+    normal: { wireMax: 5, budget: { min: 18, max: 19 } },
+    medium: { wireMax: 6, budget: { min: 24, max: 26 } },
+    hard: { wireMax: 8, budget: { min: 30, max: 32 } },
+    extreme: { wireMax: 8, budget: { min: 45, max: 47 } },
+  },
+} as const satisfies {
+  dart: Record<'single' | 'double' | 'treble' | 'outerBull' | 'bull', number>
+  finish: number
+  tiers: Record<WireColour, number>
+  presets: Record<Preset, PresetGauge>
+}
+
+type Bed = keyof typeof GAUGE.dart
+const bedOf = (d: ScoredDart): Bed =>
+  d.segment.number === 50
+    ? 'bull'
+    : d.segment.number === 25
+      ? 'outerBull'
+      : (['single', 'double', 'treble'] as const)[d.segment.multiplier - 1]
+const labelOf = (d: ScoredDart): string =>
+  d.segment.number === 50 ? 'Bull' : d.segment.number === 25 ? '25' : `${'SDT'[d.segment.multiplier - 1]}${d.segment.number}`
+
+/** A wire's cheapest cut: its score and the darts, as "S20", "D20", "T19", "25", "Bull". */
+export type WireScore = { score: number; route: string[] }
+
+const memo = new Map<string, WireScore | null>()
+
+/** The cheapest cut from `n` within `darts` darts, or null when there is none. */
+function cheapest(n: number, bullValue: BullValue, darts: number): WireScore | null {
+  if (darts < 1) return null
+  const key = `${bullValue}:${n}:${darts}`
+  const known = memo.get(key)
+  if (known !== undefined) return known
+  let best: WireScore | null = null
+  for (const d of BOARD) {
+    const r = scoreDart(n, d, bullValue)
+    if (r === 'bust' || r === n) continue
+    const bed = bedOf(d)
+    const rest = r === 0 ? { score: bed === 'single' ? 0 : GAUGE.finish, route: [] } : cheapest(r, bullValue, darts - 1)
+    if (rest && (!best || GAUGE.dart[bed] + rest.score < best.score))
+      best = { score: GAUGE.dart[bed] + rest.score, route: [labelOf(d), ...rest.route] }
+  }
+  memo.set(key, best)
+  return best
+}
+
+/** The wire's cheapest cut in one visit, or null when three darts can't cut it. */
+export const wireScore = (n: number, bullValue: BullValue): WireScore | null => cheapest(n, bullValue, 3)
+
+/** The wire can be cut from `n` within `darts` darts. */
+export const finishable = (n: number, bullValue: BullValue, darts = 3): boolean => cheapest(n, bullValue, darts) !== null
+
+/** A number's colour: the first tier its score fits. */
+export const colourOf = (n: number, bullValue: BullValue): WireColour => {
+  const score = wireScore(n, bullValue)?.score ?? Infinity
+  return WIRE_COLOURS.find(c => score <= GAUGE.tiers[c]) ?? 'yellow'
+}
+
+const tables = new Map<string, readonly number[]>()
+
+/** Every number a wire can be cut from in three darts, ascending. */
+export function finishableNumbers(bullValue: BullValue): readonly number[] {
+  let table = tables.get(bullValue)
+  if (!table) tables.set(bullValue, (table = Array.from({ length: MAX_NUMBER }, (_, i) => i + 1).filter(n => finishable(n, bullValue))))
+  return table
+}
+
+/** The darts to cut the wire from `left` with `darts` darts, or null when they can't: X01's checkout hints. */
+export const routeFor = (left: number, darts: number, bullValue: BullValue): string[] | null =>
+  checkoutHint(left, 'straight', darts, undefined, bullValue)
 
 export const TIME_LIMITS = { min: 60, max: 600, step: 15 } as const
 export const WIRE_LIMITS = { min: 4, max: 8 } as const
 
-const Range = z.object({ min: z.number().int().min(1).max(MAX_NUMBER), max: z.number().int().min(1).max(MAX_NUMBER) })
-
-/** A bomb to deal: each wire's colour (or random, from `colours`), the numbers each colour is
- *  dealt from, and the time. A preset is one of these; Custom is the player's own. */
+/** A bomb to deal: each wire a colour (a number of that colour), random (of one of `colours`) or a fixed
+ *  number, and the time. A preset is one of these; Custom is the player's own. */
 export const BombSpecSchema = z
   .object({
     wires: z
-      .array(z.enum([...WIRE_COLOURS, 'random']))
+      .array(z.union([z.enum([...WIRE_COLOURS, 'random']), z.number().int().min(1).max(MAX_NUMBER)]))
       .min(WIRE_LIMITS.min)
       .max(WIRE_LIMITS.max),
     colours: z.array(z.enum(WIRE_COLOURS)),
-    ranges: z.object({ grey: Range, blue: Range, yellow: Range }),
-    /** How many of the first wires' colours are dealt in a shuffled order (a preset's fixed mix). */
+    /** How many of the first wires are dealt in a shuffled order (a preset's fixed mix). */
     shuffle: z.number().int().min(0).max(WIRE_LIMITS.max).optional(),
     timeS: z.number().int().min(TIME_LIMITS.min).max(TIME_LIMITS.max).multipleOf(TIME_LIMITS.step),
   })
   .strict()
 export type BombSpec = z.infer<typeof BombSpecSchema>
+export type SpecWire = BombSpec['wires'][number]
 
 const times = <const T>(n: number, x: T): T[] => Array.from({ length: n }, () => x)
 
-const RANGES: BombSpec['ranges'] = { grey: { min: 21, max: 80 }, blue: { min: 41, max: 120 }, yellow: { min: 41, max: 120 } }
+/** A preset's bomb: its colours in a random order (the last ones after `shuffle` stay last), a minute per
+ *  wire and 30 s for the takeouts. games/defuse.bots.test.ts calibrates `GAUGE.presets` against them. */
+const preset = (wires: WireColour[], shuffled = wires.length): BombSpec => ({
+  wires,
+  colours: [],
+  shuffle: shuffled,
+  timeS: wires.length * 60 + 30,
+})
 
-/** One minute per wire and 30 s for the takeouts; bot runs in games/defuse.bots.test.ts show what that is worth. */
 export const PRESETS: Record<Preset, BombSpec> = {
-  easy: { wires: times(5, 'grey'), colours: ['grey'], ranges: { ...RANGES, grey: { min: 2, max: 40 } }, timeS: 330 },
-  // 3 grey and 3 blue, in any order
-  normal: { wires: [...times(3, 'grey'), ...times(3, 'blue')], colours: [], ranges: RANGES, shuffle: 6, timeS: 390 },
-  // 3 grey, 2 blue and 2 yellow wires, the last one always yellow
-  hard: {
-    wires: [...times(3, 'grey'), ...times(2, 'blue'), ...times(2, 'yellow')],
-    colours: [],
-    shuffle: 6,
-    ranges: { grey: { min: 41, max: 100 }, blue: { min: 61, max: 140 }, yellow: { min: 41, max: 120 } },
-    timeS: 450,
-  },
+  easy: preset(times(5, 'grey')),
+  normal: preset([...times(3, 'grey'), ...times(3, 'blue')]),
+  medium: preset([...times(2, 'grey'), ...times(4, 'blue')]),
+  // the last wire always yellow
+  hard: preset([...times(2, 'grey'), ...times(4, 'blue'), 'yellow'], 6),
+  extreme: preset(['grey', ...times(4, 'blue'), ...times(3, 'yellow')], 7),
 }
 
 /** The bomb a game deals: its preset's, or the Custom one. */
@@ -129,38 +169,72 @@ export const specOf = (cfg: { difficulty: Difficulty; custom: BombSpec; presetTi
     ? { ...cfg.custom, shuffle: undefined } // Custom starts as a copy of Normal: its wires keep the order the editor shows
     : { ...PRESETS[cfg.difficulty], timeS: cfg.presetTimeS ?? PRESETS[cfg.difficulty].timeS }
 
+/** A preset's gauge; Custom has none, so its colours deal any number of their tier. */
+export const gaugeOf = (difficulty: Difficulty): PresetGauge | null => (difficulty === 'custom' ? null : GAUGE.presets[difficulty])
+
 /** The number flags an admin tunes each preset's time with (seconds); the code default is `PRESETS`'. */
-export const PRESET_TIME_FLAGS = { easy: 'defuse.time.easy', normal: 'defuse.time.normal', hard: 'defuse.time.hard' } as const
+export const PRESET_TIME_FLAGS = {
+  easy: 'defuse.time.easy',
+  normal: 'defuse.time.normal',
+  medium: 'defuse.time.medium',
+  hard: 'defuse.time.hard',
+  extreme: 'defuse.time.extreme',
+} as const satisfies Record<Preset, string>
 
 /** A flag's value as a preset's time: the value if it is a legal bomb time, else the preset's default. */
 export const resolvePresetTime = (preset: Preset, value: number): number =>
   BombSpecSchema.shape.timeS.safeParse(value).success ? value : PRESETS[preset].timeS
 
-/** The colours a bomb can deal: the picked ones, plus the allowed ones when a wire is random. */
-const coloursOf = (spec: BombSpec): WireColour[] => [...new Set(spec.wires.flatMap(w => (w === 'random' ? spec.colours : [w])))]
-
-/** The numbers a colour is dealt from: its range, cut to what its rule finishes in three darts. */
-export const dealable = (spec: BombSpec, colour: WireColour, bullValue: BullValue): number[] =>
-  finishableNumbers(RULE_OF[colour], bullValue).filter(n => n >= spec.ranges[colour].min && n <= spec.ranges[colour].max)
+/** The numbers a colour is dealt from: those of its tier, and under a gauge none above its `wireMax`. */
+export function dealable(colour: WireColour, bullValue: BullValue, gauge: PresetGauge | null = null): number[] {
+  const max = Math.min(GAUGE.tiers[colour], gauge?.wireMax ?? Infinity)
+  return finishableNumbers(bullValue).filter(n => colourOf(n, bullValue) === colour && (wireScore(n, bullValue)?.score ?? Infinity) <= max)
+}
 
 /** Why the bomb can't be dealt, or null. */
 export function specProblem(spec: unknown, bullValue: BullValue): string | null {
   const parsed = BombSpecSchema.safeParse(spec)
   if (!parsed.success) return 'Invalid custom bomb'
   if (parsed.data.wires.includes('random') && parsed.data.colours.length === 0) return 'Pick the colours a random wire may be'
-  const empty = coloursOf(parsed.data).find(c => dealable(parsed.data, c, bullValue).length === 0)
-  return empty ? `No ${empty} wire can be cut from ${parsed.data.ranges[empty].min} to ${parsed.data.ranges[empty].max}` : null
+  const stuck = parsed.data.wires.find(w => typeof w === 'number' && !finishable(w, bullValue))
+  return stuck === undefined ? null : `${stuck} can't be cut in three darts`
 }
 
 export type DealtWire = { colour: WireColour; number: number }
 
-/** The bomb's wires in order, drawn from `rng`: a replay with the same seed deals the same bomb. */
-export const deal = (spec: BombSpec, bullValue: BullValue, rng: Rng): DealtWire[] => {
-  const n = spec.shuffle ?? 0
-  const order = [...shuffle(spec.wires.slice(0, n), rng), ...spec.wires.slice(n)]
-  return order.map(w => {
-    const colour = w === 'random' ? spec.colours[pick(rng, spec.colours.length)] : w
-    const numbers = dealable(spec, colour, bullValue)
-    return { colour, number: numbers[pick(rng, numbers.length)] }
-  })
+/** The bomb's total score: what a preset's budget bounds. */
+export const bombScore = (wires: DealtWire[], bullValue: BullValue): number =>
+  wires.reduce((sum, w) => sum + (wireScore(w.number, bullValue)?.score ?? 0), 0)
+
+/** How many bombs a preset draws looking for one within its budget: Hard's, the tightest, fits about one
+ *  draw in six, so 100 draws all miss about once in 60 million bombs. */
+const DEAL_TRIES = 100
+
+/** The bomb's wires in order, drawn from `rng`: a replay with the same seed deals the same bomb. Under a
+ *  gauge, the first draw whose total is within the budget, else the draw closest to it. */
+export function deal(spec: BombSpec, bullValue: BullValue, rng: Rng, gauge: PresetGauge | null = null): DealtWire[] {
+  const pool: Record<WireColour, number[]> = {
+    grey: dealable('grey', bullValue, gauge),
+    blue: dealable('blue', bullValue, gauge),
+    yellow: dealable('yellow', bullValue, gauge),
+  }
+  const draw = (): DealtWire[] => {
+    const n = spec.shuffle ?? 0
+    const order = [...shuffle(spec.wires.slice(0, n), rng), ...spec.wires.slice(n)]
+    return order.map(w => {
+      if (typeof w === 'number') return { colour: colourOf(w, bullValue), number: w }
+      const colour = w === 'random' ? spec.colours[pick(rng, spec.colours.length)] : w
+      return { colour, number: pool[colour][pick(rng, pool[colour].length)] }
+    })
+  }
+  if (!gauge) return draw()
+  let closest = { wires: draw(), off: Infinity }
+  for (let i = 0; i < DEAL_TRIES; i++) {
+    const wires = i === 0 ? closest.wires : draw()
+    const total = bombScore(wires, bullValue)
+    const off = Math.max(gauge.budget.min - total, total - gauge.budget.max, 0)
+    if (off === 0) return wires
+    if (off < closest.off) closest = { wires, off }
+  }
+  return closest.wires
 }

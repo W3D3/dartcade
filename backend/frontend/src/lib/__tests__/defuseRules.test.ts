@@ -7,8 +7,7 @@ vi.mock('../flags.js', async () => {
 })
 
 const { defuseRules } = await import('../defuse/view.js')
-const range = { min: 2, max: 40 }
-const BOMB = { wires: ['grey' as const], colours: [], ranges: { grey: range, blue: range, yellow: range }, timeS: 60 }
+const BOMB = { wires: ['grey' as const], colours: [], timeS: 60 }
 
 describe('the rules line of a Bomb Defusal lobby', () => {
   const lobby = { difficulty: 'normal' as const, custom: BOMB }

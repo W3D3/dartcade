@@ -1,6 +1,6 @@
 // Bomb Defusal: a bomb of coloured wires and one countdown. Each wire is cut, in order, by checking
-// out its number within a visit under its colour's out rule (shared/defuse.ts). Cut them all before
-// the clock hits zero or the bomb goes off. Solo or co-op: one bomb and one clock, seats alternate by
+// out its number within a visit, single out; its colour says how hard that is (shared/defuse.ts). Cut
+// them all before the clock hits zero or the bomb goes off. Solo or co-op: one bomb and one clock, seats alternate by
 // visit, and a cut, a bust or no outshot ends the visit. The clock is the server's time of each input
 // (onClock), from the first dart. Issue #963.
 import type {
@@ -21,8 +21,8 @@ import { DARTS_PER_VISIT } from '../shared/darts.js'
 import {
   DIFFICULTIES,
   PRESETS,
-  RULE_OF,
   deal,
+  gaugeOf,
   finishable,
   routeFor,
   scoreDart,
@@ -82,7 +82,6 @@ export type DefuseState = {
   phase: 'game' | 'finished'
 }
 
-const ruleOf = (s: DefuseState, wire: number) => RULE_OF[s.wires[wire].colour]
 const dartsIn = (s: DefuseState, wire: number) => s.visit.filter(d => d.wire === wire).length
 /** The visit is over before its last dart: a cut, a bust or no outshot. */
 function locked(s: DefuseState): boolean {
@@ -112,11 +111,10 @@ const goOff = (s: DefuseState, at: number): DefuseState => ({
 function throwDart(s: DefuseState, dart: Parameters<typeof scoreDart>[1]): DefuseState {
   const now = s.now ?? 0
   const started: DefuseState = s.startedAt === null ? { ...s, startedAt: now, deadline: now + s.timeS * 1000 } : s
-  const rule = ruleOf(started, started.live)
-  const after = scoreDart(started.left, dart, rule, started.cfg.bullValue)
+  const after = scoreDart(started.left, dart, started.cfg.bullValue)
   const points = after === 'bust' ? 0 : started.left - after
   const dartsLeft = DARTS_PER_VISIT - started.visit.length - 1
-  const noOut = after !== 'bust' && after > 0 && dartsLeft > 0 && !finishable(after, rule, started.cfg.bullValue, dartsLeft)
+  const noOut = after !== 'bust' && after > 0 && dartsLeft > 0 && !finishable(after, started.cfg.bullValue, dartsLeft)
   const result: DefuseDartResult = after === 'bust' ? 'bust' : after === 0 ? 'cut' : noOut ? 'noout' : 'scored'
   const next: DefuseState = { ...started, visit: [...started.visit, { wire: started.live, points, result }] }
 
@@ -180,7 +178,7 @@ export const configMeta: Record<'difficulty' | 'penaltyS' | 'bullValue', ConfigF
   difficulty: {
     label: 'Difficulty',
     tooltip:
-      'Easy: 5 grey wires, 5:30. Normal: 3 grey and 3 blue wires in any order, 6:30. Hard: 3 grey, 2 blue and 2 yellow wires, the last one yellow, 7:30. Custom: your own bomb.',
+      'The colour of a wire says how hard its number is to cut in one visit: grey takes singles only, blue a double or a treble, yellow more. Easy: 5 grey wires. Normal: 3 grey and 3 blue up to 80, no treble needed. Medium: 2 grey and 4 blue. Hard: 2 grey, 4 blue and a yellow last. Extreme: 1 grey, 4 blue and 3 yellow, the last one yellow. Easy is for a 3-dart average of about 30, then 40, 50, 60 and 70. A minute a wire and 30 s more. Custom: your own bomb.',
     options: DIFFICULTIES.map(d => ({ value: d, label: d[0].toUpperCase() + d.slice(1) })),
   },
   penaltyS: {
@@ -201,9 +199,10 @@ export const configMeta: Record<'difficulty' | 'penaltyS' | 'bullValue', ConfigF
 export const defuseModule: GameModule<DefuseState, DefuseConfig, DefuseView, 'defuse', DefuseDetail> = {
   id: 'defuse',
   // 2: the presets deal a fixed mix of colours; 3: the view and detail carry elapsedMs; 4: blue is
-  // master out, yellow double out, and a visit ends at no outshot; 5: a cut ends the visit (each time
-  // a stored older game no longer replays and is aborted by the rebuild)
-  version: 5,
+  // master out, yellow double out, and a visit ends at no outshot; 5: a cut ends the visit; 6: every wire
+  // single out, its colour the gauge's tier, five presets (each time a stored older game no longer replays
+  // and is aborted by the rebuild)
+  version: 6,
   // The last cut stops the clock and ends the game on that dart; it doesn't wait for Finish
   noFinishHold: true,
   defaultConfig: { difficulty: 'normal', custom: PRESETS.normal, penaltyS: 15, bullValue: '25_50' },
@@ -222,7 +221,7 @@ export const defuseModule: GameModule<DefuseState, DefuseConfig, DefuseView, 'de
 
   init(cfg: DefuseConfig, players: Player[], rng: Rng = seededRng(1)): DefuseState {
     const spec = specOf(cfg)
-    const wires = deal(spec, cfg.bullValue, rng).map(w => ({ ...w, cutAt: null, cutBy: null }))
+    const wires = deal(spec, cfg.bullValue, rng, gaugeOf(cfg.difficulty)).map(w => ({ ...w, cutAt: null, cutBy: null }))
     return {
       cfg,
       timeS: spec.timeS,
@@ -281,7 +280,6 @@ export const defuseModule: GameModule<DefuseState, DefuseConfig, DefuseView, 'de
       phase: s.phase,
       wires: s.wires.map((w, i) => ({
         colour: w.colour,
-        finish: RULE_OF[w.colour].finish,
         number: w.number,
         cut: w.cutAt !== null,
         cutBy: w.cutBy,
@@ -290,7 +288,7 @@ export const defuseModule: GameModule<DefuseState, DefuseConfig, DefuseView, 'de
         busts: bustsOf(s.attempts.filter(a => a.wire === i)),
       })),
       live: over && s.outcome === 'defused' ? null : s.live,
-      route: over || locked(s) ? null : routeFor(s.left, ruleOf(s, s.live), darts, s.cfg.bullValue),
+      route: over || locked(s) ? null : routeFor(s.left, darts, s.cfg.bullValue),
       visit: s.visit,
       startedAt: s.startedAt,
       deadline: s.deadline,
@@ -312,7 +310,7 @@ export const defuseModule: GameModule<DefuseState, DefuseConfig, DefuseView, 'de
   // more can only bust (the wire goes back to its number at the takeout anyway)
   botTarget(s: DefuseState, _seat: number, dartsThrown: number): Point | 'takeout' {
     if (s.phase === 'finished' || locked(s) || dartsThrown >= DARTS_PER_VISIT) return 'takeout'
-    const route = routeFor(s.left, ruleOf(s, s.live), DARTS_PER_VISIT - dartsThrown, s.cfg.bullValue)
+    const route = routeFor(s.left, DARTS_PER_VISIT - dartsThrown, s.cfg.bullValue)
     return route ? pointFor(route[0]) : 'takeout'
   },
 

@@ -6,7 +6,7 @@
 -->
 <script lang="ts">
   import type { DefuseGame } from '$lib/api/game-ws'
-  import { WIRE_INK, liveTag, urgency } from '$lib/defuse/view'
+  import { WIRE_INK, liveTag, tierPath, urgency } from '$lib/defuse/view'
   import { fmtClock } from '$lib/missions/view'
 
   let {
@@ -261,7 +261,7 @@
       fill={live ? '#c6f24e' : w.cut ? '#1a1c18' : '#0f100e'}
       stroke={live ? 'none' : '#3a3e36'}
     />
-    <circle cx="56" cy={y} r="9" fill={ink.main} stroke="#0f100e" stroke-width="1.5" />
+    <path d={tierPath(w.colour, 56, y, 9)} fill={ink.main} stroke="#0f100e" stroke-width="1.5" />
     <text
       x="56"
       y={y + 1}

@@ -1070,7 +1070,7 @@ export type DefuseSnapshot = SnapshotBase & {
  */
 export type DefuseGame = EngineGameFields & {
   cfg: {
-    difficulty: 'easy' | 'normal' | 'hard' | 'custom'
+    difficulty: 'easy' | 'normal' | 'medium' | 'hard' | 'extreme' | 'custom'
     penaltyS: 0 | 10 | 15 | 30
     bullValue: '25_50' | '50_50'
     /**
@@ -1080,11 +1080,10 @@ export type DefuseGame = EngineGameFields & {
   }
   phase: 'game' | 'finished'
   wires: {
-    colour: 'grey' | 'blue' | 'yellow'
     /**
-     * What the last dart of a cut must be: anything that scores (grey), a double, a treble or the bull (blue, master out), a double or the bull (yellow, double out).
+     * How hard the number is to cut in one visit: grey easy (singles only), blue medium, yellow hard.
      */
-    finish: 'any' | 'master' | 'double'
+    colour: 'grey' | 'blue' | 'yellow'
     number: number
     cut: boolean
     /**
