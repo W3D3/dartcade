@@ -62,9 +62,9 @@
     </span>
     <span class="flex flex-col gap-[10px] {compact ? 'flex-1 min-w-[200px] gap-1' : ''}">
       <span class="font-display font-bold text-[21px] leading-none uppercase tracking-title">Connect your board</span>
-      <span class="text-[13px] leading-[1.45] text-ink-2"
+      <span class="text-[13px] leading-[1.45] text-ink-2 {compact ? '' : '[@media(max-height:800px)]:hidden'}"
         >{$vision
-          ? 'Install Dartcade Vision, our own dart detection. Every dart scores itself and ranked unlocks.'
+          ? 'Install Dartcade Vision, our own dart detection. Every dart scores itself.'
           : 'Every dart scores itself. Play friends on their own boards and unlock ranked.'}</span
       >
     </span>
