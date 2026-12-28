@@ -70,6 +70,10 @@
     settings: Pick<GameSettings, 'soundBust' | 'effectsVolume'>
   } & MatchControls = $props()
 
+  // Below this height the side layout's right column (players, live wire, board, slots, controls) doesn't fit
+  // at full size, so the live wire card shrinks and the hint goes, leaving the board the room
+  let vh = $state(900)
+  const short = $derived(vh < 800)
   const cp = $derived(game.currentPlayer)
   const playing = $derived(game.phase === 'game')
   const coop = $derived(game.order.length > 1)
@@ -235,7 +239,7 @@
   {/if}
 {/snippet}
 
-{#snippet controls(compact: boolean)}
+{#snippet controls(compact: boolean, hint = !compact)}
   {#if !keypad && !viewOnly}
     {#if turn}
       <TurnStatusBar status={turn} {compact} />
@@ -243,15 +247,15 @@
       <div class="flex items-center gap-[10px]">
         <ControlBar {compact} {canUndo} label={next.label} prominent={next.prominent} enabled={next.enabled} {onUndo} {onNext} />
       </div>
-      {#if !compact}<p class="text-small text-text-dim">Corrections never give time back</p>{/if}
+      {#if hint}<p class="text-small text-text-dim">Corrections never give time back</p>{/if}
     {/if}
   {/if}
 {/snippet}
 
-{#snippet visit(compact: boolean)}
+{#snippet visit(compact: boolean, hint = !compact, tight = false)}
   {#if !compact}{@render banner()}{/if}
-  <div class="shrink-0"><DartSlots {slots} {onCorrect} bind:openDart showPopover={!keypad || !compact} /></div>
-  {@render controls(compact)}
+  <div class="shrink-0"><DartSlots {slots} {onCorrect} bind:openDart showPopover={!keypad || !compact} short={tight} /></div>
+  {@render controls(compact, hint)}
 {/snippet}
 
 {#snippet sideLayout()}
@@ -259,20 +263,23 @@
     {@render bomb('w-full max-h-[calc(100%-32px)]')}
     {@render legend()}
   </div>
-  <aside aria-label="Live wire and board" class="w-[440px] xl:w-[500px] shrink-0 min-h-0 flex flex-col gap-[14px]">
+  <aside
+    aria-label="Live wire and board"
+    class="w-[440px] xl:w-[500px] shrink-0 min-h-0 flex flex-col gap-[14px] [@media(max-height:800px)]:gap-[10px]"
+  >
     {@render players()}
-    <DefuseLiveWire {game} />
+    <DefuseLiveWire {game} compact={short} />
     {@render board('grow min-h-[160px] min-w-0')}
-    <div class="mt-auto flex flex-col gap-[10px]">{@render visit(false)}</div>
+    <div class="mt-auto flex flex-col gap-[10px]">{@render visit(false, !short, short)}</div>
   </aside>
 {/snippet}
 
 {#snippet portraitLayout()}
-  {@render bomb('shrink-0 max-h-[38%]')}
+  {@render bomb('shrink-0 max-h-[30%]')}
   {@render players()}
   <DefuseLiveWire {game} />
   {@render visit(false)}
-  {@render board()}
+  {@render board('grow min-h-[160px] min-w-0')}
 {/snippet}
 
 {#snippet phoneLayout()}
@@ -286,6 +293,8 @@
   {@render board('mt-auto min-h-[160px] min-w-0')}
   {@render visit(true)}
 {/snippet}
+
+<svelte:window bind:innerHeight={vh} />
 
 <MatchFrame
   {layout}
