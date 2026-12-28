@@ -37,15 +37,12 @@
     defaults,
     meta,
     readonly = false,
-    root,
     set,
   }: {
     config: Record<string, unknown>
     defaults: Record<string, unknown>
     meta: Partial<Record<string, ConfigFieldMeta>>
     readonly?: boolean
-    /** The form's own layout classes. */
-    root: string
     set: (key: string, value: unknown) => void
   } = $props()
 
@@ -119,9 +116,10 @@
   </fieldset>
 {/snippet}
 
-<div class={root}>
+<!-- One column at every width: the form's two-column grid would halve the difficulty row and squeeze the Custom editor -->
+<div class="flex flex-col gap-[18px]">
   <!-- Six choices don't fit a phone's row: two rows of three there -->
-  {@render field('difficulty', 'Difficulty', 'max-sm:grid max-sm:grid-cols-3')}
+  {@render field('difficulty', 'Difficulty', 'max-sm:grid max-sm:grid-cols-3 [&>button]:min-h-11')}
   {#if preset}
     <p class="text-small text-text-muted -mt-2">
       {bombLine(difficulty, preset.wires.length, preset.timeS, 1).replace('Solo · ', '')}{$best
@@ -144,6 +142,7 @@
           <div class="flex max-sm:flex-col sm:items-center gap-x-3 gap-y-1">
             <span class="w-14 shrink-0 text-small text-text-muted">Wire {i + 1}</span>
             <SegmentedControl
+              class="flex-1 min-w-0 [&>button]:text-small [&>button]:min-h-11 max-sm:[&>button]:min-w-0 max-sm:[&>button]:px-0"
               options={WIRE_OPTIONS}
               value={pickOf(w)}
               disabled={readonly}
@@ -205,7 +204,7 @@
           <span class="absolute -top-1 h-4 w-1 -translate-x-1/2 rounded-full bg-accent" style:left="{pct(score)}%"></span>
         </div>
       </div>
-      <div class="flex justify-between items-center">
+      <div class="flex flex-col gap-2">
         <span class="field-label">Time</span>
         {#if readonly}
           <span class="font-display text-2xl">{fmtClock(custom.timeS * 1000)}</span>

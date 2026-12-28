@@ -68,7 +68,7 @@
 </script>
 
 <div class="flex flex-col gap-1.5">
-  <div role="group" aria-label="Duration" class="flex items-start gap-2.5">
+  <div role="group" aria-label="Duration" class="flex flex-wrap items-start gap-2.5">
     {#each UNITS as u (u.key)}
       <div class="flex w-[116px] min-w-0 flex-col gap-1.5">
         <label for="{id}-{u.key}" class="text-label font-semibold">{u.label}</label>
