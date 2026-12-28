@@ -15,6 +15,10 @@ export function createSnapshotCaller(o: {
 }) {
   let checkoutMemory = createCheckoutMemory()
   return {
+    /** A call the screen decides from its own clock (Bomb Defusal's warnings), after what's playing. */
+    say: (call: Call) => {
+      if (o.settings().callerOn) void o.caller.say(call, o.clips(), { queue: true })
+    },
     onSnapshot(prev: Snapshot | null, next: Snapshot) {
       const settings = o.settings()
       // A new session starts the caller afresh (the previous game isn't this one's "before"), and the checkout memory

@@ -127,6 +127,19 @@ export const nextOffset = (seen: number | null | undefined, serverNow: number | 
 /** The clock turns urgent in the last 30 s and in the last 10 s. */
 export const urgency = (ms: number): 'calm' | 'hurry' | 'final' => (ms <= 10_000 ? 'final' : ms <= 30_000 ? 'hurry' : 'calm')
 
+/** The seconds the caller warns at: "thirty seconds", "ten seconds". */
+export const TIME_CALLS = [30, 10] as const
+
+/**
+ * The warning to call as the clock goes from `before` ms left (the last tick, null on the first) to `ms`:
+ * one of TIME_CALLS when it just passed it, else null. A penalty that jumps the clock past one (it then
+ * lands more than a second under it), a page opened late and a stopped clock call nothing.
+ */
+export function timeCall(before: number | null, ms: number, running: boolean): (typeof TIME_CALLS)[number] | null {
+  if (!running || before === null) return null
+  return TIME_CALLS.find(s => before > s * 1000 && ms <= s * 1000 && ms > (s - 1) * 1000) ?? null
+}
+
 /** The countdown beeps in the last this many seconds. */
 export const BEEP_FROM_S = 20
 

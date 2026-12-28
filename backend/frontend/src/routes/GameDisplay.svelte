@@ -721,6 +721,7 @@
           host={snapshot.ownerUserId === viewerId}
           manual={boardId === null}
           {send}
+          say={snapshotCaller.say}
           onUndo={undo}
           onNext={advance}
           onDart={addManualDart}

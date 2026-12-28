@@ -57,10 +57,12 @@ export const CATALOGUE: CatalogueGroup[] = [
   {
     id: 'defuse',
     title: 'Bomb Defusal',
-    hint: 'A wire cut, the wrong wire (a bust), the bomb defused or gone off',
+    hint: 'A wire cut, the wrong wire (a bust), the clock at 30 and 10 seconds, the bomb defused or gone off',
     keys: [
       { key: 'wire_cut', label: 'Wire cut' },
       { key: 'wrong_wire', label: 'Wrong wire' },
+      { key: 'seconds_30', label: 'Thirty seconds' },
+      { key: 'seconds_10', label: 'Ten seconds' },
       { key: 'defused', label: 'Defused' },
       { key: 'boom', label: 'Boom' },
     ],
