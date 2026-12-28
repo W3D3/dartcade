@@ -9,6 +9,8 @@ import { deleteMail, resetMail, verifyMail } from '../mail/templates.js'
 import { sessionHooks } from './sessionHooks.js'
 import { nameHooks } from './nameHooks.js'
 import { termsGate } from './termsGate.js'
+import { previewGate } from './devAccounts.js'
+import { createAuthMiddleware } from 'better-auth/api'
 import { bannedSignIn } from './banGate.js'
 import { runAccountCleanup } from './cleanup.js'
 import { passkeyPlugins } from './passkeys.js'
@@ -103,7 +105,13 @@ export function authOptions({
     // with account_not_linked, so an unverified Discord email never takes over a password account.
     socialProviders: discord ? { discord: discordProvider(discord, db) } : {},
     databaseHooks: { ...nameHooks(db, countryOf), ...sessionHooks(db) },
-    hooks: { before: termsGate, after: bannedSignIn(db) },
+    hooks: {
+      before: createAuthMiddleware(async ctx => {
+        termsGate(ctx)
+        await previewGate(db, ctx)
+      }),
+      after: bannedSignIn(db),
+    },
     // Bans go only through PUT/DELETE /api/admin/users/{id}/ban, which writes the audit row and
     // closes the player's sockets, lobby and game; the admin plugin's own routes would skip that.
     disabledPaths: ['/admin/ban-user', '/admin/unban-user'],

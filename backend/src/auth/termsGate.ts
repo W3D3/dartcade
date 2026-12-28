@@ -1,4 +1,4 @@
-import { createAuthMiddleware, APIError } from 'better-auth/api'
+import { APIError } from 'better-auth/api'
 import type { GenericEndpointContext } from '@better-auth/core'
 import { undeliverable } from '../mail/transport.js'
 
@@ -16,12 +16,11 @@ export function signUpKind(ctx: Pick<GenericEndpointContext, 'path'> | null): 'e
  * when (a social sign-in accepts by continuing). Its address can't be a .invalid one: those
  * stand in for a Discord account's missing email (auth/discord.ts).
  */
-// oxlint-disable-next-line typescript/require-await -- createAuthMiddleware's handler must return a Promise
-export const termsGate = createAuthMiddleware(async ctx => {
+export function termsGate(ctx: Pick<GenericEndpointContext, 'path' | 'body'>): void {
   if (signUpKind(ctx) !== 'email') return
   const body: unknown = ctx.body
   const acceptTerms = body && typeof body === 'object' && 'acceptTerms' in body ? body.acceptTerms : undefined
   if (acceptTerms !== true) throw new APIError('BAD_REQUEST', { message: TERMS_REQUIRED })
   const email = body && typeof body === 'object' && 'email' in body ? body.email : undefined
   if (typeof email === 'string' && undeliverable(email)) throw new APIError('BAD_REQUEST', { message: 'Use a real email address' })
-})
+}

@@ -24,6 +24,8 @@ import { ApiError, notFound } from './errors.js'
 import { fromSpec } from './spec.js'
 import { ttlCache } from './ttlCache.js'
 import type { Route } from './route.js'
+import { lockedOnPreview } from '../auth/devAccounts.js'
+import { PREVIEW_REFUSAL } from '../shared/devAccounts.js'
 
 type Opts = FastifyPluginOptions & {
   db: Kysely<Database>
@@ -113,6 +115,7 @@ export function adminUsersApiPlugin(app: FastifyInstance, opts: Opts, done: (err
   )
 
   app.put<Route<'setUserRole'>>('/api/admin/users/:id/role', { preValidation: adminOnly, schema: fromSpec('setUserRole') }, async req => {
+    if (await lockedOnPreview(db, req.params.id)) throw new ApiError(403, { error: PREVIEW_REFUSAL })
     const result = await setRole(db, req.params.id, req.body.role)
     if (result === 'not-found') throw notFound()
     if (result === 'last-admin') throw new ApiError(409, { error: 'There must be at least one admin' })
@@ -178,6 +181,7 @@ export function adminUsersApiPlugin(app: FastifyInstance, opts: Opts, done: (err
   )
 
   app.put<Route<'banUser'>>('/api/admin/users/:id/ban', { preValidation: adminOnly, schema: fromSpec('banUser') }, async req => {
+    if (await lockedOnPreview(db, req.params.id)) throw new ApiError(403, { error: PREVIEW_REFUSAL })
     const until = req.body.until === null ? null : new Date(req.body.until)
     if (until && until.getTime() <= Date.now()) throw new ApiError(400, { error: 'A ban must end in the future' })
     const note = req.body.note?.trim() || null

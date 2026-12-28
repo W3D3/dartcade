@@ -7,6 +7,7 @@
   import TimeZoneField from './TimeZoneField.svelte'
   import { flag } from '$lib/flags'
   import { LOCALE } from '$lib/fmt'
+  import { preview } from '$lib/preview'
 
   const progression = flag('progression.enabled')
 
@@ -48,6 +49,10 @@
       <LogOut size={16} />Sign out
     </button>
     <div class="h-px bg-surface-paused"></div>
-    <DeleteAccount />
+    {#if $preview}
+      <p class="text-small text-text-muted">Deleting an account is not available on preview deployments.</p>
+    {:else}
+      <DeleteAccount />
+    {/if}
   </SettingsCard>
 {/if}
