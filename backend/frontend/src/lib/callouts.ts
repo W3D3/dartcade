@@ -6,7 +6,7 @@ import { MAX_VISIT } from '$shared/darts.js'
 import { sum } from '$shared/math.js'
 import { legsOf, visitOutcome } from '$shared/visitOutcome.js'
 import type { DefuseGame, X01Game } from './api/game-ws.js'
-import { FINISH_LABEL } from './defuse/view.js'
+import { TIER_LABEL } from './defuse/view.js'
 import { fmtClock } from './missions/view.js'
 import type { GameSettings } from './gameSettings.js'
 import type { Snapshot } from './ws.js'
@@ -160,7 +160,7 @@ function defuseCallout(prev: DefuseGame, next: Snapshot & { game: DefuseGame }):
     kind: 'boom',
     wire: at + 1,
     of: g.wires.length,
-    line: wire ? `${FINISH_LABEL[wire.finish]} · ${g.boom?.left ?? wire.number} of ${wire.number} left` : '',
+    line: wire ? `${TIER_LABEL[wire.colour]} · ${g.boom?.left ?? wire.number} of ${wire.number} left` : '',
     cut: g.wires.filter(w => w.cut).length,
     darts,
     busts: g.busts,

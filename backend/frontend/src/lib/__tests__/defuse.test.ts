@@ -3,10 +3,10 @@ import type { DefuseGame } from '../api/game-ws'
 import { calloutFor } from '../callouts'
 import { eventCalls } from '../caller/calls'
 import { defuseSlots } from '../dartSlots'
-import { leavesBefore, msLeft, nextOffset, urgency } from '../defuse/view'
+import { expectedScore, leavesBefore, liveTag, msLeft, nextOffset, tierPath, urgency } from '../defuse/view'
 import { extremes, timeWent, wireTimes } from '../defuse/result'
 import { parseSnapshot, type Snapshot } from '../ws'
-import { RULE_OF } from '$shared/defuse'
+import { PRESETS } from '$shared/defuse'
 import fixture from './fixtures/x01-snapshot.json'
 
 const base = parseSnapshot(fixture)!
@@ -16,7 +16,6 @@ const wire = (
   o: Partial<DefuseGame['wires'][number]> = {},
 ): DefuseGame['wires'][number] => ({
   colour,
-  finish: RULE_OF[colour].finish,
   number,
   cut: false,
   cutBy: null,
@@ -173,7 +172,7 @@ describe('callouts and calls', () => {
     expect(calloutFor(snap(before), snap(game({ outcome: 'boom', boom: { wire: 1, left: 24 } })))).toMatchObject({
       kind: 'boom',
       wire: 2,
-      line: 'Master out · 24 of 57 left',
+      line: 'Medium · 24 of 57 left',
     })
   })
   it('calls a cut, the wrong wire and the end', () => {
@@ -224,5 +223,25 @@ describe('callouts and calls', () => {
     const failed = game({ visit: [1, 2, 3].map(() => ({ wire: 1, points: 10, result: 'scored' as const })), visitLocked: false })
     expect(eventCalls(snap(game({ visit: failed.visit.slice(0, 2) })), snap(failed))).toEqual([])
     expect(eventCalls(snap(failed), snap(game({ totalVisits: [1, 0], currentPlayer: 1 })))).toEqual([['require_57', ['you_require', '57']]])
+  })
+})
+
+describe('tiers', () => {
+  it('names a wire by how hard it is', () => expect(liveTag(wire('yellow', 120, { left: 60 }))).toBe('HARD · 60 LEFT'))
+
+  it('gives each colour its own shape', () => {
+    const shapes = (['grey', 'blue', 'yellow'] as const).map(c => tierPath(c, 6, 6, 5))
+    expect(new Set(shapes).size).toBe(3)
+  })
+})
+
+describe('expectedScore', () => {
+  it("adds up each wire's score: a fixed number's own, a colour's average", () => {
+    // 60 is S20 S20 S20: 3; 90 is S10 T20 S20: 6
+    expect(expectedScore({ ...PRESETS.normal, wires: [60, 90, 60, 90] }, '25_50')).toBe(18)
+    // grey deals 1 to 60: singles, 1, 2 or 3 darts, 2 on average
+    expect(expectedScore({ ...PRESETS.normal, wires: ['grey', 60, 60, 60] }, '25_50')).toBe(11)
+    // a random wire averages its colours
+    expect(expectedScore({ ...PRESETS.normal, wires: ['random', 60, 60, 60], colours: ['grey'] }, '25_50')).toBe(11)
   })
 })

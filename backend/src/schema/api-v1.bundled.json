@@ -17560,7 +17560,9 @@
             "enum": [
               "easy",
               "normal",
+              "medium",
               "hard",
+              "extreme",
               "custom"
             ]
           },

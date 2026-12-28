@@ -16570,7 +16570,9 @@
                                       "enum": [
                                         "easy",
                                         "normal",
+                                        "medium",
                                         "hard",
+                                        "extreme",
                                         "custom"
                                       ]
                                     },
@@ -16611,7 +16613,6 @@
                                     "type": "object",
                                     "required": [
                                       "colour",
-                                      "finish",
                                       "number",
                                       "cut",
                                       "cutBy",
@@ -16627,16 +16628,8 @@
                                           "grey",
                                           "blue",
                                           "yellow"
-                                        ]
-                                      },
-                                      "finish": {
-                                        "type": "string",
-                                        "enum": [
-                                          "any",
-                                          "master",
-                                          "double"
                                         ],
-                                        "description": "What the last dart of a cut must be: anything that scores (grey), a double, a treble or the bull (blue, master out), a double or the bull (yellow, double out)."
+                                        "description": "How hard the number is to cut in one visit: grey easy (singles only), blue medium, yellow hard."
                                       },
                                       "number": {
                                         "type": "integer",
@@ -33403,7 +33396,9 @@
                                       "enum": [
                                         "easy",
                                         "normal",
+                                        "medium",
                                         "hard",
+                                        "extreme",
                                         "custom"
                                       ]
                                     },
@@ -33444,7 +33439,6 @@
                                     "type": "object",
                                     "required": [
                                       "colour",
-                                      "finish",
                                       "number",
                                       "cut",
                                       "cutBy",
@@ -33460,16 +33454,8 @@
                                           "grey",
                                           "blue",
                                           "yellow"
-                                        ]
-                                      },
-                                      "finish": {
-                                        "type": "string",
-                                        "enum": [
-                                          "any",
-                                          "master",
-                                          "double"
                                         ],
-                                        "description": "What the last dart of a cut must be: anything that scores (grey), a double, a treble or the bull (blue, master out), a double or the bull (yellow, double out)."
+                                        "description": "How hard the number is to cut in one visit: grey easy (singles only), blue medium, yellow hard."
                                       },
                                       "number": {
                                         "type": "integer",
@@ -50307,7 +50293,9 @@
                                           "enum": [
                                             "easy",
                                             "normal",
+                                            "medium",
                                             "hard",
+                                            "extreme",
                                             "custom"
                                           ]
                                         },
@@ -50348,7 +50336,6 @@
                                         "type": "object",
                                         "required": [
                                           "colour",
-                                          "finish",
                                           "number",
                                           "cut",
                                           "cutBy",
@@ -50364,16 +50351,8 @@
                                               "grey",
                                               "blue",
                                               "yellow"
-                                            ]
-                                          },
-                                          "finish": {
-                                            "type": "string",
-                                            "enum": [
-                                              "any",
-                                              "master",
-                                              "double"
                                             ],
-                                            "description": "What the last dart of a cut must be: anything that scores (grey), a double, a treble or the bull (blue, master out), a double or the bull (yellow, double out)."
+                                            "description": "How hard the number is to cut in one visit: grey easy (singles only), blue medium, yellow hard."
                                           },
                                           "number": {
                                             "type": "integer",
@@ -67140,7 +67119,9 @@
                                           "enum": [
                                             "easy",
                                             "normal",
+                                            "medium",
                                             "hard",
+                                            "extreme",
                                             "custom"
                                           ]
                                         },
@@ -67181,7 +67162,6 @@
                                         "type": "object",
                                         "required": [
                                           "colour",
-                                          "finish",
                                           "number",
                                           "cut",
                                           "cutBy",
@@ -67197,16 +67177,8 @@
                                               "grey",
                                               "blue",
                                               "yellow"
-                                            ]
-                                          },
-                                          "finish": {
-                                            "type": "string",
-                                            "enum": [
-                                              "any",
-                                              "master",
-                                              "double"
                                             ],
-                                            "description": "What the last dart of a cut must be: anything that scores (grey), a double, a treble or the bull (blue, master out), a double or the bull (yellow, double out)."
+                                            "description": "How hard the number is to cut in one visit: grey easy (singles only), blue medium, yellow hard."
                                           },
                                           "number": {
                                             "type": "integer",

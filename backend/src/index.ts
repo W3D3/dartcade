@@ -102,7 +102,13 @@ setCourseSource({
 })
 const presetTime = (preset: keyof typeof PRESETS) => async () =>
   resolvePresetTime(preset, await flagNumber(PRESET_TIME_FLAGS[preset], PRESETS[preset].timeS, null))
-setPresetTimes({ easy: presetTime('easy'), normal: presetTime('normal'), hard: presetTime('hard') })
+setPresetTimes({
+  easy: presetTime('easy'),
+  normal: presetTime('normal'),
+  medium: presetTime('medium'),
+  hard: presetTime('hard'),
+  extreme: presetTime('extreme'),
+})
 setDungeonContent(resolveContent(await savedContent(db)))
 await seedDev()
 await bootstrapAdmin(db)

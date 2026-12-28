@@ -6156,7 +6156,7 @@ export interface components {
              */
             mode: "defuse";
             /** @enum {string} */
-            difficulty: "easy" | "normal" | "hard" | "custom";
+            difficulty: "easy" | "normal" | "medium" | "hard" | "extreme" | "custom";
             /** @description The bomb's time in seconds */
             timeS: number;
             /** @enum {integer} */

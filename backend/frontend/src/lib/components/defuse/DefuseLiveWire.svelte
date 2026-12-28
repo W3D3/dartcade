@@ -1,13 +1,14 @@
 <!--
-  The live wire's card (Defuse-Solo, -Bust): which wire of how many, its rule, its number, what's left
-  of it this visit and what the last dart must be. Red after a bust or no outshot, until the darts come out.
+  The live wire's card (Defuse-Solo, -Bust): which wire of how many, how hard it is, its number, what's left
+  of it this visit and the darts to cut it. Red after a bust or no outshot, until the darts come out.
   A cut ends the visit: until the darts come out it shows the wire just cut, done, not the next one.
 -->
 <script lang="ts">
   import type { DefuseGame } from '$lib/api/game-ws'
-  import { FINISH_HINT, FINISH_LABEL, WIRE_INK, visitEnd } from '$lib/defuse/view'
+  import { TIER_LABEL, WIRE_INK, visitEnd } from '$lib/defuse/view'
+  import TierMark from './TierMark.svelte'
 
-  let { game, compact = false }: { game: Pick<DefuseGame, 'wires' | 'live' | 'visit'>; compact?: boolean } = $props()
+  let { game, compact = false }: { game: Pick<DefuseGame, 'wires' | 'live' | 'visit' | 'route'>; compact?: boolean } = $props()
 
   const last = $derived(game.visit.at(-1))
   const cut = $derived(last?.result === 'cut')
@@ -21,7 +22,7 @@
 
 {#if wire && index !== null}
   <section
-    aria-label="{title} {index + 1} of {game.wires.length}: {wire.number}, {FINISH_LABEL[wire.finish]}"
+    aria-label="{title} {index + 1} of {game.wires.length}: {wire.number}, {TIER_LABEL[wire.colour]}"
     class="shrink-0 box-border rounded-2xl bg-surface-active border-2 flex flex-col {compact
       ? 'px-4 py-3 gap-2'
       : 'px-[22px] py-[18px] gap-3'} {bust ? 'border-live' : 'border-accent'}"
@@ -34,7 +35,7 @@
         style:background="color-mix(in srgb, {WIRE_INK[wire.colour].main} 18%, var(--color-surface-panel))"
         style:color={WIRE_INK[wire.colour].main}
       >
-        <span class="size-[10px] rounded-full" style:background={WIRE_INK[wire.colour].main}></span>{FINISH_LABEL[wire.finish]}
+        <TierMark colour={wire.colour} />{TIER_LABEL[wire.colour]}
       </span>
     </div>
     <div class="flex items-end gap-[22px]">
@@ -46,10 +47,10 @@
         <span class="text-caption label-caps text-text-muted">Left</span>
         <span class="font-display {compact ? 'text-glyph' : 'text-hero'} {cut ? 'text-accent' : 'text-text'}">{left}</span>
       </div>
-      {#if !bust && !cut}
+      {#if !bust && !cut && game.route}
         <div class="ml-auto flex flex-col items-end gap-1 max-w-[170px]">
           <span class="text-caption label-caps text-text-muted">To cut</span>
-          <span class="text-body font-semibold text-text text-right">{FINISH_HINT[wire.finish]}</span>
+          <span class="text-body font-semibold text-text text-right">{game.route.join(' ')}</span>
         </div>
       {/if}
     </div>

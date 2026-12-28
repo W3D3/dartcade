@@ -8,13 +8,13 @@ import { VIEW, open, shot, hostLobby, addGuest, dart, startLobbyGame, openHash, 
 
 test.describe.configure({ mode: 'serial' })
 
-// Every number fixed, so the scenes throw the same darts at the same wires: grey 32, blue 40, yellow 51
+// Every number fixed, so the scenes throw the same darts at the same wires: 32, 72, 40, 32, 120, 64
+// (grey, blue, grey, grey, yellow, blue: a number's colour is how hard it is)
 const BOMB = (o: object = {}) => ({
   difficulty: 'custom',
   custom: {
-    wires: ['grey', 'blue', 'blue', 'grey', 'yellow', 'blue'],
+    wires: [32, 72, 40, 32, 120, 64],
     colours: [],
-    ranges: { grey: { min: 32, max: 32 }, blue: { min: 40, max: 40 }, yellow: { min: 51, max: 51 } },
     timeS: 240,
     ...o,
   },
@@ -69,7 +69,7 @@ for (const [view, size] of [
   test(`Bomb Defusal solo, ${size}`, async ({ browser }) => {
     const { ctx, page } = await open(browser, 'admin', view)
     await bomb(page)
-    // Defuse-Solo: wire 1 cut and taken out, S17 at the blue 40
+    // Defuse-Solo: wire 1 cut and taken out, S17 at the blue 72
     await dart(page, 'D16')
     await next(page)
     await dart(page, 'S17')
@@ -92,10 +92,10 @@ for (const [view, size] of [
     await entryMode(page, 'Board')
     await shot(page, `defuse/match-1p-${size}-cut.png`)
     await entryMode(page, 'Enter')
-    // Defuse-Bust: on the blue 40, S20 S20 reaches 0 on a single, the blue wire needs a double
+    // Defuse-Bust: on the blue 72, T20 leaves 12 and the next T20 goes below 0
     await next(page)
-    await dart(page, 'S20')
-    await dart(page, 'S20')
+    await dart(page, 'T20')
+    await dart(page, 'T20')
     await entryMode(page, 'Board')
     await shot(page, `defuse/match-1p-${size}-bust.png`)
     await ctx.close()
@@ -109,11 +109,11 @@ for (const [view, size] of [
   test(`Bomb Defusal no outshot, ${size}`, async ({ browser }) => {
     const { ctx, page } = await open(browser, 'admin', view)
     await bomb(page)
-    // D16 cuts the grey 32; S20 S1 leave 19 on the blue 40: no one dart finishes it, so the visit is over
+    // D16 cuts the grey 32; S20 S3 leave 49 on the blue 72: no one dart finishes it, so the visit is over
     await dart(page, 'D16')
     await next(page)
     await dart(page, 'S20')
-    await dart(page, 'S1')
+    await dart(page, 'S3')
     await expect(page.getByRole('region', { name: /^No outshot/ })).toBeVisible()
     await entryMode(page, 'Board')
     await shot(page, `defuse/match-1p-${size}-noout.png`)
@@ -123,9 +123,9 @@ for (const [view, size] of [
 
 test('Bomb Defusal yellow wire, desktop', async ({ browser }) => {
   const { ctx, page } = await open(browser, 'admin', VIEW.wide)
-  await bomb(page, [], BOMB({ wires: ['yellow', 'blue', 'grey', 'grey'] }))
-  // The yellow 51: S11 leaves 40, a double out
-  await dart(page, 'S11')
+  await bomb(page, [], BOMB({ wires: [120, 72, 32, 32] }))
+  // The yellow 120: S20 leaves 100, T20 D20 to go
+  await dart(page, 'S20')
   await entryMode(page, 'Board')
   await shot(page, 'defuse/match-1p-desktop-yellow.png')
   await ctx.close()
@@ -147,12 +147,13 @@ test('Bomb Defusal co-op, desktop', async ({ browser }) => {
 test('Bomb Defusal defused: the callout, the result and the details', async ({ browser }) => {
   const { ctx, page } = await open(browser, 'admin', VIEW.wide)
   const id = await bomb(page)
-  // A cut ends the visit: one wire a visit, the yellow 51 in two darts
-  for (const visit of [['D16'], ['D20'], ['D20'], ['D16'], ['S11', 'D20']]) {
+  // A cut ends the visit: one wire a visit, the blue 72 and the yellow 120 in two darts
+  for (const visit of [['D16'], ['T20', 'D6'], ['D20'], ['D16'], ['T20', 'T20']]) {
     for (const d of visit) await dart(page, d)
     await next(page)
   }
-  await dart(page, 'D20')
+  await dart(page, 'T20')
+  await dart(page, 'S4')
   await page.waitForTimeout(3200)
   await shot(page, 'defuse/callout-defused-desktop.png', { animations: 'allow', settle: 0 })
   await page.keyboard.press('Escape')
@@ -179,7 +180,7 @@ for (const [view, size] of [
     }
     await dart(page, 'D16')
     await next(page)
-    await dart(page, 'S20')
+    await dart(page, 'T20')
     await dart(page, 'T20')
     await page.waitForTimeout(2600)
     await shot(page, `defuse/callout-boom-${size}.png`, { animations: 'allow', settle: 0 })

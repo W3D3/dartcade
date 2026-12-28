@@ -1759,7 +1759,7 @@
               "required": ["difficulty", "penaltyS", "bullValue", "timeS"],
               "additionalProperties": false,
               "properties": {
-                "difficulty": { "type": "string", "enum": ["easy", "normal", "hard", "custom"] },
+                "difficulty": { "type": "string", "enum": ["easy", "normal", "medium", "hard", "extreme", "custom"] },
                 "penaltyS": { "type": "integer", "enum": [0, 10, 15, 30] },
                 "bullValue": { "type": "string", "enum": ["25_50", "50_50"] },
                 "timeS": { "type": "integer", "minimum": 60, "maximum": 600, "description": "The bomb's time, in seconds." }
@@ -1770,14 +1770,13 @@
               "type": "array",
               "items": {
                 "type": "object",
-                "required": ["colour", "finish", "number", "cut", "cutBy", "cutAt", "left", "busts"],
+                "required": ["colour", "number", "cut", "cutBy", "cutAt", "left", "busts"],
                 "additionalProperties": false,
                 "properties": {
-                  "colour": { "type": "string", "enum": ["grey", "blue", "yellow"] },
-                  "finish": {
+                  "colour": {
                     "type": "string",
-                    "enum": ["any", "master", "double"],
-                    "description": "What the last dart of a cut must be: anything that scores (grey), a double, a treble or the bull (blue, master out), a double or the bull (yellow, double out)."
+                    "enum": ["grey", "blue", "yellow"],
+                    "description": "How hard the number is to cut in one visit: grey easy (singles only), blue medium, yellow hard."
                   },
                   "number": { "type": "integer", "minimum": 1, "maximum": 180 },
                   "cut": { "type": "boolean" },

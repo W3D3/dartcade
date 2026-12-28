@@ -10948,7 +10948,9 @@
                               "enum": [
                                 "easy",
                                 "normal",
+                                "medium",
                                 "hard",
+                                "extreme",
                                 "custom"
                               ]
                             },
@@ -39089,7 +39091,9 @@
                               "enum": [
                                 "easy",
                                 "normal",
+                                "medium",
                                 "hard",
+                                "extreme",
                                 "custom"
                               ]
                             },
@@ -136218,7 +136222,9 @@
             "enum": [
               "easy",
               "normal",
+              "medium",
               "hard",
+              "extreme",
               "custom"
             ]
           },
@@ -150822,7 +150828,9 @@
                     "enum": [
                       "easy",
                       "normal",
+                      "medium",
                       "hard",
+                      "extreme",
                       "custom"
                     ]
                   },
@@ -154213,7 +154221,9 @@
                     "enum": [
                       "easy",
                       "normal",
+                      "medium",
                       "hard",
+                      "extreme",
                       "custom"
                     ]
                   },
@@ -194222,7 +194232,9 @@
                 "enum": [
                   "easy",
                   "normal",
+                  "medium",
                   "hard",
+                  "extreme",
                   "custom"
                 ]
               },

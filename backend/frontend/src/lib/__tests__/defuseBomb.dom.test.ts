@@ -12,7 +12,6 @@ afterEach(async () => {
 
 const wire = (colour: 'grey' | 'blue' | 'yellow', cut: boolean) => ({
   colour,
-  finish: 'any' as const,
   number: 40,
   cut,
   cutBy: null,
@@ -44,24 +43,25 @@ describe('the live wire card', () => {
         ),
         number: 32,
       },
-      { ...wire('blue', false), finish: 'master' as const, number: 57, left: 57 },
+      { ...wire('blue', false), number: 57, left: 57 },
     ],
     live,
     visit,
+    route: ['S17', 'D20'],
   })
   const card = () => document.querySelector('section')!
 
   it('shows the live wire with what cuts it while the visit is open', () => {
     mounted = mount(DefuseLiveWire, { target: document.body, props: { game: game([], 1) } })
     flushSync()
-    expect(card().getAttribute('aria-label')).toBe('Live wire 2 of 2: 57, Master out')
+    expect(card().getAttribute('aria-label')).toBe('Live wire 2 of 2: 57, Medium')
     expect(card().textContent).toContain('To cut')
   })
 
   it('after a cut shows the wire just cut as done, not the next wire or how to cut it', () => {
     mounted = mount(DefuseLiveWire, { target: document.body, props: { game: game([{ wire: 0, points: 32, result: 'cut' }], 1) } })
     flushSync()
-    expect(card().getAttribute('aria-label')).toBe('Wire cut 1 of 2: 32, Straight out')
+    expect(card().getAttribute('aria-label')).toBe('Wire cut 1 of 2: 32, Easy')
     expect(card().textContent).not.toContain('57')
     expect(card().textContent).not.toContain('To cut')
     expect(card().className).toContain('border-accent')
@@ -70,7 +70,7 @@ describe('the live wire card', () => {
   it('after a bust shows the live wire in red, with no hint', () => {
     mounted = mount(DefuseLiveWire, { target: document.body, props: { game: game([{ wire: 1, points: 0, result: 'bust' }], 1) } })
     flushSync()
-    expect(card().getAttribute('aria-label')).toBe('Bust 2 of 2: 57, Master out')
+    expect(card().getAttribute('aria-label')).toBe('Bust 2 of 2: 57, Medium')
     expect(card().className).toContain('border-live')
     expect(card().textContent).not.toContain('To cut')
   })

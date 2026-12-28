@@ -4,10 +4,14 @@ import { PRESETS, type Preset } from '../shared/defuse.js'
 
 export type PresetTimes = Record<Preset, () => Promise<number>>
 
+const fixed = (p: Preset) => () => Promise.resolve(PRESETS[p].timeS)
+
 let source: PresetTimes = {
-  easy: () => Promise.resolve(PRESETS.easy.timeS),
-  normal: () => Promise.resolve(PRESETS.normal.timeS),
-  hard: () => Promise.resolve(PRESETS.hard.timeS),
+  easy: fixed('easy'),
+  normal: fixed('normal'),
+  medium: fixed('medium'),
+  hard: fixed('hard'),
+  extreme: fixed('extreme'),
 }
 
 export function setPresetTimes(s: PresetTimes): void {

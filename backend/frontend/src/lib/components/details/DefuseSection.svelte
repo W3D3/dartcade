@@ -2,10 +2,9 @@
   // Bomb Defusal on the details page: how it ended, then every wire with its rule, who cut it, how long
   // it took and its busts; the wire it went off on with what was left of it.
   import type { GameDetail } from '$lib/api'
-  import { FINISH_LABEL, WIRE_INK } from '$lib/defuse/view'
+  import { TIER_LABEL, WIRE_INK } from '$lib/defuse/view'
   import { fmtClock } from '$lib/missions/view'
   import { extremes, wireTimes } from '$lib/defuse/result'
-  import { RULE_OF } from '$shared/defuse'
 
   let { detail }: { detail: GameDetail } = $props()
   const d = $derived(detail.detail.mode === 'defuse' ? detail.detail : null)
@@ -31,7 +30,6 @@
     </div>
     <ol class="flex flex-col p-0">
       {#each d.wires as w, i (i)}
-        {@const finish = RULE_OF[w.colour].finish}
         <li class="grid grid-cols-[26px_48px_1fr_auto] items-center gap-3 border-t border-surface-chip py-3 first:border-t-0">
           <span
             class="size-[22px] rounded-full text-accent-fg flex items-center justify-center font-display font-bold text-small"
@@ -39,9 +37,9 @@
           >
           <span class="font-display text-2xl font-bold">{w.number}</span>
           <span class="flex min-w-0 flex-col">
-            <span class="truncate text-body-lg font-semibold">{w.cutBy === null ? FINISH_LABEL[finish] : name(w.cutBy)}</span>
+            <span class="truncate text-body-lg font-semibold">{w.cutBy === null ? TIER_LABEL[w.colour] : name(w.cutBy)}</span>
             <span class="truncate text-caption text-text-muted"
-              >{w.cutBy === null ? '' : `${FINISH_LABEL[finish]} · `}{darts(i)}
+              >{w.cutBy === null ? '' : `${TIER_LABEL[w.colour]} · `}{darts(i)}
               {darts(i) === 1 ? 'dart' : 'darts'} · {busts(i)}
               {busts(i) === 1 ? 'bust' : 'busts'}</span
             >

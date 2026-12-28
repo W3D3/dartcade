@@ -22,19 +22,9 @@
   import DefuseLiveWire from './DefuseLiveWire.svelte'
   import { bestStat } from '$lib/p121/best'
   import { defuseSlots } from '$lib/dartSlots'
-  import {
-    CLOCK_RETRY_MS,
-    DIFFICULTY_LABEL,
-    FINISH_LABEL,
-    WIRE_INK,
-    countdownBeep,
-    leavesBefore,
-    msLeft,
-    nextOffset,
-    visitEnd,
-  } from '$lib/defuse/view'
+  import { CLOCK_RETRY_MS, DIFFICULTY_LABEL, TIER_LABEL, countdownBeep, leavesBefore, msLeft, nextOffset, visitEnd } from '$lib/defuse/view'
   import { fmtClock } from '$lib/missions/view'
-  import { RULE_OF } from '$shared/defuse'
+  import TierMark from './TierMark.svelte'
   import { tick } from '$lib/now'
   import { createSounds } from '$lib/sounds'
   import type { GameSettings } from '$lib/gameSettings'
@@ -170,9 +160,7 @@
     <span class="flex items-center gap-[6px]"><span class="w-[18px] h-[6px] rounded-sm bg-accent"></span>Live wire</span>
     <span class="flex items-center gap-[6px]"><span class="w-[18px] h-[6px] rounded-sm bg-line-strong"></span>Cut</span>
     {#each ['grey', 'blue', 'yellow'] as const as c (c)}
-      <span class="flex items-center gap-[6px]"
-        ><span class="size-[10px] rounded-full" style:background={WIRE_INK[c].main}></span>{FINISH_LABEL[RULE_OF[c].finish]}</span
-      >
+      <span class="flex items-center gap-[6px]"><TierMark colour={c} />{TIER_LABEL[c]}</span>
     {/each}
   </div>
 {/snippet}
