@@ -60,9 +60,9 @@ const TARGET = 0.7
 const CALIBRATION: Record<Preset, number> = { easy: 3, normal: 5, medium: 7, hard: 9, extreme: 11 }
 const PRESET_KEYS = Object.keys(CALIBRATION) as Preset[]
 
-// Measured over 200 games at levels 3, 5, 7, 9, 11 (a preset's own level in brackets):
-// Easy [77.5] 95 100 100 100, Normal 16.5 [69] 92 99.5 100, Medium 0.5 25 [63] 93.5 99.5,
-// Hard 0 8.5 39.5 [76.5] 92.5, Extreme 0 0 8.5 28.5 [69.5]
+// Measured over 200 games, aiming at the gauge's cheapest cuts, at a preset's own level minus 2, its own
+// level (in brackets) and plus 2: Easy 28.5 [75] 97.5, Normal 14 [72] 96.5, Medium 21 [70] 97,
+// Hard 28.5 [72.5] 92, Extreme 27 [70] 92
 describe('Bomb Defusal bots', () => {
   it('can be seated', () => expect(supportsBots('defuse')).toBe(true))
 

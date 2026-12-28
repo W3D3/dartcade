@@ -19,7 +19,7 @@ describe('the rules line of a Bomb Defusal lobby', () => {
 
   it('shows the default for a value the game would not accept', () => {
     flags['defuse.time.normal'] = 100
-    expect(defuseRules(lobby, 1)).toContain('6:30')
+    expect(defuseRules(lobby, 1)).toContain('9:00')
   })
 
   it('shows a started game its stored time', () => {

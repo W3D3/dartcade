@@ -72,7 +72,22 @@ describe('the number tables', () => {
 })
 
 describe('routeFor', () => {
-  it('gives X01 straight out hints that cut the wire', () => {
+  it("is the gauge's cheapest cut, big darts first, then the singles", () => {
+    expect(routeFor(40, 3, '25_50')).toEqual(['S20', 'S20'])
+    expect(routeFor(57, 3, '25_50')).toEqual(['S20', 'S20', 'S17'])
+    expect(routeFor(60, 3, '25_50')).toEqual(['S20', 'S20', 'S20'])
+    for (const n of [40, 57, 60]) expect(colourOf(n, '25_50')).toBe('grey')
+    expect(routeFor(72, 3, '25_50')).toEqual(['D20', 'S20', 'S12'])
+    expect(routeFor(120, 3, '25_50')).toEqual(['T20', 'D20', 'S20'])
+    expect(colourOf(72, '25_50')).toBe('blue')
+    expect(colourOf(120, '25_50')).toBe('yellow')
+    expect(routeFor(40, 1, '25_50')).toEqual(['D20'])
+    expect(routeFor(74, 3, '25_50')).toEqual(['D20', 'S20', 'S14'])
+    for (const n of finishableNumbers('25_50'))
+      expect(routeFor(n, 3, '25_50')?.slice().sort(), `${n}`).toEqual(wireScore(n, '25_50')!.route.slice().sort())
+  })
+
+  it('cuts the wire within the darts left', () => {
     expect(routeFor(19, 1, '25_50')).toEqual(['S19'])
     expect(routeFor(180, 3, '25_50')).toEqual(['T20', 'T20', 'T20'])
     expect(routeFor(180, 2, '25_50')).toBeNull()
@@ -142,13 +157,13 @@ describe('bombs', () => {
     for (const spec of Object.values(PRESETS)) expect(specProblem(spec, '25_50')).toBeNull()
   })
 
-  it('give a preset a minute per wire and 30 s', () => {
+  it('give each preset its calibrated time', () => {
     expect(PRESET_KEYS.map(p => [PRESETS[p].wires.length, PRESETS[p].timeS])).toEqual([
-      [5, 330],
-      [6, 390],
-      [6, 390],
-      [7, 450],
-      [8, 510],
+      [5, 375],
+      [6, 540],
+      [6, 450],
+      [7, 465],
+      [8, 540],
     ])
   })
 

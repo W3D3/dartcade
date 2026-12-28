@@ -111,7 +111,7 @@ describe('cutting wires', () => {
     expect(view(s).visitLocked).toBe(false)
     expect(view(s).live).toBe(1)
     expect(view(s).wires[1].left).toBe(36)
-    expect(view(s).route).toEqual(['D18'])
+    expect(view(s).route).toEqual(['S20', 'S16'])
     expect(state(s).attempts).toEqual([{ seat: 0, wire: 0, darts: 1, result: 'cut' }])
   })
 
