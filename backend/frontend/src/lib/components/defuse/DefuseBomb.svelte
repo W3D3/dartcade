@@ -59,6 +59,8 @@
 
   const text = $derived(fmtClock(ms))
   const level = $derived(game.outcome === null ? urgency(ms) : 'calm')
+  // The countdown's frame: amber in the last 30 s, red in the last 10
+  const BEZEL = { calm: '#4a4c47', hurry: '#ffb020', final: '#ff3b30' } as const
   // Digits 59 apart, the colon 21 wide, centred on the screen (208 to 612)
   const glyphs = $derived.by(() => {
     let x = 0
@@ -80,7 +82,12 @@
   const strands = [-3.3, 4.3, 4.5, 3.6, 3.3, 0]
 </script>
 
-<svg viewBox="0 0 820 700" class="block max-h-full {cls}" role="img" aria-label="Bomb with {n} wires, timer {text}">
+<svg
+  viewBox="0 0 820 700"
+  class="block max-h-full {level === 'final' ? 'defuse-alarm' : ''} {cls}"
+  role="img"
+  aria-label="Bomb with {n} wires, timer {text}"
+>
   <defs>
     <linearGradient id="{uid}stick" x1="0" y1="0" x2="1" y2="0">
       <stop offset="0" stop-color="#4a120e" /><stop offset=".18" stop-color="#9c2a22" /><stop offset=".42" stop-color="#e05a4c" />
@@ -159,9 +166,10 @@
     height="164"
     rx="14"
     fill="url(#{uid}case)"
-    stroke="#4a4c47"
-    stroke-width="1.5"
+    stroke={BEZEL[level]}
+    stroke-width={level === 'calm' ? 1.5 : 6}
     filter="url(#{uid}shadow)"
+    class={level === 'final' ? 'defuse-bezel-final' : level === 'hurry' ? 'defuse-bezel' : ''}
   />
   {#each [194, 626] as x (x)}{#each [32, 172] as y (y)}<circle cx={x} cy={y} r="5.5" fill="url(#{uid}screw)" />{/each}{/each}
   <rect x="208" y="40" width="404" height="110" rx="6" fill="#070101" stroke="#000" stroke-width="2" />
@@ -348,11 +356,45 @@
   .defuse-pulse {
     animation: defuse-pulse 1.6s ease-in-out infinite;
   }
+  @keyframes defuse-bezel {
+    0%,
+    100% {
+      stroke-opacity: 1;
+    }
+    50% {
+      stroke-opacity: 0.35;
+    }
+  }
+  .defuse-bezel {
+    animation: defuse-bezel 1.6s ease-in-out infinite;
+  }
+  .defuse-bezel-final {
+    animation: defuse-bezel 0.6s ease-in-out infinite;
+  }
+  /* The last 10 s: the whole bomb glows red, in and out (a filter, so nothing moves) */
+  @keyframes defuse-alarm {
+    0%,
+    100% {
+      filter: drop-shadow(0 0 0 rgb(255 59 48 / 0));
+    }
+    50% {
+      filter: drop-shadow(0 0 22px rgb(255 59 48 / 0.6));
+    }
+  }
+  .defuse-alarm {
+    animation: defuse-alarm 1s ease-in-out infinite;
+  }
   @media (prefers-reduced-motion: reduce) {
     .defuse-wire,
     .defuse-blink,
-    .defuse-pulse {
+    .defuse-pulse,
+    .defuse-bezel,
+    .defuse-bezel-final,
+    .defuse-alarm {
       animation: none;
+    }
+    .defuse-alarm {
+      filter: drop-shadow(0 0 14px rgb(255 59 48 / 0.5));
     }
   }
 </style>

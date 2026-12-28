@@ -209,6 +209,9 @@ export function pickClips<T>(
 // A bust like X01's (the pack's "Wrong wire", else "Busted", else "No score"); no outshot: "No score"
 const END_CALL: Record<'bust' | 'noout', string[]> = { bust: ['wrong_wire', 'busted', '0'], noout: ['0'] }
 
+/** Bomb Defusal's clock warning: the pack's "Thirty seconds", else the number. */
+export const defuseClockCall = (seconds: number): Call => [[`seconds_${seconds}`, String(seconds)]]
+
 function defuseCalls(before: DefuseGame | null, after: DefuseGame): Call {
   const require = (): Call => {
     const wire = after.live === null ? null : after.wires[after.live]

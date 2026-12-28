@@ -20,6 +20,7 @@
     onDartMove,
     onDart,
     send,
+    say,
     keypad,
     viewOnly,
     settings,
@@ -46,6 +47,7 @@
     {onDartMove}
     onDart={canThrow ? onDart : () => {}}
     {send}
+    {say}
     {player}
     {keypad}
     {viewOnly}

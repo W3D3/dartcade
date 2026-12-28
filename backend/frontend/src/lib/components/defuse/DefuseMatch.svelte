@@ -22,7 +22,18 @@
   import DefuseLiveWire from './DefuseLiveWire.svelte'
   import { bestStat } from '$lib/p121/best'
   import { defuseSlots } from '$lib/dartSlots'
-  import { CLOCK_RETRY_MS, DIFFICULTY_LABEL, TIER_LABEL, countdownBeep, leavesBefore, msLeft, nextOffset, visitEnd } from '$lib/defuse/view'
+  import {
+    CLOCK_RETRY_MS,
+    DIFFICULTY_LABEL,
+    TIER_LABEL,
+    countdownBeep,
+    leavesBefore,
+    msLeft,
+    nextOffset,
+    timeCall,
+    visitEnd,
+  } from '$lib/defuse/view'
+  import { defuseClockCall, type Call } from '$lib/caller/calls'
   import { fmtClock } from '$lib/missions/view'
   import TierMark from './TierMark.svelte'
   import { tick } from '$lib/now'
@@ -48,6 +59,7 @@
     viewOnly = false,
     turn = null,
     send = () => {},
+    say = () => {},
     player = false,
     settings,
   }: {
@@ -55,6 +67,8 @@
     who: Who[]
     darts: { segment: Segment; score: number; coords?: { x: number; y: number } }[]
     send?: (action: UserAction) => void
+    /** Says the clock's warnings at 30 and 10 s. */
+    say?: (call: Call) => void
     /** The viewer plays in this game: their screen tells the server when the countdown reaches 0. */
     player?: boolean
     settings: Pick<GameSettings, 'soundBust' | 'effectsVolume'>
@@ -89,6 +103,13 @@
     if (s === null) return
     lastBeep = s
     if (settings.soundBust) sounds.beep(s <= 5)
+  })
+  // The caller's "thirty seconds" and "ten seconds", on the same clock
+  let lastMs: number | null = null
+  $effect(() => {
+    const s = timeCall(lastMs, ms, playing && game.deadline !== null)
+    lastMs = ms
+    if (s !== null && !viewOnly) say(defuseClockCall(s))
   })
   const bust = $derived(game.visit.at(-1)?.result === 'bust')
   const ended = $derived(visitEnd(game))
