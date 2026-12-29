@@ -38,6 +38,9 @@ Moderators see only this heading.
 - **Cosmetics.** Every reward and how it unlocks.
 - **Donations.** Hand the Supporter badge to a donor who couldn't be matched to an account.
 - **Maintenance notice.** Warn every user before planned downtime.
+- **Seasons.** Schedule the next season with its name, dates and rewards track, change one, or start the next one
+  now. A season runs until the next one starts; starting one resets everyone's level and XP (what they unlocked stays
+  theirs), so turn `progression.seasons.enabled` on for everyone first.
 
 ## Labs
 
