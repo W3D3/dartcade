@@ -12,7 +12,8 @@ CREATE TABLE seasons (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 INSERT INTO seasons (id, name, track, starts_at, ends_at)
-VALUES (1, 'Opening season', 'season-1', '2026-10-01T00:00:00Z', '2027-03-31T23:59:59Z');
+-- Vienna time (CEST both days): 1 Oct 2026, 00:00 to 31 Mar 2027, 23:59
+VALUES (1, 'Opening season', 'season-1', '2026-10-01T00:00:00+02', '2027-03-31T23:59:59+02');
 
 ALTER TABLE xp_ledger ADD COLUMN season_id INT NOT NULL DEFAULT 1 REFERENCES seasons(id);
 ALTER TABLE xp_ledger ALTER COLUMN season_id DROP DEFAULT;

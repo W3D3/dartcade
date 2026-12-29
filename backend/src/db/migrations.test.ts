@@ -380,8 +380,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('115_seasons migration', () => {
         id: 1,
         name: 'Opening season',
         track: 'season-1',
-        starts_at: new Date('2026-10-01T00:00:00Z'),
-        ends_at: new Date('2027-03-31T23:59:59Z'),
+        starts_at: new Date('2026-09-30T22:00:00Z'),
+        ends_at: new Date('2027-03-31T21:59:59Z'),
       },
     ])
   })
