@@ -218,6 +218,12 @@ export const FLAG_META = {
       'Lets typed-in darts count towards dart challenges (doubles, trebles, checkouts) for testing without a board. Dart XP still ignores them.',
     defaultRule: 'nobody',
   },
+  'progression.seasons.enabled': {
+    kind: 'boolean',
+    description:
+      'Shows seasons: the season strip on Progress and Rewards, Season level and XP this season, the season on the account card, and the admin Seasons page. XP and levels count per season for everyone either way; while only Season 1 exists that changes nothing.',
+    defaultRule: 'admins',
+  },
   'sounds.anyPack': {
     kind: 'boolean',
     description: 'Lets a player pick any sound pack in Settings → Sounds to play for every dart, not only the ones they unlocked.',

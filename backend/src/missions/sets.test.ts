@@ -54,6 +54,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('mission game end: daily and wee
     await db.deleteFrom('missions').execute()
     await db.deleteFrom('xp_ledger').execute()
     await db.deleteFrom('user_progress').execute()
+    await db.deleteFrom('season_progress').execute()
     await db.deleteFrom('game_sessions').execute()
   })
 

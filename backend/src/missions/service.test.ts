@@ -41,6 +41,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('mission game end: bests and XP'
     await db.deleteFrom('missions').execute()
     await db.deleteFrom('xp_ledger').execute()
     await db.deleteFrom('user_progress').execute()
+    await db.deleteFrom('season_progress').execute()
     await db.deleteFrom('game_sessions').execute()
   })
 
@@ -94,6 +95,12 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('mission game end: bests and XP'
       .executeTakeFirst()
   const make = (visibility: MissionVisibility = 'public', author = 'author') => createMission(db, author, mission(), visibility)
 
+  it("pays an official mission's completion like anyone else's, by its difficulty", async () => {
+    const id = await createMission(db, null, mission(), 'public')
+    await finish(id, 'player')
+    expect(await paid('player')).toEqual([{ kind: 'mission', source_id: id, amount: MISSION_XP.medium }])
+  })
+
   it('pays the first completion only, and keeps the best run', async () => {
     const id = await make()
     await finish(id, 'player', { timeMs: 90_000 })
@@ -101,8 +108,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('mission game end: bests and XP'
     await finish(id, 'player', { timeMs: 80_000 })
     expect(await paid('player')).toEqual([{ kind: 'mission', source_id: id, amount: MISSION_XP.medium }])
     expect(await best(id, 'player')).toEqual({ time_ms: 70_000, darts: 10 })
-    const progress = await db.selectFrom('user_progress').select('xp_total').where('user_id', '=', 'player').executeTakeFirst()
-    expect(progress?.xp_total).toBe(MISSION_XP.medium)
+    const progress = await db.selectFrom('season_progress').select('xp').where('user_id', '=', 'player').executeTakeFirst()
+    expect(progress?.xp).toBe(MISSION_XP.medium)
   })
 
   it('an edit of the rules clears the highscores; one of the name keeps them', async () => {

@@ -66,8 +66,8 @@ async function pay(trx: Kysely<Database>, userId: string, candidates: q.Challeng
   const written = await insertAwards(trx, userId, '', day, awards, at)
   const total = written.reduce((a, r) => a + r.amount, 0)
   if (total === 0) return 0
-  const { after } = await addXp(trx, userId, total)
-  await unlock(trx, userId, reachedPerks({ level: levelOf(after).level, streak: 0, ranked: { wins: 0, bestRank: null } }), at)
+  const { after, track } = await addXp(trx, userId, total, at)
+  await unlock(trx, userId, reachedPerks({ track, level: levelOf(after).level, streak: 0, ranked: { wins: 0, bestRank: null } }), at)
   return total
 }
 

@@ -711,13 +711,34 @@ export interface XpLedgerTable {
   local_date: ColumnType<string, string, never>
   meta: ColumnType<Record<string, unknown>, string | undefined, never>
   created_at: ColumnType<Date, Date | undefined, never>
+  /** The season the row counts for (migration 115) */
+  season_id: number
 }
 
-/** An account's XP total, level and day streak (migration 032); rebuildable from xp_ledger. */
+/** A season (migration 115): its number, name, reward track and dates. */
+export interface SeasonsTable {
+  id: number
+  name: string
+  /** A track id from shared/progression.ts TRACKS */
+  track: string
+  starts_at: Date
+  /** The planned end; the season runs until the next one starts */
+  ends_at: Date
+  created_at: ColumnType<Date, Date | undefined, never>
+}
+
+/** An account's XP and level in a season (migration 115); rebuildable from xp_ledger. */
+export interface SeasonProgressTable {
+  user_id: string
+  season_id: number
+  xp: ColumnType<number, number | undefined, number>
+  level: ColumnType<number, number | undefined, number>
+  updated_at: ColumnType<Date, Date | undefined, Date>
+}
+
+/** An account's day streak (migration 032; its XP moved to season_progress in 115). */
 export interface UserProgressTable {
   user_id: string
-  xp_total: ColumnType<number, number | undefined, number>
-  level: ColumnType<number, number | undefined, number>
   streak_current: ColumnType<number, number | undefined, number>
   streak_best: ColumnType<number, number | undefined, number>
   /** DATE; select it as text, like xp_ledger.local_date */
@@ -1054,6 +1075,8 @@ export interface Database {
   admin_audit: AdminAuditTable
   xp_ledger: XpLedgerTable
   user_progress: UserProgressTable
+  seasons: SeasonsTable
+  season_progress: SeasonProgressTable
   progression_backfill: ProgressionBackfillTable
   user_challenges: UserChallengesTable
   user_unlocks: UserUnlocksTable

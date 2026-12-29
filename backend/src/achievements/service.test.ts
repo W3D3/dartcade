@@ -44,7 +44,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('AchievementsService', () => {
       push: (userId, msg) => void (userId === 'ann' && pushed.push(msg)),
       warn: () => undefined,
     })
-    await sql`TRUNCATE user_achievements, achievement_games, achievement_recounts, xp_ledger, user_progress, game_sessions CASCADE`.execute(
+    await sql`TRUNCATE user_achievements, achievement_games, achievement_recounts, xp_ledger, user_progress, season_progress, game_sessions CASCADE`.execute(
       db,
     )
   })

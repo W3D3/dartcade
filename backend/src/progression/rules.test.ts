@@ -73,7 +73,7 @@ describe('gameAwards', () => {
 describe('reachedPerks', () => {
   const none = { wins: 0, bestRank: null }
   it('reaches level and streak perks, never the level 1 ones (they need no row)', () => {
-    const ids = reachedPerks({ level: 5, streak: 7, ranked: none }).map(p => p.id)
+    const ids = reachedPerks({ track: 'season-1', level: 5, streak: 7, ranked: none }).map(p => p.id)
     expect(ids.sort()).toEqual([
       'banner.chalk-scribbles',
       'colors.pub-green',
@@ -84,14 +84,14 @@ describe('reachedPerks', () => {
     ])
   })
   it('reaches ranked deeds: 10 wins and Gold', () => {
-    expect(reachedPerks({ level: 1, streak: 0, ranked: none })).toEqual([])
-    expect(reachedPerks({ level: 1, streak: 0, ranked: { wins: 10, bestRank: 15 } }).map(p => p.id)).toEqual([
+    expect(reachedPerks({ track: 'season-1', level: 1, streak: 0, ranked: none })).toEqual([])
+    expect(reachedPerks({ track: 'season-1', level: 1, streak: 0, ranked: { wins: 10, bestRank: 15 } }).map(p => p.id)).toEqual([
       'colors.oche-red',
       'picture.crystal',
     ])
   })
   it('never reaches a challenge perk (nothing unlocks one yet)', () => {
-    const ids = reachedPerks({ level: 999, streak: 999, ranked: { wins: 999, bestRank: 99 } }).map(p => p.id)
+    const ids = reachedPerks({ track: 'season-1', level: 999, streak: 999, ranked: { wins: 999, bestRank: 99 } }).map(p => p.id)
     expect(ids).toContain('picture.gold')
     expect(ids).not.toContain('picture.frost')
     expect(ids.filter(id => 'challenge' in (perk(id)?.unlock ?? {}))).toEqual([])

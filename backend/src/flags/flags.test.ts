@@ -141,6 +141,7 @@ describe('flags', () => {
       { key: 'lobby.handicap.enabled', value: true, reason: 'TARGETING_MATCH', variant: 'on' },
       { key: 'progression.enabled', value: true, reason: 'TARGETING_MATCH', variant: 'on' },
       { key: 'progression.manualDarts', value: false, reason: 'TARGETING_MATCH', variant: 'off' },
+      { key: 'progression.seasons.enabled', value: true, reason: 'TARGETING_MATCH', variant: 'on' },
       { key: 'sounds.anyPack', value: true, reason: 'TARGETING_MATCH', variant: 'on' },
       { key: 'lights.enabled', value: true, reason: 'TARGETING_MATCH', variant: 'on' },
       { key: 'detection.collect.enabled', value: true, reason: 'TARGETING_MATCH', variant: 'on' },

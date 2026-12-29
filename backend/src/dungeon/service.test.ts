@@ -51,6 +51,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('Dungeon run end: XP', { timeout
   afterEach(async () => {
     await db.deleteFrom('xp_ledger').execute()
     await db.deleteFrom('user_progress').execute()
+    await db.deleteFrom('season_progress').execute()
     await db.deleteFrom('game_sessions').execute()
   })
   beforeEach(() => {
@@ -102,7 +103,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('Dungeon run end: XP', { timeout
   const paid = (userId: string) =>
     db.selectFrom('xp_ledger').select(['kind', 'source_id', 'amount']).where('user_id', '=', userId).orderBy('id').execute()
   const total = async (userId: string) =>
-    (await db.selectFrom('user_progress').select('xp_total').where('user_id', '=', userId).executeTakeFirst())?.xp_total ?? 0
+    (await db.selectFrom('season_progress').select('xp').where('user_id', '=', userId).executeTakeFirst())?.xp ?? 0
 
   it('pays every hero of a won run once, as a Dungeon run line, and tells their pages', async () => {
     const id = await finish(ended('victory'), [{ userId: 'lena' }, { userId: 'max' }])
@@ -145,6 +146,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('Dungeon run end: XP', { timeout
     expect(await total('lena')).toBe(WON)
     await db.deleteFrom('xp_ledger').execute()
     await db.deleteFrom('user_progress').execute()
+    await db.deleteFrom('season_progress').execute()
     await finish(ended('victory'), [{ userId: 'lena' }, { userId: null, bot: true }])
     expect(await paid('lena')).toEqual([])
     await finish(ended('victory'), [{ userId: 'lena' }, { userId: 'max', darts: 0 }])
