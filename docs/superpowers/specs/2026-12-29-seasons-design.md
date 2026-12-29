@@ -74,11 +74,12 @@ export const TRACKS: Record<TrackId, { name: string; levels: readonly { level: n
 `Unlock` in `shared/progression.ts` changes:
 
 - `{ level: n }` becomes `{ track: 'season-1', level: n }`. `TRACKS` is built from `PERKS` (one source of truth).
-- The level 1 defaults everyone starts with (Rookie, plain banner, Dartcade colours, no frame, the
-  basic pictures, ...) become `{ start: true }`: held by every account in every season.
+- Every track's level 1 (Rookie, plain banner, Dartcade colours, no frame, the basic pictures, ...)
+  is held by every account in every season (`FREE_PERKS`).
 - Holo's placeholder `{ challenge: 'Season 1 reward' }` stays a placeholder (open question 3).
 - `unlockText` gives 'Level 14' for the current season's track and 'Season 1 · level 14' for another.
 - `levelPerks(level)` becomes `trackPerks(track, level)`; `nextLevelPerk` takes the track.
+- Built in https://github.com/W3D3/dartcade/pull/997 (slice 1).
 
 ### XP per season
 
@@ -106,9 +107,8 @@ One transaction, idempotent through `IF NOT EXISTS` and `ON CONFLICT`:
    `2026-10-01T00:00Z` to `2027-03-31T23:59:59Z`, see open question 5) `ON CONFLICT DO NOTHING`.
 2. Add `xp_ledger.season_id` with default 1, then drop the default (so new code must name it).
 3. Create `season_progress`; fill it from `user_progress` (`xp_total`, `level`) for season 1.
-4. Check, then drop `user_progress.xp_total` and `level`: the migration raises if any user's
-   `season_progress.xp` differs from the sum of their ledger rows, so it can't drop a total it
-   didn't copy.
+4. Drop `user_progress.xp_total` and `level`. The copy runs in the same transaction; the
+   migration test proves it (the runner splits files on `;`, so no `DO` check block).
 
 No XP, level or reward is lost: every existing ledger row is Season 1, every total moves to Season 1,
 every `user_unlocks` row stays, and the level perks they reach are still derived from the Season 1
