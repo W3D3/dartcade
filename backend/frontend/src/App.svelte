@@ -77,6 +77,7 @@
   import AdminCosmetics from './routes/AdminCosmetics.svelte'
   import AdminDonations from './routes/AdminDonations.svelte'
   import AdminMaintenance from './routes/AdminMaintenance.svelte'
+  import AdminSeasons from './routes/AdminSeasons.svelte'
   import FeedbackDialog from '$lib/components/feedback/FeedbackDialog.svelte'
   import ConsentBanner from '$lib/components/ConsentBanner.svelte'
   import { consentOpen, settleConsent, startConsent, syncAccountConsent } from '$lib/consent'
@@ -247,6 +248,7 @@
     '/admin/cosmetics': AdminCosmetics,
     '/admin/donations': AdminDonations,
     '/admin/maintenance': AdminMaintenance,
+    '/admin/seasons': AdminSeasons,
     '/admin/coach': wrap({ asyncComponent: loadAdminCoach }),
     '/admin/minigolf': wrap({ asyncComponent: loadMinigolfBench }),
     '/admin/dungeon/:tab?': wrap({ asyncComponent: loadDungeonPlayground }),

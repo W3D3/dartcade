@@ -13,11 +13,14 @@ export function sourceOf(p: Perk): Source {
   return 'streak' in p.unlock ? 'Streak' : 'Ranked'
 }
 
+/** How a cosmetic unlocks, a track reward with its track: 'season-1 · Level 14', '14-day streak'. */
+export const unlockLine = (p: Perk): string => ('track' in p.unlock ? `${p.unlock.track} · ` : '') + unlockText(p.unlock)
+
 export type CosmeticGroup = { kind: PerkKind; label: string; perks: Perk[] }
 
 /** The cosmetics matching `query` (name, id, unlock or source; any case), one group per kind in catalogue order. */
 export function cosmeticGroups(query: string): CosmeticGroup[] {
   const q = query.trim().toLowerCase()
-  const hit = (p: Perk) => !q || [p.name, p.id, unlockText(p.unlock), sourceOf(p)].some(s => s.toLowerCase().includes(q))
+  const hit = (p: Perk) => !q || [p.name, p.id, unlockLine(p), sourceOf(p)].some(s => s.toLowerCase().includes(q))
   return PERK_KINDS.map(kind => ({ kind, label: KIND_LABEL[kind].many, perks: PERKS.filter(p => p.kind === kind && hit(p)) }))
 }
