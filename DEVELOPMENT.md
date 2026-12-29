@@ -65,8 +65,27 @@ players: Luke, Phil, Michael and Gerwyn (`<name>@dartcade.local`). The sign-in p
 for each, and the account menu (the avatar on phones, the side nav on desktop) switches between them
 in one tap. To try a game with two people on one machine, sign in as one of them in a private
 window. Invite `@Luke` to your lobby, switch to the other window and accept the invite, then
-start the game — Luke throws his own turns from the other window. The passwords are in
-`backend/src/auth/seed.ts`.
+start the game — Luke throws his own turns from the other window. The buttons sign in through
+`POST /api/dev/sign-in`, which exists only where `NODE_ENV=development` (404 elsewhere), so no
+password ships in the SPA. The passwords (for the plain form) are in `backend/src/auth/devAccounts.ts`.
+Every startup puts the dev accounts back as seeded (password, verified email, no ban, the admin an
+admin).
+
+**PR previews.** Every PR is deployed by Sprout (`backend/.sprout.yaml`) to
+`https://dartcade-<pr>.wedenig.dev`, a production build with `NODE_ENV=development` and
+`PREVIEW_PR`/`PREVIEW_PR_URL` set, its own database and the dev accounts. These URLs are public. A
+preview (`onPreview()` in `backend/src/preview.ts`, `GET /api/preview` and the SPA's `preview` store)
+therefore:
+
+- shows Preview of PR #N with Continue as Admin and the players above the sign-in form
+  (`lib/components/PreviewSignIn.svelte`); `?as=<name>` (`#/login?as=admin`, or `/?as=luke#/stats`)
+  signs in at once and goes on to the page asked for;
+- refuses with 403 `Not available on preview deployments` whatever could lock the dev accounts
+  (`previewGate` and `lockedOnPreview` in `backend/src/auth/devAccounts.ts`): their password, email,
+  role and ban, deleting any account, and password reset; Settings hides Delete account;
+- never sends mail, even with `SMTP_URL` set (`resolveMailConfig` in `backend/src/mail/config.ts`).
+
+A preview whose dev admin was locked out anyway heals on its next restart or deploy.
 
 **Minigolf's official courses** are seeded into the DB at startup (`seedOfficialCourses`,
 `backend/src/db/minigolfCourses.ts`) from the code course in `backend/src/shared/minigolf/courses/`;
