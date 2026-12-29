@@ -19,6 +19,7 @@ while read -r src name; do
   cwebp -quiet -q 80 -m 6 -resize "$w" 0 "$DOCS/$src" -o "$OUT/$name.webp"
 done <<'LIST'
 home/home-desktop.png home
+seasons/progress-after-desktop.png seasons-progress
 lobby/lobby-host-desktop.png lobby-host
 lobby/join-phone.png lobby-join-phone
 teams/match-2v2-desktop.png teams-match
