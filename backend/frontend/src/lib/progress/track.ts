@@ -1,6 +1,16 @@
 // The rewards track (Rewards board): every level up to the top one and what it unlocks, and the
 // rewards off the track (day streak, ranked). Read from the catalogue, $shared/progression.js.
-import { PERKS, listed, unlockText, type EquipKind, type Equipped, type Perk, type PerkKind } from '$shared/progression.js'
+import {
+  PERKS,
+  listed,
+  trackPerks,
+  unlockText,
+  type EquipKind,
+  type Equipped,
+  type Perk,
+  type PerkKind,
+  type TrackId,
+} from '$shared/progression.js'
 import type { components } from '$lib/api/schema'
 import { KIND_LABEL } from './look'
 import { DEFAULT_AVATAR_FINISH, isBasicFinish } from '$shared/avatarFinishes.js'
@@ -24,34 +34,45 @@ export type TrackLevel = {
   kinds: string
 }
 
-const levelOf = (p: Perk): number | null => ('level' in p.unlock ? p.unlock.level : null)
+const levelOf = (p: Perk): number | null => ('track' in p.unlock ? p.unlock.level : null)
 // 'Bronze frame', 'Pub sounds'
 const trackName = (p: Perk): string => (p.kind === 'frame' ? `${p.name} frame` : p.kind === 'sound' ? `${p.name} sounds` : p.name)
 
-/** The top level: the last one that unlocks something. */
-export const TOP_LEVEL = Math.max(...PERKS.map(p => levelOf(p) ?? 0))
+/** A season's track: every level from 1 to `top` (the last one that unlocks something), with what it unlocks. */
+export type SeasonTrack = { levels: readonly TrackLevel[]; top: number }
 
-/** Every level from 1 to the top, with what it unlocks. */
-export const TRACK: readonly TrackLevel[] = Array.from({ length: TOP_LEVEL }, (_, i) => {
-  const level = i + 1
-  const perks = PERKS.filter(p => levelOf(p) === level && !offTrackPerk(p)).sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind))
-  // Three or more with a title is a set, named by it: level 1's and the top level's
-  const title = perks.length > 2 ? perks.find(p => p.kind === 'title') : undefined
-  const set = title !== undefined
-  const label = level === 1 ? 'Starter set' : title ? title.name : perks.map(trackName).join(' + ')
-  const kinds = set ? `${perks.length} rewards` : [...new Set(perks.map(p => KIND_LABEL[p.kind].one))].join(' + ')
-  return { level, perks, label, kinds }
-})
+const tracks = new Map<TrackId, SeasonTrack>()
+
+/** The rewards track `track`, built once. */
+export function seasonTrack(track: TrackId): SeasonTrack {
+  const known = tracks.get(track)
+  if (known) return known
+  const all = trackPerks(track, Infinity)
+  const top = Math.max(0, ...all.map(p => levelOf(p) ?? 0))
+  const levels = Array.from({ length: top }, (_, i) => {
+    const level = i + 1
+    const perks = all.filter(p => levelOf(p) === level && !offTrackPerk(p)).sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind))
+    // Three or more with a title is a set, named by it: level 1's and the top level's
+    const title = perks.length > 2 ? perks.find(p => p.kind === 'title') : undefined
+    const set = title !== undefined
+    const label = level === 1 ? 'Starter set' : title ? title.name : perks.map(trackName).join(' + ')
+    const kinds = set ? `${perks.length} rewards` : [...new Set(perks.map(p => KIND_LABEL[p.kind].one))].join(' + ')
+    return { level, perks, label, kinds }
+  })
+  const built = { levels, top }
+  tracks.set(track, built)
+  return built
+}
 
 /** Every fifth level brings something bigger, every tenth more so, and the top one most. */
-export function levelTier(level: number): 'top' | 'ten' | 'five' | null {
-  if (level === TOP_LEVEL) return 'top'
+export function levelTier(level: number, top: number): 'top' | 'ten' | 'five' | null {
+  if (level === top) return 'top'
   if (level % 10 === 0) return 'ten'
   return level % 5 === 0 ? 'five' : null
 }
 
-/** The next fifth level after `level` (the next big one), up to the top. */
-export const nextBigLevel = (level: number): number => Math.min(TOP_LEVEL, Math.ceil((level + 1) / 5) * 5)
+/** The next fifth level after `level` (the next big one), up to `top`. */
+export const nextBigLevel = (level: number, top: number): number => Math.min(top, Math.ceil((level + 1) / 5) * 5)
 
 const EVENT_ORDER = ['rankedWins', 'rankedGold', 'weeklyChampion'] as const
 

@@ -8,6 +8,8 @@
   import { fmtAvg } from '$lib/playerStats'
   import type { PlayerProfile } from '$lib/progress/profiles'
   import { progress } from '$lib/progress/store'
+  import { trackOf } from '$lib/progress/season'
+  import { flag } from '$lib/flags'
   import { getGameView } from '$lib/gameViews'
   import { placementMark } from '$lib/progress/view'
   import { rank } from '$shared/ranked.js'
@@ -24,6 +26,7 @@
     if (days < 2) return 'Yesterday'
     return d.toLocaleDateString(LOCALE, days < 7 ? { weekday: 'short' } : { day: 'numeric', month: 'short' })
   }
+  const seasons = flag('progression.seasons.enabled')
 </script>
 
 <div class="grid gap-4 md:gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] items-start">
@@ -104,7 +107,7 @@
 
   <div class="flex flex-col gap-4 md:gap-6 min-w-0">
     {#if self && $progress}
-      <LevelCard xp={$progress.xp} title={p.look.title} />
+      <LevelCard xp={$progress.xp} title={p.look.title} track={trackOf($progress.season)} seasonal={$seasons} />
     {:else}
       <section aria-label="Level" class="card box-border flex items-end gap-4 p-[18px] md:p-[22px]">
         <span class="font-display font-bold text-[84px] leading-[0.8]">{p.level}</span>

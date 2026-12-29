@@ -16,8 +16,12 @@
   import { get } from 'svelte/store'
   import { flag } from '$lib/flags'
   import { progress } from '$lib/progress/store'
+  import SeasonStrip from '$lib/components/progress/SeasonStrip.svelte'
+  import { seasonView, trackOf } from '$lib/progress/season'
 
   const progression = flag('progression.enabled')
+  const seasons = flag('progression.seasons.enabled')
+  const season = $derived($seasons && $progress ? $progress.season : null)
   // What you earn while the page is open (not the last game from before you came)
   const gained = me.xp
   const before = get(me.xp)
@@ -35,7 +39,10 @@
   <main
     class="flex grow min-h-0 flex-col gap-4 md:gap-6 box-border min-w-0 overflow-y-auto px-4 pt-6 pb-5 md:px-[30px] md:py-7 xl:px-11 xl:py-10"
   >
-    <PageHeader title="Progress" sub="Your level, the XP you earn from playing, and today’s challenges." />
+    <PageHeader
+      title="Progress"
+      sub={season ? seasonView(season, new Date()).line : 'Your level, the XP you earn from playing, and today’s challenges.'}
+    />
     <ProgressTabs />
 
     {#if !$progression}
@@ -53,8 +60,15 @@
         {/snippet}
       </LoadingBlock>
     {:else}
+      {#if season}<SeasonStrip {season} />{/if}
       <div class="grid gap-4 md:gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <LevelCard xp={$progress.xp} title={$progress.perks.equipped.title} {gain} />
+        <LevelCard
+          xp={$progress.xp}
+          title={$progress.perks.equipped.title}
+          track={trackOf($progress.season)}
+          seasonal={season !== null}
+          {gain}
+        />
         <StreakCard streak={$progress.streak} />
       </div>
       <ChallengesSection {onclaimed} />

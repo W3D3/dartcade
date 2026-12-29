@@ -219,6 +219,15 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('seasons', () => {
 
   it("reads the account's progress in the season running now", async () => {
     // Season 2 starts in April 2027 in this test, after today
-    expect(await getProgress(db, 'p')).toEqual({ xp: xpForLevel(20), season: { id: 1, track: 'season-1' } })
+    expect(await getProgress(db, 'p')).toEqual({
+      xp: xpForLevel(20),
+      season: {
+        id: 1,
+        name: 'Opening season',
+        track: 'season-1',
+        startsAt: new Date('2026-09-30T22:00:00Z'),
+        endsAt: new Date('2027-03-31T21:59:59Z'),
+      },
+    })
   })
 })

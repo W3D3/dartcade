@@ -32,7 +32,7 @@ export function progressApiPlugin(app: FastifyInstance, opts: Opts, done: (err?:
     const today = localDate(new Date(), await userTimeZone(db, req.userId))
     // First: it may pay an ended period's unclaimed challenges, which the XP below must include
     const sets = await ensureSets(db, req.userId, today)
-    const [{ xp }, streak, days, perks] = await Promise.all([
+    const [{ xp, season }, streak, days, perks] = await Promise.all([
       getProgress(db, req.userId),
       getStreak(db, req.userId),
       streakDays(db, req.userId, addDays(today, -6), today),
@@ -41,6 +41,7 @@ export function progressApiPlugin(app: FastifyInstance, opts: Opts, done: (err?:
     return {
       xp,
       level: levelOf(xp).level,
+      season: { ...season, startsAt: season.startsAt.toISOString(), endsAt: season.endsAt.toISOString() },
       streak: dayStreak(streak, today, days.played, days.frozen),
       // Finished and not claimed yet: what the nav's Progress badge counts
       challengesToClaim: [...sets.daily, ...sets.weekly].filter(c => c.completedAt !== null && c.claimedAt === null).length,

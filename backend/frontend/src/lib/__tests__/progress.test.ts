@@ -93,7 +93,8 @@ describe('createProgress', () => {
     nextMilestone: { days: 7, xp: 250 },
   }
   const perks = { unlocked: [], equipped: DEFAULT_EQUIPPED }
-  const at = (xp: number): Progress => ({ xp, level: 1, streak, challengesToClaim: 3, perks })
+  const season = { id: 1, name: 'Opening season', track: 'season-1', startsAt: '2026-09-30T22:00:00Z', endsAt: '2027-03-31T21:59:59Z' }
+  const at = (xp: number): Progress => ({ xp, level: 1, season, streak, challengesToClaim: 3, perks })
 
   it('reads your progress, shows a push at once and reads again', async () => {
     const xp = writable<XpGainedMessage | null>(null)

@@ -9681,10 +9681,25 @@ export interface components {
             /** @description Achievements with a tier you have not looked at yet (yours only; 0 for another player) */
             unseen: number;
         };
+        /** @description A season: XP, level and the rewards track count per season. It runs until the next one starts; endsAt is the planned end. */
+        Season: {
+            /** @description Its number: Season 1, 2, … */
+            id: number;
+            /** @description 'Opening season' */
+            name: string;
+            /** @description Its rewards track (shared/progression.ts TRACKS) */
+            track: string;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+        };
         Progress: {
-            /** @description Total XP */
+            /** @description XP this season */
             xp: number;
+            /** @description Level this season */
             level: number;
+            season: components["schemas"]["Season"];
             streak: components["schemas"]["DayStreak"];
             /** @description Daily and weekly challenges finished but not claimed yet (the nav's count) */
             challengesToClaim: number;

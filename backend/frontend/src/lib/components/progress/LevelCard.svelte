@@ -16,10 +16,17 @@
   import { equip } from '$lib/progress/equip'
   import { fmtXp, levelView, type LevelGain } from '$lib/progress/view'
   import { KIND_LABEL } from '$lib/progress/look'
-  import { PERKS, levelOf, nextLevelPerk, perk, type Perk } from '$shared/progression.js'
+  import { levelOf, nextLevelPerk, perk, trackPerks, type Perk, type TrackId } from '$shared/progression.js'
 
-  // A new `gain` object plays once, even for the same amount again
-  let { xp, title, gain = null }: { xp: number; title: string | null; gain?: LevelGain | null } = $props()
+  // A new `gain` object plays once, even for the same amount again. `track`: the season's rewards
+  // track; `seasonal`: name the level and XP as this season's (progression.seasons.enabled).
+  let {
+    xp,
+    title,
+    track,
+    seasonal = false,
+    gain = null,
+  }: { xp: number; title: string | null; track: TrackId; seasonal?: boolean; gain?: LevelGain | null } = $props()
 
   // The XP the card shows: follows `xp`, and runs from before to after while a gain plays
   const shown = new Tween(
@@ -33,11 +40,10 @@
   })
 
   const v = $derived(levelView(Math.round(shown.current)))
-  // shortcut: Season 1's track until /api/progress/me names the season (seasons slice 2)
-  const next = $derived(nextLevelPerk('season-1', v.level))
+  const next = $derived(nextLevelPerk(track, v.level))
   const nextLevel = $derived(next && 'level' in next.unlock ? next.unlock.level : null)
   // Several rewards can share a level
-  const levelRewards = (level: number): Perk[] => PERKS.filter(p => 'level' in p.unlock && p.unlock.level === level)
+  const levelRewards = (level: number): Perk[] => trackPerks(track, level).filter(p => 'level' in p.unlock && p.unlock.level === level)
   const nextPerks = $derived(nextLevel === null ? [] : levelRewards(nextLevel))
 
   let rise = $state<LevelGain | null>(null)
@@ -130,8 +136,8 @@
   class="flex flex-col gap-5 box-border rounded-card border bg-surface-2 p-[18px] md:p-[22px] {up ? 'glow border-accent' : 'border-line-2'}"
 >
   <div class="flex items-baseline justify-between">
-    <span class="text-[12px] label-caps text-text-dim">Level</span>
-    <span class="text-[13px] text-text-muted tabular-nums">{fmtXp(v.xp)} XP total</span>
+    <span class="text-[12px] label-caps text-text-dim">{seasonal ? 'Season level' : 'Level'}</span>
+    <span class="text-[13px] text-text-muted tabular-nums">{fmtXp(v.xp)} XP {seasonal ? 'this season' : 'total'}</span>
   </div>
   <div class="flex flex-wrap items-end gap-5">
     {#key v.level}

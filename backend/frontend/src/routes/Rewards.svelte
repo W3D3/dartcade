@@ -17,7 +17,9 @@
   import { flag } from '$lib/flags'
   import { progress } from '$lib/progress/store'
   import { fmtXp } from '$lib/progress/view'
-  import { TOP_LEVEL, TRACK, levelTier, nextBigLevel, offTrack, type OffTrack, type TrackLevel } from '$lib/progress/track'
+  import { levelTier, nextBigLevel, offTrack, seasonTrack, type OffTrack, type TrackLevel } from '$lib/progress/track'
+  import SeasonStrip from '$lib/components/progress/SeasonStrip.svelte'
+  import { trackOf } from '$lib/progress/season'
   import { levelOf, type Perk } from '$shared/progression.js'
   import { offeredPerks } from '$lib/progress/customise'
 
@@ -25,20 +27,26 @@
 
   const progression = flag('progression.enabled')
   const badgeFlag = flag('support.badge.enabled')
+  const seasons = flag('progression.seasons.enabled')
+  const season = $derived($seasons && $progress ? $progress.season : null)
+  // The season's track (Season 1's until progress is known)
+  const track = $derived(seasonTrack($progress ? trackOf($progress.season) : 'season-1'))
+  const trackLevels = $derived(track.levels)
+  const top = $derived(track.top)
   const level = $derived($progress?.level ?? 1)
   const toGo = $derived($progress ? levelOf($progress.xp).toGo : 0)
   const colors = $derived($progress?.perks.equipped.colors ?? 'colors.dartcade')
   const unlocked = $derived($progress?.perks.unlocked ?? [])
   const target = $derived(Number(params.level) || null)
   const tiers = $derived(
-    Array.from({ length: Math.ceil(TOP_LEVEL / 10) }, (_, t) => {
-      const levels = TRACK.slice(t * 10, t * 10 + 10)
+    Array.from({ length: Math.ceil(top / 10) }, (_, t) => {
+      const levels = trackLevels.slice(t * 10, t * 10 + 10)
       const got = levels.filter(l => l.level <= level).length
       return { label: `Levels ${t * 10 + 1}–${t * 10 + levels.length}`, levels, got }
     }),
   )
-  const next = $derived(level < TOP_LEVEL ? TRACK[level] : null)
-  const big = $derived(level < TOP_LEVEL ? TRACK[nextBigLevel(level) - 1] : null)
+  const next = $derived(level < top ? trackLevels[level] : null)
+  const big = $derived(level < top ? trackLevels[nextBigLevel(level, top) - 1] : null)
 
   // A level with more than two rewards shows three small previews (title chips are too wide) and "+N"
   const previews = (l: TrackLevel) => (l.perks.length > 2 ? l.perks.filter(p => p.kind !== 'title').slice(0, 3) : l.perks)
@@ -71,9 +79,9 @@
     class="flex grow min-h-0 flex-col gap-4 md:gap-6 box-border min-w-0 overflow-y-auto px-4 pt-6 pb-5 md:px-[30px] md:py-7 xl:px-11 xl:py-10"
   >
     <PageHeader
-      title="Rewards"
+      title={season ? `Season ${season.id} rewards` : 'Rewards'}
       sub="What every level unlocks for your card: frames, banners, titles and more."
-      trail={[{ label: 'Progress', href: hrefs.progress() }, { label: 'Rewards' }]}
+      trail={[{ label: 'Progress', href: hrefs.progress() }, { label: season ? `Season ${season.id}` : 'Rewards' }]}
     >
       {#snippet actions()}
         <a
@@ -107,6 +115,7 @@
         {/snippet}
       </LoadingBlock>
     {:else}
+      {#if season}<SeasonStrip {season} />{/if}
       <div class="grid gap-4 md:gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <section
           aria-label="Your level"
@@ -114,11 +123,13 @@
         >
           <span class="font-display font-bold text-[72px] md:text-[88px] leading-[0.8]">{level}</span>
           <div class="flex-1 min-w-0 flex flex-col gap-[10px]">
-            <span class="text-[12px] label-caps text-text-dim">Level · {Math.min(level, TOP_LEVEL)} of {TOP_LEVEL} unlocked</span>
+            <span class="text-[12px] label-caps text-text-dim"
+              >{season ? 'Season level' : 'Level'} · {Math.min(level, top)} of {top} unlocked</span
+            >
             <Progress
               aria-label="Rewards track"
-              value={Math.min(level, TOP_LEVEL)}
-              max={TOP_LEVEL}
+              value={Math.min(level, top)}
+              max={top}
               class="h-[10px] rounded-full bg-bg"
               fill="rounded-full bg-accent"
             />
@@ -157,7 +168,7 @@
           <ol class="grid grid-cols-1 sm:grid-cols-5 xl:grid-cols-10 gap-2">
             {#each tier.levels as l (l.level)}
               {@const shown = previews(l)}
-              {@const tierCls = levelTier(l.level)}
+              {@const tierCls = levelTier(l.level, top)}
               <li class="min-w-0">
                 <button
                   type="button"
