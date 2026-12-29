@@ -30362,11 +30362,47 @@
           }
         }
       },
+      "Season": {
+        "type": "object",
+        "description": "A season: XP, level and the rewards track count per season. It runs until the next one starts; endsAt is the planned end.",
+        "required": [
+          "id",
+          "name",
+          "track",
+          "startsAt",
+          "endsAt"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Its number: Season 1, 2, …"
+          },
+          "name": {
+            "type": "string",
+            "description": "'Opening season'"
+          },
+          "track": {
+            "type": "string",
+            "description": "Its rewards track (shared/progression.ts TRACKS)"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "Progress": {
         "type": "object",
         "required": [
           "xp",
           "level",
+          "season",
           "streak",
           "challengesToClaim",
           "perks"
@@ -30376,11 +30412,15 @@
           "xp": {
             "type": "integer",
             "minimum": 0,
-            "description": "Total XP"
+            "description": "XP this season"
           },
           "level": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 1,
+            "description": "Level this season"
+          },
+          "season": {
+            "$ref": "#/components/schemas/Season"
           },
           "streak": {
             "$ref": "#/components/schemas/DayStreak"

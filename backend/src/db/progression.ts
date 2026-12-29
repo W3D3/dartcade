@@ -191,23 +191,24 @@ export async function previousBest(
   return row?.best ?? null
 }
 
-export type SeasonRef = { id: number; track: TrackId }
+/** A season: its number, name, rewards track and dates (`endsAt` is the plan; it runs until the next one starts). */
+export type Season = { id: number; name: string; track: TrackId; startsAt: Date; endsAt: Date }
 
 /**
  * The season instant `at` counts for: the latest to have started by then, or before the first
  * start, the first (migration 115 makes Season 1, so there always is one).
  */
-export async function seasonAt(db: Kysely<Database>, at: Date): Promise<SeasonRef> {
+export async function seasonAt(db: Kysely<Database>, at: Date): Promise<Season> {
   const row = await db
     .selectFrom('seasons')
-    .select(['id', 'track'])
+    .select(['id', 'name', 'track', 'starts_at', 'ends_at'])
     // Started ones first, then the one nearest `at`: the latest started, else the first
     .orderBy(sql`starts_at > ${at}`)
     .orderBy(sql`abs(extract(epoch from starts_at - ${at}::timestamptz))`)
     .limit(1)
     .executeTakeFirstOrThrow()
   if (!isTrack(row.track)) throw new Error(`season ${row.id} has unknown track ${row.track}`)
-  return { id: row.id, track: row.track }
+  return { id: row.id, name: row.name, track: row.track, startsAt: row.starts_at, endsAt: row.ends_at }
 }
 
 export type LedgerLine = { kind: string; sourceType: string; amount: number; meta: Record<string, unknown> }
@@ -276,7 +277,7 @@ async function setSeasonXp(db: Kysely<Database>, userId: string, seasonId: numbe
 }
 
 /** The account's XP in the current season, and the season. */
-export async function getProgress(db: Kysely<Database>, userId: string): Promise<{ xp: number; season: SeasonRef }> {
+export async function getProgress(db: Kysely<Database>, userId: string): Promise<{ xp: number; season: Season }> {
   const season = await seasonAt(db, new Date())
   const row = await db
     .selectFrom('season_progress')

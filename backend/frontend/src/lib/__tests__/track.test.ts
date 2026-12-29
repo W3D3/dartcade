@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest'
-import { TOP_LEVEL, TRACK, applyAllPlan, isWorn, levelTier, nextBigLevel, offTrack } from '../progress/track.js'
+import { applyAllPlan, isWorn, levelTier, nextBigLevel, offTrack, seasonTrack } from '../progress/track.js'
+
+const { levels: TRACK, top: TOP_LEVEL } = seasonTrack('season-1')
 import { DEFAULT_EQUIPPED, PERKS, obtainable } from '$shared/progression.js'
 
 describe('the rewards track', () => {
@@ -21,8 +23,8 @@ describe('the rewards track', () => {
   })
 
   it('marks every fifth, tenth and the top level', () => {
-    expect([4, 5, 10, 15, 20, 50].map(levelTier)).toEqual([null, 'five', 'ten', 'five', 'ten', 'top'])
-    expect([1, 5, 14, 49, 50].map(nextBigLevel)).toEqual([5, 10, 15, 50, 50])
+    expect([4, 5, 10, 15, 20, 50].map(l => levelTier(l, TOP_LEVEL))).toEqual([null, 'five', 'ten', 'five', 'ten', 'top'])
+    expect([1, 5, 14, 49, 50].map(l => nextBigLevel(l, TOP_LEVEL))).toEqual([5, 10, 15, 50, 50])
   })
 
   it('puts every reward not earned by level off the track, grouped by how it is earned', () => {

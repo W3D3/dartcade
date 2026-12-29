@@ -35,6 +35,14 @@ import { areFriends } from '../db/friends.js'
 import { getRatings, recentX01Average } from '../db/ranked.js'
 import { headToHead, modeCounts, profileUser, recentGames, seatRows } from '../db/profile.js'
 
+const SEASON = {
+  id: 1,
+  name: 'Opening season',
+  track: 'season-1' as const,
+  startsAt: new Date('2026-09-30T22:00:00Z'),
+  endsAt: new Date('2027-03-31T21:59:59Z'),
+}
+
 const app = () => {
   const a = createFastify()
   a.register(progressApiPlugin, { db: {} as any })
@@ -43,9 +51,7 @@ const app = () => {
 
 beforeEach(() => {
   vi.mocked(flagEnabled).mockReset().mockResolvedValue(true)
-  vi.mocked(getProgress)
-    .mockReset()
-    .mockResolvedValue({ xp: 6780, season: { id: 1, track: 'season-1' } })
+  vi.mocked(getProgress).mockReset().mockResolvedValue({ xp: 6780, season: SEASON })
   vi.mocked(gameLines).mockReset().mockResolvedValue([])
   vi.mocked(userTimeZone).mockReset().mockResolvedValue('Europe/Vienna')
   vi.mocked(getStreak).mockReset().mockResolvedValue({ current: 0, best: 0, lastDate: null, freezes: 1 })
@@ -124,6 +130,13 @@ describe('/api/progress', () => {
     expect(JSON.parse(res.body)).toMatchObject({
       xp: 6780,
       level: 14,
+      season: {
+        id: 1,
+        name: 'Opening season',
+        track: 'season-1',
+        startsAt: '2026-09-30T22:00:00.000Z',
+        endsAt: '2027-03-31T21:59:59.000Z',
+      },
       streak: { current: 0, freezes: 1, bonus: 100, playedToday: false },
       // c2 of today and w1 are finished and not claimed; c3 isn't finished
       challengesToClaim: 2,
