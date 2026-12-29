@@ -84,6 +84,7 @@ export class AchievementsService {
           trx,
           userId,
           unlocked.reduce((a, u) => a + u.xp, 0),
+          game.finishedAt,
         )
         return {
           type: 'achievement.unlocked',

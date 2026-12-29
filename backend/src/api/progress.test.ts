@@ -29,7 +29,7 @@ vi.mock('../db/profile.js', () => ({
 import { flagEnabled } from '../flags/index.js'
 import { challengesView, claim, ensureSets } from '../progression/challengeSets.js'
 import { gameLines, getProgress, getStreak, streakDays, unlockedPerks, userTimeZone } from '../db/progression.js'
-import { DEFAULT_EQUIPPED, levelPerks } from '../shared/progression.js'
+import { DEFAULT_EQUIPPED, FREE_PERKS } from '../shared/progression.js'
 import { getPreferences, updatePreferences } from '../db/users.js'
 import { areFriends } from '../db/friends.js'
 import { getRatings, recentX01Average } from '../db/ranked.js'
@@ -43,14 +43,16 @@ const app = () => {
 
 beforeEach(() => {
   vi.mocked(flagEnabled).mockReset().mockResolvedValue(true)
-  vi.mocked(getProgress).mockReset().mockResolvedValue({ xp: 6780 })
+  vi.mocked(getProgress)
+    .mockReset()
+    .mockResolvedValue({ xp: 6780, season: { id: 1, track: 'season-1' } })
   vi.mocked(gameLines).mockReset().mockResolvedValue([])
   vi.mocked(userTimeZone).mockReset().mockResolvedValue('Europe/Vienna')
   vi.mocked(getStreak).mockReset().mockResolvedValue({ current: 0, best: 0, lastDate: null, freezes: 1 })
   vi.mocked(streakDays).mockReset().mockResolvedValue({ played: [], frozen: [] })
   vi.mocked(unlockedPerks)
     .mockReset()
-    .mockResolvedValue([...levelPerks(1).map(p => p.id), 'title.oche-regular', 'frame.bronze'])
+    .mockResolvedValue([...FREE_PERKS.map(p => p.id), 'title.oche-regular', 'frame.bronze'])
   vi.mocked(getPreferences)
     .mockReset()
     .mockResolvedValue({ equipped: { title: 'title.oche-regular' } })
@@ -177,7 +179,7 @@ describe('/api/progress', () => {
   it('shows your perks and your look, every kind at its default unless picked', async () => {
     const res = await app().inject({ method: 'GET', url: '/api/progress/me' })
     expect(JSON.parse(res.body).perks).toEqual({
-      unlocked: [...levelPerks(1).map(p => p.id), 'title.oche-regular', 'frame.bronze'],
+      unlocked: [...FREE_PERKS.map(p => p.id), 'title.oche-regular', 'frame.bronze'],
       equipped: { ...DEFAULT_EQUIPPED, title: 'title.oche-regular' },
     })
   })
@@ -206,7 +208,7 @@ describe('/api/progress', () => {
   it('wears the Supporter badge only when held and support.badge.enabled is on; taking it off needs neither', async () => {
     const put = (body: object) => app().inject({ method: 'PUT', url: '/api/progress/equip', payload: body })
     expect((await put({ badge: 'badge.supporter' })).statusCode).toBe(409)
-    vi.mocked(unlockedPerks).mockResolvedValue([...levelPerks(1).map(p => p.id), 'badge.supporter'])
+    vi.mocked(unlockedPerks).mockResolvedValue([...FREE_PERKS.map(p => p.id), 'badge.supporter'])
     vi.mocked(flagEnabled).mockImplementation(key => Promise.resolve(key !== 'support.badge.enabled'))
     expect((await put({ badge: 'badge.supporter' })).statusCode).toBe(404)
     expect((await put({ badge: 'badge.none' })).statusCode).toBe(200)

@@ -8,12 +8,15 @@ import {
   DEFAULT_EQUIPPED,
   PERKS,
   SUPPORTER_PERK,
+  FREE_PERKS,
+  isTrack,
   levelOf,
-  levelPerks,
   localDate,
   perk,
   streakPerks,
+  trackPerks,
   type StreakState,
+  type TrackId,
 } from '../shared/progression.js'
 
 const StatsSchema = z.record(z.string(), z.number()).catch({})
@@ -188,6 +191,25 @@ export async function previousBest(
   return row?.best ?? null
 }
 
+export type SeasonRef = { id: number; track: TrackId }
+
+/**
+ * The season instant `at` counts for: the latest to have started by then, or before the first
+ * start, the first (migration 115 makes Season 1, so there always is one).
+ */
+export async function seasonAt(db: Kysely<Database>, at: Date): Promise<SeasonRef> {
+  const row = await db
+    .selectFrom('seasons')
+    .select(['id', 'track'])
+    // Started ones first, then the one nearest `at`: the latest started, else the first
+    .orderBy(sql`starts_at > ${at}`)
+    .orderBy(sql`abs(extract(epoch from starts_at - ${at}::timestamptz))`)
+    .limit(1)
+    .executeTakeFirstOrThrow()
+  if (!isTrack(row.track)) throw new Error(`season ${row.id} has unknown track ${row.track}`)
+  return { id: row.id, track: row.track }
+}
+
 export type LedgerLine = { kind: string; sourceType: string; amount: number; meta: Record<string, unknown> }
 
 /** Writes the awards that aren't written yet; returns those. */
@@ -200,6 +222,7 @@ export async function insertAwards(
   at: Date,
 ): Promise<LedgerLine[]> {
   if (awards.length === 0) return []
+  const season = await seasonAt(db, at)
   const rows = await db
     .insertInto('xp_ledger')
     .values(
@@ -212,6 +235,7 @@ export async function insertAwards(
         local_date: localDate,
         meta: JSON.stringify(a.meta),
         created_at: at,
+        season_id: season.id,
       })),
     )
     .onConflict(oc => oc.columns(['user_id', 'kind', 'source_type', 'source_id']).doNothing())
@@ -220,21 +244,47 @@ export async function insertAwards(
   return rows.map(r => ({ kind: r.kind, sourceType: r.source_type, amount: r.amount, meta: r.meta }))
 }
 
-/** Adds `amount` to the account's total; returns the total before and after. */
-export async function addXp(db: Kysely<Database>, userId: string, amount: number): Promise<{ before: number; after: number }> {
-  const before = (await db.selectFrom('user_progress').select('xp_total').where('user_id', '=', userId).executeTakeFirst())?.xp_total ?? 0
+/** Adds `amount` to the account's XP in the season of `at`; returns its XP before and after, and that season's track. */
+export async function addXp(
+  db: Kysely<Database>,
+  userId: string,
+  amount: number,
+  at: Date,
+): Promise<{ before: number; after: number; track: TrackId }> {
+  const season = await seasonAt(db, at)
+  const before =
+    (
+      await db
+        .selectFrom('season_progress')
+        .select('xp')
+        .where('user_id', '=', userId)
+        .where('season_id', '=', season.id)
+        .executeTakeFirst()
+    )?.xp ?? 0
   const after = before + amount
-  await db
-    .insertInto('user_progress')
-    .values({ user_id: userId, xp_total: after, level: levelOf(after).level })
-    .onConflict(oc => oc.column('user_id').doUpdateSet({ xp_total: after, level: levelOf(after).level, updated_at: new Date() }))
-    .execute()
-  return { before, after }
+  await setSeasonXp(db, userId, season.id, after)
+  return { before, after, track: season.track }
 }
 
-export async function getProgress(db: Kysely<Database>, userId: string): Promise<{ xp: number }> {
-  const row = await db.selectFrom('user_progress').select('xp_total').where('user_id', '=', userId).executeTakeFirst()
-  return { xp: row?.xp_total ?? 0 }
+async function setSeasonXp(db: Kysely<Database>, userId: string, seasonId: number, xp: number): Promise<void> {
+  const level = levelOf(xp).level
+  await db
+    .insertInto('season_progress')
+    .values({ user_id: userId, season_id: seasonId, xp, level })
+    .onConflict(oc => oc.columns(['user_id', 'season_id']).doUpdateSet({ xp, level, updated_at: new Date() }))
+    .execute()
+}
+
+/** The account's XP in the current season, and the season. */
+export async function getProgress(db: Kysely<Database>, userId: string): Promise<{ xp: number; season: SeasonRef }> {
+  const season = await seasonAt(db, new Date())
+  const row = await db
+    .selectFrom('season_progress')
+    .select('xp')
+    .where('user_id', '=', userId)
+    .where('season_id', '=', season.id)
+    .executeTakeFirst()
+  return { xp: row?.xp ?? 0, season }
 }
 
 /** What the account was paid for game `sessionId`. */
@@ -251,23 +301,21 @@ export async function gameLines(db: Kysely<Database>, userId: string, sessionId:
 }
 
 /**
- * A game stopped counting (invalidated or deleted): what it paid is taken back and the totals are
- * summed again from the ledger. Runs inside `trx`.
+ * A game stopped counting (invalidated or deleted): what it paid is taken back and each season it
+ * paid into is summed again from the ledger. Runs inside `trx`.
  */
 export async function revokeGameXp(trx: Kysely<Database>, sessionId: string): Promise<void> {
-  const removed = await trx.deleteFrom('xp_ledger').where('source_id', '=', sessionId).returning('user_id').execute()
-  for (const userId of new Set(removed.map(r => r.user_id))) {
+  const removed = await trx.deleteFrom('xp_ledger').where('source_id', '=', sessionId).returning(['user_id', 'season_id']).execute()
+  const touched = new Map(removed.map(r => [`${r.user_id} ${r.season_id}`, r]))
+  for (const { user_id: userId, season_id: seasonId } of touched.values()) {
     await lockUser(trx, userId)
     const { total } = await trx
       .selectFrom('xp_ledger')
       .select(sql<number>`coalesce(sum(amount), 0)::int`.as('total'))
       .where('user_id', '=', userId)
+      .where('season_id', '=', seasonId)
       .executeTakeFirstOrThrow()
-    await trx
-      .updateTable('user_progress')
-      .set({ xp_total: total, level: levelOf(total).level, updated_at: new Date() })
-      .where('user_id', '=', userId)
-      .execute()
+    await setSeasonXp(trx, userId, seasonId, total)
   }
 }
 
@@ -338,18 +386,27 @@ export async function unlock(db: Kysely<Database>, userId: string, perks: { id: 
 
 /**
  * Every perk the account holds, in catalogue order: the rows unlocking wrote (a retired perk's row
- * is ignored), plus whatever its level and best streak reach now. Those are read from the totals
- * rather than only the rows, so a perk added to the catalogue later is held at once without a backfill.
+ * is ignored), every track's level 1, plus whatever its level in each season (on that season's
+ * track) and its best streak reach now. Those are read from the totals rather than only the rows,
+ * so a perk added to the catalogue later is held at once without a backfill, and a past season's
+ * rewards stay held for good.
  */
 export async function unlockedPerks(db: Kysely<Database>, userId: string): Promise<string[]> {
-  const [rows, progress] = await Promise.all([
+  const [rows, seasons, streak] = await Promise.all([
     db.selectFrom('user_unlocks').select('perk_id').where('user_id', '=', userId).execute(),
-    db.selectFrom('user_progress').select(['xp_total', 'streak_best']).where('user_id', '=', userId).executeTakeFirst(),
+    db
+      .selectFrom('season_progress')
+      .innerJoin('seasons', 'seasons.id', 'season_progress.season_id')
+      .select(['seasons.track', 'season_progress.xp'])
+      .where('season_progress.user_id', '=', userId)
+      .execute(),
+    db.selectFrom('user_progress').select('streak_best').where('user_id', '=', userId).executeTakeFirst(),
   ])
   const held = new Set([
     ...rows.map(r => r.perk_id),
-    ...levelPerks(levelOf(progress?.xp_total ?? 0).level).map(p => p.id),
-    ...streakPerks(progress?.streak_best ?? 0).map(p => p.id),
+    ...FREE_PERKS.map(p => p.id),
+    ...seasons.flatMap(s => (isTrack(s.track) ? trackPerks(s.track, levelOf(s.xp).level) : [])).map(p => p.id),
+    ...streakPerks(streak?.streak_best ?? 0).map(p => p.id),
   ])
   return PERKS.filter(p => held.has(p.id)).map(p => p.id)
 }
@@ -414,6 +471,7 @@ export async function creditXp(
   const row = await trx
     .insertInto('xp_ledger')
     .values({
+      season_id: (await seasonAt(trx, at)).id,
       user_id: userId,
       kind: credit.kind,
       source_type: credit.kind,
@@ -427,9 +485,9 @@ export async function creditXp(
     .returning('id')
     .executeTakeFirst()
   if (!row) return null
-  const { before, after } = await addXp(trx, userId, credit.amount)
+  const { before, after, track } = await addXp(trx, userId, credit.amount, at)
   const streak = (await getStreak(trx, userId)).current
-  const reached = reachedPerks({ level: levelOf(after).level, streak, ranked: await rankedDeeds(trx, userId) })
+  const reached = reachedPerks({ track, level: levelOf(after).level, streak, ranked: await rankedDeeds(trx, userId) })
   return { before, after, unlocked: await unlock(trx, userId, [...reached, ...extraPerks], at) }
 }
 

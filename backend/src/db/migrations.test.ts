@@ -334,3 +334,81 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('073_tournament_play_visibility 
     await insert('c', 'in_person', true, 'private')
   })
 })
+
+describe.skipIf(!process.env.TEST_DATABASE_URL)('115_seasons migration', () => {
+  const SCHEMA_115 = 'mig_115_test'
+  let admin: Kysely<Database>
+  let db: Kysely<Database>
+  const ledger: [string, string, string, number][] = [
+    ['game', 'game', 'g1', 120],
+    ['daily', 'daily', '2026-11-02', 50],
+    ['milestone', 'achievement', 'g1', 300],
+    ['admin', 'admin', 'grant-1', 4000],
+    ['tournament', 'tournament', 't1', 500],
+    ['mission', 'mission', 'm1', 100],
+  ]
+  const total = ledger.reduce((a, [, , , n]) => a + n, 0)
+
+  beforeAll(async () => {
+    admin = createDb(url)
+    await sql.raw(`DROP SCHEMA IF EXISTS ${SCHEMA_115} CASCADE`).execute(admin)
+    await sql.raw(`CREATE SCHEMA ${SCHEMA_115}`).execute(admin)
+    db = createDb(`${url}${url.includes('?') ? '&' : '?'}options=-c%20search_path%3D${SCHEMA_115}`)
+    await runMigrations(db, { until: '113_maintenance_notice.sql' })
+    await sql`INSERT INTO "user" (id, name, email) VALUES ('vet', 'Vet', 'v@example.com'), ('fresh', 'Fresh', 'f@example.com')`.execute(db)
+    for (const [kind, sourceType, sourceId, amount] of ledger)
+      await sql`INSERT INTO xp_ledger (user_id, kind, source_type, source_id, amount, local_date)
+        VALUES ('vet', ${kind}, ${sourceType}, ${sourceId}, ${amount}, '2026-11-02')`.execute(db)
+    await sql`INSERT INTO user_progress (user_id, xp_total, level, streak_current, streak_best, streak_last_date, freezes)
+      VALUES ('vet', ${total}, 14, 3, 30, '2026-11-02', 2), ('fresh', 0, 1, 0, 0, NULL, 1)`.execute(db)
+    await sql`INSERT INTO user_unlocks (user_id, perk_id, source)
+      VALUES ('vet', 'title.ton-chaser', 'level'), ('vet', 'banner.gold', 'streak'),
+             ('vet', 'colors.oche-red', 'event'), ('vet', 'badge.supporter', 'admin:a')`.execute(db)
+    await runMigrations(db)
+  })
+
+  afterAll(async () => {
+    await db.destroy()
+    await sql.raw(`DROP SCHEMA IF EXISTS ${SCHEMA_115} CASCADE`).execute(admin)
+    await admin.destroy()
+  })
+
+  it('makes Season 1, the opening season, on the season-1 track', async () => {
+    const rows = await db.selectFrom('seasons').select(['id', 'name', 'track', 'starts_at', 'ends_at']).execute()
+    expect(rows).toEqual([
+      {
+        id: 1,
+        name: 'Opening season',
+        track: 'season-1',
+        starts_at: new Date('2026-10-01T00:00:00Z'),
+        ends_at: new Date('2027-03-31T23:59:59Z'),
+      },
+    ])
+  })
+
+  it('puts every ledger row and every total in Season 1, and keeps streaks and unlocks as they were', async () => {
+    const seasons = await db.selectFrom('xp_ledger').select('season_id').distinct().execute()
+    expect(seasons).toEqual([{ season_id: 1 }])
+    expect(await db.selectFrom('season_progress').select(['user_id', 'season_id', 'xp', 'level']).execute()).toEqual([
+      { user_id: 'vet', season_id: 1, xp: total, level: 14 },
+    ])
+    const streak = await db
+      .selectFrom('user_progress')
+      .select(['user_id', 'streak_current', 'streak_best', 'freezes'])
+      .orderBy('user_id')
+      .execute()
+    expect(streak).toEqual([
+      { user_id: 'fresh', streak_current: 0, streak_best: 0, freezes: 1 },
+      { user_id: 'vet', streak_current: 3, streak_best: 30, freezes: 2 },
+    ])
+    const unlocks = await db.selectFrom('user_unlocks').select('perk_id').where('user_id', '=', 'vet').orderBy('perk_id').execute()
+    expect(unlocks.map(u => u.perk_id)).toEqual(['badge.supporter', 'banner.gold', 'colors.oche-red', 'title.ton-chaser'])
+  })
+
+  it('needs a season on every new ledger row', async () => {
+    await expect(
+      sql`INSERT INTO xp_ledger (user_id, kind, source_type, source_id, amount, local_date)
+        VALUES ('vet', 'game', 'game', 'g2', 10, '2026-12-01')`.execute(db),
+    ).rejects.toThrow(/season_id/)
+  })
+})

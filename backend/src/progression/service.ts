@@ -143,12 +143,13 @@ export class ProgressionService {
       }
       if (written.length === 0 && !challenges) return null
       const total = written.reduce((a, r) => a + r.amount, 0)
-      const { before, after } = await q.addXp(trx, userId, total)
+      const { before, after, track } = await q.addXp(trx, userId, total, game.finishedAt)
       // Perks reached: kept for good, whatever the curve does later
       const unlocks = await q.unlock(
         trx,
         userId,
         reachedPerks({
+          track,
           level: levelOf(after).level,
           streak: streak?.current ?? 0,
           ranked: backfill ? { wins: 0, bestRank: null } : await q.rankedDeeds(trx, userId),

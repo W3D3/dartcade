@@ -6,7 +6,9 @@ import {
   XP,
   dailyBonus,
   dailyGameFactor,
-  levelPerks,
+  FREE_PERKS,
+  trackPerks,
+  type TrackId,
   PERKS,
   streakPerks,
   type StreakStep,
@@ -111,8 +113,9 @@ export function streakAwards(step: StreakStep, today: string, sessionId: string)
   return awards
 }
 
-/** What an account has now reached: its level, its streak and its ranked deeds. */
+/** What an account has now reached: its level on its season's track, its streak and its ranked deeds. */
 export type Reached = {
+  track: TrackId
   level: number
   streak: number
   ranked: { wins: number; bestRank: number | null }
@@ -125,8 +128,8 @@ export function reachedPerks(r: Reached): { id: string; source: string }[] {
   if ((r.ranked.bestRank ?? -1) >= 15) events.add('rankedGold')
   return [
     // The level 1 perks need no row
-    ...levelPerks(r.level)
-      .filter(p => !levelPerks(1).includes(p))
+    ...trackPerks(r.track, r.level)
+      .filter(p => !FREE_PERKS.includes(p))
       .map(p => ({ id: p.id, source: 'level' })),
     ...streakPerks(r.streak).map(p => ({ id: p.id, source: 'streak' })),
     ...PERKS.filter(p => 'event' in p.unlock && events.has(p.unlock.event)).map(p => ({ id: p.id, source: 'event' })),

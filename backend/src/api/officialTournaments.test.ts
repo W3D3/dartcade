@@ -132,15 +132,15 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('official tournaments', () => {
     }
     const at = new Date()
     expect(await finishWithPlaces(db, 'weekly', places, at)).toBe(true)
-    expect(await getProgress(db, 'amy')).toEqual({ xp: 2000 })
-    expect(await getProgress(db, 'ben')).toEqual({ xp: 1000 })
-    expect(await getProgress(db, 'cy')).toEqual({ xp: 500 })
+    expect((await getProgress(db, 'amy')).xp).toBe(2000)
+    expect((await getProgress(db, 'ben')).xp).toBe(1000)
+    expect((await getProgress(db, 'cy')).xp).toBe(500)
     expect(await unlockedPerks(db, 'amy')).toContain('title.weekly-champion')
     expect(await unlockedPerks(db, 'ben')).not.toContain('title.weekly-champion')
 
     // A second finish does not move: nothing is paid again
     expect(await finishWithPlaces(db, 'weekly', places, at)).toBe(false)
-    expect(await getProgress(db, 'amy')).toEqual({ xp: 2000 })
+    expect((await getProgress(db, 'amy')).xp).toBe(2000)
   })
 
   it('pays a community tournament nothing', async () => {
@@ -151,6 +151,6 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('official tournaments', () => {
       .values({ id: 'p-club', tournament_id: 'club', entry_id: 'e-club', user_id: 'ben', name: 'ben', position: 1 })
       .execute()
     await finishWithPlaces(db, 'club', new Map([['e-club', 1]]), new Date())
-    expect(await getProgress(db, 'ben')).toEqual({ xp: 1000 })
+    expect((await getProgress(db, 'ben')).xp).toBe(1000)
   })
 })

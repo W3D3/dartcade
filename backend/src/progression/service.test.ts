@@ -39,7 +39,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('ProgressionService', () => {
       push: (userId, msg) => void pushed.push({ userId, msg }),
       warn: () => undefined,
     })
-    await sql`TRUNCATE xp_ledger, user_progress, progression_backfill, game_sessions, user_challenges CASCADE`.execute(db)
+    await sql`TRUNCATE xp_ledger, user_progress, season_progress, progression_backfill, game_sessions, user_challenges CASCADE`.execute(db)
   })
 
   /** XP paid other than for challenges (which depend on the generated sets); the totals match the ledger. */

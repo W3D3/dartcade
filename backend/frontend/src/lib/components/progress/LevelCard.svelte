@@ -33,7 +33,8 @@
   })
 
   const v = $derived(levelView(Math.round(shown.current)))
-  const next = $derived(nextLevelPerk(v.level))
+  // shortcut: Season 1's track until /api/progress/me names the season (seasons slice 2)
+  const next = $derived(nextLevelPerk('season-1', v.level))
   const nextLevel = $derived(next && 'level' in next.unlock ? next.unlock.level : null)
   // Several rewards can share a level
   const levelRewards = (level: number): Perk[] => PERKS.filter(p => 'level' in p.unlock && p.unlock.level === level)

@@ -20,7 +20,8 @@ import {
   listed,
   obtainable,
   equippedOf,
-  levelPerks,
+  FREE_PERKS,
+  trackPerks,
   nextLevelPerk,
   streakPerks,
   perk,
@@ -57,7 +58,7 @@ describe('perks', () => {
   })
 
   it('gives everyone the basics from the start, and only those pictures', () => {
-    const free = levelPerks(1)
+    const free = trackPerks('season-1', 1)
       .filter(p => p.kind === 'picture')
       .map(p => p.id)
     expect(AVATAR_FINISHES.filter(f => f.basic).map(f => pictureFor(f.id))).toEqual(free)
@@ -75,7 +76,7 @@ describe('perks', () => {
   })
 
   it('unlocks by level and streak', () => {
-    expect(levelPerks(1).map(p => p.id)).toEqual([
+    expect(FREE_PERKS.map(p => p.id)).toEqual([
       'title.rookie',
       'banner.plain',
       'colors.dartcade',
@@ -94,14 +95,14 @@ describe('perks', () => {
       'celebration.standard',
       'badge.none',
     ])
-    expect(levelPerks(2).map(p => p.id)).toContain('title.oche-regular')
+    expect(trackPerks('season-1', 2).map(p => p.id)).toContain('title.oche-regular')
     expect(streakPerks(7).map(p => p.id)).toEqual(['picture.hot-streak'])
-    expect(nextLevelPerk(1)?.id).toBe('title.oche-regular')
-    expect(nextLevelPerk(50)).toBeNull()
+    expect(nextLevelPerk('season-1', 1)?.id).toBe('title.oche-regular')
+    expect(nextLevelPerk('season-1', 50)).toBeNull()
   })
 
   it('names what unlocks a perk, a challenge by its own text', () => {
-    expect(unlockText({ level: 15 })).toBe('Level 15')
+    expect(unlockText({ track: 'season-1', level: 15 })).toBe('Level 15')
     expect(unlockText({ streak: 14 })).toBe('14-day streak')
     expect(unlockText({ event: 'rankedWins' })).toBe('Win 10 ranked games')
     expect(unlockText({ challenge: 'Throw a 180' })).toBe('Throw a 180')
@@ -114,7 +115,7 @@ describe('perks', () => {
     expect(obtainable(supporter)).toBe(false)
     expect(listed(supporter, [])).toBe(false)
     expect(listed(supporter, [SUPPORTER_PERK])).toBe(true)
-    expect(levelPerks(1000).map(p => p.id)).not.toContain(SUPPORTER_PERK)
+    expect(trackPerks('season-1', 1000).map(p => p.id)).not.toContain(SUPPORTER_PERK)
     expect(streakPerks(10_000).map(p => p.id)).not.toContain(SUPPORTER_PERK)
     expect(unlockText(supporter.unlock)).toBe('Donated to Dartcade')
     expect(equippedOf({ badge: SUPPORTER_PERK }).badge).toBe(SUPPORTER_PERK)
@@ -122,7 +123,7 @@ describe('perks', () => {
 
   it('wears the level 1 perks by default, one of each kind', () => {
     expect(
-      levelPerks(1)
+      trackPerks('season-1', 1)
         .filter(p => p.kind !== 'picture')
         .map(p => p.id),
     ).toEqual(Object.values(DEFAULT_EQUIPPED))

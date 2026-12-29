@@ -252,11 +252,19 @@ export type PerkKind = (typeof PERK_KINDS)[number]
 export type EquipKind = Exclude<PerkKind, 'picture'>
 export const EQUIP_KINDS: readonly EquipKind[] = PERK_KINDS.filter((k): k is EquipKind => k !== 'picture')
 /**
+ * A season's rewards track: the perks whose unlock names it, by level. A season picks one
+ * (seasons.track); a track's level 1 is everyone's from the start.
+ */
+export const TRACKS = ['season-1'] as const
+export type TrackId = (typeof TRACKS)[number]
+export const isTrack = (id: string): id is TrackId => TRACKS.some(t => t === id)
+
+/**
  * What unlocks a perk: a level, a day-streak milestone, something done once, a challenge (its text;
  * nothing unlocks one yet), or a grant play never reaches (an admin or a donation gives it).
  */
 export type Unlock =
-  | { level: number }
+  | { track: TrackId; level: number }
   | { streak: number }
   | { event: 'rankedWins' | 'rankedGold' | 'weeklyChampion' }
   | { challenge: string }
@@ -287,86 +295,86 @@ export const CARD_COLORS: Record<string, { bg: string; fg: string; effect?: 'hol
 }
 
 export const PERKS: readonly Perk[] = [
-  { id: 'title.rookie', kind: 'title', name: 'Rookie', unlock: { level: 1 } },
-  { id: 'title.oche-regular', kind: 'title', name: 'Oche Regular', unlock: { level: 2 } },
-  { id: 'title.fresh-tungsten', kind: 'title', name: 'Fresh Tungsten', unlock: { level: 6 } },
-  { id: 'title.pub-player', kind: 'title', name: 'Pub Player', unlock: { level: 9 } },
-  { id: 'title.treble-hunter', kind: 'title', name: 'Treble Hunter', unlock: { level: 11 } },
-  { id: 'title.ton-chaser', kind: 'title', name: 'Ton Chaser', unlock: { level: 14 } },
-  { id: 'title.hot-hand', kind: 'title', name: 'Hot Hand', unlock: { level: 16 } },
-  { id: 'title.local-hero', kind: 'title', name: 'Local Hero', unlock: { level: 19 } },
-  { id: 'title.steel-tip', kind: 'title', name: 'Steel Tip', unlock: { level: 21 } },
-  { id: 'title.challenger', kind: 'title', name: 'Challenger', unlock: { level: 24 } },
-  { id: 'title.sharpshooter', kind: 'title', name: 'Sharpshooter', unlock: { level: 26 } },
-  { id: 'title.veteran', kind: 'title', name: 'Veteran', unlock: { level: 29 } },
-  { id: 'title.crowd-pleaser', kind: 'title', name: 'Crowd Pleaser', unlock: { level: 31 } },
-  { id: 'title.headliner', kind: 'title', name: 'Headliner', unlock: { level: 34 } },
-  { id: 'title.main-stage', kind: 'title', name: 'Main Stage', unlock: { level: 36 } },
-  { id: 'title.oche-royalty', kind: 'title', name: 'Oche Royalty', unlock: { level: 39 } },
-  { id: 'title.marquee-name', kind: 'title', name: 'Marquee Name', unlock: { level: 41 } },
-  { id: 'title.icon', kind: 'title', name: 'Icon', unlock: { level: 44 } },
-  { id: 'title.grand-master', kind: 'title', name: 'Grand Master', unlock: { level: 46 } },
-  { id: 'title.almost-legendary', kind: 'title', name: 'Almost Legendary', unlock: { level: 49 } },
-  { id: 'title.dartcade-legend', kind: 'title', name: 'Dartcade Legend', unlock: { level: 50 } },
+  { id: 'title.rookie', kind: 'title', name: 'Rookie', unlock: { track: 'season-1', level: 1 } },
+  { id: 'title.oche-regular', kind: 'title', name: 'Oche Regular', unlock: { track: 'season-1', level: 2 } },
+  { id: 'title.fresh-tungsten', kind: 'title', name: 'Fresh Tungsten', unlock: { track: 'season-1', level: 6 } },
+  { id: 'title.pub-player', kind: 'title', name: 'Pub Player', unlock: { track: 'season-1', level: 9 } },
+  { id: 'title.treble-hunter', kind: 'title', name: 'Treble Hunter', unlock: { track: 'season-1', level: 11 } },
+  { id: 'title.ton-chaser', kind: 'title', name: 'Ton Chaser', unlock: { track: 'season-1', level: 14 } },
+  { id: 'title.hot-hand', kind: 'title', name: 'Hot Hand', unlock: { track: 'season-1', level: 16 } },
+  { id: 'title.local-hero', kind: 'title', name: 'Local Hero', unlock: { track: 'season-1', level: 19 } },
+  { id: 'title.steel-tip', kind: 'title', name: 'Steel Tip', unlock: { track: 'season-1', level: 21 } },
+  { id: 'title.challenger', kind: 'title', name: 'Challenger', unlock: { track: 'season-1', level: 24 } },
+  { id: 'title.sharpshooter', kind: 'title', name: 'Sharpshooter', unlock: { track: 'season-1', level: 26 } },
+  { id: 'title.veteran', kind: 'title', name: 'Veteran', unlock: { track: 'season-1', level: 29 } },
+  { id: 'title.crowd-pleaser', kind: 'title', name: 'Crowd Pleaser', unlock: { track: 'season-1', level: 31 } },
+  { id: 'title.headliner', kind: 'title', name: 'Headliner', unlock: { track: 'season-1', level: 34 } },
+  { id: 'title.main-stage', kind: 'title', name: 'Main Stage', unlock: { track: 'season-1', level: 36 } },
+  { id: 'title.oche-royalty', kind: 'title', name: 'Oche Royalty', unlock: { track: 'season-1', level: 39 } },
+  { id: 'title.marquee-name', kind: 'title', name: 'Marquee Name', unlock: { track: 'season-1', level: 41 } },
+  { id: 'title.icon', kind: 'title', name: 'Icon', unlock: { track: 'season-1', level: 44 } },
+  { id: 'title.grand-master', kind: 'title', name: 'Grand Master', unlock: { track: 'season-1', level: 46 } },
+  { id: 'title.almost-legendary', kind: 'title', name: 'Almost Legendary', unlock: { track: 'season-1', level: 49 } },
+  { id: 'title.dartcade-legend', kind: 'title', name: 'Dartcade Legend', unlock: { track: 'season-1', level: 50 } },
   { id: 'title.weekly-champion', kind: 'title', name: 'Weekly Champion', unlock: { event: 'weeklyChampion' } },
   { id: 'title.fortnight', kind: 'title', name: 'Fortnight', unlock: { streak: 14 } },
   { id: 'title.never-misses', kind: 'title', name: 'Never Misses', unlock: { streak: 100 } },
-  { id: 'banner.plain', kind: 'banner', name: 'Plain', unlock: { level: 1 } },
-  { id: 'banner.chalk-scribbles', kind: 'banner', name: 'Chalk scribbles', unlock: { level: 4 } },
-  { id: 'banner.oche-tape', kind: 'banner', name: 'Oche tape', unlock: { level: 7 } },
-  { id: 'banner.cork', kind: 'banner', name: 'Cork board', unlock: { level: 12 } },
-  { id: 'banner.neon', kind: 'banner', name: 'Neon sign', unlock: { level: 17 } },
-  { id: 'banner.floodlights', kind: 'banner', name: 'Floodlights', unlock: { level: 20 }, animated: true },
-  { id: 'banner.scoreboard', kind: 'banner', name: 'Scoreboard', unlock: { level: 22 } },
-  { id: 'banner.stage', kind: 'banner', name: 'Stage walk-on', unlock: { level: 27 } },
-  { id: 'banner.smoke', kind: 'banner', name: 'Smoke', unlock: { level: 32 } },
-  { id: 'banner.arena', kind: 'banner', name: 'Arena lights', unlock: { level: 37 } },
-  { id: 'banner.fireworks', kind: 'banner', name: 'Fireworks', unlock: { level: 42 } },
-  { id: 'banner.golden-hour', kind: 'banner', name: 'Golden hour', unlock: { level: 47 } },
-  { id: 'banner.legend', kind: 'banner', name: 'Legend', unlock: { level: 50 }, animated: true },
+  { id: 'banner.plain', kind: 'banner', name: 'Plain', unlock: { track: 'season-1', level: 1 } },
+  { id: 'banner.chalk-scribbles', kind: 'banner', name: 'Chalk scribbles', unlock: { track: 'season-1', level: 4 } },
+  { id: 'banner.oche-tape', kind: 'banner', name: 'Oche tape', unlock: { track: 'season-1', level: 7 } },
+  { id: 'banner.cork', kind: 'banner', name: 'Cork board', unlock: { track: 'season-1', level: 12 } },
+  { id: 'banner.neon', kind: 'banner', name: 'Neon sign', unlock: { track: 'season-1', level: 17 } },
+  { id: 'banner.floodlights', kind: 'banner', name: 'Floodlights', unlock: { track: 'season-1', level: 20 }, animated: true },
+  { id: 'banner.scoreboard', kind: 'banner', name: 'Scoreboard', unlock: { track: 'season-1', level: 22 } },
+  { id: 'banner.stage', kind: 'banner', name: 'Stage walk-on', unlock: { track: 'season-1', level: 27 } },
+  { id: 'banner.smoke', kind: 'banner', name: 'Smoke', unlock: { track: 'season-1', level: 32 } },
+  { id: 'banner.arena', kind: 'banner', name: 'Arena lights', unlock: { track: 'season-1', level: 37 } },
+  { id: 'banner.fireworks', kind: 'banner', name: 'Fireworks', unlock: { track: 'season-1', level: 42 } },
+  { id: 'banner.golden-hour', kind: 'banner', name: 'Golden hour', unlock: { track: 'season-1', level: 47 } },
+  { id: 'banner.legend', kind: 'banner', name: 'Legend', unlock: { track: 'season-1', level: 50 }, animated: true },
   { id: 'banner.gold', kind: 'banner', name: 'Gold', unlock: { streak: 30 } },
-  { id: 'colors.dartcade', kind: 'colors', name: 'Dartcade', unlock: { level: 1 } },
-  { id: 'colors.pub-green', kind: 'colors', name: 'Pub green', unlock: { level: 5 } },
-  { id: 'colors.ice', kind: 'colors', name: 'Ice', unlock: { level: 8 } },
-  { id: 'colors.ember', kind: 'colors', name: 'Ember', unlock: { level: 13 } },
-  { id: 'colors.midnight', kind: 'colors', name: 'Midnight', unlock: { level: 18 } },
-  { id: 'colors.tungsten', kind: 'colors', name: 'Tungsten', unlock: { level: 23 } },
-  { id: 'colors.chalk-dust', kind: 'colors', name: 'Chalk dust', unlock: { level: 25 } },
-  { id: 'colors.sunset', kind: 'colors', name: 'Sunset', unlock: { level: 28 } },
-  { id: 'colors.royal', kind: 'colors', name: 'Royal', unlock: { level: 33 } },
-  { id: 'colors.carbon', kind: 'colors', name: 'Carbon', unlock: { level: 38 } },
-  { id: 'colors.aurora', kind: 'colors', name: 'Aurora', unlock: { level: 43 } },
-  { id: 'colors.obsidian', kind: 'colors', name: 'Obsidian', unlock: { level: 48 } },
-  { id: 'colors.holo', kind: 'colors', name: 'Holographic', unlock: { level: 50 }, animated: true },
+  { id: 'colors.dartcade', kind: 'colors', name: 'Dartcade', unlock: { track: 'season-1', level: 1 } },
+  { id: 'colors.pub-green', kind: 'colors', name: 'Pub green', unlock: { track: 'season-1', level: 5 } },
+  { id: 'colors.ice', kind: 'colors', name: 'Ice', unlock: { track: 'season-1', level: 8 } },
+  { id: 'colors.ember', kind: 'colors', name: 'Ember', unlock: { track: 'season-1', level: 13 } },
+  { id: 'colors.midnight', kind: 'colors', name: 'Midnight', unlock: { track: 'season-1', level: 18 } },
+  { id: 'colors.tungsten', kind: 'colors', name: 'Tungsten', unlock: { track: 'season-1', level: 23 } },
+  { id: 'colors.chalk-dust', kind: 'colors', name: 'Chalk dust', unlock: { track: 'season-1', level: 25 } },
+  { id: 'colors.sunset', kind: 'colors', name: 'Sunset', unlock: { track: 'season-1', level: 28 } },
+  { id: 'colors.royal', kind: 'colors', name: 'Royal', unlock: { track: 'season-1', level: 33 } },
+  { id: 'colors.carbon', kind: 'colors', name: 'Carbon', unlock: { track: 'season-1', level: 38 } },
+  { id: 'colors.aurora', kind: 'colors', name: 'Aurora', unlock: { track: 'season-1', level: 43 } },
+  { id: 'colors.obsidian', kind: 'colors', name: 'Obsidian', unlock: { track: 'season-1', level: 48 } },
+  { id: 'colors.holo', kind: 'colors', name: 'Holographic', unlock: { track: 'season-1', level: 50 }, animated: true },
   { id: 'colors.oche-red', kind: 'colors', name: 'Oche red', unlock: { event: 'rankedGold' } },
   { id: 'colors.gold-leaf', kind: 'colors', name: 'Gold leaf', unlock: { streak: 30 } },
   // Pictures: `picture.<finish>` is the avatar finish of that id (shared/avatarFinishes.ts), on either layer
-  { id: 'picture.classic', kind: 'picture', name: 'Classic', unlock: { level: 1 } },
-  { id: 'picture.white', kind: 'picture', name: 'White', unlock: { level: 1 } },
-  { id: 'picture.red', kind: 'picture', name: 'Red', unlock: { level: 1 } },
-  { id: 'picture.sky', kind: 'picture', name: 'Sky', unlock: { level: 1 } },
-  { id: 'picture.amber', kind: 'picture', name: 'Amber', unlock: { level: 1 } },
-  { id: 'picture.pink', kind: 'picture', name: 'Pink', unlock: { level: 1 } },
-  { id: 'picture.violet', kind: 'picture', name: 'Violet', unlock: { level: 1 } },
-  { id: 'picture.mint', kind: 'picture', name: 'Mint', unlock: { level: 1 } },
-  { id: 'picture.paper', kind: 'picture', name: 'Paper', unlock: { level: 1 } },
-  { id: 'picture.chalk', kind: 'picture', name: 'Chalk', unlock: { level: 3 } },
-  { id: 'picture.arcade', kind: 'picture', name: 'Arcade', unlock: { level: 5 } },
-  { id: 'picture.origami', kind: 'picture', name: 'Origami', unlock: { level: 8 } },
-  { id: 'picture.bronze', kind: 'picture', name: 'Bronze', unlock: { level: 10 } },
-  { id: 'picture.patch', kind: 'picture', name: 'Patch', unlock: { level: 13 } },
-  { id: 'picture.blueprint', kind: 'picture', name: 'Blueprint', unlock: { level: 15 } },
-  { id: 'picture.peppermint', kind: 'picture', name: 'Peppermint', unlock: { level: 18 } },
-  { id: 'picture.graffiti', kind: 'picture', name: 'Graffiti', unlock: { level: 20 } },
-  { id: 'picture.chrome', kind: 'picture', name: 'Chrome', unlock: { level: 25 } },
-  { id: 'picture.topo', kind: 'picture', name: 'Topo', unlock: { level: 28 } },
-  { id: 'picture.circuit', kind: 'picture', name: 'Circuit', unlock: { level: 30 } },
-  { id: 'picture.neon', kind: 'picture', name: 'Neon', unlock: { level: 35 } },
-  { id: 'picture.koi', kind: 'picture', name: 'Koi pond', unlock: { level: 38 } },
-  { id: 'picture.stained-glass', kind: 'picture', name: 'Stained glass', unlock: { level: 40 } },
-  { id: 'picture.inferno', kind: 'picture', name: 'Inferno', unlock: { level: 45 }, animated: true },
-  { id: 'picture.synthwave', kind: 'picture', name: 'Synthwave', unlock: { level: 48 } },
-  { id: 'picture.gold', kind: 'picture', name: 'Gold', unlock: { level: 50 } },
+  { id: 'picture.classic', kind: 'picture', name: 'Classic', unlock: { track: 'season-1', level: 1 } },
+  { id: 'picture.white', kind: 'picture', name: 'White', unlock: { track: 'season-1', level: 1 } },
+  { id: 'picture.red', kind: 'picture', name: 'Red', unlock: { track: 'season-1', level: 1 } },
+  { id: 'picture.sky', kind: 'picture', name: 'Sky', unlock: { track: 'season-1', level: 1 } },
+  { id: 'picture.amber', kind: 'picture', name: 'Amber', unlock: { track: 'season-1', level: 1 } },
+  { id: 'picture.pink', kind: 'picture', name: 'Pink', unlock: { track: 'season-1', level: 1 } },
+  { id: 'picture.violet', kind: 'picture', name: 'Violet', unlock: { track: 'season-1', level: 1 } },
+  { id: 'picture.mint', kind: 'picture', name: 'Mint', unlock: { track: 'season-1', level: 1 } },
+  { id: 'picture.paper', kind: 'picture', name: 'Paper', unlock: { track: 'season-1', level: 1 } },
+  { id: 'picture.chalk', kind: 'picture', name: 'Chalk', unlock: { track: 'season-1', level: 3 } },
+  { id: 'picture.arcade', kind: 'picture', name: 'Arcade', unlock: { track: 'season-1', level: 5 } },
+  { id: 'picture.origami', kind: 'picture', name: 'Origami', unlock: { track: 'season-1', level: 8 } },
+  { id: 'picture.bronze', kind: 'picture', name: 'Bronze', unlock: { track: 'season-1', level: 10 } },
+  { id: 'picture.patch', kind: 'picture', name: 'Patch', unlock: { track: 'season-1', level: 13 } },
+  { id: 'picture.blueprint', kind: 'picture', name: 'Blueprint', unlock: { track: 'season-1', level: 15 } },
+  { id: 'picture.peppermint', kind: 'picture', name: 'Peppermint', unlock: { track: 'season-1', level: 18 } },
+  { id: 'picture.graffiti', kind: 'picture', name: 'Graffiti', unlock: { track: 'season-1', level: 20 } },
+  { id: 'picture.chrome', kind: 'picture', name: 'Chrome', unlock: { track: 'season-1', level: 25 } },
+  { id: 'picture.topo', kind: 'picture', name: 'Topo', unlock: { track: 'season-1', level: 28 } },
+  { id: 'picture.circuit', kind: 'picture', name: 'Circuit', unlock: { track: 'season-1', level: 30 } },
+  { id: 'picture.neon', kind: 'picture', name: 'Neon', unlock: { track: 'season-1', level: 35 } },
+  { id: 'picture.koi', kind: 'picture', name: 'Koi pond', unlock: { track: 'season-1', level: 38 } },
+  { id: 'picture.stained-glass', kind: 'picture', name: 'Stained glass', unlock: { track: 'season-1', level: 40 } },
+  { id: 'picture.inferno', kind: 'picture', name: 'Inferno', unlock: { track: 'season-1', level: 45 }, animated: true },
+  { id: 'picture.synthwave', kind: 'picture', name: 'Synthwave', unlock: { track: 'season-1', level: 48 } },
+  { id: 'picture.gold', kind: 'picture', name: 'Gold', unlock: { track: 'season-1', level: 50 } },
   { id: 'picture.hot-streak', kind: 'picture', name: 'Hot streak', unlock: { streak: 7 } },
   { id: 'picture.crystal', kind: 'picture', name: 'Crystal', unlock: { event: 'rankedWins' } },
   // Nothing unlocks these yet (there are no achievements), so players don't see them (`obtainable`)
@@ -380,24 +388,24 @@ export const PERKS: readonly Perk[] = [
   { id: 'picture.toxic', kind: 'picture', name: 'Toxic', unlock: { challenge: 'Minigolf hole in one' } },
   { id: 'picture.walnut', kind: 'picture', name: 'Walnut', unlock: { challenge: 'Play 20 games with friends' } },
   { id: 'picture.glitch', kind: 'picture', name: 'Glitch', unlock: { challenge: 'Launch week event' } },
-  { id: 'frame.none', kind: 'frame', name: 'No frame', unlock: { level: 1 } },
-  { id: 'frame.bronze', kind: 'frame', name: 'Bronze', unlock: { level: 10 } },
-  { id: 'frame.silver', kind: 'frame', name: 'Silver', unlock: { level: 20 } },
-  { id: 'frame.gold', kind: 'frame', name: 'Gold', unlock: { level: 30 } },
-  { id: 'frame.platinum', kind: 'frame', name: 'Platinum', unlock: { level: 40 } },
-  { id: 'frame.legend', kind: 'frame', name: 'Legend', unlock: { level: 50 }, animated: true },
-  { id: 'name.plain', kind: 'name', name: 'Plain', unlock: { level: 1 } },
-  { id: 'name.gold', kind: 'name', name: 'Gold name', unlock: { level: 50 }, animated: true },
-  { id: 'sound.none', kind: 'sound', name: 'No sounds', unlock: { level: 1 } },
-  { id: 'sound.pub', kind: 'sound', name: 'Pub', unlock: { level: 15 } },
-  { id: 'sound.arcade', kind: 'sound', name: 'Arcade', unlock: { level: 35 } },
-  { id: 'sound.stadium', kind: 'sound', name: 'Stadium', unlock: { level: 45 } },
-  { id: 'sound.legend', kind: 'sound', name: 'Legend', unlock: { level: 50 } },
-  { id: 'celebration.standard', kind: 'celebration', name: 'Standard', unlock: { level: 1 } },
-  { id: 'celebration.confetti', kind: 'celebration', name: 'Confetti', unlock: { level: 30 } },
-  { id: 'celebration.fireworks', kind: 'celebration', name: 'Fireworks', unlock: { level: 40 } },
-  { id: 'celebration.legend', kind: 'celebration', name: 'Legend', unlock: { level: 50 } },
-  { id: 'badge.none', kind: 'badge', name: 'No badge', unlock: { level: 1 } },
+  { id: 'frame.none', kind: 'frame', name: 'No frame', unlock: { track: 'season-1', level: 1 } },
+  { id: 'frame.bronze', kind: 'frame', name: 'Bronze', unlock: { track: 'season-1', level: 10 } },
+  { id: 'frame.silver', kind: 'frame', name: 'Silver', unlock: { track: 'season-1', level: 20 } },
+  { id: 'frame.gold', kind: 'frame', name: 'Gold', unlock: { track: 'season-1', level: 30 } },
+  { id: 'frame.platinum', kind: 'frame', name: 'Platinum', unlock: { track: 'season-1', level: 40 } },
+  { id: 'frame.legend', kind: 'frame', name: 'Legend', unlock: { track: 'season-1', level: 50 }, animated: true },
+  { id: 'name.plain', kind: 'name', name: 'Plain', unlock: { track: 'season-1', level: 1 } },
+  { id: 'name.gold', kind: 'name', name: 'Gold name', unlock: { track: 'season-1', level: 50 }, animated: true },
+  { id: 'sound.none', kind: 'sound', name: 'No sounds', unlock: { track: 'season-1', level: 1 } },
+  { id: 'sound.pub', kind: 'sound', name: 'Pub', unlock: { track: 'season-1', level: 15 } },
+  { id: 'sound.arcade', kind: 'sound', name: 'Arcade', unlock: { track: 'season-1', level: 35 } },
+  { id: 'sound.stadium', kind: 'sound', name: 'Stadium', unlock: { track: 'season-1', level: 45 } },
+  { id: 'sound.legend', kind: 'sound', name: 'Legend', unlock: { track: 'season-1', level: 50 } },
+  { id: 'celebration.standard', kind: 'celebration', name: 'Standard', unlock: { track: 'season-1', level: 1 } },
+  { id: 'celebration.confetti', kind: 'celebration', name: 'Confetti', unlock: { track: 'season-1', level: 30 } },
+  { id: 'celebration.fireworks', kind: 'celebration', name: 'Fireworks', unlock: { track: 'season-1', level: 40 } },
+  { id: 'celebration.legend', kind: 'celebration', name: 'Legend', unlock: { track: 'season-1', level: 50 } },
+  { id: 'badge.none', kind: 'badge', name: 'No badge', unlock: { track: 'season-1', level: 1 } },
   // A thank-you for a donation, never bought and never earned; shown only once its holder wears it
   { id: 'badge.supporter', kind: 'badge', name: 'Supporter', unlock: { grant: 'supporter' } },
 ]
@@ -433,18 +441,25 @@ export const DEFAULT_EQUIPPED: Equipped = {
   badge: 'badge.none',
 }
 
-/** The perks level `level` has reached. */
-export const levelPerks = (level: number): Perk[] => PERKS.filter(p => 'level' in p.unlock && p.unlock.level <= level)
+type TrackPerk = Perk & { unlock: { track: TrackId; level: number } }
+const isTrackPerk = (p: Perk): p is TrackPerk => 'track' in p.unlock
+// Each track's perks, cheapest level first
+const BY_TRACK = new Map<TrackId, TrackPerk[]>()
+for (const p of PERKS.filter(isTrackPerk).sort((a, b) => a.unlock.level - b.unlock.level))
+  BY_TRACK.set(p.unlock.track, [...(BY_TRACK.get(p.unlock.track) ?? []), p])
+const perksOf = (track: TrackId): TrackPerk[] => BY_TRACK.get(track) ?? []
+/** The perks `track` gives up to `level`. */
+export const trackPerks = (track: TrackId, level: number): Perk[] => perksOf(track).filter(p => p.unlock.level <= level)
+/** What every account holds from the start: every track's level 1. */
+export const FREE_PERKS: readonly Perk[] = PERKS.filter(p => 'track' in p.unlock && p.unlock.level === 1)
 /** The perks a streak of `days` has reached. */
 export const streakPerks = (days: number): Perk[] => PERKS.filter(p => 'streak' in p.unlock && p.unlock.streak <= days)
-/** The next perk a level unlocks after `level`. */
-export const nextLevelPerk = (level: number): Perk | null =>
-  PERKS.filter(p => 'level' in p.unlock && p.unlock.level > level).sort((a, b) => levelOfUnlock(a) - levelOfUnlock(b))[0] ?? null
-const levelOfUnlock = (p: Perk): number => ('level' in p.unlock ? p.unlock.level : Infinity)
+/** The next perk `track` unlocks after `level`. */
+export const nextLevelPerk = (track: TrackId, level: number): Perk | null => perksOf(track).find(p => p.unlock.level > level) ?? null
 
 /** Where a perk comes from, in a few words: 'Level 15', '14-day streak', 'Reach ranked Gold'. */
 export function unlockText(u: Unlock): string {
-  if ('level' in u) return `Level ${u.level}`
+  if ('track' in u) return `Level ${u.level}`
   if ('streak' in u) return `${u.streak}-day streak`
   if ('challenge' in u) return u.challenge
   if ('grant' in u) return 'Donated to Dartcade'
