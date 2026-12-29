@@ -286,6 +286,216 @@
         }
       }
     },
+    "/api/admin/seasons": {
+      "get": {
+        "operationId": "listAdminSeasons",
+        "summary": "Every season with its status and players, and the rewards tracks a season can use (admin)",
+        "tags": [
+          "admin"
+        ],
+        "responses": {
+          "200": {
+            "description": "The seasons",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSeasons"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createSeason",
+        "summary": "Schedule a new season, numbered after the last (admin)",
+        "description": "It starts in the future, after every other season. 409 with the reason when it can't.",
+        "tags": [
+          "admin"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeasonInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The new season",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Season"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/api/admin/seasons/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      ],
+      "patch": {
+        "operationId": "updateSeason",
+        "summary": "Change a season (admin)",
+        "description": "Its name and planned end any time; its start and track only while it is scheduled. 409 with the reason when it can't.",
+        "tags": [
+          "admin"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeasonInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The season",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Season"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteSeason",
+        "summary": "Delete the last season while it is scheduled (admin)",
+        "tags": [
+          "admin"
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/api/admin/seasons/{id}/start": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      ],
+      "post": {
+        "operationId": "startSeason",
+        "summary": "Start the next scheduled season now, which ends the current one (admin)",
+        "tags": [
+          "admin"
+        ],
+        "responses": {
+          "200": {
+            "description": "The season",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Season"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
     "/api/admin/maintenance": {
       "get": {
         "operationId": "getAdminMaintenance",
@@ -30386,6 +30596,106 @@
           "track": {
             "type": "string",
             "description": "Its rewards track (shared/progression.ts TRACKS)"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AdminSeason": {
+        "type": "object",
+        "description": "A season as the admin page lists it",
+        "required": [
+          "id",
+          "name",
+          "track",
+          "startsAt",
+          "endsAt",
+          "status",
+          "players"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "name": {
+            "type": "string"
+          },
+          "track": {
+            "type": "string"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "past",
+              "current",
+              "scheduled"
+            ]
+          },
+          "players": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Players who earned XP in it"
+          }
+        }
+      },
+      "AdminSeasons": {
+        "type": "object",
+        "required": [
+          "seasons",
+          "tracks"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "seasons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminSeason"
+            },
+            "description": "Newest first"
+          },
+          "tracks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The rewards tracks a season can use (shared/progression.ts TRACKS)"
+          }
+        }
+      },
+      "SeasonInput": {
+        "type": "object",
+        "required": [
+          "name",
+          "track",
+          "startsAt",
+          "endsAt"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "track": {
+            "type": "string",
+            "maxLength": 40
           },
           "startsAt": {
             "type": "string",

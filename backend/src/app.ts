@@ -56,6 +56,7 @@ import { recordWatch } from './db/adminGames.js'
 import { adminRankedApiPlugin } from './api/adminRanked.js'
 import { adminFlagsApiPlugin } from './api/adminFlags.js'
 import { maintenanceApiPlugin } from './api/maintenance.js'
+import { adminSeasonsApiPlugin } from './api/adminSeasons.js'
 import { adminDungeonApiPlugin } from './api/adminDungeon.js'
 import { systemApiPlugin } from './api/system.js'
 import { adminActivityApiPlugin } from './api/adminActivity.js'
@@ -444,6 +445,7 @@ export async function buildApp({
       }
     : undefined
   await app.register(adminFlagsApiPlugin, { db, onFlagChanged })
+  await app.register(adminSeasonsApiPlugin, { db })
   await app.register(maintenanceApiPlugin, { db, push: notice => hub.sendMaintenance({ type: 'maintenance', notice }) })
   await app.register(adminDungeonApiPlugin, { db, engine })
   await app.register(adminDartSamplesApiPlugin, { db, maxBytes: samples ? maxSampleBytes() : 0 })

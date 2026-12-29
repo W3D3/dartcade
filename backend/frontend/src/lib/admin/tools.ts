@@ -18,6 +18,7 @@ import {
   ToggleRight,
   Users,
   Wrench,
+  CalendarRange,
 } from '@lucide/svelte'
 
 /** The hub's sections, in the order they are shown. */
@@ -124,6 +125,13 @@ export const ADMIN_TOOLS: AdminTool[] = [
     title: 'Maintenance notice',
     desc: 'Warn every user before planned downtime',
     icon: Wrench,
+  },
+  {
+    category: 'Operations',
+    href: '/admin/seasons',
+    title: 'Seasons',
+    desc: 'Schedule the next season and its rewards track, or start it now',
+    icon: CalendarRange,
   },
   {
     category: 'Labs',

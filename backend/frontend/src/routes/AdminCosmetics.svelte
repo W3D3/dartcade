@@ -10,8 +10,7 @@
   import { Badge } from '$lib/components/ui/badge/index.js'
   import { currentUser } from '$lib/auth'
   import { cosmeticsTrail } from '$lib/admin/breadcrumbs'
-  import { cosmeticGroups, sourceOf } from '$lib/admin/cosmetics'
-  import { unlockText } from '$shared/progression.js'
+  import { cosmeticGroups, sourceOf, unlockLine } from '$lib/admin/cosmetics'
 
   // Not an admin: nothing to see here (signed-out users are sent to the login page by App)
   $effect(() => {
@@ -43,7 +42,7 @@
                 <span class="flex-1 min-w-0 flex flex-col gap-[2px]">
                   <span class="text-[14px] font-semibold truncate">{p.name}</span>
                   <span class="font-mono text-[12px] text-text-dim truncate">{p.id}</span>
-                  <span class="text-[13px] text-text-muted">{unlockText(p.unlock)}</span>
+                  <span class="text-[13px] text-text-muted">{unlockLine(p)}</span>
                 </span>
                 <span class="flex flex-wrap justify-end gap-1 shrink-0 max-w-[45%]">
                   <Badge variant={source === 'Not unlockable yet' ? 'invited' : 'guest'}>{source}</Badge>
