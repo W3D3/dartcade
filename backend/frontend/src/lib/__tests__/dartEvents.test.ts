@@ -147,7 +147,18 @@ describe('a cut wire', () => {
   })
 
   it('plays the cut sound once with the hit switch on, nothing with it off', () => {
-    const sounds = { hit: vi.fn(), treble: vi.fn(), miss: vi.fn(), bust: vi.fn(), switchPlayer: vi.fn(), cut: vi.fn(), boom: vi.fn() }
+    const sounds = {
+      hit: vi.fn(),
+      treble: vi.fn(),
+      miss: vi.fn(),
+      bust: vi.fn(),
+      switchPlayer: vi.fn(),
+      cut: vi.fn(),
+      boom: vi.fn(),
+      goal: vi.fn(),
+      ball: vi.fn(),
+      whistle: vi.fn(),
+    }
     const on = { soundHit: true, soundTreble: false, trebleAbove: 6, soundMiss: true, soundBust: true, soundSwitch: true }
     playDartSound(dartEvent(before, after), on, sounds)
     expect(sounds.cut).toHaveBeenCalledTimes(1)
@@ -163,7 +174,18 @@ describe('the bomb', () => {
     const off = game({ boom: true })
     expect(dartEvent(live, off)).toEqual({ kind: 'boom', seat: 1 })
     expect(dartEvent(off, off)).toBeNull()
-    const sounds = { hit: vi.fn(), treble: vi.fn(), miss: vi.fn(), bust: vi.fn(), switchPlayer: vi.fn(), cut: vi.fn(), boom: vi.fn() }
+    const sounds = {
+      hit: vi.fn(),
+      treble: vi.fn(),
+      miss: vi.fn(),
+      bust: vi.fn(),
+      switchPlayer: vi.fn(),
+      cut: vi.fn(),
+      boom: vi.fn(),
+      goal: vi.fn(),
+      ball: vi.fn(),
+      whistle: vi.fn(),
+    }
     const on = { soundHit: true, soundTreble: false, trebleAbove: 6, soundMiss: true, soundBust: true, soundSwitch: true }
     playDartSound(dartEvent(live, off), on, sounds)
     playDartSound(dartEvent(live, off), { ...on, soundBust: false }, sounds)
@@ -190,5 +212,43 @@ describe('the countdown', () => {
   it('starts at the current second on a page opened below 20, and is silent when the clock is not running', () => {
     expect(run(7_400)).toEqual([8, 7, 6, 5, 4, 3, 2, 1])
     expect(run(25_000, () => false)).toEqual([])
+  })
+})
+
+describe('Dart Soccer', () => {
+  const dart = { segment: { name: 'D16', number: 16, multiplier: 2 }, score: 32 } as never
+  const at = (outcomes: string[], won = false) =>
+    game({ currentVisitDarts: outcomes.map(() => dart), outcomes, won, currentVisitHits: outcomes.map(o => o === 'ball' || o === 'goal') })
+  const sounds = () => ({
+    hit: vi.fn(),
+    treble: vi.fn(),
+    miss: vi.fn(),
+    bust: vi.fn(),
+    switchPlayer: vi.fn(),
+    cut: vi.fn(),
+    boom: vi.fn(),
+    goal: vi.fn(),
+    ball: vi.fn(),
+    whistle: vi.fn(),
+  })
+  const on = { soundHit: true, soundTreble: false, trebleAbove: 6, soundMiss: true, soundBust: true, soundSwitch: true }
+
+  it('marks a goal, a won ball and the final whistle, a wasted double stays a miss', () => {
+    expect(dartEvent(at([]), at(['goal']))?.kind).toBe('goal')
+    expect(dartEvent(at([]), at(['ball']))?.kind).toBe('ball')
+    expect(dartEvent(at(['ball']), at(['ball', 'goal'], true))?.kind).toBe('whistle')
+    expect(dartEvent(at([]), at(['wasted']))?.kind).toBe('miss')
+    expect(dartEvent(at(['goal']), at(['goal']))).toBeNull()
+  })
+
+  it('plays each sound once, silent with the hit switch off', () => {
+    const s = sounds()
+    playDartSound({ kind: 'goal', seat: 0 }, on, s)
+    playDartSound({ kind: 'ball', seat: 0 }, on, s)
+    playDartSound({ kind: 'whistle', seat: 0 }, on, s)
+    expect([s.goal, s.ball, s.whistle].map(f => f.mock.calls.length)).toEqual([1, 1, 1])
+    expect(s.hit).not.toHaveBeenCalled()
+    playDartSound({ kind: 'goal', seat: 0 }, { ...on, soundHit: false }, s)
+    expect(s.goal).toHaveBeenCalledTimes(1)
   })
 })

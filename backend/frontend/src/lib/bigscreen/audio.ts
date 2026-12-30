@@ -1,7 +1,7 @@
 // The big screen's sound: the caller's calls, the dart tones and the win sounds, decided from consecutive
 // snapshots by the same code as the match screen (caller/snapshotCaller.ts, caller/winSounds.ts), minus
 // per-player sound packs.
-import { createSnapshotCaller, playDartSound } from '../caller/snapshotCaller.js'
+import { createSnapshotCaller, playDartSound, type DartSounds } from '../caller/snapshotCaller.js'
 import { createCaller } from '../caller/player.js'
 import { BUILTIN_PREFIX, voiceClips, type Clips } from '../caller/voices.js'
 import { createWinSounds, fetchWinSounds, type WinSounds } from '../caller/winSounds.js'
@@ -32,7 +32,7 @@ export function createSettingsMemo(): (s: GameSettings) => GameSettings {
 export interface BigScreenAudioOptions {
   settings: GameSettings
   caller?: Parameters<typeof createSnapshotCaller>[0]['caller'] & { stop(): void }
-  sounds?: Pick<ReturnType<typeof createSounds>, 'hit' | 'treble' | 'miss' | 'bust' | 'switchPlayer' | 'cut' | 'boom'>
+  sounds?: DartSounds
   loadClips?: (voice: string | null) => Promise<Clips>
   loadWinSounds?: () => Promise<WinSounds | null>
   winBuiltin?: Pick<ReturnType<typeof createSounds>, 'legWin' | 'matchWin'>

@@ -28,6 +28,15 @@ takes it back.
   with the ball is no goal: the screen says "Already scored", and the board lights only the doubles you can still
   score.
 
+A dart thrown without the ball is never a missed shot: the screen says "Ball won", "Ball not won" or "Double wasted".
+"No goal" is only for a dart thrown with the ball.
+
+## Sounds
+
+A goal sounds a horn, winning the ball a tackle thud, and the final goal ends with a whistle. They follow the hit sound
+switch in the settings, the other darts follow the miss switch. With the caller on, it says "Goal" and "Ball won", and
+"Game shot" for the winning goal (a voice pack without those clips stays silent for them).
+
 In teams, the players take turns across the teams, and a team shares the ball and the goals.
 
 ## Options

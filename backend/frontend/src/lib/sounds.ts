@@ -79,6 +79,8 @@ export function createSounds(volume: () => number) {
     osc.stop(start + dur)
   }
 
+  const horn = () => [392, 494].forEach(f => tone(f, 0.55, 'sawtooth', TARGET / 4))
+
   return {
     hit: () => tone(880, 0.12, 'sine', TARGET),
     /** A treble: the hit's ping, then a higher one. */
@@ -120,6 +122,21 @@ export function createSounds(volume: () => number) {
       gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 1.4)
       src.connect(lowpass).connect(gain).connect(effectsBus(ctx))
       src.start()
+    },
+    /** The ball won: a short, firm tackle thud. */
+    ball: () => {
+      glide(260, 110, 0.12, 'triangle', TARGET)
+      tone(660, 0.1, 'sine', TARGET / 2, 0.08)
+    },
+    /** A goal: an air horn, two close notes held, over a rising cheer. */
+    goal: () => {
+      horn()
+      ;[784, 988, 1175].forEach((f, i) => tone(f, 0.2, 'triangle', TARGET / 3, 0.35 + i * 0.1))
+    },
+    /** The final whistle: three blasts, the last one long, after the goal's horn. */
+    whistle: () => {
+      horn()
+      ;[0.6, 0.85, 1.1].forEach((at, i) => glide(2900, 2700, i === 2 ? 0.7 : 0.18, 'sine', TARGET / 2, at))
     },
     /** A leg won: a quick rising major triad, the top note held. */
     legWin: () => [523, 659, 784].forEach((f, i) => tone(f, i === 2 ? 0.45 : 0.12, 'triangle', TARGET, i * 0.09)),

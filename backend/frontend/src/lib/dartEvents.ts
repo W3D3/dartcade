@@ -7,7 +7,7 @@ import { isHit, targetOf } from './bobs27/view.js'
 
 export type DartSound = 'hit' | 'double' | 'treble' | 'miss' | 'bust'
 /** `number` is the segment of a treble, which decides whether it gets the treble sound. */
-export type DartEvent = { kind: DartSound | 'switch' | 'cut' | 'boom'; seat: number; number?: number }
+export type DartEvent = { kind: DartSound | 'switch' | 'cut' | 'boom' | 'goal' | 'ball' | 'whistle'; seat: number; number?: number }
 /** What the events read of a game: the seat up, the open visit's darts, the seat whose visit just
  *  went bust (null for none), and which darts hit (left out: a dart that scores is a hit). */
 export type EventGame = {
@@ -19,6 +19,10 @@ export type EventGame = {
   cuts?: number
   /** Bomb Defusal: the bomb went off. */
   boom?: boolean
+  /** Dart Soccer: what each dart of the open visit did (a goal, a won ball, ...). */
+  outcomes?: readonly string[]
+  /** Dart Soccer: the game has a winner (the final whistle). */
+  won?: boolean
 }
 
 /** How each game mode reads as dart events; a mode added to the snapshot must say how it sounds here. */
@@ -46,7 +50,12 @@ function eventGame(s: Snapshot): EventGame {
       return { ...s.game, currentVisitHits: s.game.currentVisitDarts.map(d => isHit(d, targetOf(s.game))) }
     // A hit is a dart that won the ball or scored
     case 'soccer':
-      return { ...s.game, currentVisitHits: s.game.darts.map(d => d.outcome === 'ball' || d.outcome === 'goal') }
+      return {
+        ...s.game,
+        currentVisitHits: s.game.darts.map(d => d.outcome === 'ball' || d.outcome === 'goal'),
+        outcomes: s.game.darts.map(d => d.outcome),
+        won: s.game.winner !== null,
+      }
     // A hit is a dart that did something: a step towards killer, a life taken or healed
     case 'killer':
       return { ...s.game, currentVisitHits: s.game.darts.map(d => d.effect.kind !== 'none') }
@@ -109,6 +118,9 @@ export function dartEvent(before: EventGame, after: EventGame): DartEvent | null
     const i = now.length - 1
     const dart = now[i]
     // Around the Clock: a hit is the target, whatever the bed; otherwise anything that scores
+    if (after.won && !before.won) return { kind: 'whistle', seat }
+    const outcome = after.outcomes?.at(i)
+    if (outcome === 'goal' || outcome === 'ball') return { kind: outcome, seat }
     const hit = after.currentVisitHits ? after.currentVisitHits.at(i) === true : dart.score > 0
     if (!hit) return { kind: 'miss', seat }
     if (dart.segment.multiplier === 3) return { kind: 'treble', seat, number: dart.segment.number }
