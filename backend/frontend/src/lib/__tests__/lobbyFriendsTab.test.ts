@@ -17,7 +17,10 @@ describe('lobbyFriendRows', () => {
   it('friends to invite first, then invites waiting, then those in the lobby, then offline', () => {
     const rows = lobbyFriendRows([
       f('Sophie', 'offline'),
-      f('Max', 'online', { inYourLobby: true, status: { kind: 'lobby', lobbyId: 'l', lobbyName: 'Friday darts', joinable: true } }),
+      f('Max', 'online', {
+        inYourLobby: true,
+        status: { kind: 'lobby', lobbyId: 'l', lobbyName: 'Friday darts', joinable: true, private: false },
+      }),
       f('Tom', 'playing'),
       f('Pia', 'online', { invited: true }),
       f('Mara', 'online'),

@@ -375,7 +375,13 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('FriendsService', () => {
       await openLobby('l1', 'lena', 'friends', ['lena'])
       friends.touch(['lena'])
       await friends.flush()
-      expect(last(chris).friends[0].status).toEqual({ kind: 'lobby', lobbyId: 'l1', lobbyName: 'Friday darts', joinable: true })
+      expect(last(chris).friends[0].status).toEqual({
+        kind: 'lobby',
+        lobbyId: 'l1',
+        lobbyName: 'Friday darts',
+        joinable: true,
+        private: false,
+      })
       games.set('lena', { gameId: 'x01', sessionId: 's1' })
       friends.touch(['lena'])
       await friends.flush()

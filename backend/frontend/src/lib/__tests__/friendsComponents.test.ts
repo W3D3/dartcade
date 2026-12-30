@@ -13,7 +13,7 @@ const lena = {
   id: 'lena',
   name: 'Lena',
   friendsSince: '2026-10-01T10:00:00.000Z',
-  status: { kind: 'lobby' as const, lobbyId: 'l1', lobbyName: 'Friday darts', joinable: true },
+  status: { kind: 'lobby' as const, lobbyId: 'l1', lobbyName: 'Friday darts', joinable: true, private: false },
   inYourLobby: false,
   invited: false,
   avatar: { kind: 'none' as const },

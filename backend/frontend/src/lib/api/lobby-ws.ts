@@ -605,6 +605,10 @@ export interface FriendInLobby {
    * The lobby is open to friends and its host is your friend: join without the code
    */
   joinable: boolean
+  /**
+   * The lobby is invite-only: the name is not shown, the row says a private lobby
+   */
+  private: boolean
 }
 export interface FriendOnline {
   kind: 'online'

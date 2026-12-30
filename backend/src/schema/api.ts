@@ -5786,6 +5786,8 @@ export interface components {
                 id: string;
                 name: string;
                 hostName: string;
+                /** @description Invite-only: shown for information, with nothing to join or watch; its name is not sent (name reads Private lobby) */
+                private: boolean;
                 /**
                  * @description open: waiting to start; in_game: a game is running
                  * @enum {string}
@@ -5793,7 +5795,7 @@ export interface components {
                 state: "open" | "in_game";
                 /** @description The game mode id, from the running game or else the next game; null when none is set */
                 mode: string | null;
-                /** @description The running game (Watch it at #/watch/<sessionId>); null while the lobby is open */
+                /** @description The running game (Watch it at #/watch/<sessionId>); null while the lobby is open or private */
                 sessionId: string | null;
                 /** @description X01's start score; null for another mode or none set */
                 startScore: number | null;
@@ -10925,6 +10927,8 @@ export interface components {
             lobbyName: string;
             /** @description The lobby is open to friends and its host is your friend: join without the code */
             joinable: boolean;
+            /** @description The lobby is invite-only: the name is not shown, the row says a private lobby */
+            private: boolean;
         };
         /** FriendOnline */
         FriendOnline: {

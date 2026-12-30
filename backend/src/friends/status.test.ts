@@ -17,12 +17,16 @@ describe('friendStatus', () => {
       lobbyId: 'l1',
       lobbyName: 'Friday darts',
       joinable: true,
+      private: false,
     })
     expect(friendStatus(facts(), friendsOfViewer)).toEqual({ kind: 'online' })
   })
 
   it('joinable only while open to friends and hosted by your friend', () => {
-    expect(friendStatus(facts({ lobby: { ...lobby, access: 'invite' } }), friendsOfViewer)).toMatchObject({ joinable: false })
+    expect(friendStatus(facts({ lobby: { ...lobby, access: 'invite' } }), friendsOfViewer)).toMatchObject({
+      joinable: false,
+      private: true,
+    })
     expect(friendStatus(facts({ lobby: { ...lobby, hostUserId: 'sam' } }), friendsOfViewer)).toMatchObject({ joinable: false })
     expect(friendStatus(facts({ lobby: { ...lobby, hostUserId: null } }), friendsOfViewer)).toMatchObject({ joinable: false })
   })

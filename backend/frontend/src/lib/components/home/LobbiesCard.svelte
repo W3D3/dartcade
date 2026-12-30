@@ -48,6 +48,9 @@
           <span class="flex min-w-0 flex-1 flex-col">
             <span class="flex items-center gap-2">
               <span class="truncate text-[15px] font-semibold">{lobby.name}</span>
+              {#if lobby.private}
+                <span class="shrink-0 rounded-full bg-surface-1 px-2 py-px text-xs font-semibold text-text-muted">Private</span>
+              {/if}
               <span
                 class="inline-flex shrink-0 items-center gap-[6px] text-[12px] {lobby.state === 'open' ? 'text-accent' : 'text-text-muted'}"
               >
@@ -57,7 +60,7 @@
             </span>
             <span class="truncate text-[13px] text-text-muted">{lobbyLine(lobby)}</span>
           </span>
-          {#if lobby.state === 'open'}
+          {#if lobby.state === 'open' && !lobby.private}
             <Button
               variant="outline"
               size="sm"
@@ -73,7 +76,7 @@
         </li>
       {/each}
     </ul>
-    <p class="text-[12px] text-text-dim">Open lobbies let friends drop in.</p>
+    <p class="text-[12px] text-text-dim">Open lobbies let friends drop in. Private ones are by invite.</p>
   {:else}
     <p class="text-[14px] text-text-muted">No friends' lobbies right now.</p>
   {/if}

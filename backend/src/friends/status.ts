@@ -20,7 +20,7 @@ export function friendStatus(f: StatusFacts, viewerFriendIds: ReadonlySet<string
   if (f.lobby) {
     const host = f.lobby.hostUserId
     const joinable = f.lobby.access === 'friends' && host !== null && viewerFriendIds.has(host)
-    return { kind: 'lobby', lobbyId: f.lobby.id, lobbyName: f.lobby.name, joinable }
+    return { kind: 'lobby', lobbyId: f.lobby.id, lobbyName: f.lobby.name, joinable, private: f.lobby.access === 'invite' }
   }
   return { kind: 'online' }
 }

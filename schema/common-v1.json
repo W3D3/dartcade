@@ -405,13 +405,14 @@
     "FriendInLobby": {
       "title": "FriendInLobby",
       "type": "object",
-      "required": ["kind", "lobbyId", "lobbyName", "joinable"],
+      "required": ["kind", "lobbyId", "lobbyName", "joinable", "private"],
       "additionalProperties": false,
       "properties": {
         "kind": { "type": "string", "enum": ["lobby"] },
         "lobbyId": { "type": "string" },
         "lobbyName": { "type": "string" },
-        "joinable": { "type": "boolean", "description": "The lobby is open to friends and its host is your friend: join without the code" }
+        "joinable": { "type": "boolean", "description": "The lobby is open to friends and its host is your friend: join without the code" },
+        "private": { "type": "boolean", "description": "The lobby is invite-only: the name is not shown, the row says a private lobby" }
       }
     },
     "FriendOnline": {

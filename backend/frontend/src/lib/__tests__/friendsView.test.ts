@@ -31,13 +31,20 @@ const now = new Date('2026-10-04T20:00:00')
 describe('statusLine', () => {
   it('says what they do, coloured by kind', () => {
     expect(statusLine(friend())).toEqual({ text: 'Online', tone: 'ink' })
-    expect(statusLine(friend({ status: { kind: 'lobby', lobbyId: 'l1', lobbyName: 'Friday darts', joinable: true } }))).toEqual({
+    expect(
+      statusLine(friend({ status: { kind: 'lobby', lobbyId: 'l1', lobbyName: 'Friday darts', joinable: true, private: false } })),
+    ).toEqual({
       text: 'In Friday darts',
       tone: 'ink',
     })
     expect(
-      statusLine(friend({ inYourLobby: true, status: { kind: 'lobby', lobbyId: 'l1', lobbyName: 'Friday darts', joinable: false } })),
+      statusLine(
+        friend({ inYourLobby: true, status: { kind: 'lobby', lobbyId: 'l1', lobbyName: 'Friday darts', joinable: false, private: false } }),
+      ),
     ).toEqual({ text: 'In your lobby · Friday darts', tone: 'ink' })
+    expect(
+      statusLine(friend({ status: { kind: 'lobby', lobbyId: 'l1', lobbyName: "bob's lobby", joinable: false, private: true } })),
+    ).toEqual({ text: 'In a private lobby', tone: 'ink' })
     expect(statusLine(friend({ status: { kind: 'playing', gameId: 'x01', sessionId: 's1' } }))).toEqual({
       text: 'Playing X01',
       tone: 'playing',
@@ -51,7 +58,7 @@ describe('statusLine', () => {
 })
 
 describe('rowAction', () => {
-  const lobby = { kind: 'lobby' as const, lobbyId: 'l1', lobbyName: 'Friday darts', joinable: true }
+  const lobby = { kind: 'lobby' as const, lobbyId: 'l1', lobbyName: 'Friday darts', joinable: true, private: false }
   it('in your lobby, then join, then invite (when you are in a lobby), then invited', () => {
     expect(rowAction(friend({ inYourLobby: true, status: lobby }), true)).toBe('in-lobby')
     expect(rowAction(friend({ status: lobby }), true)).toBe('join')
