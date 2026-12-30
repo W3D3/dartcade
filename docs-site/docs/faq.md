@@ -32,7 +32,8 @@ invite them from your friends list.
 
 **Can I use a board on my friend's account?** With board sharing (early access, flag `boards.sharing.enabled`), a
 board's owner can let friends pick the board for their games. While you play at a friend's board, its menu on the match
-screen has Start, Stop, Reset and Calibrate, as for your own; its settings stay the owner's.
+screen has Start, Stop, Reset and Calibrate, as for your own; its settings stay the owner's. In **Settings → Boards**
+the shared board shows next to yours, and you can make it your default board.
 
 **Can I score without Autodarts?** With [Dartcade Vision](/vision) (early access), the bridge scores from its own
 cameras, on Linux and Windows.

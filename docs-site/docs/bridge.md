@@ -115,11 +115,21 @@ Open **Settings → Boards** to see your boards. Select one to manage it.
 
 - **Status.** The dot and the line next to the board's name say whether the bridge is online, whether it reaches the
   Board Manager, and what the board is doing.
+- **Make default board.** A new lobby seats you at your default board while it is online. Otherwise you sit at the
+  board you played on last. Select **Default board** again to clear it. You can still pick another board in the lobby.
 - **Start, Stop, Reset, Calibrate.** These run the Board Manager's own commands, through the bridge.
 - **Camera view.** The board shows your board's real camera stills under the match screen.
 - **Diagnostics.** Open this card to see the bridge's version, system and what it reads from the Board Manager. **Copy
   diagnostics** puts it on your clipboard for a bug report. The card's switch turns the bridge's error reports to the
   server on or off.
+
+:::info[Early access]
+
+With board sharing (flag `boards.sharing.enabled`), a friend's board shared with you shows next to your own, marked
+with its owner. Select it to make it your default board or to leave it. Its Start, Stop, Reset and Calibrate work
+while you play at it. The controls that stay the owner's are greyed out, and pointing at one says why.
+
+:::
 
 ## Update the bridge
 
