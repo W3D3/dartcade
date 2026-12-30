@@ -1,7 +1,7 @@
 // What the caller says, decided from the previous and the new snapshot. The server decides the
 // game; this only picks words. How a visit ended is read in $shared/visitOutcome (the lights read it too).
 
-import type { DefuseGame, Snapshot, X01Game } from '$lib/api/game-ws'
+import type { DefuseGame, Snapshot, SoccerGame, X01Game } from '$lib/api/game-ws'
 import { finishRoute } from '$shared/checkout.js'
 import { sum } from '$shared/math.js'
 import { targetOf, valueOf } from '$lib/bobs27/view'
@@ -65,16 +65,24 @@ export function callGame(s: Snapshot): CallGame | null {
   }
 }
 
+/** Dart Soccer: "Game shot" for the winning goal, else "Goal" for a goal or "Ball won" for a bull, said once per dart. */
+function soccerCalls(before: SoccerGame, after: SoccerGame): Call {
+  if (after.winner !== null) return before.winner === null ? [['gameshot']] : []
+  if (after.darts.length <= before.darts.length) return []
+  const outcome = after.darts.at(-1)?.outcome
+  if (outcome === 'goal') return [['goal']]
+  return outcome === 'ball' ? [['ball_won']] : []
+}
+
 /**
  * What the caller says for a mode without a running score, between two snapshots of the same game:
  * Killer calls "Killer" when a player becomes one, "Out" when one goes out, then "Game shot" for the
- * last one standing; Dart Soccer calls "Game shot" for the winning goal. A clip-based voice can't say
+ * last one standing; Dart Soccer calls "Goal" and "Ball won", and "Game shot" for the winning goal. A clip-based voice can't say
  * whose number, so names are left out.
  */
 export function eventCalls(before: Snapshot | null, after: Snapshot): Call {
   if (after.gameId === 'defuse' && (before === null || before.gameId === 'defuse')) return defuseCalls(before?.game ?? null, after.game)
-  if (after.gameId === 'soccer' && before?.gameId === 'soccer')
-    return after.game.winner !== null && before.game.winner === null ? [['gameshot']] : []
+  if (after.gameId === 'soccer' && before?.gameId === 'soccer') return soccerCalls(before.game, after.game)
   if (after.gameId !== 'killer' || before?.gameId !== 'killer') return []
   const was = before.game.seats
   const call: Call = after.game.seats.flatMap((s, i): Call => {

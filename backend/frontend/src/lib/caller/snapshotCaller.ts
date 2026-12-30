@@ -43,7 +43,10 @@ export function createSnapshotCaller(o: {
   }
 }
 
-type DartSounds = Pick<ReturnType<typeof createSounds>, 'hit' | 'treble' | 'miss' | 'bust' | 'switchPlayer' | 'cut' | 'boom'>
+export type DartSounds = Pick<
+  ReturnType<typeof createSounds>,
+  'hit' | 'treble' | 'miss' | 'bust' | 'switchPlayer' | 'cut' | 'boom' | 'goal' | 'ball' | 'whistle'
+>
 
 /**
  * Plays the sound of a dart event. The switches decide whether a dart sounds and which; `pack` (a sound pack of
@@ -68,6 +71,11 @@ export function playDartSound(
   // A cut wire follows the hit sound's switch and replaces it, whatever the thrower's sound pack
   if (e.kind === 'cut') {
     if (settings.soundHit) sounds.cut()
+    return
+  }
+  // A goal, the ball won and the final whistle follow the hit sound's switch and replace it
+  if (e.kind === 'goal' || e.kind === 'ball' || e.kind === 'whistle') {
+    if (settings.soundHit) sounds[e.kind]()
     return
   }
   const sound = dartSound(e.kind, settings, e.number)

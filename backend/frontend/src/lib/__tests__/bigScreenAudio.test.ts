@@ -38,6 +38,9 @@ function setup(prefs: Record<string, unknown>, kiosk = false) {
     switchPlayer: vi.fn(),
     cut: vi.fn(),
     boom: vi.fn(),
+    goal: vi.fn(),
+    ball: vi.fn(),
+    whistle: vi.fn(),
     beep: vi.fn(),
   }
   const winBuiltin = { legWin: vi.fn(), matchWin: vi.fn() }

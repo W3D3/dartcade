@@ -68,6 +68,15 @@ export const CATALOGUE: CatalogueGroup[] = [
     ],
   },
   {
+    id: 'soccer',
+    title: 'Dart Soccer',
+    hint: 'A goal, the ball won with a bull (the winning goal is “Game shot”)',
+    keys: [
+      { key: 'goal', label: 'Goal' },
+      { key: 'ball_won', label: 'Ball won' },
+    ],
+  },
+  {
     id: 'stitching',
     title: 'Stitching',
     hint: 'Words to build a call from when a pack has no whole clip for it: game shot, “and”, the leg number, “you require”',
