@@ -259,7 +259,7 @@
         </ul>
       {:else}
         <span class="text-[14px] text-text-dim"
-          >No imported voices yet.{lib.builtins.length ? ' The built-in voice is always there.' : ''}</span
+          >No imported voices yet.{lib.builtins.length ? ' The built-in voices are always there.' : ''}</span
         >
       {/if}
       {#if renameError}<ErrorText>{renameError}</ErrorText>{/if}

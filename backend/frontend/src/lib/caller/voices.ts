@@ -9,9 +9,9 @@ import { api, type VoicePackImport, type VoicePackList, type VoicePackSummary } 
 import type { Caller } from './player.js'
 
 /** The built-in voice missing keys fall back to, and the voice when none is picked. */
-export const DEFAULT_BUILTIN = 'en-adam'
+export const DEFAULT_BUILTIN = 'en-derek'
 /** Built-in voices the app ships; each one shows once its manifest loads. */
-const BUILTINS = [DEFAULT_BUILTIN]
+const BUILTINS = [DEFAULT_BUILTIN, 'en-adam']
 export const BUILTIN_PREFIX = 'builtin:'
 
 export type Clips = Record<string, string[]>
