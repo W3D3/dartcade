@@ -22,7 +22,7 @@
   import SoccerGoalRing from '$lib/components/soccer/SoccerGoalRing.svelte'
   import { soccerSlots } from '$lib/dartSlots'
   import { sideSeats } from '$lib/soccer/view'
-  import { DOUBLES } from '$shared/soccer'
+  import { DOUBLES, heldBall } from '$shared/soccer'
 
   let {
     game,
@@ -67,7 +67,17 @@
   const order = $derived(thrower === 1 ? [1, 0] : [0, 1])
   const nextSide = $derived(game.nextPlayer === null ? null : game.teamOf[game.nextPlayer])
   const slots = $derived(
-    soccerSlots({ darts, outcomes: game.darts.map(d => d.outcome), hasBall: ballNow, unique: game.cfg.unique, locked: !playing }),
+    soccerSlots({
+      darts,
+      outcomes: game.darts.map(d => d.outcome),
+      withBall: heldBall(
+        game.darts.map(d => d.outcome),
+        ballNow,
+      ),
+      hasBall: ballNow,
+      unique: game.cfg.unique,
+      locked: !playing,
+    }),
   )
   // The doubles the thrower's side may still score: all of them unless doubles must be unique
   const open = $derived(game.cfg.unique ? DOUBLES.filter(d => !game.scored[thrower].includes(d)) : DOUBLES)

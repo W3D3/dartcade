@@ -186,13 +186,21 @@ export function killerSlots(o: {
   return [...done, ...(o.locked ? notThrown(done.length) : openSlots(done.length, o.suggest ? [o.suggest] : []))]
 }
 
-const SOCCER_EFFECT = { ball: 'Ball won', goal: 'Goal', repeat: 'Already scored', wasted: 'No ball', none: 'No goal' } as const
+type SoccerEffect = 'ball' | 'goal' | 'repeat' | 'wasted' | 'none'
+/** What a dart did, in the words of what its thrower was after: a shot with the ball, winning it without. */
+const soccerEffect = (outcome: SoccerEffect, withBall: boolean): string =>
+  ({ ball: 'Ball won', goal: 'Goal', repeat: 'Already scored', wasted: 'Double wasted', none: withBall ? 'No goal' : 'Ball not won' })[
+    outcome
+  ]
 
 /** Dart Soccer: each thrown dart with what it did ("Goal", "Ball won", "Already scored"), then the next dart: any double
  *  with the ball, the bull without it; once the game is won the visit is over. */
 export function soccerSlots(o: {
   darts: ThrownDart[]
-  outcomes: readonly (keyof typeof SOCCER_EFFECT)[]
+  outcomes: readonly SoccerEffect[]
+  /** Per thrown dart: whether the side had the ball when it landed (`heldBall`). */
+  withBall: readonly boolean[]
+  /** Whether it has the ball for the next dart. */
   hasBall: boolean
   /** Doubles must be unique: the next dart needs one the side hasn't scored on. */
   unique?: boolean
@@ -200,8 +208,9 @@ export function soccerSlots(o: {
 }): Slot[] {
   const done = o.darts.slice(0, DARTS_PER_VISIT).map((d, i) => {
     const outcome = o.outcomes.at(i) ?? 'none'
-    const slot = thrownSlot(d, i, outcome === 'ball' || outcome === 'goal', SOCCER_EFFECT[outcome])
-    return { ...slot, aria: `Dart ${i + 1}: ${slot.label}, ${SOCCER_EFFECT[outcome]}` }
+    const effect = soccerEffect(outcome, o.withBall.at(i) ?? o.hasBall)
+    const slot = thrownSlot(d, i, outcome === 'ball' || outcome === 'goal', effect)
+    return { ...slot, aria: `Dart ${i + 1}: ${slot.label}, ${effect}` }
   })
   const next = o.hasBall ? { label: 'D', foot: o.unique ? 'A new double' : 'Any double' } : { label: '25', foot: 'Bull wins the ball' }
   return [...done, ...(o.locked ? notThrown(done.length) : openSlots(done.length, [next]))]
