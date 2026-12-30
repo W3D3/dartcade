@@ -25,7 +25,7 @@
         >{d.outcome === 'defused'
           ? `${fmtClock(d.timeLeftMs ?? 0)} left of ${fmtClock(d.timeS * 1000)}`
           : `${fmtClock(d.timeS * 1000)} on the clock`} · {d.busts}
-        {d.busts === 1 ? 'bust' : 'busts'} · {d.penaltyS} s a bust</span
+        {d.busts === 1 ? 'bust' : 'busts'}{d.penaltyS > 0 ? ` · ${d.penaltyS} s a bust` : ''}</span
       >
     </div>
     <ol class="flex flex-col p-0">
