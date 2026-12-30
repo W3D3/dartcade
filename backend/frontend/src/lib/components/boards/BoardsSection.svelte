@@ -3,8 +3,8 @@
   import LoadingBlock from '$lib/components/LoadingBlock.svelte'
   import { Spinner } from '$lib/components/ui/spinner'
   // Settings' Boards section (Boards, Mobile-Boards, Tablet-Boards boards): the board chips, the
-  // selected board's panel and its cards (cameras, live events, lights, game, big screen, pairing). With none yet, the
-  // Settings-Boards-Empty onboarding.
+  // selected board's panel and its cards (cameras, live events, lights, game, big screen, pairing). A friend's
+  // board shared with you is a chip too, its panel SharedBoardPanel. With none yet, the Settings-Boards-Empty onboarding.
   import { hrefs } from '$lib/routes'
   import ErrorText from '$lib/components/ErrorText.svelte'
   import {
@@ -40,8 +40,9 @@
   import BridgeInstall from './BridgeInstall.svelte'
   import BoardChips from './BoardChips.svelte'
   import SectionCard from './SectionCard.svelte'
+  import BoardTitle from './BoardTitle.svelte'
   import SharingCard from './SharingCard.svelte'
-  import SharedWithYou from './SharedWithYou.svelte'
+  import SharedBoardPanel from './SharedBoardPanel.svelte'
   import { applyBoardStatus, bmHost, bridgeLine, bridgeUpdateView, fmtDate, fmtVersion } from '$lib/boards'
   import { me } from '$lib/lobby/sockets'
   import { DOT_TEXT, bmDotColor, boardStatusOf } from '$lib/boardStatus'
@@ -53,11 +54,23 @@
   import { movedCameras } from '$lib/vision/calibration'
   import { Badge } from '$lib/components/ui/badge/index.js'
   import ConfirmModal from '$lib/components/ConfirmModal.svelte'
-  import { api, fetchBoardStatus, runBoardAction, type Board, type BoardStatus, type BoardEvent, type BoardAction } from '$lib/api'
+  import {
+    api,
+    fetchBoardStatus,
+    runBoardAction,
+    type Board,
+    type BoardStatus,
+    type BoardEvent,
+    type BoardAction,
+    type SharedBoard,
+  } from '$lib/api'
 
   let boards = $state<Board[]>([])
   let selectedId = $state<string | null>(null)
   let selected = $derived(boards.find(b => b.id === selectedId) ?? null)
+  // Friends' boards shared with you (boards.sharing.enabled)
+  let shared = $state<SharedBoard[]>([])
+  let selectedShared = $derived(shared.find(b => b.id === selectedId) ?? null)
   let cameraTs = $state(Date.now())
   let cameraInterval: ReturnType<typeof setInterval> | null = null
   let polled = $state<BoardStatus | null>(null)
@@ -74,6 +87,24 @@
   const visionOn = flag('boards.vision.enabled')
   const channelsOn = flag('bridge.channels.enabled')
   const sharingOn = flag('boards.sharing.enabled')
+
+  async function loadShared() {
+    const { data } = await api.GET('/api/boards/shared').catch(() => ({ data: undefined }))
+    if (data) shared = data.boards
+  }
+  $effect(() => {
+    if ($sharingOn) void loadShared()
+  })
+  // Its owner's bridge connects and drops without telling you: the list follows it while one is shown
+  $effect(() => {
+    if (!selectedShared) return
+    const timer = setInterval(() => void loadShared(), 10_000)
+    return () => clearInterval(timer)
+  })
+  // Nothing valid selected (none of your own yet, or a shared board just left): the first board there is
+  $effect(() => {
+    if (loaded && !selected && !selectedShared) selectedId = boards.at(0)?.id ?? shared.at(0)?.id ?? null
+  })
   // A camera board's Overview · Calibration tabs (Boards-Calibration board); SourceCard's Calibrate opens
   // the Calibrate page for every camera
   let tab = $state<'overview' | 'calibration'>('overview')
@@ -459,7 +490,7 @@
         </div>
       {/snippet}
     </LoadingBlock>
-  {:else if boards.length === 0}
+  {:else if boards.length === 0 && shared.length === 0}
     <BoardsEmpty
       onpair={(code: string) => {
         pairCode = code
@@ -469,6 +500,7 @@
   {:else}
     <BoardChips
       {boards}
+      {shared}
       {selectedId}
       {justPairedId}
       installHref={$visionOn ? hrefs.settings('boards', 'install') : null}
@@ -513,9 +545,7 @@
  font-display font-bold text-[36px] md:text-[52px] leading-[0.95] uppercase text-text"
               />
             {:else}
-              <h2 class="font-display font-bold text-[36px] md:text-[52px] leading-[0.95] tracking-hero uppercase truncate">
-                {selected.name}
-              </h2>
+              <BoardTitle name={selected.name} />
             {/if}
           </div>
           <div class="flex gap-[10px] w-full sm:w-auto">
@@ -806,11 +836,9 @@
           </div>
         </div>
       {/if}
+    {:else if selectedShared}
+      <SharedBoardPanel board={selectedShared} onleft={loadShared} />
     {/if}
-  {/if}
-
-  {#if $sharingOn && loaded && !installFor}
-    <SharedWithYou />
   {/if}
 
   {#if confirmUnpair && selected}
