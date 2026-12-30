@@ -7,6 +7,8 @@ export type HomeLobby = {
   id: string
   name: string
   hostName: string
+  /** Invite-only: listed so the card matches the friends panel, but nothing to join or watch. */
+  private: boolean
   state: 'open' | 'in_game'
   mode: string | null
   /** The running game, for Watch; null while the lobby is open. */
@@ -21,9 +23,9 @@ export type HomeLobby = {
 const GameSchema = z.object({ gameId: z.string(), config: z.object({ startScore: z.number().optional() }) })
 
 /**
- * Open lobbies of the viewer's friends that friends may join (the host is a friend and the lobby
- * is on `friends` access), newest first. One whose game is running reads `in_game` and shows that
- * game; there is nothing to join or watch there yet.
+ * Open lobbies hosted by the viewer's friends, newest first: ones on `friends` access to join, and
+ * invite-only ones marked `private`. One whose game is running reads `in_game` and shows that
+ * game; there is nothing to join or watch there yet. A private lobby never carries a session to watch.
  */
 export async function homeLobbies(db: Kysely<Database>, viewerId: string): Promise<HomeLobby[]> {
   const friendIds = await friendIdsOf(db, viewerId)
@@ -31,9 +33,8 @@ export async function homeLobbies(db: Kysely<Database>, viewerId: string): Promi
   const lobbies = await db
     .selectFrom('lobbies as l')
     .innerJoin('user as host', 'host.id', 'l.host_user_id')
-    .select(['l.id', 'l.name', 'l.next_game', 'host.name as host_name'])
+    .select(['l.id', 'l.name', 'l.next_game', 'l.access', 'host.name as host_name'])
     .where('l.closed_at', 'is', null)
-    .where('l.access', '=', 'friends')
     // As in the friends list, an Invisible host's lobby is not shown
     .where('host.invisible', '=', false)
     .where('l.host_user_id', 'in', friendIds)
@@ -63,11 +64,12 @@ export async function homeLobbies(db: Kysely<Database>, viewerId: string): Promi
     const game = live ? GameSchema.safeParse({ gameId: live.game_id, config: live.config }) : next
     return {
       id: l.id,
-      name: l.name,
+      name: l.access === 'invite' ? 'Private lobby' : l.name,
       hostName: l.host_name,
+      private: l.access === 'invite',
       state: live ? 'in_game' : 'open',
       mode: game.success ? game.data.gameId : null,
-      sessionId: live?.id ?? null,
+      sessionId: l.access === 'invite' ? null : (live?.id ?? null),
       startScore: game.success && game.data.gameId === 'x01' ? (game.data.config.startScore ?? null) : null,
       people: Number(counts?.people ?? 0),
       boards: Number(counts?.boards ?? 0),

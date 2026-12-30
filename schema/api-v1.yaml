@@ -7104,12 +7104,17 @@ components:
           type: array
           items:
             type: object
-            required: [id, name, hostName, state, mode, sessionId, startScore, people, boards]
+            required: [id, name, hostName, private, state, mode, sessionId, startScore, people, boards]
             additionalProperties: false
             properties:
               id: { type: string }
               name: { type: string }
               hostName: { type: string }
+              private:
+                {
+                  type: boolean,
+                  description: 'Invite-only: shown for information, with nothing to join or watch; its name is not sent (name reads Private lobby)',
+                }
               state: { type: string, enum: [open, in_game], description: 'open: waiting to start; in_game: a game is running' }
               mode:
                 {
@@ -7121,7 +7126,7 @@ components:
                 {
                   type: string,
                   nullable: true,
-                  description: 'The running game (Watch it at #/watch/<sessionId>); null while the lobby is open',
+                  description: 'The running game (Watch it at #/watch/<sessionId>); null while the lobby is open or private',
                 }
               startScore: { type: integer, nullable: true, description: "X01's start score; null for another mode or none set" }
               people: { type: integer, minimum: 0 }

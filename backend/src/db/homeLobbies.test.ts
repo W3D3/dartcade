@@ -59,6 +59,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('home lobbies', () => {
         id: 'lb',
         name: "bob's lobby",
         hostName: 'bob',
+        private: false,
         state: 'open',
         mode: 'x01',
         sessionId: null,
@@ -69,12 +70,17 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('home lobbies', () => {
     ])
   })
 
-  it('leaves out a lobby of a stranger, an invite-only one and a closed one', async () => {
+  it('leaves out a lobby of a stranger and a closed one, marks an invite-only one private', async () => {
     await lobby('ld', 'dan', 'DDDDDD', 'invite')
     await lobby('le', 'eve', 'EEEEEE')
     await db.updateTable('lobbies').set({ closed_at: new Date() }).where('id', '=', 'le').execute()
     await lobby('lf', 'fay', 'FFFFFF')
-    expect((await homeLobbies(db, 'ann')).map(l => l.id)).toEqual(['lb'])
+    expect((await homeLobbies(db, 'ann')).map(l => l.id)).toEqual(['ld', 'lb'])
+  })
+
+  it('lists an invite-only friend lobby as private, with no session to watch', async () => {
+    const ld = (await homeLobbies(db, 'ann')).find(l => l.id === 'ld')
+    expect(ld).toMatchObject({ private: true, name: 'Private lobby', state: 'open', sessionId: null })
   })
 
   it('shows a lobby with a running game as in_game, with that game', async () => {

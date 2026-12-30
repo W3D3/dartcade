@@ -27,6 +27,7 @@ describe('/api/home/lobbies', () => {
       id: 'l1',
       name: 'Mara’s lobby',
       hostName: 'Mara',
+      private: false,
       state: 'open',
       mode: 'x01',
       sessionId: null,

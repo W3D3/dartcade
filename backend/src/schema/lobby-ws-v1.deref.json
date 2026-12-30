@@ -4605,7 +4605,8 @@
                       "kind",
                       "lobbyId",
                       "lobbyName",
-                      "joinable"
+                      "joinable",
+                      "private"
                     ],
                     "additionalProperties": false,
                     "properties": {
@@ -4624,6 +4625,10 @@
                       "joinable": {
                         "type": "boolean",
                         "description": "The lobby is open to friends and its host is your friend: join without the code"
+                      },
+                      "private": {
+                        "type": "boolean",
+                        "description": "The lobby is invite-only: the name is not shown, the row says a private lobby"
                       }
                     }
                   },
@@ -8905,7 +8910,8 @@
                           "kind",
                           "lobbyId",
                           "lobbyName",
-                          "joinable"
+                          "joinable",
+                          "private"
                         ],
                         "additionalProperties": false,
                         "properties": {
@@ -8924,6 +8930,10 @@
                           "joinable": {
                             "type": "boolean",
                             "description": "The lobby is open to friends and its host is your friend: join without the code"
+                          },
+                          "private": {
+                            "type": "boolean",
+                            "description": "The lobby is invite-only: the name is not shown, the row says a private lobby"
                           }
                         }
                       },

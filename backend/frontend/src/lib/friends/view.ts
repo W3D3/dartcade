@@ -35,7 +35,10 @@ export function statusLine(f: Friend): { text: string; tone: 'ink' | 'playing' |
     case 'playing':
       return { text: `Playing ${gameName(s.gameId)}`, tone: 'playing' }
     case 'lobby':
-      return { text: f.inYourLobby ? `In your lobby · ${s.lobbyName}` : `In ${s.lobbyName}`, tone: 'ink' }
+      return {
+        text: f.inYourLobby ? `In your lobby · ${s.lobbyName}` : s.private ? 'In a private lobby' : `In ${s.lobbyName}`,
+        tone: 'ink',
+      }
     case 'online':
       return { text: 'Online', tone: 'ink' }
     case 'offline':
