@@ -205,7 +205,7 @@ export const defuseModule: GameModule<DefuseState, DefuseConfig, DefuseView, 'de
   version: 6,
   // The last cut stops the clock and ends the game on that dart; it doesn't wait for Finish
   noFinishHold: true,
-  defaultConfig: { difficulty: 'normal', custom: PRESETS.normal, penaltyS: 15, bullValue: '25_50' },
+  defaultConfig: { difficulty: 'normal', custom: PRESETS.normal, penaltyS: 0, bullValue: '25_50' },
   configMeta,
 
   validate(cfg: DefuseConfig, players: Player[]): string | null {
