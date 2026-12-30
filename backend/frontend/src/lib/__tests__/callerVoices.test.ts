@@ -1,5 +1,17 @@
-import { describe, it, expect } from 'vitest'
-import { builtinClipUrls, clipUrl, importErrorText, keptText, packClipUrls, sampleKey, storageUse } from '../caller/voices.js'
+import { existsSync, readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { afterEach, describe, it, expect, vi } from 'vitest'
+import {
+  builtinClipUrls,
+  clipUrl,
+  DEFAULT_BUILTIN,
+  importErrorText,
+  keptText,
+  packClipUrls,
+  sampleKey,
+  storageUse,
+  voiceClips,
+} from '../caller/voices.js'
 
 const MiB = 1024 * 1024
 const sha = 'a'.repeat(64)
@@ -14,6 +26,36 @@ describe('clip URLs', () => {
     expect(builtinClipUrls('en-adam', { gameshot: ['game shot.mp3', 'gs2.mp3'] })).toEqual({
       gameshot: ['/voices/en-adam/game%20shot.mp3', '/voices/en-adam/gs2.mp3'],
     })
+  })
+})
+
+describe('the built-in voices', () => {
+  const folder = (id: string) => resolve(__dirname, '../../../public/voices', id)
+  const clipsOf = (id: string) =>
+    (JSON.parse(readFileSync(resolve(folder(id), 'manifest.json'), 'utf8')) as { clips: Record<string, string[]> }).clips
+
+  it('say the same calls, so the default is never silent where Adam speaks', () => {
+    expect(Object.keys(clipsOf(DEFAULT_BUILTIN)).sort()).toEqual(Object.keys(clipsOf('en-adam')).sort())
+  })
+
+  describe('which voice a setting picks', () => {
+    afterEach(() => vi.unstubAllGlobals())
+    const stubFetch = () =>
+      vi.stubGlobal('fetch', (url: string) => Promise.resolve(Response.json({ id: 'x', name: 'x', clips: { '20': [`${url}#20.mp3`] } })))
+    const firstClip = async (voice: string | null) => (await voiceClips(voice))['20'][0]
+
+    it('plays the default voice when none is picked, and Adam only when picked', async () => {
+      stubFetch()
+      expect(await firstClip(null)).toContain(`/voices/${DEFAULT_BUILTIN}/`)
+      expect(await firstClip('builtin:en-adam')).toContain('/voices/en-adam/')
+    })
+  })
+
+  it.each([DEFAULT_BUILTIN, 'en-adam'])('%s ships every clip its manifest names', id => {
+    const missing = Object.values(clipsOf(id))
+      .flat()
+      .filter(file => !existsSync(resolve(folder(id), file)))
+    expect(missing).toEqual([])
   })
 })
 
