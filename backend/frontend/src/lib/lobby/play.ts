@@ -6,7 +6,6 @@ import type { LobbySummary } from '$lib/api/lobby-ws'
 import { createLobby } from './create'
 import { lobbyActions } from './actions'
 import { describeConflict } from './input'
-import type { OwnBoard } from './rules'
 
 export type PlayAction = 'create' | 'continue' | 'open'
 
@@ -26,17 +25,6 @@ export function playLabel(action: PlayAction): string {
 /** "New lobby" under the main button: only for the host of a solo lobby with no game running (nobody gets left behind). */
 export function offersNewLobby(lobby: Pick<LobbySummary, 'youHost' | 'solo' | 'sessionId'> | null): boolean {
   return lobby !== null && lobby.youHost && lobby.solo && lobby.sessionId === null
-}
-
-/** The lobby page, carrying the board picked with "Play on this board" (it moves your row there). */
-export function lobbyPath(board: string | null): string {
-  return board ? `/lobby?board=${encodeURIComponent(board)}` : '/lobby'
-}
-
-/** The board to move your row to: one of your boards that you aren't on yet, else null. */
-export function boardToApply(target: string | null, current: string | null, own: OwnBoard[]): string | null {
-  if (!target || target === current || !own.some(b => b.id === target)) return null
-  return target
 }
 
 export type NextGame = { gameId: string; config: Record<string, unknown> }

@@ -1,13 +1,12 @@
 <script lang="ts">
   // A friend's board shared with you (boards.sharing.enabled), selected on the Boards page: the same
   // panel as your own board's, with what the server lets you do. You pick it for a game and leave the
-  // share; Start, Stop, Reset and Calibrate work only while you play at it (findControllableBoard,
+  // share, and make it your default board; Start, Stop, Reset and Calibrate work only while you play at it (findControllableBoard,
   // read from the status poll's 403), a camera board's calibration stays the owner's, and every other
   // card (cameras, live events, lights, game, big screen, detection, bridge, pairing) is the owner's
   // and is not shown.
   import { Pencil, Play, RotateCcw, Share2, Square, Sun } from '@lucide/svelte'
   import { onDestroy } from 'svelte'
-  import { push } from 'svelte-spa-router'
   import { api, runBoardAction, type BoardAction, type BoardStatus, type SharedBoard } from '$lib/api'
   import { currentUser } from '$lib/auth'
   import { DOT_TEXT, bmDotColor, boardStatusOf, polledStatus } from '$lib/boardStatus'
@@ -17,6 +16,7 @@
   import ErrorText from '$lib/components/ErrorText.svelte'
   import { createToast } from '$lib/toast'
   import BoardStatusDot from '../BoardStatusDot.svelte'
+  import DefaultBoardButton from './DefaultBoardButton.svelte'
   import NotAllowed from './NotAllowed.svelte'
   import SectionCard from './SectionCard.svelte'
   import BoardTitle from './BoardTitle.svelte'
@@ -120,14 +120,7 @@
       <BoardTitle name={board.name} />
     </div>
     <div class="flex gap-[10px] w-full sm:w-auto">
-      <button
-        type="button"
-        onclick={() => push(`/?board=${board.id}`)}
-        class="grow sm:grow-0 h-[52px] px-5 whitespace-nowrap rounded-lg border-0 bg-text text-accent-fg text-[16px]
- font-semibold cursor-pointer transition-opacity hover:opacity-90"
-      >
-        Play on this board
-      </button>
+      <DefaultBoardButton boardId={board.id} boardName={board.name} />
       <NotAllowed reason="Only {owner} can rename this board.">
         {#snippet children(props: Record<string, unknown>)}
           <button

@@ -43,6 +43,8 @@
   import BoardTitle from './BoardTitle.svelte'
   import SharingCard from './SharingCard.svelte'
   import SharedBoardPanel from './SharedBoardPanel.svelte'
+  import DefaultBoardButton from './DefaultBoardButton.svelte'
+  import { defaultBoard, setDefaultBoard } from '$lib/defaultBoard'
   import { applyBoardStatus, bmHost, bridgeLine, bridgeUpdateView, fmtDate, fmtVersion } from '$lib/boards'
   import { me } from '$lib/lobby/sockets'
   import { DOT_TEXT, bmDotColor, boardStatusOf } from '$lib/boardStatus'
@@ -319,7 +321,7 @@
       return
     }
     boards = boards.filter(b => b.id !== id)
-    selectedId = boards[0]?.id ?? null
+    if ($defaultBoard === id) setDefaultBoard(null)
     hasBoards.set(boards.length > 0)
   }
 
@@ -502,6 +504,7 @@
       {boards}
       {shared}
       {selectedId}
+      defaultId={$defaultBoard}
       {justPairedId}
       installHref={$visionOn ? hrefs.settings('boards', 'install') : null}
       onselect={(id: string) => (selectedId = id)}
@@ -549,14 +552,7 @@
             {/if}
           </div>
           <div class="flex gap-[10px] w-full sm:w-auto">
-            <button
-              type="button"
-              onclick={() => push(`/?board=${selectedId}`)}
-              class="grow sm:grow-0 h-[52px] px-5 whitespace-nowrap rounded-lg border-0 bg-text text-accent-fg text-[16px]
- font-semibold cursor-pointer transition-opacity hover:opacity-90"
-            >
-              Play on this board
-            </button>
+            <DefaultBoardButton boardId={selected.id} boardName={selected.name} />
             <button
               type="button"
               onclick={startEdit}
@@ -837,7 +833,13 @@
         </div>
       {/if}
     {:else if selectedShared}
-      <SharedBoardPanel board={selectedShared} onleft={loadShared} />
+      <SharedBoardPanel
+        board={selectedShared}
+        onleft={() => {
+          if ($defaultBoard === selectedShared.id) setDefaultBoard(null)
+          void loadShared()
+        }}
+      />
     {/if}
   {/if}
 

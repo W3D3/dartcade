@@ -28327,6 +28327,13 @@
             "nullable": true,
             "description": "The bot speed you picked last, preselected the next time"
           },
+          "defaultBoard": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "nullable": true,
+            "description": "Your default board (Boards page): a lobby seats you at it while it is online and yours or shared with you; null: your usual board"
+          },
           "rumConsent": {
             "type": "object",
             "additionalProperties": false,

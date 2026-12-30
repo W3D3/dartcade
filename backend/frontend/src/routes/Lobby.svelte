@@ -32,7 +32,6 @@
   import { rematchStep, shouldOpenGame, startGame, type StartOutcome } from '$lib/lobby/start'
   import { createLobby } from '$lib/lobby/create'
   import { lobbyActions, type LobbyActions } from '$lib/lobby/actions'
-  import { boardToApply } from '$lib/lobby/play'
   import { createLobbyStore, me, type LobbyEnd } from '$lib/lobby/sockets'
 
   let lobby = $state<Lobby | null>(null)
@@ -175,22 +174,6 @@
   // A duo's search runs from its lobby: the panel replaces the next game, the people are locked
   const searchingDuo = $derived($me?.matchmaking?.search?.mode === '2v2')
   const mine = $derived(lobby ? myRow(lobby, viewerId) : null)
-
-  // "Play on this board" (Boards page, then New game): move your row to that board once your
-  // row and boards are known. Plain, not state: the effect clears it once it's handled, and
-  // drops it from the URL so a reload doesn't move you again.
-  let boardFromLink = new URLSearchParams($querystring ?? '').get('board')
-  const myRowId = $derived(mine?.id ?? null)
-  const myBoardId = $derived(mine?.boardId ?? null)
-  $effect(() => {
-    const personId = myRowId,
-      current = myBoardId
-    if (!boardFromLink || !personId) return
-    const target = boardToApply(boardFromLink, current, ownBoards)
-    boardFromLink = null
-    void replace('/lobby')
-    if (target) void updatePerson(personId, { boardId: target })
-  })
 
   // Rematch on the win screen (#/lobby?rematch=1): start the same game again (solo) or get ready
   // (shared), or back to Play if the lobby closed meanwhile (see rematchStep). Plain, not state:

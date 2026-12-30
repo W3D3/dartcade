@@ -84,6 +84,8 @@ export interface GameSettings {
   botLevel: number | null
   /** The bot speed the player picked last; null: never chose one. */
   botSpeed: BotSpeed | null
+  /** The board a new lobby seats you at while it is online and yours to use (Boards page); null: your usual one. */
+  defaultBoard: string | null
 }
 
 export const BOARD_VIEWS = ['svg', 'cam1', 'cam2', 'cam3', 'combined'] as const
@@ -146,6 +148,7 @@ export const defaultSettings: GameSettings = {
   dungeonAudioFocusOnly: true,
   botLevel: null,
   botSpeed: null,
+  defaultBoard: null,
 }
 
 export const SETTINGS_KEY = 'dartcade_game_settings'
@@ -230,6 +233,7 @@ const SettingsSchema = z
     // A level outside today's scale (it changed) falls back to null: the picker's default
     botLevel: z.number().int().min(1).max(LEVEL_AVERAGE.length).nullable().catch(null).default(null),
     botSpeed: z.enum(BOT_SPEEDS).nullable().catch(null).default(null),
+    defaultBoard: z.string().min(1).nullable().catch(null).default(null),
   })
   .catch({ ...d })
 

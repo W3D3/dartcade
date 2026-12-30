@@ -68,6 +68,10 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('LobbyService', () => {
     await db.deleteFrom('lobby_people').execute()
     await db.deleteFrom('lobbies').execute()
     await db.deleteFrom('friendships').execute()
+    await db
+      .updateTable('user')
+      .set({ preferences: sql`'{}'::jsonb` })
+      .execute()
     online.clear()
     for (const b of ['living', 'lenas', 'garage']) online.add(b)
     engineStore = makeStore()
@@ -167,6 +171,29 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('LobbyService', () => {
       expect(lobby?.people).toMatchObject([{ userId: 'chris', name: 'Christoph', boardId: 'living', ready: false, plays: true }])
       expect(lobby?.activity.map(a => a.kind)).toEqual(['opened'])
       expect(await lobbies.current('chris')).toEqual(ref)
+    })
+
+    it('seats you at your default board while it is online and yours to use, else your usual one', async () => {
+      const prefer = (userId: string, defaultBoard: string) =>
+        db
+          .updateTable('user')
+          .set({ preferences: sql`${JSON.stringify({ defaultBoard })}::jsonb` })
+          .where('id', '=', userId)
+          .execute()
+      await prefer('chris', 'garage')
+      await prefer('lena', 'garage') // Christoph's, not shared with her
+      online.delete('garage')
+      const offline = await lobbies.create('chris')
+      expect((await lobbies.view(offline.id))?.people[0]?.boardId).toBe('living')
+      await lobbies.close('chris', offline.id)
+
+      online.add('garage')
+      const { id, code } = await lobbies.create('chris')
+      await lobbies.join('lena', id, code)
+      expect((await lobbies.view(id))?.people.map(p => [p.userId, p.boardId])).toEqual([
+        ['chris', 'garage'],
+        ['lena', 'lenas'],
+      ])
     })
 
     it('refuses a second lobby, even when two creates race', async () => {

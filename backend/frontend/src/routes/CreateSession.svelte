@@ -23,7 +23,6 @@
   import { userCourses } from '$lib/minigolf/userCourses'
   import {
     chosenGame as pickChosenGame,
-    lobbyPath,
     offersNewLobby,
     playAction,
     playLabel,
@@ -190,8 +189,6 @@
   )
   const invites = $derived($me?.invites.length ?? 0)
 
-  // "Play on this board" on the Boards page (#/play?board=): the lobby page moves your row there
-  const boardFromLink = new URLSearchParams($querystring ?? '').get('board')
   // New lobby: only while you host a solo lobby with no game running (nobody gets left behind)
   const newLobby = $derived(offersNewLobby($me?.lobby ?? null))
   // Until /ws/me arrives the page doesn't know your lobby: no button yet, so nobody creates a
@@ -209,7 +206,7 @@
     if (busy || loading) return
     error = ''
     if (action === 'open') {
-      void push(lobbyPath(boardFromLink))
+      void push('/lobby')
       return
     }
     const picked = chosenGame()
@@ -218,7 +215,7 @@
     try {
       const failed = await saveNextGame($me?.lobby?.id ?? null, picked)
       if (failed) error = failed
-      else void push(lobbyPath(boardFromLink))
+      else void push('/lobby')
     } finally {
       busy = false
     }
@@ -235,7 +232,7 @@
     try {
       const failed = await startFreshLobby(lobbyId, picked)
       if (failed) error = failed
-      else void push(lobbyPath(boardFromLink))
+      else void push('/lobby')
     } finally {
       busy = false
     }
