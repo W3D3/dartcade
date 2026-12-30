@@ -9083,6 +9083,8 @@ export interface components {
              * @enum {string|null}
              */
             botSpeed?: "fast" | "normal" | "slow" | null;
+            /** @description Your default board (Boards page): a lobby seats you at it while it is online and yours or shared with you; null: your usual board */
+            defaultBoard?: string | null;
             /** @description Your answer to the performance-monitoring banner, so it applies on your other devices; the newest one wins */
             rumConsent?: {
                 /** @enum {string} */

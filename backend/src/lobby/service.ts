@@ -10,6 +10,7 @@ import * as q from '../db/lobbies.js'
 import { getBoardById, getUsersByIds } from '../db/queries.js'
 import { findUsableBoard } from '../boards/own.js'
 import { areFriends } from '../db/friends.js'
+import { getPreferences } from '../db/users.js'
 import { pgErrorCode, UNIQUE_VIOLATION } from '../db/errors.js'
 import { pendingInvitesFor as pendingTeamInvitesFor } from '../db/teams.js'
 import { pendingClaimsFor } from '../db/guestClaims.js'
@@ -430,12 +431,20 @@ export class LobbyService implements GameEndedConsumer {
     return refOf(lobby)
   }
 
-  // Someone coming into a lobby: their name, and their usual board to sit at
+  // Someone coming into a lobby: their name, and the board to sit at: their default board while it
+  // is online and theirs to use, else their usual one
   private async loadJoiner(userId: string): Promise<{ name: string; boardId: string | null }> {
     const user = (await getUsersByIds(this.db, [userId])).at(0)
     if (!user) throw LobbyError.notFound('account not found')
-    const board = (await q.usualBoards(this.db, [userId])).get(userId) ?? null
-    return { name: user.name, boardId: board?.id ?? null }
+    const usual = (await q.usualBoards(this.db, [userId])).get(userId) ?? null
+    return { name: user.name, boardId: (await this.defaultBoard(userId)) ?? usual?.id ?? null }
+  }
+
+  /** The user's default board (the defaultBoard preference) if it is online and they may use it; a stale one is ignored. */
+  private async defaultBoard(userId: string): Promise<string | null> {
+    const id = (await getPreferences(this.db, userId))?.defaultBoard
+    if (!id || !this.deps.isBoardOnline(id)) return null
+    return 'board' in (await findUsableBoard(this.db, id, userId)) ? id : null
   }
 
   // Writes with fresh codes until one is free (codes are unique among open lobbies). With

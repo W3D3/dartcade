@@ -3,11 +3,13 @@
   // shared with you (marked Shared with the owner), the selected one outlined, and the dashed Pair board chip.
   import { Plus, Share2 } from '@lucide/svelte'
   import type { Board, SharedBoard } from '$lib/api'
+  import { Badge } from '$lib/components/ui/badge/index.js'
 
   let {
     boards,
     shared = [],
     selectedId,
+    defaultId = null,
     justPairedId,
     onselect,
     onpair,
@@ -16,6 +18,8 @@
     boards: Board[]
     shared?: SharedBoard[]
     selectedId: string | null
+    /** Your default board (lib/defaultBoard.ts), marked on its chip */
+    defaultId?: string | null
     justPairedId: string | null
     onselect: (id: string) => void
     onpair: () => void
@@ -47,6 +51,7 @@
           <span class="size-2 shrink-0 rounded-full border-[1.5px] border-line-strong box-border"></span>
         {/if}
         <span class="truncate max-w-[40vw] sm:max-w-[240px]">{board.name}</span>
+        {#if board.id === defaultId}<Badge variant="shared" class="text-accent border-accent/60">Default</Badge>{/if}
         {#if owner !== null}
           <span class="inline-flex items-center gap-1 text-small font-medium text-text-dim">
             <Share2 size={13} /><span class="sr-only">Shared by</span>{owner}<span class="sr-only"
