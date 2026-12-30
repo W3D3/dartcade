@@ -50,7 +50,8 @@ What the command sets up:
 A bridge you already run on Board Manager can switch to its cameras:
 
 1. Select the board in **Settings → Boards**.
-2. Under **Dart source**, choose **Bridge cameras**.
+2. Under **Dart source**, choose **Dartcade Vision**, then confirm. The confirmation says what happens to Autodarts on
+   the board's machine.
 
 The bridge checks that the cameras, `ffmpeg` and `dartcade-vision` are there. Then it restarts on the cameras and
 reconnects within seconds. Switch back the same way.

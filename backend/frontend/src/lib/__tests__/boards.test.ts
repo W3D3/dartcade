@@ -13,6 +13,7 @@ const board = (over: Partial<Board> = {}): Board => ({
   detectionSource: 'board-manager',
   canSwitchSource: false,
   canSendWebhooks: false,
+  boardManagerControl: null,
   createdAt: '2026-08-12T10:00:00.000Z',
   ip: '192.168.1.42',
   bmUrl: 'http://192.168.1.42:3180',
