@@ -1,10 +1,12 @@
 <script lang="ts">
-  // "Your boards": one chip per board (its dot and state), the selected one outlined, and the dashed Pair board chip.
-  import { Plus } from '@lucide/svelte'
-  import type { Board } from '$lib/api'
+  // The boards you can pick: one chip per board (its dot and state), your own first, then friends' boards
+  // shared with you (marked Shared with the owner), the selected one outlined, and the dashed Pair board chip.
+  import { Plus, Share2 } from '@lucide/svelte'
+  import type { Board, SharedBoard } from '$lib/api'
 
   let {
     boards,
+    shared = [],
     selectedId,
     justPairedId,
     onselect,
@@ -12,6 +14,7 @@
     installHref = null,
   }: {
     boards: Board[]
+    shared?: SharedBoard[]
     selectedId: string | null
     justPairedId: string | null
     onselect: (id: string) => void
@@ -25,10 +28,11 @@
 </script>
 
 <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
-  <span class="shrink-0 text-[12px] label-caps text-text-dim">Your boards</span>
+  <span class="shrink-0 text-[12px] label-caps text-text-dim">{shared.length ? 'Boards' : 'Your boards'}</span>
   <div role="group" aria-label="Your boards" class="flex flex-wrap items-center gap-[10px]">
-    {#each boards as board (board.id)}
+    {#each [...boards, ...shared] as board (board.id)}
       {@const active = board.id === selectedId}
+      {@const owner = 'ownerName' in board ? board.ownerName : null}
       <button
         type="button"
         onclick={() => onselect(board.id)}
@@ -43,9 +47,17 @@
           <span class="size-2 shrink-0 rounded-full border-[1.5px] border-line-strong box-border"></span>
         {/if}
         <span class="truncate max-w-[40vw] sm:max-w-[240px]">{board.name}</span>
-        <span class="text-[13px] font-medium {board.id === justPairedId ? 'text-accent' : 'text-text-dim'}">
-          {board.id === justPairedId && !board.online ? 'Just paired' : board.online ? 'Online' : 'Offline'}
-        </span>
+        {#if owner !== null}
+          <span class="inline-flex items-center gap-1 text-small font-medium text-text-dim">
+            <Share2 size={13} /><span class="sr-only">Shared by</span>{owner}<span class="sr-only"
+              >, {board.online ? 'online' : 'offline'}</span
+            >
+          </span>
+        {:else}
+          <span class="text-[13px] font-medium {board.id === justPairedId ? 'text-accent' : 'text-text-dim'}">
+            {board.id === justPairedId && !board.online ? 'Just paired' : board.online ? 'Online' : 'Offline'}
+          </span>
+        {/if}
       </button>
     {/each}
     {#if installHref}
