@@ -48,6 +48,13 @@ export function dartsWithBall(t: SoccerTurn): { dart: SoccerDart; withBall: bool
   })
 }
 
+/** For each dart of the open visit, whether its thrower's side had the ball when it landed; `ballNow` is whether it has it after the last one. */
+export function heldBall(outcomes: readonly SoccerOutcome[], ballNow: boolean): boolean[] {
+  // A bull wins the ball only from a side without it, so every dart before the first one was thrown without
+  const won = outcomes.indexOf('ball')
+  return outcomes.map((_, i) => (won < 0 ? ballNow : i > won))
+}
+
 export type SoccerStats = {
   goals: number
   /** Darts thrown with the ball: shots at the doubles. */
