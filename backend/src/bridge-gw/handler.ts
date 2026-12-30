@@ -4,7 +4,7 @@ import { log, warn } from '../log.js'
 import type { FastifyInstance, FastifyPluginOptions } from 'fastify'
 import type { SocketStream } from '@fastify/websocket'
 import type { WebSocket } from 'ws'
-import { bridgeConnections, type BridgeConn, type DetectionSource } from './connections.js'
+import { bridgeConnections, type BoardManagerControl, type BridgeConn, type DetectionSource } from './connections.js'
 import type { SessionEngine } from '../session/engine.js'
 import { insertBridgeEvent, getBoardByTokenHash, updateBoardHardwareId } from '../db/queries.js'
 import { BridgeReports } from './reports.js'
@@ -117,6 +117,7 @@ const HelloSchema = z
     os: nonEmpty.default(null),
     arch: nonEmpty.default(null),
     level: z.number().int().min(1).catch(1).default(1),
+    board_manager: z.enum(['managed', 'manual']).nullable().catch(null).default(null),
   })
   .catch({
     bridge_version: null,
@@ -128,6 +129,7 @@ const HelloSchema = z
     os: null,
     arch: null,
     level: 1,
+    board_manager: null,
   })
 
 export function parseHello(data: unknown): {
@@ -140,6 +142,7 @@ export function parseHello(data: unknown): {
   os: string | null
   arch: string | null
   level: number
+  boardManager: BoardManagerControl | null
 } {
   const h = HelloSchema.parse(data)
   return {
@@ -152,6 +155,7 @@ export function parseHello(data: unknown): {
     os: h.os,
     arch: h.arch,
     level: h.level,
+    boardManager: h.board_manager,
   }
 }
 
@@ -365,6 +369,7 @@ export function handleBridgeConnection(
           conn.bridgeUpdatable = hello.updatable
           conn.bridgeLevel = hello.level
           conn.bmUp = hello.bmUp
+          conn.boardManager = hello.boardManager
           reports.hello(boardDbId, hello)
           bridgeUpdates.hello(boardDbId, hello.bridgeVersion)
           log.info(

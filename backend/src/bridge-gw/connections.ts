@@ -35,12 +35,17 @@ export type BridgeConn = {
   bridgeLevel?: number
   /** Its socket to the Board Manager is up (bridge.hello, then each bm.link); null: the bridge doesn't say (0.13 and older). */
   bmUp?: boolean | null
+  /** From bridge.hello: whether a source switch stops and starts Board Manager (managed) or the owner does
+   *  (manual); null: the bridge doesn't say (older bridges). */
+  boardManager?: BoardManagerControl | null
   helloReceived: boolean
   connectedAt: Date
 }
 
 /** Where a bridge's darts come from. */
 export type DetectionSource = NonNullable<BridgeHelloData['source']>
+/** Who stops and starts Board Manager when the source switches. */
+export type BoardManagerControl = NonNullable<BridgeHelloData['board_manager']>
 
 /** A bridge event as received. */
 export type BoardEvent = { at: string; kind: string; data: unknown }
