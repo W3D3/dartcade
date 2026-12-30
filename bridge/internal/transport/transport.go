@@ -71,6 +71,8 @@ type Config struct {
 	OutboxPath string
 	// The bridge can update itself (bridge.update), reported in bridge.hello
 	Updatable bool
+	// Whether a source switch stops and starts Board Manager, reported in bridge.hello; empty: not said
+	BoardManager schema.BridgeHelloDataBoardManager
 	// Whether the Board Manager's events socket is up, reported in bridge.hello (bm.link events follow each change)
 	BMUp func() bool
 }
@@ -284,6 +286,9 @@ func (t *Transport) runConn(ctx context.Context, conn *websocket.Conn) (err erro
 	}
 	if t.cfg.BMUrl != "" {
 		data.BmUrl = &t.cfg.BMUrl
+	}
+	if t.cfg.BoardManager != "" {
+		data.BoardManager = &t.cfg.BoardManager
 	}
 	if t.cfg.BMUp != nil {
 		up := t.cfg.BMUp()

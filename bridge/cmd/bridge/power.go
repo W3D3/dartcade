@@ -79,6 +79,7 @@ func (stoppedCameras) attach(context.Context, *transport.Transport)             
 func (stoppedCameras) onConnect(context.Context)                                 {}
 func (stoppedCameras) afterBatch(context.Context, uint64, []differ.Event)        {}
 func (stoppedCameras) collectSamples(bool)                                       {}
+func (stoppedCameras) releaseCameras()                                           {}
 func (stoppedCameras) configureCameras(context.Context, json.RawMessage, func()) {}
 
 func (stoppedCameras) relay(_ context.Context, req schema.BmRequestData, send func(any) bool, restart func()) {

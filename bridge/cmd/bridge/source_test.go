@@ -69,7 +69,7 @@ func TestSwitchSourceKeepsOnlyASourceThatRuns(t *testing.T) {
 		{"no Board Manager address", onCameras, cfgPath, false, "set board_url"},
 		{"Board Manager down", Config{Source: sourceCameras, BoardURL: down.URL}, cfgPath, false, "doesn't answer"},
 	} {
-		err := switchSource(ctx, tc.cfg, tc.path, tc.pinned, schema.BridgeSourceDataSourceBoardManager)
+		err := switchErr(ctx, tc.cfg, tc.path, tc.pinned, nil, schema.BridgeSourceDataSourceBoardManager)
 		if err == nil || !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("%s: %v, want %q", tc.name, err, tc.want)
 		}
@@ -77,18 +77,18 @@ func TestSwitchSourceKeepsOnlyASourceThatRuns(t *testing.T) {
 	if got := sourceIn(t, cfgPath); got != sourceCameras {
 		t.Fatalf("after refused switches bridge.toml says %s, want cameras", got)
 	}
-	if err := switchSource(ctx, onCameras, cfgPath, true, schema.BridgeSourceDataSourceCameras); err != nil {
+	if err := switchErr(ctx, onCameras, cfgPath, true, nil, schema.BridgeSourceDataSourceCameras); err != nil {
 		t.Errorf("to the source it has: %v", err)
 	}
 
 	bm := fakeBoardManager(t)
-	if err := switchSource(ctx, Config{Source: sourceCameras, BoardURL: bm.URL}, cfgPath, false, schema.BridgeSourceDataSourceBoardManager); err != nil {
+	if err := switchErr(ctx, Config{Source: sourceCameras, BoardURL: bm.URL}, cfgPath, false, nil, schema.BridgeSourceDataSourceBoardManager); err != nil {
 		t.Fatal(err)
 	}
 	if got := sourceIn(t, cfgPath); got != sourceBoardManager {
 		t.Errorf("bridge.toml says %s, want board-manager", got)
 	}
-	if err := switchSource(ctx, Config{Source: sourceBoardManager, Cameras: "synthetic", VisionBin: bin}, cfgPath, false, schema.BridgeSourceDataSourceCameras); err != nil {
+	if err := switchErr(ctx, Config{Source: sourceBoardManager, Cameras: "synthetic", VisionBin: bin}, cfgPath, false, nil, schema.BridgeSourceDataSourceCameras); err != nil {
 		t.Fatal(err)
 	}
 	if got := sourceIn(t, cfgPath); got != sourceCameras {
@@ -140,7 +140,7 @@ func TestRunEndsToStartAgainOnASwitchedSource(t *testing.T) {
 	}
 	ended := make(chan bool, 1)
 	go func() {
-		ended <- run(context.Background(), cfg, cfgPath, false, true, newConsole(os.Stdout), "127.0.0.1:0", nil)
+		ended <- run(context.Background(), cfg, cfgPath, false, nil, true, newConsole(os.Stdout), "127.0.0.1:0", nil)
 	}()
 	select {
 	case res := <-results:
@@ -161,4 +161,10 @@ func TestRunEndsToStartAgainOnASwitchedSource(t *testing.T) {
 	if got := sourceIn(t, cfgPath); got != sourceBoardManager {
 		t.Errorf("bridge.toml says %s, want board-manager", got)
 	}
+}
+
+// switchErr is switchSource without cameras to release, for the tests that look only at its refusal.
+func switchErr(ctx context.Context, cfg Config, cfgPath string, pinned bool, bmu *bmUnit, to schema.BridgeSourceDataSource) error {
+	_, _, err := switchSource(ctx, cfg, cfgPath, pinned, bmu, func() {}, to)
+	return err
 }
