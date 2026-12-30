@@ -61,6 +61,14 @@ The command expects the Board Manager on the same machine. If it runs elsewhere,
 On every system the install also sets up the [big screen](/features/big-screen) helper for the user signed in to the
 desktop.
 
+On Linux, when the install finds Autodarts' systemd service, it also sets up a small helper so that
+[switching the board to Dartcade Vision](/vision#what-the-switch-does-to-autodarts) stops Autodarts and switching back
+starts it again. It looks for `autodarts.service` among the system's services first, then among the user services of
+each user whose systemd user manager runs (a Raspberry Pi often runs Autodarts as the desktop user with lingering on).
+A user service needs that user's manager running: when it isn't, the install asks you to turn lingering on with
+`sudo loginctl enable-linger <user>`. Pass `--board-manager-unit <unit>` (and `--board-manager-user <user>` for a user
+service) to name it yourself, or `--board-manager-unit none` to leave Autodarts alone.
+
 ## Pair by hand with a code
 
 Use this when you start the bridge yourself, for example to try it out.
@@ -103,7 +111,7 @@ the variable, and the variable wins over the file.
 | `--source`        | `DARTCADE_SOURCE`        | `board-manager` (default) or `cameras` for [Dartcade Vision](/vision).      |
 
 The install script takes these options: `--service`, `--board-url`, `--backend-url`, `--token`, `--install-token`,
-`--channel early`, `--cameras`, `--uninstall` and `--purge` (the Windows script: `-BoardUrl`, `-BackendUrl`, `-InstallToken`,
+`--channel early`, `--cameras`, `--board-manager-unit` (Linux), `--uninstall` and `--purge` (the Windows script: `-BoardUrl`, `-BackendUrl`, `-InstallToken`,
 `-Channel`, `-Cameras`, `-Uninstall`, `-Purge`). Run it again with new values to change a setting. Give all
 options again: the service is replaced, and the pairing is kept.
 
@@ -215,7 +223,8 @@ curl -fsSL https://raw.githubusercontent.com/W3D3/dartcade/main/scripts/install-
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/W3D3/dartcade/main/scripts/install-bridge.ps1))) -Uninstall
 ```
 
-This stops and removes the service and keeps the config and the pairing. Add `--purge` (or `-Purge`) to delete those too.
+This stops and removes the service and keeps the config and the pairing. On Linux it also removes the helper that stops and
+starts Autodarts, and starts Autodarts again when the board was on Dartcade Vision. Add `--purge` (or `-Purge`) to delete those too.
 The bridge can also do it itself: `dartcade-bridge uninstall [--purge]`. To remove the board from your account, unpair it
 in **Settings → Boards**.
 

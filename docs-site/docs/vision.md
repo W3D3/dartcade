@@ -61,6 +61,19 @@ session.
 
 ![A board on its cameras, not calibrated yet](/img/vision-source.webp)
 
+### What the switch does to Autodarts
+
+Autodarts and Dartcade Vision both need the cameras, so only one of them can run at a time.
+
+- **Linux, installed as a service.** Switching to Dartcade Vision stops Autodarts on the board's machine and keeps it
+  from starting again, also after a reboot or an Autodarts update. Switching back starts Autodarts again. When the new
+  source doesn't run, the bridge puts Autodarts back as it was and says why. The bridge never stops anything but the
+  Autodarts service its install found.
+- **Windows, macOS, or Linux without the service.** Quit Autodarts yourself before you switch to Dartcade Vision
+  (`sudo systemctl stop autodarts` on Linux), and start it again yourself when you switch back. The confirmation says so.
+
+If you installed the bridge before this existed, run the install command with `--service` again once.
+
 ## Calibrate
 
 The cameras score nothing until you calibrate them.
@@ -112,6 +125,16 @@ your calibration by itself.
 
 The bridge says what is missing: a camera, `ffmpeg` or `dartcade-vision`. Install `ffmpeg` by running the install
 command with `--cameras` (`-Cameras` on Windows) again. On Linux, check the cameras are plugged in with `ls /dev/video*`.
+
+:::
+
+:::warning[Autodarts doesn't stop or start]
+
+The switch names the cause. The helper's log has the details: `journalctl -u dartcade-bridge-bm`. When the install found
+no Autodarts service, or more than one, run it again with `--board-manager-unit autodarts.service`, plus
+`--board-manager-user <user>` when Autodarts is a user service (`systemctl --user list-unit-files 'autodarts*'` as that
+user shows it). A user service needs its user's manager running: `sudo loginctl enable-linger <user>`. While the board
+is on Dartcade Vision, starting Autodarts by hand does nothing: switch back in the app instead.
 
 :::
 
