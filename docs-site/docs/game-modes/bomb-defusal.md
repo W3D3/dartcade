@@ -36,7 +36,7 @@ without the colours:
 - A visit without a cut puts the wire back to its full number for the next visit.
 - **No outshot**: once the darts you have left can no longer cut the wire (say 130 left with two darts), the
   visit ends there and the caller says "No score". The wire goes back to its full number. It costs no time.
-- **Wrong wire** (a bust): going below 0. The clock loses the bust penalty and your visit ends.
+- **Wrong wire** (a bust): going below 0. The clock loses the bust penalty (none by default) and your visit ends.
 - A miss scores nothing and is never a bust.
 - Sounds play only for what happens while you watch, never on a page reload. A cut wire snips and chimes (the hit
   sound switch in the settings drawer). The last 20 seconds beep once a second, faster in the last five, and the bomb
@@ -78,7 +78,7 @@ budgets.
 | ------------ | ------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Difficulty   | Easy, Normal, Medium, Hard, Extreme, Custom | Normal  | See The numbers above. An admin can change each preset's time (the flags `defuse.time.easy`, `.normal`, `.medium`, `.hard` and `.extreme`, in seconds, multiples of 15); a game keeps the time it started with. |
 | Custom bomb  | 4–8 wires                                   | –       | Each wire's colour, Random or a number, and the time (1:00 to 10:00).                                                                                                                                           |
-| Bust penalty | None, 10 s, 15 s, 30 s                      | 15 s    | What a wrong wire takes off the clock.                                                                                                                                                                          |
+| Bust penalty | None, 10 s, 15 s, 30 s                      | None    | What a wrong wire takes off the clock.                                                                                                                                                                          |
 | Bull         | 25/50, 50/50                                | 25/50   | How the bull scores, as in X01.                                                                                                                                                                                 |
 
 Bots can play it. A game doesn't count for stats or ratings; your fastest defuse of each preset is kept as your best.
