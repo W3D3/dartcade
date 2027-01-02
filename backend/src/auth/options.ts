@@ -33,6 +33,9 @@ export type AuthDeps = {
   countryOf?: CountryResolver
 }
 
+/** The admin plugin's routes the SPA calls: View as (`lib/admin/impersonate.ts`). */
+const VIEW_AS_PATHS = ['/admin/impersonate-user', '/admin/stop-impersonating']
+
 /** better-auth's options: email/password with optional verification, Sign in with Discord if configured, and terms acceptance at sign-up. */
 // No return type annotation: it would widen to BetterAuthOptions and lose the plugins' literal
 // types (e.g. admin()'s and openAPI()'s own auth.api methods); `satisfies` below checks the shape instead.
@@ -46,6 +49,7 @@ export function authOptions({
   discord = null,
   countryOf,
 }: AuthDeps) {
+  const adminPlugin = admin()
   return {
     database: { db, type: 'pg' as const },
     emailAndPassword: {
@@ -112,9 +116,12 @@ export function authOptions({
       }),
       after: bannedSignIn(db),
     },
-    // Bans go only through PUT/DELETE /api/admin/users/{id}/ban, which writes the audit row and
-    // closes the player's sockets, lobby and game; the admin plugin's own routes would skip that.
-    disabledPaths: ['/admin/ban-user', '/admin/unban-user'],
+    // Roles, bans, passwords and accounts change only through our /api/admin routes, which guard
+    // and audit them (a ban also closes the player's sockets, lobby and game). Of the admin plugin's
+    // routes only View as stays open, so one a newer better-auth adds is closed too.
+    disabledPaths: Object.values(adminPlugin.endpoints)
+      .map(e => e.path)
+      .filter(path => !VIEW_AS_PATHS.includes(path)),
     trustedOrigins,
     // better-auth's own messages (an unknown sign-in, a config warning) are lines of the app's log, not coloured console text
     logger: {
@@ -141,7 +148,7 @@ export function authOptions({
     // Swagger UI at /api/docs shows it next to ours, so its built-in reference page is off.
     plugins: [
       openAPI({ disableDefaultReference: true }),
-      admin(),
+      adminPlugin,
       ...passkeyPlugins({
         origin: baseURL ? [new URL(baseURL).origin, ...trustedOrigins] : null,
         enabledFor: passkeysEnabledFor,

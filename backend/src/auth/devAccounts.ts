@@ -58,8 +58,8 @@ export const isDevUser = async (db: Kysely<Database>, userId: string): Promise<b
 export const lockedOnPreview = async (db: Kysely<Database>, userId: string): Promise<boolean> =>
   onPreview() && (await isDevUser(db, userId))
 
-/** Who a better-auth route is refused for on a preview: everyone, the signed-in dev accounts, or when it targets one (body.userId). */
-const LOCKED: Record<string, 'anyone' | 'devSelf' | 'devTarget'> = {
+/** Who a better-auth route is refused for on a preview: everyone, or the signed-in dev accounts. */
+const LOCKED: Record<string, 'anyone' | 'devSelf'> = {
   '/delete-user': 'anyone',
   '/delete-user/callback': 'anyone',
   '/delete-user/passkey': 'anyone',
@@ -68,22 +68,15 @@ const LOCKED: Record<string, 'anyone' | 'devSelf' | 'devTarget'> = {
   '/reset-password/:token': 'anyone',
   '/change-password': 'devSelf',
   '/change-email': 'devSelf',
-  '/admin/set-role': 'devTarget',
-  '/admin/set-user-password': 'devTarget',
-  '/admin/update-user': 'devTarget',
-  '/admin/remove-user': 'devTarget',
-  '/admin/ban-user': 'devTarget',
 }
 
 /**
  * better-auth's before hook on a preview: nobody can lock the dev accounts others sign in with
- * (their password, email, role, the account itself), and no account is deleted or reset by mail.
+ * (their password, email, the account itself), and no account is deleted or reset by mail.
  */
 export async function previewGate(db: Kysely<Database>, ctx: GenericEndpointContext): Promise<void> {
   const who = ctx.path ? LOCKED[ctx.path] : undefined
   if (!who || !onPreview()) return
-  const body: unknown = ctx.body
-  const target = body && typeof body === 'object' && 'userId' in body && typeof body.userId === 'string' ? body.userId : null
-  const userId = who === 'anyone' ? null : who === 'devTarget' ? target : ((await getSessionFromCtx(ctx))?.user.id ?? null)
+  const userId = who === 'anyone' ? null : ((await getSessionFromCtx(ctx))?.user.id ?? null)
   if (who === 'anyone' || (userId !== null && (await isDevUser(db, userId)))) throw new APIError('FORBIDDEN', { message: PREVIEW_REFUSAL })
 }

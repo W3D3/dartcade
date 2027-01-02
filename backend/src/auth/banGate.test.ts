@@ -89,12 +89,25 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('signing in while banned', () =>
     expect((await signIn('anna@x.org')).status).toBe(200)
   })
 
-  it("refuses better-auth's own ban and unban routes, leaving the account as it was", async () => {
+  it("refuses better-auth's own admin routes but View as, leaving the account as it was", async () => {
     const boss = await signUp('boss')
     await db.updateTable('user').set({ role: 'admin' }).where('id', '=', boss.id).execute()
     const { id: benId } = await signUp('ben')
-    expect((await post('/admin/ban-user', { userId: benId }, boss.cookie)).status).toBe(404)
+    const refused: [string, object][] = [
+      ['/admin/ban-user', { userId: benId }],
+      ['/admin/set-role', { userId: benId, role: 'admin' }],
+      ['/admin/set-user-password', { userId: benId, newPassword: 'taken-over-16' }],
+      ['/admin/update-user', { userId: benId, data: { name: 'Taken' } }],
+      ['/admin/remove-user', { userId: benId }],
+      ['/admin/revoke-user-sessions', { userId: benId }],
+      ['/admin/create-user', { email: 'new@x.org', password: 'doubletop-16', name: 'New' }],
+      ['/admin/list-users', {}],
+    ]
+    for (const [path, body] of refused) expect((await post(path, body, boss.cookie)).status, path).toBe(404)
+    const ben = await db.selectFrom('user').select(['name', 'role']).where('id', '=', benId).executeTakeFirstOrThrow()
+    expect(ben).toEqual({ name: 'ben', role: 'user' })
     expect((await signIn('ben@x.org')).status).toBe(200)
+    expect((await post('/admin/impersonate-user', { userId: benId }, boss.cookie)).status).toBe(200)
 
     await banUser(db, 'admin', benId, { category: 'cheating', note: null, until: null })
     expect((await post('/admin/unban-user', { userId: benId }, boss.cookie)).status).toBe(404)
