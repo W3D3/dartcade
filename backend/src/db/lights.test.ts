@@ -58,6 +58,11 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('wled lights', () => {
     expect(await deleteWledDevice(db, 'b1', row.id)).toBe(true)
     expect(await listWledDevices(db, 'b1')).toEqual([])
   })
+  it('a device is a board light unless the player says it is ambient', async () => {
+    const row = await insertWledDevice(db, { ...dev, mac: 'role' })
+    expect(row.role).toBe('board')
+    expect((await updateWledDevice(db, 'b1', row.id, { role: 'ambient' }))?.role).toBe('ambient')
+  })
   it('refuses the same MAC twice on a board', async () => {
     await insertWledDevice(db, { ...dev, mac: 'dup' })
     await expect(insertWledDevice(db, { ...dev, mac: 'dup' })).rejects.toThrow()

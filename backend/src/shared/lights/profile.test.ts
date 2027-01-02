@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_PROFILE, match, ruleKey } from './index.js'
+import { boardLightRule, DEFAULT_PROFILE, match, ruleKey } from './index.js'
 import { PRESET_180 } from './presets.js'
 
 const rule = (t: Parameters<typeof match>[1], game: Parameters<typeof match>[2] = 'x01') => match(DEFAULT_PROFILE, t, game)
@@ -52,5 +52,14 @@ describe('match', () => {
     expect([...DEFAULT_PROFILE.rules].reverse().map(ruleKey)).toEqual([...keys].reverse())
     expect(keys).toContain('visit|mine||>=100')
     expect(keys).toContain('turn|other||')
+  })
+})
+
+describe('boardLightRule', () => {
+  const play = (t: Parameters<typeof match>[1]) => boardLightRule(match(DEFAULT_PROFILE, t, 'defuse')!)
+  it('lets a Defuse game end play on a board light, and nothing else of it', () => {
+    expect(play({ kind: 'defuse.defused', local: true })?.when.trigger).toBe('defuse.defused')
+    expect(play({ kind: 'defuse.boom', local: true })?.when.trigger).toBe('defuse.boom')
+    expect(play({ kind: 'defuse.cut', seat: 0, local: true })).toBeNull()
   })
 })
