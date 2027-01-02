@@ -142,7 +142,11 @@ function holeView(h: Hole): MinigolfView['hole'] {
         : { bump: { ...sl.bump, from: pt(sl.bump.from), to: pt(sl.bump.to) } },
     ),
     terrain: h.terrain?.map(t => ({ mesa: { ...t.mesa, from: pt(t.mesa.from), to: pt(t.mesa.to) } })),
-    items: h.items?.map(i => ({ bridge: { ...i.bridge, from: pt(i.bridge.from), to: pt(i.bridge.to) } })),
+    items: h.items?.map(i =>
+      'bridge' in i
+        ? { bridge: { ...i.bridge, from: pt(i.bridge.from), to: pt(i.bridge.to) } }
+        : { loop: { ...i.loop, at: pt(i.loop.at), dir: pt(i.loop.dir) } },
+    ),
     tee: pt(h.tee),
     cup: { at: pt(h.cup.at), r: h.cup.r },
   }

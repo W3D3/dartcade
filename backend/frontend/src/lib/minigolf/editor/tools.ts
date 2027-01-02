@@ -1,7 +1,7 @@
 // The hole editor's tools (routes/MinigolfHoleEditor.svelte): the rail's order, keys and hints,
 // and the options the Properties panel sets for placing new elements.
 
-export type Tool = 'select' | 'outline' | 'circle' | 'tee' | 'cup' | 'bumper' | 'wall' | 'terrain' | 'bridge'
+export type Tool = 'select' | 'outline' | 'circle' | 'tee' | 'cup' | 'bumper' | 'wall' | 'terrain' | 'bridge' | 'loop'
 
 export const TOOLS: { id: Tool; label: string; key: string; hint: string }[] = [
   { id: 'select', label: 'Select', key: 'V', hint: 'Click anything to select it · drag to move · Delete removes' },
@@ -18,6 +18,7 @@ export const TOOLS: { id: Tool; label: string; key: string; hint: string }[] = [
   { id: 'wall', label: 'Wall', key: 'W', hint: 'Drag to draw a wall · snaps to 45°' },
   { id: 'terrain', label: 'Terrain', key: 'R', hint: 'Click for a hill or dip · drag for a ridge or plateau' },
   { id: 'bridge', label: 'Bridge', key: 'G', hint: 'Drag from one end of the bridge to the other · snaps to 45°' },
+  { id: 'loop', label: 'Loop', key: 'L', hint: 'Drag from the foot of the loop the way the ball runs in · snaps to 45°' },
 ]
 
 export type Brush = 'hill' | 'dip' | 'ridge' | 'plateau' | 'flatten'

@@ -6,10 +6,10 @@
 import { G } from '$shared/minigolf/3d/ground'
 import type { ElementRef } from '$shared/minigolf/checks'
 import { distanceToSegment, edgesOf, pointInPolygon } from '$shared/minigolf/geometry'
-import { bridgeCorners } from '$shared/minigolf/3d/items'
+import { shapeOf } from '$shared/minigolf/3d/items'
 import { DEFAULT_PHYSICS } from '$shared/minigolf/physics'
-import { BOUNCE, BRIDGE, BUMPER_R, CUP, GRID, WALL } from '$shared/minigolf/presets'
-import type { Bridge, Bumper, Hole, Item, Pt, Slope, Terrain, Wall } from '$shared/minigolf/types'
+import { BOUNCE, BRIDGE, BUMPER_R, CUP, GRID, LOOP, WALL } from '$shared/minigolf/presets'
+import type { Bridge, Bumper, Hole, Item, Loop, Pt, Slope, Terrain, Wall } from '$shared/minigolf/types'
 import { addShapeCorner, moveCircle, moveShapeCorner, removeCircle, removeShapeCorner, type ShapeResult } from './shapeOps'
 
 /** Snaps p to the editor's grid and/or to a 45° step in direction from an anchor (distance kept).
@@ -105,8 +105,17 @@ export function addBridge(h: Hole, from: Pt, to: Pt): Hole {
   return { ...h, items: [...(h.items ?? []), { bridge: { from, to, ...BRIDGE, rails: true } }] }
 }
 
+/** A loop whose foot is at `at`, the ball running in towards `toward`, the preset's radius. */
+export function addLoop(h: Hole, at: Pt, toward: Pt): Hole {
+  return { ...h, items: [...(h.items ?? []), { loop: { at, dir: [toward[0] - at[0], toward[1] - at[1]], ...LOOP } }] }
+}
+
 export function updateBridge(h: Hole, i: number, patch: Partial<Bridge>): Hole {
-  return { ...h, items: (h.items ?? []).map((it, k) => (k === i ? { bridge: { ...it.bridge, ...patch } } : it)) }
+  return { ...h, items: (h.items ?? []).map((it, k) => (k === i && 'bridge' in it ? { bridge: { ...it.bridge, ...patch } } : it)) }
+}
+
+export function updateLoop(h: Hole, i: number, patch: Partial<Loop>): Hole {
+  return { ...h, items: (h.items ?? []).map((it, k) => (k === i && 'loop' in it ? { loop: { ...it.loop, ...patch } } : it)) }
 }
 
 // --- Terrain shapes ---
@@ -176,8 +185,10 @@ function movedSlope(s: Slope, shift: (p: Pt) => Pt): Slope {
     : { bump: { ...s.bump, from: shift(s.bump.from), to: shift(s.bump.to) } }
 }
 
-function movedItem({ bridge }: Item, shift: (p: Pt) => Pt): Item {
-  return { bridge: { ...bridge, from: shift(bridge.from), to: shift(bridge.to) } }
+function movedItem(it: Item, shift: (p: Pt) => Pt): Item {
+  return 'bridge' in it
+    ? { bridge: { ...it.bridge, from: shift(it.bridge.from), to: shift(it.bridge.to) } }
+    : { loop: { ...it.loop, at: shift(it.loop.at) } }
 }
 
 function movedTerrain(t: Terrain, shift: (p: Pt) => Pt): Terrain {
@@ -310,8 +321,10 @@ export function elementsOf(h: Hole): { ref: ElementRef; label: string; detail: s
     items.push({ ref: { kind: 'terrain', index: i }, label: 'Plateau', detail: `ramp ${RAMP_WORD[rampIndex]}` })
   })
 
-  ;(h.items ?? []).forEach(({ bridge }, i) => {
-    items.push({ ref: { kind: 'item', index: i }, label: 'Bridge', detail: `${bridge.height} mm${bridge.rails ? '' : ' · no rails'}` })
+  ;(h.items ?? []).forEach((it, i) => {
+    const ref: ElementRef = { kind: 'item', index: i }
+    if ('bridge' in it) items.push({ ref, label: 'Bridge', detail: `${it.bridge.height} mm${it.bridge.rails ? '' : ' · no rails'}` })
+    else items.push({ ref, label: 'Loop', detail: `r ${it.loop.radius} mm` })
   })
 
   return items
@@ -339,8 +352,8 @@ export function hitTest(h: Hole, p: Pt, slack = 20, groundOnly = false): Element
   }
   const items = h.items ?? []
   for (let i = items.length - 1; i >= 0; i--) {
-    const deck = bridgeCorners(items[i].bridge)
-    if (pointInPolygon(p, deck) || edgesOf(deck, true).some(([a, b]) => distanceToSegment(p, a, b) <= slack))
+    const { footprint } = shapeOf(h, items[i])
+    if (pointInPolygon(p, footprint) || edgesOf(footprint, true).some(([a, b]) => distanceToSegment(p, a, b) <= slack))
       return { kind: 'item', index: i }
   }
   const circles = h.shape?.circles ?? []

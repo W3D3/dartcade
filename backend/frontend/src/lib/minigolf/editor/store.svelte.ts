@@ -49,7 +49,11 @@ const fromHole = (h: Hole): ApiHole => ({
       : { bump: { ...s.bump, from: mut(s.bump.from), to: mut(s.bump.to) } },
   ),
   terrain: h.terrain?.map(t => ({ mesa: { ...t.mesa, from: mut(t.mesa.from), to: mut(t.mesa.to) } })),
-  items: h.items?.map(i => ({ bridge: { ...i.bridge, from: mut(i.bridge.from), to: mut(i.bridge.to) } })),
+  items: h.items?.map(i =>
+    'bridge' in i
+      ? { bridge: { ...i.bridge, from: mut(i.bridge.from), to: mut(i.bridge.to) } }
+      : { loop: { ...i.loop, at: mut(i.loop.at), dir: mut(i.loop.dir) } },
+  ),
   tee: mut(h.tee),
   cup: { ...h.cup, at: mut(h.cup.at) },
 })
