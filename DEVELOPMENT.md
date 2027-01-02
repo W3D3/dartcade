@@ -711,6 +711,41 @@ does the same as step 1, and `dartcade-vision-station` (run as the bridge's user
 stopped, as it holds the cameras) can still calibrate. A source set by `--source` or
 `DARTCADE_SOURCE` wins over `bridge.toml`, so the app refuses to switch it.
 
+### Stopping and starting Board Manager for a switch (Linux)
+
+Board Manager and the camera source want the same cameras. On a Linux service install the bridge
+stops Autodarts' systemd unit for a switch to the cameras and starts it for a switch back
+(`docs/superpowers/specs/2026-12-30-bm-vision-switch-design.md`). The service itself stays
+unprivileged (`DynamicUser`, `NoNewPrivileges`); the privilege is a root helper the install sets up:
+
+- `dartcade-bridge install` finds the unit (`list-unit-files 'autodarts*.service'` without the
+  updater: the system's first, then each running user manager's, as that user through `runuser`;
+  or `--board-manager-unit <unit>` with `--board-manager-user <user>` for a user unit; `none` turns
+  it off; a user unit whose manager isn't running fails with the `loginctl enable-linger` hint) and writes
+  `dartcade-bridge-bm.path`, `dartcade-bridge-bm.service` (root, `board-manager-apply --unit <unit>
+  [--user <user>]`) and a drop-in `<unit>.d/50-dartcade-bridge.conf`
+  (`ConditionPathExists=!/var/lib/dartcade-bridge-bm/vision`): in `/etc/systemd/system`, or for a
+  user unit in `~<user>/.config/systemd/user`, written as that user. A user unit's `systemctl` runs as
+  `runuser -u <user> -- env XDG_RUNTIME_DIR=… DBUS_SESSION_BUS_ADDRESS=… systemctl --user` (not `-M`,
+  which bullseye's systemd 247 lacks). The helper's unit is the record of unit and user (uninstall
+  reads it back); the bridge gets the unit on its command line, never from `bridge.toml`, which it
+  can write.
+- The bridge writes `<id> cameras` or `<id> board-manager` to `board-manager` in its state dir, at
+  each start of its run and for each switch. The path unit runs the helper, which reads only those
+  two words (no symlinks, at most 128 bytes) and creates the flag and stops the unit, or removes it
+  and starts the unit, then answers `<request id> ok|failed <why>` in
+  `/var/lib/dartcade-bridge-bm/result`. The bridge polls that file for its own request id and never
+  talks to systemd: its dynamic user doesn't resolve without `libnss-systemd` (Raspberry Pi OS), and
+  dbus-daemon drops such a client. It rolls back when the new source then doesn't run (`bridge/cmd/bridge/boardmanager.go`,
+  `source.go`).
+- `bridge.hello.board_manager` says `managed` or `manual`, shown as `Board.boardManagerControl`;
+  the Dart source card's confirmation says what happens to Autodarts from it (`lib/sourceSwitch.ts`).
+- `dartcade-bridge uninstall` removes the helper and starts the unit again when the flag was set.
+
+On the machine: `journalctl -u dartcade-bridge-bm` is the helper's log, and `systemctl start autodarts`
+does nothing while the flag is there. Tests run on a fake `systemctl` (`boardmanager_test.go`); the
+install script's flags are checked by `sh scripts/install-bridge.test.sh`.
+
 The app talks to the bridge through `bridge.source` and `vision.request` (adbridge level 3,
 `schema/adbridge-v1.json`), relayed by the owner-only routes in `backend/src/api/boardVision.ts`;
 design in `docs/superpowers/specs/2026-12-12-board-source-and-calibration-design.md`.

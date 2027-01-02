@@ -79,7 +79,7 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before || github.sha }}
         run: |
-          if git diff --quiet "$BASE" HEAD -- bridge schema mise.toml .github/workflows/ci.yml; then echo bridge=false; else echo bridge=true; fi >> "$GITHUB_OUTPUT"
+          if git diff --quiet "$BASE" HEAD -- bridge schema scripts/install-bridge.sh scripts/install-bridge.test.sh mise.toml .github/workflows/ci.yml; then echo bridge=false; else echo bridge=true; fi >> "$GITHUB_OUTPUT"
 
   test-bridge:
     needs: bridge-changed
@@ -111,6 +111,10 @@ jobs:
           echo "DARTCADE_VISION_BIN=$RUNNER_TEMP/dartcade-vision-linux-amd64" >> "$GITHUB_ENV"
       - run: go test -race ./...
         working-directory: bridge
+      - name: install-bridge.sh passes shellcheck and its dry run
+        run: |
+          shellcheck scripts/install-bridge.sh scripts/install-bridge.test.sh
+          sh scripts/install-bridge.test.sh
 
   test-bridge-desktop:
     # The bridge's installs and updates on Windows and macOS: the session install's logon task and

@@ -101,6 +101,12 @@ func main() {
 		}
 		return
 	}
+	if len(os.Args) > 1 && os.Args[1] == "board-manager-apply" {
+		if err := runBoardManagerApply(os.Args[2:]); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	if len(os.Args) > 1 && os.Args[1] == "replay" {
 		runReplay(os.Args[2:])
 		return
@@ -127,6 +133,7 @@ func main() {
 	cameraFPS := fs.String("camera-fps", "", "With --source cameras: shots a second per camera (default 30; 15 for a Raspberry Pi)")
 	background := fs.Bool("background", false, "Run in the desktop session as the session install starts it: log to bridge.log beside bridge.toml and update itself")
 	visionBin := fs.String("vision-bin", "", "With --source cameras: the dartcade-vision binary (default: next to the bridge, else on the PATH)")
+	bmUnitFlag := fs.String("board-manager-unit", "", "Board Manager's systemd unit, which a source switch stops and starts (set by the service install)")
 	fs.Parse(os.Args[1:])
 	if *background {
 		os.Setenv(update.EnvVar, "1")
@@ -155,6 +162,8 @@ func main() {
 	if err != nil {
 		log.Fatal("config error", "err", err)
 	}
+	// Only the service's command line names it (its install), never bridge.toml
+	bmu := managedBM(*bmUnitFlag)
 
 	level := cfg.LogLevel
 	if *verbose {
@@ -188,7 +197,7 @@ func main() {
 		if ownsHelper(runtime.GOOS, inSession, *background, cfg.Source) {
 			go runHelperInProcess(ctx, *helperAddr)
 		}
-		for run(ctx, cfg, cfgPath, pinned, inSession, con, *helperAddr, tel) {
+		for run(ctx, cfg, cfgPath, pinned, bmu, inSession, con, *helperAddr, tel) {
 			// the app switched the source in bridge.toml: start again on it
 			if cfg, err = loadConfig(overrides, cfgPath); err != nil {
 				log.Error("config error", "err", err)
@@ -209,13 +218,20 @@ func main() {
 }
 
 // run is the bridge itself: it blocks until ctx is cancelled, or until the app switched the source
-// (true: run again on the new one). tel is nil when telemetry is off.
-func run(ctx context.Context, cfg Config, cfgPath string, pinned, inSession bool, con *console, helperAddr string, tel *telemetry.Recorder) bool {
+// (true: run again on the new one). bmu is the Board Manager unit a switch stops and starts, nil
+// when the owner does. tel is nil when telemetry is off.
+func run(ctx context.Context, cfg Config, cfgPath string, pinned bool, bmu *bmUnit, inSession bool, con *console, helperAddr string, tel *telemetry.Recorder) bool {
 	// Ended early by an update: program.Start then exits for the service manager to start the new binary
 	ctx, restart := context.WithCancel(ctx)
 	defer restart()
 	bootID := ulid.Make().String()
 	paths := &diag.Paths{}
+	if bmu != nil {
+		// Only one of the two runs: a boot, a crash mid-switch or a fall back all end up here
+		if err := bmu.converge(ctx, cfg.Source); err != nil {
+			log.Warn("could not set Board Manager's unit for the source", "source", cfg.Source, "err", err)
+		}
+	}
 	var src source
 	if cfg.Source == sourceCameras {
 		// Once, then idle until stopped: an exit would have the service manager restart it every 10 s
@@ -286,6 +302,10 @@ func run(ctx context.Context, cfg Config, cfgPath string, pinned, inSession bool
 		BridgeVersion: buildVersion(),
 		OutboxPath:    outboxPath(cfgPath),
 		Updatable:     updater.Unavailable == "",
+		BoardManager:  schema.BridgeHelloDataBoardManagerManual,
+	}
+	if bmu != nil {
+		trCfg.BoardManager = schema.BridgeHelloDataBoardManagerManaged
 	}
 	src.describe(&trCfg, &setup)
 	tr := transport.New(trCfg)
@@ -313,6 +333,9 @@ func run(ctx context.Context, cfg Config, cfgPath string, pinned, inSession bool
 		}
 	}()
 	var switched atomic.Bool
+	// A source switch under way keeps the run (and its connection) until it answered, even when its
+	// source stopped: a switch away from the cameras closes them first
+	var switches sync.WaitGroup
 	tr.OnMessage(func(kind string, data json.RawMessage) {
 		if bigScreen.Handle(kind, data) {
 			return
@@ -350,10 +373,14 @@ func run(ctx context.Context, cfg Config, cfgPath string, pinned, inSession bool
 			})
 			return
 		case "bridge.source":
-			go answerSourceSwitch(ctx, cfg, cfgPath, pinned, data, tr.SendMessage, func() {
-				switched.Store(true)
-				restart()
-			})
+			switches.Add(1)
+			go func() {
+				defer switches.Done()
+				answerSourceSwitch(ctx, cfg, cfgPath, pinned, bmu, src.releaseCameras, data, tr.SendMessage, func() {
+					switched.Store(true)
+					restart()
+				})
+			}()
 			return
 		}
 		lights.Handle(ctx, browser, kind, data)
@@ -406,6 +433,7 @@ func run(ctx context.Context, cfg Config, cfgPath string, pinned, inSession bool
 	if err := src.Run(ctx, eventCh); err != nil && ctx.Err() == nil {
 		log.Error("source stopped", "source", cfg.Source, "err", err)
 	}
+	switches.Wait()
 	restart() // a source that stopped on its own takes the rest down too
 	if switched.Load() {
 		log.Info("starting again on the new settings")
@@ -431,6 +459,8 @@ type source interface {
 	afterBatch(ctx context.Context, seq uint64, evs []differ.Event)
 	// collectSamples is the backend's samples.collect: the camera source sends each dart's frames.
 	collectSamples(on bool)
+	// releaseCameras closes the source's cameras while the run goes on (a switch away from them).
+	releaseCameras()
 	// relay answers a backend bm.request with send, on the transport's reader: it must not block.
 	// restart runs the bridge again (the camera source's Start and Stop).
 	relay(ctx context.Context, req schema.BmRequestData, send func(any) bool, restart func())
@@ -499,6 +529,8 @@ func (b *boardManager) onConnect(ctx context.Context) {
 
 // collectSamples: Board Manager darts are kept from camera.still, not vision.sample.
 func (b *boardManager) collectSamples(bool) {}
+
+func (b *boardManager) releaseCameras() {}
 
 func (b *boardManager) afterBatch(ctx context.Context, seq uint64, evs []differ.Event) {
 	if calibrationChanged(evs) {
@@ -711,6 +743,7 @@ func applyUpdateStateDir(argv []string) (string, error) {
 	fs.String("board-url", "", "")
 	fs.String("backend-url", "", "")
 	fs.String("log-level", "", "")
+	fs.String("board-manager-unit", "", "")
 	err := fs.Parse(argv)
 	return *stateDir, err
 }

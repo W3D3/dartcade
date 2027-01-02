@@ -20,6 +20,12 @@
 #   --cameras             also install ffmpeg (apt, dnf, apk, pacman or Homebrew), which scoring from the
 #                         bridge's own cameras needs; Board Manager doesn't. On macOS --service then
 #                         starts the bridge at your login (a LaunchAgent), where it may use the cameras
+#   --board-manager-unit UNIT
+#                         Linux: the Autodarts systemd unit a switch to Dartcade Vision stops and a switch
+#                         back starts (default: the autodarts*.service found, a system unit first, else a
+#                         user unit); none leaves Autodarts alone
+#   --board-manager-user USER
+#                         Linux, with --board-manager-unit: the user whose systemd --user manager runs it
 #   --channel early       install the newest early access bridge (a GitHub pre-release) when it is
 #                         newer than the newest stable one; the default, stable, never installs one
 #
@@ -27,6 +33,7 @@
 #   DARTCADE_INSTALL_DIR     where to install the binary (default: /usr/local/bin)
 #   DARTCADE_BRIDGE_VERSION  a release tag, e.g. bridge-v0.20.1 or v0.19.1 (default: the newest bridge release)
 #   DARTCADE_BRIDGE_CHANNEL  same as --channel
+#   DARTCADE_BOARD_MANAGER_UNIT, DARTCADE_BOARD_MANAGER_USER  same as --board-manager-unit, --board-manager-user
 #   DARTCADE_BOARD_URL, DARTCADE_BACKEND_URL, DARTCADE_TOKEN, DARTCADE_INSTALL_TOKEN  same as the options above
 set -e
 
@@ -39,6 +46,8 @@ backend_url="${DARTCADE_BACKEND_URL:-}"
 token="${DARTCADE_TOKEN:-}"
 install_token="${DARTCADE_INSTALL_TOKEN:-}"
 channel="${DARTCADE_BRIDGE_CHANNEL:-stable}"
+bm_unit="${DARTCADE_BOARD_MANAGER_UNIT:-}"
+bm_user="${DARTCADE_BOARD_MANAGER_USER:-}"
 service=0
 uninstall=0
 purge=0
@@ -69,6 +78,8 @@ while [ $# -gt 0 ]; do
     --token) need_value "$@"; token="$2"; shift ;;
     --install-token) need_value "$@"; install_token="$2"; shift ;;
     --channel) need_value "$@"; channel="$2"; shift ;;
+    --board-manager-unit) need_value "$@"; bm_unit="$2"; shift ;;
+    --board-manager-user) need_value "$@"; bm_user="$2"; shift ;;
     *) die "unknown option '$1' (options are listed at the top of the script)" ;;
   esac
   shift
@@ -217,6 +228,8 @@ set -- install --board-url "${board_url:-http://localhost:3180}"
 [ -n "$install_token" ] && set -- "$@" --install-token "$install_token"
 # A LaunchDaemon can't open the cameras on macOS: the bridge installs a LaunchAgent in your session
 [ "$os_name" = darwin ] && [ "$cameras" = 1 ] && set -- "$@" --source cameras
+[ "$os_name" = linux ] && [ -n "$bm_unit" ] && set -- "$@" --board-manager-unit "$bm_unit"
+[ "$os_name" = linux ] && [ -n "$bm_user" ] && set -- "$@" --board-manager-user "$bm_user"
 $sudo_cmd "${install_dir}/${bin_name}" "$@"
 
 if [ "$os_name" = darwin ]; then

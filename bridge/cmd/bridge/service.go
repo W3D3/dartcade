@@ -165,6 +165,8 @@ func runServiceCommand(action string, argv []string) error {
 	modeFlag := fs.String("mode", "", "install: service (starts at boot) or session (starts at your login, where the cameras are; Windows and macOS); default: from --source")
 	stateDir := fs.String("config-dir", "", "Directory for bridge.toml (default: the mode's own)")
 	purge := fs.Bool("purge", false, "uninstall: also delete the config and the pairing")
+	bmUnit := fs.String("board-manager-unit", "auto", "install, Linux: Board Manager's systemd unit, which a switch to the cameras stops and a switch back starts; auto: the autodarts*.service there is (a system unit, else a user unit), none: leave Board Manager alone")
+	bmUser := fs.String("board-manager-user", "", "install, Linux: with --board-manager-unit, the user whose systemd --user manager runs it; empty: a system unit")
 	fs.Parse(argv)
 
 	if action == "uninstall" {
@@ -203,7 +205,43 @@ func runServiceCommand(action string, argv []string) error {
 	if mode == modeSession {
 		return installSession(*stateDir, sessionArgs(*stateDir, *boardURL, *backendURL, *logLevel))
 	}
-	return installService(*stateDir, serviceArgs(*stateDir, *boardURL, *backendURL, *logLevel))
+	args := serviceArgs(*stateDir, *boardURL, *backendURL, *logLevel)
+	if runtime.GOOS == "linux" {
+		unit, err := setUpBMHelper(*bmUnit, *bmUser)
+		if err != nil {
+			return err
+		}
+		if unit != "" {
+			args = append(args, "--board-manager-unit", unit)
+		}
+	}
+	return installService(*stateDir, args)
+}
+
+// setUpBMHelper installs the helper that stops and starts Board Manager's unit (or removes it),
+// before the service starts and asks it for its source: the unit it manages, or "".
+func setUpBMHelper(unit, usr string) (string, error) {
+	ctx := context.Background()
+	t, err := detectBMTarget(ctx, unit, usr, execCmd)
+	if err != nil {
+		return "", err
+	}
+	if t.unit == "" {
+		fmt.Println("Board Manager: not managed; stop and start Autodarts yourself when you switch the board's source.")
+		return "", removeBMHelper(ctx, systemBMFiles, execCmd, false)
+	}
+	exe, err := os.Executable()
+	if err == nil {
+		exe, err = filepath.EvalSymlinks(exe)
+	}
+	if err == nil {
+		err = installBMHelper(ctx, systemBMFiles, exe, t, execCmd)
+	}
+	if err != nil {
+		return "", fmt.Errorf("set up switching %s: %w", t, err)
+	}
+	fmt.Printf("Board Manager: switching the board to its cameras stops %s, switching back starts it (--board-manager-unit none to turn this off).\n", t)
+	return t.unit, nil
 }
 
 func newService(args []string, exe string) (service.Service, error) {
@@ -298,6 +336,11 @@ func uninstall(stateDir string, purge bool) error {
 	}
 	if err := removeService(); err != nil {
 		return err
+	}
+	if runtime.GOOS == "linux" {
+		if err := removeBMHelper(context.Background(), systemBMFiles, execCmd, true); err != nil {
+			return fmt.Errorf("remove the Board Manager helper: %w", err)
+		}
 	}
 	dirs := []string{stateDir}
 	if stateDir == "" {

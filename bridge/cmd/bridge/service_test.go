@@ -18,7 +18,9 @@ func TestServiceArgs(t *testing.T) {
 
 // The unit runs apply-update with the service's own flags: it must take every one of them
 func TestApplyUpdateTakesTheServiceFlags(t *testing.T) {
-	got, err := applyUpdateStateDir(serviceArgs("/state", "http://b:3180", "wss://x/bridge", "debug"))
+	// As runServiceCommand installs them, with the Board Manager unit a managed Linux install adds
+	args := append(serviceArgs("/state", "http://b:3180", "wss://x/bridge", "debug"), "--board-manager-unit", "autodarts.service")
+	got, err := applyUpdateStateDir(args)
 	if err != nil || got != "/state" {
 		t.Fatalf("got %q, %v", got, err)
 	}
