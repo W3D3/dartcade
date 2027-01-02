@@ -5,13 +5,9 @@ import { resolveMailConfig } from '../mail/config.js'
 import { createMailer } from '../mail/transport.js'
 import { flagEnabled, loadFlagUser } from '../flags/index.js'
 import { authOptions } from './options.js'
+import { trustedOrigins } from './origins.js'
 import { resolveDiscordConfig } from './discord.js'
 import { createCountryResolver, geoConfig } from '../geo/country.js'
-
-const trustedOrigins =
-  process.env.BETTER_AUTH_TRUSTED_ORIGINS?.split(',')
-    .map(s => s.trim())
-    .filter(Boolean) ?? []
 
 export const mailConfig = resolveMailConfig(process.env)
 export const mailer = createMailer(mailConfig, warn)

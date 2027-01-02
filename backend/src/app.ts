@@ -84,6 +84,7 @@ import { legalApiPlugin } from './api/legal.js'
 import { loadLegal, legalValues } from './legal/load.js'
 import { warn } from './log.js'
 import { createFastify } from './api/fastify.js'
+import { registerSecurityHeaders } from './api/securityHeaders.js'
 import { auth, discordConfig, mailConfig, mailer } from './auth/index.js'
 import { deleteWithFreshSignIn } from './auth/deleteGate.js'
 import type { LobbyService } from './lobby/service.js'
@@ -206,6 +207,7 @@ export async function buildApp({
   const app = createFastify()
   const rumUrl = rumScriptUrl(process.env.RUM_SCRIPT_URL)
   if (process.env.RUM_SCRIPT_URL?.trim() && !rumUrl) app.log.warn('RUM_SCRIPT_URL is not an https URL; no RUM script is loaded')
+  registerSecurityHeaders(app, rumUrl)
   const rumConsent = ['1', 'true'].includes(process.env.RUM_CONSENT_REQUIRED?.trim().toLowerCase() ?? '')
   const indexHtml = frontendDist ? readIndex(frontendDist, rumUrl, rumConsent) : undefined
   if (onRoute) app.addHook('onRoute', onRoute)
