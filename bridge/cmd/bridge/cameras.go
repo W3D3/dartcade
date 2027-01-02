@@ -71,8 +71,10 @@ const calibrationIdle = 10 * time.Minute
 // Manager's would reach the backend. It scores once every camera is calibrated in calPath, and
 // calibrates them on the backend's vision.request with dartcade-vision-station's own handlers.
 type cameraSource struct {
-	bin          string // the dartcade-vision binary
-	calPath      string // vision.json
+	closeCams    context.CancelFunc // closes the cameras before the run ends (releaseCameras); nil for synthetic ones
+	released     atomic.Bool        // the cameras were closed on purpose: Run ends without an error
+	bin          string             // the dartcade-vision binary
+	calPath      string             // vision.json
 	shots        vision.Shots
 	devices      []*vision.Camera
 	station      http.Handler // dartcade-vision-station's routes on these cameras (never run: only its calibration is used)
@@ -176,6 +178,7 @@ func openCameras(ctx context.Context, cfg Config, cfgPath string) (*cameraSource
 		return nil, err
 	}
 	src.settings, src.cfgPath, src.pinned, src.listDevices = settingsOf(cfg), cfgPath, cfg.CamerasPinned, vision.ListDevices
+	src.closeCams = closeCams
 	src.takeRetry()
 	if cfg.CameraLock {
 		go src.lock(ctx)
@@ -441,6 +444,9 @@ func (c *cameraSource) Run(ctx context.Context, eventCh chan<- []differ.Event) e
 		if det != nil {
 			det.Close()
 		}
+		if c.released.Load() {
+			return nil
+		}
 		if !again || err != nil {
 			return err
 		}
@@ -679,6 +685,16 @@ func (c *cameraSource) release() {
 }
 
 // restart has Run start a new tracker.
+// releaseCameras closes the cameras and waits until they are, while the run goes on: a switch to
+// Board Manager frees them before Autodarts starts.
+func (c *cameraSource) releaseCameras() {
+	c.released.Store(true)
+	if c.closeCams != nil {
+		c.closeCams()
+		waitClosed(c.devices)
+	}
+}
+
 func (c *cameraSource) restart() {
 	select {
 	case c.reload <- struct{}{}:

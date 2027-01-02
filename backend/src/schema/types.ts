@@ -152,6 +152,10 @@ export interface BridgeHelloData {
    * The adbridge level this bridge implements (x-adbridge-level). Absent (older bridges): 1.
    */
   level?: number;
+  /**
+   * Whether a source switch also stops and starts Board Manager on the bridge's machine: managed (a Linux service whose install set up the helper for Board Manager's systemd unit) or manual (the owner stops and starts it). Absent (older bridges): the bridge doesn't say, and a switch never touches Board Manager.
+   */
+  board_manager?: "managed" | "manual";
 }
 /**
  * Board Manager WebSocket connection went up or down.
