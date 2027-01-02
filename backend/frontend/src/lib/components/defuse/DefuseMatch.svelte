@@ -7,7 +7,7 @@
   (`defuse_clock`), which decides.
 -->
 <script lang="ts">
-  import { untrack } from 'svelte'
+  import { onDestroy, untrack } from 'svelte'
   import type { MatchControls } from '$lib/components/match/types'
   import type { Who } from '$lib/face'
   import type { Segment, UserAction } from '$lib/api'
@@ -32,6 +32,9 @@
     nextOffset,
     timeCall,
     visitEnd,
+    wireFx,
+    WIRE_FX_MS,
+    type WireFx,
   } from '$lib/defuse/view'
   import { defuseClockCall, type Call } from '$lib/caller/calls'
   import { fmtClock } from '$lib/missions/view'
@@ -113,6 +116,21 @@
     lastMs = ms
     if (s !== null && !viewOnly) say(defuseClockCall(s))
   })
+  // A new dart jiggles the wires, a cut springs its wire apart: the bomb is keyed on each dart so its animations start over
+  let fx = $state<WireFx | null>(null)
+  let fxSeq = $state(0)
+  let fxPrev: DefuseGame | null = null
+  let fxTimer: ReturnType<typeof setTimeout> | undefined
+  $effect(() => {
+    const next = wireFx(fxPrev, game)
+    fxPrev = game
+    if (!next) return
+    untrack(() => fxSeq++)
+    fx = next
+    clearTimeout(fxTimer)
+    fxTimer = setTimeout(() => (fx = null), WIRE_FX_MS)
+  })
+  onDestroy(() => clearTimeout(fxTimer))
   const bust = $derived(game.visit.at(-1)?.result === 'bust')
   const ended = $derived(visitEnd(game))
   const lastCut = $derived(game.visit.findLast(v => v.result === 'cut') ?? null)
@@ -166,7 +184,9 @@
 
 {#snippet bomb(cls: string)}
   <div class="relative min-h-0 flex justify-center {cls}">
-    <DefuseBomb {game} {ms} {cutBy} idle={ended !== null || lastCut !== null} class="w-full" />
+    {#key fxSeq}
+      <DefuseBomb {game} {ms} {cutBy} {fx} idle={ended !== null || lastCut !== null} class="w-full" />
+    {/key}
     {#if bust && game.cfg.penaltyS > 0}
       <span
         role="status"
