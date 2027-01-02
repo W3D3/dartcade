@@ -151,6 +151,8 @@ const AUDIT_LABELS: Record<string, string> = {
   'user.supporter.grant': 'Gave the Supporter badge',
   'user.supporter.remove': 'Took back the Supporter badge',
   'user.impersonate': 'Viewed as them',
+  'user.impersonate.request': 'Made a change while viewing as them',
+  'user.impersonate.stop': 'Stopped viewing as them',
   'ranked.void': 'Voided a ranked game',
   'ranked.dequeue': 'Removed from the ranked queue',
   'ranked.adjust': 'Adjusted ranked rating',
@@ -184,6 +186,8 @@ export function auditDetail(action: string, detail: unknown): string | null {
       return banDetail(d, str(d.note))
     case 'user.unban':
       return d.was ? `Was: ${banDetail(rec(d.was)) ?? 'banned'}` : null
+    case 'user.impersonate.request':
+      return str(d.method) && str(d.route) ? `${str(d.method)} ${str(d.route)} (${String(d.status)})` : null
     case 'user.grantXp':
       return typeof d.amount === 'number' ? `+${d.amount.toLocaleString('en-US')} XP` : null
     case 'user.supporter.grant':

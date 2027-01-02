@@ -96,6 +96,23 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('chat API', () => {
     (await call(user, 'GET', `/api/chat/${chatId}/messages`)).json<{ messages: any[]; more: boolean }>()
   const pushesTo = (userId: string, type: ChatPush['type']) => pushed.filter(p => p.userId === userId && p.msg.type === type)
 
+  it('lets an admin viewing as someone read their chats but not write in them', async () => {
+    const dm = await openDm('ann', 'ben')
+    const hi = await send('ben', dm.id, 'hi ann')
+    expect(hi.statusCode).toBe(201)
+    const viewing = (method: 'GET' | 'PUT' | 'POST', url: string, payload?: object) =>
+      app.inject({ method, url, payload, headers: { 'x-user': 'ann', 'x-viewed-by': 'cat' } })
+
+    expect((await viewing('GET', `/api/chat/${dm.id}/messages`)).json()).toMatchObject({ messages: [{ body: 'hi ann' }] })
+    const refused = [
+      await viewing('POST', `/api/chat/${dm.id}/messages`, { clientId: 'v1', text: 'not from ann' }),
+      await viewing('PUT', '/api/chat/dm/fr'),
+      await viewing('POST', `/api/chat/${dm.id}/read`, { messageId: hi.json<{ id: string }>().id }),
+    ]
+    expect(refused.map(r => r.statusCode)).toEqual([403, 403, 403])
+    expect((await page('ann', dm.id)).messages.map(m => m.body)).toEqual(['hi ann'])
+  })
+
   it("gives friends' chat and in-game chat each its own flag", async () => {
     await insertLobby(db, { id: 'l1', host_user_id: 'ann' })
     lobbies.set('l1', { name: 'Friday darts', members: ['ann', 'fr', 'ig'] })

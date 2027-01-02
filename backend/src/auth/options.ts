@@ -10,6 +10,7 @@ import { sessionHooks } from './sessionHooks.js'
 import { nameHooks } from './nameHooks.js'
 import { termsGate } from './termsGate.js'
 import { previewGate } from './devAccounts.js'
+import { viewAsGate } from './viewAs.js'
 import { createAuthMiddleware } from 'better-auth/api'
 import { bannedSignIn } from './banGate.js'
 import { runAccountCleanup } from './cleanup.js'
@@ -109,6 +110,7 @@ export function authOptions({
       before: createAuthMiddleware(async ctx => {
         termsGate(ctx)
         await previewGate(db, ctx)
+        await viewAsGate(db, ctx)
       }),
       after: bannedSignIn(db),
     },
