@@ -10890,6 +10890,8 @@ export interface components {
             retries: number;
             cooldownS: number;
             signing: boolean;
+            /** @description Send other players' names; off (the default), every seat but the owner's goes as Seat N */
+            othersNames: boolean;
         };
         WebhookInput: components["schemas"]["WebhookFields"] & {
             headers: {

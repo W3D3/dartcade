@@ -14111,7 +14111,24 @@ components:
             value: { type: number }
     WebhookFields:
       type: object
-      required: [name, enabled, event, conditions, target, boardId, method, url, bodyType, body, timeoutMs, retries, cooldownS, signing]
+      required:
+        [
+          name,
+          enabled,
+          event,
+          conditions,
+          target,
+          boardId,
+          method,
+          url,
+          bodyType,
+          body,
+          timeoutMs,
+          retries,
+          cooldownS,
+          signing,
+          othersNames,
+        ]
       properties:
         name: { type: string }
         enabled: { type: boolean }
@@ -14127,6 +14144,8 @@ components:
         retries: { type: integer }
         cooldownS: { type: integer }
         signing: { type: boolean }
+        othersNames:
+          { type: boolean, description: "Send other players' names; off (the default), every seat but the owner's goes as Seat N" }
     WebhookInput:
       allOf:
         - { $ref: '#/components/schemas/WebhookFields' }

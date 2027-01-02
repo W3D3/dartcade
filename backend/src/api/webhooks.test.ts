@@ -28,6 +28,7 @@ const input = {
   retries: 0,
   cooldownS: 0,
   signing: true,
+  othersNames: false,
 }
 
 describe.skipIf(!process.env.TEST_DATABASE_URL)('webhooks API', () => {

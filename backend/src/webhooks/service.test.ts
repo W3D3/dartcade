@@ -51,6 +51,7 @@ const hook = (o: Partial<WebhookFields> = {}): WebhookFields => ({
   retries: 0,
   cooldown_s: 0,
   signing_secret: null,
+  others_names: false,
   ...o,
 })
 
@@ -139,11 +140,9 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('WebhooksService', () => {
     const { push, sent } = setup()
     await visit140(push)
     await vi.waitFor(async () => expect(await deliveries()).toHaveLength(2))
-    // Anna's 140 for Anna, Ben's "any player" webhook; not Ben's "only me", not Carl's: he isn't in the game
-    expect(sent.map(s => JSON.parse(s.req.body ?? ''))).toEqual([
-      { p: 'Anna', s: 140 },
-      { p: 'Anna', s: 140 },
-    ])
+    // Anna's 140 for Anna, and for Ben's "any player" webhook as Seat 1 (his names switch is off); not Ben's
+    // "only me", not Carl's: he isn't in the game
+    expect(sent.map(s => s.req.body).sort()).toEqual(['{"p": "Anna", "s": 140}', '{"p": "Seat 1", "s": 140}'])
   })
 
   it('sends a local webhook through its board’s bridge and logs it as local', async () => {
@@ -163,6 +162,47 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('WebhooksService', () => {
       },
     ])
     expect((await deliveries())[0]).toMatchObject({ via: 'local', ok: true, status: 204 })
+  })
+
+  it('sends other players as Seat N unless the owner turned their names on', async () => {
+    const anyPlayer = { player: 'any' as const, modes: null, myBoard: false, value: null }
+    await insertWebhook(db, 'anna', hook({ conditions: anyPlayer, body: '{"p": "{{player}}"}' }))
+    await insertWebhook(db, 'anna', hook({ name: 'names on', conditions: anyPlayer, body: '{"p": "{{player}}"}', others_names: true }))
+    const { push, sent } = setup()
+    await push(x01([], [501, 501], 1))
+    await push(x01([T20, T20, T20], [501, 321], 1))
+    await vi.waitFor(() => expect(sent).toHaveLength(2))
+    expect(sent.map(s => s.req.body).sort()).toEqual(['{"p": "Ben"}', '{"p": "Seat 2"}'])
+  })
+
+  it('keeps the owner’s own name and hides the others in a finished game’s places', async () => {
+    await insertWebhook(
+      db,
+      'anna',
+      hook({ event: 'game.finished', conditions: { player: 'any', modes: null, myBoard: false, value: null }, body: '{{payload}}' }),
+    )
+    const { push, sent } = setup()
+    await push(x01([], [501, 501]))
+    const done = {
+      ...x01([], [0, 501]),
+      status: 'finished',
+      results: [
+        { placement: 1, forfeited: false },
+        { placement: 2, forfeited: false },
+      ],
+    } as unknown as Snapshot
+    ;(done.game as { winner: number | null }).winner = 0
+    await push(done)
+    await vi.waitFor(() => expect(sent).toHaveLength(1))
+    const env = JSON.parse(sent[0].req.body ?? '')
+    expect(env.data).toEqual({
+      winner: 'Anna',
+      places: [
+        { name: 'Anna', place: 1 },
+        { name: 'Seat 2', place: 2 },
+      ],
+    })
+    expect(env.player).toEqual({ seat: 1, name: 'Anna', isYou: true })
   })
 
   it('sends nothing for an owner without the flag', async () => {

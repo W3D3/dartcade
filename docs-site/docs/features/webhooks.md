@@ -50,20 +50,22 @@ The body is a template. **Insert variable** puts a variable in, and the preview 
 In a JSON body, put text variables in quotes (`"{{player}}"`) and numbers without (`{{score}}`): Dartcade escapes them
 so the JSON stays valid. `{{payload}}` is the whole event as JSON.
 
-| Variable                                                              | Holds                                                         |
-| --------------------------------------------------------------------- | ------------------------------------------------------------- |
-| `{{event}}`                                                           | The event, such as `visit.finished`                           |
-| `{{player}}`, `{{seat}}`, `{{isYou}}`                                 | The player's name, seat (from 1), whether it's you            |
-| `{{score}}`, `{{darts}}`, `{{bust}}`                                  | The visit's score, its darts (`T20 T20 S20`), a bust          |
-| `{{segment}}`, `{{number}}`, `{{multiplier}}`, `{{ring}}`, `{{dart}}` | The dart: `T20`, `20`, `3`, `treble`, which dart of the visit |
-| `{{leg}}`, `{{match}}`, `{{winner}}`                                  | The leg, whether a checkout won the match, the winner         |
-| `{{hole}}`, `{{strokes}}`, `{{par}}`, `{{toPar}}`, `{{result}}`       | A minigolf hole                                               |
-| `{{mode}}`, `{{modeName}}`, `{{game}}`                                | The game mode's id and name, the game's id                    |
-| `{{board}}`, `{{boardId}}`, `{{timestamp}}`                           | The board's name and id, when it happened                     |
+| Variable                                                              | Holds                                                                                        |
+| --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `{{event}}`                                                           | The event, such as `visit.finished`                                                          |
+| `{{player}}`, `{{seat}}`, `{{isYou}}`                                 | The player's name (`Seat N` for others unless names are on), seat (from 1), whether it's you |
+| `{{score}}`, `{{darts}}`, `{{bust}}`                                  | The visit's score, its darts (`T20 T20 S20`), a bust                                         |
+| `{{segment}}`, `{{number}}`, `{{multiplier}}`, `{{ring}}`, `{{dart}}` | The dart: `T20`, `20`, `3`, `treble`, which dart of the visit                                |
+| `{{leg}}`, `{{match}}`, `{{winner}}`                                  | The leg, whether a checkout won the match, the winner                                        |
+| `{{hole}}`, `{{strokes}}`, `{{par}}`, `{{toPar}}`, `{{result}}`       | A minigolf hole                                                                              |
+| `{{mode}}`, `{{modeName}}`, `{{game}}`                                | The game mode's id and name, the game's id                                                   |
+| `{{board}}`, `{{boardId}}`, `{{timestamp}}`                           | The board's name and id, when it happened                                                    |
 
 A webhook only ever sends events of games you play in or that run on your board. Those events include the other
-players of that game (their names, darts, scores and places), so only send them where your opponents would be happy to
-see them. A webhook never sends anyone's email or anything else from an account.
+players of that game: their darts, scores and places. Their **names** go only if you turn on **Include other players'
+names** on the webhook's Trigger tab (off by default); otherwise they are sent as `Seat 2`, `Seat 3` and so on, and only
+your own name is sent. Turn it on only if the people you play with are happy for their names to go to that address. A
+webhook never sends anyone's email or anything else from an account.
 
 ## Safety
 

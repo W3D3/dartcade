@@ -1045,6 +1045,8 @@ export interface WebhooksTable {
   retries: number
   cooldown_s: number
   signing_secret: string | null
+  /** Send other players' names (migration 119); off: they go as "Seat N". */
+  others_names: Generated<boolean>
   consecutive_failures: Generated<number>
   paused_reason: 'failing' | null
   last_at: Date | null

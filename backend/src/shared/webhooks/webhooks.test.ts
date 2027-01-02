@@ -19,6 +19,7 @@ const base: WebhookInput = {
   retries: 0,
   cooldownS: 0,
   signing: false,
+  othersNames: false,
 }
 
 const problems = (w: Partial<WebhookInput>) => {

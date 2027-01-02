@@ -26,6 +26,7 @@ export type WebhookFields = Pick<
   | 'retries'
   | 'cooldown_s'
   | 'signing_secret'
+  | 'others_names'
 >
 
 /** Failed deliveries in a row that pause a webhook. */
@@ -53,6 +54,7 @@ export const rowFields = ({
   retries,
   cooldown_s,
   signing_secret,
+  others_names,
 }: WebhookRow): WebhookFields => ({
   name,
   enabled,
@@ -69,6 +71,7 @@ export const rowFields = ({
   retries,
   cooldown_s,
   signing_secret,
+  others_names,
 })
 
 const json = (fields: WebhookFields) => ({
