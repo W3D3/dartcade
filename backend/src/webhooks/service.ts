@@ -72,19 +72,27 @@ export function envelopeOf(o: {
   board: string | null
   event: WebhookEvent
   ownerId: string
+  /** The owner chose to send other players' names; off, every other seat goes as "Seat N". */
+  othersNames: boolean
   now: number
 }): Envelope {
   const { snap, session, board, event: e } = o
+  const nameOf = (seat: number): string =>
+    o.othersNames || session.seats[seat]?.userId === o.ownerId ? (snap.players[seat]?.name ?? '') : `Seat ${seat + 1}`
+  // The events that list every seat (they come in seat order) follow the same rule
+  const data: WebhookEvent['data'] =
+    e.kind === 'game.started'
+      ? { players: e.data.players.map((_, seat) => nameOf(seat)) }
+      : e.kind === 'game.finished'
+        ? { winner: e.seat === null ? null : nameOf(e.seat), places: e.data.places.map((p, seat) => ({ ...p, name: nameOf(seat) })) }
+        : e.data
   return {
     event: e.kind,
     timestamp: new Date(o.now).toISOString(),
     game: { id: o.sessionId, mode: snap.gameId, modeName: gameTitle(snap.gameId) },
     board: board === null ? null : { id: board, name: session.seats.find(s => s.boardId === board)?.boardName ?? '' },
-    player:
-      e.seat === null
-        ? null
-        : { seat: e.seat + 1, name: snap.players[e.seat]?.name ?? '', isYou: session.seats[e.seat]?.userId === o.ownerId },
-    data: e.data,
+    player: e.seat === null ? null : { seat: e.seat + 1, name: nameOf(e.seat), isYou: session.seats[e.seat]?.userId === o.ownerId },
+    data,
   }
 }
 
@@ -142,7 +150,19 @@ export class WebhooksService {
             : board !== null && session.boardOwners.get(board) === row.user_id
         const ctx = { mode: snap.gameId, mine: (seat: number) => session.seats[seat]?.userId === row.user_id, onMyBoard }
         if (!matches(row, e, ctx)) continue
-        this.schedule(row, envelopeOf({ sessionId, snap, session, board, event: e, ownerId: row.user_id, now: this.deps.now() }))
+        this.schedule(
+          row,
+          envelopeOf({
+            sessionId,
+            snap,
+            session,
+            board,
+            event: e,
+            ownerId: row.user_id,
+            othersNames: row.others_names,
+            now: this.deps.now(),
+          }),
+        )
       }
     }
   }

@@ -124,8 +124,10 @@ answer is stored with your account, so it applies on your other devices too.
   one. What happens there is up to whoever runs that address. Your own webhooks send nothing until
   you make one, and deleting one stops it.
 - **The same, set by someone you play with.** When you play in a game with someone who has a
-  webhook, or on their board, that game's events go to the address they set, including your name,
-  your darts and scores and your place. No account data (such as your email) is ever included.
+  webhook, or on their board, that game's events go to the address they set, including your darts,
+  your scores and your place. Your name goes along only if they turned on _Include other players'
+  names_ for that webhook (off by default); otherwise you appear as "Seat 2" and so on. No account
+  data (such as your email) is ever included.
 
 Nobody else receives your data. It isn't sold, rented or used for advertising.
 

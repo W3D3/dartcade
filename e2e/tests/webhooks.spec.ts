@@ -15,7 +15,7 @@ test('creates a webhook, sends a test through the server and logs it', async ({ 
   await page.goto('/#/settings/webhooks')
   await page.getByRole('button', { name: 'New webhook' }).click()
   const dialog = page.getByRole('dialog')
-  await dialog.getByLabel('Name').fill('Health check')
+  await dialog.getByLabel('Name', { exact: true }).fill('Health check')
   await dialog.getByRole('tab', { name: 'Request' }).click()
   await dialog.getByRole('button', { name: 'Method' }).click()
   await page.getByRole('option', { name: 'GET', exact: true }).click()

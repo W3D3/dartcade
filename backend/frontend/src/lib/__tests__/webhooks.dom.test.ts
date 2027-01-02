@@ -29,6 +29,7 @@ const saved: Webhook = {
   retries: 0,
   cooldownS: 0,
   signing: false,
+  othersNames: false,
   createdAt: '2026-12-26T10:00:00.000Z',
   state: { paused: null, failures: 0, lastAt: null, lastOk: null, lastStatus: null, lastError: null },
 }

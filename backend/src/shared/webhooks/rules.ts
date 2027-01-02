@@ -104,6 +104,8 @@ export const WebhookInputSchema = z
     retries: z.number().int().min(0),
     cooldownS: z.number().int().min(0).max(WEBHOOK_LIMITS.cooldownS),
     signing: z.boolean(),
+    /** Send other players' names; off, they go as "Seat N". */
+    othersNames: z.boolean(),
   })
   .superRefine((w, ctx) => {
     const issue = (path: (string | number)[], message: string) => ctx.addIssue({ code: 'custom', path, message })

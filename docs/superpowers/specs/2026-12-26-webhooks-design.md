@@ -64,6 +64,13 @@ Every event is sent as one JSON envelope. The body template can include it whole
 null for an event without a subject. Names are the display names of the game's seats, which the
 owner already sees in that game. No user ids, emails, ratings or anything else from accounts.
 
+**Other players' names** are sent only when the webhook's owner turns on _Include other players'
+names_ (`others_names`, migration 119, off by default). Off, every seat but the owner's own is sent
+as `Seat N`: in `player.name`, in `game.started`'s `players` and in `game.finished`'s `winner` and
+`places`. Their darts and scores still go, since they are the events. The rule lives in one place,
+`envelopeOf` in `backend/src/webhooks/service.ts`, which knows the owner. The editor says next to
+the switch that a webhook sends every game's events, opponents' included.
+
 ### Variables
 
 The template variables are the envelope flattened: `{{event}}`, `{{timestamp}}`, `{{game}}`

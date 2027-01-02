@@ -34771,7 +34771,8 @@
           "timeoutMs",
           "retries",
           "cooldownS",
-          "signing"
+          "signing",
+          "othersNames"
         ],
         "properties": {
           "name": {
@@ -34834,6 +34835,10 @@
           },
           "signing": {
             "type": "boolean"
+          },
+          "othersNames": {
+            "type": "boolean",
+            "description": "Send other players' names; off (the default), every seat but the owner's goes as Seat N"
           }
         }
       },

@@ -122,6 +122,22 @@
     <Switch bind:checked={draft.conditions.myBoard} />
   </label>
 
+  <div class="flex flex-col gap-2 p-3 rounded-md border border-line-2" data-testid="webhook-others">
+    <p class="text-small text-text-muted">
+      This webhook sends the events of every game you play, or that runs on your board, including your opponents’ darts and scores.
+    </p>
+    <label class="flex items-center justify-between gap-3">
+      <span class="flex flex-col gap-[2px]">
+        <span class="text-body">Include other players’ names</span>
+        <span class="text-small text-text-dim"
+          >Off: they are sent as Seat 2, Seat 3 and so on. Turn it on only if the people you play with are happy for their names to go to
+          this address.</span
+        >
+      </span>
+      <Switch bind:checked={draft.othersNames} aria-label="Include other players’ names" />
+    </label>
+  </div>
+
   <Field
     label="Cooldown (seconds)"
     id="wh-cooldown"

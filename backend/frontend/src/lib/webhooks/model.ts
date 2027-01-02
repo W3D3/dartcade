@@ -38,6 +38,7 @@ export function blankDraft(): Draft {
     retries: 0,
     cooldownS: 0,
     signing: false,
+    othersNames: false,
   }
 }
 
@@ -58,6 +59,7 @@ export function draftOf(w: Webhook): Draft {
     retries: w.retries,
     cooldownS: w.cooldownS,
     signing: w.signing,
+    othersNames: w.othersNames,
   }
 }
 

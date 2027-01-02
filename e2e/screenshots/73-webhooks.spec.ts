@@ -19,6 +19,7 @@ const base = {
   retries: 0,
   cooldownS: 0,
   signing: false,
+  othersNames: false,
   createdAt: ago(5000),
   state: { paused: null, failures: 0, lastAt: null, lastOk: null, lastStatus: null, lastError: null },
 }
@@ -155,6 +156,8 @@ for (const [size, view] of [
     await page.getByText('Flash the lights on 140+').click()
     await expect(page.getByRole('dialog')).toBeVisible()
     await shot(page, `webhooks/trigger-${size}.png`)
+    await page.getByTestId('webhook-others').scrollIntoViewIfNeeded()
+    await shot(page, `webhooks/others-names-${size}.png`)
 
     await page.getByRole('tab', { name: 'Request' }).click()
     await page.getByRole('button', { name: 'Send test' }).click()

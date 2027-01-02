@@ -48,6 +48,7 @@ export function toApi(r: WebhookRow): Webhook {
     retries: r.retries,
     cooldownS: r.cooldown_s,
     signing: r.signing_secret !== null,
+    othersNames: r.others_names,
     createdAt: r.created_at.toISOString(),
     state: {
       paused: r.paused_reason,
@@ -100,6 +101,7 @@ function fields(input: WebhookInput, headers: { name: string; value: string }[],
     retries: input.retries,
     cooldown_s: input.cooldownS,
     signing_secret: secret,
+    others_names: input.othersNames,
   }
 }
 
