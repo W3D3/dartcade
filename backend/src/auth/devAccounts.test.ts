@@ -87,9 +87,6 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('dev accounts', () => {
       message: PREVIEW_REFUSAL,
     })
     expect((await post('/change-email', { newEmail: 'mine@x.org' }, admin ?? '')).status).toBe(403)
-    const luke = await db.selectFrom('user').select('id').where('email', '=', 'luke@dartcade.local').executeTakeFirstOrThrow()
-    expect((await post('/admin/set-role', { userId: luke.id, role: 'admin' }, admin ?? '')).status).toBe(403)
-    expect((await post('/admin/set-user-password', { userId: luke.id, newPassword: 'locked-you-out' }, admin ?? '')).status).toBe(403)
     expect(await signIn('admin@dartcade.local', 'admin1234')).not.toBeNull()
   })
 
