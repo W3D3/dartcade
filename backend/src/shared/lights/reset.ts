@@ -29,6 +29,10 @@ const PLAYS: Record<TriggerKind, 'clear' | 'darts' | 'takeout'> = {
   'dungeon.hurt': 'darts',
   'dungeon.victory': 'darts',
   'dungeon.defeat': 'darts',
+  'defuse.cut': 'darts',
+  'defuse.bust': 'darts',
+  'defuse.defused': 'darts',
+  'defuse.boom': 'darts',
 }
 
 /** How long after the light stopped changing the board resets, by default, and the range a player may pick. WLED
