@@ -22,12 +22,12 @@ An empty value counts as unset.
 
 ## Network
 
-| Variable         | Default | What it does                                                                                                                  |
-| ---------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `PORT`           | `3000`  | The port the server listens on, for HTTP and WebSockets.                                                                      |
-| `TRUST_PROXY`    | unset   | Behind a reverse proxy: `true`, the number of proxies, or their addresses. Rate limits then count each client, not the proxy. |
-| `PUBLIC_URL`     | unset   | The public address, so shared links get a preview image.                                                                      |
-| `RATE_LIMIT_MAX` | `1000`  | Requests per minute per address before the API answers 429.                                                                   |
+| Variable         | Default | What it does                                                                                                                                                                                                                                                                                                      |
+| ---------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`           | `3000`  | The port the server listens on, for HTTP and WebSockets.                                                                                                                                                                                                                                                          |
+| `TRUST_PROXY`    | unset   | Behind a reverse proxy: the number of proxies in front of Dartcade (`1` for one reverse proxy, `2` for e.g. a Cloudflare Tunnel plus an ingress), or their addresses. Rate limits then count each client, not the proxy. `true` is refused at startup: it would let any client pick the address it is counted as. |
+| `PUBLIC_URL`     | unset   | The public address, so shared links get a preview image.                                                                                                                                                                                                                                                          |
+| `RATE_LIMIT_MAX` | `1000`  | Requests per minute per address before the API answers 429.                                                                                                                                                                                                                                                       |
 
 ## Mail
 

@@ -11,7 +11,7 @@ export function createFastify(): FastifyInstance {
   // Fastify's default Ajv options strip unknown request fields (removeAdditional): newer
   // clients keep working, and handlers only see fields from the spec
   // Behind a reverse proxy every request comes from the proxy: TRUST_PROXY makes rate limits count
-  // the client's address from X-Forwarded-For instead (true, a hop count, or the proxy's addresses)
+  // the client's address from X-Forwarded-For instead (a hop count, or the proxies' addresses)
   const app = Fastify({
     // The shared logger; its one line per answered request is instrumentFastify's, so Fastify's own two are off
     logger,
@@ -36,9 +36,15 @@ export function createFastify(): FastifyInstance {
   return app
 }
 
-/** TRUST_PROXY as Fastify takes it: unset is off, "true" trusts every proxy, a number counts hops. */
-export function trustProxy(value: string | undefined): boolean | number | string {
+/**
+ * TRUST_PROXY as Fastify takes it: unset is off, a number counts the proxies, else their addresses.
+ * "true" is refused: it would take the client address from whatever X-Forwarded-For a client sends.
+ */
+export function trustProxy(value: string | undefined): false | number | string {
   if (!value) return false
-  if (value === 'true') return true
+  if (value.toLowerCase() === 'true')
+    throw new Error(
+      'TRUST_PROXY=true trusts any client-sent X-Forwarded-For; set the number of proxies in front of Dartcade (e.g. 1) or their addresses',
+    )
   return /^\d+$/.test(value) ? Number(value) : value
 }
