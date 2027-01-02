@@ -52,11 +52,11 @@ describe('bridge-gw token auth', () => {
   })
 
   it('takes the token from the Authorization header, or the query an older bridge sends', () => {
-    expect(bridgeToken('Bearer abc', {})).toBe('abc')
-    expect(bridgeToken('Bearer abc', { token: 'old' })).toBe('abc')
-    expect(bridgeToken(undefined, { token: 'old' })).toBe('old')
-    expect(bridgeToken('Basic abc', {})).toBeUndefined()
-    expect(bridgeToken(undefined, {})).toBeUndefined()
+    expect(bridgeToken('Bearer abc', {})).toEqual({ token: 'abc' })
+    expect(bridgeToken('Bearer abc', { token: 'old' })).toEqual({ token: 'abc' })
+    expect(bridgeToken(undefined, { token: 'old' })).toEqual({ token: 'old', inUrl: true })
+    expect(bridgeToken('Basic abc', {})).toEqual({})
+    expect(bridgeToken(undefined, {})).toEqual({})
   })
 })
 
@@ -1443,6 +1443,22 @@ describe('bridge.diagnostics', () => {
     expect(info).toHaveBeenCalledWith(expect.objectContaining({ boardId: 'board-diag', os: 'windows', arch: 'amd64' }), 'bridge connected')
     expect(info).toHaveBeenCalledWith(expect.objectContaining({ bmFlavour: 'desktop', bmFlavourFrom: 'process' }), 'bridge diagnostics')
     info.mockRestore()
+  })
+})
+
+describe('a token in the URL', () => {
+  it('logs the board of a bridge that still sends it, and not of one that uses the header', async () => {
+    vi.mocked(queries.getBoardByTokenHash).mockResolvedValue({ id: 'board-old', hardware_id: null, owner_user_id: 'u-o' } as any)
+    const warn = vi.spyOn(log, 'warn')
+    for (const query of [{ token: 'tok', inUrl: true as const }, { token: 'tok' }]) {
+      const socket = new FakeSocket()
+      handleBridgeConnection(socket as any, query, { db: {} as any, engine: { onBridgeEvent: vi.fn(), onBoardPresence: vi.fn() } as any })
+      socket.emit('message', Buffer.from(JSON.stringify({ kind: 'bridge.hello', data: { bridge_version: '0.2.0' } })))
+      await flush()
+    }
+    const deprecated = warn.mock.calls.filter(c => typeof c[1] === 'string' && c[1].includes('token in the URL'))
+    expect(deprecated).toEqual([[{ boardId: 'board-old', bridgeVersion: '0.2.0' }, expect.any(String)]])
+    warn.mockRestore()
   })
 })
 
