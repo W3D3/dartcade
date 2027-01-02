@@ -211,13 +211,15 @@ function callHook(name: string, boardId: string, run: () => unknown): void {
 
 const TokenQuerySchema = z.object({ token: z.string() })
 
-/** The bridge's token: `Authorization: Bearer …`, or the `?token=` query older bridges send. */
-export function bridgeToken(authorization: string | undefined, query: unknown): string | undefined {
+/**
+ * The bridge's token: `Authorization: Bearer …`, or the `?token=` query of bridges from app releases
+ * v0.3.0 and older (`inUrl`, logged on connect). Deprecated: drop the query once no bridge sends it.
+ */
+export function bridgeToken(authorization: string | undefined, query: unknown): { token?: string; inUrl?: true } {
   const bearer = authorization?.match(/^Bearer (.+)$/)?.[1]
-  if (bearer) return bearer
-  // shortcut: bridges before the header put the token in the URL; drop this once they're updated
+  if (bearer) return { token: bearer }
   const q = TokenQuerySchema.safeParse(query)
-  return q.success ? q.data.token : undefined
+  return q.success ? { token: q.data.token, inUrl: true } : {}
 }
 
 // handleBridgeConnection wires up a single bridge WebSocket. The message
@@ -226,7 +228,7 @@ export function bridgeToken(authorization: string | undefined, query: unknown): 
 // queued behind auth rather than dropped during the async lookup window.
 export function handleBridgeConnection(
   socket: WebSocket,
-  query: { token?: string },
+  query: { token?: string; inUrl?: true },
   opts: {
     db: Kysely<Database>
     engine: SessionEngine
@@ -381,6 +383,11 @@ export function handleBridgeConnection(
             },
             'bridge connected',
           )
+          if (query.inUrl)
+            log.warn(
+              { boardId: boardDbId, bridgeVersion: hello.bridgeVersion },
+              'bridge sent its token in the URL, which is deprecated; update the bridge from the Boards page or reinstall it',
+            )
           if (ownerUserId) opts.onBoardStatus?.(ownerUserId, boardDbId, true)
           callHook('onBridgeHello', boardDbId, () => opts.onBridgeHello?.(boardDbId))
           opts.samples?.announce(boardDbId)
@@ -595,22 +602,18 @@ export function bridgeGwPlugin(app: FastifyInstance, opts: Opts, done: (err?: Er
   const { engine, db } = opts
 
   app.get('/bridge', { websocket: true }, (connection: SocketStream, req) => {
-    handleBridgeConnection(
-      connection.socket,
-      { token: bridgeToken(req.headers.authorization, req.query) },
-      {
-        db,
-        engine,
-        onBoardPresence: opts.onBoardPresence,
-        onBoardStatus: opts.onBoardStatus,
-        onCameraStill: opts.onCameraStill,
-        samples: opts.samples,
-        lights: opts.lights,
-        onBridgeHello: opts.onBridgeHello,
-        onBoardEvent: opts.onBoardEvent,
-        onLightsFound: opts.onLightsFound,
-      },
-    )
+    handleBridgeConnection(connection.socket, bridgeToken(req.headers.authorization, req.query), {
+      db,
+      engine,
+      onBoardPresence: opts.onBoardPresence,
+      onBoardStatus: opts.onBoardStatus,
+      onCameraStill: opts.onCameraStill,
+      samples: opts.samples,
+      lights: opts.lights,
+      onBridgeHello: opts.onBridgeHello,
+      onBoardEvent: opts.onBoardEvent,
+      onLightsFound: opts.onLightsFound,
+    })
   })
   done()
 }
