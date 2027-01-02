@@ -99,3 +99,32 @@ describe('the live wire card', () => {
     expect(card().textContent).not.toContain('To cut')
   })
 })
+
+describe('the wire animations', () => {
+  const show = (fx: { cut: number | null } | null, cut = true) => {
+    const wires = [wire('grey', cut), wire('blue', false), wire('yellow', false)]
+    mounted = mount(DefuseBomb, { target: document.body, props: { game: { wires, live: 1, outcome: null }, ms: 60_000, fx } })
+    flushSync()
+    return document.querySelector('svg')!
+  }
+
+  it('plays nothing without a dart', () => {
+    const svg = show(null)
+    expect(svg.querySelector('.defuse-jig, .defuse-shake, .defuse-half-l, .defuse-cut-tag')).toBeNull()
+  })
+
+  it('jiggles every wire on a hit, the live one the most, a beat apart, and does not shake the bomb', () => {
+    const svg = show({ cut: null }, false)
+    const jigs = [...svg.querySelectorAll<SVGGElement>('.defuse-jig')]
+    expect(jigs.map(e => e.style.getPropertyValue('--jig'))).toEqual(['0.4', '1', '0.4'])
+    expect(jigs.map(e => e.style.animationDelay)).toEqual(['0ms', '35ms', '70ms'])
+    expect(svg.querySelector('.defuse-shake, .defuse-cut-tag')).toBeNull()
+  })
+
+  it('springs the cut wire apart, with the tag, and shakes the bomb', () => {
+    const svg = show({ cut: 0 })
+    expect(svg.querySelectorAll('.defuse-half-l, .defuse-half-r')).toHaveLength(2)
+    expect(svg.querySelector('.defuse-cut-tag')!.textContent).toContain('WIRE 1 CUT')
+    expect(svg.querySelector('.defuse-shake')).not.toBeNull()
+  })
+})

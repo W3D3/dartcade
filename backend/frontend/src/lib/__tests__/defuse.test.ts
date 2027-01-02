@@ -3,7 +3,7 @@ import type { DefuseGame } from '../api/game-ws'
 import { calloutFor } from '../callouts'
 import { defuseClockCall, eventCalls } from '../caller/calls'
 import { defuseSlots } from '../dartSlots'
-import { expectedScore, leavesBefore, liveTag, msLeft, nextOffset, presetLine, tierPath, timeCall, urgency } from '../defuse/view'
+import { expectedScore, leavesBefore, liveTag, msLeft, nextOffset, presetLine, tierPath, timeCall, urgency, wireFx } from '../defuse/view'
 import { extremes, timeWent, wireTimes } from '../defuse/result'
 import { parseSnapshot, type Snapshot } from '../ws'
 import { PRESETS } from '$shared/defuse'
@@ -266,5 +266,31 @@ describe('the setup line', () => {
   it("says a preset's wires, its players' average and its time", () => {
     expect(presetLine('normal', 540)).toBe('3 grey, 3 blue · for an average of about 40 · 9:00')
     expect(presetLine('extreme', 540)).toBe('1 grey, 4 blue, 3 yellow · for an average of about 70 · 9:00')
+  })
+})
+
+describe('wireFx', () => {
+  const wires = (...cut: boolean[]) =>
+    cut.map(c => ({ colour: 'grey' as const, number: 20, cut: c, cutBy: null, cutAt: null, left: null, busts: 0 }))
+  const at = (darts: number, ...cut: boolean[]) => ({ darts, wires: wires(...cut) })
+
+  it('plays nothing for the first snapshot', () => {
+    expect(wireFx(null, at(5, false, false))).toBeNull()
+  })
+
+  it('shakes on any one new dart and names no wire', () => {
+    expect(wireFx(at(3, false, false), at(4, false, false))).toEqual({ cut: null })
+  })
+
+  it('names the wire a new dart cut', () => {
+    expect(wireFx(at(3, true, false), at(4, true, true))).toEqual({ cut: 1 })
+  })
+
+  it('stays quiet for a snapshot with no new dart, a correction, an undo and a jump after a reconnect', () => {
+    const before = at(4, false, false)
+    expect(wireFx(before, at(4, false, false))).toBeNull()
+    expect(wireFx(before, at(4, true, false))).toBeNull()
+    expect(wireFx(before, at(3, false, false))).toBeNull()
+    expect(wireFx(before, at(9, true, true))).toBeNull()
   })
 })

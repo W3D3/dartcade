@@ -181,3 +181,19 @@ export function leavesBefore(g: Pick<DefuseGame, 'visit' | 'wires'>): number[] {
 
 /** The live wire's tag on the bomb: "1 BIG DART · 72 LEFT". */
 export const liveTag = (w: Wire): string => `${TIER_LABEL[w.colour]} · ${w.left ?? w.number} left`.toUpperCase()
+
+/** How long the bomb's wire animations play (the cut's tag is the longest), in ms. */
+export const WIRE_FX_MS = 2_200
+
+/** What the bomb plays for one new dart: every wire jiggles, and the wire it cut (if any) springs apart. */
+export type WireFx = { cut: number | null }
+
+/**
+ * The wire animation for the step from `prev` to `next`, from the dart counter: only a step that adds exactly
+ * one dart plays one, so never the first snapshot (a page load), a reconnect, a correction or an undo.
+ */
+export function wireFx(prev: Pick<DefuseGame, 'darts' | 'wires'> | null, next: Pick<DefuseGame, 'darts' | 'wires'>): WireFx | null {
+  if (!prev || next.darts !== prev.darts + 1) return null
+  const cut = next.wires.findIndex((w, i) => w.cut && !prev.wires[i]?.cut)
+  return { cut: cut < 0 ? null : cut }
+}
