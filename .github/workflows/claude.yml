@@ -30,6 +30,14 @@ jobs:
         with:
           fetch-depth: 1
 
+      - name: Check out the ponytail marketplace at a fixed commit
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          repository: DietrichGebert/ponytail
+          ref: c01848810e995f356b91dfcf5d1d24fa8c5dda67
+          path: .ponytail-marketplace
+          persist-credentials: false
+
       - name: Run Claude Code
         id: claude
         uses: anthropics/claude-code-action@6d5ae526d25ce88daa2200be073e1a373167f064 # v1.0.265
@@ -44,7 +52,8 @@ jobs:
           # prompt: 'Update the pull request description to include a summary of changes.'
 
           # Ponytail skills, e.g. comment "@claude /ponytail:ponytail-review" on a PR
-          plugin_marketplaces: https://github.com/DietrichGebert/ponytail.git
+          # Pinned by the checkout above; bump its ref to update the plugin
+          plugin_marketplaces: ${{ github.workspace }}/.ponytail-marketplace
           plugins: ponytail@ponytail
 
           # Read the PR and post review findings (top-level and inline)
