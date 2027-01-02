@@ -504,6 +504,19 @@ A failing run leaves expected, actual and a diff of each screen in `e2e/visual-r
 the `visual-report` artifact). A few pixels of anti-aliasing flicker are tolerated (`maxDiffPixels` in
 `e2e/visual.config.ts`); a changed word is about 200 pixels.
 
+## Dependency updates (Renovate)
+
+`renovate.json` is the config; `.github/workflows/renovate.yml` runs self-hosted Renovate daily.
+Routine PRs open on Monday mornings (Vienna), at most 5 open at once and 2 an hour, grouped by
+ecosystem; majors wait for a tick on the Dependency Dashboard issue; security fixes open any time.
+Nothing automerges.
+
+One-time setup, because the workflow needs a token it cannot create itself: make a fine-grained PAT
+(or a GitHub App) on W3D3/dartcade with Contents, Pull requests, Issues, Workflows (write) and
+Commit statuses (write, for the `renovate/stability-days` status), Checks and Dependabot alerts (read), and save it as the repository secret `RENOVATE_TOKEN`. Then run the
+Renovate workflow once from the Actions tab. A token is required: the default `GITHUB_TOKEN` cannot
+trigger CI on the PRs it opens.
+
 ## Dungeon art
 
 The artifact images of Dungeons & Darts live in the database (table `dungeon_art`), not in git: the pixel pack they
