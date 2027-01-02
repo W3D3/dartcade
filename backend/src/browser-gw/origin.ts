@@ -7,7 +7,10 @@ import { WsCloseCode } from '../schema/game-ws.js'
  * A browser always names the page that opens a socket, and the cookie goes along whatever page it
  * is, so a socket from another site's page is closed. No Origin: not a browser (a script, a kiosk helper).
  */
-export function originAllowed(req: Pick<FastifyRequest, 'headers' | 'protocol' | 'hostname'>, allowed: readonly string[] = appOrigins): boolean {
+export function originAllowed(
+  req: Pick<FastifyRequest, 'headers' | 'protocol' | 'hostname'>,
+  allowed: readonly string[] = appOrigins,
+): boolean {
   const origin = req.headers.origin
   if (origin === undefined) return true
   return origin === `${req.protocol}://${req.hostname}` || allowed.includes(origin)

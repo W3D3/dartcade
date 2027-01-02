@@ -9,7 +9,6 @@ import { trustedOrigins } from './origins.js'
 import { resolveDiscordConfig } from './discord.js'
 import { createCountryResolver, geoConfig } from '../geo/country.js'
 
-
 export const mailConfig = resolveMailConfig(process.env)
 export const mailer = createMailer(mailConfig, warn)
 
