@@ -1289,6 +1289,7 @@ describe('bridge message parsing', () => {
       os: 'linux',
       arch: null,
       level: 1,
+      boardManager: null,
     })
     expect(parseHello(null)).toEqual({
       bridgeVersion: null,
@@ -1300,7 +1301,10 @@ describe('bridge message parsing', () => {
       os: null,
       arch: null,
       level: 1,
+      boardManager: null,
     })
+    expect(parseHello({ board_manager: 'managed' }).boardManager).toBe('managed')
+    expect(parseHello({ board_manager: 'root' }).boardManager).toBeNull()
     expect(parseHello({ updatable: true }).updatable).toBe(true)
     expect(parseHello({ updatable: 'yes' }).updatable).toBe(false)
     expect(parseHello({ level: 2 }).level).toBe(2)
@@ -1333,6 +1337,7 @@ describe('bridge message parsing', () => {
         os: null,
         arch: null,
         level: 1,
+        boardManager: null,
       })
     }
   })

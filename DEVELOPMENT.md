@@ -697,7 +697,7 @@ against. `scripts/pin-dartcade-vision.sh vX.Y.Z` writes both from that release's
 
 Turn it on from the board's settings (Settings → Boards, behind `boards.vision.enabled`):
 
-1. Under **Dart source**, choose **Bridge cameras**. The bridge checks that the cameras, `ffmpeg`
+1. Under **Dart source**, choose **Dartcade Vision** and confirm. The bridge checks that the cameras, `ffmpeg`
    and `dartcade-vision` are there, writes `source = "cameras"` into `bridge.toml`, stops Board
    Manager's source and starts again on the cameras (it reconnects within seconds).
 2. Calibrate: one click on the single 20 in each camera's picture, then **Fit board**. The bridge

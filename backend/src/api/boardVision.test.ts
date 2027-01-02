@@ -67,7 +67,8 @@ describe('board source and calibration', () => {
     switchSource.mockResolvedValue({ id: 'x' })
     const ok = await app().inject({ method: 'PUT', url: '/api/boards/b1/source', payload: { source: 'cameras' } })
     expect(ok.statusCode).toBe(204)
-    expect(switchSource).toHaveBeenCalledWith('b1', 'cameras', expect.any(Number))
+    // A managed switch stops Board Manager (about 10 s) and waits up to 45 s for it to answer on the way back
+    expect(switchSource.mock.calls[0][2]).toBeGreaterThanOrEqual(60_000)
     switchSource.mockResolvedValue({ id: 'x', error: 'no cameras found' })
     const refused = await app().inject({ method: 'PUT', url: '/api/boards/b1/source', payload: { source: 'cameras' } })
     expect(refused.statusCode).toBe(409)

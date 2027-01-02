@@ -56,7 +56,7 @@ export const BmResponseMessageSchema = z.object({ "kind": z.literal("bm.response
 
 export const BridgeSourceDataSchema = z.object({ "id": z.string().min(1), "source": z.enum(["board-manager","cameras"]) })
 
-export const BridgeSourceResultMessageSchema = z.object({ "kind": z.literal("bridge.source.result"), "data": z.object({ "id": z.string(), "error": z.string().optional() }) })
+export const BridgeSourceResultMessageSchema = z.object({ "kind": z.literal("bridge.source.result"), "data": z.object({ "id": z.string(), "error": z.string().optional(), "board_manager": z.enum(["running","stopped"]).optional() }) })
 
 export const VisionRequestDataSchema = z.object({ "id": z.string().min(1), "op": z.enum(["state","frame","calibrate","fit","done"]), "cam": z.number().int().gte(0).optional(), "twenty": z.object({ "x": z.number(), "y": z.number() }).optional() })
 

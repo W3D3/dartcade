@@ -961,6 +961,13 @@ type BridgeHelloData struct {
 	// The Board Manager's version; absent on the cameras source.
 	BmVersion *string `json:"bm_version,omitempty,omitzero" yaml:"bm_version,omitempty" mapstructure:"bm_version,omitempty"`
 
+	// Whether a source switch also stops and starts Board Manager on the bridge's
+	// machine: managed (a Linux service whose install set up the helper for Board
+	// Manager's systemd unit) or manual (the owner stops and starts it). Absent
+	// (older bridges): the bridge doesn't say, and a switch never touches Board
+	// Manager.
+	BoardManager *BridgeHelloDataBoardManager `json:"board_manager,omitempty,omitzero" yaml:"board_manager,omitempty" mapstructure:"board_manager,omitempty"`
+
 	// BridgeVersion corresponds to the JSON schema field "bridge_version".
 	BridgeVersion string `json:"bridge_version" yaml:"bridge_version" mapstructure:"bridge_version"`
 
@@ -981,6 +988,36 @@ type BridgeHelloData struct {
 	// The bridge can update itself on a bridge.update: it runs as an installed
 	// service from the copy its install keeps. Absent (older bridges): false.
 	Updatable *bool `json:"updatable,omitempty,omitzero" yaml:"updatable,omitempty" mapstructure:"updatable,omitempty"`
+}
+
+type BridgeHelloDataBoardManager string
+
+const BridgeHelloDataBoardManagerManaged BridgeHelloDataBoardManager = "managed"
+const BridgeHelloDataBoardManagerManual BridgeHelloDataBoardManager = "manual"
+
+var enumValues_BridgeHelloDataBoardManager = []interface{}{
+	"managed",
+	"manual",
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *BridgeHelloDataBoardManager) UnmarshalJSON(value []byte) error {
+	var v string
+	if err := json.Unmarshal(value, &v); err != nil {
+		return err
+	}
+	var ok bool
+	for _, expected := range enumValues_BridgeHelloDataBoardManager {
+		if reflect.DeepEqual(v, expected) {
+			ok = true
+			break
+		}
+	}
+	if !ok {
+		return fmt.Errorf("invalid value (expected one of %#v): %#v", enumValues_BridgeHelloDataBoardManager, v)
+	}
+	*j = BridgeHelloDataBoardManager(v)
+	return nil
 }
 
 type BridgeHelloDataSource string
@@ -1047,10 +1084,12 @@ func (j *BridgeHelloData) UnmarshalJSON(value []byte) error {
 }
 
 // Backend → bridge (kind bridge.source, level 3): score from this source from now
-// on. The bridge checks the source can run on its machine, keeps it in
-// bridge.toml, answers with a bridge.source.result carrying the same id, and then
-// restarts its run on the new source (it reconnects with the new hello.source). A
-// refused switch changes nothing.
+// on. The bridge checks the source can run on its machine, on a managed bridge
+// (hello.board_manager) stops Board Manager before the cameras or starts it before
+// Board Manager (and puts it back when the switch fails), keeps it in bridge.toml,
+// answers with a bridge.source.result carrying the same id, and then restarts its
+// run on the new source (it reconnects with the new hello.source). A refused
+// switch changes nothing.
 type BridgeSourceData struct {
 	// Id corresponds to the JSON schema field "id".
 	Id string `json:"id" yaml:"id" mapstructure:"id"`
@@ -1114,11 +1153,45 @@ func (j *BridgeSourceData) UnmarshalJSON(value []byte) error {
 }
 
 type BridgeSourceResultData struct {
+	// Board Manager's systemd unit after the switch, on a managed bridge
+	// (hello.board_manager). Absent: the bridge didn't touch it.
+	BoardManager *BridgeSourceResultDataBoardManager `json:"board_manager,omitempty,omitzero" yaml:"board_manager,omitempty" mapstructure:"board_manager,omitempty"`
+
 	// Why the bridge refused the switch, for the owner. Absent: it switches.
 	Error *string `json:"error,omitempty,omitzero" yaml:"error,omitempty" mapstructure:"error,omitempty"`
 
 	// The bridge.source's id.
 	Id string `json:"id" yaml:"id" mapstructure:"id"`
+}
+
+type BridgeSourceResultDataBoardManager string
+
+const BridgeSourceResultDataBoardManagerRunning BridgeSourceResultDataBoardManager = "running"
+const BridgeSourceResultDataBoardManagerStopped BridgeSourceResultDataBoardManager = "stopped"
+
+var enumValues_BridgeSourceResultDataBoardManager = []interface{}{
+	"running",
+	"stopped",
+}
+
+// UnmarshalJSON implements json.Unmarshaler.
+func (j *BridgeSourceResultDataBoardManager) UnmarshalJSON(value []byte) error {
+	var v string
+	if err := json.Unmarshal(value, &v); err != nil {
+		return err
+	}
+	var ok bool
+	for _, expected := range enumValues_BridgeSourceResultDataBoardManager {
+		if reflect.DeepEqual(v, expected) {
+			ok = true
+			break
+		}
+	}
+	if !ok {
+		return fmt.Errorf("invalid value (expected one of %#v): %#v", enumValues_BridgeSourceResultDataBoardManager, v)
+	}
+	*j = BridgeSourceResultDataBoardManager(v)
+	return nil
 }
 
 // UnmarshalJSON implements json.Unmarshaler.

@@ -147,6 +147,11 @@
           "type": "integer",
           "minimum": 1,
           "description": "The adbridge level this bridge implements (x-adbridge-level). Absent (older bridges): 1."
+        },
+        "board_manager": {
+          "type": "string",
+          "enum": ["managed", "manual"],
+          "description": "Whether a source switch also stops and starts Board Manager on the bridge's machine: managed (a Linux service whose install set up the helper for Board Manager's systemd unit) or manual (the owner stops and starts it). Absent (older bridges): the bridge doesn't say, and a switch never touches Board Manager."
         }
       }
     },
@@ -1027,7 +1032,7 @@
       "properties": { "kind": { "type": "string", "const": "bm.response" }, "data": { "$ref": "#/$defs/BmResponseData" } }
     },
     "BridgeSourceData": {
-      "description": "Backend → bridge (kind bridge.source, level 3): score from this source from now on. The bridge checks the source can run on its machine, keeps it in bridge.toml, answers with a bridge.source.result carrying the same id, and then restarts its run on the new source (it reconnects with the new hello.source). A refused switch changes nothing.",
+      "description": "Backend → bridge (kind bridge.source, level 3): score from this source from now on. The bridge checks the source can run on its machine, on a managed bridge (hello.board_manager) stops Board Manager before the cameras or starts it before Board Manager (and puts it back when the switch fails), keeps it in bridge.toml, answers with a bridge.source.result carrying the same id, and then restarts its run on the new source (it reconnects with the new hello.source). A refused switch changes nothing.",
       "type": "object",
       "required": ["id", "source"],
       "additionalProperties": false,
@@ -1042,7 +1047,12 @@
       "additionalProperties": false,
       "properties": {
         "id": { "type": "string", "description": "The bridge.source's id." },
-        "error": { "type": "string", "description": "Why the bridge refused the switch, for the owner. Absent: it switches." }
+        "error": { "type": "string", "description": "Why the bridge refused the switch, for the owner. Absent: it switches." },
+        "board_manager": {
+          "type": "string",
+          "enum": ["running", "stopped"],
+          "description": "Board Manager's systemd unit after the switch, on a managed bridge (hello.board_manager). Absent: the bridge didn't touch it."
+        }
       }
     },
     "BridgeSourceResultMessage": {

@@ -178,6 +178,7 @@ export function boardsApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: E
           detectionSource: conn?.detectionSource ?? null,
           canSwitchSource: (conn?.bridgeLevel ?? 1) >= VISION_LEVEL,
           canSendWebhooks: (conn?.bridgeLevel ?? b.bridge_level ?? 1) >= LOCAL_LEVEL,
+          boardManagerControl: conn?.boardManager ?? null,
           createdAt: new Date(b.created_at).toISOString(),
           games: games.get(b.id) ?? 0,
           ip: bm?.hostname ?? null,

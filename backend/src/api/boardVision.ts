@@ -14,8 +14,9 @@ import type { Route } from './route.js'
 export const VISION_LEVEL = 3
 
 // How long each request waits for the bridge: Fit board averages half a second of frames on every
-// camera and runs dartcade-vision, a source switch first checks the new source can run
-const TIMEOUT_MS = { state: 10_000, frame: 5_000, calibrate: 30_000, fit: 60_000, done: 10_000, source: 30_000 }
+// camera and runs dartcade-vision, a source switch may stop or start Board Manager (about 10 s, up to
+// 45 s for it to answer) before it checks the new source runs
+const TIMEOUT_MS = { state: 10_000, frame: 5_000, calibrate: 30_000, fit: 60_000, done: 10_000, source: 90_000 }
 
 // The bridge's statuses passed on as they are; anything else is the bridge's own failure (502)
 const PASSED_ON = new Set([400, 404, 409, 422, 503])
@@ -99,6 +100,12 @@ export function boardVisionApiPlugin(app: FastifyInstance, opts: Opts, done: (er
       const { id } = req.params
       if (!(await bridgeOf(id, req.userId, reply))) return reply
       const res = await bridgeConnections.switchSource(id, req.body.source, TIMEOUT_MS.source)
+      const answer = typeof res === 'string' ? null : res
+      const outcome = answer ? (answer.error ? 'refused' : 'ok') : res
+      req.log.info(
+        { boardId: id, action: 'source', to: req.body.source, byOwner: true, outcome, boardManager: answer?.board_manager ?? null },
+        'board command',
+      )
       if (typeof res === 'string') return reply.code(503).send({ error: noAnswer(res) })
       if (res.error) return reply.code(409).send({ error: res.error })
       return reply.code(204).send()

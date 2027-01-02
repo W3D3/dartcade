@@ -24755,6 +24755,7 @@
           "detectionSource",
           "canSwitchSource",
           "canSendWebhooks",
+          "boardManagerControl",
           "createdAt",
           "ip",
           "bmUrl",
@@ -24814,6 +24815,16 @@
           "canSendWebhooks": {
             "type": "boolean",
             "description": "The board's bridge (the connected one, else the last one seen) can send local webhooks (adbridge level 6)"
+          },
+          "boardManagerControl": {
+            "type": "string",
+            "enum": [
+              "managed",
+              "manual",
+              null
+            ],
+            "nullable": true,
+            "description": "Who stops and starts Board Manager when the source switches (bridge.hello's board_manager): managed, the bridge on its Linux machine; manual, the owner; null when offline or the bridge doesn't say (older bridges)"
           },
           "createdAt": {
             "type": "string",

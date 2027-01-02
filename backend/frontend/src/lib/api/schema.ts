@@ -8066,6 +8066,11 @@ export interface components {
             /** @description The board's bridge (the connected one, else the last one seen) can send local webhooks (adbridge level 6) */
             canSendWebhooks: boolean;
             /**
+             * @description Who stops and starts Board Manager when the source switches (bridge.hello's board_manager): managed, the bridge on its Linux machine; manual, the owner; null when offline or the bridge doesn't say (older bridges)
+             * @enum {string|null}
+             */
+            boardManagerControl: "managed" | "manual" | null;
+            /**
              * Format: date-time
              * @description When the board was paired
              */
