@@ -1,0 +1,127 @@
+// The bridge: a straight track with a ramp at each end up to a flat deck a ball can roll under.
+import { BALL_R, type Bridge, type Hole, type Pt } from '../../types.js'
+import { UP, face, heightAt } from '../ground.js'
+import type { ItemRail, ItemShape } from '../items.js'
+import { alongStrip, axis, len0, stripCorners } from './strip.js'
+
+/** A bridge's deck is this thick, mm: a ball needs the deck's height minus this to roll under it. */
+export const DECK = 20
+/** A bridge's rails stand this high over its deck, mm. */
+export const BRIDGE_RAIL = 40
+export const BRIDGE_RAIL_THICKNESS = 12
+/** How finely a ramp follows its curve, mm. */
+const STEP = 20
+
+const smooth = (t: number) => t * t * (3 - 2 * t)
+
+/** The deck's top `s` mm along the bridge: a ramp eases up from the ground at each end, then flat. */
+function bridgeTop(hole: Hole, b: Bridge, len: number, s: number): number {
+  const r = Math.min(b.ramp, len / 2)
+  if (s < r) return rampTo(heightAt(hole, b.from), b.height, s / r)
+  if (s > len - r) return rampTo(heightAt(hole, b.to), b.height, (len - s) / r)
+  return b.height
+}
+const rampTo = (ground: number, height: number, t: number) => ground + (height - ground) * smooth(t)
+
+/** The deck's two ramps seen from above, from each end to where the flat deck starts. */
+export function bridgeRamps(b: Bridge): [Pt[], Pt[]] {
+  const { len } = axis(b)
+  const t = len === 0 ? 0.5 : Math.min(b.ramp, len / 2) / len
+  const [a, c, d, e] = stripCorners(b)
+  const at = (p: Pt, q: Pt, k: number): Pt => [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k]
+  return [
+    [a, at(a, c, t), at(e, d, t), e],
+    [at(a, c, 1 - t), c, d, at(e, d, 1 - t)],
+  ]
+}
+
+/** Where a ball rolls on and off the bridge: a ball's width past each end. */
+export function bridgeLandings(b: Bridge): [Pt, Pt] {
+  const { ux, uy } = len0(axis(b))
+  const d = BALL_R * 2
+  return [
+    [b.from[0] - ux * d, b.from[1] - uy * d],
+    [b.to[0] + ux * d, b.to[1] + uy * d],
+  ]
+}
+
+/** The highest ground under the bridge's flat deck, mm. */
+export function groundUnderDeck(hole: Hole, b: Bridge): number {
+  const { len, ux, uy } = axis(b)
+  const r = Math.min(b.ramp, len / 2)
+  let high = -Infinity
+  for (let s = r; s <= len - r; s += STEP)
+    for (const d of [-b.width / 2, 0, b.width / 2])
+      high = Math.max(high, heightAt(hole, [b.from[0] + ux * s + uy * d, b.from[1] + uy * s - ux * d]))
+  return high
+}
+
+/** The top of the bridge's deck over p, or null when p isn't over it. */
+function topAt(hole: Hole, b: Bridge, p: Pt): number | null {
+  const s = alongStrip(b, p)
+  return s === null ? null : bridgeTop(hole, b, axis(b).len, s)
+}
+
+/** Where a bridge's shape changes, mm along it: every STEP along each ramp, and its two ends. */
+function stations(b: Bridge, len: number): number[] {
+  const r = Math.min(b.ramp, len / 2)
+  const n = Math.max(1, Math.ceil(r / STEP))
+  const ramp = Array.from({ length: n + 1 }, (_, k) => (r * k) / n)
+  return [...ramp, ...ramp.reverse().map(s => len - s)].filter((s, k, all) => k === 0 || s > all[k - 1])
+}
+
+/** The bridge as the physics and the 3D view see it: a slab (top, bottom and sides) and, with
+ *  `rails`, one rail block per stretch between stations on each edge. */
+export function bridgeShape(hole: Hole, b: Bridge): ItemShape {
+  const { len, ux, uy } = axis(b)
+  const ss = len === 0 ? [] : stations(b, len)
+  const tops = ss.map(s => bridgeTop(hole, b, len, s))
+  return {
+    feel: () => null,
+    warp: () => null,
+    top: p => topAt(hole, b, p),
+    footprint: [stripCorners(b)],
+    build(pos, indices) {
+      const half = b.width / 2
+      const base = pos.length / 3
+      ss.forEach((s, k) => {
+        const [x, y] = [b.from[0] + ux * s, b.from[1] + uy * s]
+        for (const side of [-1, 1]) {
+          const [vx, vy] = [x + side * uy * half, y - side * ux * half]
+          pos.push(vx, tops[k], vy, vx, tops[k] - DECK, vy)
+        }
+      })
+      // Per station: left top, left bottom, right top, right bottom
+      const v = (k: number, side: 0 | 1, bottom: 0 | 1) => base + k * 4 + side * 2 + bottom
+      const across: [number, number, number] = [uy, 0, -ux]
+      for (let k = 0; k + 1 < ss.length; k++) {
+        face(pos, indices, v(k, 0, 0), v(k + 1, 0, 0), v(k, 1, 0), UP)
+        face(pos, indices, v(k + 1, 0, 0), v(k + 1, 1, 0), v(k, 1, 0), UP)
+        face(pos, indices, v(k, 0, 1), v(k + 1, 0, 1), v(k, 1, 1), [0, -1, 0])
+        face(pos, indices, v(k + 1, 0, 1), v(k + 1, 1, 1), v(k, 1, 1), [0, -1, 0])
+        for (const [side, out] of [
+          [0, [-across[0], 0, -across[2]]],
+          [1, across],
+        ] as const) {
+          face(pos, indices, v(k, side, 0), v(k + 1, side, 0), v(k, side, 1), out)
+          face(pos, indices, v(k + 1, side, 0), v(k + 1, side, 1), v(k, side, 1), out)
+        }
+      }
+    },
+    rails: b.rails ? railsOf(b, ss, tops, ux, uy) : [],
+  }
+}
+
+function railsOf(b: Bridge, ss: number[], tops: number[], ux: number, uy: number): ItemRail[] {
+  const inset = b.width / 2 - BRIDGE_RAIL_THICKNESS / 2
+  const rails: ItemRail[] = []
+  for (let k = 0; k + 1 < ss.length; k++) {
+    for (const side of [-1, 1]) {
+      const at = (s: number): Pt => [b.from[0] + ux * s + side * uy * inset, b.from[1] + uy * s - side * ux * inset]
+      const lo = Math.min(tops[k], tops[k + 1]) - DECK
+      const hi = Math.max(tops[k], tops[k + 1]) + BRIDGE_RAIL
+      rails.push({ a: at(ss[k]), b: at(ss[k + 1]), lo, hi, thickness: BRIDGE_RAIL_THICKNESS })
+    }
+  }
+  return rails
+}

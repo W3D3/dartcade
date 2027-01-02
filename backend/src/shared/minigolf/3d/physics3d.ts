@@ -8,7 +8,7 @@ import type { Physics } from '../physics.js'
 import { pointInPolygon } from '../geometry.js'
 import { BALL_R, type Bumper, type Hole, type OtherBall, type PathPt, type Pt, type Shot, type ShotResult } from '../types.js'
 import { CUP_DEPTH, G, cupMesh, groundMesh, heightAt } from './ground.js'
-import { BRIDGE_RAIL_THICKNESS, itemMesh, itemRails, surfaceAt } from './items.js'
+import { feelAt, itemMesh, itemRails, surfaceAt, warpAt } from './items.js'
 
 const M = 1 / 1000
 /** How finely rails follow the ground's height, mm. */
@@ -115,7 +115,7 @@ export function buildWorld(hole: Hole, physics: Physics) {
     solid.add(c.handle)
     bumpers.set(c.handle, b)
   }
-  for (const r of itemRails(hole)) cuboid(r.a, r.b, BRIDGE_RAIL_THICKNESS, physics.wallRestitution, r.lo, r.hi)
+  for (const r of itemRails(hole)) cuboid(r.a, r.b, r.thickness, physics.wallRestitution, r.lo, r.hi)
 
   return { world, solid, bumpers }
 }
@@ -224,14 +224,32 @@ export function simulateShot3d(hole: Hole, physics: Physics, start: PathPt, shot
         world.removeRigidBody(b.body)
         return false
       }
+      // Into a tunnel's mouth: out at its exit, as fast and heading the same way; not while another
+      // ball lies there (it would land on it), then it rolls over the mouth
+      const exit = warpAt(hole, [x, y], z)
+      const clearOf = (o: Rolling, p: Pt) => {
+        if (o === b || o.holed || o.out) return true
+        const [ox, oy] = at(o)
+        return (ox - p[0]) * (ox - p[0]) + (oy - p[1]) * (oy - p[1]) >= 4 * BALL_R * BALL_R
+      }
+      if (exit && balls.every(o => clearOf(o, exit))) {
+        b.body.setTranslation({ x: exit[0] * M, y: (heightAt(hole, exit) + BALL_R + 0.5) * M, z: exit[1] * M }, true)
+        return true
+      }
       if (z - BALL_R - under >= 2) {
         b.still = 0
         return true
       }
-      b.still = speed < physics.restSpeed ? b.still + 1 : 0
+      // Sand, ice or a speed pad under it (items' zones); plain felt: the usual friction, no push
+      const feel = feelAt(hole, [x, y], z)
+      const friction = physics.friction * feel.friction
+      // A pad changes the speed by its push every step, so a ball it holds still jitters by that much
+      const jitter = feel.push ? Math.sqrt(feel.push[0] * feel.push[0] + feel.push[1] * feel.push[1]) * dt : 0
+      b.still = speed < physics.restSpeed + jitter ? b.still + 1 : 0
       // Rests where gravity can't beat friction, or once it's stayed still: a kink or a rail holds it
-      // on a steep slope. Never with its middle over the hole: it tips in
-      if (b.still > 0 && dc >= hole.cup.r && (pull([x, y], z) <= physics.friction || b.still * dt >= STILL)) {
+      // on a steep slope. Never with its middle over the hole (it tips in); on a speed pad only once it
+      // has stayed still (held against a wall or another pad), never because friction beats the slope
+      if (b.still > 0 && dc >= hole.cup.r && ((!feel.push && pull([x, y], z) <= friction) || b.still * dt >= STILL)) {
         b.body.setLinvel({ x: 0, y: 0, z: 0 }, true)
         b.body.setGravityScale(0, true)
         b.resting = true
@@ -241,8 +259,12 @@ export function simulateShot3d(hole: Hole, physics: Physics, start: PathPt, shot
       // The felt slows it; over the hole it's on the bare rim
       let w = v
       if (speed > 0 && dc >= hole.cup.r) {
-        const slow = Math.min(speed, physics.friction * dt) / speed
+        const slow = Math.min(speed, friction * dt) / speed
         b.body.setLinvel((w = { x: v.x * (1 - slow), y: v.y * (1 - slow), z: v.z * (1 - slow) }), true)
+      }
+      if (feel.push && dc >= hole.cup.r) {
+        const [ax, ay] = feel.push
+        b.body.setLinvel((w = { x: w.x + ax * M * dt, y: w.y, z: w.z + ay * M * dt }), true)
       }
       // It rolls (contacts are frictionless, so this only turns it): Rapier keeps a contact that
       // hasn't turned, and a ball that never turns slides on past a triangle's edge, over the hole

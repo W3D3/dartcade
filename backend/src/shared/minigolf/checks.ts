@@ -1,8 +1,12 @@
 // Checks the editor shows live and Publish enforces: errors block, warnings are advice.
-import { distanceToSegment, edgesOf, pointInPolygon } from './geometry.js'
+import { distanceToSegment, edgesOf, lineClear, pointInPolygon, segmentsIntersect } from './geometry.js'
 import { validateHole } from './hole.js'
-import { DECK, bridgeCorners, bridgeLandings, groundUnderDeck } from './3d/items.js'
-import { BALL_R, type Hole, type Pt } from './types.js'
+import { shapeOf } from './3d/items.js'
+import { DECK, bridgeLandings, groundUnderDeck } from './3d/items/bridge.js'
+import { loopRunways } from './3d/items/loop.js'
+import { TUNNEL_R } from './3d/items/tunnel.js'
+import { DEFAULT_PHYSICS } from './physics.js'
+import { BALL_R, type Hole, type Item, type Pt, type Tunnel } from './types.js'
 
 /** `outline` addresses a corner, `edge` the edge from that corner to the next (the editor selects it to curve it). */
 export type ElementRef = {
@@ -11,6 +15,8 @@ export type ElementRef = {
 }
 
 export type Check = { level: 'error' | 'warning'; message: string; element?: ElementRef }
+
+const itemName = (item: Item) => ('bridge' in item ? 'Bridge' : 'loop' in item ? 'Loop' : 'zone' in item ? 'Zone' : 'Tunnel')
 
 /** How close is too close: a ball's diameter. */
 const RAIL_GAP = BALL_R * 2
@@ -81,18 +87,51 @@ export function holeChecks(hole: Hole): Check[] {
     }
   })
 
-  ;(hole.items ?? []).forEach(({ bridge: b }, i) => {
-    if (checks.some(c => c.level === 'error' && c.element?.kind === 'item' && c.element.index === i)) return
+  // A spot a ball must roll on: on the felt, clear of every wall
+  const roomAt = (p: Pt) => pointInPolygon(p, hole.outline) && hole.walls.every(w => distanceToPoly(p, w.points, !!w.closed) >= BALL_R)
+  const tunnels = (hole.items ?? []).flatMap(it => ('tunnel' in it ? [it.tunnel] : []))
+  // An item validateHole refused may be any size: never build its shape
+  const refused = (k: number) => checks.some(c => c.level === 'error' && c.element?.kind === 'item' && c.element.index === k)
+  ;(hole.items ?? []).forEach((item, i) => {
+    if (refused(i)) return
     const element: ElementRef = { kind: 'item', index: i }
-    const deck = bridgeCorners(b)
-    if (reachPast(deck)) checks.push({ level: 'warning', message: 'Bridge reaches past the outline', element })
-    const landings = bridgeLandings(b)
-    if (landings.some(p => !pointInPolygon(p, hole.outline) || hole.walls.some(w => distanceToPoly(p, w.points, !!w.closed) < BALL_R)))
-      checks.push({ level: 'warning', message: 'Bridge needs room to roll on and off at both ends', element })
-    if (groundUnderDeck(hole, b) > b.height - DECK)
-      checks.push({ level: 'warning', message: 'Ground comes up through the bridge', element })
-    if (pointInPolygon(hole.cup.at, deck)) checks.push({ level: 'error', message: 'Cup is under a bridge', element })
-    if (pointInPolygon(hole.tee, deck)) checks.push({ level: 'warning', message: 'Tee is under a bridge', element })
+    const warn = (message: string) => checks.push({ level: 'warning', message, element })
+    const fail = (message: string) => checks.push({ level: 'error', message, element })
+    const parts = shapeOf(hole, item).footprint
+    const covers = (p: Pt) => parts.some(part => pointInPolygon(p, part))
+    if (reachPast(parts.flat())) warn(`${itemName(item)} reaches past the outline`)
+    if ('bridge' in item) {
+      if (covers(hole.cup.at)) fail('Cup is under a bridge')
+      if (covers(hole.tee)) warn('Tee is under a bridge')
+      if (!bridgeLandings(item.bridge).every(roomAt)) warn('Bridge needs room to roll on and off at both ends')
+      if (groundUnderDeck(hole, item.bridge) > item.bridge.height - DECK) warn('Ground comes up through the bridge')
+    } else if ('loop' in item) {
+      if (covers(hole.cup.at)) fail('Cup is under a loop')
+      if (covers(hole.tee)) warn('Tee is under a loop')
+      // shortcut: a wall's thickness isn't counted, only its centre line; the footprint's slack covers it
+      const touches = (a: Pt, b: Pt) =>
+        covers(a) || covers(b) || parts.some(part => edgesOf(part, true).some(([c, d]) => segmentsIntersect(a, b, c, d)))
+      if (hole.walls.some(w => edgesOf(w.points, !!w.closed).some(([a, b]) => touches(a, b)))) fail('Loop runs into a wall')
+      const [runIn, runOut] = loopRunways(item.loop)
+      if (!roomAt(runIn) || !lineClear(hole, runIn, item.loop.at)) warn('Loop needs a straight run-up in front of it')
+      if (!roomAt(runOut)) warn('Loop needs room to roll out')
+    } else if ('tunnel' in item) {
+      if (covers(hole.cup.at)) fail('Cup is on a tunnel')
+      if (covers(hole.tee)) warn('Tee is on a tunnel')
+      const { to } = item.tunnel
+      const mouth = (t: Tunnel) => (to[0] - t.from[0]) ** 2 + (to[1] - t.from[1]) ** 2 < (2 * TUNNEL_R) ** 2
+      if (tunnels.some(mouth)) fail('Tunnel comes out in a tunnel mouth')
+      // The ball is put down at the exit: never inside a wall, a bumper or another item's solid shape
+      if (hole.walls.some(w => distanceToPoly(to, w.points, !!w.closed) < BALL_R + (w.thickness ?? DEFAULT_PHYSICS.wallThickness) / 2))
+        fail('Tunnel comes out in a wall')
+      else if (!roomAt(to)) warn('Tunnel needs room to roll out')
+      if (hole.bumpers.some(bp => (to[0] - bp.at[0]) ** 2 + (to[1] - bp.at[1]) ** 2 < (bp.r + BALL_R) ** 2))
+        fail('Tunnel comes out in a bumper')
+      const onOther = (other: Item, k: number) =>
+        k !== i && !('zone' in other) && !refused(k) && shapeOf(hole, other).footprint.some(part => pointInPolygon(to, part))
+      if ((hole.items ?? []).some(onOther)) fail('Tunnel comes out on another item')
+    }
+    // A zone is felt: a cup or tee on it is fine
   })
 
   return checks
