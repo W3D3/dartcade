@@ -1,5 +1,10 @@
+import { normalizeIP } from '@better-auth/core/utils/ip'
+
+/** Who a cap counts by default: the client's address, an IPv6 one by its /64 (one host can hold a whole /64), as better-auth's own limit does. */
+export const clientKey = (req: { ip: string }): string => normalizeIP(req.ip)
+
 /**
- * Per-route request caps (@fastify/rate-limit), by IP unless a tier says otherwise, on top of
+ * Per-route request caps (@fastify/rate-limit), by `clientKey` unless a tier says otherwise, on top of
  * the global cap in app.ts. Use as `config: { rateLimit: RATE.lookup }`; every tier says what it
  * protects, so what can be hammered how hard is reviewed here.
  */
