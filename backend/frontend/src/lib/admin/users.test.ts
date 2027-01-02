@@ -237,6 +237,9 @@ describe('auditDetail', () => {
     expect(auditDetail('user.unban', { was: null })).toBeNull()
     expect(auditDetail('user.unban', { was: { category: 'cheating', until: null } })).toBe('Was: Closed for cheating')
     expect(auditDetail('user.grantXp', { amount: 10000 })).toBe('+10,000 XP')
+    expect(auditDetail('user.impersonate.request', { method: 'POST', route: '/api/friends/:id', status: 200 })).toBe(
+      'POST /api/friends/:id (200)',
+    )
     expect(auditDetail('game.invalidate', { reason: 'bot play' })).toBe('Reason: bot play')
     expect(auditDetail('game.delete', { wasInvalidatedFor: 'bot play' })).toBe('Had been invalidated: bot play')
   })

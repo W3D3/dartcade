@@ -29,7 +29,7 @@ async function signIn(req: FastifyRequest, reply: FastifyReply): Promise<boolean
     return false
   }
   if (!req.routeOptions.config.tournamentDevice) {
-    req.deviceRefused = true
+    req.authRefused = true
     void reply.code(403).send({ error: 'not available in tournament mode' })
     return false
   }
@@ -39,7 +39,7 @@ async function signIn(req: FastifyRequest, reply: FastifyReply): Promise<boolean
     const params = z.record(z.string(), z.unknown()).safeParse(req.params)
     const id = params.success ? params.data[scope] : undefined
     if (id !== device.tournamentId) {
-      req.deviceRefused = true
+      req.authRefused = true
       void reply.code(id === undefined ? 403 : 404).send({ error: id === undefined ? 'not available in tournament mode' : 'not found' })
       return false
     }

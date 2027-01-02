@@ -3,6 +3,7 @@ import type { FastifyInstance, FastifyPluginOptions } from 'fastify'
 import type { Kysely } from 'kysely'
 import { requireModerator } from '../auth/admin.js'
 import { requireAuth } from '../auth/middleware.js'
+import { VIEW_AS_REFUSAL } from '../auth/viewAs.js'
 import { ChatError, type ChatService } from '../chat/service.js'
 import type { Database } from '../db/schema.js'
 import { ApiError, notFound } from './errors.js'
@@ -32,6 +33,11 @@ export function chatApiPlugin(app: FastifyInstance, opts: Opts, done: (err?: Err
   // Every route here: 404 while both chat flags are off for the caller (after requireAuth, a
   // preValidation); the service then checks the flag of each kind (DM, lobby, match) it serves
   app.addHook('preHandler', async req => {
+    // An admin viewing as someone reads their chats but never writes in them
+    if (typeof req.impersonatedBy === 'string' && req.method !== 'GET') {
+      req.authRefused = true
+      throw new ApiError(403, { error: VIEW_AS_REFUSAL })
+    }
     const user = await loadFlagUser(db, req.userId)
     const on = await Promise.all([flagEnabled('chat.friends.enabled', user), flagEnabled('chat.ingame.enabled', user)])
     if (!on.some(Boolean)) throw notFound()

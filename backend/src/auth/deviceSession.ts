@@ -12,8 +12,8 @@ declare module 'fastify' {
   interface FastifyRequest {
     /** Set when the request is a venue device's session, not a signed-in user. */
     tournamentDevice?: DeviceSession
-    /** requireAuth refused a venue device here: a refusal no route documents, so the response check skips it. */
-    deviceRefused?: boolean
+    /** Refused for who is signed in (a venue device, a View as session): no route documents it, so the response check skips it. */
+    authRefused?: boolean
   }
   interface FastifyContextConfig {
     /**
