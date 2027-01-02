@@ -1,3 +1,5 @@
+// First: it configures zod before any module parses with it
+import './lib/zodConfig.js'
 import './app.css'
 import { mount } from 'svelte'
 import App from './App.svelte'

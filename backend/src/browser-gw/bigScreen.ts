@@ -13,6 +13,7 @@ import { WsCloseCode } from '../schema/game-ws.js'
 import { hashBoardToken } from '../boards/token.js'
 import type { BigScreenService } from '../bigscreen/service.js'
 import { isOpen, onceGone } from '../util/socket.js'
+import { refuseForeignOrigin } from './origin.js'
 
 const QuerySchema = z.object({ boardId: z.string().min(1) })
 const AuthSchema = z.object({ type: z.literal('auth'), token: z.string().min(1) })
@@ -66,6 +67,7 @@ export function bigScreenGwPlugin(app: FastifyInstance, opts: Opts, done: (err?:
 
   app.get('/ws/board', { websocket: true }, (connection: SocketStream, req) => {
     const socket = connection.socket
+    if (refuseForeignOrigin(socket, req)) return
     const rawQuery = z.record(z.string(), z.unknown()).safeParse(req.query)
     if (rawQuery.success && 'token' in rawQuery.data) {
       socket.close(WsCloseCode.Forbidden, 'token not allowed in the url')

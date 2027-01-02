@@ -8,6 +8,7 @@ import type { DeviceSession } from '../db/tournamentDevices.js'
 import { trackDevice } from '../tournaments/deviceSockets.js'
 import { WsCloseCode } from '../schema/game-ws.js'
 import { isOpen } from '../util/socket.js'
+import { refuseForeignOrigin } from './origin.js'
 
 /**
  * Signs in a browser socket, then hands it to `setup`. Unauthorized: closed. Closed while
@@ -23,6 +24,7 @@ export function withAuthedSocket(
   opts: { device?: boolean } = {},
 ): void {
   const socket = connection.socket
+  if (refuseForeignOrigin(socket, req)) return
   getAuthUser(req)
     .then(async user => {
       if (user) return { userId: user.userId, impersonated: user.impersonatedBy !== null, device: null }
