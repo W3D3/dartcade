@@ -343,7 +343,7 @@ everywhere: darts go undetected, or Board Manager reports a takeout that isn't o
 lights did exactly that (a breathing yellow during the takeout, the next seat's colour the moment
 the next visit started, flashes on a visit's last dart), and turning the lights off fixed it.
 
-So every paired device has a role (`wled_devices.role`, migration `105`):
+So every paired device has a role (`wled_devices.role`, migration `117`):
 
 - **Board light** (`board`, the default, also for devices paired before): it lights the board
   the cameras read. Every scene shows one steady look (`BOARD_LIGHT_SCENE` in
