@@ -138,7 +138,7 @@ export const BOARD_LIGHT_SCENE: Rule = {
 }
 
 /** The flashes that come once the game is over, when no dart is detected any more: the only ones a board light plays. */
-const GAME_OVER = new Set<TriggerKind>(['game.won', 'dungeon.victory', 'dungeon.defeat'])
+const GAME_OVER = new Set<TriggerKind>(['game.won', 'dungeon.victory', 'dungeon.defeat', 'defuse.defused', 'defuse.boom'])
 
 /** What a board light plays for a rule: the steady look for a scene, a game's end as it is, nothing for any other flash. */
 export const boardLightRule = (rule: Rule): Rule | null =>
