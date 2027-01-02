@@ -9,6 +9,8 @@ import type { Hole, Pt, Slope, Terrain } from '$shared/minigolf/types'
 
 /** A bridge's deck, in 2D and 3D: light wood. */
 export const DECK_COLOR = '#b98a52'
+/** Zones, in 2D and 3D: an amber speed pad, sand, ice. */
+export const ZONE_COLORS = { boost: '#f2b134', sand: '#dcc58f', ice: '#bfe4f2' } as const
 
 /** Contour spacing (mm): closer on steeper slopes, like a map. */
 export function contourSpacing(strength: number): number {

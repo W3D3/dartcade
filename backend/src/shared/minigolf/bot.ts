@@ -83,6 +83,8 @@ export interface BotResult {
 
 const DIRECTIONS: Pt[] = Array.from({ length: 8 }, (_, k) => [Math.sin((k * Math.PI) / 4), -Math.cos((k * Math.PI) / 4)])
 const POWERS = [0.45, 0.8]
+/** On a hole with items a full putt too: a loop takes one. */
+const ITEM_POWERS = [...POWERS, 1]
 const AIM_NOISE = (3 * Math.PI) / 180
 const POWER_NOISE = 0.08
 
@@ -101,10 +103,11 @@ export function testHole(
     const key = at.join(',')
     const known = bestFrom.get(key)
     if (known) return known
-    let shot: Shot = { dir: DIRECTIONS[0], power: POWERS[0] }
+    const powers = hole.items?.length ? ITEM_POWERS : POWERS
+    let shot: Shot = { dir: DIRECTIONS[0], power: powers[0] }
     let score = Infinity
     for (const dir of DIRECTIONS) {
-      for (const power of POWERS) {
+      for (const power of powers) {
         const r = simulateShot3d(hole, physics, at, { dir, power })
         const s = r.holed ? -1 : field(xy(r.rest))
         if (s < score) [shot, score] = [{ dir, power }, s]

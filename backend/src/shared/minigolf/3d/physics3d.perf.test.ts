@@ -41,8 +41,11 @@ const bridged: Hole = {
   items: [{ bridge: { from: [300, 1500], to: [300, 500], width: 160, height: 120, ramp: 400, rails: true } }],
 }
 
+// And a loop up its lane: the ball rides a curved sheet, its fastest contact
+const looped: Hole = { ...keyhole, id: 'looped', items: [{ loop: { at: [300, 1200], dir: [0, -1], radius: 120 } }] }
+
 it(`plays a full-power shot on every test hole in under ${SHOT_LIMIT} ms`, () => {
-  for (const h of [...testCourse.holes, keyhole, bridged]) {
+  for (const h of [...testCourse.holes, keyhole, bridged, looped]) {
     simulateShot3d(h, P, h.tee, { dir: [0, -1], power: 1 }) // warm up
     // The fastest of 10, so a passing hiccup on the machine can't fail it
     let fastest = Infinity

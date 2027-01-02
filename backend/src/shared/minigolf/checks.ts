@@ -1,7 +1,9 @@
 // Checks the editor shows live and Publish enforces: errors block, warnings are advice.
-import { distanceToSegment, edgesOf, pointInPolygon } from './geometry.js'
+import { distanceToSegment, edgesOf, lineClear, pointInPolygon, segmentsIntersect } from './geometry.js'
 import { validateHole } from './hole.js'
-import { DECK, bridgeCorners, bridgeLandings, groundUnderDeck } from './3d/items.js'
+import { shapeOf } from './3d/items.js'
+import { DECK, bridgeLandings, groundUnderDeck } from './3d/items/bridge.js'
+import { loopRunways } from './3d/items/loop.js'
 import { BALL_R, type Hole, type Pt } from './types.js'
 
 /** `outline` addresses a corner, `edge` the edge from that corner to the next (the editor selects it to curve it). */
@@ -81,18 +83,35 @@ export function holeChecks(hole: Hole): Check[] {
     }
   })
 
-  ;(hole.items ?? []).forEach(({ bridge: b }, i) => {
+  // A spot a ball must roll on: on the felt, clear of every wall
+  const roomAt = (p: Pt) => pointInPolygon(p, hole.outline) && hole.walls.every(w => distanceToPoly(p, w.points, !!w.closed) >= BALL_R)
+  ;(hole.items ?? []).forEach((item, i) => {
     if (checks.some(c => c.level === 'error' && c.element?.kind === 'item' && c.element.index === i)) return
     const element: ElementRef = { kind: 'item', index: i }
-    const deck = bridgeCorners(b)
-    if (reachPast(deck)) checks.push({ level: 'warning', message: 'Bridge reaches past the outline', element })
-    const landings = bridgeLandings(b)
-    if (landings.some(p => !pointInPolygon(p, hole.outline) || hole.walls.some(w => distanceToPoly(p, w.points, !!w.closed) < BALL_R)))
-      checks.push({ level: 'warning', message: 'Bridge needs room to roll on and off at both ends', element })
-    if (groundUnderDeck(hole, b) > b.height - DECK)
-      checks.push({ level: 'warning', message: 'Ground comes up through the bridge', element })
-    if (pointInPolygon(hole.cup.at, deck)) checks.push({ level: 'error', message: 'Cup is under a bridge', element })
-    if (pointInPolygon(hole.tee, deck)) checks.push({ level: 'warning', message: 'Tee is under a bridge', element })
+    const warn = (message: string) => checks.push({ level: 'warning', message, element })
+    const { footprint } = shapeOf(hole, item)
+    if (reachPast(footprint)) warn(`${'zone' in item ? 'Zone' : 'bridge' in item ? 'Bridge' : 'Loop'} reaches past the outline`)
+    // A zone is felt: a cup or tee on it is fine
+    if ('zone' in item) return
+    const word = 'bridge' in item ? 'bridge' : 'loop'
+    if (pointInPolygon(hole.cup.at, footprint)) checks.push({ level: 'error', message: `Cup is under a ${word}`, element })
+    if (pointInPolygon(hole.tee, footprint)) warn(`Tee is under a ${word}`)
+    if ('bridge' in item) {
+      if (!bridgeLandings(item.bridge).every(roomAt)) warn('Bridge needs room to roll on and off at both ends')
+      if (groundUnderDeck(hole, item.bridge) > item.bridge.height - DECK) warn('Ground comes up through the bridge')
+    } else {
+      // shortcut: a wall's thickness isn't counted, only its centre line; the footprint's slack covers it
+      const touches = (a: Pt, b: Pt) =>
+        pointInPolygon(a, footprint) ||
+        pointInPolygon(b, footprint) ||
+        edgesOf(footprint, true).some(([c, d]) => segmentsIntersect(a, b, c, d))
+      if (hole.walls.some(w => edgesOf(w.points, !!w.closed).some(([a, b]) => touches(a, b)))) {
+        checks.push({ level: 'error', message: 'Loop runs into a wall', element })
+      }
+      const [runIn, runOut] = loopRunways(item.loop)
+      if (!roomAt(runIn) || !lineClear(hole, runIn, item.loop.at)) warn('Loop needs a straight run-up in front of it')
+      if (!roomAt(runOut)) warn('Loop needs room to roll out')
+    }
   })
 
   return checks

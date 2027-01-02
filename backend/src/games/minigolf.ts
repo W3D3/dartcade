@@ -12,7 +12,7 @@ import { DEFAULT_PHYSICS, type Physics } from '../shared/minigolf/physics.js'
 import { R } from '../shared/board.js'
 import { powerAt, shotFromDart } from '../shared/minigolf/shot.js'
 import { xy } from '../shared/minigolf/geometry.js'
-import type { Hole, OtherBall, PathPt, Pt, ShotResult } from '../shared/minigolf/types.js'
+import type { Hole, Item, OtherBall, PathPt, Pt, ShotResult } from '../shared/minigolf/types.js'
 import { cachedShot } from './minigolfShots.js'
 import { row, values } from './matchStats.js'
 import { rankSeats } from './ranking.js'
@@ -128,6 +128,12 @@ const roundPath = (path: readonly PathPt[]): MinigolfPathPt[] =>
   path.map(([x, y, z]) => (z === undefined ? [Math.round(x), Math.round(y)] : [Math.round(x), Math.round(y), Math.round(z)]))
 const roundHit = (sample: number) => Math.round(sample * 100) / 100
 
+function itemView(i: Item): NonNullable<MinigolfView['hole']['items']>[number] {
+  if ('bridge' in i) return { bridge: { ...i.bridge, from: pt(i.bridge.from), to: pt(i.bridge.to) } }
+  if ('loop' in i) return { loop: { ...i.loop, at: pt(i.loop.at), dir: pt(i.loop.dir) } }
+  return { zone: { ...i.zone, from: pt(i.zone.from), to: pt(i.zone.to) } }
+}
+
 function holeView(h: Hole): MinigolfView['hole'] {
   return {
     id: h.id,
@@ -142,7 +148,7 @@ function holeView(h: Hole): MinigolfView['hole'] {
         : { bump: { ...sl.bump, from: pt(sl.bump.from), to: pt(sl.bump.to) } },
     ),
     terrain: h.terrain?.map(t => ({ mesa: { ...t.mesa, from: pt(t.mesa.from), to: pt(t.mesa.to) } })),
-    items: h.items?.map(i => ({ bridge: { ...i.bridge, from: pt(i.bridge.from), to: pt(i.bridge.to) } })),
+    items: h.items?.map(itemView),
     tee: pt(h.tee),
     cup: { at: pt(h.cup.at), r: h.cup.r },
   }
