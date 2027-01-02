@@ -11,7 +11,8 @@ import { nameHooks } from './nameHooks.js'
 import { termsGate } from './termsGate.js'
 import { previewGate } from './devAccounts.js'
 import { createAuthMiddleware } from 'better-auth/api'
-import { bannedSignIn } from './banGate.js'
+import { explainBan } from './banGate.js'
+import { signInLockout } from './signInLockout.js'
 import { runAccountCleanup } from './cleanup.js'
 import { passkeyPlugins } from './passkeys.js'
 import type { CountryResolver } from '../geo/country.js'
@@ -46,6 +47,7 @@ export function authOptions({
   discord = null,
   countryOf,
 }: AuthDeps) {
+  const lockout = signInLockout()
   return {
     database: { db, type: 'pg' as const },
     emailAndPassword: {
@@ -109,8 +111,13 @@ export function authOptions({
       before: createAuthMiddleware(async ctx => {
         termsGate(ctx)
         await previewGate(db, ctx)
+        lockout.before(ctx)
       }),
-      after: bannedSignIn(db),
+      after: createAuthMiddleware(async ctx => {
+        const returned: unknown = ctx.context.returned
+        lockout.after(ctx, returned)
+        await explainBan(db, ctx, returned)
+      }),
     },
     // Bans go only through PUT/DELETE /api/admin/users/{id}/ban, which writes the audit row and
     // closes the player's sockets, lobby and game; the admin plugin's own routes would skip that.

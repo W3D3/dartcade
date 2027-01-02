@@ -20,6 +20,8 @@ Other ways to sign in:
 - **Passkey.** In **Settings → Profile**, add a passkey. Then sign in with your fingerprint, face or device PIN instead of a password.
 - **Discord.** When the server has Discord set up, the sign-in page shows **Sign in with Discord**.
 
+After 10 wrong passwords in 15 minutes, password sign-in to that account pauses for the rest of the 15 minutes. A passkey or Discord still signs you in.
+
 :::tip[No email?]
 
 Check your spam folder. If the link expired, select **Send a new link** on the page that asks you to check your inbox. A
