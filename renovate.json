@@ -3,6 +3,15 @@
   "extends": ["config:best-practices", ":pinDependencies"],
   "schedule": ["before 6am on Monday"],
   "timezone": "Europe/Vienna",
+  "labels": ["dependencies"],
+  "prConcurrentLimit": 5,
+  "prHourlyLimit": 2,
+  "dependencyDashboard": true,
+  "automerge": false,
+  "vulnerabilityAlerts": {
+    "labels": ["dependencies", "security"],
+    "schedule": ["at any time"]
+  },
   "rangeStrategy": "pin",
   "semanticCommits": "enabled",
   "semanticCommitType": "chore",
@@ -19,6 +28,11 @@
     }
   ],
   "packageRules": [
+    {
+      "description": "Major updates wait for approval on the Dependency Dashboard instead of opening PRs",
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    },
     {
       "description": "The detection lab's Python dependencies (an offline prototype) in one PR",
       "matchFileNames": ["detection-lab/**"],
