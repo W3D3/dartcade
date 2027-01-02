@@ -84,6 +84,7 @@ import { legalApiPlugin } from './api/legal.js'
 import { loadLegal, legalValues } from './legal/load.js'
 import { warn } from './log.js'
 import { createFastify } from './api/fastify.js'
+import { clientKey } from './api/rateLimits.js'
 import { auth, discordConfig, mailConfig, mailer } from './auth/index.js'
 import { deleteWithFreshSignIn } from './auth/deleteGate.js'
 import type { LobbyService } from './lobby/service.js'
@@ -219,7 +220,7 @@ export async function buildApp({
 
   await app.register(fastifyWebsocket, { options: { maxPayload: WS_MAX_PAYLOAD } })
   // RATE_LIMIT_MAX: the e2e stack raises it, since every test browser shares one IP
-  await app.register(rateLimit, { max: Number(process.env.RATE_LIMIT_MAX) || 1000, timeWindow: '1 minute' })
+  await app.register(rateLimit, { max: Number(process.env.RATE_LIMIT_MAX) || 1000, timeWindow: '1 minute', keyGenerator: clientKey })
 
   // API docs: our spec plus better-auth's generated one, in one Swagger UI
   if (!isOpenApiDocument(bundledSpec)) throw new Error('schema/api-v1.bundled.json is not an OpenAPI document')

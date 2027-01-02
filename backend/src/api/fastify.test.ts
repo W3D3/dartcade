@@ -53,11 +53,15 @@ describe('createFastify', () => {
 })
 
 describe('trustProxy', () => {
-  it('is off unless set; "true", a hop count or addresses as Fastify takes them', () => {
+  it('is off unless set; a hop count or addresses as Fastify takes them', () => {
     expect(trustProxy(undefined)).toBe(false)
     expect(trustProxy('')).toBe(false)
-    expect(trustProxy('true')).toBe(true)
     expect(trustProxy('1')).toBe(1)
     expect(trustProxy('10.0.0.1,10.0.0.2')).toBe('10.0.0.1,10.0.0.2')
+  })
+
+  it('refuses "true", which would trust any client-sent X-Forwarded-For', () => {
+    expect(() => trustProxy('true')).toThrow(/number of proxies/)
+    expect(() => trustProxy('TRUE')).toThrow(/number of proxies/)
   })
 })
