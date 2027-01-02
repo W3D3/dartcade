@@ -18,8 +18,8 @@
     "gen:coach": "tsx src/coach/genLanding.ts"
   },
   "dependencies": {
-    "@better-auth/core": "1.7.6",
-    "@better-auth/passkey": "1.7.6",
+    "@better-auth/core": "1.7.32",
+    "@better-auth/passkey": "1.7.32",
     "@dimforge/rapier3d-deterministic-compat": "0.21.0",
     "@fastify/rate-limit": "9.1.0",
     "@fastify/static": "7.0.4",
@@ -44,7 +44,7 @@
     "@opentelemetry/sdk-trace": "3.1.1",
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1",
-    "better-auth": "1.7.6",
+    "better-auth": "1.7.32",
     "better-auth-vetto": "0.2.1",
     "fastify": "4.29.1",
     "kysely": "0.28.17",
@@ -60,7 +60,7 @@
     "semver": "7.8.5",
     "tar-stream": "3.2.2",
     "ulid": "2.4.0",
-    "zod": "4.6.5"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/mjml": "5.0.0",
